@@ -27,6 +27,7 @@ type CreateBitmapInput = Readonly<{
   host: HTMLCanvasElement;
   size: CanvasBitmapSize;
   snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
   options: CanvasRendererImmutableOptions;
   hostStyle: CanvasHostStyle;
   time: number | undefined;
@@ -39,6 +40,7 @@ type CreateIncrementalBitmapInput = Readonly<{
   host: HTMLCanvasElement;
   committedBitmap: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
   options: CanvasRendererImmutableOptions;
   hostStyle: CanvasHostStyle;
   time: number | undefined;
@@ -95,7 +97,7 @@ type PreparedCanvasBitmapStage = Readonly<{
 
 /** 仅准备脏区内的候选与回滚位图，并按原绘制顺序重放与脏区相交的顶层图元 */
 const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasIncrementalBitmap => {
-  const { host, committedBitmap, snapshot, options, hostStyle, time, getImage, update } = input;
+  const { host, committedBitmap, snapshot, config, options, hostStyle, time, getImage, update } = input;
   const ratio = getCanvasPixelRatio(
     options.devicePixelRatio !== undefined ? options.devicePixelRatio : globalThis.devicePixelRatio,
   );
@@ -145,6 +147,7 @@ const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasInc
       defaultFontFamily: hostStyle.defaultFontFamily,
       currentColor: hostStyle.currentColor,
       getImage,
+      ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
     },
   );
 
@@ -221,7 +224,7 @@ export const calculateCanvasBitmapSize = (
 
 /** 将完整场景快照绘制到目标尺寸的候选离屏位图 */
 export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
-  const { host, size, snapshot, options, hostStyle, time, animationFrame, getImage } = input;
+  const { host, size, snapshot, config, options, hostStyle, time, animationFrame, getImage } = input;
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = size.width;
   bitmap.height = size.height;
@@ -238,6 +241,7 @@ export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
     defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
     getImage,
+    ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
   });
 
   return bitmap;
@@ -330,6 +334,7 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
           host,
           committedBitmap: currentBitmap,
           snapshot,
+          config,
           options,
           hostStyle,
           time: candidateTime,
@@ -347,6 +352,7 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
             host,
             size: targetSize,
             snapshot,
+            config,
             options,
             hostStyle,
             time: candidateTime,

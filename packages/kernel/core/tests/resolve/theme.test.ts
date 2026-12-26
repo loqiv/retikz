@@ -149,9 +149,24 @@ describe('解决主题', () => {
     }
   });
 
-  it('当名称未注册时，选择器路径失败', () => {
+  it('当名称未注册时，选择器路径失败并列出可用主题', () => {
     expect(() => resolveTheme(DEFAULT_CANONICAL_THEME, { name: 'missing' }, 'scope.theme')).toThrow(
       "Theme name 'missing' is not registered at scope.theme.",
+    );
+
+    const alpha = defineTheme({ name: 'alpha', resolve: () => ({}) });
+    const zebra = defineTheme({ name: 'zebra', resolve: () => ({}) });
+    const registry = new Map([
+      [zebra.name, zebra],
+      [alpha.name, alpha],
+    ]);
+
+    expect(() => resolveTheme(DEFAULT_CANONICAL_THEME, { name: 'missing' }, 'scope.theme', registry)).toThrowError(
+      expect.objectContaining({
+        code: RetikzCoreErrorCode.Resolve,
+        message: "Theme name 'missing' is not registered at scope.theme. Registered themes: alpha, zebra.",
+        details: expect.objectContaining({ path: 'scope.theme', name: 'missing', available: ['alpha', 'zebra'] }),
+      }),
     );
   });
 });

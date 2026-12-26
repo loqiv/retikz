@@ -37,19 +37,19 @@ const PathAnisotropicScaleSchema = strictObject({
   y: PositiveNumberSchema,
 });
 
-/** 校验围绕路径包围盒中心进行的统一或双轴缩放 */
+/** 路径等比或双轴缩放配置 */
 export const PathScaleSchema = union([PositiveNumberSchema, PathAnisotropicScaleSchema]).describe(
   'Scale about the path bounding-box center; a number scales both axes equally.',
 );
 
-/** 校验路径填充区域的环绕判定字段 */
+/** 路径填充规则配置 */
 export const PathFillSchema = strictObject({
   fillRule: PathFillRuleSchema.optional().describe(
     'How self-intersecting / nested sub-paths are filled. `nonzero` (default) winds-by-direction; `evenodd` toggles fill on each crossing — useful for ring / donut shapes.',
   ),
 });
 
-/** 校验整条路径的旋转与缩放 */
+/** 路径整体旋转与缩放配置 */
 export const PathTransformSchema = strictObject({
   rotate: number()
     .optional()
@@ -65,7 +65,7 @@ export const PathTransformSchema = strictObject({
 const isValidPathStepSequence = (steps: ReadonlyArray<IRStep>): boolean =>
   steps.length >= 2 || (steps.length === 1 && steps[0].kind === 'rectangle');
 
-/** 校验路径步骤、圆角与整条路径的几何变换字段 */
+/** 路径步骤、圆角与几何变换配置 */
 export const PathGeometrySchema = strictObject({
   ...PathTransformSchema.shape,
   cornerRadius: NonNegativeNumberSchema.optional().describe(
@@ -81,7 +81,7 @@ export const PathGeometrySchema = strictObject({
     ),
 });
 
-/** 校验附着于路径宿主的标签与沿路径标记 */
+/** 路径箭头、标签与标记配置 */
 export const PathDecorationSchema = strictObject({
   arrow: PathArrowSchema.optional().describe(
     'Endpoint arrows shorten the path. Set each arrowhead’s shape and fillRule on its start or end entry, independently of path style.',
@@ -96,14 +96,14 @@ export const PathDecorationSchema = strictObject({
     ),
 });
 
-/** 校验开放路径定义的判别字段和能力选项 */
+/** 路径类型标识与扩展选项 */
 const PathStructureSchema = strictObject({
   type: literal('path').describe('Discriminator marking this child as a path.'),
   kind: createOpenStringSchema(BuiltinPath).optional().describe('Path provider name. Omitted means built-in `stroke`.'),
   kindOptions: JsonObjectSchema.optional().describe('JSON-safe option object consumed by the selected path provider.'),
 });
 
-/** 路径实例视觉覆盖 */
+/** 路径视觉样式配置 */
 export const PathStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicFillSchema.shape,
@@ -113,7 +113,7 @@ export const PathStyleSchema = strictObject({
   ...PathFillSchema.shape,
 }).describe('Path visual overrides; fields independently override inherited defaults.');
 
-/** 校验路径的公共字段，具体种类继续细化结构约束 */
+/** 路径配置 */
 export const PathSchema = strictObject({
   ...PathStructureSchema.shape,
   ...DrawableInstanceSchema.shape,
@@ -124,7 +124,7 @@ export const PathSchema = strictObject({
   ),
 });
 
-/** 校验内置描边路径的完整输入，要求提供步骤序列并禁止 `kindOptions` */
+/** 内置描边路径配置 */
 export const StrokePathSchema = PathSchema.extend({
   kind: literal(BuiltinPath.Stroke).optional().describe('Built-in stroke path. May be omitted.'),
   /** 步骤数据留到编译时检查，由描边编译逻辑校验几何有效性并报告警告或错误 */

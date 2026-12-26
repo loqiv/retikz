@@ -5,19 +5,19 @@ import type { Vector2 } from '@retikz/math';
 export const snapTrigZero = (value: number): number => (Math.abs(value) < 1e-12 ? 0 : value);
 
 /** 根据屏幕坐标系顺时针角度（度，0° = +x）计算去噪后的单位方向向量 */
-export const unitDirectionOf = (angleDegrees: number): Vector2 => {
+export const calculateUnitDirection = (angleDegrees: number): Vector2 => {
   const [x, y] = vector2.fromAngleDegrees(angleDegrees);
   return [snapTrigZero(x), snapTrigZero(y)];
 };
 
 /** 计算单位切向量在屏幕坐标系下的右手法向（sideSign = 1）或反侧法向（sideSign = -1） */
-export const rightHandNormalOf = (tangent: Readonly<Vector2>, sideSign: 1 | -1 = 1): Vector2 => {
+export const calculateRightHandNormal = (tangent: Readonly<Vector2>, sideSign: 1 | -1 = 1): Vector2 => {
   const [normalX, normalY] = vector2.normal([tangent[0], tangent[1]]);
   return [snapTrigZero(normalX * sideSign), snapTrigZero(normalY * sideSign)];
 };
 
 /** 计算矩形尺寸按指定角度（度）旋转后的轴对齐包围盒尺寸 */
-export const rotatedBoxSizeOf = (
+export const calculateRotatedBoxSize = (
   size: { width: number; height: number },
   rotateDegrees: number,
 ): { width: number; height: number } => {

@@ -76,14 +76,14 @@ const createTopBottomSelectorOperationSchema = <TKind extends string>(kind: TKin
     tie: zodEnum(DataSelectorTie).optional().describe('Tie-breaking strategy; default first'),
   }).describe('Top/bottom row selector operation');
 
-/** 校验 `nth` 选择器参数：按显式 `orderBy` 排序后取零基下标行 */
+/** 按序号选取行操作配置 */
 const NthSelectorOperationSchema = strictObject({
   kind: literal(BuiltinSelectorOperationKind.Nth).describe('Discriminator: nth row selector'),
   orderBy: array(OrderBySchema).min(1).describe('Ordering before selection'),
   index: NonNegativeIntegerSchema.describe('Zero-based row index'),
 }).describe('Nth row selector operation');
 
-/** outside-quantile-band selector 边界策略 schema */
+/** 分位区间外行选择边界策略 */
 export const OutsideQuantileBandBoundarySchema = discriminatedUnion('kind', [
   strictObject({
     kind: literal('band').describe('Discriminator: quantile band boundaries'),
@@ -94,7 +94,7 @@ export const OutsideQuantileBandBoundarySchema = discriminatedUnion('kind', [
   }).describe('Spread fence boundary strategy'),
 ]).describe('Outside quantile-band boundary strategy');
 
-/** outside-quantile-band selector operation schema；选择分位区间或 spread fence 外的原始行 */
+/** 分位区间外行选择操作配置 */
 export const OutsideQuantileBandSelectorOperationSchema = strictObject({
   kind: literal(BuiltinSelectorOperationKind.OutsideQuantileBand).describe('Discriminator: outside-band selector'),
   field: NonBlankStringSchema.describe('Numeric source field'),
@@ -120,7 +120,7 @@ export const BUILTIN_SELECTOR_OPERATION_SCHEMAS = Object.freeze({
   OutsideQuantileBand: OutsideQuantileBandSelectorOperationSchema,
 });
 
-/** 自定义行选择器基础对象 Schema：要求 `kind` 不与内置名称冲突，具体字段由运行时定义校验 */
+/** 自定义行选择操作基础配置 */
 const CustomSelectorOperationObjectSchema = looseObject({
   kind: createOpenStringSchema(BuiltinSelectorOperationKind)
     .refine(operationKind => !RESERVED_SELECTOR_OPERATION_KINDS.has(operationKind), {
@@ -129,12 +129,12 @@ const CustomSelectorOperationObjectSchema = looseObject({
     .describe('Discriminator: custom selector kind'),
 });
 
-/** 校验带 JSON 配置的自定义数据选择操作 */
+/** 自定义行选择操作配置 */
 const CustomSelectorOperationSchema = CustomSelectorOperationObjectSchema.catchall(JsonValueSchema).describe(
   'Custom selector operation with JSON config',
 );
 
-/** 全部内置行选择器操作 Schema 的联合 */
+/** 内置行选择操作 */
 const BuiltinSelectorOperationSchema = union([
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min,
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max,
@@ -146,7 +146,7 @@ const BuiltinSelectorOperationSchema = union([
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.OutsideQuantileBand,
 ]).describe('Built-in row selector operation');
 
-/** row selector operation schema；包含内置 kind 与自定义注册 kind 开放配置对象 */
+/** 行选择操作配置 */
 export const SelectorOperationSchema = union([BuiltinSelectorOperationSchema, CustomSelectorOperationSchema]).describe(
   'Built-in or custom row selector operation',
 );

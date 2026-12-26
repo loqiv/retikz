@@ -183,14 +183,14 @@ console.log(svg);
 
 `Block` 的 `Content`、`Footer`、`Section` 均可省略、重复或重排，也可以直接放入普通 Core 图元：
 
-| 部件                              | 职责                                      | 关键默认行为                                                                |
-| --------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
-| `Block`                           | 卡片外框与主题色容器                      | `color` 默认 `#2563eb`；`note` 紧跟直属 `Header` 标题并底部对齐             |
-| `BlockHeader`                     | 标题行，支持 `prefix` / `suffix` 绘图插槽 | 前置插槽 14px / 8px 圆角，后置标签 12px / 4px 圆角，均继承 12% 透明主题色底 |
-| `BlockTitle` / `BlockDescription` | 标题与副说明                              | 标题默认 14px / 600 字重、受限宽度下单行省略；说明默认自动换行              |
-| `BlockContent` / `BlockFooter`    | 主体堆叠区与底部动作行                    | `Header` 底部与 `Content` 顶部内边距各 6px（相邻间隔 12px）                 |
-| `BlockSection`                    | 具名或匿名内容分区                        | 支持 `title`、`hideTitle`、`summary`、`footnote`（12px 灰色附注）           |
-| `BlockField`                      | 单列或两列键值字段行                      | `value` 必填、`label` 可选；两者接受字符串或含 `text` 的文字配置对象        |
+| 部件                              | 职责                                      | 关键默认行为                                                                      |
+| --------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
+| `Block`                           | 卡片外框与主题色容器                      | `color` 默认取当前 Core 主题分类色板首色；`note` 紧跟直属 `Header` 标题并底部对齐 |
+| `BlockHeader`                     | 标题行，支持 `prefix` / `suffix` 绘图插槽 | 前置插槽 14px / 8px 圆角，后置标签 12px / 4px 圆角，均继承 12% 透明主题色底       |
+| `BlockTitle` / `BlockDescription` | 标题与副说明                              | 标题默认 14px / 600 字重、受限宽度下单行省略；说明默认自动换行                    |
+| `BlockContent` / `BlockFooter`    | 主体堆叠区与底部动作行                    | `Header` 底部与 `Content` 顶部内边距各 6px（相邻间隔 12px）                       |
+| `BlockSection`                    | 具名或匿名内容分区                        | 支持 `title`、`hideTitle`、`summary`、`footnote`（12px 弱化主题附注）             |
+| `BlockField`                      | 单列或两列键值字段行                      | `value` 必填、`label` 可选；两者接受字符串或含 `text` 的文字配置对象              |
 
 六种语义分区是预填默认标题的 `BlockSection`：`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockPropertySection`、`BlockMethodSection` 和 `BlockConstructorSection`。后两者默认采用上下排布（`fieldDirection="column"`，默认行间距由 4px 增至 6px），其余分区默认按 `1:2` 左右分列（扣除 8px 间距后标签占 1/3、值占 2/3）。
 
@@ -241,7 +241,7 @@ Block 可以直接与 Core `<Path>` 组合使用，按卡片整体边界或具�
       name: 'Block.color',
       kind: 'property',
       type: 'CssColor',
-      defaultValue: "'#2563eb'",
+      defaultValue: 'theme.colors.categorical[0]',
       description: 'Block 主题色，驱动直属 BlockHeader 前后插槽的文字与 12% 透明底色。',
     },
     {
@@ -276,7 +276,7 @@ Block 可以直接与 Core `<Path>` 组合使用，按卡片整体边界或具�
       name: 'BlockSection.footnote',
       kind: 'property',
       type: 'string',
-      description: '附加在 BlockSection 末尾的 12px 灰色说明附注。',
+      description: '附加在 BlockSection 末尾的 12px 弱化主题色说明附注。',
     },
     {
       name: 'BlockField.anchorOutset',

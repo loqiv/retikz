@@ -5,26 +5,26 @@ import { ScopeSelfPointSchema } from '../scope/self-point';
 import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema } from './position';
 import { BetweenPositionSchema } from './target';
 
-/** 校验水平和竖直平移量 */
+/** 笛卡尔平移变换 */
 const TranslateSchema = strictObject({
   kind: literal('translate'),
   x: number(),
   y: number(),
 }).describe('Cartesian offsets in user units; positive y points down.');
 
-/** 校验按角度和距离指定的平移 */
+/** 极坐标平移变换 */
 const PolarTranslateSchema = strictObject({
   kind: literal('polar-translate'),
   ...PolarPositionSchema.shape,
 });
 
-/** 校验相对已有节点的方向平移 */
+/** 相对方向平移变换 */
 const AtTranslateSchema = strictObject({
   kind: literal('at-translate'),
   ...AtPositionSchema.shape,
 });
 
-/** 校验相对参考位置的坐标偏移 */
+/** 相对参考点偏移平移变换 */
 const OffsetTranslateSchema = strictObject({
   kind: literal('offset-translate'),
   ...OffsetPositionSchema.shape,
@@ -34,13 +34,13 @@ const OffsetTranslateSchema = strictObject({
     .describe('Offset in user units. Omit to translate to the reference itself.'),
 });
 
-/** 校验按两点之间的比例指定的平移 */
+/** 两点插值平移变换 */
 const BetweenTranslateSchema = strictObject({
   kind: literal('between-translate'),
   ...BetweenPositionSchema.shape,
 });
 
-/** 校验旋转角度与可选支点 */
+/** 旋转变换配置 */
 const RotateSchema = strictObject({
   kind: literal('rotate'),
   degrees: number().describe('Degrees clockwise in screen coordinates.'),
@@ -49,7 +49,7 @@ const RotateSchema = strictObject({
   ),
 });
 
-/** 校验缩放倍率与可选支点 */
+/** 缩放变换配置 */
 const ScaleSchema = strictObject({
   kind: literal('scale'),
   x: number(),
@@ -59,7 +59,7 @@ const ScaleSchema = strictObject({
   ),
 });
 
-/** 校验按 kind 区分的平移、旋转与缩放；引用式平移在编译时解析 */
+/** 平移、旋转与缩放局部变换 */
 export const TransformSchema = discriminatedUnion('kind', [
   TranslateSchema,
   PolarTranslateSchema,

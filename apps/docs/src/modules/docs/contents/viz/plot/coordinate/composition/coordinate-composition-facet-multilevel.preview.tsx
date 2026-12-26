@@ -51,7 +51,7 @@ export const CoordinateCompositionFacetMultilevelPreview = (
           row: values.rowHeaders,
           column: values.columnHeaders,
         }}
-        resolve={{ scale: { y: values.scale } }}
+        policy={{ scale: { y: values.scale } }}
         spacing={{ panelGap: values.panelGap }}
       >
         <PlotAxis dimension="x" grid={values.xGridVisible} />

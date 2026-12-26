@@ -4,4 +4,4 @@
 - TODO-笛卡尔固定纵横比: 评估在 `Cartesian2D` 上支持数据单位级固定纵横比（`aspectRatio`，如 1:1 等比例数学图、正方形热力图与分面一致性），明确按绘图区收缩或按数据域扩展的布局解算策略。
 - TODO-极坐标非整圆包络布局: 评估 `Polar2D` / `Polar1D` 在非 360° 扇形角度区间（如半圆仪表盘、四分之一扇形）下按实际扫角与 `innerRadius` 包络自动计算圆心与最大可用外半径，并评估是否需要显式 `outerRadius` / `center` 覆盖。
 - TODO-Placement 扩展与 Label Placement: 在既有 Mark Placement 管线之上补齐内置 `screen-space` 排布算法（蜂群 `beeswarm`、碰撞避让与像素偏移），并实现视图级跨 Mark 的 Label Placement（以已排布 Mark 几何为障碍物执行文本标签防重叠、候选方位切换、遮挡隐藏与引导线，不改动数据、统计变换与轴域，与轴刻度抽稀保持分离）。
-- TODO-网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`GuideTargetSelectorSchema`）与 `composition.resolve.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约。
+- TODO-网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`ViewTargetSelectorSchema`）与 `view.policy.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约。

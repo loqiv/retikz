@@ -13,7 +13,7 @@ import {
 import { PointChartType } from '../constants';
 import { BubbleChartEncodingsSchema } from './encoding-schema';
 
-/** 气泡图配方的常量属性 schema（不含常量 `size`，`autoPadding` 默认为 `'point-aware'`） */
+/** 气泡图配方视觉属性 */
 export const BubbleChartPropertiesSchema = ChartPointPropertiesWithoutSizeSchema.extend({
   autoPadding: PointAutoPaddingSchema.default('point-aware')
     .optional()
@@ -21,14 +21,14 @@ export const BubbleChartPropertiesSchema = ChartPointPropertiesWithoutSizeSchema
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Bubble Chart constant properties without size');
 
-/** 气泡图作者侧图元载荷 schema */
+/** 气泡图作者侧图元配置 */
 export const BubbleChartMarkSchema = createPointChartMarkSchema(
   PointChartType.Bubble,
   PointMarkEncodingWithoutSizeSchema,
   ChartPointPropertiesWithoutSizeSchema,
 ).describe('Bubble Chart mark payload');
 
-/** 气泡图配方载荷 schema */
+/** 气泡图配方配置 */
 export const BubbleChartRecipeSchema = strictObject({
   chartType: literal(PointChartType.Bubble).describe('Globally unique Bubble recipe key'),
   encodings: BubbleChartEncodingsSchema,
@@ -37,7 +37,7 @@ export const BubbleChartRecipeSchema = strictObject({
   marks: array(BubbleChartMarkSchema).optional(),
 }).describe('Bubble Chart recipe payload');
 
-/** 气泡图完整 Source IR 的精确校验 schema */
+/** 气泡图配置 */
 export const BubbleChartSchema = createChartSourceSchema(ChartType.Point, BubbleChartRecipeSchema).describe(
   'Bubble Chart Source IR',
 );

@@ -1,5 +1,5 @@
 export * from './constants';
-export type { ChartThemeDefinition, ChartThemeResolution } from './contract';
+export type { ChartThemeDefinition, ChartThemeResolution, ChartThemeSource } from './contract';
 export { defineChartTheme } from './contract';
 export { prepareChartData } from './providers';
 export {
@@ -13,7 +13,6 @@ export {
   ChartPresentationRegionSchema,
   ChartPresentationSchema,
   ChartPresentationStyleSchema,
-  ChartThemeDefinitionSchema,
   createChartSourceSchema,
 } from './schemas';
 export type {
@@ -24,5 +23,4 @@ export type {
   IRChartPresentationDefaults,
   IRChartPresentationRegion,
   IRChartSource,
-  IRChartThemeDefinition,
 } from './schemas';

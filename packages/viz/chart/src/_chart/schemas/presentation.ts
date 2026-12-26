@@ -2,31 +2,31 @@ import { GraphicElementOpacitySchema, TextLayoutSchema, TextVisualSchema, TextBl
 import type { infer as ZodInfer } from 'zod';
 import { strictObject } from 'zod';
 
-/** 图表展示区域文本的视觉样式覆盖 schema */
+/** 图表展示区域文本样式配置 */
 export const ChartPresentationStyleSchema = strictObject({
   ...TextVisualSchema.shape,
   ...GraphicElementOpacitySchema.shape,
 }).describe('Chart presentation text style overrides');
 
-/** 图表展示区域文本的排版布局覆盖 schema */
+/** 图表展示区域文本排版配置 */
 export const ChartPresentationLayoutSchema = strictObject({ ...TextLayoutSchema.shape }).describe(
   'Chart presentation text layout overrides',
 );
 
-/** 图表单个展示区域（含文本内容与可选样式、排版）的校验 schema */
+/** 图表单个展示区域配置 */
 export const ChartPresentationRegionSchema = strictObject({
   text: TextBlockSchema.describe('Presentation text content'),
   style: ChartPresentationStyleSchema.optional().describe('Direct visual style for this existing presentation region'),
   layout: ChartPresentationLayoutSchema.optional().describe('Direct layout for this existing presentation region'),
 }).describe('One existing Chart presentation region');
 
-/** 图表单个展示区域的稀疏默认样式与排版 schema */
+/** 图表单个展示区域默认配置 */
 export const ChartPresentationRegionDefaultsSchema = strictObject({
   style: ChartPresentationStyleSchema.optional().describe('Default visual style for an existing presentation region'),
   layout: ChartPresentationLayoutSchema.optional().describe('Default layout for an existing presentation region'),
 }).describe('Sparse defaults for an existing Chart presentation region');
 
-/** 图表展示区域（`title`、`subtitle`、`note`、`source`）的校验 schema，按固定顺序渲染 */
+/** 图表展示区域槽位配置 */
 export const ChartPresentationSchema = strictObject({
   title: ChartPresentationRegionSchema.optional().describe('Optional title slot'),
   subtitle: ChartPresentationRegionSchema.optional().describe('Optional subtitle slot'),
@@ -34,7 +34,7 @@ export const ChartPresentationSchema = strictObject({
   source: ChartPresentationRegionSchema.optional().describe('Optional source slot'),
 }).describe('Fixed Chart presentation slots resolved in title, subtitle, plot, note, source order');
 
-/** 图表展示区域各槽位的稀疏默认样式与排版 schema */
+/** 图表展示区域默认配置 */
 export const ChartPresentationDefaultsSchema = strictObject({
   title: ChartPresentationRegionDefaultsSchema.optional().describe('Title defaults applied only when title exists'),
   subtitle: ChartPresentationRegionDefaultsSchema.optional().describe(

@@ -17,12 +17,14 @@ describe('@retikz/link 封装外壳', () => {
     });
   });
 
-  it('在公共根导出 Link 稳定命名空间与类型枚举，并隐藏内部 Foundation 契约', () => {
+  it('在公共根导出 Link 稳定命名空间、类型枚举与错误契约，并隐藏内部 Foundation 契约', () => {
     expect({ ...linkExports }).toEqual({
       LINK_NAMESPACE: 'link',
       LinkType: {
         Flow: 'flow',
       },
+      RetikzLinkError: expect.any(Function),
+      RetikzLinkErrorCode: expect.any(Object),
     });
   });
 

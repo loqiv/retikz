@@ -1,21 +1,87 @@
 import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import type { PositionScale, TickSet } from '../contract';
-import { RetikzPlotError } from '../error';
-import { AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
+import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
+import { defaultOriginAxisTickSideOf } from '../geometry';
+import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
 import { createScalarFormatter } from '../shared';
+
+/** 将 guide 维度映射为坐标角色（polar 将 x/y 分别映射为 angular/radial 以防止同角色重复轴） */
+export type AxisRoleOf = (dimension: string) => string;
+
+/** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
+const formatAxisPlacementKey = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
+  const role = roleOf(guide.dimension);
+  const placement = guide.placement;
+  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
+  switch (placement.kind) {
+    case AxisPlacementKind.Side:
+      return `${role}:side:${placement.side}`;
+    case AxisPlacementKind.Origin:
+      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+    default:
+      return `${role}:edge:${placement.edge}`;
+  }
+};
+
+/** 校验同一坐标角色与放置位置上至多只声明一根坐标轴（按 `formatAxisPlacementKey` 判重），重复时抛出 `RetikzPlotError` */
+export const assertUniqueAxisPlacement = (
+  guides: ReadonlyArray<IRPlotAxisGuide>,
+  roleOf: AxisRoleOf = dimension => dimension,
+): void => {
+  const seen = new Set<string>();
+
+  for (const guide of guides) {
+    const key = formatAxisPlacementKey(guide, roleOf);
+    if (seen.has(key)) {
+      throw new RetikzPlotError(
+        `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
+        {
+          code: RetikzPlotErrorCode.GuideInvalid,
+          details: { received: key },
+        },
+      );
+    }
+
+    seen.add(key);
+  }
+};
+
+/** 确定 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
+export const resolveOpacityLegendColor = (
+  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
+  mark: IRPlotMark,
+  defaultColor: string,
+): string => {
+  const colors = new Set<string>();
+  for (const channel of ['color', 'fill', 'stroke'] as const) {
+    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
+    if (paintDescriptor !== undefined) {
+      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
+      for (const paint of range) {
+        if (paint === 'none') continue;
+        colors.add(typeof paint === 'string' ? paint : 'currentColor');
+      }
+    } else {
+      const staticPaint = mark.properties?.[channel];
+      if (staticPaint !== undefined && staticPaint !== 'none') {
+        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
+      }
+    }
+  }
+  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
+};
 
 /** 坐标轴网格启用且以对象配置时可用的字段 */
 export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
 
 const MAX_INTERVAL_TICKS = 10_000;
 
-type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['density']>;
-
-type GuideTickVisibilitySource = IRPlotGuideTickSource & { density?: GuideTickDensity };
+type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
 
 const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
   if (scale.tickKind === FieldMeasurementType.Categorical) return value;
@@ -54,7 +120,7 @@ const createLabelFormatter = (
   }
 };
 
-const intervalDomain = (scale: PositionScale): [number, number] => {
+const requireIntervalDomain = (scale: PositionScale): NumericRange => {
   const domain = scale.domain();
   const start = Number(domain[0]);
   const end = Number(domain[domain.length - 1]);
@@ -65,14 +131,18 @@ const intervalDomain = (scale: PositionScale): [number, number] => {
   return start <= end ? [start, end] : [end, start];
 };
 
-const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number | undefined): Array<number> => {
+const calculateNumberIntervalTicks = (
+  scale: PositionScale,
+  step: number,
+  anchor: number | undefined,
+): Array<number> => {
   if (scale.tickKind !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(
       `plot: continuous guide tick interval requires a continuous scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
-  const [lo, hi] = intervalDomain(scale);
+  const [lo, hi] = requireIntervalDomain(scale);
   const base = anchor ?? lo;
   const values: Array<number> = [];
   const first = base + Math.ceil((lo - base) / step) * step;
@@ -139,7 +209,7 @@ const calendarUnitMonths = (unit: GuideTickTimeUnit): number => {
   }
 };
 
-const timeIntervalTicks = (
+const calculateTimeIntervalTicks = (
   scale: PositionScale,
   unit: GuideTickTimeUnit,
   step: number,
@@ -151,7 +221,7 @@ const timeIntervalTicks = (
     );
   }
 
-  const [lo, hi] = intervalDomain(scale);
+  const [lo, hi] = requireIntervalDomain(scale);
   const anchorStamp = anchor === undefined ? lo : coerceTimestamp(anchor);
   if (anchorStamp === undefined) {
     throw new RetikzPlotError(
@@ -253,7 +323,7 @@ const timeIntervalTicks = (
   return values;
 };
 
-const categoryIntervalTicks = (
+const calculateCategoryIntervalTicks = (
   scale: PositionScale,
   step: number,
   offset: number | undefined,
@@ -281,11 +351,11 @@ const calculateIntervalTicks = (
 ): Array<IRDataScalarValue> => {
   switch (source.kind) {
     case FieldMeasurementType.Continuous:
-      return numberIntervalTicks(scale, source.step, source.anchor);
+      return calculateNumberIntervalTicks(scale, source.step, source.anchor);
     case FieldMeasurementType.Temporal:
-      return timeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
+      return calculateTimeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
     default:
-      return categoryIntervalTicks(scale, source.step, source.offset);
+      return calculateCategoryIntervalTicks(scale, source.step, source.offset);
   }
 };
 

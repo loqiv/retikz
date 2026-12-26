@@ -7,9 +7,9 @@ import {
 } from '@retikz/core';
 import { DataTransformDeclarationSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
-import { NonBlankStringSchema } from '@retikz/foundation';
-import type { infer as ZodInfer } from 'zod';
-import { array, boolean, number, strictObject, string, union } from 'zod';
+import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
+import type { infer as ZodInfer, ZodType } from 'zod';
+import { array, boolean, strictObject, string, union } from 'zod';
 
 /** 图元类型常量 */
 export const PlotMark = {
@@ -26,7 +26,7 @@ export const PlotMark = {
 /** 图元类型取值 */
 export type PlotMark = ValueOf<typeof PlotMark>;
 
-/** 校验生成 Core 节点或坐标标识的标记局部稳定锚点规则 */
+/** 图元实例稳定锚点标识规则 */
 export const AnchorIdSchema = union([
   strictObject({
     field: NonBlankStringSchema.describe('Data field path providing the per-row anchor identity'),
@@ -49,6 +49,10 @@ export const AnchorIdSchema = union([
   }),
 ]).describe('Mark-scoped stable anchor id rule for generated core Node / Coordinate ids');
 
+/** 构造宿主图元标签的单条/多条联合校验器（支持字符串简写与非空标签列表） */
+export const createMarkLabelListSchema = <TSchema extends ZodType>(entrySchema: TSchema, description: string) =>
+  union([string(), entrySchema, array(union([string(), entrySchema])).min(1)]).describe(description);
+
 /** 各图元共享的身份、坐标视图与局部变换字段 */
 export const markBase = {
   contributeToDomain: boolean()
@@ -59,13 +63,11 @@ export const markBase = {
     'Stable anchor id rule written to generated core Node / Coordinate instances',
   ),
   defaultColorGroup: NonBlankStringSchema.optional().describe(
-    'Optional semantic group whose marks share one sequential palette.series slot when no explicit color is authored',
+    'Optional semantic group whose marks share one sequential palette.categorical slot when no explicit color is authored',
   ),
-  defaultColorIndex: number()
-    .int()
-    .nonnegative()
-    .optional()
-    .describe('Explicit fallback index in palette.series; authored paints and field encodings take precedence'),
+  defaultColorIndex: NonNegativeIntegerSchema.optional().describe(
+    'Explicit fallback index in palette.categorical; authored paints and field encodings take precedence',
+  ),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe(
     'Core zIndex override applied to the outer mark scope; mark datum zIndex remains a separate style channel',
   ),
@@ -77,23 +79,24 @@ export const markBase = {
     .describe('Optional mark-local transform pipeline applied after the plot root transform'),
 };
 
-/** 校验附着于 Core 节点宿主的标签，几何字段复用节点标签契约 */
+/** 节点类图元单个标签配置 */
 export const MarkNodeLabelSchema = strictObject({
   ...NodeLabelSchema.shape,
   text: NodeLabelSchema.shape.text.optional(),
-  displayFormat: NonBlankStringSchema.optional(),
+  displayFormat: NonBlankStringSchema.optional().describe(
+    'd3-format or UTC d3-time-format specifier for formatted label values',
+  ),
 }).describe(
   'Plot label attached to a core Node.label host; all geometry fields are inherited from core NodeLabelSchema',
 );
 
-/** 校验单个或按声明顺序排列的节点宿主标签 */
-export const MarkNodeLabelListSchema = union([
-  string(),
+/** 节点类图元标签配置（单个或数组） */
+export const MarkNodeLabelListSchema = createMarkLabelListSchema(
   MarkNodeLabelSchema,
-  array(union([string(), MarkNodeLabelSchema])).min(1),
-]).describe('Single or multiple node-host labels; array order is preserved');
+  'Single or multiple node-host labels; array order is preserved',
+);
 
-/** 路径与连接图元共享的 Core Path 宿主外观、变换与实例属性 */
+/** 路径与连线图元共享的基础外观与变换属性 */
 export const PathSharedHostPropertiesSchema = strictObject({
   ...PathStyleSchema.shape,
   ...PathTransformSchema.shape,
@@ -105,21 +108,22 @@ export const PathSharedHostPropertiesSchema = strictObject({
   }).shape,
 });
 
-/** 校验附着于路径宿主的标签，几何字段复用 Core 路径标签契约 */
+/** 路径类图元单个标签配置 */
 export const MarkPathLabelSchema = strictObject({
   ...PathLabelSchema.shape,
   text: PathLabelSchema.shape.text.optional(),
-  displayFormat: NonBlankStringSchema.optional(),
+  displayFormat: NonBlankStringSchema.optional().describe(
+    'd3-format or UTC d3-time-format specifier for formatted label values',
+  ),
 }).describe(
   'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
 );
 
-/** 校验单个或按声明顺序排列的路径宿主标签 */
-export const MarkPathLabelListSchema = union([
-  string(),
+/** 路径类图元标签配置（单个或数组） */
+export const MarkPathLabelListSchema = createMarkLabelListSchema(
   MarkPathLabelSchema,
-  array(union([string(), MarkPathLabelSchema])).min(1),
-]).describe('Single or multiple path-host labels; array order is preserved');
+  'Single or multiple path-host labels; array order is preserved',
+);
 
 /** 图元锚点标识规则配置 */
 export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;

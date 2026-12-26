@@ -145,9 +145,9 @@ describe('ADV — motif 非有限线宽与半径', () => {
     );
   });
 
-  it('dots_radius_infinity → motif 的非有限半径被拒绝', () => {
-    expect(() => compilePattern({ kind: 'pattern', shape: 'dots', radius: Infinity })).toThrow(
-      /motif.*non-finite number/i,
+  it('dots_radius_infinity → paramsSchema 拒绝非有限半径', () => {
+    expect(() => compilePattern({ kind: 'pattern', shape: 'dots', params: { radius: Infinity } })).toThrow(
+      /pattern 'dots' failed params validation/i,
     );
   });
 });

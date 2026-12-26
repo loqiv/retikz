@@ -1,4 +1,4 @@
-import { RetikzDataError } from '../error';
+import { RetikzDataError, RetikzDataErrorCode } from '../error';
 import type { FieldMeasurementTypeMap, IRDataModel, CanonicalFieldValue } from '../model';
 import type { FieldFormatDefinition } from './contract';
 import { resolveFormatRegistry } from './definitions';
@@ -31,6 +31,12 @@ export const resolveFieldFormats = (
     if (definition === undefined) {
       throw new RetikzDataError(
         `data: field format "${field.format}" is not registered; pass a FieldFormatDefinition via options.formatDefinitions`,
+        {
+          code: RetikzDataErrorCode.ProviderUnknown,
+          path: field.name,
+          providerKey: field.format,
+          available: [...registry.keys()].sort(),
+        },
       );
     }
 
@@ -38,6 +44,13 @@ export const resolveFieldFormats = (
     if (field.type !== undefined && field.type !== formatType) {
       throw new RetikzDataError(
         `data: field "${field.name}" declares type "${field.type}" but format "${field.format}" implies "${formatType}" (incompatible)`,
+        {
+          code: RetikzDataErrorCode.FieldIncompatible,
+          path: field.name,
+          providerKey: field.format,
+          expected: formatType,
+          received: field.type,
+        },
       );
     }
 

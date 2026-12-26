@@ -44,6 +44,7 @@ export type {
   InputArcBoundingCandidates,
   InputEllipseArcAnglePoint,
   InputEllipseArcBoundingCandidates,
+  NumericRange,
   Position,
   Vector2,
 } from './primitives';

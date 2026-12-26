@@ -2,11 +2,16 @@ import {
   DEFAULT_CANONICAL_THEME,
   isLayoutProbeRecoverableError,
   resolveCoreProviderDependencies,
-  RetikzCoreError,
-  RetikzCoreErrorCode,
   SceneSchema,
 } from '@retikz/core';
-import type { IRScene, Scene, TexLowerer, ThemeMode } from '@retikz/core';
+import type {
+  CoreProviderContribution,
+  CoreProviderDefinitions,
+  IRScene,
+  Scene,
+  TexLowerer,
+  ThemeMode,
+} from '@retikz/core';
 import {
   extensionArrowDefinitions,
   extensionBoundaryDefinitions,
@@ -14,8 +19,6 @@ import {
   extensionMarkDefinitions,
   extensionPatternDefinitions,
   extensionShapeDefinitions,
-  RetikzExtensionError,
-  RetikzExtensionErrorCode,
   ribbonPathDefinition,
 } from '@retikz/extension';
 import {
@@ -23,11 +26,8 @@ import {
   gridLayoutDefinition,
   overlayLayoutDefinition,
   trackLayoutDefinition,
-  RetikzLayoutError,
-  RetikzLayoutErrorCode,
 } from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
-import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import { codeEntityProviderContribution, blockProviderContribution } from '@retikz/standard/block';
 import {
   arrayProviderContribution,
@@ -57,8 +57,21 @@ import { ZodError } from 'zod';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
 import type { Diagnostic } from './error.js';
+import { CLI_COMPOSITE_NAMESPACES, isCliInputError } from './packages.js';
 import { measureText, measurer } from './text-measure.js';
 import type { TextMeasurerKind } from './text-measure.js';
+
+/** Node 编程入口编译 Scene IR 时的可选扩展配置 */
+export interface PrepareDiagramOptions {
+  /** 显式主题模式，优先于 IR 根 `theme.mode` */
+  theme?: ThemeMode;
+  /** 附加到默认注册表之上的自定义 Core 扩展定义 */
+  definitions?: CoreProviderDefinitions;
+  /** 附加到默认依赖解析之上的领域 provider contribution 列表 */
+  contributions?: ReadonlyArray<CoreProviderContribution>;
+  /** 可选的 TeX 公式下沉器 */
+  lowerTex?: TexLowerer;
+}
 
 /** 编译成功后直接供输出器消费，不持有活跃会话 */
 export interface PreparedDiagram {
@@ -80,9 +93,8 @@ interface SchemaIssue {
   errors?: ReadonlyArray<ReadonlyArray<SchemaIssue>>;
 }
 
-const DISCRIMINATOR_KEYS = new Set<PropertyKey>(['type', 'kind', 'namespace']);
+const DISCRIMINATOR_KEYS = new Set<PropertyKey>(['type', 'kind', 'namespace', 'chartType']);
 const CORE_SCHEMA_COMPONENTS = new Set<string>(['scene', 'scope', 'node', 'coordinate', 'path']);
-const COMPOSITE_SCHEMA_NAMESPACES = new Set<string>(['standard', 'layout']);
 
 const pointer = (path: ReadonlyArray<PropertyKey>): string =>
   path.map(key => '/' + String(key).replaceAll('~', '~0').replaceAll('/', '~1')).join('');
@@ -121,7 +133,7 @@ const buildSchemaHint = (input: unknown, path: ReadonlyArray<PropertyKey>): stri
     if (isRecord(current) && typeof current.type === 'string') {
       if (
         typeof current.namespace === 'string' &&
-        COMPOSITE_SCHEMA_NAMESPACES.has(current.namespace) &&
+        CLI_COMPOSITE_NAMESPACES.has(current.namespace) &&
         current.type.length > 0
       ) {
         pkg = current.namespace;
@@ -255,82 +267,97 @@ const assertSceneInputSize = (input: unknown): void => {
   visit(input, 0);
 };
 
-const inputErrorCodes = new Set<RetikzCoreErrorCode>([
-  RetikzCoreErrorCode.Compile,
-  RetikzCoreErrorCode.Resolve,
-  RetikzCoreErrorCode.Color,
-  RetikzCoreErrorCode.Geometry,
-  RetikzCoreErrorCode.Json,
-  RetikzCoreErrorCode.Parse,
-  RetikzCoreErrorCode.Provider,
-  RetikzCoreErrorCode.Schema,
-]);
+const BUILTIN_DRAWING_CONTRIBUTIONS: ReadonlyArray<CoreProviderContribution> = [
+  surfaceProviderContribution,
+  legendProviderContribution,
+  arrayProviderContribution,
+  chainProviderContribution,
+  mapProviderContribution,
+  matrixProviderContribution,
+  queueProviderContribution,
+  stackProviderContribution,
+  treeProviderContribution,
+  blockProviderContribution,
+  codeEntityProviderContribution,
+];
 
-const extensionInputErrorCodes = new Set<RetikzExtensionErrorCode>([
-  RetikzExtensionErrorCode.AuthoringInvalid,
-  RetikzExtensionErrorCode.GeometryInvalid,
-  RetikzExtensionErrorCode.ResolveInvalid,
-]);
-
-const layoutInputErrorCodes = new Set<RetikzLayoutErrorCode>([
-  RetikzLayoutErrorCode.AuthoringInvalid,
-  RetikzLayoutErrorCode.PlacementInvalid,
-  RetikzLayoutErrorCode.GeometryInvalid,
-]);
-
-const standardInputErrorCodes = new Set<RetikzStandardErrorCode>([
-  RetikzStandardErrorCode.AuthoringInvalid,
-  RetikzStandardErrorCode.GeometryInvalid,
-  RetikzStandardErrorCode.ResolveInvalid,
-]);
+const BUILTIN_DRAWING_DEFINITIONS: CoreProviderDefinitions = {
+  shapes: extensionShapeDefinitions,
+  boundaries: extensionBoundaryDefinitions,
+  arrows: extensionArrowDefinitions,
+  marks: extensionMarkDefinitions,
+  clips: extensionClipDefinitions,
+  patterns: extensionPatternDefinitions,
+  paths: [ribbonPathDefinition],
+  composites: [
+    flexLayoutDefinition,
+    gridLayoutDefinition,
+    overlayLayoutDefinition,
+    trackLayoutDefinition,
+    arcDefinition,
+    circleDefinition,
+    ellipseDefinition,
+    polygonDefinition,
+    rectangleDefinition,
+    sectorDefinition,
+    starDefinition,
+    axesDefinition,
+    gridDefinition,
+  ],
+};
 
 // 共用 Core 的依赖解析，合并 Standard 依赖与宿主直接注册的布局、裁剪定义。
 const drawingDefinitions = resolveCoreProviderDependencies({
-  contributions: [
-    surfaceProviderContribution,
-    legendProviderContribution,
-    arrayProviderContribution,
-    chainProviderContribution,
-    mapProviderContribution,
-    matrixProviderContribution,
-    queueProviderContribution,
-    stackProviderContribution,
-    treeProviderContribution,
-    blockProviderContribution,
-    codeEntityProviderContribution,
-  ],
-  definitions: {
-    shapes: extensionShapeDefinitions,
-    boundaries: extensionBoundaryDefinitions,
-    arrows: extensionArrowDefinitions,
-    marks: extensionMarkDefinitions,
-    clips: extensionClipDefinitions,
-    patterns: extensionPatternDefinitions,
-    paths: [ribbonPathDefinition],
-    composites: [
-      flexLayoutDefinition,
-      gridLayoutDefinition,
-      overlayLayoutDefinition,
-      trackLayoutDefinition,
-      arcDefinition,
-      circleDefinition,
-      ellipseDefinition,
-      polygonDefinition,
-      rectangleDefinition,
-      sectorDefinition,
-      starDefinition,
-      axesDefinition,
-      gridDefinition,
-    ],
-  },
+  contributions: BUILTIN_DRAWING_CONTRIBUTIONS,
+  definitions: BUILTIN_DRAWING_DEFINITIONS,
 });
 
+const mergeProviderDefinitions = (
+  base: CoreProviderDefinitions,
+  extra?: CoreProviderDefinitions,
+): CoreProviderDefinitions => {
+  if (extra === undefined) return base;
+  const concat = <T>(a?: ReadonlyArray<T>, b?: ReadonlyArray<T>): ReadonlyArray<T> | undefined => {
+    if (a === undefined) return b;
+    if (b === undefined) return a;
+    return [...a, ...b];
+  };
+  return {
+    shapes: concat(base.shapes, extra.shapes),
+    boundaries: concat(base.boundaries, extra.boundaries),
+    arrows: concat(base.arrows, extra.arrows),
+    marks: concat(base.marks, extra.marks),
+    clips: concat(base.clips, extra.clips),
+    patterns: concat(base.patterns, extra.patterns),
+    paths: concat(base.paths, extra.paths),
+    composites: concat(base.composites, extra.composites),
+  };
+};
+
+const resolveDrawingDefinitions = (
+  definitions?: CoreProviderDefinitions,
+  contributions?: ReadonlyArray<CoreProviderContribution>,
+) => {
+  if (definitions === undefined && (contributions === undefined || contributions.length === 0)) {
+    return drawingDefinitions;
+  }
+  return resolveCoreProviderDependencies({
+    contributions: [...BUILTIN_DRAWING_CONTRIBUTIONS, ...(contributions ?? [])],
+    definitions: mergeProviderDefinitions(BUILTIN_DRAWING_DEFINITIONS, definitions),
+  });
+};
+
 /** 每份已校验 IR 独占一个编译会话；快照诊断为唯一告警来源 */
-const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
+const compileIR = (
+  ir: IRScene,
+  lowerTex?: TexLowerer,
+  options?: Pick<PrepareDiagramOptions, 'definitions' | 'contributions'>,
+): PreparedDiagram => {
+  const activeDefinitions = resolveDrawingDefinitions(options?.definitions, options?.contributions);
   const session = new SceneReconciler({
     measureText,
     lowerTex,
-    ...drawingDefinitions,
+    ...activeDefinitions,
     onWarn: () => {},
   });
   try {
@@ -341,6 +368,7 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
         code,
         message,
         path: pointer(path),
+        ...(code === 'TEX_LOWERER_MISSING' ? { hint: 'Re-run with --tex to enable TeX math lowering.' } : {}),
       })),
       theme: ir.theme?.mode ?? DEFAULT_CANONICAL_THEME.mode,
       measurer,
@@ -350,16 +378,16 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
     let failure = error;
     while (isLayoutProbeRecoverableError(failure)) {
       if (failure.cause instanceof ZodError && failure.details.providerKey !== undefined) {
+        const parentPath = failure.details.irPath;
+        if (parentPath !== undefined) {
+          const diagnostics = failure.cause.issues.flatMap(issue => locateIssues(issue, ir, parentPath));
+          throw createInputError(diagnostics, error);
+        }
         throw createInputError([{ code: 'IR_SCHEMA', message: failure.message }], error);
       }
       failure = failure.cause;
     }
-    if (
-      (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) ||
-      (failure instanceof RetikzExtensionError && extensionInputErrorCodes.has(failure.code)) ||
-      (failure instanceof RetikzLayoutError && layoutInputErrorCodes.has(failure.code)) ||
-      (failure instanceof RetikzStandardError && standardInputErrorCodes.has(failure.code))
-    ) {
+    if (isCliInputError(failure)) {
       const diagnostic: Diagnostic = { code: failure.code, message: failure.message };
       const path = failure.details.fieldPath;
       if (isPath(path)) {
@@ -385,18 +413,42 @@ export const parseSceneInput = (input: unknown): IRScene => {
 };
 
 /** 对已通过 Schema 校验的 Scene IR 执行编译，并在启用 TeX 时拒绝公式降级告警 */
-export const compileValidatedScene = (ir: IRScene, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram => {
-  const prepared = compileIR(theme ? { ...ir, theme: { ...ir.theme, mode: theme } } : ir, lowerTex);
+export const compileValidatedScene = (
+  ir: IRScene,
+  theme?: ThemeMode,
+  lowerTex?: TexLowerer,
+  texDiagnostics?: ReadonlyArray<Readonly<{ source: string; message: string }>>,
+  options?: Pick<PrepareDiagramOptions, 'definitions' | 'contributions'>,
+): PreparedDiagram => {
+  const prepared = compileIR(theme ? { ...ir, theme: { ...ir.theme, mode: theme } } : ir, lowerTex, options);
   if (lowerTex) {
     const invalid = prepared.warnings.filter(({ code }) => code === 'TEX_INVALID' || code === 'TEXT_TEX_PARSE_ERROR');
-    if (invalid.length) throw createInputError(invalid);
+    if (invalid.length) {
+      const detail = texDiagnostics
+        ?.map(item => (item.source ? `${item.source}: ${item.message}` : item.message))
+        .join('; ');
+      const enriched = detail ? invalid.map(item => ({ ...item, message: `${item.message} (${detail})` })) : invalid;
+      throw createInputError(enriched);
+    }
   }
   return prepared;
 };
 
 /** 两种命令共用一次校验与编译；显式要求公式时拒绝包含公式降级的结果 */
-export const prepareWithLowerer = (input: unknown, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram =>
-  compileValidatedScene(parseSceneInput(input), theme, lowerTex);
+export const prepareWithLowerer = (
+  input: unknown,
+  theme?: ThemeMode,
+  lowerTex?: TexLowerer,
+  options?: Pick<PrepareDiagramOptions, 'definitions' | 'contributions'>,
+): PreparedDiagram => compileValidatedScene(parseSceneInput(input), theme, lowerTex, undefined, options);
 
-/** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
-export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => prepareWithLowerer(input, theme);
+/** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题，并支持透传自定义扩展定义与公式下沉器 */
+export const prepareDiagram = (input: unknown, themeOrOptions?: ThemeMode | PrepareDiagramOptions): PreparedDiagram => {
+  if (typeof themeOrOptions === 'string' || themeOrOptions === undefined) {
+    return prepareWithLowerer(input, themeOrOptions);
+  }
+  return prepareWithLowerer(input, themeOrOptions.theme, themeOrOptions.lowerTex, {
+    definitions: themeOrOptions.definitions,
+    contributions: themeOrOptions.contributions,
+  });
+};

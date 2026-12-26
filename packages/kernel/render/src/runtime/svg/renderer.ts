@@ -60,6 +60,7 @@ const buildDescriptor = (
     idPrefix: options.idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
+    ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
   });
 
 /** 维护内置 SVG 渲染器的 DOM 身份索引、属性归属、水合与动画事务生命周期 */

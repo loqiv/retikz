@@ -299,7 +299,7 @@ it('保留冲突的显式控制并区分自动冲突警告', () => {
           const route = {
             kind: 'curve' as const,
             points: [points[0], points[1]] as const,
-            control: authored.kind === 'curve' && authored.control !== undefined ? authored.control : points[0],
+            control: authored.kind === 'curve' && Array.isArray(authored.control) ? authored.control : points[0],
           };
           const labelBounds = flowRouteLabelBounds(route, input.edges[index]);
 
@@ -387,4 +387,41 @@ it('使用子曲线框排除空内部，同时保留相切和端点重新进入'
   expect(
     findFlowCurveObstacleIntervals(cubic, { x: -2, y: -2, width: 4, height: 4 }, true, false).length,
   ).toBeGreaterThan(0);
+});
+
+it('FlowBezierRoutingSchema 支持 IRTarget 相对控制点，且扁平 Flow 可省略根 children 端到端编译', () => {
+  const quadratic = compileBezier({ kind: 'curve', control: { of: 'a', offset: [40, -60] } });
+  const quadraticRoute = quadratic.artifact.edges[0].route;
+  if (quadraticRoute.kind !== 'curve') throw new Error('expected curve');
+  expect(quadraticRoute.control[1]).toBeLessThan(quadraticRoute.points[0][1]);
+
+  const cubic = compileBezier({
+    kind: 'cubic',
+    control1: { of: 'a', offset: [20, -50] },
+    control2: { of: 'b', offset: [-20, -50] },
+  });
+  const cubicRoute = cubic.artifact.edges[0].route;
+  if (cubicRoute.kind !== 'cubic') throw new Error('expected cubic');
+  expect(cubicRoute.control1[1]).toBeLessThan(cubicRoute.points[0][1]);
+  expect(cubicRoute.control2[1]).toBeLessThan(cubicRoute.points[1][1]);
+
+  const flatScene = compileTestResultWithArtifacts(
+    {
+      type: 'scene',
+      version: 1,
+      children: [
+        FlowDiagramSchema.parse({
+          namespace: 'link',
+          type: 'flow',
+          nodes: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+          edges: [{ source: 'a', target: 'b', routing: { kind: 'curve', control: { of: 'a', offset: [40, -30] } } }],
+        }),
+      ],
+    },
+    resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] }),
+  );
+  expect(flatScene.scene.primitives.length).toBeGreaterThan(0);
 });

@@ -45,6 +45,15 @@ const LABEL_POSITION: Record<PathLabelPosition, number> = {
   'at-end': 1,
 };
 
+/**
+ * 将路径标签位置关键字或数值折算为沿线比例
+ * @description 覆盖全部 7 种 `PathLabelPosition` 关键字；传入数值时不做校验或截断原样透传（持久化合法范围由 `PathLabelSchema` 约束），省略或传入 `undefined` 时默认返回 `0.5`
+ * @param position 可选路径标签位置关键字或数值比例
+ * @returns 沿线位置比例
+ */
+export const pathLabelPositionRatioOf = (position?: PathLabelPosition | number): number =>
+  position === undefined ? 0.5 : typeof position === 'number' ? position : LABEL_POSITION[position];
+
 /** 判断 Path 是否为内置 Stroke 宿主 */
 const isBuiltinStrokePath = (path: PathColorSource): boolean =>
   (path.kind ?? BuiltinPath.Stroke) === BuiltinPath.Stroke;
@@ -122,12 +131,7 @@ const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
     ...label,
     positionMode,
     positionGeometry: label.positionGeometry ?? (positionMode === 'step' ? 'original' : 'rounded'),
-    position:
-      label.position === undefined
-        ? 0.5
-        : typeof label.position === 'number'
-          ? label.position
-          : LABEL_POSITION[label.position],
+    position: pathLabelPositionRatioOf(label.position),
     side,
     distance: label.distance ?? 4,
     keepUpright: label.keepUpright ?? true,
@@ -198,6 +202,7 @@ const canonicalizeStep = (
 
   if (step.kind === 'smooth') return { ...step, label, tension: step.tension ?? DEFAULT_SMOOTH_TENSION };
   if (step.kind === 'bend') {
+    if ('outAngle' in step || 'inAngle' in step) return { ...step, label };
     return {
       ...step,
       label,
@@ -207,7 +212,8 @@ const canonicalizeStep = (
   }
 
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
-    return { ...step, label, closed: step.closed ?? 'chord' };
+    if ('startAngle' in step) return { ...step, label, closed: step.closed ?? 'chord' };
+    return { ...step, label, closed: step.closed ?? 'closed' };
   }
 
   return { ...step, label };

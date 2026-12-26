@@ -73,5 +73,5 @@ const defaultsOf = (style: ReferenceStyle): IRChartDefaults => {
 
 /** docs 维护的三个 Chart reference Theme definitions */
 export const PreviewChartThemeDefinitions = [PreviewTheme.Academic, PreviewTheme.Vibrant, PreviewTheme.Clean].map(
-  name => defineChartTheme({ name, defaults: defaultsOf(name) }),
+  name => defineChartTheme({ name, resolve: () => ({ defaults: defaultsOf(name) }) }),
 );

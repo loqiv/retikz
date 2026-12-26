@@ -1,23 +1,30 @@
-import { assertFieldOrders, BuiltinDataScale, createDataView, resolveCategoryDomain } from '@retikz/data';
+import {
+  assertFieldOrders,
+  BuiltinDataScale,
+  createDataView,
+  isBuiltinDataScale,
+  resolveCategoryDomain,
+} from '@retikz/data';
+import type { BoundsInsets, NumericRange } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
   CoordinateFrame,
-  DimensionRole,
-  DomainPaddingScale,
-  PositionChannelDefinition,
+  CoordinateGuideCapability,
+  CoordinateRolePolicy,
   PositionScale,
+  PositionScaleContinuity,
+  TickSet,
 } from '../../contract';
 import {
-  createProjectionValidator,
-  intervalExtentBoundOf,
-  isBuiltinScaleOperation,
-  markPositionInputs,
-  positionForRole,
+  getIntervalExtentBound,
+  getPositionForRole,
+  isScaleOperationOf,
+  PositionScaleContinuity as ContinuityEnum,
   readCoordinateScaleNames,
 } from '../../contract';
-import { RetikzPlotError } from '../../error';
-import { createPositionChannelDefinitions } from '../../providers';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
+import { addMarginReserve } from '../../geometry';
 import type {
   IRPlot,
   IRPlotAxisGuide,
@@ -26,23 +33,29 @@ import type {
   IRPlotMarkDomainPadding,
   IRPlotScaleOperation,
 } from '../../schemas';
-import { PlotGuide, PlotMark } from '../../schemas';
+import { PlotDomainPaddingKind, PlotGuide, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { assertUniqueAxisPlacement } from '../guide';
 import type { MarkDataView } from '../mark';
-import type { PointPaddingResolution } from '../scale';
+import { collectMarkPositionInputs } from '../mark';
+import type { DomainPaddingScale, PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
   assertScaleFieldCompatible,
   createDomainPaddingScale,
   derivePositionScale,
   markDomainPaddingOf,
+  parseScaleScalar,
+  rebuildPositionScale,
   resolveBuiltinPositionOperation,
   resolvePointPadding,
   resolvePositionMapping,
   resolvePositionScale,
   resolvePositionScaleContinuity,
   resolvePositionScalePolicy,
-  scaleScalarOf,
 } from '../scale';
+import { assertValidGuideDimensions, resolveCoordinateAxes, resolveCoordinateAxisInputs } from './axis';
+import { createCoordinateProjectionBinding } from './projection';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
 
@@ -52,19 +65,15 @@ type CoordinateResolveRuntime = {
   readonly node: IRPlot;
   readonly context: CoordinateResolveContext;
   readonly coordinateOperation: IRPlotCoordinateOperation;
-  readonly parsedCoordinateOperation: IRPlotCoordinateOperation;
   readonly coordinateDefinition: AnyCoordinateDefinition;
   readonly roles: ReadonlyArray<DimensionRole>;
+  readonly rolePolicies: Partial<Record<DimensionRole, CoordinateRolePolicy>>;
   readonly scaleByName: ReadonlyMap<string, IRPlotScaleOperation>;
-  readonly positionChannels: ReadonlyMap<DimensionRole, PositionChannelDefinition>;
-  readonly coordinateScaleNames: Partial<Record<DimensionRole, string>>;
   readonly markDataViews: Array<MarkDataView>;
   readonly roleAccess: RoleDataAccess;
   readonly automaticPadding: Map<string, PointPaddingResolution>;
-  readonly resolvedScaleCache: Map<string, IRPlotScaleOperation>;
-  readonly roleByScale: WeakMap<IRPlotScaleOperation, DimensionRole>;
-  readonly valuesIdentityByArray: WeakMap<Array<unknown>, string>;
-  readonly paddedScales: Map<string, PositionScale>;
+  readonly builtScales: Map<DimensionRole, PositionScale>;
+  readonly paddedScales: Map<DimensionRole, PositionScale>;
   readonly mappingsByRole: Map<string, DomainPaddingScale>;
   readonly paddingFrameRef: { current?: CoordinateFrame };
 };
@@ -78,30 +87,19 @@ const assertKnownPositionEncodingRoles = (
   const roleSet = new Set<string>(roles);
 
   for (const mark of marks) {
-    const encoding = Object.assign({}, ...markPositionInputs(mark));
+    const encoding = Object.assign({}, ...collectMarkPositionInputs(mark));
     const boundRoles = mark.type === PlotMark.Interval ? Object.keys(mark.encodings?.bounds ?? {}) : [];
 
     for (const key of new Set([...Object.keys(encoding ?? {}), ...boundRoles])) {
       if (!roleSet.has(key)) {
         throw new RetikzPlotError(
           `plot: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,
+          {
+            code: RetikzPlotErrorCode.UnsupportedRole,
+            details: { role: key, available: [...roles], providerKey: coordinateType },
+          },
         );
       }
-    }
-  }
-};
-
-/** 按坐标系合法角色集校验每根 axis guide 的 dimension，非法维度直接报错 */
-const assertValidGuideDimensions = (
-  coordinateType: string,
-  roles: ReadonlyArray<DimensionRole>,
-  axisGuides: Array<IRPlotAxisGuide>,
-): void => {
-  for (const guide of axisGuides) {
-    if (!roles.includes(guide.dimension)) {
-      throw new RetikzPlotError(
-        `plot: ${coordinateType} coordinate system does not support axis dimension "${guide.dimension}" (valid dimensions: ${roles.join(', ')})`,
-      );
     }
   }
 };
@@ -116,42 +114,38 @@ const assertRequiredPositionChannels = (
     // interval：未声明显式 `[from, to]` 边界的角色须提供 `encodings.position[channel]`
     if (mark.type === PlotMark.Interval) {
       for (const channel of roles) {
-        if (intervalExtentBoundOf(mark, channel) !== undefined) continue;
-        if (positionForRole(mark, channel) === undefined) {
+        if (getIntervalExtentBound(mark, channel) !== undefined) continue;
+        if (getPositionForRole(mark, channel) === undefined) {
           throw new RetikzPlotError(
             `plot: ${coordinateType} coordinate system requires the "${channel}" position channel on ${mark.type} marks, but it is missing`,
+            {
+              code: RetikzPlotErrorCode.MissingRequiredRole,
+              details: { role: channel, available: [...roles], providerKey: coordinateType },
+            },
           );
         }
       }
       continue;
     }
 
-    for (const encoding of markPositionInputs(mark)) {
+    for (const encoding of collectMarkPositionInputs(mark)) {
       for (const channel of roles) {
         if (encoding[channel] === undefined) {
-          throw new RetikzPlotError('Coordinate ' + coordinateType + ' requires position role ' + channel);
+          throw new RetikzPlotError('Coordinate ' + coordinateType + ' requires position role ' + channel, {
+            code: RetikzPlotErrorCode.MissingRequiredRole,
+            details: { role: channel, available: [...roles], providerKey: coordinateType },
+          });
         }
       }
     }
   }
 };
 
-const roleAxisFor = (role: DimensionRole): 'primary' | 'secondary' | undefined =>
-  role === 'x' ? 'primary' : role === 'y' ? 'secondary' : undefined;
-
 const markDataViewsForRole = (runtime: CoordinateResolveRuntime, role: DimensionRole): Array<MarkDataView> =>
   runtime.context.roleMarkDataViews?.[role] ?? runtime.markDataViews;
 
-const collectTrackedValues = (
-  runtime: CoordinateResolveRuntime,
-  role: DimensionRole,
-  axis: 'primary' | 'secondary' | undefined,
-  includeBaseline: boolean,
-): Array<unknown> => {
-  const values = runtime.roleAccess.collectValues(role, axis, includeBaseline);
-  runtime.valuesIdentityByArray.set(values, `${role}|${axis ?? ''}|${includeBaseline ? 1 : 0}`);
-  return values;
-};
+const includeBaselineForRole = (runtime: CoordinateResolveRuntime, role: DimensionRole): boolean =>
+  runtime.rolePolicies[role]?.includePathBaseline === true;
 
 const requirePaddingFrame = (runtime: CoordinateResolveRuntime): CoordinateFrame => {
   if (runtime.paddingFrameRef.current === undefined) {
@@ -179,13 +173,18 @@ const resolveScaleForRole = (
   let definition: IRPlotScaleOperation;
   if (scaleName !== undefined) {
     const found = scaleByName.get(scaleName);
-    if (!found) throw new RetikzPlotError(`plot: coordinate.${role} references unknown scale "${scaleName}"`);
+    if (!found) {
+      const available = [...scaleByName.keys()].sort();
+      throw new RetikzPlotError(`plot: coordinate.${role} references unknown scale "${scaleName}"`, {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { role, scaleName, providerKey: scaleName, available },
+      });
+    }
     if (node.data.model !== undefined) {
       for (const type of types) {
         assertScaleFieldCompatible(role, found.type, type, scaleName, {
           registry: scaleRegistry,
-          channels: context.channels,
-          role,
+          positionScalePolicies: context.positionScalePolicies,
         });
       }
     }
@@ -196,6 +195,10 @@ const resolveScaleForRole = (
     if (distinct.length > 1) {
       throw new RetikzPlotError(
         `plot: coordinate.${role} omitted but its bound fields have mixed types [${distinct.join(', ')}]; declare an explicit scale`,
+        {
+          code: RetikzPlotErrorCode.IncompatibleFieldType,
+          details: { role, received: distinct },
+        },
       );
     }
 
@@ -205,7 +208,7 @@ const resolveScaleForRole = (
   // order 注入：仅当字段有非默认 order 且该 scale 是内置 band/point 且 domain 未显式给（显式 domain 优先、压过 order）
   if (
     order !== undefined &&
-    isBuiltinScaleOperation(definition) &&
+    isScaleOperationOf(definition, isBuiltinDataScale) &&
     (definition.type === BuiltinDataScale.Band || definition.type === BuiltinDataScale.Point) &&
     definition.domain === undefined
   ) {
@@ -215,65 +218,55 @@ const resolveScaleForRole = (
   return definition;
 };
 
-/** 结合自动点留白推导解析角色比例尺配置，并按值来源缓存 */
+/** 结合自动点留白推导解析角色比例尺配置 */
 const resolveScaleWithPadding = (
   runtime: CoordinateResolveRuntime,
   role: DimensionRole,
   scaleName: string | undefined,
   values: Array<unknown>,
-  valuesIdentity?: string,
 ): IRPlotScaleOperation => {
-  const cacheKey = valuesIdentity === undefined ? undefined : `${role}|${scaleName ?? ''}|${valuesIdentity}`;
-  if (cacheKey !== undefined) {
-    const cached = runtime.resolvedScaleCache.get(cacheKey);
-    if (cached !== undefined) return cached;
-  }
-
-  if (!runtime.positionChannels.has(role)) {
+  if (!runtime.roles.includes(role)) {
     throw new RetikzPlotError(
       `plot: ${runtime.coordinateOperation.type} coordinate system does not support encoding role "${role}" (valid roles: ${runtime.roles.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.UnsupportedRole,
+        details: { role, available: [...runtime.roles], providerKey: runtime.coordinateOperation.type },
+      },
     );
   }
 
   const operation = resolveScaleForRole(runtime, role, scaleName, values);
-  const cacheAndReturn = (result: IRPlotScaleOperation): IRPlotScaleOperation => {
-    if (cacheKey !== undefined) runtime.resolvedScaleCache.set(cacheKey, result);
-    return result;
-  };
 
   const explicit = 'domainPadding' in operation ? operation.domainPadding : undefined;
   if (
     typeof explicit === 'number' ||
     (explicit !== undefined &&
-      (explicit.kind === 'ratio' ||
-        explicit.kind === 'mark' ||
+      (explicit.kind === PlotDomainPaddingKind.Ratio ||
+        explicit.kind === PlotDomainPaddingKind.Mark ||
         (explicit.lower !== undefined && explicit.upper !== undefined)))
   ) {
-    return cacheAndReturn(operation);
+    return operation;
   }
 
   const rawRange = 'range' in operation ? operation.range : undefined;
-  const cartesian =
-    runtime.coordinateOperation.type === 'cartesian2D' || runtime.coordinateOperation.type === 'cartesian1D';
+  const rolePolicy = runtime.rolePolicies[role];
   const baseIncreasing =
     Array.isArray(rawRange) && typeof rawRange[0] === 'number' && typeof rawRange[1] === 'number'
       ? rawRange[1] >= rawRange[0]
-      : !(cartesian && role === 'y');
+      : (rolePolicy?.rangeDirection ?? 'increasing') !== 'decreasing';
   const increasing = operation.reverse === true ? !baseIncreasing : baseIncreasing;
   const scaleRegistry = runtime.context.registries.scales;
 
   const automatic = resolvePointPadding(
     markDataViewsForRole(runtime, role),
     runtime.node.scales,
-    role,
     {
-      cartesian,
+      screenAxis: rolePolicy?.screenAxis,
       increasing,
       continuous:
         resolvePositionScaleContinuity(operation, {
           registry: scaleRegistry,
-          channels: runtime.context.channels,
-          role,
+          positionScalePolicies: runtime.context.positionScalePolicies,
         }) === 'continuous',
     },
     runtime.context.markPadding?.maximumRadiusOf,
@@ -281,17 +274,14 @@ const resolveScaleWithPadding = (
   runtime.automaticPadding.set(role, automatic);
 
   const scalePolicy = resolvePositionScalePolicy(operation.type, {
-    registry: scaleRegistry,
-    channels: runtime.context.channels,
-    role,
+    positionScalePolicies: runtime.context.positionScalePolicies,
   });
+  const supportsMarkPadding = runtime.coordinateDefinition.domainPadding?.roles.includes(role) === true;
   if (
     automatic.points.length > 0 ||
-    ((automatic.minimum.lower > 0 || automatic.minimum.upper > 0) &&
-      runtime.coordinateDefinition.domainPadding?.roles.includes(role) &&
-      scalePolicy !== undefined)
+    ((automatic.minimum.lower > 0 || automatic.minimum.upper > 0) && supportsMarkPadding && scalePolicy !== undefined)
   ) {
-    return cacheAndReturn({
+    return {
       ...operation,
       domainPadding: {
         kind: 'mark',
@@ -299,43 +289,33 @@ const resolveScaleWithPadding = (
         ...(explicit?.lower === undefined ? {} : { lower: explicit.lower }),
         ...(explicit?.upper === undefined ? {} : { upper: explicit.upper }),
       },
-    });
+    };
   }
 
-  if (automatic.minimum.lower === 0 && automatic.minimum.upper === 0) return cacheAndReturn(operation);
+  if (rolePolicy?.screenAxis === undefined || (automatic.minimum.lower === 0 && automatic.minimum.upper === 0)) {
+    return operation;
+  }
 
-  return cacheAndReturn({
+  return {
     ...operation,
     domainPadding: {
       kind: 'range',
       lower: explicit?.lower ?? automatic.minimum.lower,
       upper: explicit?.upper ?? automatic.minimum.upper,
     },
-  });
-};
-
-const resolveScaleForDefinitionRole = (
-  runtime: CoordinateResolveRuntime,
-  role: DimensionRole,
-  scaleName: string | undefined,
-  values: Array<unknown>,
-): IRPlotScaleOperation => {
-  // 同一 Source 尺度可用于多个角色，各角色拥有独立的输出方向和范围
-  const operation = {
-    ...resolveScaleWithPadding(runtime, role, scaleName, values, runtime.valuesIdentityByArray.get(values)),
   };
-  runtime.roleByScale.set(operation, role);
-  return operation;
 };
 
 /** 为启用了 mark domainPadding 的坐标系初始化全部角色的归一化与留白映射 */
 const initializeDomainPaddingMappings = (
   runtime: CoordinateResolveRuntime,
   paddedRoles: ReadonlySet<DimensionRole>,
+  valuesByRole: Readonly<Partial<Record<DimensionRole, Array<unknown>>>>,
+  scaleOperationsByRole: Readonly<Partial<Record<DimensionRole, IRPlotScaleOperation>>>,
 ): void => {
   if (paddedRoles.size === 0) return;
 
-  const { context, coordinateOperation, coordinateDefinition, roles, coordinateScaleNames, mappingsByRole } = runtime;
+  const { context, coordinateOperation, coordinateDefinition, roles, mappingsByRole } = runtime;
   const { markPadding } = context;
   const scaleRegistry = context.registries.scales;
 
@@ -350,18 +330,11 @@ const initializeDomainPaddingMappings = (
   }
 
   for (const role of roles) {
-    const values = collectTrackedValues(runtime, role, roleAxisFor(role), role === 'y');
-    const scaleName = coordinateScaleNames[role];
-    const operation = resolveScaleForDefinitionRole(
-      runtime,
-      role,
-      typeof scaleName === 'string' ? scaleName : undefined,
-      values,
-    );
+    const values = valuesByRole[role] ?? [];
+    const operation = scaleOperationsByRole[role];
+    if (operation === undefined) continue;
     const positionPolicy = resolvePositionScalePolicy(operation.type, {
-      registry: scaleRegistry,
-      channels: context.channels,
-      role,
+      positionScalePolicies: context.positionScalePolicies,
     });
     if (positionPolicy === undefined) {
       throw new RetikzPlotError(`scale "${operation.name}" does not support mark domainPadding`);
@@ -376,8 +349,7 @@ const initializeDomainPaddingMappings = (
           return createDomainPaddingScale(
             resolvePositionMapping(effective, values, [0, 1], {
               registry: scaleRegistry,
-              channels: context.channels,
-              role,
+              positionScalePolicies: context.positionScalePolicies,
             }),
             operation.name,
             positionPolicy,
@@ -392,13 +364,12 @@ const initializeDomainPaddingMappings = (
     const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
     const resolvedMapping = resolvePositionMapping(effective, values, [0, 1], {
       registry: scaleRegistry,
-      channels: context.channels,
-      role,
+      positionScalePolicies: context.positionScalePolicies,
     });
     const normalizedMapping = resolvedMapping.rebuild?.({ range: [0, 1], clamp: false }) ?? resolvedMapping;
     const [r0, r1] = normalizedMapping.range;
     const normalize = (value: unknown): number => {
-      const mapped = normalizedMapping.map(scaleScalarOf(value));
+      const mapped = normalizedMapping.map(parseScaleScalar(value));
       if (typeof mapped !== 'number' || !Number.isFinite(mapped)) return NaN;
       if (typeof r0 === 'number' && typeof r1 === 'number' && r1 !== r0) return (mapped - r0) / (r1 - r0);
       return mapped;
@@ -458,9 +429,12 @@ const collectPaddingConstraints = (
       );
     }
 
-    const placed = paddingContext.placedTargetsOf(view, paddingFrame);
-    const placedByKey = new Map(placed?.targets.map(target => [target.key, target]));
+    const placed = paddingContext.placedTargetsOf(view, paddingFrame, {
+      width: context.width,
+      height: context.height,
+    });
     const targetClearance = participant?.clearance ?? clearance;
+    const currentRange = paddingFrame.roleScales?.[role]?.range();
 
     for (const target of paddingContext.targetsOf(view, roles)) {
       const positions = roles.map(
@@ -468,13 +442,12 @@ const collectPaddingConstraints = (
       );
       if (positions.some(position => !Number.isFinite(position) || position < 0 || position > 1)) continue;
 
-      const mapped = paddingFrame.mapRoles?.(target.values);
-      const placedTarget = target.key === undefined ? undefined : placedByKey.get(target.key);
+      const placedTarget = target.key === undefined ? undefined : placed?.targetFor(target.key);
       if (placed !== undefined && placedTarget === undefined) {
         throw new RetikzPlotError(`mark "${id}" padding target must identify its placement target`);
       }
 
-      const effectiveMapped = placedTarget?.mappedRoles ?? mapped;
+      const effectiveMapped = placedTarget?.mappedRoles ?? paddingFrame.mapRoles?.(target.values);
       if (coordinateDefinition.domainPadding?.measure !== undefined && effectiveMapped == null) {
         throw new RetikzPlotError(
           `coordinate "${coordinateOperation.type}" requires mapped roles for domainPadding measurement`,
@@ -498,13 +471,12 @@ const collectPaddingConstraints = (
         }
       }
 
-      const currentRange = paddingFrame.roleScales?.[role]?.range();
       const radius = target.extent[roleIndex];
       const [lowerScreenExtent, upperScreenExtent] = ((): readonly [number, number] => {
         if (target.screenOffset === undefined) return [radius, radius];
         const [dx, dy] = target.screenOffset;
         const unitNormal =
-          effectiveMapped == null ? null : (paddingFrame.placementBoundary?.unitNormal(role, effectiveMapped) ?? null);
+          effectiveMapped == null ? null : (paddingFrame.adjustmentBoundary?.unitNormal(role, effectiveMapped) ?? null);
         if (unitNormal === null) {
           const isotropic = radius + Math.hypot(dx, dy);
           return [isotropic, isotropic];
@@ -559,30 +531,50 @@ const collectPaddingConstraints = (
   return constraints;
 };
 
-/** 构造位置比例尺；带 mark domainPadding 时接入共享留白上下文并按角色缓存 */
+const hasExplicitNumericRange = (
+  operation: IRPlotScaleOperation,
+): operation is IRPlotScaleOperation & { range: [number, number] } =>
+  'range' in operation &&
+  Array.isArray(operation.range) &&
+  operation.range.length === 2 &&
+  operation.range.every(value => typeof value === 'number' && Number.isFinite(value));
+
+const hasExplicitContinuousRange = (operation: IRPlotScaleOperation, continuity: PositionScaleContinuity): boolean =>
+  continuity === ContinuityEnum.Continuous && hasExplicitNumericRange(operation);
+
+/** 构造不可变位置比例尺；跨收敛轮次复用基底定义并通过内部 `rebuildPositionScale` 派生新实例，绝不原地修改旧实例 */
 const buildPaddedPositionScale = (
   runtime: CoordinateResolveRuntime,
+  role: DimensionRole,
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
-  range: readonly [number, number],
+  range: NumericRange,
 ): PositionScale => {
-  const { context, roleByScale, paddedScales, mappingsByRole, automaticPadding } = runtime;
-  const role = roleByScale.get(operation);
+  const { context, builtScales, paddedScales, mappingsByRole, automaticPadding } = runtime;
+  const explicitRange = hasExplicitNumericRange(operation);
   const padding = markDomainPaddingOf(operation);
   if (padding === undefined) {
-    return resolvePositionScale(operation, values, range, {
+    const cached = builtScales.get(role);
+    if (cached !== undefined) {
+      return explicitRange ? cached : rebuildPositionScale(cached, [range[0], range[1]]);
+    }
+
+    const created = resolvePositionScale(operation, values, range, {
       registry: context.registries.scales,
-      channels: context.channels,
-      role,
+      positionScalePolicies: context.positionScalePolicies,
     });
+    builtScales.set(role, created);
+    return created;
   }
 
-  const existing = role === undefined ? undefined : paddedScales.get(role);
-  if (existing !== undefined) return existing;
+  const existing = paddedScales.get(role);
+  if (existing !== undefined) {
+    return explicitRange ? existing : rebuildPositionScale(existing, [range[0], range[1]]);
+  }
 
-  const mapping = role === undefined ? undefined : mappingsByRole.get(role);
+  const mapping = mappingsByRole.get(role);
   const { markPadding } = context;
-  if (role === undefined || mapping === undefined || markPadding === undefined) {
+  if (mapping === undefined || markPadding === undefined) {
     throw new RetikzPlotError(`scale "${operation.name}" has no padding role`);
   }
 
@@ -594,8 +586,7 @@ const buildPaddedPositionScale = (
     () => collectPaddingConstraints(runtime, operation, role, padding, mapping),
     {
       mapping,
-      initialRange:
-        'range' in operation && Array.isArray(operation.range) ? (operation.range as [number, number]) : range,
+      initialRange: explicitRange ? operation.range : range,
       reverse: operation.reverse,
       minimum: automatic?.minimum,
       participants: automatic?.points.map(({ view }) => view.mark),
@@ -613,15 +604,30 @@ export const requireCoordinateDefinition = (
 ): AnyCoordinateDefinition => {
   const definition = registry.get(operation.type);
   if (definition === undefined) {
+    const available = [...registry.keys()].sort();
     throw new RetikzPlotError(
-      `plot: coordinate type "${operation.type}" is not registered; pass a CoordinateDefinition via options.definitions.coordinates`,
+      `plot: coordinate type "${operation.type}" is not registered; pass a CoordinateDefinition via options.definitions.coordinates (available: ${available.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { providerKey: operation.type, available },
+      },
     );
   }
 
   return definition;
 };
 
-/** 按坐标系解析出 mark 与 guide 共用的投影帧及下沉 guide 层，确保 mark 下沉与 locator 投影一致 */
+/** 经对应 `CoordinateDefinition.schema.parse` 归一化后读取各角色绑定的比例尺名称（确保自定义 schema 默认值在全部消费阶段保持一致） */
+export const readParsedCoordinateScaleNames = (
+  operation: IRPlotCoordinateOperation,
+  registry: ReadonlyMap<string, AnyCoordinateDefinition>,
+): Partial<Record<DimensionRole, string>> => {
+  const definition = requireCoordinateDefinition(operation, registry);
+  const parsed = definition.schema.parse(operation) as IRPlotCoordinateOperation;
+  return readCoordinateScaleNames(definition, parsed);
+};
+
+/** 按坐标系薄契约执行两段编排（`layout -> createFrame -> guides`），产出不可变纯空间坐标帧与独立投影绑定 */
 export const resolveCoordinateFrame = (
   source: IRPlot,
   context: CoordinateResolveContext,
@@ -634,27 +640,16 @@ export const resolveCoordinateFrame = (
     fontSize,
     labelGap,
     margin,
-    layoutReserve,
     plotAreaOverride,
     roleRangeOverrides,
-    guideRoleRangeOverrides,
-    provenance,
+    guideRoleRanges,
     registries,
-    lowerGuide,
-    lowerCustomAxis,
     markDataViews: providedMarkDataViews,
     coordinate,
     legendReserve,
     textMeasurer,
-    resolveGuideTicks,
-    sampleVisibleGuideTicks,
   } = context;
-  const {
-    coordinates: coordinateRegistry,
-    scales: scaleRegistry,
-    marks: markRegistry,
-    fieldOrders: fieldOrderRegistry,
-  } = registries;
+  const { coordinates: coordinateRegistry, scales: scaleRegistry, fieldOrders: fieldOrderRegistry } = registries;
 
   const rootDataView = createDataView(rows, model);
   const markDataViews =
@@ -662,7 +657,7 @@ export const resolveCoordinateFrame = (
   assertFieldOrders(model, fieldOrderRegistry);
   for (const entry of markDataViews) assertFieldOrders(entry.dataView.model, fieldOrderRegistry);
 
-  const coordinateOperation = coordinate ?? source.coordinate;
+  const coordinateOperation = coordinate ?? ('coordinate' in source ? source.coordinate : undefined);
   if (coordinateOperation === undefined) {
     throw new RetikzPlotError('plot: default coordinate view is not registered');
   }
@@ -671,14 +666,25 @@ export const resolveCoordinateFrame = (
   const roles = coordinateDefinition.roles;
   const axisGuides = (source.guides ?? []).filter((guide): guide is IRPlotAxisGuide => guide.type === PlotGuide.Axis);
   const scaleByName = new Map(source.scales.map(scale => [scale.name, scale] as const));
-  const positionChannels = createPositionChannelDefinitions(roles, context.channels);
 
-  // 建 frame 前校验：guide 维度按坐标系合法集校验，并检查 mark 必填位置角色
+  // 建 frame 前校验：guide 维度与唯一位置校验，以及 mark 必填位置角色校验
   assertValidGuideDimensions(coordinateOperation.type, roles, axisGuides);
   assertKnownPositionEncodingRoles(coordinateOperation.type, roles, source.marks);
   assertRequiredPositionChannels(coordinateOperation.type, roles, source.marks);
 
   const parsedCoordinateOperation = coordinateDefinition.schema.parse(coordinateOperation) as IRPlotCoordinateOperation;
+  const axisRoleName = coordinateDefinition.guides?.axisRoleName;
+  if (axisGuides.length > 0) {
+    assertUniqueAxisPlacement(
+      axisGuides,
+      axisRoleName === undefined ? undefined : dimension => axisRoleName(dimension as DimensionRole),
+    );
+  }
+
+  const rolePolicies: Partial<Record<DimensionRole, CoordinateRolePolicy>> =
+    typeof coordinateDefinition.rolePolicies === 'function'
+      ? coordinateDefinition.rolePolicies(parsedCoordinateOperation as never)
+      : (coordinateDefinition.rolePolicies ?? {});
   const coordinateScaleNames = readCoordinateScaleNames(coordinateDefinition, parsedCoordinateOperation);
   const isExplicitDiscreteScale = (role: DimensionRole): boolean | undefined => {
     const scaleName = coordinateScaleNames[role];
@@ -688,8 +694,7 @@ export const resolveCoordinateFrame = (
     return (
       resolvePositionScaleContinuity(found, {
         registry: scaleRegistry,
-        channels: context.channels,
-        role,
+        positionScalePolicies: context.positionScalePolicies,
       }) === 'discrete'
     );
   };
@@ -697,7 +702,6 @@ export const resolveCoordinateFrame = (
   const roleAccess = createRoleDataAccess(
     source,
     rows,
-    markRegistry,
     role => context.roleMarkDataViews?.[role] ?? markDataViews,
     isExplicitDiscreteScale,
   );
@@ -706,116 +710,246 @@ export const resolveCoordinateFrame = (
     node: source,
     context,
     coordinateOperation,
-    parsedCoordinateOperation,
     coordinateDefinition,
     roles,
+    rolePolicies,
     scaleByName,
-    positionChannels,
-    coordinateScaleNames,
     markDataViews,
     roleAccess,
     automaticPadding: new Map(),
-    resolvedScaleCache: new Map(),
-    roleByScale: new WeakMap(),
-    valuesIdentityByArray: new WeakMap(),
+    builtScales: new Map(),
     paddedScales: new Map(),
     mappingsByRole: new Map(),
     paddingFrameRef: {},
   };
 
-  const paddedRoles = new Set(
-    roles.filter(role => {
-      const values = collectTrackedValues(runtime, role, roleAxisFor(role), role === 'y');
-      const scale = resolveScaleForDefinitionRole(runtime, role, coordinateScaleNames[role], values);
-      return markDomainPaddingOf(scale) !== undefined;
-    }),
-  );
-  initializeDomainPaddingMappings(runtime, paddedRoles);
+  // 按角色策略一次性准备数据值、比例尺操作与连续性，并校验基线比例尺兼容性
+  const valuesByRole: Partial<Record<DimensionRole, Array<unknown>>> = {};
+  const scaleOpsByRole: Partial<Record<DimensionRole, IRPlotScaleOperation>> = {};
+  const continuitiesByRole: Partial<Record<DimensionRole, PositionScaleContinuity>> = {};
+  const paddedRoles = new Set<DimensionRole>();
 
-  // 图例预留按位置在对应边让出带宽，绘图区据此收窄
-  const resolution = coordinateDefinition.resolve(parsedCoordinateOperation as never, {
+  for (const role of roles) {
+    const includeBaseline = includeBaselineForRole(runtime, role);
+    const values = runtime.roleAccess.collectValues(role, includeBaseline);
+    const scaleOp = resolveScaleWithPadding(runtime, role, coordinateScaleNames[role], values);
+    const continuity = resolvePositionScaleContinuity(scaleOp, {
+      registry: scaleRegistry,
+      positionScalePolicies: context.positionScalePolicies,
+    });
+    if (includeBaseline) {
+      assertBaselineScaleCompatible(scaleOp.type, source.marks, {
+        registry: scaleRegistry,
+        positionScalePolicies: context.positionScalePolicies,
+      });
+    }
+    valuesByRole[role] = values;
+    scaleOpsByRole[role] = scaleOp;
+    continuitiesByRole[role] = continuity;
+    if (markDomainPaddingOf(scaleOp) !== undefined) paddedRoles.add(role);
+  }
+
+  initializeDomainPaddingMappings(runtime, paddedRoles, valuesByRole, scaleOpsByRole);
+
+  const axisTicksByRole: Partial<Record<DimensionRole, TickSet>> = {};
+  for (const role of roles) {
+    const ticks = roleAccess.collectAxisTicks(role);
+    if (ticks !== undefined) axisTicksByRole[role] = ticks;
+  }
+
+  const configuredMaxPasses = coordinateDefinition.maxAxisReservePasses;
+  if (configuredMaxPasses !== undefined && (!Number.isInteger(configuredMaxPasses) || configuredMaxPasses < 1)) {
+    throw new RetikzPlotError(
+      `plot: coordinate "${coordinateOperation.type}" maxAxisReservePasses must be a positive integer (got ${String(configuredMaxPasses)})`,
+    );
+  }
+  const canRefineReserve =
+    plotAreaOverride === undefined && axisGuides.length > 0 && coordinateDefinition.refineAxisReserve !== undefined;
+  const maxPasses = canRefineReserve ? (configuredMaxPasses ?? 3) : 1;
+  const projection = createCoordinateProjectionBinding(coordinateDefinition);
+
+  const declaredInitialRanges = coordinateDefinition.initialRanges?.(parsedCoordinateOperation as never, {
     width,
     height,
-    fontSize,
-    ...(labelGap !== undefined ? { labelGap } : {}),
-    ...(margin !== undefined ? { margin } : {}),
-    ...(layoutReserve !== undefined ? { layoutReserve } : {}),
-    legendReserve: legendReserve ?? {},
-    textMeasurer,
-    ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
-    ...(roleRangeOverrides !== undefined ? { roleRangeOverrides } : {}),
-    ...(guideRoleRangeOverrides !== undefined ? { guideRoleRangeOverrides } : {}),
-    ...(provenance !== undefined ? { provenance } : {}),
-    collectRoleValues: (role, options) =>
-      collectTrackedValues(runtime, role, undefined, options?.includeBaseline ?? false),
-    collectPositionValues: (role, options) =>
-      collectTrackedValues(runtime, role, options?.axis, options?.includeBaseline ?? false),
-    collectAxisTicks: roleAccess.collectAxisTicks,
-    resolveGuideTicks,
-    sampleVisibleGuideTicks,
-    resolveScaleForRole: (role, scaleName, values) => resolveScaleForDefinitionRole(runtime, role, scaleName, values),
-    resolvePositionScaleContinuity: operation =>
-      resolvePositionScaleContinuity(operation, {
-        registry: scaleRegistry,
-        channels: context.channels,
-        role: runtime.roleByScale.get(operation),
-      }),
-    buildPositionScale: (operation, values, range) => buildPaddedPositionScale(runtime, operation, values, range),
-    assertBaselineScaleCompatible: (scaleType, marks, role) =>
-      assertBaselineScaleCompatible(scaleType, marks, { registry: scaleRegistry, channels: context.channels, role }),
-    axisGuides,
-    lowerGuide,
-    lowerCustomAxis,
-    rows,
-    marks: source.marks,
   });
-
-  if (resolution.frame.type !== coordinateOperation.type) {
-    throw new RetikzPlotError(
-      `plot: coordinate definition "${coordinateOperation.type}" returned frame type "${resolution.frame.type}"; frame type must match the registered coordinate type`,
-    );
-  }
-
-  if (
-    resolution.frame.roles.length !== roles.length ||
-    resolution.frame.roles.some((role, index) => role !== roles[index])
-  ) {
-    throw new RetikzPlotError(
-      `plot: coordinate definition "${coordinateOperation.type}" returned frame roles [${resolution.frame.roles.join(', ')}]; frame roles must match definition roles [${roles.join(', ')}]`,
-    );
-  }
-
-  const cellSchema = coordinateDefinition.projectionSchemas?.cell;
-  const segmentSchema = coordinateDefinition.projectionSchemas?.segment;
-  const needsFrameAugmentation =
-    (cellSchema !== undefined && resolution.frame.validateCellProjection === undefined) ||
-    (segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined) ||
-    (coordinateDefinition.cellProjectionChannels !== undefined &&
-      resolution.frame.cellProjectionChannels === undefined);
-  const frame: CoordinateFrame = needsFrameAugmentation
-    ? {
-        ...resolution.frame,
-        ...(cellSchema !== undefined && resolution.frame.validateCellProjection === undefined
-          ? { validateCellProjection: createProjectionValidator(cellSchema, coordinateDefinition.type, 'cell') }
-          : {}),
-        ...(segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined
-          ? {
-              validateSegmentProjection: createProjectionValidator(segmentSchema, coordinateDefinition.type, 'segment'),
-            }
-          : {}),
-        ...(coordinateDefinition.cellProjectionChannels !== undefined &&
-        resolution.frame.cellProjectionChannels === undefined
-          ? { cellProjectionChannels: coordinateDefinition.cellProjectionChannels }
-          : {}),
-      }
-    : resolution.frame;
-
-  runtime.paddingFrameRef.current = frame;
-
-  return {
-    frame,
-    gridLayers: resolution.gridLayers,
-    axisLayers: resolution.axisLayers,
-    plotArea: resolution.plotArea,
+  const defaultInitialRangeFor = (role: DimensionRole): NumericRange => {
+    if (roles.length === 1) return [0, Math.max(width, height)];
+    const policy = rolePolicies[role];
+    if (policy?.screenAxis === 'y') return policy.rangeDirection === 'decreasing' ? [height, 0] : [0, height];
+    if (policy?.screenAxis === 'x') return policy.rangeDirection === 'decreasing' ? [width, 0] : [0, width];
+    if (role === 'x') return [0, width];
+    if (role === 'y') return [height, 0];
+    return [0, Math.max(width, height)];
   };
+
+  const baseReserve = addMarginReserve(legendReserve, undefined);
+  let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+  for (let pass = 0; ; pass += 1) {
+    const reserve = addMarginReserve(baseReserve, guideReserve);
+
+    // 第一段：预建未延迟角色的不可变比例尺（显式声明非空 initialRange 时提前应用 roleRangeOverrides 以供极坐标角向标签布局使用）
+    const provisionalBaseScales: Partial<Record<DimensionRole, PositionScale>> = {};
+    const provisionalDisplayScales: Partial<Record<DimensionRole, PositionScale>> = {};
+    const provisionalRoles: Partial<
+      Record<DimensionRole, Readonly<{ continuity: PositionScaleContinuity; scale: PositionScale }>>
+    > = {};
+
+    for (const role of roles) {
+      const declaredRange =
+        declaredInitialRanges !== undefined && Object.hasOwn(declaredInitialRanges, role)
+          ? declaredInitialRanges[role]
+          : undefined;
+      if (declaredRange === null) continue;
+
+      const hasExplicitInitialRange = declaredRange !== undefined;
+      const initialRange = declaredRange ?? defaultInitialRangeFor(role);
+      const baseScale = buildPaddedPositionScale(
+        runtime,
+        role,
+        scaleOpsByRole[role]!,
+        valuesByRole[role]!,
+        initialRange,
+      );
+      provisionalBaseScales[role] = baseScale;
+      const override = hasExplicitInitialRange ? roleRangeOverrides?.[role] : undefined;
+      const displayScale = override !== undefined ? rebuildPositionScale(baseScale, override) : baseScale;
+      provisionalDisplayScales[role] = displayScale;
+      provisionalRoles[role] = { continuity: continuitiesByRole[role]!, scale: displayScale };
+    }
+
+    const preLayoutAxes =
+      axisGuides.length === 0 ? [] : resolveCoordinateAxisInputs(provisionalDisplayScales, axisGuides, axisTicksByRole);
+
+    const layout = coordinateDefinition.layout(parsedCoordinateOperation as never, {
+      size: { width, height },
+      fontSize,
+      ...(margin !== undefined ? { margin } : {}),
+      reserve,
+      ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
+      roles: provisionalRoles,
+      axes: preLayoutAxes,
+      textMeasurer,
+    });
+
+    // 第二段：基于 layout.ranges 构建不可变逻辑比例尺，记录 logicalRanges，再叠加 roleRangeOverrides 构建最终比例尺
+    const logicalRanges: Partial<Record<DimensionRole, NumericRange>> = {};
+    const finalScales: Partial<Record<DimensionRole, PositionScale>> = {};
+
+    for (const role of roles) {
+      const scaleOp = scaleOpsByRole[role]!;
+      const continuity = continuitiesByRole[role]!;
+      const layoutRange = layout.ranges[role];
+      const baseScale = provisionalBaseScales[role];
+      const keepExplicitRange = hasExplicitContinuousRange(scaleOp, continuity);
+
+      let logicalScale: PositionScale;
+      if (baseScale !== undefined) {
+        logicalScale =
+          !keepExplicitRange && layoutRange !== undefined ? rebuildPositionScale(baseScale, layoutRange) : baseScale;
+      } else {
+        logicalScale = buildPaddedPositionScale(
+          runtime,
+          role,
+          scaleOp,
+          valuesByRole[role]!,
+          layoutRange ?? defaultInitialRangeFor(role),
+        );
+      }
+
+      logicalRanges[role] = logicalScale.range();
+      const rangeOverride = roleRangeOverrides?.[role];
+      finalScales[role] =
+        rangeOverride !== undefined ? rebuildPositionScale(logicalScale, rangeOverride) : logicalScale;
+    }
+
+    const finalAxes =
+      axisGuides.length === 0 ? [] : resolveCoordinateAxisInputs(finalScales, axisGuides, axisTicksByRole);
+
+    const frame = coordinateDefinition.createFrame(parsedCoordinateOperation as never, layout as never, {
+      plotArea: layout.plotArea,
+      scales: finalScales,
+      logicalRanges,
+      continuities: continuitiesByRole,
+      axes: finalAxes,
+      collectedAxisTicksByRole: axisTicksByRole,
+    });
+
+    if (frame.type !== coordinateOperation.type) {
+      throw new RetikzPlotError(
+        `plot: coordinate definition "${coordinateOperation.type}" returned frame type "${frame.type}"; frame type must match the registered coordinate type`,
+      );
+    }
+
+    if (frame.roles.length !== roles.length || frame.roles.some((role, index) => role !== roles[index])) {
+      throw new RetikzPlotError(
+        `plot: coordinate definition "${coordinateOperation.type}" returned frame roles [${frame.roles.join(', ')}]; frame roles must match definition roles [${roles.join(', ')}]`,
+      );
+    }
+
+    const guidesDef = coordinateDefinition.guides;
+    const guides: CoordinateGuideCapability | undefined =
+      guidesDef === undefined
+        ? undefined
+        : {
+            ...(guidesDef.axisRoleName !== undefined ? { axisRoleName: guidesDef.axisRoleName } : {}),
+            ...(guidesDef.layoutAxes !== undefined
+              ? {
+                  layoutAxes: axisContext =>
+                    guidesDef.layoutAxes!(parsedCoordinateOperation as never, frame, layout as never, axisContext),
+                }
+              : {}),
+            ...(guidesDef.projectGridLine !== undefined
+              ? {
+                  projectGridLine:
+                    guidesDef.projectGridLine === null
+                      ? null
+                      : gridContext =>
+                          guidesDef.projectGridLine!(parsedCoordinateOperation as never, frame, layout as never, {
+                            ...gridContext,
+                            logicalRanges,
+                          }),
+                }
+              : {}),
+          };
+
+    runtime.paddingFrameRef.current = frame;
+    const axisLayouts =
+      axisGuides.length === 0
+        ? []
+        : resolveCoordinateAxes(frame, guides, {
+            axes: finalAxes,
+            logicalRanges,
+            fontSize,
+            ...(labelGap !== undefined ? { labelGap } : {}),
+            textMeasurer,
+            ...(guideRoleRanges !== undefined ? { roleRanges: guideRoleRanges } : {}),
+          });
+
+    const finalize = (): CoordinateFrameResolution => ({
+      frame,
+      plotArea: layout.plotArea,
+      logicalRanges,
+      ...(guides !== undefined ? { guides } : {}),
+      projection,
+      axisLayouts,
+      axisTicksByRole,
+    });
+
+    if (pass + 1 >= maxPasses || coordinateDefinition.refineAxisReserve === undefined) {
+      return finalize();
+    }
+
+    const delta = coordinateDefinition.refineAxisReserve(parsedCoordinateOperation as never, {
+      frame,
+      plotArea: layout.plotArea,
+      guides: axisGuides,
+      axisLayouts,
+      width,
+      height,
+    });
+    if (delta === null) return finalize();
+
+    guideReserve = addMarginReserve(guideReserve, delta);
+  }
 };

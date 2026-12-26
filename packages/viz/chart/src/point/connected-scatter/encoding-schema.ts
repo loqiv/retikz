@@ -11,7 +11,7 @@ import {
   hasValidChartFacet,
 } from '../../_chart/schemas';
 
-/** 连接散点图的精确编码计划 */
+/** 连接散点图字段编码映射 */
 export const ConnectedScatterChartEncodingsSchema = strictObject({
   x: createChartPositionEncodingSchema('x', 'Connected Scatter'),
   y: createChartPositionEncodingSchema('y', 'Connected Scatter'),

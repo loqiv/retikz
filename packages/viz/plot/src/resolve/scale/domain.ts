@@ -1,10 +1,11 @@
-import type { ScaleResolution } from '@retikz/data';
+import type { BuiltinContinuousDataScale, ScaleResolution } from '@retikz/data';
 import { BuiltinDataScale, parseScaleOperation, resolveScale } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
 import type { IRPlotDomainPadding } from '../../schemas';
-import { PlotDomainPaddingKind } from '../../schemas';
+import { DEFAULT_POW_EXPONENT, PlotDomainPaddingKind } from '../../schemas';
 
 /** 从 Data 内置比例尺的参数契约读取用于值域扩展与反算的数值默认值 */
 const readScaleNumberDefault = (kind: BuiltinDataScale, key: string): number => {
@@ -15,22 +16,18 @@ const readScaleNumberDefault = (kind: BuiltinDataScale, key: string): number => 
 
 const DEFAULT_LOG_BASE = readScaleNumberDefault(BuiltinDataScale.Log, 'base');
 
-/** 位置比例尺的指数校验与值域计算使用同一个默认指数 */
-export const DEFAULT_POW_EXPONENT = readScaleNumberDefault(BuiltinDataScale.Pow, 'exponent');
-
-/** 可按连续值域规则扩展的 position scale 族 */
-type PositionDomainFamily = 'linear' | 'time' | 'log' | 'pow' | 'sqrt' | 'symlog' | 'radial';
+export { DEFAULT_POW_EXPONENT };
 
 /** 解析带弹性值域时需要的 scale 上下文 */
 type PaddedDomainResolveOptions = {
   /** scale 名称，用于报错定位 */
   scaleName: string;
   /** 连续 position scale 族 */
-  family: PositionDomainFamily;
+  family: BuiltinContinuousDataScale;
   /** 原始 domain，可能来自用户显式配置或数据推断 */
-  domain: readonly [number, number];
+  domain: NumericRange;
   /** 当前 scale 使用的有效 range */
-  range: readonly [number, number];
+  range: NumericRange;
   /** 用户声明的 domain padding；数字与省略 kind 的对象使用 range 单位 */
   domainPadding?: IRPlotDomainPadding;
   /** 单值 domain 展开跨度 */
@@ -44,12 +41,12 @@ type PaddedDomainResolveOptions = {
 };
 
 type DomainPaddingResolution = Readonly<{
-  kind: PlotDomainPaddingKind;
+  kind: typeof PlotDomainPaddingKind.Range | typeof PlotDomainPaddingKind.Ratio;
   lower: number;
   upper: number;
 }>;
 
-const assertFiniteDomain = (domain: readonly [number, number], scaleName: string): void => {
+const assertFiniteDomain = (domain: NumericRange, scaleName: string): void => {
   const [lower, upper] = domain;
   if (!isFiniteNumber(lower) || !isFiniteNumber(upper)) {
     throw new RetikzPlotError(
@@ -59,7 +56,7 @@ const assertFiniteDomain = (domain: readonly [number, number], scaleName: string
 };
 
 const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainPaddingResolution => {
-  if (typeof padding === 'object' && padding.kind === 'mark') {
+  if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark) {
     throw new RetikzPlotError('mark domainPadding requires coordinate and mark context');
   }
 
@@ -75,9 +72,9 @@ const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainP
   };
 };
 
-const defaultSingleValueSpan = (value: number): number => Math.max(Math.abs(value) * 0.2, 1);
+const calculateDefaultSingleValueSpan = (value: number): number => Math.max(Math.abs(value) * 0.2, 1);
 
-const assertStrictlyPositive = (domain: readonly [number, number], scaleName: string, label: string): void => {
+const assertStrictlyPositive = (domain: NumericRange, scaleName: string, label: string): void => {
   if (domain[0] <= 0 || domain[1] <= 0) {
     throw new RetikzPlotError(
       `plot: log scale "${scaleName}" ${label} domain must be strictly positive (got [${domain[0]}, ${domain[1]}])`,
@@ -86,9 +83,9 @@ const assertStrictlyPositive = (domain: readonly [number, number], scaleName: st
 };
 
 const assertNonNegative = (
-  domain: readonly [number, number],
+  domain: NumericRange,
   scaleName: string,
-  family: PositionDomainFamily,
+  family: BuiltinContinuousDataScale,
   label: string,
 ): void => {
   if (domain[0] < 0 || domain[1] < 0) {
@@ -102,12 +99,12 @@ const expandAdditiveSingleValue = (
   value: number,
   singleValueSpan: number | undefined,
   clampLowerZero: boolean,
-): [number, number] => {
-  const span = singleValueSpan ?? defaultSingleValueSpan(value);
+): NumericRange => {
+  const span = singleValueSpan ?? calculateDefaultSingleValueSpan(value);
   return clampLowerZero ? [Math.max(0, value - span / 2), value + span / 2] : [value - span / 2, value + span / 2];
 };
 
-const expandLogSingleValue = (value: number, singleValueSpan: number | undefined, base: number): [number, number] => {
+const expandLogSingleValue = (value: number, singleValueSpan: number | undefined, base: number): NumericRange => {
   const logarithm = (sourceValue: number): number => Math.log(sourceValue) / Math.log(base);
   const power = (sourceValue: number): number => Math.pow(base, sourceValue);
   const span = singleValueSpan ?? 1;
@@ -117,10 +114,10 @@ const expandLogSingleValue = (value: number, singleValueSpan: number | undefined
 };
 
 const applyAdditiveRatioPadding = (
-  domain: readonly [number, number],
+  domain: NumericRange,
   padding: DomainPaddingResolution,
   clampLowerZero: boolean,
-): [number, number] => {
+): NumericRange => {
   const span = Math.abs(domain[1] - domain[0]);
   const lower = domain[0] <= domain[1] ? domain[0] - span * padding.lower : domain[0] + span * padding.lower;
   const upper = domain[0] <= domain[1] ? domain[1] + span * padding.upper : domain[1] - span * padding.upper;
@@ -128,11 +125,7 @@ const applyAdditiveRatioPadding = (
   return [clampLowerZero ? Math.max(0, lower) : lower, clampLowerZero ? Math.max(0, upper) : upper];
 };
 
-const applyLogRatioPadding = (
-  domain: readonly [number, number],
-  padding: DomainPaddingResolution,
-  base: number,
-): [number, number] => {
+const applyLogRatioPadding = (domain: NumericRange, padding: DomainPaddingResolution, base: number): NumericRange => {
   const logarithm = (value: number): number => Math.log(value) / Math.log(base);
   const power = (value: number): number => Math.pow(base, value);
   const lower = logarithm(domain[0]);
@@ -144,14 +137,14 @@ const applyLogRatioPadding = (
     : [power(lower + span * padding.lower), power(upper - span * padding.upper)];
 };
 
-const requiresNonNegativeDomain = ({ family, exponent }: PaddedDomainResolveOptions): boolean =>
+const isNonNegativeDomainRequired = ({ family, exponent }: PaddedDomainResolveOptions): boolean =>
   family === 'sqrt' || family === 'radial' || (family === 'pow' && !Number.isInteger(exponent ?? DEFAULT_POW_EXPONENT));
 
 const invertRangeEndpoints = (
   options: PaddedDomainResolveOptions,
-  domain: readonly [number, number],
-  range: readonly [number, number],
-): [number, number] => {
+  domain: NumericRange,
+  range: NumericRange,
+): NumericRange => {
   const { family, scaleName, base, exponent, constant } = options;
   // 反算只使用原始数学映射；nice 和 clamp 留到最终位置映射再应用
   const params = {
@@ -177,7 +170,7 @@ const invertRangeEndpoints = (
     const constraint =
       family === 'log'
         ? 'strictly positive and finite'
-        : requiresNonNegativeDomain(options)
+        : isNonNegativeDomainRequired(options)
           ? 'non-negative and finite'
           : 'finite';
     throw new RetikzPlotError(`plot: ${family} scale "${scaleName}" padded domain must be ${constraint}`);
@@ -188,9 +181,9 @@ const invertRangeEndpoints = (
 
 const applyRangePadding = (
   options: PaddedDomainResolveOptions,
-  domain: readonly [number, number],
+  domain: NumericRange,
   padding: DomainPaddingResolution,
-): [number, number] => {
+): NumericRange => {
   if (padding.lower === 0 && padding.upper === 0) return [domain[0], domain[1]];
 
   const [rangeStart, rangeEnd] = options.range;
@@ -208,7 +201,7 @@ const applyRangePadding = (
   }
 
   const direction = Math.sign(rangeEnd - rangeStart);
-  const innerRange: [number, number] = [rangeStart + direction * padding.lower, rangeEnd - direction * padding.upper];
+  const innerRange: NumericRange = [rangeStart + direction * padding.lower, rangeEnd - direction * padding.upper];
 
   const inverted = invertRangeEndpoints(options, domain, innerRange);
   assertFiniteDomain(inverted, options.scaleName);
@@ -216,11 +209,11 @@ const applyRangePadding = (
 };
 
 /** 解析连续 position scale 的最终 domain；先展开单值域，再按显式 domainPadding 单位与 scale 族边界约束处理 */
-export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): [number, number] => {
+export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): NumericRange => {
   assertFiniteDomain(options.domain, options.scaleName);
-  const source: [number, number] = [options.domain[0], options.domain[1]];
+  const source: NumericRange = [options.domain[0], options.domain[1]];
   const base = options.base ?? DEFAULT_LOG_BASE;
-  const clampLowerZero = requiresNonNegativeDomain(options);
+  const clampLowerZero = isNonNegativeDomainRequired(options);
 
   if (options.family === 'log') assertStrictlyPositive(source, options.scaleName, 'source');
   if (clampLowerZero) assertNonNegative(source, options.scaleName, options.family, 'source');

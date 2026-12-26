@@ -212,7 +212,7 @@ const resolveChartPlotSpatial = (
           ...(encodings.spatial.column === undefined ? {} : { column: encodings.spatial.column }),
           ...encodings.spatial.options,
         },
-        { coordinate, templateViewId: encodings.spatial.view },
+        { coordinate, view: encodings.spatial.view },
       ),
     };
   }

@@ -225,9 +225,7 @@ const trackLayoutsOf = (
 /** 结合 Core 主题与表格规格中的稀疏默认片段解析完整表格默认样式 */
 const resolveTableDefaults = (
   theme: CompositeLayoutContext['theme'],
-  spec:
-    | Pick<IRTable, 'defaultCellStyle' | 'defaultCellLayout' | 'layout' | 'defaultVisual' | 'defaultTable'>
-    | undefined,
+  spec: Pick<IRTable, 'layout' | 'defaultTable'> | undefined,
   tableThemeDefinitions: TablesLoweringOptions['tableThemeDefinitions'] | undefined,
 ): TableDefaultsResolution => {
   const base = resolveTableThemeDefaults(theme, tableThemeDefinitions);
@@ -238,19 +236,9 @@ const resolveTableDefaults = (
   };
 
   if (spec?.defaultTable !== undefined) append('$spec/defaultTable', spec.defaultTable);
-  if (spec?.defaultCellStyle !== undefined) {
-    append('$spec/defaultCellStyle', { defaultCellStyle: spec.defaultCellStyle });
-  }
-
-  if (spec?.defaultCellLayout !== undefined) {
-    append('$spec/defaultCellLayout', { defaultCellLayout: spec.defaultCellLayout });
-  }
-
   if (spec?.layout?.borders !== undefined) {
     append('$spec/layout/borders', { layout: { borders: spec.layout.borders } });
   }
-
-  if (spec?.defaultVisual !== undefined) append('$spec/defaultVisual', { defaultVisual: spec.defaultVisual });
   const defaults = layers.reduce<IRTableDefaults>(
     (resolvedDefaults, layer) => mergeTableDefaults(resolvedDefaults, layer.defaults),
     {},

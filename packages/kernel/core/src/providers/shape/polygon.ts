@@ -1,12 +1,10 @@
-import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { CenteredBox, ContourSegment, Position } from '@retikz/math';
 import { DEG_TO_RAD, localToWorld, verticesToSegments } from '@retikz/math';
-import type { infer as ZodInfer } from 'zod';
-import { number, strictObject } from 'zod';
 
 import type { ScenePrimitive, ShapeAnchorName } from '../../contract';
 import { contourToPathCommands, contourToPathPrimitive, defineShape } from '../../contract';
-import { BuiltinShape } from '../../schemas';
+import type { PolygonShapeParams } from '../../schemas';
+import { BuiltinShape, PolygonShapeParamsSchema } from '../../schemas';
 import {
   CenterAnchor,
   boundaryFromContour,
@@ -16,46 +14,8 @@ import {
   rect,
 } from '../../shared';
 
-const MAX_POLYGON_SIDES = 1024;
-
-const polygonParamsSchema = strictObject({
-  sides: number()
-    .int()
-    .min(3)
-    .max(MAX_POLYGON_SIDES)
-    .describe(`Number of sides of the regular polygon (3..${MAX_POLYGON_SIDES}).`),
-  rotate: number()
-    .optional()
-    .describe('Shape self-rotation in degrees (vertex start direction); default 0. Composes with Node.rotate.'),
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
-  ),
-  aspectRatio: PositiveNumberSchema.optional().describe(
-    'Width-to-height ratio for a four-sided diamond; omitted for regular polygon geometry.',
-  ),
-}).superRefine((params, context) => {
-  if (params.aspectRatio === undefined) return;
-  if (params.sides !== 4) {
-    context.addIssue({
-      code: 'custom',
-      path: ['aspectRatio'],
-      message: 'aspectRatio is only supported for four-sided diamonds.',
-    });
-  }
-
-  if (params.rotate !== undefined && params.rotate !== 0) {
-    context.addIssue({
-      code: 'custom',
-      path: ['aspectRatio'],
-      message: 'aspectRatio diamonds do not support a non-zero rotate parameter.',
-    });
-  }
-});
-
-type PolygonParams = ZodInfer<typeof polygonParamsSchema>;
-
 /** 均匀角网格上矩形支持函数的最大值，offset 以半边或整边为单位 */
-const maxPolygonSupport = (params: PolygonParams, hw: number, hh: number, offset: number): number => {
+const maxPolygonSupport = (params: PolygonShapeParams, hw: number, hh: number, offset: number): number => {
   const { sides, rotate = 0 } = params;
   const step = 360 / sides;
   const supportAt = (index: number): number => {
@@ -78,11 +38,11 @@ const maxPolygonSupport = (params: PolygonParams, hw: number, hh: number, offset
 };
 
 /** 顶点在水平方向的最大单位投影 */
-const maxAbsCos = (params: PolygonParams): number =>
+const maxAbsCos = (params: PolygonShapeParams): number =>
   (params.rotate ?? 0) === 0 ? 1 : maxPolygonSupport(params, 1, 0, 0);
 
 /** 根据外接矩形反推正多边形的外接圆半径 */
-const circumradiusFromRect = (bounds: CenteredBox, params: PolygonParams): number =>
+const circumradiusFromRect = (bounds: CenteredBox, params: PolygonShapeParams): number =>
   bounds.width / 2 / maxAbsCos(params);
 
 /** 由内框计算扁菱形的两条半对角线，保证整个内框落在菱形内 */
@@ -92,11 +52,12 @@ const diamondHalfAxesFor = (hw: number, hh: number, aspectRatio: number): { half
 };
 
 /** 判断 polygon 参数是否使用扁菱形几何 */
-const isAspectRatioDiamond = (params: PolygonParams): params is PolygonParams & { aspectRatio: number } =>
-  params.sides === 4 && params.aspectRatio !== undefined;
+const isAspectRatioDiamond = (
+  params: PolygonShapeParams,
+): params is Extract<PolygonShapeParams, { aspectRatio: number }> => 'aspectRatio' in params;
 
 /** 计算正多边形顶点的局部坐标，顶点均布在外接圆上并按 `params.rotate` 自旋 */
-const polygonLocalVertices = (radius: number, params: PolygonParams): Array<Position> => {
+const polygonLocalVertices = (radius: number, params: PolygonShapeParams): Array<Position> => {
   const startDeg = params.rotate ?? 0;
   const stepDeg = 360 / params.sides;
   const vertices: Array<Position> = [];
@@ -109,7 +70,7 @@ const polygonLocalVertices = (radius: number, params: PolygonParams): Array<Posi
 };
 
 /** 从 shape AABB 得到 polygon 的局部顶点；扁菱形使用两条独立半对角线 */
-const polygonLocalVerticesForBounds = (bounds: CenteredBox, params: PolygonParams): Array<Position> => {
+const polygonLocalVerticesForBounds = (bounds: CenteredBox, params: PolygonShapeParams): Array<Position> => {
   if (isAspectRatioDiamond(params)) {
     const halfWidth = bounds.width / 2;
     const halfHeight = bounds.height / 2;
@@ -126,16 +87,16 @@ const polygonLocalVerticesForBounds = (bounds: CenteredBox, params: PolygonParam
 };
 
 /** 正多边形顶点的世界坐标 */
-const polygonVertices = (bounds: CenteredBox, params: PolygonParams): Array<Position> =>
+const polygonVertices = (bounds: CenteredBox, params: PolygonShapeParams): Array<Position> =>
   polygonLocalVerticesForBounds(bounds, params).map(point => localToWorld(bounds, point));
 
 /**
  * 内置正多边形节点形状定义
  * @description 由 `sides` 与 `rotate` 决定顶点分布，`cornerRadius` 控制顶点圆角；四边形配合 `aspectRatio` 可生成扁菱形；节点缩放时仅缩放 `cornerRadius`。内置 `diamond` 预设编译时即展开为正多边形
  */
-export const polygonShape = defineShape<PolygonParams>({
+export const polygonShape = defineShape<PolygonShapeParams>({
   name: BuiltinShape.Polygon,
-  paramsSchema: polygonParamsSchema,
+  paramsSchema: PolygonShapeParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) => {
     if (isAspectRatioDiamond(params)) return diamondHalfAxesFor(hw, hh, params.aspectRatio);
 

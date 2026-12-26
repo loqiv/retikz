@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { SceneSchema } from '@retikz/core';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
+import { CLI_PACKAGES } from './packages.js';
 import { selectSchema } from './schema-query.js';
 
 /** CLI 查询目录中的单个包摘要 */
@@ -102,43 +103,8 @@ interface CatalogEntry {
   schema: string;
 }
 
-const PACKAGES = [
-  {
-    name: 'core',
-    packageName: '@retikz/core',
-    description: 'Kernel scenes, nodes, paths, coordinates and scopes.',
-    load: async (): Promise<Record<string, unknown>> => import('@retikz/core'),
-  },
-  {
-    name: 'extension',
-    packageName: '@retikz/extension',
-    description: 'Shape, boundary, mark and clip parameters and ribbon paths. See Core for shared fields.',
-    load: async (): Promise<Record<string, unknown>> => import('@retikz/extension'),
-  },
-  {
-    name: 'layout',
-    packageName: '@retikz/layout',
-    description: 'Flex, grid, overlay and shared track layouts for scene children.',
-    load: async (): Promise<Record<string, unknown>> => import('@retikz/layout'),
-  },
-  {
-    name: 'standard',
-    packageName: '@retikz/standard',
-    description: 'Measured shapes, grids, axes, legends, surfaces, collections and structured cards.',
-    load: async (): Promise<Record<string, unknown>> => {
-      const [shape, presentation, collection, block] = await Promise.all([
-        import('@retikz/standard/shape'),
-        import('@retikz/standard/presentation'),
-        import('@retikz/standard/collection'),
-        import('@retikz/standard/block'),
-      ]);
-      return { ...shape, ...presentation, ...collection, ...block };
-    },
-  },
-] as const;
-
 /** CLI 当前注册的可查询包短名列表 */
-export const supportedPackageNames = (): Array<string> => PACKAGES.map(pkg => pkg.name);
+export const supportedPackageNames = (): Array<string> => CLI_PACKAGES.map(pkg => pkg.name);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -316,11 +282,11 @@ export async function describeSchema(
   }
   if (packageId === undefined) {
     return {
-      packages: PACKAGES.map(({ name: id, packageName, description }) => ({ name: id, packageName, description })),
+      packages: CLI_PACKAGES.map(({ name: id, packageName, description }) => ({ name: id, packageName, description })),
     };
   }
 
-  const pkg = PACKAGES.find(item => item.name === packageId);
+  const pkg = CLI_PACKAGES.find(item => item.name === packageId);
   if (!pkg) {
     return throwCliRegistryError(
       'UNKNOWN_PACKAGE',
@@ -400,7 +366,7 @@ export async function describeSchema(
           );
         }
       }
-      const module = await pkg.load();
+      const module = await pkg.loadSchemaModule();
       const schemas: Array<SchemaBatchEntry> = [];
       for (const componentName of name) {
         const { description, full } = loadComponentSchema(componentName, module);
@@ -421,7 +387,7 @@ export async function describeSchema(
       );
     }
 
-    const module = await pkg.load();
+    const module = await pkg.loadSchemaModule();
     const { description, full } = loadComponentSchema(name, module);
 
     if (options.paths !== undefined) {

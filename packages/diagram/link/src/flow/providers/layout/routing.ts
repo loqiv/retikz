@@ -133,7 +133,15 @@ export const routeFlowEdges = (
       end: 'target',
     });
     if (relation.routing.kind === 'curve' || relation.routing.kind === 'cubic') {
-      const route = createFlowBezierBaseline(relation.routing, [source, target], relation, edgeIndex);
+      const route = createFlowBezierBaseline(
+        relation.routing,
+        [source, target],
+        relation,
+        edgeIndex,
+        elements,
+        endpoints[edgeIndex],
+        context,
+      );
       const labelBounds = flowRouteLabelBounds(route, relation);
       return { route, ...(labelBounds === undefined ? {} : { labelBounds }) };
     }

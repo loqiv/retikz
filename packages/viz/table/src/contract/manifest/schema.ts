@@ -268,7 +268,7 @@ const TableBorderVertexSchema = strictObject({
   y: number().describe('Finite Table-local y coordinate.'),
 });
 
-/** 校验最终边框线样式，包括颜色、非负线宽、虚线与固定线帽连接方式 */
+/** 表格边框最终线条样式 */
 export const TableBorderLineSchema = strictObject({
   color: CssColorSchema.describe('Master color used to resolve contextual border paint.'),
   stroke: PaintValueSchema.refine(value => value !== 'none', {
@@ -305,7 +305,7 @@ const TableGridBorderSourceSchema = strictObject({
   boundaryIndex: NonNegativeIntegerSchema.describe('Canonical internal boundary index.'),
 });
 
-/** 校验边框贡献来自单元格、外边框或内部网格的来源描述 */
+/** 表格边框贡献来源 */
 export const TableBorderSourceSchema = union([
   TableCellBorderSourceSchema,
   TableOuterBorderSourceSchema,
@@ -321,7 +321,7 @@ const tableBorderContributionBaseShape = {
   sourceOrderKey: NonBlankStringSchema.describe('Canonical source ordering key independent of Cell id.'),
 };
 
-/** 校验显式隐藏某段边框的候选贡献 */
+/** 表格显式隐藏边框贡献 */
 export const TableNoBorderContributionSchema = strictObject({
   kind: literal('none').describe('Discriminator for an explicit hidden border candidate.'),
   origin: literal(TableBorderContributionOrigin.Explicit).describe('Explicit Table, Cell, or rule border origin.'),
@@ -352,27 +352,27 @@ const TableDefaultsLineBorderContributionSchema = strictObject({
   defaults: TableDefaultsProvenanceSchema.describe('Required Source defaults provenance.'),
 });
 
-/** 校验来自显式声明或输入默认层的已解析线边框贡献 */
+/** 表格线条边框贡献 */
 export const TableLineBorderContributionSchema = discriminatedUnion('origin', [
   TableExplicitLineBorderContributionSchema,
   TableDefaultsLineBorderContributionSchema,
 ]).describe('Explicit or Source-defaults-origin resolved line contribution.');
 
-/** 校验边框竞争中的隐藏或线条候选贡献 */
+/** 表格边框竞争候选贡献 */
 export const TableBorderContributionSchema = union([
   TableNoBorderContributionSchema,
   TableDefaultsNoBorderContributionSchema,
   TableLineBorderContributionSchema,
 ]);
 
-/** 校验原子边段的规范键、胜出项与有序贡献来源 */
+/** 表格边框清单原子边段记录 */
 export const TableBorderManifestAtomSchema = strictObject({
   key: NonBlankStringSchema.describe('Canonical atomic border key.'),
   winner: TableBorderContributionSchema.describe('Resolved atom winner.'),
   contributors: array(TableBorderContributionSchema).min(1).describe('Canonical ordered atom contributors.'),
 });
 
-/** 校验合并边段的局部几何、最终线样式及原子边段溯源 */
+/** 表格边框清单合并边段记录 */
 export const TableBorderManifestEntrySchema = strictObject({
   edgeKey: NonBlankStringSchema.describe('Canonical merged edge key.'),
   orientation: TableBorderOrientationSchema.describe('Edge orientation.'),
@@ -383,7 +383,7 @@ export const TableBorderManifestEntrySchema = strictObject({
   pathId: NonBlankStringSchema.optional().describe('Optional emitted Core Path id.'),
 });
 
-/** 校验输出边框路径关联的表格标识、合并边键与原子边键 */
+/** 表格边框路径元数据 */
 export const TableBorderPathMetaSchema = strictObject({
   kind: literal('tableBorder').describe('Discriminator for emitted Table border Path metadata.'),
   tableId: NonBlankStringSchema.optional().describe('Optional owning Table id.'),
@@ -391,7 +391,7 @@ export const TableBorderPathMetaSchema = strictObject({
   atomicKeys: array(NonBlankStringSchema).min(1).describe('Canonical atomic keys represented by the Path.'),
 });
 
-/** 校验合并边键与输出路径标识之间的定位记录 */
+/** 表格边框边键定位记录 */
 export const TableBorderLocatorEntrySchema = strictObject({
   edgeKey: NonBlankStringSchema.describe('Canonical merged edge key.'),
   pathId: NonBlankStringSchema.optional().describe('Optional emitted Core Path id.'),
@@ -404,7 +404,7 @@ const TableManifestBoundsSchema = strictObject({
   height: NonNegativeNumberSchema.describe('Finite nonnegative bounds height.'),
 }).describe('Detached Table-local axis-aligned bounds.');
 
-/** 校验已解析行列轨道的标识、下标、局部偏移和尺寸 */
+/** 表格行列轨道清单记录 */
 export const TableTrackManifestEntrySchema = strictObject({
   id: NonBlankStringSchema.optional().describe('Optional stable semantic track id.'),
   index: NonNegativeIntegerSchema.describe('Canonical track index.'),
@@ -412,7 +412,7 @@ export const TableTrackManifestEntrySchema = strictObject({
   size: NonNegativeNumberSchema.describe('Finite nonnegative track size.'),
 }).describe('Resolved Table row or column track geometry.');
 
-/** 校验已完成布局的单元格几何、身份、样式与溯源记录 */
+/** 表格单元格清单记录 */
 export const TableCellManifestEntrySchema = strictObject({
   cellId: NonBlankStringSchema.optional().describe('Optional stable semantic Cell id.'),
   rowId: NonBlankStringSchema.optional().describe('Optional stable semantic row id.'),
@@ -449,7 +449,7 @@ const TableDefaultsLayerKindSchema = zodEnum(['neutral', 'style', 'source']).des
   'Kind of Table Source defaults layer.',
 );
 
-/** 校验按有效级联顺序保留的单层表格默认值来源 */
+/** 表格默认值级联来源记录 */
 export const TableDefaultsSourceRecordSchema: ReturnType<
   typeof strictObject<{
     kind: typeof TableDefaultsLayerKindSchema;
@@ -462,7 +462,7 @@ export const TableDefaultsSourceRecordSchema: ReturnType<
   defaults: TableDefaultsSchema.optional().describe('Sparse defaults contributed by this source.'),
 }).describe('One Table defaults source preserved in effective cascade order.');
 
-/** 校验表格样式解析结果，包括生效主题模式、汇总默认值与级联来源层 */
+/** 表格清单样式解析结果 */
 export const TableManifestStyleSchema: ReturnType<
   typeof strictObject<{
     name: ZodOptional<typeof NonBlankStringSchema>;
@@ -565,7 +565,7 @@ const TableLayoutManifestBaseSchema: ReturnType<
   ),
 });
 
-/** 校验单次表格编译产出的只读布局清单，涵盖边界、轨道、单元格、边框、样式、视觉编码与图例描述 */
+/** 表格布局清单 */
 export const TableLayoutManifestSchema: typeof TableLayoutManifestBaseSchema =
   TableLayoutManifestBaseSchema.superRefine(refineTableLayoutManifest).describe(
     'Detached immutable Table layout manifest emitted as a composite artifact.',

@@ -59,6 +59,14 @@ for (const [family, definitions] of [
   }
 }
 
+const benchResolveLineStyle: PatternEmitContext['resolveLineStyle'] = override => ({
+  color: override.color ?? '#123456',
+  ...(override.strokeWidth === undefined ? {} : { strokeWidth: override.strokeWidth }),
+  ...(override.dashOffset === undefined ? {} : { dashOffset: override.dashOffset }),
+  ...(override.lineCap === undefined ? {} : { lineCap: override.lineCap }),
+  ...(override.lineJoin === undefined ? {} : { lineJoin: override.lineJoin }),
+});
+
 for (const definition of BUILTIN_PATTERNS.values()) {
   const contexts: Array<{ label: string; context: PatternEmitContext }> = [
     {
@@ -67,8 +75,9 @@ for (const definition of BUILTIN_PATTERNS.values()) {
         size: 8,
         color: '#123456',
         strokeWidth: 2,
-        radius: 3,
         dashPattern: [3, 2],
+        params: definition.name === 'dots' ? { radius: 3 } : {},
+        resolveLineStyle: benchResolveLineStyle,
         round: Math.round,
       },
     },
@@ -79,8 +88,11 @@ for (const definition of BUILTIN_PATTERNS.values()) {
       context: {
         size: 8,
         color: '#123456',
-        horizontalStyle: { color: '#ff0000' },
-        verticalStyle: { color: '#0000ff' },
+        params: {
+          horizontalStyle: { color: '#ff0000' },
+          verticalStyle: { color: '#0000ff' },
+        },
+        resolveLineStyle: benchResolveLineStyle,
         round: Math.round,
       },
     });
@@ -91,11 +103,17 @@ for (const definition of BUILTIN_PATTERNS.values()) {
         context: {
           size: 8,
           color: '#123456',
-          round: Math.round,
-          lineStyleCycle: {
-            period,
-            styles: Array.from({ length: period }, (_, index) => ({ color: index % 2 === 0 ? '#ff0000' : '#0000ff' })),
+          params: {
+            lineStyleCycle: {
+              period,
+              overrides: Array.from({ length: period }, (_, index) => ({
+                index,
+                style: { color: index % 2 === 0 ? '#ff0000' : '#0000ff' },
+              })),
+            },
           },
+          resolveLineStyle: benchResolveLineStyle,
+          round: Math.round,
         },
       });
   for (const { label, context } of contexts)
@@ -109,8 +127,11 @@ for (const definition of BUILTIN_PATTERNS.values()) {
             : { tileSize: context.size, motif: Array.from(output) };
         },
         verify: result => {
-          const count = context.lineStyleCycle?.period ?? (definition.name === 'grid' ? 2 : 1);
-          expect(result.tileSize).toBe(context.size * (context.lineStyleCycle?.period ?? 1));
+          const cycle = context.params.lineStyleCycle as
+            | { period: number; overrides: Array<{ index: number; style: { color?: string } }> }
+            | undefined;
+          const count = cycle?.period ?? (definition.name === 'grid' ? 2 : 1);
+          expect(result.tileSize).toBe(context.size * (cycle?.period ?? 1));
           expect(result.motif).toHaveLength(count);
           const motif: Array<ScenePrimitive> = result.motif;
           if (definition.name === 'dots')
@@ -118,14 +139,16 @@ for (const definition of BUILTIN_PATTERNS.values()) {
               type: 'ellipse',
               cx: 4,
               cy: 4,
-              rx: Math.round(context.radius ?? context.size / 5),
+              rx: Math.round((context.params.radius as number | undefined) ?? context.size / 5),
               fill: context.color,
             });
           else
             motif.forEach((primitive, index) => {
+              const horizontalColor = (context.params.horizontalStyle as { color?: string } | undefined)?.color;
+              const verticalColor = (context.params.verticalStyle as { color?: string } | undefined)?.color;
               const color =
-                context.lineStyleCycle?.styles[index].color ??
-                (index === 0 ? context.horizontalStyle?.color : context.verticalStyle?.color) ??
+                cycle?.overrides[index]?.style.color ??
+                (index === 0 ? horizontalColor : verticalColor) ??
                 context.color;
               expect(primitive).toMatchObject({ type: 'path', stroke: color });
               if (primitive.type === 'path') expect(primitive.commands).toHaveLength(2);

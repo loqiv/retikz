@@ -111,7 +111,7 @@ const resolveLaneThemeFrame = (frame: LaneDefaultsFrame | undefined): CanonicalL
 });
 
 const resolveLaneThemeText = (slice: IRLaneDefaultsPresentationText | undefined): CanonicalLaneTextAppearance => ({
-  textColor: slice?.style?.textColor ?? '#000000',
+  textColor: slice?.style?.textColor ?? 'currentColor',
   opacity: slice?.style?.opacity ?? 1,
   font: slice?.style?.font ?? {},
   textAlign: slice?.layout?.textAlign ?? 'start',

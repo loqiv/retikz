@@ -1,6 +1,12 @@
 import type { IRDataModel, IRDataTransform } from '@retikz/data';
 import { BuiltinDataScale, FieldMeasurementType } from '@retikz/data';
-import type { IRPlotMark, IRPlotScale } from '@retikz/plot';
+import type {
+  IRPlotCoordinateOperation,
+  IRPlotCustomScale,
+  IRPlotMark,
+  IRPlotScale,
+  IRPlotScaleOperation,
+} from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type {
@@ -17,13 +23,17 @@ export const AUTO_X = '__x';
 /** 省略纵轴比例尺名称时的引用 */
 export const AUTO_Y = '__y';
 
-/** 省略角向比例尺名称时的引用 */
-export const AUTO_ANGLE = '__angle';
-
-/** 省略径向比例尺名称时的引用 */
-export const AUTO_RADIUS = '__radius';
-
 const AUTO_COLOR = '__color';
+
+const BUILTIN_CONTINUOUS_POSITION_SCALES: ReadonlySet<string> = new Set([
+  'linear',
+  'time',
+  'log',
+  'pow',
+  'sqrt',
+  'symlog',
+  'radial',
+]);
 
 /** 按颜色字段模型选择连续或分类比例尺 */
 export const buildColorScale = (field: string, model: IRDataModel | undefined): IRPlotScale => {
@@ -42,17 +52,18 @@ type InputPointScale = Extract<InputPlotScale, { type: 'point' }>;
 
 type PositionScaleOptions = Pick<
   InputContinuousScale,
-  'base' | 'constant' | 'domain' | 'domainPadding' | 'reverse' | 'singleValueSpan'
+  'base' | 'constant' | 'domain' | 'domainPadding' | 'exponent' | 'reverse' | 'singleValueSpan'
 >;
 
 const isContinuousScaleProps = (options: InputPlotScale | undefined): options is InputContinuousScale =>
-  options !== undefined && options.type !== 'band' && options.type !== 'point';
+  options !== undefined && BUILTIN_CONTINUOUS_POSITION_SCALES.has(options.type);
 
 const continuousPositionScaleOptions = (options: PositionScaleOptions | undefined): PositionScaleOptions => ({
   ...(options?.base !== undefined ? { base: options.base } : {}),
   ...(options?.constant !== undefined ? { constant: options.constant } : {}),
   ...(options?.domain !== undefined ? { domain: options.domain } : {}),
   ...(options?.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
+  ...(options?.exponent !== undefined ? { exponent: options.exponent } : {}),
   ...(options?.reverse !== undefined ? { reverse: options.reverse } : {}),
   ...(options?.singleValueSpan !== undefined ? { singleValueSpan: options.singleValueSpan } : {}),
 });
@@ -78,15 +89,27 @@ const bandPositionScaleOptions = (
   ...(options?.reverse !== undefined ? { reverse: options.reverse } : {}),
 });
 
-/** 按作者侧位置比例尺类型与选项构造规范 Plot 比例尺 */
+const customPositionScaleOptions = (options: InputPlotScale | undefined): Omit<IRPlotCustomScale, 'name' | 'type'> => {
+  if (options === undefined) return {};
+  const record = options as Readonly<Record<string, unknown>>;
+  return {
+    ...(record.domain !== undefined ? { domain: record.domain as IRPlotCustomScale['domain'] } : {}),
+    ...(record.range !== undefined ? { range: record.range as IRPlotCustomScale['range'] } : {}),
+    ...(options.reverse !== undefined ? { reverse: options.reverse } : {}),
+    ...(record.params !== undefined ? { params: record.params as IRPlotCustomScale['params'] } : {}),
+    ...(options.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
+  };
+};
+
+/** 按作者侧位置比例尺类型与选项构造规范 Plot 比例尺（支持内置比例尺与自定义比例尺） */
 export const buildPositionScale = (
   name: string,
-  type: InputPlotPositionScaleType,
+  type: InputPlotScale['type'],
   options?: InputPlotScale,
-): IRPlotScale => {
+): IRPlotScaleOperation => {
   const scaleOptions = continuousPositionScaleOptions(isContinuousScaleProps(options) ? options : undefined);
-  const bandOptions = bandPositionScaleOptions(options?.type === 'band' ? options : undefined);
-  const pointOptions = pointPositionScaleOptions(options?.type === 'point' ? options : undefined);
+  const bandOptions = bandPositionScaleOptions(options?.type === 'band' ? (options as InputBandScale) : undefined);
+  const pointOptions = pointPositionScaleOptions(options?.type === 'point' ? (options as InputPointScale) : undefined);
 
   switch (type) {
     case 'linear':
@@ -99,6 +122,8 @@ export const buildPositionScale = (
       return { type: BuiltinDataScale.Point, name, ...pointOptions };
     case 'log':
       return { type: BuiltinDataScale.Log, name, ...scaleOptions };
+    case 'pow':
+      return { type: BuiltinDataScale.Pow, name, ...scaleOptions };
     case 'sqrt':
       return { type: BuiltinDataScale.Sqrt, name, ...scaleOptions };
     case 'symlog':
@@ -106,12 +131,15 @@ export const buildPositionScale = (
     case 'radial':
       return { type: BuiltinDataScale.Radial, name, ...scaleOptions };
     default:
-      return type satisfies never;
+      return { type, name, ...customPositionScaleOptions(options) };
   }
 };
 
 /** 计算笛卡尔 x 轴比例尺：需要带宽分组时使用 `band`，否则按显式声明或默认 `linear` 构造 */
-export const buildCartesianXScale = (forceBand: boolean, explicit: InputPlotScale | undefined): IRPlotScale => {
+export const buildCartesianXScale = (
+  forceBand: boolean,
+  explicit: InputPlotScale | undefined,
+): IRPlotScaleOperation => {
   if (forceBand && explicit !== undefined && explicit.type !== 'band') {
     throw new RetikzPlotVanillaError(
       'buildPlotIR: <IntervalMark> (bar / heatmap) requires a band x scale; omit <PlotScale dimension="x" /> or set type="band"',
@@ -124,7 +152,7 @@ export const buildCartesianXScale = (forceBand: boolean, explicit: InputPlotScal
 };
 
 /** 计算笛卡尔 y 轴比例尺：存在二维区间带宽时使用 `band`，否则按显式声明或默认 `linear` 构造 */
-export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale | undefined): IRPlotScale => {
+export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale | undefined): IRPlotScaleOperation => {
   if (hasRect && explicit !== undefined && explicit.type !== 'band') {
     throw new RetikzPlotVanillaError(
       'buildPlotIR: <IntervalMark> (heatmap) requires a band y scale; omit <PlotScale dimension="y" /> or set type="band"',
@@ -140,7 +168,7 @@ export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale 
 export const buildAngleScale = (
   collected: PlotDeclarationNormalizationState,
   explicit: InputPlotScale | undefined,
-): IRPlotScale => {
+): IRPlotScaleOperation => {
   if (collected.hasBar && explicit !== undefined && explicit.type !== 'band') {
     throw new RetikzPlotVanillaError(
       'buildPlotIR: <IntervalMark> in polar coordinates requires a band angle scale; omit <PlotScale dimension="x" /> or set type="band"',
@@ -149,22 +177,20 @@ export const buildAngleScale = (
 
   if (collected.hasSector && explicit !== undefined && explicit.type !== 'linear') {
     throw new RetikzPlotVanillaError(
-      'buildPlotIR: <IntervalMark angle> requires a linear angle scale; omit <PlotScale dimension="angle" /> or use type="linear"',
+      'buildPlotIR: <IntervalMark angle> requires a linear angle scale; omit <PlotScale dimension="x" /> or use type="linear"',
     );
   }
 
-  if (explicit !== undefined) return buildPositionScale(AUTO_ANGLE, explicit.type, explicit);
-  if (collected.hasSector) return { type: BuiltinDataScale.Linear, name: AUTO_ANGLE };
-  if (collected.hasBar) return { type: BuiltinDataScale.Band, name: AUTO_ANGLE };
-  if (collected.hasClosedLine) return { type: BuiltinDataScale.Point, name: AUTO_ANGLE };
+  if (explicit !== undefined) return buildPositionScale(AUTO_X, explicit.type, explicit);
+  if (collected.hasSector) return { type: BuiltinDataScale.Linear, name: AUTO_X };
+  if (collected.hasBar) return { type: BuiltinDataScale.Band, name: AUTO_X };
+  if (collected.hasClosedLine) return { type: BuiltinDataScale.Point, name: AUTO_X };
 
-  return { type: BuiltinDataScale.Linear, name: AUTO_ANGLE };
+  return { type: BuiltinDataScale.Linear, name: AUTO_X };
 };
 
-type ScaleRole = 'x' | 'y' | 'angle' | 'radius';
-
 /** 按规范坐标角色索引的显式比例尺集合 */
-type ExplicitScaleMap = Partial<Record<ScaleRole, InputPlotScale>>;
+type ExplicitScaleMap = Record<string, InputPlotScale | undefined>;
 
 /** coordinate 入口判别串（缺省 cartesian2D）；字符串简写与对象 .type 统一取值 */
 const BUILTIN_COORDINATE_INPUT_TYPE_SET = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
@@ -196,20 +222,16 @@ const validScaleDimensionsOf = (
 const scaleRoleOf = (
   dimension: InputPlotScaleDimension,
   coordKind: ReturnType<typeof coordinateTypeOf>,
-): ScaleRole | undefined => {
-  if (coordKind === 'cartesian2D') return dimension;
-  if (coordKind === 'polar2D') {
-    if (dimension === 'x') return 'angle';
-    return 'radius';
+): string | undefined => {
+  if (coordKind === 'cartesian2D' || coordKind === 'polar2D') {
+    return dimension === 'x' || dimension === 'y' ? dimension : undefined;
   }
+  if (coordKind === 'cartesian1D' || coordKind === 'polar1D') return dimension === 'x' ? 'x' : undefined;
 
-  if (coordKind === 'cartesian1D') return dimension === 'x' ? 'x' : undefined;
-  if (coordKind === 'polar1D') return dimension === 'x' ? 'angle' : undefined;
-
-  return undefined;
+  return dimension.trim().length > 0 ? dimension : undefined;
 };
 
-/** 校验显式比例尺维度并映射到当前坐标系的规范角色 */
+/** 校验显式比例尺维度并映射到当前坐标系的规范角色（自定义坐标系允许任意非空角色名） */
 export const collectExplicitScales = (
   declared: Array<InputPlotScale>,
   coordKind: ReturnType<typeof coordinateTypeOf>,
@@ -221,7 +243,7 @@ export const collectExplicitScales = (
     const role = scaleRoleOf(scale.dimension, coordKind);
     if (role === undefined) {
       throw new RetikzPlotVanillaError(
-        `buildPlotIR: ${coordKind} coordinate system does not support scale dimension "${scale.dimension}" (valid dimensions: ${valid.join(', ') || 'none'})`,
+        `buildPlotIR: ${coordKind} coordinate system does not support scale dimension "${scale.dimension}" (valid dimensions: ${valid.join(', ') || 'non-blank custom role'})`,
       );
     }
 
@@ -235,6 +257,31 @@ export const collectExplicitScales = (
   }
 
   return out;
+};
+
+/** 将自定义坐标系与显式 `<PlotScale>` 角色声明绑定为规范 `coordinate` 与 `scales` */
+export const bindCustomCoordinateScales = (
+  coordinateInput: InputPlotCoordinate | undefined,
+  explicitScales: ExplicitScaleMap,
+): { coordinate: IRPlotCoordinateOperation; scales: Array<IRPlotScaleOperation> } => {
+  if (typeof coordinateInput !== 'object' || coordinateInput.type === 'custom') {
+    throw new RetikzPlotVanillaError(
+      'buildPlotIR: custom coordinates must use a non-built-in type string, for example { type: "arch", archHeight: 30 }',
+    );
+  }
+
+  const nextCoordinate: Record<string, unknown> = { ...coordinateInput };
+  const scales: Array<IRPlotScaleOperation> = [];
+  for (const [role, scale] of Object.entries(explicitScales)) {
+    if (scale === undefined) continue;
+    const existingBinding = nextCoordinate[role];
+    const scaleName =
+      typeof existingBinding === 'string' && existingBinding.trim().length > 0 ? existingBinding : `__${role}`;
+    nextCoordinate[role] = scaleName;
+    scales.push(buildPositionScale(scaleName, scale.type, scale));
+  }
+
+  return { coordinate: nextCoordinate as IRPlotCoordinateOperation, scales };
 };
 
 /** 按 mark type 执行作者侧 transform shortcuts 并保持定义顺序 */

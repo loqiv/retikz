@@ -1,3 +1,5 @@
+import type { NumericRange } from '@retikz/math';
+
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { calculateQuantileInPlace, finiteFieldValuesOf } from '../../operators';
@@ -63,7 +65,7 @@ const calculateSampleExtent = (
   operation: IRDataDensityTransform,
   values: ReadonlyArray<number>,
   bandwidth: number,
-): [number, number] => {
+): NumericRange => {
   if (operation.params.extent !== undefined) return operation.params.extent;
 
   let min = values[0];

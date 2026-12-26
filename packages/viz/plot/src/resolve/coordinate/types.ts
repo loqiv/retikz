@@ -1,30 +1,19 @@
-import type { IRScope, TextBlockMeasurer } from '@retikz/core';
-import type { DataRecord, FieldModel, FieldOrderDefinition, IRDataScalarValue, ScaleDefinition } from '@retikz/data';
-import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import type { TextBlockMeasurer } from '@retikz/core';
+import type { DataRecord, FieldModel, FieldOrderDefinition, ScaleDefinition } from '@retikz/data';
+import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
-  AnyChannelDefinition,
-  CoordinateFrame,
-  DimensionRole,
-  GuideLowerer,
-  LoweredGuide,
-  PositionScale,
-  ProvenanceContext,
+  CoordinateAxisLayout,
+  CoordinateResolution,
+  PositionScalePolicy,
   TickSet,
 } from '../../contract';
-import type { AnyMarkDefinition } from '../../providers';
-import type { IRPlotAxisGuide, IRPlotCoordinateOperation, PlotMark } from '../../schemas';
+import type { IRPlotCoordinateOperation } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
 import type { MarkPaddingContext } from '../scale';
-
-/** 曲线坐标轴下沉器，由 pipeline 提供，resolve 只消费其窄 contract */
-type CoordinateAxisLowerer = (
-  frame: CoordinateFrame,
-  guide: IRPlotAxisGuide,
-  fontSize: number,
-  provenance?: ProvenanceContext,
-) => LoweredGuide;
+import type { CoordinateProjectionBinding } from './projection';
 
 /** 坐标帧解析所需的只读注册表集合 */
 export type CoordinateResolveRegistries = Readonly<{
@@ -32,19 +21,17 @@ export type CoordinateResolveRegistries = Readonly<{
   coordinates: ReadonlyMap<string, AnyCoordinateDefinition>;
   /** 已合并的 scale 定义注册表 */
   scales: ReadonlyMap<string, ScaleDefinition>;
-  /** 当前请求的图元定义，供实例来源解析 */
-  marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
   /** 当前请求的分类顺序定义 */
   fieldOrders?: ReadonlyMap<string, FieldOrderDefinition>;
 }>;
 
-/** 坐标帧解析所需的窄运行时上下文，携带数据、registry、布局输入与 pipeline 注入的下沉回调 */
+/** 坐标帧解析所需的窄运行时上下文，携带数据、registry 与布局输入 */
 export type CoordinateResolveContext = {
-  /** 位置通道对自定义数学映射的消费策略 */
-  channels?: ReadonlyArray<AnyChannelDefinition>;
+  /** 自定义数学映射在位置坐标轴上的消费策略 */
+  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
   /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
-  /** 当前 lowering 共享的逐点留白求解状态 */
+  /** 当前编译共享的逐点留白求解状态 */
   markPadding?: MarkPaddingContext;
   /** 面板或坐标 scope 的稳定身份 */
   domainPaddingScope?: string;
@@ -66,50 +53,28 @@ export type CoordinateResolveContext = {
   labelGap?: number;
   /** 用户传入的边距覆盖 */
   margin?: Partial<BoundsInsets>;
-  /** layout / decoration 触发的自动预留 */
-  layoutReserve?: Partial<BoundsInsets>;
   /** legend 预留区域，由 pipeline 在 layout 协调阶段计算 */
   legendReserve?: Partial<BoundsInsets>;
   /** overlay scope 共享的目标 plotArea */
   plotAreaOverride?: BoundsRect;
   /** 指定 role 的最终 range */
-  roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
-  /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
-  /** provenance 上下文 */
-  provenance?: ProvenanceContext;
+  roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
+  /** 可选的坐标轴与网格角色视觉跨度覆盖；省略时沿用坐标系自身布局范围，刻度仍由当前映射比例尺决定 */
+  guideRoleRanges?: Partial<Record<DimensionRole, NumericRange>>;
   /** 坐标帧解析使用的定义注册表集合 */
   registries: CoordinateResolveRegistries;
   /** 按 mark 切分的数据视图 */
   markDataViews?: Array<MarkDataView>;
   /** 某 role 的共享数据视图覆盖 */
   roleMarkDataViews?: Record<string, Array<MarkDataView>>;
-  /** 直线 / 内置 guide 下沉器 */
-  lowerGuide: GuideLowerer;
-  /** 曲线坐标轴下沉器 */
-  lowerCustomAxis: CoordinateAxisLowerer;
-  /** 解析轴 / 网格候选刻度；由 resolve 层实现，provider 通过 contract callback 消费 */
-  resolveGuideTicks: (
-    scale: PositionScale,
-    source?: NonNullable<IRPlotAxisGuide['ticks']>,
-    labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false | undefined>,
-  ) => TickSet;
-  /** 按 guide density 从候选刻度中筛出可见刻度 */
-  sampleVisibleGuideTicks: (
-    ticks: TickSet,
-    source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
-    coordinate: (value: IRDataScalarValue) => number,
-  ) => TickSet;
 };
 
-/** mark / guide 共用的坐标投影帧及其已下沉 guide 层 */
-export type CoordinateFrameResolution = {
-  /** mark、guide 与 locator 共用的坐标投影帧 */
-  frame: CoordinateFrame;
-  /** 网格层 */
-  gridLayers: Array<IRScope>;
-  /** 轴层 */
-  axisLayers: Array<IRScope>;
-  /** 已扣除 decoration 预留的绘图区 */
-  plotArea: BoundsRect;
+/** mark / guide 共用的坐标投影帧、独立投影绑定与收敛期复用的纯领域轴布局结果 */
+export type CoordinateFrameResolution = CoordinateResolution & {
+  /** 由 `CoordinateDefinition` 单源派生的独立投影校验与伴生通道绑定（不污染运行时 `CoordinateFrame`） */
+  projection: CoordinateProjectionBinding;
+  /** 与参与布局的 `axisGuides` 一一对应的纯领域轴布局槽位（空轴为 `null`，供分面局部复用与下沉发射） */
+  axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
+  /** 由区间边界等图元推导出的按角色自定义刻度（供独立 axis/grid 下沉复用） */
+  axisTicksByRole: Partial<Record<DimensionRole, TickSet>>;
 };

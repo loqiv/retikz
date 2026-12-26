@@ -134,17 +134,9 @@ const readManualStructure = (props: ManualTableProps): Pick<ManualTableOptions, 
 };
 
 /** 两种声明入口都可以提供的表格根配置；不把宿主或数据准备选项写入 Source */
-const TABLE_ROOT_KEYS = [
-  'id',
-  'layout',
-  'meta',
-  'rules',
-  'encodings',
-  'defaultCellLayout',
-  'defaultCellStyle',
-  'defaultVisual',
-  'defaultTable',
-] as const satisfies ReadonlyArray<keyof (DetailTableProps | ManualTableProps)>;
+const TABLE_ROOT_KEYS = ['id', 'layout', 'meta', 'rules', 'encodings', 'defaultTable'] as const satisfies ReadonlyArray<
+  keyof (DetailTableProps | ManualTableProps)
+>;
 
 /** 提取 `<DetailTable>` / `<ManualTable>` 透传到 IR 的稳定身份 `key` */
 const resolvedTableKeyOf = (props: DetailTableProps | ManualTableProps): string | undefined =>

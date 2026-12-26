@@ -99,7 +99,7 @@ describe('renderTable', () => {
     const spec = manualTable({
       id: 'table',
       rows: [[1]],
-      defaultVisual: { categorical: ['#123456'] },
+      defaultTable: { defaultVisual: { categorical: ['#123456'] } },
       encodings: [
         {
           id: 'palette',

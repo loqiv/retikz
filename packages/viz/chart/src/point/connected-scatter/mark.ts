@@ -18,15 +18,30 @@ export const getConnectedScatterColorMode = (properties: IRConnectedScatterChart
 
 const seriesScaleName = chartRecipeId(PointChartType.ConnectedScatter, 'scale.series');
 
-const seriesOf = (encodings: JsonObject): Readonly<{ field: string; scale: string }> | undefined => {
+const seriesOf = (
+  encodings: JsonObject,
+): Readonly<{ field: string; scale: string; pointScale: string; pathScale: string }> | undefined => {
   if (!Object.hasOwn(encodings, 'series')) return undefined;
 
   const value = encodings.series;
-  if (typeof value === 'string') return { field: value, scale: seriesScaleName };
+  if (typeof value === 'string') {
+    return {
+      field: value,
+      scale: seriesScaleName,
+      pointScale: `${seriesScaleName}.point`,
+      pathScale: `${seriesScaleName}.path`,
+    };
+  }
 
   const mapping = value as JsonObject;
+  const scale = typeof mapping.scale === 'string' ? mapping.scale : seriesScaleName;
 
-  return { field: mapping.field as string, scale: typeof mapping.scale === 'string' ? mapping.scale : seriesScaleName };
+  return {
+    field: mapping.field as string,
+    scale,
+    pointScale: typeof mapping.pointScale === 'string' ? mapping.pointScale : `${scale}.point`,
+    pathScale: typeof mapping.pathScale === 'string' ? mapping.pathScale : `${scale}.path`,
+  };
 };
 
 const pathPropertiesOf = (properties: IRConnectedScatterChartProperties): JsonObject => {
@@ -89,7 +104,7 @@ export const resolveConnectedScatterMarkGroup = (
     if (properties.path?.stroke !== undefined) pathProperties.stroke = properties.path.stroke;
   } else {
     if (separateColors) {
-      pointEncodings.color = { field: series.field, scale: `${series.scale}.point` };
+      pointEncodings.color = { field: series.field, scale: series.pointScale };
       if (!Object.hasOwn(pointProperties, 'fill') && Object.hasOwn(pointProperties, 'color'))
         pointProperties.fill = pointProperties.color;
     } else if (!Object.hasOwn(pointProperties, 'color') && !Object.hasOwn(pointProperties, 'fill')) {
@@ -97,7 +112,7 @@ export const resolveConnectedScatterMarkGroup = (
     }
 
     if (properties.path?.stroke === undefined)
-      pathBindings.stroke = { field: series.field, scale: separateColors ? `${series.scale}.path` : series.scale };
+      pathBindings.stroke = { field: series.field, scale: separateColors ? series.pathScale : series.scale };
     else pathProperties.stroke = properties.path.stroke;
   }
 

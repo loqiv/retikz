@@ -1,9 +1,17 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { ZodError } from 'zod';
+import { NonBlankStringSchema } from '@retikz/foundation';
+import { custom, strictObject, ZodError } from 'zod';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import type { ChartThemeDefinition } from '../contract';
-import { ChartThemeDefinitionSchema } from '../schemas';
+import type { ChartThemeDefinition, ChartThemeSource } from '../contract';
+
+const ChartThemeDefinitionRuntimeSchema = strictObject({
+  name: NonBlankStringSchema,
+  base: NonBlankStringSchema.optional(),
+  resolve: custom<(theme: CanonicalTheme) => ChartThemeSource>(value => typeof value === 'function', {
+    message: 'Chart theme definition must provide a resolve(theme) function',
+  }),
+});
 
 const pathOf = (prefix: ReadonlyArray<string | number>, error: ZodError): ReadonlyArray<string | number> => {
   const issue = error.issues.at(0);
@@ -23,15 +31,10 @@ const invalidThemeDefinition = (error: ZodError): RetikzChartError =>
     cause: error,
   });
 
-/** 校验单个命名 Chart 主题定义的结构合法性；不符合 schema 时抛出 `CHART_PROVIDER_REGISTRY_INVALID` */
-export const parseChartThemeDefinition = (
-  theme: ChartThemeDefinition,
-  recipes: ReadonlyMap<string, unknown>,
-): ChartThemeDefinition => {
-  void recipes;
-
+/** 校验单个命名 Chart 主题定义的结构合法性；不符合运行时定义契约时抛出 `CHART_PROVIDER_REGISTRY_INVALID` */
+export const parseChartThemeDefinition = (theme: ChartThemeDefinition): ChartThemeDefinition => {
   try {
-    return ChartThemeDefinitionSchema.parse(theme);
+    return ChartThemeDefinitionRuntimeSchema.parse(theme);
   } catch (error) {
     if (error instanceof ZodError) throw invalidThemeDefinition(error);
     throw error;
@@ -92,7 +95,7 @@ const resolveChartThemeChain = (
       throw new RetikzChartError({
         code: RetikzChartErrorCode.ProviderDefinitionUnknown,
         message: `Chart theme "${current}" is not registered`,
-        details: { path },
+        details: { path, available: [...themes.keys()].sort() },
       });
     }
 

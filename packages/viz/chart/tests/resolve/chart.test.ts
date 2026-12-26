@@ -71,8 +71,10 @@ const resolve = (input = source) => {
       chartThemeDefinitions: [
         defineChartTheme({
           name: 'clean',
-          defaults: { layout: { gap: 8 } },
-          defaultPlot: { palette: { series: ['#0f766e'] } },
+          resolve: () => ({
+            defaults: { layout: { gap: 8 } },
+            defaultPlot: { palette: { categorical: ['#0f766e'] } },
+          }),
         }),
       ],
     },
@@ -99,8 +101,8 @@ describe('Chart 解析', () => {
 
     expect(result.theme.defaults.layout?.gap).toBe(8);
     expect(result.presentation.surface.background).toEqual({ fill: '#FFFFFF' });
-    expect(result.presentation.surface.child).toMatchObject({ type: 'flex' });
-    expect(result.plot.defaultPlot).toEqual({ palette: { series: ['#0f766e'] } });
+    expect(result.presentation.surface.child).toMatchObject({ type: 'flex', gap: { column: 0, row: 8 } });
+    expect(result.plot.defaultPlot).toEqual({ palette: { categorical: ['#0f766e'] } });
   });
 
   it('在 defaultChart 之后使用显式 Source 值并保留编写标记', () => {
@@ -108,13 +110,18 @@ describe('Chart 解析', () => {
       sourceSchema.parse({
         ...source,
         background: { fill: '#f8fafc' },
+        layout: { gap: 20 },
         presentation: { title: { text: 'Revenue', style: { textColor: '#abcdef' } } },
         recipe: { ...source.recipe, marks: [{ kind: 'annotation' }] },
       }),
     );
 
     expect(result.presentation.surface.background).toEqual({ fill: '#f8fafc' });
+    expect(result.presentation.surface.child).toMatchObject({ type: 'flex', gap: { column: 0, row: 20 } });
     expect(result.plot.marks.map(mark => mark.id)).toEqual(['semantic', 'annotation']);
+
+    const zeroGap = resolve(sourceSchema.parse({ ...source, layout: { gap: 0 } }));
+    expect(zeroGap.presentation.surface.child).toMatchObject({ type: 'flex', gap: { column: 0, row: 0 } });
   });
 
   it('保持 plotExtension 辅助线替换独立于配方辅助线默认值', () => {

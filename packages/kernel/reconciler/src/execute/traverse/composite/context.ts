@@ -36,11 +36,17 @@ import type { CompositeProbeContext } from './probe';
 class CallbackProperties {
   #check: () => void;
   #theme: CompositeStructureContext['theme'];
+  #defaults: CompositeStructureContext['defaults'];
   #input: CompositeRuntimeInputContext['runtimeInput'];
 
   get theme() {
     this.#check();
     return this.#theme;
+  }
+
+  get defaults() {
+    this.#check();
+    return this.#defaults;
   }
 
   get runtimeInput() {
@@ -51,10 +57,12 @@ class CallbackProperties {
   constructor(
     check: () => void,
     theme: CompositeStructureContext['theme'],
+    defaults: CompositeStructureContext['defaults'],
     input: CompositeRuntimeInputContext['runtimeInput'],
   ) {
     this.#check = check;
     this.#theme = theme;
+    this.#defaults = defaults;
     this.#input = input;
   }
 }
@@ -77,11 +85,12 @@ class OutputProperties extends CallbackProperties {
   constructor(
     check: () => void,
     theme: CompositeStructureContext['theme'],
+    defaults: CompositeStructureContext['defaults'],
     input: CompositeRuntimeInputContext['runtimeInput'],
     patch: boolean,
     capture: boolean,
   ) {
-    super(check, theme, input);
+    super(check, theme, defaults, input);
     this.#check = check;
     this.#patch = patch;
     this.#capture = capture;
@@ -208,7 +217,7 @@ export const createCompositeCallbackContext = (
     };
     const common: Omit<
       CompositeStructureContext,
-      'getOrCreateChild' | 'theme' | 'runtimeInput' | 'withTheme' | 'withScope'
+      'getOrCreateChild' | 'theme' | 'defaults' | 'runtimeInput' | 'withTheme' | 'withScope'
     > = {
       selectSourceChild: runtimeInputContext.selectSourceChild,
       transferChild: runtimeInputContext.transferChild,
@@ -301,7 +310,7 @@ export const createCompositeCallbackContext = (
       return handle;
     };
     const input = sourceInputs.bindings.find(binding => binding.path.length === 0)?.input;
-    const properties = () => new CallbackProperties(check, inheritance.theme, input);
+    const properties = () => new CallbackProperties(check, inheritance.theme, inheritance.defaults, input);
     type SharedKeys = keyof typeof common | keyof NonNullable<typeof queries>['read'];
     let view: View;
     if (phase === 'structure')
@@ -339,6 +348,7 @@ export const createCompositeCallbackContext = (
         new OutputProperties(
           check,
           inheritance.theme,
+          inheritance.defaults,
           input,
           canPatch,
           runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,

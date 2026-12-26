@@ -23,7 +23,12 @@ const PatternPeriod: FC<PatternPeriodProps> = props => {
               shape: 'lines',
               size: 10,
               color: 'dodgerblue',
-              lineStyleCycle: { period: 3, overrides: [{ index: 0, style: { color: 'darkorange', strokeWidth: 2 } }] },
+              params: {
+                lineStyleCycle: {
+                  period: 3,
+                  overrides: [{ index: 0, style: { color: 'darkorange', strokeWidth: 2 } }],
+                },
+              },
             },
           },
         }}

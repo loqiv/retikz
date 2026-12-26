@@ -1,100 +1,47 @@
-import type { IRNodeTarget } from '@retikz/core';
-import { readFieldPath } from '@retikz/data';
-
-import type { AnchorOwner, MarkTargetResolution } from '../../contract';
-import { linkStepTargets } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { IRPlotMark } from '../../schemas';
+import type { IRPlotMark, IRPlotMarkTarget } from '../../schemas';
 import { PlotMark } from '../../schemas';
+import { forEachLinkMarkTarget } from './link';
 
-/** 解析身份数据值，数值与同形字符串共享身份 */
-const parseTargetKey = (value: unknown, describeContext: () => string): string => {
-  if ((typeof value === 'string' && value.trim().length > 0) || (typeof value === 'number' && Number.isFinite(value)))
-    return String(value);
-  throw new RetikzPlotError(`Invalid mark target key ${String(value)}: ${describeContext()}`);
-};
-
-/** 创建单个实际视图的身份解析上下文，几何仍由 Core 消费 */
-export const resolveMarkTargets = (
-  marks: Array<IRPlotMark>,
-  declarationOrder: Array<IRPlotMark> = marks,
-): MarkTargetResolution => {
+/** 校验单个视图内全部图元 `id` 唯一性，以及 `LinkMark` 对前序图元锚点引用的静态合法性与声明顺序 */
+export const assertMarkTargetReferences = (
+  marks: ReadonlyArray<IRPlotMark>,
+  declarationOrder: ReadonlyArray<IRPlotMark> = marks,
+): void => {
   const declarations = new Map<string, IRPlotMark>();
   for (const mark of marks) {
     if (mark.id === undefined) continue;
     if (declarations.has(mark.id)) throw new RetikzPlotError(`Duplicate mark id "${mark.id}"`);
     declarations.set(mark.id, mark);
   }
+
   const orderIndex = new Map<IRPlotMark, number>();
   for (let index = 0; index < declarationOrder.length; index += 1) {
     orderIndex.set(declarationOrder[index], index);
   }
+
+  const assertMarkReference = (
+    mark: Extract<IRPlotMark, { type: typeof PlotMark.Link }>,
+    markOrder: number,
+    role: string,
+    reference: IRPlotMarkTarget,
+  ): void => {
+    const describeLinkContext = () => `mark "${mark.id ?? markOrder}" endpoint ${role} -> mark "${reference.mark}"`;
+    const declaration = declarations.get(reference.mark);
+    if (declaration === undefined) throw new RetikzPlotError(`Unknown target mark: ${describeLinkContext()}`);
+    if ((orderIndex.get(declaration) ?? -1) >= markOrder)
+      throw new RetikzPlotError(`Target mark must be declared before the connection: ${describeLinkContext()}`);
+    if (declaration.type === PlotMark.Link)
+      throw new RetikzPlotError(`Unsupported whole-path mark target: ${describeLinkContext()}`);
+    if (declaration.anchorId === undefined)
+      throw new RetikzPlotError(`Target mark does not expose anchorId: ${describeLinkContext()}`);
+    if (mark.properties?.connection === 'coordinate')
+      throw new RetikzPlotError(`Mark references cannot use coordinate connection: ${describeLinkContext()}`);
+  };
+
   for (const mark of marks) {
     if (mark.type !== PlotMark.Link) continue;
-    const references =
-      'steps' in mark.encodings
-        ? mark.encodings.steps.flatMap((step, index) =>
-            linkStepTargets(step).map(({ role, target }) => ({ role: `steps.${index}.${role}`, target })),
-          )
-        : [
-            { role: 'from', target: mark.encodings.from },
-            { role: 'to', target: mark.encodings.to },
-          ];
     const markOrder = orderIndex.get(mark) ?? -1;
-    for (const { role, target: reference } of references) {
-      if (!('mark' in reference)) continue;
-      const contextOf = () => `mark "${mark.id ?? markOrder}" endpoint ${role} -> mark "${reference.mark}"`;
-      const declaration = declarations.get(reference.mark);
-      if (declaration === undefined) throw new RetikzPlotError(`Unknown target mark: ${contextOf()}`);
-      if ((orderIndex.get(declaration) ?? -1) >= markOrder)
-        throw new RetikzPlotError(`Target mark must be declared before the connection: ${contextOf()}`);
-      if (declaration.type === PlotMark.Link)
-        throw new RetikzPlotError(`Unsupported whole-path mark target: ${contextOf()}`);
-      if (declaration.anchorId === undefined)
-        throw new RetikzPlotError(`Target mark does not expose anchorId: ${contextOf()}`);
-      if (mark.properties?.connection === 'coordinate')
-        throw new RetikzPlotError(`Mark references cannot use coordinate connection: ${contextOf()}`);
-    }
+    forEachLinkMarkTarget(mark, (role, target) => assertMarkReference(mark, markOrder, role, target));
   }
-  const targets = new Map<string, Map<string, { id: string; kind: 'node' | 'coordinate' }>>();
-  const ownerText = (owner: AnchorOwner): string =>
-    `mark "${owner.markId ?? owner.markIndex}" endpoint ${owner.role ?? 'target'} row ${owner.kind === 'row' ? owner.transformedIndex : 'single'}`;
-
-  return {
-    register: (identity, owner, kind) => {
-      if (owner.markId === undefined) return;
-      const key = parseTargetKey(identity.key, () => ownerText(owner));
-      let entries = targets.get(owner.markId);
-      if (entries === undefined) {
-        entries = new Map();
-        targets.set(owner.markId, entries);
-      }
-      if (entries.has(key)) throw new RetikzPlotError(`Duplicate target key "${key}" in mark "${owner.markId}"`);
-      entries.set(key, { id: identity.id, kind });
-    },
-    reference: (reference, instance, owner) => {
-      const describeContext = () => `${ownerText(owner)} -> mark "${reference.mark}"`;
-      const key = parseTargetKey(
-        'value' in reference.key
-          ? reference.key.value
-          : instance.kind === 'row'
-            ? readFieldPath(instance.row, reference.key.field)
-            : undefined,
-        describeContext,
-      );
-      const resolved = targets.get(reference.mark)?.get(key);
-      if (resolved === undefined) throw new RetikzPlotError(`Missing mark target key "${key}": ${describeContext()}`);
-      if (resolved.kind === 'coordinate' && (reference.anchor !== undefined || reference.boundary !== undefined))
-        throw new RetikzPlotError(
-          `Coordinate target key "${key}" does not support anchor or boundary: ${describeContext()}`,
-        );
-      const target: IRNodeTarget = {
-        id: resolved.id,
-        ...(reference.anchor === undefined ? {} : { anchor: reference.anchor }),
-        ...(reference.offset === undefined ? {} : { offset: reference.offset }),
-        ...(reference.boundary === undefined ? {} : { boundary: reference.boundary }),
-      };
-      return target;
-    },
-  };
 };

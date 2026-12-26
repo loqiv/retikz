@@ -74,7 +74,7 @@ const emitPatternTile = (
 ): CompiledPatternTile => {
   const {
     spec,
-    pattern: { definition, size, style, fill },
+    pattern: { definition, size, params, style, fill, resolveLineStyle },
   } = resolution;
   const allowed = new Set<string>();
   const bind: RegisterPaint = paint => {
@@ -85,17 +85,14 @@ const emitPatternTile = (
   const bindLine = (line: PatternLineResolution): CanonicalPatternLineStyle => ({ ...line, stroke: bind(line.stroke) });
   const context: PatternEmitContext = {
     size,
-    ...bindLine(style.base),
+    ...bindLine(style),
     fill: bind(fill),
     fillRule: spec.fillRule,
     ...resolveGraphicOpacity(spec.opacity),
-    radius: spec.radius,
+    params,
+    resolveLineStyle: override => bindLine(resolveLineStyle(override)),
     round,
   };
-  if (style.horizontalStyle !== undefined) context.horizontalStyle = bindLine(style.horizontalStyle);
-  if (style.verticalStyle !== undefined) context.verticalStyle = bindLine(style.verticalStyle);
-  if (style.lineStyleCycle !== undefined)
-    context.lineStyleCycle = { period: style.lineStyleCycle.period, styles: style.lineStyleCycle.styles.map(bindLine) };
   let emitted: PatternEmitOutput;
 
   try {

@@ -18,19 +18,19 @@ import type { LINK_NAMESPACE, LinkType } from '../../_link';
 import { FlowRoutingKind } from '../shared';
 import { FlowEndpointTargetSchema, FlowOrthogonalRoutingSchema } from './schema';
 
-/** 校验 Flow 外框或区域的分配矩形与可见矩形 */
+/** Flow 区域分配与可见边界 */
 export const FlowArtifactBoundsSchema = createLinkArtifactBoundsSchema('Flow').describe(
   'Allocation and visual bounds for one Flow frame or region.',
 );
 
-/** 校验单个 Flow 节点在局部坐标系中的最终布局边界 */
+/** Flow 节点布局几何产物 */
 export const FlowLeafArtifactSchema = strictObject({
   id: NonBlankStringSchema.describe('Authored Flow element identity.'),
   kind: literal('node').describe('Flow Node artifact discriminator.'),
   bounds: LayoutArtifactRectSchema.describe('Final element layout bounds in Flow-local coordinates.'),
 }).describe('Final layout geometry for one Flow leaf element.');
 
-/** 递归校验节点、可见分组及不可见布局容器的几何结果 */
+/** Flow 元素布局产物联合（节点、分组、布局容器） */
 export const FlowElementArtifactSchema: ZodType<FlowElementArtifactSchemaOutput> = lazy(() =>
   union([FlowLeafArtifactSchema, FlowGroupArtifactSchema, FlowLayoutArtifactSchema]),
 );
@@ -41,13 +41,13 @@ const flowArtifactScopeShape = {
   elements: array(FlowElementArtifactSchema).nonempty().describe('Non-empty recursive authored containment tree.'),
 };
 
-/** 校验可见 Flow 分组及其递归子元素的布局结果 */
+/** Flow 分组布局几何产物 */
 export const FlowGroupArtifactSchema: ZodType<FlowGroupArtifactSchemaOutput> = strictObject({
   ...flowArtifactScopeShape,
   kind: literal('group').describe('Flow Group artifact discriminator.'),
 }).describe('Final layout geometry and authored semantics for one recursive Flow Group.');
 
-/** 校验不可见 Flow 布局容器及其递归子元素的布局结果 */
+/** Flow 布局容器几何产物 */
 export const FlowLayoutArtifactSchema: ZodType<FlowLayoutArtifactSchemaOutput> = strictObject({
   ...flowArtifactScopeShape,
   kind: literal('layout').describe('Flow Layout artifact discriminator.'),
@@ -85,7 +85,7 @@ const flowBendRouteShape = {
   points: tuple([PositionSchema, PositionSchema]).describe('Two reference endpoint centers in Flow-local coordinates.'),
 };
 
-/** 校验单条边的参考路由产物（仅包含当前路由种类对应的参数；边界裁剪与箭头缩短由 Core 执行） */
+/** Flow 边参考路由几何产物 */
 export const FlowRouteArtifactSchema = union([
   strictObject({
     kind: literal(FlowRoutingKind.Smooth),
@@ -111,7 +111,7 @@ export const FlowRouteArtifactSchema = union([
   'Canonical reference route with exactly one active parameter family; boundary clipping and arrow shortening remain Core responsibilities.',
 );
 
-/** 校验边端点、Flow 局部坐标中的路由及可选标签预留区域 */
+/** Flow 边布局几何产物 */
 export const FlowEdgeArtifactSchema = strictObject({
   source: FlowEndpointTargetSchema.describe('Authored source Flow element identity.'),
   target: FlowEndpointTargetSchema.describe('Authored target Flow element identity.'),
@@ -119,7 +119,7 @@ export const FlowEdgeArtifactSchema = strictObject({
   labelReservation: LayoutArtifactRectSchema.optional().describe('Optional reserved label rectangle.'),
 }).describe('Final renderer-neutral geometry for one authored Flow Edge.');
 
-/** 校验统一局部坐标中的 Flow 几何结果及布局来源 */
+/** Flow 流程图布局产物 */
 export const FlowDiagramArtifactSchema = strictObject({
   layout: strictObject({
     definition: NonBlankStringSchema.describe('Flow Layout Definition that produced this geometry.'),

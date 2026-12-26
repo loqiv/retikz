@@ -12,7 +12,7 @@ import type { RefinementCtx, input as ZodInput } from 'zod';
 
 import { ShapeCloseMode } from './constants';
 
-/** 标准几何图形共用的路径字段 Schema，聚合 Core Path 的实例标识、变换、圆角、装饰与样式字段 */
+/** 几何图形共用路径配置 */
 export const ShapePathSchema = strictObject({
   ...DrawableInstanceSchema.shape,
   ...PathTransformSchema.shape,
@@ -21,18 +21,15 @@ export const ShapePathSchema = strictObject({
   style: PathSchema.shape.style,
 });
 
-/** 局部圆弧或椭圆弧轮廓的闭合策略 Schema（`'open'` 开放、`'chord'` 弦闭合、`'sector'` 连向中心成扇形） */
+/** 局部弧段轮廓闭合策略 */
 export const ShapeClosedSchema = zodEnum(ShapeCloseMode).describe(
   'Closure of a partial outline: open, chord, or sector.',
 );
 
-/**
- * 多边形与星形首个外顶点的方向角 Schema（度，屏幕坐标系下 `0` 指向 `+x`、`90` 指向 `+y`、`-90` 朝上）
- * @default -90
- */
+/** 多边形与星形首顶点方向角 */
 export const ShapeVertexAngleSchema = number().default(-90).describe('Angle of the first outer vertex in degrees.');
 
-/** 用于拟合圆形或椭圆的轴对齐边界盒 Schema，由起点 `(x, y)` 与正的宽高尺寸确定范围 */
+/** 图形拟合用轴对齐边界盒 */
 export const ShapeBoxSchema = strictObject({
   /** 边界盒起点横坐标（屏幕坐标系下为左上角） */
   x: number(),
@@ -44,7 +41,7 @@ export const ShapeBoxSchema = strictObject({
   height: PositiveNumberSchema,
 }).describe('Axis-aligned bounding box used to fit the shape.');
 
-/** 边界盒内缩与外扩调整字段 Schema（`inset` 与 `outset` 互斥，双向两侧对称生效） */
+/** 边界盒内缩与外扩调整配置 */
 export const ShapeBoxAdjustmentSchema = strictObject({
   /** 向内均匀收缩边界盒的距离，非负数，与 `outset` 互斥 */
   inset: NonNegativeNumberSchema.optional().describe('Uniform inward box adjustment.'),
@@ -52,7 +49,7 @@ export const ShapeBoxAdjustmentSchema = strictObject({
   outset: NonNegativeNumberSchema.optional().describe('Uniform outward box adjustment.'),
 });
 
-/** 几何图形角度字段 Schema（度，屏幕坐标系下 `0` 指向 `+x`、顺时针增大；三字段均可选无默认值） */
+/** 几何图形角度参数配置 */
 export const ShapeAnglesSchema = strictObject({
   /** 起始角（度） */
   startAngle: number().optional().describe('Start angle in degrees.'),
@@ -62,7 +59,7 @@ export const ShapeAnglesSchema = strictObject({
   sweepAngle: number().optional().describe('Signed sweep in degrees; supply exactly two angle fields.'),
 });
 
-/** 椭圆或椭圆弧双半轴长度 Schema（非负数，允许 `0` 表达退化尺寸） */
+/** 椭圆双半轴长度配置 */
 export const ShapeRadiusAxesSchema = strictObject({
   /** 水平方向半轴长度，允许为 `0` */
   x: NonNegativeNumberSchema,
@@ -105,11 +102,46 @@ export const hasRequiredShapeAngles = <TShape extends ShapeAngles>(
   shape: TShape,
 ): shape is TShape & RequiredShapeAngles => countShapeAngles(shape) === 2;
 
+/** 校验有向弧图形恰好提供两项角度字段，并指向缺失或冗余的字段路径 */
+export const refineRequiredShapeAngles = (input: ShapeAngles, ctx: RefinementCtx): void => {
+  const count = countShapeAngles(input);
+  if (count === 2) return;
+  if (count === 3) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['sweepAngle'],
+      message: 'Supply exactly two of startAngle, endAngle, and sweepAngle (omit the redundant third field).',
+      continue: false,
+    });
+    return;
+  }
+
+  const missingField = input.startAngle === undefined ? 'startAngle' : 'endAngle';
+  ctx.addIssue({
+    code: 'custom',
+    path: [missingField],
+    message: 'Supply exactly two of startAngle, endAngle, and sweepAngle.',
+    continue: false,
+  });
+};
+
 /** 校验支持完整轮廓图形的角度组合（须为 0 项或 2 项），且未提供角度时不允许指定 `closed` */
 export const refineShapeAngles = (input: ShapeAngles & { closed?: string }, ctx: RefinementCtx): void => {
   const count = countShapeAngles(input);
-  if (count !== 2 && count !== 0)
-    ctx.addIssue({ code: 'custom', path: ['startAngle'], message: 'Supply exactly two angle fields.' });
+  if (count === 1) {
+    const missingField = input.startAngle === undefined ? 'startAngle' : 'endAngle';
+    ctx.addIssue({
+      code: 'custom',
+      path: [missingField],
+      message: 'Supply exactly two of startAngle, endAngle, and sweepAngle (or omit all three for a full shape).',
+    });
+  } else if (count === 3) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['sweepAngle'],
+      message: 'Supply at most two of startAngle, endAngle, and sweepAngle.',
+    });
+  }
   if (count === 0 && input.closed !== undefined)
     ctx.addIssue({ code: 'custom', path: ['closed'], message: 'Partial closure requires angles.' });
 };
@@ -123,11 +155,26 @@ export const refineShapeBox = (
   },
   ctx: RefinementCtx,
 ): void => {
-  if (input.inset !== undefined && input.outset !== undefined)
-    ctx.addIssue({ code: 'custom', path: ['inset'], message: 'Use inset or outset, not both.' });
+  if (input.inset !== undefined && input.outset !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['outset'], message: 'Use inset or outset, not both.' });
+    return;
+  }
   const width = input.box?.width ?? Math.abs((input.corner2?.[0] ?? 0) - (input.corner1?.[0] ?? 0));
   const height = input.box?.height ?? Math.abs((input.corner2?.[1] ?? 0) - (input.corner1?.[1] ?? 0));
   const delta = input.outset ?? -(input.inset ?? 0);
-  if (width + 2 * delta <= 0 || height + 2 * delta <= 0)
-    ctx.addIssue({ code: 'custom', path: ['inset'], message: 'Adjusted box must have positive dimensions.' });
+  if (width + 2 * delta <= 0 || height + 2 * delta <= 0) {
+    if (input.inset !== undefined && width > 0 && height > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['inset'],
+        message: 'Inset reduces box width or height to non-positive dimensions.',
+      });
+    } else {
+      ctx.addIssue({
+        code: 'custom',
+        path: [input.box !== undefined ? 'box' : 'corner2'],
+        message: 'Adjusted box must have positive width and height.',
+      });
+    }
+  }
 };

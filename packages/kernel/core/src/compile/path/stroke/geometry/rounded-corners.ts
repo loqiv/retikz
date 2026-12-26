@@ -1,5 +1,5 @@
 import { pointAtArcAngle, pointAtEllipseArcAngle } from '@retikz/math';
-import type { ContourCommand, LineCurveSegment, Position } from '@retikz/math';
+import type { ContourCommand, LineCurveSegment, NumericRange, Position } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
 import { contourCommands, filletContour } from '../../../../shared/geometry';
@@ -12,9 +12,9 @@ export type StrokeCornerSpan = {
   /** 原始命令下标 */
   sourceCommandIndex: number;
   /** 原始段参数范围 */
-  sourceRange: readonly [number, number];
+  sourceRange: NumericRange;
   /** 输出命令参数范围 */
-  commandRange: readonly [number, number];
+  commandRange: NumericRange;
 };
 
 /** 将 `ContourCommand` 转为 `PathCommand`，坐标与半径统一走 Scene 精度舍入以保证超大半径夹紧一致 */

@@ -49,7 +49,7 @@ describe('resolvePath', () => {
           { type: 'step', kind: 'bend', to: [10, 0] },
           { type: 'step', kind: 'bend', to: [20, 0], bendDirection: 'right', bendAngle: -15 },
           { type: 'step', kind: 'circlePath', radius: 5, startAngle: 0, endAngle: 90 },
-          { type: 'step', kind: 'ellipsePath', radius: { x: 5, y: 3 }, closed: 'open' },
+          { type: 'step', kind: 'ellipsePath', radius: { x: 5, y: 3 }, startAngle: 0, endAngle: 180, closed: 'open' },
         ],
       }),
     );

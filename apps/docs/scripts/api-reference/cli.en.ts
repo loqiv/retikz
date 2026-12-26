@@ -46,6 +46,15 @@ const translations: Readonly<Record<string, string>> = {
   当前使用的文本度量器标识: 'Active text measurer identifier',
   '校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题':
     'Validates raw kernel IR and compiles it once; an explicit theme overrides the IR root theme',
+  '校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题，并支持透传自定义扩展定义与公式下沉器':
+    'Validates raw kernel IR and compiles it once; an explicit theme overrides the IR root theme, with optional custom provider definitions, contributions, and TeX lowerer',
+  'Node 编程入口编译 Scene IR 时的可选扩展配置':
+    'Optional extension options for compiling Scene IR via the Node programmatic API',
+  '显式主题模式，优先于 IR 根 `theme.mode`': 'Explicit theme mode overriding the IR root `theme.mode`',
+  '附加到默认注册表之上的自定义 Core 扩展定义': 'Custom Core provider definitions merged on top of built-in defaults',
+  '附加到默认依赖解析之上的领域 provider contribution 列表':
+    'Domain provider contributions merged on top of built-in dependency resolution',
+  '可选的 TeX 公式下沉器': 'Optional TeX math lowerer',
   'CLI 查询目录中的单个包摘要': 'Single package summary in the CLI schema catalog',
   命令行查询使用的包短名: 'Short package key used on the command line',
   '对应的 npm 包名': 'Corresponding npm package name',
@@ -112,12 +121,14 @@ const translations: Readonly<Record<string, string>> = {
   '可选的背景填充色；省略时保持透明背景': 'Optional background fill color; stays transparent when omitted',
   'PNG 渲染结果': 'PNG rendering result',
   'PNG 二进制内容': 'Encoded PNG binary payload',
+  'PNG 渲染阶段收集的不支持特性告警': 'Unsupported-feature warnings collected during PNG rendering',
   '渲染已准备的 Scene，不重新编译，也不决定输出路径':
     'Renders a prepared Scene to SVG without recompiling or choosing an output path',
   '校验并编译 Retikz JSON IR，返回完整 SVG 字符串':
     'Validates and compiles Retikz JSON IR, returning a complete SVG string',
   '将已编译的 Scene 编码为 PNG；限制原生位图分配，不改变布局坐标':
     'Encodes a compiled Scene to PNG; enforces bitmap allocation limits without altering layout coordinates',
+  文本度量后端标识常量: 'Text measurement backend identifier constants',
   当前生效的文本度量后端标识: 'Active text measurement backend identifier',
 };
 

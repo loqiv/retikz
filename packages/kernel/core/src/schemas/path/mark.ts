@@ -1,11 +1,11 @@
 import {
-  NonBlankStringSchema,
+  createOpenStringSchema,
   NormalizedFractionSchema,
   PositiveNumberSchema,
   NonNegativeNumberSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import type { ValueOf } from '@retikz/foundation';
+import type { OpenString, ValueOf } from '@retikz/foundation';
 import { strictObject, literal, union, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -19,6 +19,22 @@ import {
 import { PathFillRuleSchema } from '../style/primitives';
 import { PathPositionGeometrySchema, PathPositionModeSchema } from './position';
 
+/** 内置箭头形状名称 */
+export const BuiltinArrowShape = {
+  Normal: 'normal',
+  Open: 'open',
+  Stealth: 'stealth',
+  OpenStealth: 'openStealth',
+  Circle: 'circle',
+  OpenCircle: 'openCircle',
+} as const;
+
+/** 内置箭头形状名称 */
+export type BuiltinArrowShape = ValueOf<typeof BuiltinArrowShape>;
+
+/** 箭头默认形状 */
+export const DEFAULT_ARROW_SHAPE = BuiltinArrowShape.Stealth;
+
 /** 内置普通标记形状名称 */
 export const BuiltinMarkShape = {
   Times: 'times',
@@ -30,15 +46,21 @@ export const BuiltinMarkShape = {
 /** 内置普通标记形状名称 */
 export type BuiltinMarkShape = ValueOf<typeof BuiltinMarkShape>;
 
-/** 标记的形状、尺寸与视觉样式 */
+/** 路径标记形状名称，支持内置标记/箭头名称和已注册的自定义名称 */
+export type MarkShape = OpenString<BuiltinMarkShape | BuiltinArrowShape>;
+
+/** 内置或自定义路径标记形状名称 */
+export const MarkShapeSchema = createOpenStringSchema({ ...BuiltinMarkShape, ...BuiltinArrowShape }).describe(
+  "Mark shape provider name: a Core built-in mark or arrow shape, or a custom name registered via CompileOptions.marks / CompileOptions.arrows. Defaults to 'stealth'.",
+);
+
+/** 标记形状、尺寸与视觉样式 */
 export const MarkStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   ...GraphicEffectsSchema.shape,
   ...GraphicOpacitySchema.shape,
   fillRule: PathFillRuleSchema.optional(),
-  shape: NonBlankStringSchema.optional().describe(
-    'Mark shape provider name. Built-ins and registered custom names are accepted.',
-  ),
+  shape: MarkShapeSchema.optional(),
   scale: PositiveNumberSchema.optional().describe('Scales both length and width; defaults to 1.'),
   length: NonNegativeNumberSchema.optional().describe(
     'Length along the path, in multiples of the host path stroke width. Nominal length = length × scale × path strokeWidth. Defaults to the shape definition value, or 8.',
@@ -53,7 +75,7 @@ export const MarkStyleSchema = strictObject({
   params: JsonObjectSchema.optional().describe('JSON parameters passed to the shape definition.'),
 });
 
-/** 沿路径放置的标记 */
+/** 沿路径放置的标记配置 */
 export const PathMarkPlacementSchema = MarkStyleSchema.extend({
   positionMode: PathPositionModeSchema.default('length')
     .optional()

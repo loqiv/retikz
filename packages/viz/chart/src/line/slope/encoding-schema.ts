@@ -11,19 +11,19 @@ import {
   hasMatchingEndpointScales,
 } from '../../_chart/schemas';
 
-/** 坡度图端点数值字段的直接映射及可选位置比例尺绑定 schema */
+/** 坡度图端点数值字段映射 */
 export const SlopeValueEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(ChartPositionScaleBindingSchema),
 ]);
 
-/** 坡度图分类颜色字段的直接映射及可选序数比例尺绑定 schema */
+/** 坡度图分类颜色字段映射 */
 export const SlopeColorEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(createChartScaleBindingSchema(OrdinalScaleSchema)),
 ]);
 
-/** 坡度图的精确字段映射 schema */
+/** 坡度图字段编码映射 */
 export const SlopeChartEncodingsSchema = strictObject({
   entity: union([NonBlankStringSchema, createChartDirectMappingSchema()]),
   start: SlopeValueEncodingSchema,

@@ -75,14 +75,26 @@ describe('GridLayout 布局解算器', () => {
       item('item-2', { row: { start: 0, span: 1 } }),
     ];
 
-    expect(() =>
+    let overlapError: unknown;
+    try {
       assignGridCells(items, {
         explicitColumns: 1,
         explicitRows: 1,
         autoFlow: GridAutoFlow.Row,
         overlap: GridOverlap.Reject,
-      }),
-    ).toThrow(/item-1.*overlap/i);
+      });
+    } catch (error) {
+      overlapError = error;
+    }
+    expect(overlapError).toBeInstanceOf(Error);
+    expect((overlapError as Error).message).toMatch(/item-1.*overlap.*item-0/i);
+    expect((overlapError as { details?: Record<string, unknown> }).details).toMatchObject({
+      key: 'item-1',
+      conflictKey: 'item-0',
+      relatedIds: ['item-1', 'item-0'],
+      candidate: { columnStart: 0, columnEnd: 1, rowStart: 0, rowEnd: 1 },
+      occupied: { columnStart: 0, columnEnd: 1, rowStart: 0, rowEnd: 1 },
+    });
     expect(
       assignGridCells(items, {
         explicitColumns: 1,

@@ -8,7 +8,7 @@ import type {
   IRPlotMark,
   IRPlotScaleOperation,
 } from '@retikz/plot';
-import { BuiltinPlotCoordinate, PlotGuide, resolvePlotFacetView } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PlotGuide, resolvePlotFacetView, resolvePlotViewCoordinates } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { Arrangement, PlotView, ScaffoldTrack, SharedScaffold } from './contracts';
@@ -208,9 +208,9 @@ const hasCoordinateScaleBindings = (coordinate: IRPlotCoordinateOperation): bool
     case BuiltinPlotCoordinate.Cartesian1D:
       return coordinate.x !== undefined;
     case BuiltinPlotCoordinate.Polar2D:
-      return coordinate.angle !== undefined || coordinate.radius !== undefined;
+      return coordinate.x !== undefined || coordinate.y !== undefined;
     case BuiltinPlotCoordinate.Polar1D:
-      return coordinate.angle !== undefined;
+      return coordinate.x !== undefined;
     default:
       return false;
   }
@@ -239,25 +239,25 @@ const fillCoordinateScaleBindings = (
   }
 
   if (input.type === BuiltinPlotCoordinate.Polar2D && defaults.type === BuiltinPlotCoordinate.Polar2D) {
-    const fillAngle = input.angle === undefined && defaults.angle !== undefined;
-    const fillRadius = input.radius === undefined && defaults.radius !== undefined;
-    if (!fillAngle && !fillRadius) return input;
+    const fillX = input.x === undefined && defaults.x !== undefined;
+    const fillY = input.y === undefined && defaults.y !== undefined;
+    if (!fillX && !fillY) return input;
     return {
       ...input,
-      ...(fillAngle ? { angle: defaults.angle } : {}),
-      ...(fillRadius ? { radius: defaults.radius } : {}),
+      ...(fillX ? { x: defaults.x } : {}),
+      ...(fillY ? { y: defaults.y } : {}),
     };
   }
 
   if (input.type === BuiltinPlotCoordinate.Polar1D && defaults.type === BuiltinPlotCoordinate.Polar1D) {
-    if (input.angle !== undefined || defaults.angle === undefined) return input;
-    return { ...input, angle: defaults.angle };
+    if (input.x !== undefined || defaults.x === undefined) return input;
+    return { ...input, x: defaults.x };
   }
 
   return input;
 };
 
-/** 递归补齐显式 view 中 view 与 track coordinate 的 scale 绑定 */
+/** 递归补齐显式 view 中 view、facet 与 track coordinate 的 scale 绑定 */
 const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoordinateOperation): IRPlot['view'] => {
   if (viewRegistry === undefined || !hasCoordinateScaleBindings(defaults)) return viewRegistry;
 
@@ -274,7 +274,7 @@ const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoo
     ...(viewRegistry.arrangements !== undefined
       ? {
           arrangements: viewRegistry.arrangements.map(arrangement =>
-            arrangement.kind === 'tracks'
+            arrangement.kind === 'track'
               ? {
                   ...arrangement,
                   coordinate: fillCoordinateScaleBindings(arrangement.coordinate, defaults),
@@ -285,7 +285,10 @@ const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoo
                       : {}),
                   })),
                 }
-              : arrangement,
+              : {
+                  ...arrangement,
+                  coordinate: fillCoordinateScaleBindings(arrangement.coordinate, defaults),
+                },
           ),
         }
       : {}),
@@ -317,17 +320,17 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 const trackViewIdOf = (track: ScaffoldTrack, arrangementId: string, template: string | undefined): string =>
   track.view ?? template?.replaceAll('{arrangement}', arrangementId).replaceAll('{track}', track.id) ?? track.id;
 
-/** 把 scaffold authoring 输入转为 canonical tracks arrangement */
+/** 把 scaffold authoring 输入转为 canonical track arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
-  const { coordinate: scaffoldCoordinate, spacing, resolve, ...rest } = scaffold;
+  const { coordinate: scaffoldCoordinate, spacing, policy, ...rest } = scaffold;
   const { tracks } = rest;
   return {
     ...rest,
-    kind: 'tracks',
+    kind: 'track',
     coordinate: fillCoordinateScaleBindings(scaffoldCoordinate ?? coordinate, coordinate),
     tracks: tracks.map(track => ({ ...track, view: trackViewIdOf(track, scaffold.id, scaffold.viewIdTemplate) })),
     ...(spacing !== undefined ? { spacing } : {}),
-    ...(resolve !== undefined ? { resolve } : {}),
+    ...(policy !== undefined ? { policy } : {}),
   };
 };
 
@@ -342,7 +345,6 @@ const buildTopologyView = (
   trackViewById: Map<string, string>;
   scaffoldDefaultViewById: Map<string, string>;
 } => {
-  const views: Array<CoordinateView> = [];
   const facetSpecs: Array<FacetGrid> = [];
   const scaffoldSpecs: Array<SharedScaffold> = [];
   const facetViewById = new Map<string, string>();
@@ -369,13 +371,12 @@ const buildTopologyView = (
   }
 
   for (const facetInput of facets) {
+    const effectiveCoordinate =
+      facetInput.coordinate !== undefined ? fillCoordinateScaleBindings(facetInput.coordinate, coordinate) : coordinate;
     const facetView = resolvePlotFacetView(normalizeFacetConfiguration(facetInput), {
-      coordinate,
-      ...(facetInput.view !== undefined ? { templateViewId: facetInput.view } : {}),
-      ...(facetInput.coordinate !== undefined
-        ? { facetCoordinate: fillCoordinateScaleBindings(facetInput.coordinate, coordinate) }
-        : {}),
-      ...(facetInput.viewIdTemplate !== undefined ? { panelViewIdTemplate: facetInput.viewIdTemplate } : {}),
+      coordinate: effectiveCoordinate,
+      ...(facetInput.view !== undefined ? { view: facetInput.view } : {}),
+      ...(facetInput.viewIdTemplate !== undefined ? { viewIdTemplate: facetInput.viewIdTemplate } : {}),
     });
     const facet = facetView.arrangements?.[0] as FacetGrid;
     if (facetViewById.has(facet.id))
@@ -383,10 +384,11 @@ const buildTopologyView = (
 
     facetViewById.set(facet.id, facetView.defaultView);
     facetSpecs.push(facet);
-    views.push(...(facetView.views ?? []));
   }
 
-  const defaultView = views.at(0)?.id ?? scaffoldSpecs[0]?.tracks[0]?.view;
+  const firstFacet = facetSpecs.at(0);
+  const defaultView =
+    (firstFacet !== undefined ? facetViewById.get(firstFacet.id) : undefined) ?? scaffoldSpecs.at(0)?.tracks[0]?.view;
   if (defaultView === undefined) {
     throw new RetikzPlotVanillaError(
       `${ERROR_PREFIX} topology binding requires at least one facet or scaffold declaration`,
@@ -396,7 +398,6 @@ const buildTopologyView = (
   return {
     view: {
       defaultView,
-      ...(views.length > 0 ? { views } : {}),
       arrangements: [...scaffoldSpecs, ...facetSpecs],
     },
     facetViewById,
@@ -589,13 +590,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
 
   const explicitView = view !== undefined ? fillViewScaleBindings(view, effectiveCoordinate) : undefined;
   if (explicitView !== undefined) {
-    const viewIds = new Set<string>();
-    for (const item of explicitView.views ?? []) viewIds.add(item.id);
-    for (const arrangement of explicitView.arrangements ?? []) {
-      if (arrangement.kind !== 'tracks') continue;
-      const template = arrangement.viewIdTemplate ?? '{arrangement}.track.{track}';
-      for (const track of arrangement.tracks) viewIds.add(trackViewIdOf(track, arrangement.id, template));
-    }
+    const viewIds = new Set(resolvePlotViewCoordinates(explicitView).map(entry => entry.id));
 
     for (const axisId of [...xAxisIds, ...yAxisIds]) {
       if (!viewIds.has(axisId)) {

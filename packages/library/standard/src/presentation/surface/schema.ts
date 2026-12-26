@@ -17,14 +17,14 @@ import type { input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { StandardPresentationType } from '../_shared/constants';
 
-/** 承托面板背景填充校验 schema，定义覆盖整个分配区域的填充颜色或画笔与透明度 */
+/** 承托面板背景填充配置 */
 export const SurfaceBackgroundSchema = strictObject({
   /** 覆盖承托面板完整分配区域的填充色或画笔 */
   fill: PaintValueSchema.describe('Fill paint covering the complete Surface allocation box.'),
   ...GraphicOpacitySchema.shape,
 }).describe('Optional fill appearance for the Surface allocation box.');
 
-/** 承托面板边框外观校验 schema，定义绘制在分配边界上的描边颜色、透明度与线型 */
+/** 承托面板边框描边配置 */
 export const SurfaceBorderSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
@@ -33,7 +33,7 @@ export const SurfaceBorderSchema = strictObject({
   'Set stroke for explicit border paint; color sets the base color. Use opacity.stroke for stroke-only opacity; a scalar sets overall opacity.',
 );
 
-/** 承托面板复合节点校验 schema，为单个子画布或图元提供内边距、背景、边框、圆角与溢出裁剪包装 */
+/** 承托面板组件配置 */
 export const SurfaceSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),

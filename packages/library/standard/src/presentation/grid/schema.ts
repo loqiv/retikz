@@ -62,11 +62,7 @@ const GridLineMajorSchema = strictObject({
   style: StandardPathStrokeStyleSchema.optional().describe('Style fields overriding ordinary grid-line style.'),
 });
 
-/**
- * 校验单个方向网格线的间距、对齐基准、边界线策略、描边样式与主网格线覆盖规则
- * @description `spacing` 默认为 `10`，`includeBoundary` 默认为 `false`；
- * 省略 `origin` 时会在规范化阶段自动对齐到对应方向的网格下界
- */
+/** 单方向网格线配置 */
 export const GridLineDirectionSchema = strictObject({
   spacing: PositiveNumberSchema.default(DEFAULT_GRID_LINE_SPACING).describe(
     'Positive distance between adjacent grid lines in this direction.',
@@ -82,7 +78,7 @@ const GridLinePairSchema = strictObject({
   horizontal: GridLineDirectionSchema.describe('Configuration for horizontal grid lines.'),
 });
 
-/** 校验网格线的整体配置形式（布尔开关、双方向共用或分别配置）；省略或 `true` 启用默认双方向网格线，`false` 隐藏全部网格线 */
+/** 网格线整体配置 */
 const GridLineSchema = union([boolean(), GridLineDirectionSchema, GridLinePairSchema])
   .default(true)
   .describe('Disabled, shared, or direction-specific grid-line configuration.');
@@ -96,10 +92,7 @@ const GridBorderSchema = strictObject({
   style: StandardPathBorderStyleSchema.optional().describe('Style for the optional border path.'),
 });
 
-/**
- * 校验规则笛卡尔网格复合图元的边界、线条与外框配置
- * @description 支持双角点或中心点加宽高两种边界写法；当网格线显式指定对齐基准 `origin` 时，在校验阶段即检查单轴格点数是否超限
- */
+/** 笛卡尔网格组件配置 */
 export const GridSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal(StandardPresentationType.Grid).describe('Composite type for a regular Cartesian grid.'),

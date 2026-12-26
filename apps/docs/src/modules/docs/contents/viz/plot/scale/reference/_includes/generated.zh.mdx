@@ -10,11 +10,11 @@
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `dimension` | `InputPlotScaleDimension` | — | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向 |
-| `domainPadding?` | `InputDomainPadding` | — | 位置留白；分类比例尺保留类别域并压缩输出范围 |
-| `reverse?` | `boolean` | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向 |
+| 成员             | 类型                      | 默认值  | 说明                                                                          |
+| ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `dimension`      | `InputPlotScaleDimension` | —       | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名 |
+| `domainPadding?` | `InputDomainPadding`      | —       | 位置留白；分类比例尺保留类别域并压缩输出范围                                  |
+| `reverse?`       | `boolean`                 | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向                             |
 
 </ApiTable>
 
@@ -26,13 +26,28 @@
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `align?` | `IRPlotBandScale['align']` | `0.5` | 首尾留白在范围两端的分配比例 |
-| `domain?` | `IRPlotBandScale['domain']` | — | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1` | 相邻带宽间距占步长的比例 |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | — | 首尾外侧留白占步长的比例；省略时等于 `paddingInner` |
-| `type` | `'band'` | — | 分类带宽比例尺类型 |
+| 成员            | 类型                              | 默认值 | 说明                                                                          |
+| --------------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`       | `IRPlotBandScale['domain']`       | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
+| `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="custom" label="属性 · 自定义">
+
+<ApiTable>
+
+| 成员      | 类型                          | 默认值 | 说明                                                     |
+| --------- | ----------------------------- | ------ | -------------------------------------------------------- |
+| `domain?` | `IRPlotCustomScale['domain']` | —      | 可选自定义定义域                                         |
+| `params?` | `IRPlotCustomScale['params']` | —      | 透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数 |
+| `range?`  | `IRPlotCustomScale['range']`  | —      | 可选自定义值域                                           |
+| `type`    | `string & {}`                 | —      | 自定义比例尺类型名                                       |
 
 </ApiTable>
 
@@ -42,12 +57,12 @@
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `align?` | `IRPlotPointScale['align']` | `0.5` | 首尾留白在范围两端的分配比例 |
-| `domain?` | `IRPlotPointScale['domain']` | — | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5` | 首尾外侧留白占步长的比例 |
-| `type` | `'point'` | — | 分类点位比例尺类型 |
+| 成员       | 类型                          | 默认值 | 说明                                                                          |
+| ---------- | ----------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`  | `IRPlotPointScale['domain']`  | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`  | 首尾外侧留白占步长的比例                                                      |
+| `type`     | `'point'`                     | —      | 分类点位比例尺类型                                                            |
 
 </ApiTable>
 
@@ -57,13 +72,31 @@
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `base?` | `IRPlotLogScale['base']` | `10` | 对数底数 |
-| `constant?` | `never` | — | — |
-| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | 显式数值或时间定义域；省略时从绑定数据推断 |
-| `singleValueSpan?` | `number` | — | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type` | `'log'` | — | 对数位置比例尺 |
+| 成员               | 类型                          | 默认值 | 说明                                             |
+| ------------------ | ----------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `IRPlotLogScale['base']`      | `10`   | 对数底数                                         |
+| `constant?`        | `never`                       | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                       | —      | —                                                |
+| `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'log'`                       | —      | 对数位置比例尺                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="pow" label="属性 · 幂次">
+
+<ApiTable>
+
+| 成员               | 类型                          | 默认值 | 说明                                             |
+| ------------------ | ----------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                       | —      | —                                                |
+| `constant?`        | `never`                       | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `IRPlotPowScale['exponent']`  | `2`    | 幂次指数                                         |
+| `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'pow'`                       | —      | 幂次位置比例尺                                   |
 
 </ApiTable>
 
@@ -73,13 +106,14 @@
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `base?` | `never` | — | — |
-| `constant?` | `IRPlotSymlogScale['constant']` | `1` | 线性区宽度常数 |
-| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | 显式数值或时间定义域；省略时从绑定数据推断 |
-| `singleValueSpan?` | `number` | — | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type` | `'symlog'` | — | 对称对数位置比例尺 |
+| 成员               | 类型                            | 默认值 | 说明                                             |
+| ------------------ | ------------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                         | —      | —                                                |
+| `constant?`        | `IRPlotSymlogScale['constant']` | `1`    | 线性区宽度常数                                   |
+| `domain?`          | `IRPlotLinearScale['domain']`   | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                         | —      | —                                                |
+| `singleValueSpan?` | `number`                        | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'symlog'`                      | —      | 对称对数位置比例尺                               |
 
 </ApiTable>
 
@@ -89,13 +123,14 @@
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `base?` | `never` | — | — |
-| `constant?` | `never` | — | — |
-| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | 显式数值或时间定义域；省略时从绑定数据推断 |
-| `singleValueSpan?` | `number` | — | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type` | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | — | 除 `log` 与 `symlog` 外的连续位置比例尺 |
+| 成员               | 类型                                                                        | 默认值 | 说明                                             |
+| ------------------ | --------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                                                                     | —      | —                                                |
+| `constant?`        | `never`                                                                     | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']`                                               | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                                                                     | —      | —                                                |
+| `singleValueSpan?` | `number`                                                                    | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'pow' \| 'symlog'>` | —      | 除 `log`、`pow` 与 `symlog` 外的连续位置比例尺   |
 
 </ApiTable>
 
@@ -113,17 +148,17 @@ export type PlotScaleProps = InputPlotScale;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputPlotScale"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={108}>InputPlotScale</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotScale"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={147}>InputPlotScale</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `dimension` | `InputPlotScaleDimension` | — | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向 |
-| `domainPadding?` | `InputDomainPadding` | — | 位置留白；分类比例尺保留类别域并压缩输出范围 |
-| `reverse?` | `boolean` | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向 |
+| 成员             | 类型                      | 默认值  | 说明                                                                          |
+| ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `dimension`      | `InputPlotScaleDimension` | —       | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名 |
+| `domainPadding?` | `InputDomainPadding`      | —       | 位置留白；分类比例尺保留类别域并压缩输出范围                                  |
+| `reverse?`       | `boolean`                 | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向                             |
 
 </ApiTable>
 
@@ -135,13 +170,28 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `align?` | `IRPlotBandScale['align']` | `0.5` | 首尾留白在范围两端的分配比例 |
-| `domain?` | `IRPlotBandScale['domain']` | — | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1` | 相邻带宽间距占步长的比例 |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | — | 首尾外侧留白占步长的比例；省略时等于 `paddingInner` |
-| `type` | `'band'` | — | 分类带宽比例尺类型 |
+| 成员            | 类型                              | 默认值 | 说明                                                                          |
+| --------------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`       | `IRPlotBandScale['domain']`       | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
+| `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="custom" label="属性 · 自定义">
+
+<ApiTable>
+
+| 成员      | 类型                          | 默认值 | 说明                                                     |
+| --------- | ----------------------------- | ------ | -------------------------------------------------------- |
+| `domain?` | `IRPlotCustomScale['domain']` | —      | 可选自定义定义域                                         |
+| `params?` | `IRPlotCustomScale['params']` | —      | 透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数 |
+| `range?`  | `IRPlotCustomScale['range']`  | —      | 可选自定义值域                                           |
+| `type`    | `string & {}`                 | —      | 自定义比例尺类型名                                       |
 
 </ApiTable>
 
@@ -151,12 +201,12 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `align?` | `IRPlotPointScale['align']` | `0.5` | 首尾留白在范围两端的分配比例 |
-| `domain?` | `IRPlotPointScale['domain']` | — | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5` | 首尾外侧留白占步长的比例 |
-| `type` | `'point'` | — | 分类点位比例尺类型 |
+| 成员       | 类型                          | 默认值 | 说明                                                                          |
+| ---------- | ----------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`  | 首尾留白在范围两端的分配比例                                                  |
+| `domain?`  | `IRPlotPointScale['domain']`  | —      | 显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重 |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`  | 首尾外侧留白占步长的比例                                                      |
+| `type`     | `'point'`                     | —      | 分类点位比例尺类型                                                            |
 
 </ApiTable>
 
@@ -166,13 +216,31 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `base?` | `IRPlotLogScale['base']` | `10` | 对数底数 |
-| `constant?` | `never` | — | — |
-| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | 显式数值或时间定义域；省略时从绑定数据推断 |
-| `singleValueSpan?` | `number` | — | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type` | `'log'` | — | 对数位置比例尺 |
+| 成员               | 类型                          | 默认值 | 说明                                             |
+| ------------------ | ----------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `IRPlotLogScale['base']`      | `10`   | 对数底数                                         |
+| `constant?`        | `never`                       | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                       | —      | —                                                |
+| `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'log'`                       | —      | 对数位置比例尺                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="pow" label="属性 · 幂次">
+
+<ApiTable>
+
+| 成员               | 类型                          | 默认值 | 说明                                             |
+| ------------------ | ----------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                       | —      | —                                                |
+| `constant?`        | `never`                       | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `IRPlotPowScale['exponent']`  | `2`    | 幂次指数                                         |
+| `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'pow'`                       | —      | 幂次位置比例尺                                   |
 
 </ApiTable>
 
@@ -182,13 +250,14 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `base?` | `never` | — | — |
-| `constant?` | `IRPlotSymlogScale['constant']` | `1` | 线性区宽度常数 |
-| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | 显式数值或时间定义域；省略时从绑定数据推断 |
-| `singleValueSpan?` | `number` | — | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type` | `'symlog'` | — | 对称对数位置比例尺 |
+| 成员               | 类型                            | 默认值 | 说明                                             |
+| ------------------ | ------------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                         | —      | —                                                |
+| `constant?`        | `IRPlotSymlogScale['constant']` | `1`    | 线性区宽度常数                                   |
+| `domain?`          | `IRPlotLinearScale['domain']`   | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                         | —      | —                                                |
+| `singleValueSpan?` | `number`                        | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'symlog'`                      | —      | 对称对数位置比例尺                               |
 
 </ApiTable>
 
@@ -198,13 +267,14 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `base?` | `never` | — | — |
-| `constant?` | `never` | — | — |
-| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | 显式数值或时间定义域；省略时从绑定数据推断 |
-| `singleValueSpan?` | `number` | — | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type` | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | — | 除 `log` 与 `symlog` 外的连续位置比例尺 |
+| 成员               | 类型                                                                        | 默认值 | 说明                                             |
+| ------------------ | --------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                                                                     | —      | —                                                |
+| `constant?`        | `never`                                                                     | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']`                                               | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                                                                     | —      | —                                                |
+| `singleValueSpan?` | `number`                                                                    | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'pow' \| 'symlog'>` | —      | 除 `log`、`pow` 与 `symlog` 外的连续位置比例尺   |
 
 </ApiTable>
 
@@ -213,28 +283,29 @@ export type PlotScaleProps = InputPlotScale;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale;
+export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale | InputCustomScale;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputPlotScaleDimension"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={10}>InputPlotScaleDimension</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotScaleDimension"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={14}>InputPlotScaleDimension</ApiSourceLink>
 
 ```ts
-export type InputPlotScaleDimension = 'x' | 'y';
+export type InputPlotScaleDimension = OpenString<'x' | 'y'>;
 ```
 
-#### <ApiSourceLink label={"InputPlotPositionScaleType"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={13}>InputPlotPositionScaleType</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotPositionScaleType"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={17}>InputPlotPositionScaleType</ApiSourceLink>
 
 ```ts
-export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 'log' | 'sqrt' | 'symlog' | 'radial';
+export type InputPlotPositionScaleType =
+  'linear' | 'time' | 'band' | 'point' | 'log' | 'pow' | 'sqrt' | 'symlog' | 'radial';
 ```
 
 ## 比例尺配置
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={35}>ScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={80}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={32}>ScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -254,7 +325,7 @@ export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={75}>PlotScaleOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={86}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={72}>PlotScaleOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -274,7 +345,7 @@ export type IRPlotScaleOperation = ZodInput<typeof PlotScaleOperationSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={86}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={56}>CustomScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={83}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={53}>CustomScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -303,29 +374,26 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 ## 位置映射
 
-#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={30}>PositionScale</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={44}>PositionScale</ApiSourceLink>
 
-统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`
+统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
-
-
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `readonly bandwidth` | `number` | — | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）；反映最新 `setRange` 结果 |
-| `readonly continuity?` | `PositionScaleContinuity` | — | 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导 |
-| `coordinate` | `(value: unknown) => number` | — | 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
-| `domain` | `() => ReadonlyArray<IRDataScalarValue>` | — | 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列 |
-| `range` | `() => [`<br />`number,`<br />`number`<br />`]` | — | 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） |
-| `setRange` | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | — | 按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转 |
-| `readonly step` | `number` | — | 当前值域下的离散刻度步长；连续比例尺为 `0` |
-| `tickKind?` | `FieldMeasurementType` | — | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签 |
-| `ticks` | `(count?: number) => TickSet` | — | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度 |
+| 成员                   | 类型                                     | 默认值 | 说明                                                                                              |
+| ---------------------- | ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `readonly bandwidth`   | `number`                                 | —      | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）                                        |
+| `readonly continuity?` | `PositionScaleContinuity`                | —      | 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导     |
+| `readonly coordinate`  | `(value: unknown) => number`             | —      | 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
+| `readonly domain`      | `() => ReadonlyArray<IRDataScalarValue>` | —      | 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列                           |
+| `readonly range`       | `() => NumericRange`                     | —      | 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）                                     |
+| `readonly step`        | `number`                                 | —      | 当前值域下的离散刻度步长；连续比例尺为 `0`                                                        |
+| `readonly tickKind?`   | `FieldMeasurementType`                   | —      | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签                        |
+| `readonly ticks`       | `(count?: number) => TickSet`            | —      | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度                |
 
 </ApiTable>
 
@@ -334,22 +402,60 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type PositionScale = {
-    coordinate: (value: unknown) => number;
-    domain: () => ReadonlyArray<IRDataScalarValue>;
-    readonly bandwidth: number;
-    readonly step: number;
-    readonly continuity?: PositionScaleContinuity;
-    ticks: (count?: number) => TickSet;
-    tickKind?: FieldMeasurementType;
-    range: () => [
-        number,
-        number
-    ];
-    setRange: (range: readonly [
-        number,
-        number
-    ]) => void;
+export type PositionScale = Readonly<{
+  coordinate: (value: unknown) => number;
+  domain: () => ReadonlyArray<IRDataScalarValue>;
+  bandwidth: number;
+  step: number;
+  continuity?: PositionScaleContinuity;
+  ticks: (count?: number) => TickSet;
+  tickKind?: FieldMeasurementType;
+  range: () => NumericRange;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={10}>PositionScaleContinuity</ApiSourceLink>
+
+```ts
+export const PositionScaleContinuity = {
+  Continuous: 'continuous',
+  Discrete: 'discrete',
+} as const;
+
+export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
+```
+
+#### <ApiSourceLink label={"PositionScalePolicy"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={29}>PositionScalePolicy</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员             | 类型                      | 默认值 | 说明                                   |
+| ---------------- | ------------------------- | ------ | -------------------------------------- |
+| `allowsBaseline` | `boolean`                 | —      | 是否允许 interval 或闭合面积使用零基线 |
+| `continuity`     | `PositionScaleContinuity` | —      | 映射在位置空间中的连续性               |
+| `padding?`       | `'radial'`                | —      | 在半径平方空间处理留白                 |
+| `tickKind?`      | `FieldMeasurementType`    | —      | 轴刻度的测量类型                       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type PositionScalePolicy = {
+  continuity: PositionScaleContinuity;
+  allowsBaseline: boolean;
+  tickKind?: FieldMeasurementType;
+  padding?: 'radial';
 };
 ```
 
@@ -357,31 +463,18 @@ export type PositionScale = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={16}>PositionScaleContinuity</ApiSourceLink>
-
-```ts
-export const PositionScaleContinuity = {
-    Continuous: 'continuous',
-    Discrete: 'discrete'
-} as const;
-
-export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
-```
-
-#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={8}>TickSet</ApiSourceLink>
+#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={21}>TickSet</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
-
-
 <ApiTable>
 
-| 成员 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `labels` | `Array<string>` | — | 与 values 逐项对应的格式化标签 |
-| `values` | `Array<IRDataScalarValue>` | — | 按显示顺序排列的刻度原始值 |
+| 成员     | 类型                       | 默认值 | 说明                           |
+| -------- | -------------------------- | ------ | ------------------------------ |
+| `labels` | `Array<string>`            | —      | 与 values 逐项对应的格式化标签 |
+| `values` | `Array<IRDataScalarValue>` | —      | 按显示顺序排列的刻度原始值     |
 
 </ApiTable>
 
@@ -391,8 +484,8 @@ export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
 ```ts
 export type TickSet = {
-    values: Array<IRDataScalarValue>;
-    labels: Array<string>;
+  values: Array<IRDataScalarValue>;
+  labels: Array<string>;
 };
 ```
 
@@ -402,7 +495,7 @@ export type TickSet = {
 
 ## 连续位置比例尺
 
-#### <ApiSourceLink label={"IRPlotLinearScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={144}>IRPlotLinearScale</ApiSourceLink> / <ApiSourceLink label={"LinearScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={29}>LinearScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLinearScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={129}>IRPlotLinearScale</ApiSourceLink> / <ApiSourceLink label={"LinearScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={37}>LinearScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -435,7 +528,7 @@ export type IRPlotLinearScale = ZodInfer<typeof LinearScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={147}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={42}>TimeScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={132}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={43}>TimeScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -467,7 +560,7 @@ export type IRPlotTimeScale = ZodInfer<typeof TimeScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={150}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={58}>LogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={135}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={51}>LogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -501,7 +594,7 @@ export type IRPlotLogScale = ZodInfer<typeof LogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={153}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={76}>PowScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={138}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={67}>PowScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -535,7 +628,7 @@ export type IRPlotPowScale = ZodInfer<typeof PowScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={156}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={89}>SqrtScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={141}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={86}>SqrtScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -568,7 +661,7 @@ export type IRPlotSqrtScale = ZodInfer<typeof SqrtScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={159}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={107}>SymlogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={144}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={101}>SymlogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -602,7 +695,7 @@ export type IRPlotSymlogScale = ZodInfer<typeof SymlogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={162}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={126}>RadialScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={147}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/continuous.ts"} startLine={114}>RadialScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -736,7 +829,7 @@ export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 
 ## 颜色比例尺
 
-#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={184}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={88}>SequentialColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={238}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={87}>SequentialColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -768,7 +861,7 @@ export type IRPlotSequentialColorScale = ZodInfer<typeof SequentialColorScaleSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={187}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={109}>DivergingColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={241}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={113}>DivergingColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -800,7 +893,7 @@ export type IRPlotDivergingColorScale = ZodInfer<typeof DivergingColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={190}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={132}>QuantizeColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={244}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={144}>QuantizeColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -831,7 +924,7 @@ export type IRPlotQuantizeColorScale = ZodInfer<typeof QuantizeColorScaleSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={193}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={149}>ThresholdColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={247}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={178}>ThresholdColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -861,7 +954,7 @@ export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={196}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={170}>QuantileColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={250}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={219}>QuantileColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -949,6 +1042,6 @@ export type IRPlotCategoryValue = ZodInfer<typeof CategoryValueSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorSchemeNameSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={74}>ColorSchemeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ColorSchemeNameSchema"} path={"packages/viz/plot/src/schemas/scale/color.ts"} startLine={63}>ColorSchemeNameSchema</ApiSourceLink>
 
 <ZodSchema name="ColorSchemeNameSchema" description="内置色方案名，或通过 options.colorSchemes 注册的名称。" />

@@ -28,15 +28,22 @@ export const renderFlowGroupPreview = (
     <PreviewFlowDiagram>
       <FlowGroup
         id="service"
-        {...(values.showTitle || values.showDescription
+        {...(values.showTitle
           ? {
               caption: {
-                direction: 'vertical',
-                ...(values.showTitle ? { title: { text: copy.service } } : {}),
+                direction: 'vertical' as const,
+                title: { text: copy.service },
                 ...(values.showDescription ? { description: { text: copy.description } } : {}),
               },
             }
-          : {})}
+          : values.showDescription
+            ? {
+                caption: {
+                  direction: 'vertical' as const,
+                  description: { text: copy.description },
+                },
+              }
+            : {})}
         {...(values.showLabels
           ? { labels: [{ text: copy.boundary, position: 'bottom', align: 'middle', distance: 8 }] }
           : {})}

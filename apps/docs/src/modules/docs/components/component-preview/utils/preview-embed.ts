@@ -30,7 +30,6 @@ const PLOT_STANDALONE_PROP_KEYS = [
   'renderer',
   'themeDefinitions',
   'lineage',
-  'hostLineageMetadata',
   'onLineage',
 ] as const satisfies ReadonlyArray<keyof PlotStandaloneProps>;
 

@@ -149,7 +149,9 @@ describe('Chart Vanilla 编写', () => {
   });
 
   it('转发命名主题定义和 Plot 下沉选项，而不将它们放入 Source 中', () => {
-    const chartThemeDefinitions = [defineChartTheme({ name: 'scatter-theme', defaults: { layout: { gap: 8 } } })];
+    const chartThemeDefinitions = [
+      defineChartTheme({ name: 'scatter-theme', resolve: () => ({ defaults: { layout: { gap: 8 } } }) }),
+    ];
     const lowerOptions = { datasetFieldMaps: { rows: { x: 'x' } } } as const;
     const result = scatterChart({
       rows,
@@ -176,7 +178,7 @@ describe('Chart Vanilla 编写', () => {
       chartThemeDefinitions: [
         defineChartTheme({
           name: 'host-style',
-          defaults: { background: { fill: '#ffffff' } },
+          resolve: theme => ({ defaults: { background: { fill: theme.mode === 'dark' ? '#0b0b0c' : '#ffffff' } } }),
         }),
       ],
       lowerOptions: {

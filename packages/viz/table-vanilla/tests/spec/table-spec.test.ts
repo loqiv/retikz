@@ -12,7 +12,7 @@ describe('Table Vanilla 简单编写', () => {
       columns: [{ id: 'name', field: 'name', header: 'Name' }],
     };
     const manualInput = {
-      defaultVisual: { categorical: ['#123456'] },
+      defaultTable: { defaultVisual: { categorical: ['#123456'] } },
       encodings: [
         {
           id: 'score',

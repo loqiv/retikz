@@ -13,7 +13,7 @@ export type {
   SchemaPathsDetailResult,
 } from './registry.js';
 export { prepareDiagram } from './prepare.js';
-export type { PreparedDiagram } from './prepare.js';
+export type { PrepareDiagramOptions, PreparedDiagram } from './prepare.js';
 export { renderPng } from './render-png.js';
 export type { PngOptions, RenderedPng } from './render-png.js';
 export { renderPrepared, renderSvg } from './render.js';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { toJSONSchema } from 'zod';
 
 import { CirclePathStepSchema, EllipsePathStepSchema, StepSchema } from '../../src/schemas';
 
@@ -12,28 +13,28 @@ describe.each([
     const partial = { ...base, startAngle: 0, endAngle: 180, closed: 'sector' };
     for (const entry of [schema, StepSchema]) {
       expect(entry.parse(base)).toEqual(base);
+      expect(entry.parse({ ...base, closed: 'closed' })).toEqual({ ...base, closed: 'closed' });
       expect(entry.parse(partial)).toEqual(partial);
     }
   });
 
-  it('独立与聚合入口均将缺失角度定位到对应字段', () => {
+  it('独立与聚合入口均结构化拒绝缺角或整圈非法闭合模式', () => {
     for (const entry of [schema, StepSchema]) {
-      for (const [angles, missing] of [
-        [{ startAngle: 0 }, 'endAngle'],
-        [{ endAngle: 180 }, 'startAngle'],
-      ] as const) {
-        const result = entry.safeParse({ ...base, ...angles });
-        expect(result.success).toBe(false);
-        if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({ path: [missing] }));
-      }
+      expect(entry.safeParse({ ...base, startAngle: 0 }).success).toBe(false);
+      expect(entry.safeParse({ ...base, endAngle: 180 }).success).toBe(false);
+      expect(entry.safeParse({ ...base, closed: 'open' }).success).toBe(false);
+      expect(entry.safeParse({ ...base, closed: 'sector' }).success).toBe(false);
     }
   });
 
-  it('角度存在时拒绝整圈闭合模式', () => {
+  it('角度存在时拒绝整圈闭合模式，并在 JSON Schema 中通过互斥分支表达', () => {
     for (const entry of [schema, StepSchema]) {
-      const result = entry.safeParse({ ...base, startAngle: 0, endAngle: 180, closed: 'closed' });
-      expect(result.success).toBe(false);
-      if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ['closed'] }));
+      expect(entry.safeParse({ ...base, startAngle: 0, endAngle: 180, closed: 'closed' }).success).toBe(false);
     }
+    const jsonSchema = toJSONSchema(schema) as { anyOf?: Array<{ required?: Array<string> }> };
+    expect(jsonSchema.anyOf).toHaveLength(2);
+    expect(
+      jsonSchema.anyOf?.some(branch => branch.required?.includes('startAngle') && branch.required.includes('endAngle')),
+    ).toBe(true);
   });
 });

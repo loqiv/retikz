@@ -4,18 +4,18 @@ import type { Lang } from '@/i18n';
 export const channelPipelineI18n: Record<Lang, Array<Array<string>>> = {
   zh: [
     ['注册定义', 'resolveChannelRegistry'],
-    ['解析图元通道', 'resolveMarkChannels'],
-    ['逐行取值', 'entry.resolver(row)'],
-    ['写入节点', 'lowerPoint → deliver'],
+    ['解析图元通道', 'resolveMarkChannelResolution'],
+    ['逐行取值', 'entry.evaluate(row)'],
+    ['写入节点', 'lowerCompiledPointMark → deliver'],
     ['收集映射描述', 'collectChannelDescriptors'],
-    ['生成图例', 'buildLegendLayers'],
+    ['编译与下沉图例', 'compileLegends → emitCompiledLegendScope'],
   ],
   en: [
     ['Register definitions', 'resolveChannelRegistry'],
-    ['Resolve mark channels', 'resolveMarkChannels'],
-    ['Read each row', 'entry.resolver(row)'],
-    ['Write node properties', 'lowerPoint → deliver'],
+    ['Resolve mark channels', 'resolveMarkChannelResolution'],
+    ['Read each row', 'entry.evaluate(row)'],
+    ['Write node properties', 'lowerCompiledPointMark → deliver'],
     ['Collect descriptors', 'collectChannelDescriptors'],
-    ['Build legends', 'buildLegendLayers'],
+    ['Compile & emit legends', 'compileLegends → emitCompiledLegendScope'],
   ],
 };

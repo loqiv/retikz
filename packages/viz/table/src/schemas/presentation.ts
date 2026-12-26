@@ -12,12 +12,12 @@ export const BuiltinTableCellPresentation = {
 /** 内置单元格呈现器名称取值 */
 export type BuiltinTableCellPresentation = ValueOf<typeof BuiltinTableCellPresentation>;
 
-/** 校验内置与自定义注册的单元格呈现器名称 */
+/** 单元格呈现器名称 */
 export const TableCellPresentationNameSchema = createOpenStringSchema(BuiltinTableCellPresentation).describe(
   'Exact registered Cell presentation provider name. Whitespace is preserved.',
 );
 
-/** 校验单元格呈现能力的注册名称与 JSON 选项 */
+/** 单元格呈现器引用配置 */
 export const TablePresentationReferenceSchema = strictObject({
   name: TableCellPresentationNameSchema,
   options: JsonObjectSchema.optional().describe('JSON options validated by the selected presentation provider.'),

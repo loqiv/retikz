@@ -10,12 +10,18 @@ import {
 import { CenterlineRibbonPathOptionsSchema, RibbonLabelSchema } from '@retikz/extension';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, discriminatedUnion, literal, number, strictObject, string, union, enum as zodEnum } from 'zod';
+import { array, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../channel';
 import { CoordinateConnection, PlotSegmentProjectionSchema } from '../coordinate';
-import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
-import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
+import {
+  createMarkLabelListSchema,
+  markBase,
+  MarkPathLabelListSchema,
+  PathSharedHostPropertiesSchema,
+  PlotMark,
+} from './_shared';
 
 /** LinkMark 支持的几何渲染形态 */
 export const LinkMarkKind = {
@@ -30,21 +36,22 @@ export type LinkMarkKind = ValueOf<typeof LinkMarkKind>;
 
 const PlotRibbonLabelSchema = RibbonLabelSchema.extend({
   text: RibbonLabelSchema.shape.text.optional(),
-  displayFormat: NonBlankStringSchema.optional(),
+  displayFormat: NonBlankStringSchema.optional().describe(
+    'd3-format or UTC d3-time-format specifier for formatted label values',
+  ),
 });
 
-const PlotRibbonLabelsSchema = union([
-  string(),
+const PlotRibbonLabelsSchema = createMarkLabelListSchema(
   PlotRibbonLabelSchema,
-  array(union([string(), PlotRibbonLabelSchema])).min(1),
-]);
+  'Host labels attached to the ribbon centerline',
+);
 
-/** 连接路径的中心线带状选项；宽度也可由通道提供 */
+/** 丝带连线的中心线宽度与端帽配置 */
 export const PlotLinkRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mode: true, label: true })
   .partial()
   .describe('Centerline ribbon options for LinkMark; width may also be supplied by encodings.ribbon');
 
-/** 校验描边连接主形态的固定外观、装饰、连接、坐标系投影覆盖与标签属性 */
+/** 描边连线静态属性配置 */
 export const StrokeLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Stroke).optional().describe('Link geometry kind discriminator; omitted means stroke'),
   ...PathSharedHostPropertiesSchema.shape,
@@ -55,11 +62,13 @@ export const StrokeLinkPropertiesSchema = strictObject({
     .describe(
       'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
     ),
-  projection: PlotSegmentProjectionSchema.optional(),
+  projection: PlotSegmentProjectionSchema.optional().describe(
+    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate connection (rejected for explicit steps, mark targets, and straight connections)',
+  ),
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the stroke link'),
 }).describe('Fixed stroke link properties and construction rules');
 
-/** 校验丝带连接主形态的固定外观、宽度选项、连接、坐标系投影覆盖与标签属性 */
+/** 丝带连线静态属性配置 */
 export const RibbonLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Ribbon).describe('Link geometry kind discriminator: centerline ribbon geometry'),
   ...PathSharedHostPropertiesSchema.shape,
@@ -69,23 +78,25 @@ export const RibbonLinkPropertiesSchema = strictObject({
     .describe(
       'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
     ),
-  projection: PlotSegmentProjectionSchema.optional(),
+  projection: PlotSegmentProjectionSchema.optional().describe(
+    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate connection (rejected for explicit steps, mark targets, and straight connections)',
+  ),
   label: PlotRibbonLabelsSchema.optional().describe('Host labels attached to the ribbon centerline'),
 }).describe('Fixed ribbon link properties and construction rules');
 
-/** 校验描边连接或丝带连接的固定属性，两类主形态按 `kind` 互斥判别 */
+/** 连线图元静态属性配置（描边或丝带） */
 export const LinkPropertiesSchema = discriminatedUnion('kind', [
   StrokeLinkPropertiesSchema,
   RibbonLinkPropertiesSchema,
 ]).describe('Fixed link properties and construction rules (stroke or ribbon)');
 
-/** 校验当前结果行的身份字段或固定身份 */
+/** 图元实例匹配键（数据字段或常量值） */
 export const MarkKeySchema = union([
   strictObject({ field: NonBlankStringSchema }),
   strictObject({ value: union([NonBlankStringSchema, number()]) }),
 ]).describe('Identity field in the current row or constant target identity value');
 
-/** 校验同一视图内的 Mark 实例目标 */
+/** 同视图内的图元实例引用目标 */
 export const MarkTargetSchema = strictObject({
   mark: NonBlankStringSchema.describe('Explicit target mark id in the current plot view'),
   key: MarkKeySchema.describe('Target identity value or field in the current connection row'),
@@ -94,44 +105,45 @@ export const MarkTargetSchema = strictObject({
   boundary: NodeTargetSchema.shape.boundary,
 }).describe('Addressable mark instance target in the same plot view');
 
-/** 校验坐标输入或 Mark 实例引用 */
+/** 连线端点目标（数据位置或图元实例） */
 export const LinkEndpointSchema = union([PositionEncodingSchema, MarkTargetSchema]).describe(
   'Link endpoint: coordinate position encoding or addressable mark instance target',
 );
 
-/** 校验绘图空间目标、数据位置或图元实例引用 */
-export const PlotLinkStepTargetSchema = union([TargetSchema, PositionEncodingSchema, MarkTargetSchema]).describe(
+/** 连线步骤目标（绘图目标、数据位置或图元实例） */
+const PlotLinkStepTargetSchema = union([TargetSchema, PositionEncodingSchema, MarkTargetSchema]).describe(
   'Link step target: drawing-space target, data position encoding, or mark instance reference',
 );
 
-/** 校验只接受绝对笛卡尔坐标或数据投影的控制点 */
-export const PlotLinkStepControlSchema = union([PositionSchema, PositionEncodingSchema]).describe(
+/** 连线步骤控制点（绘图坐标或数据位置） */
+const PlotLinkStepControlSchema = union([PositionSchema, PositionEncodingSchema]).describe(
   'Link step Bezier control point: absolute drawing position or data position encoding',
 );
 
-/** 校验单轴步骤可消费的局部坐标或实例目标 */
-export const PlotLinkStepAxisTargetSchema = union([
-  AxisLineTargetSchema,
-  PositionEncodingSchema,
-  MarkTargetSchema,
-]).describe('Link axis-line step target: local axis target, data position encoding, or mark reference');
+/** 单轴连线步骤目标（局部轴目标、数据位置或图元实例） */
+const PlotLinkStepAxisTargetSchema = union([AxisLineTargetSchema, PositionEncodingSchema, MarkTargetSchema]).describe(
+  'Link axis-line step target: local axis target, data position encoding, or mark reference',
+);
 
-/** 校验沿用 Core 构造约束的数据绑定连接步骤 */
+/** 支持数据绑定的连线构造步骤 */
 export const PlotLinkStepSchema = createPathStepSchema(
   PlotLinkStepTargetSchema,
   PlotLinkStepControlSchema,
   PlotLinkStepAxisTargetSchema,
 ).describe('Link construction after data position projection, with Core geometry parameters');
 
-/** LinkMark 外观绑定，附加中心线带宽通道 */
+/** 连线图元外观与丝带宽度字段编码 */
 export const LinkMarkAppearanceEncodingSchema = strictObject({
   ...PathEncodingSchema.shape,
   ribbon: strictObject({ width: ChannelSchema.optional(), endWidth: ChannelSchema.optional() })
+    .refine(ribbon => ribbon.width !== undefined || ribbon.endWidth !== undefined, {
+      message: 'Ribbon width encoding requires width or endWidth',
+    })
     .optional()
     .describe('Ribbon widths in drawing units after optional channel scaling'),
 }).describe('Shared appearance and ribbon width encodings for LinkMark');
 
-/** 校验逐行完整端点或显式构造步骤的连接编码，两种几何输入天然互斥 */
+/** 连线图元字段编码（起止端点或显式步骤） */
 export const LinkMarkEncodingSchema = union([
   strictObject({
     ...LinkMarkAppearanceEncodingSchema.shape,
@@ -144,7 +156,7 @@ export const LinkMarkEncodingSchema = union([
   }),
 ]).describe('Per-row link encodings: either explicit from/to endpoints or constructed steps');
 
-/** 校验逐行独立连接、构造路径或中心线丝带图元 */
+/** 逐行连线图元配置（两点连线、参考线或丝带） */
 export const LinkMarkSchema = strictObject({
   type: literal(PlotMark.Link),
   ...markBase,
@@ -169,11 +181,21 @@ export const LinkMarkSchema = strictObject({
       issue(['encodings', 'ribbon'], 'Ribbon width bindings require properties.kind="ribbon"');
     }
 
-    if ('steps' in mark.encodings && properties !== undefined) {
-      if (properties.connection !== undefined)
-        issue(['properties', 'connection'], 'Explicit steps cannot use connection');
-      if (properties.projection !== undefined)
-        issue(['properties', 'projection'], 'Explicit steps cannot use projection');
+    if ('steps' in mark.encodings) {
+      if (properties !== undefined) {
+        if (properties.connection !== undefined)
+          issue(['properties', 'connection'], 'Explicit steps cannot use connection');
+        if (properties.projection !== undefined)
+          issue(['properties', 'projection'], 'Explicit steps cannot use projection');
+      }
+    } else if (properties !== undefined) {
+      const hasMarkTarget = 'mark' in mark.encodings.from || 'mark' in mark.encodings.to;
+      if (hasMarkTarget && properties.connection === CoordinateConnection.Coordinate)
+        issue(['properties', 'connection'], 'Mark references cannot use coordinate connection');
+      if (hasMarkTarget && properties.projection !== undefined)
+        issue(['properties', 'projection'], 'Mark references cannot use projection');
+      if (properties.connection === CoordinateConnection.Straight && properties.projection !== undefined)
+        issue(['properties', 'projection'], 'Straight link connection cannot use projection');
     }
   })
   .describe('Per-row link mark (endpoint connections, explicit step paths, and centerline ribbons)');
@@ -188,9 +210,9 @@ export type IRPlotLinkEndpoint = ZodInfer<typeof LinkEndpointSchema>;
 export type IRPlotLinkStepTarget = ZodInfer<typeof PlotLinkStepTargetSchema>;
 
 /** 数据绑定连接步骤 IR */
-export type IRPlotLinkStep = ZodInfer<typeof PlotLinkStepSchema>;
+export type IRPlotLinkStep = ZodInput<typeof PlotLinkStepSchema>;
 
-/** 使用连接简写（`way` / `children`）时可与几何独立提供的连接外观编码 */
+/** 连线图元独立于起止端点或步骤几何的外观与丝带宽度字段编码 */
 export type IRPlotLinkAppearanceEncoding = ZodInfer<typeof LinkMarkAppearanceEncodingSchema>;
 
 /** 连接图元 IR，用于绘制两点连线、参考线、图元关联路径或中心线丝带 */

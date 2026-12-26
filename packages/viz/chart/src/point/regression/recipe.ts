@@ -1,5 +1,4 @@
 import { BuiltinDataScale } from '@retikz/data';
-import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide } from '@retikz/plot';
 
@@ -41,19 +40,6 @@ const regressionFieldConsumers = [
   },
 ] as const;
 
-const withSeriesFallback = (encodings: JsonObject): JsonObject => {
-  if (!Object.hasOwn(encodings, 'series')) return encodings;
-
-  const series = encodings.series;
-  if (typeof series === 'string') return encodings;
-
-  const mapping = series as JsonObject;
-
-  return typeof mapping.scale === 'string'
-    ? encodings
-    : { ...encodings, series: { ...mapping, scale: seriesScaleName } };
-};
-
 /** Regression Chart 的内建 semantic recipe Definition */
 export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart> = defineChartRecipe({
   family: ChartType.Point,
@@ -74,11 +60,7 @@ export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart>
     const resolution = resolveChartEncodingMappings(context, regressionChartEncodingSlots, regressionFieldConsumers);
     const spatial = chartSpatialResolutionOf(PointChartType.Regression, context.encodings);
 
-    return {
-      ...resolution,
-      encodings: withSeriesFallback(resolution.encodings),
-      ...(spatial === undefined ? {} : { spatial }),
-    };
+    return spatial === undefined ? resolution : { ...resolution, spatial };
   },
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);

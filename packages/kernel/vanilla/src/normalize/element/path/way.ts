@@ -208,6 +208,8 @@ export type WayTargetAdapter<TTarget, TControl, TAxisTarget> = {
   axisTarget: (value: TAxisTarget | string) => TAxisTarget;
 };
 
+type DistributeOmit<TValue, TKey extends PropertyKey> = TValue extends unknown ? Omit<TValue, TKey> : never;
+
 /**
  * 保留领域位置类型的路径解析步骤，其余字段与 Core IR 步骤一致
  * @template TTarget 目标点类型
@@ -222,7 +224,7 @@ export type WayParsedStep<TTarget, TControl, TAxisTarget> =
   | (Omit<Extract<IRFoldStep, { via: '-|-' | '|-|' }>, 'to'> & { to: TTarget })
   | (Omit<IRCurveStep, 'to' | 'control'> & { to: TTarget; control: TControl })
   | (Omit<IRCubicStep, 'to' | 'control1' | 'control2'> & { to: TTarget; control1: TControl; control2: TControl })
-  | (Omit<IRBendStep, 'to'> & { to: TTarget })
+  | (DistributeOmit<IRBendStep, 'to'> & { to: TTarget })
   | IRArcStep
   | IRCirclePathStep
   | IREllipsePathStep

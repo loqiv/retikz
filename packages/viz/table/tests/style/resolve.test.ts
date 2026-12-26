@@ -97,10 +97,11 @@ describe('Table Source 默认解析结果', () => {
     });
   });
 
-  it('接受空的 defaultTable 无操作，但拒绝空的嵌套默认组', () => {
-    expect(TableDefaultsSchema.parse({})).toEqual({});
+  it('接受空的 defaultTable 及空嵌套默认组作为无操作补丁', () => {
+    const baseline = cloneTableBaselineDefaults(ThemeMode.Light);
 
-    for (const invalid of [
+    for (const emptyPatch of [
+      {},
       { defaultCellStyle: {} },
       { defaultCellStyle: { body: {} } },
       { defaultCellStyle: { body: { background: {} } } },
@@ -108,7 +109,9 @@ describe('Table Source 默认解析结果', () => {
       { layout: { borders: {} } },
       { defaultVisual: {} },
     ]) {
-      expect(() => TableDefaultsSchema.parse(invalid)).toThrow(/at least one field/i);
+      const parsed = TableDefaultsSchema.parse(emptyPatch);
+      expect(parsed).toEqual(emptyPatch);
+      expect(mergeTableDefaults(baseline, parsed)).toEqual(baseline);
     }
   });
 
@@ -158,7 +161,11 @@ describe('Table Source 默认解析结果', () => {
     });
 
     expect(() => resolveTableThemeDefaults({ ...lightTheme, name: definition.name }, [definition])).toThrowError(
-      expect.objectContaining({ code: RetikzTableErrorCode.Default, cause }),
+      expect.objectContaining({
+        code: RetikzTableErrorCode.ThemeInvalid,
+        details: expect.objectContaining({ providerKey: definition.name }),
+        cause,
+      }),
     );
   });
 });

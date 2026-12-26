@@ -32,13 +32,8 @@ type InputProviderPayloadParsing<TOutput> = {
 };
 
 /** 将首个 schema 问题定位到输入属性路径 */
-const appendPathIssuePath = (
-  capability: string,
-  payloadName: string,
-  irPath: PropertyPath,
-  error: unknown,
-): PropertyPath => {
-  if (capability !== 'path' || payloadName !== 'path' || !(error instanceof ZodError)) return irPath;
+const appendIssuePath = (irPath: PropertyPath, error: unknown): PropertyPath => {
+  if (!(error instanceof ZodError)) return irPath;
   return [
     ...irPath,
     ...(error.issues[0]?.path ?? []).map(segment => (typeof segment === 'symbol' ? String(segment) : segment)),
@@ -60,10 +55,10 @@ export const parseProviderPayload = <TOutput>({
   } catch (error) {
     if (isFatalProbeError(error) || isLayoutProbeRecoverableError(error)) throw error;
     const message = safeThrownDetail(error);
-    const locator = appendPathIssuePath(capability, payloadName, irPath, error);
+    const locator = appendIssuePath(irPath, error);
     throw createLayoutProbeRecoverableError(
       `${capability} '${providerName}' failed ${payloadName} validation at ${formatPropertyPath(locator)}: ${message}`,
-      { cause: error, providerKey: providerName },
+      { cause: error, providerKey: providerName, irPath },
     );
   }
 };

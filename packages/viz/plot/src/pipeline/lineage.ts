@@ -1,3 +1,4 @@
+import type { IRChild } from '@retikz/core';
 import type {
   DataValueSampleOptions,
   DataSourceIdentity,
@@ -13,52 +14,62 @@ import { isFiniteNumber } from '@retikz/math';
 import type {
   PlotAnchorResolution,
   PlotDatumLineage,
-  PlotHostLineageMetadata,
-  PlotHostLineageMetadataOptions,
-  PlotLayoutLineage,
+  PlotFacetLocatorOptions,
   PlotLineageAnchorResolution,
   PlotLineageLocator,
-  PlotLineageLowerResult,
   PlotLineageOptions,
   PlotMarkDataLineage,
   PlotMarkLineage,
   PlotLineageRun,
   PlotScaleLineage,
   PlotSeriesLineage,
+  PlotViewLineage,
   PreparedPlotData,
 } from '../contract';
-import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
-import { resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
+import { resolveCoordinateRegistry } from '../providers';
+import type { ViewResolution } from '../resolve';
 import {
-  bindPositionFields,
   coordinateScopeIdOf,
   doesItemMatchFacet,
+  forEachLinkStepSlot,
   isSingleMark,
+  readParsedCoordinateScaleNames,
   resolveFacetPanels,
   resolvePlotLineageOptions,
   resolveView,
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
-import { CoordinateArrangementKind } from '../schemas';
-import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
-import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
-import { buildPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
+import { CoordinateArrangementKind, PlotMark } from '../schemas';
+import { formatFacetViewId, isDimensionRole } from '../shared';
+import type { CompiledPlotPlan } from './compile';
+import { assertPreparedPlotDataMatchesScopes } from './compile';
+import { createPlotLocatorFromCandidate, encodeFacetAddressValue, getPlotLocatorAvailability } from './locator';
+import type { PlotStandaloneOptions } from './lower';
+import { lowerStandalonePlot } from './lower';
+
+/** `lowerPlotWithLineage` 的返回结果，同时包含 Core IR 子节点与溯源记录 */
+export type PlotLineageLowerResult = {
+  /** 下沉生成的 Core IR 子节点 */
+  children: Array<IRChild>;
+  /** 本次编译产生的绘图溯源产物 */
+  lineage: PlotLineageRun;
+};
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
   /** Plot 溯源采集开关；设为 `false` 时关闭全部可选摘要，仅返回最小骨架 */
   lineage?: false | PlotLineageOptions;
-  /** 宿主传入的可序列化溯源元数据 */
-  hostLineageMetadata?: PlotHostLineageMetadata;
 };
 
 /** 把任意值裁剪成 JSON-safe metadata */
-const toJsonValue = (value: unknown): JsonValue | undefined => {
+const serializeLineageValue = (value: unknown): JsonValue | undefined => {
   if (value === undefined) return undefined;
   if (value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean') return value;
   if (Array.isArray(value)) {
-    const values = value.map(item => toJsonValue(item)).filter((item): item is JsonValue => item !== undefined);
+    const values = value
+      .map(item => serializeLineageValue(item))
+      .filter((item): item is JsonValue => item !== undefined);
     return values;
   }
 
@@ -66,7 +77,7 @@ const toJsonValue = (value: unknown): JsonValue | undefined => {
     const out: Record<string, JsonValue> = {};
 
     for (const [key, item] of Object.entries(value)) {
-      const json = toJsonValue(item);
+      const json = serializeLineageValue(item);
       if (json !== undefined) out[key] = json;
     }
 
@@ -134,18 +145,8 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
       for (const [channel, channelBinding] of Object.entries(binding)) visit(channelBinding, channel);
     } else if (target === 'from' || target === 'to') {
       visitLinkTarget(binding, target);
-    } else if (target === 'steps' && Array.isArray(binding)) {
-      for (let index = 0; index < binding.length; index += 1) {
-        const step = binding[index] as Record<string, unknown>;
-        for (const key of ['to', 'from', 'control', 'control1', 'control2', 'center'] as const) {
-          if (key in step) visitLinkTarget(step[key], `steps.${index}.${key}`);
-        }
-        if (Array.isArray(step.points)) {
-          for (let pointIndex = 0; pointIndex < step.points.length; pointIndex += 1) {
-            visitLinkTarget(step.points[pointIndex], `steps.${index}.points.${pointIndex}`);
-          }
-        }
-      }
+    } else if (target === 'steps' && mark.type === PlotMark.Link && 'steps' in mark.encodings) {
+      forEachLinkStepSlot(mark, (path, value) => visitLinkTarget(value, path));
     } else {
       visit(binding, target);
     }
@@ -165,81 +166,68 @@ const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): A
     return out;
   });
 
-/** 按开关透传宿主 metadata */
-const hostMetadataOf = (
-  options: false | PlotHostLineageMetadataOptions,
-  metadata: PlotHostLineageMetadata | undefined,
-): PlotHostLineageMetadata | undefined => {
-  if (options === false || metadata === undefined) return undefined;
-
-  const out: PlotHostLineageMetadata = {};
-  if (options.query) {
-    if (metadata.queryId !== undefined) out.queryId = metadata.queryId;
-    if (metadata.datasetVersion !== undefined) out.datasetVersion = metadata.datasetVersion;
-  }
-
-  if (options.ai?.planReference && metadata.aiPlanId !== undefined) out.aiPlanId = metadata.aiPlanId;
-  if (options.ai?.promptReference && metadata.promptHash !== undefined) out.promptHash = metadata.promptHash;
-  if (options.permission && metadata.permissionPolicyId !== undefined)
-    out.permissionPolicyId = metadata.permissionPolicyId;
-  if (options.extra && metadata.extra !== undefined) out.extra = metadata.extra;
-
-  return Object.keys(out).length === 0 ? undefined : out;
-};
-
-/** 生成 layout lineage 摘要 */
-const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
-  const viewRegistry = spec.view;
+/** 生成 view lineage 摘要 */
+const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
+  const viewRegistry = 'view' in spec ? spec.view : undefined;
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
-  const facets = viewRegistry?.arrangements
-    ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet)
-    .map(arrangement => ({ id: arrangement.id, view: arrangement.view }));
-  const tracks = viewRegistry?.arrangements
-    ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Tracks)
-    .map(arrangement => ({ id: arrangement.id, count: arrangement.tracks.length }));
+  const facets: NonNullable<PlotViewLineage['facets']> = [];
+  const tracks: NonNullable<PlotViewLineage['tracks']> = [];
+  for (const arrangement of viewRegistry?.arrangements ?? []) {
+    if (arrangement.kind === CoordinateArrangementKind.Facet) {
+      facets.push({ id: arrangement.id, view: formatFacetViewId(arrangement) });
+    } else {
+      tracks.push({ id: arrangement.id, count: arrangement.tracks.length });
+    }
+  }
 
   return {
     coordinateType: spec.coordinate?.type,
-    hasView: spec.view !== undefined,
+    hasView: viewRegistry !== undefined,
     ...(coordinateViews !== undefined && coordinateViews.length > 0 ? { coordinateViews } : {}),
-    ...(facets !== undefined && facets.length > 0 ? { facets } : {}),
-    ...(tracks !== undefined && tracks.length > 0 ? { tracks } : {}),
+    ...(facets.length > 0 ? { facets } : {}),
+    ...(tracks.length > 0 ? { tracks } : {}),
   };
 };
 
-const scaleLineageOf = (spec: IRPlot, definitions: PlotLineageLowerOptions['definitions']): Array<PlotScaleLineage> => {
-  const { coordinateScopes, facets } = resolveView(spec);
+const buildScaleLineage = (
+  spec: IRPlot,
+  definitions: PlotLineageLowerOptions['definitions'],
+  viewResolution?: ViewResolution,
+): Array<PlotScaleLineage> => {
+  const { coordinateScopes, facets } = viewResolution ?? resolveView(spec);
   const registry = resolveCoordinateRegistry(definitions?.coordinates);
   const byName = new Map<string, NonNullable<PlotScaleLineage['channels']>>();
+  const facet = facets.at(0);
+  const facetViewId = facet !== undefined ? formatFacetViewId(facet) : undefined;
+  const coordinateByScopeId =
+    facet === undefined
+      ? new Map(coordinateScopes.scopes.map(scope => [scope.id, scope.coordinate] as const))
+      : undefined;
+
   spec.marks.forEach((mark, markIndex) => {
-    const scope = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
-    const coordinates =
-      facets.length === 0
-        ? [coordinateScopes.scopes.find(item => item.id === scope)?.coordinate]
-        : facets.flatMap(facet => {
-            const view = facet.view;
-            if (mark.coordinateView !== undefined && mark.coordinateView !== view) return [];
-            return [facet.coordinate ?? coordinateScopes.scopes.find(item => item.id === view)?.coordinate];
-          });
-    const names = coordinates.flatMap(operation => {
-      const definition = operation && registry.get(operation.type);
-      return operation && definition ? [readCoordinateScaleNames(definition, operation)] : [];
-    });
+    const operation =
+      facet !== undefined
+        ? mark.coordinateView === undefined || mark.coordinateView === facetViewId
+          ? facet.coordinate
+          : undefined
+        : coordinateByScopeId?.get(coordinateScopeIdOf(mark, coordinateScopes.defaultScope));
+    const scaleNames =
+      operation !== undefined && registry.has(operation.type)
+        ? readParsedCoordinateScaleNames(operation, registry)
+        : undefined;
     for (const { channel, field, scale } of markEncodingFields(mark) ?? []) {
       const role = channel.startsWith('position.') ? channel.slice('position.'.length) : undefined;
-      const targets = scale !== undefined ? [scale] : role === undefined ? [] : names.map(binding => binding[role]);
-      for (const name of new Set(targets)) {
-        if (name === undefined) continue;
-        const consumers = byName.get(name) ?? [];
-        consumers.push({ markIndex, channel, field });
-        byName.set(name, consumers);
-      }
+      const name = scale ?? (role !== undefined && isDimensionRole(role) ? scaleNames?.[role] : undefined);
+      if (name === undefined) continue;
+      const consumers = byName.get(name) ?? [];
+      consumers.push({ markIndex, channel, field });
+      byName.set(name, consumers);
     }
   });
   return spec.scales.map(scale => {
     const name = scale.name;
-    const domain = 'domain' in scale ? toJsonValue(scale.domain) : undefined;
-    const range = 'range' in scale ? toJsonValue(scale.range) : undefined;
+    const domain = 'domain' in scale ? serializeLineageValue(scale.domain) : undefined;
+    const range = 'range' in scale ? serializeLineageValue(scale.range) : undefined;
     const channels = byName.get(name) ?? [];
 
     return {
@@ -272,35 +260,30 @@ const sourceIdentityOfMeta = (meta: Record<string, unknown>): DataSourceIdentity
     : undefined;
 };
 
-/** 用 plot spec 与数据集生成 runtime-only lineage artifact */
+/** 用 plot spec 与编译计划生成 runtime-only lineage artifact */
 const buildPlotLineage = (
   source: IRPlot,
-  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata' | 'definitions'>,
-  dataArtifact:
-    | PlotDataArtifact
-    | Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'>,
-): PlotLineageLowerResult['lineage'] => {
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'definitions'>,
+  plan:
+    | CompiledPlotPlan
+    | (Pick<CompiledPlotPlan, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'> & {
+        viewResolution?: ViewResolution;
+      }),
+): PlotLineageRun => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
-  const rootLineage = dataArtifact.rootLineage;
-  const markLineages = dataArtifact.markLineages;
+  const rootLineage = plan.rootLineage;
+  const markLineages = plan.markLineages;
   if (rootLineage === undefined || markLineages === undefined) {
-    throw new RetikzPlotError('plot lineage: lowering data artifact is missing lineage events');
+    throw new RetikzPlotError('plot lineage: compiled plan is missing lineage events');
   }
 
-  const spec =
-    'viewResolution' in dataArtifact
-      ? { ...source, marks: dataArtifact.markDataViews.map(view => view.mark) }
-      : bindPositionFields(source, options.definitions?.channels);
+  const spec = source;
   const rootKinds = operationKindsOf(spec.transform);
   const markData: Array<PlotMarkDataLineage> = [];
   const marks: Array<PlotMarkLineage> = [];
-  const hostMetadata =
-    lineageOptions.hostMetadata === false
-      ? undefined
-      : hostMetadataOf(lineageOptions.hostMetadata, options.hostLineageMetadata);
 
   spec.marks.forEach((mark, markIndex) => {
-    if (isSingleMark(mark, { registry: MARK_REGISTRY })) {
+    if (isSingleMark(mark)) {
       marks.push({
         markIndex,
         markType: mark.type,
@@ -323,8 +306,8 @@ const buildPlotLineage = (
 
     if (lineageOptions.rowValues !== false) {
       const markRows =
-        dataArtifact.markDataViews.find(markDataView => markDataView.markIndex === markIndex)?.dataView.rows ??
-        dataArtifact.rootDataView.rows;
+        plan.markDataViews.find(markDataView => markDataView.markIndex === markIndex)?.dataView.rows ??
+        plan.rootDataView.rows;
       markLineage.rowValues = sampleRows(markRows, lineageOptions.rowValues);
     }
 
@@ -336,9 +319,10 @@ const buildPlotLineage = (
     dataReference: spec.data.reference,
     data: { root: rootLineage, marks: markData },
     marks,
-    ...(lineageOptions.scaleMappings ? { scales: scaleLineageOf(spec, options.definitions) } : {}),
-    ...(lineageOptions.layoutContext ? { layout: layoutLineageOf(spec) } : {}),
-    ...(hostMetadata !== undefined ? { hostMetadata } : {}),
+    ...(lineageOptions.scaleMappings
+      ? { scales: buildScaleLineage(spec, options.definitions, plan.viewResolution) }
+      : {}),
+    ...(lineageOptions.viewContext ? { view: buildViewLineage(spec) } : {}),
   };
 };
 
@@ -346,28 +330,32 @@ const buildPlotLineage = (
  * 从已完成的数据准备结果中读取数据变换事件与行样本，构建 Plot 溯源产物
  * @param spec Plot IR 节点
  * @param prepared 与本次绘制共享的已准备数据结果
- * @param options 溯源采集开关与宿主元数据
+ * @param options 溯源采集开关与定义配置
  * @returns 完整的 Plot 溯源记录
- * @throws {RetikzPlotError} 当 `options.lineage.rowValues` 配置非法时抛出
+ * @throws {RetikzPlotError} 当 `options.lineage.rowValues` 配置非法，或 `prepared` 与当前 `spec` 的作用域/分面/图元槽位不匹配时抛出
  */
 export const readPreparedPlotLineage = (
   spec: IRPlot,
   prepared: PreparedPlotData,
-  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata' | 'definitions'>,
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'definitions'>,
 ): PlotLineageRun => {
   const view = resolveView(spec);
   const isFaceted = view.facets.length > 0;
   const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
   const panels = isFaceted ? view.facets.flatMap(facet => resolveFacetPanels(facet, prepared.root.rows, scopeIds)) : [];
-  assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined, MARK_REGISTRY);
+  assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined);
   const rootDataView = prepared.root;
-  const markLineages = spec.marks.map((mark, index) => {
-    if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };
-    const matchedEvents = prepared.panels.flatMap((panel, panelIndex) => {
+  const matchingPanelResultsFor = (mark: IRPlotMark, markIndex: number) =>
+    prepared.panels.flatMap((panel, panelIndex) => {
       const panelInfo = panels.at(panelIndex);
       if (panelInfo !== undefined && !doesItemMatchFacet(mark, panelInfo.facet)) return [];
-      return panel[index]?.lineage?.events ?? [];
+      const entry = panel[markIndex];
+      return entry === undefined ? [] : [entry];
     });
+
+  const markLineages = spec.marks.map((mark, index) => {
+    if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };
+    const matchedEvents = matchingPanelResultsFor(mark, index).flatMap(entry => entry.lineage?.events ?? []);
     return {
       events: matchedEvents.length > 0 ? matchedEvents : (prepared.marks[index]?.lineage?.events ?? []),
     };
@@ -378,31 +366,24 @@ export const readPreparedPlotLineage = (
     : spec.marks.map((mark, markIndex) => {
         const fallbackResult = prepared.marks[markIndex] ?? prepared.root;
         if (!isFaceted) return { mark, markIndex, dataView: fallbackResult };
+        const matchedEntries = matchingPanelResultsFor(mark, markIndex);
+        if (matchedEntries.length === 0) return { mark, markIndex, dataView: fallbackResult };
         const rows: Array<DataRecord> = [];
-        let model = fallbackResult.model;
-        let matchedAnyPanel = false;
-        for (const [panelIndex, panel] of prepared.panels.entries()) {
-          const panelInfo = panels.at(panelIndex);
-          if (panelInfo !== undefined && !doesItemMatchFacet(mark, panelInfo.facet)) continue;
-          const entry = panel[markIndex];
-          if (entry === undefined) continue;
-          if (!matchedAnyPanel) {
-            model = entry.model;
-            matchedAnyPanel = true;
-          }
+        for (const entry of matchedEntries) {
           for (const row of entry.rows) {
             rows.push(row);
             if (rows.length >= sampling.maxRows) break;
           }
           if (rows.length >= sampling.maxRows) break;
         }
-        return { mark, markIndex, dataView: matchedAnyPanel ? { rows, model } : fallbackResult };
+        return { mark, markIndex, dataView: { rows, model: matchedEntries[0].model } };
       });
   return buildPlotLineage(spec, options, {
     rootDataView,
     rootLineage: prepared.root.lineage ?? { events: [] },
     markLineages,
     markDataViews,
+    viewResolution: view,
   });
 };
 
@@ -423,7 +404,7 @@ export const lowerPlotWithLineage = (
 ): PlotLineageLowerResult => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const lowered = lowerStandalonePlot(spec, datasets, options, lineageOptions.data, preparedData);
-  return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.dataArtifact) };
+  return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.plan) };
 };
 
 /**
@@ -442,7 +423,7 @@ export const createPlotLineageLocator = (
   options: PlotLineageLowerOptions,
   preparedData?: PreparedPlotData,
 ): PlotLineageLocator => {
-  const { width, height, valid } = resolvePlotLocatorAvailability(spec, datasets, options, preparedData);
+  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options, preparedData);
   if (!valid) {
     return {
       datum: () => null,
@@ -457,9 +438,10 @@ export const createPlotLineageLocator = (
     { ...options, layout: { ...options.layout, width, height }, provenance: true, datumProvenance: true },
     lineageOptions.data,
     preparedData,
+    { collectFacts: true },
   );
-  const locator = buildPlotLocatorFromDataArtifact(spec, options, lowered);
-  const lineage = buildPlotLineage(spec, options, lowered.dataArtifact);
+  const locator = createPlotLocatorFromCandidate(spec, options, lowered);
+  const lineage = buildPlotLineage(spec, options, lowered.plan);
 
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(
     value: T,
@@ -528,35 +510,35 @@ export const createPlotLineageLocator = (
       : undefined;
   };
 
+  const formatFacetAddressSegment = (facet: PlotFacetLocatorOptions | undefined): string => {
+    if (facet === undefined) return '';
+    const axis =
+      facet.row !== undefined && facet.column === undefined
+        ? (['row', facet.row] as const)
+        : facet.column !== undefined && facet.row === undefined
+          ? (['column', facet.column] as const)
+          : undefined;
+    if (axis === undefined) return '';
+    const encoded = encodeFacetAddressValue(axis[1]);
+    return encoded === undefined ? '' : `facet.${facet.id}.${axis[0]}.${encoded}.`;
+  };
+
   return {
     datum: (transformedIndex, opts) => {
       const anchor = locator.datum(transformedIndex, opts);
-      const facet = opts?.facet;
-      const facetSegment =
-        facet?.row !== undefined && facet.column === undefined
-          ? (() => {
-              const encoded = encodeFacetAddressValue(facet.row);
-              return encoded === undefined ? undefined : `facet.${facet.id}.row.${encoded}.`;
-            })()
-          : facet?.column !== undefined && facet.row === undefined
-            ? (() => {
-                const encoded = encodeFacetAddressValue(facet.column);
-                return encoded === undefined ? undefined : `facet.${facet.id}.column.${encoded}.`;
-              })()
-            : undefined;
       const qualifier =
         opts?.coordinateView !== undefined
           ? `view.${opts.coordinateView}.`
           : opts?.track !== undefined
             ? `track.${opts.track}.`
-            : (facetSegment ?? '');
+            : formatFacetAddressSegment(opts?.facet);
       const address = `${prefix}${qualifier}datum.${transformedIndex}`;
-      return wrapDatum(opts === undefined ? address : qualifiedAddress(address, anchor), anchor);
+      return wrapDatum(qualifiedAddress(address, anchor), anchor);
     },
     series: (value, opts) => {
       const anchor = locator.series(value, opts);
       const address = `${prefix}series.${String(value)}`;
-      return wrapSeries(opts === undefined ? address : qualifiedAddress(address, anchor), value, anchor);
+      return wrapSeries(qualifiedAddress(address, anchor), value, anchor);
     },
     resolve: address => {
       const seriesValue = seriesValueOfAddress(address);

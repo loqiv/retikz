@@ -15,14 +15,12 @@ export type PlotView = NonNullable<IRPlot['view']>;
 
 /** 将分面配置解析为完整 Plot `view` 所需的上下文 */
 export type PlotFacetViewResolveContext = {
-  /** 模板视图使用的主坐标系配置 */
+  /** 分面排列拥有的主坐标系配置 */
   coordinate: IRPlotCoordinateOperation;
-  /** 显式模板视图标识；省略时按 `${facetId}Panel` 派生 */
-  templateViewId?: string;
-  /** 为生成的分面面板覆盖使用的坐标系配置 */
-  facetCoordinate?: IRPlotCoordinateOperation;
-  /** 生成分面面板视图标识的模板字符串 */
-  panelViewIdTemplate?: string;
+  /** 显式指定的分面逻辑坐标视图标识；省略时默认取 `configuration.id` */
+  view?: string;
+  /** 生成分面面板运行时视图标识的模板字符串 */
+  viewIdTemplate?: string;
 };
 
 /** 视图 arrangement 联合 */
@@ -32,7 +30,7 @@ export type CoordinateArrangement = NonNullable<PlotView['arrangements']>[number
 export type FacetGrid = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Facet }>;
 
 /** shared track arrangement 消费态 */
-export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Tracks }>;
+export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Track }>;
 
 /** shared track arrangement 中的单个 track */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];
@@ -40,8 +38,8 @@ export type ScaffoldTrack = SharedScaffold['tracks'][number];
 /** view spacing 消费态 */
 export type ViewLayout = NonNullable<PlotView['spacing']>;
 
-/** view resolve 消费态 */
-export type ViewResolve = NonNullable<PlotView['resolve']>;
+/** view policy 消费态 */
+export type ViewPolicy = NonNullable<PlotView['policy']>;
 
 /** 多视图中 facet / track arrangement 的存在性上下文 */
 export type ViewPolicyContext = {
@@ -51,11 +49,11 @@ export type ViewPolicyContext = {
   hasScaffolds: boolean;
 };
 
-/** 多视图 axis 输出策略消费值 */
-export type ViewAxisPolicy = 'perScope' | 'outerShared' | 'none';
+/** 多视图 axis 输出策略解析值 */
+export type ResolvedViewAxisMode = 'perScope' | 'outerShared' | 'none';
 
 /** axis grid 显式目标选择器 */
-export type GridTargetSelector = NonNullable<AxisGridConfig['select']>;
+export type GridTargetSelector = Extract<AxisGridConfig, { select: unknown }>['select'];
 
 /** facet header label 样式消费态 */
 export type FacetHeaderLabelStyle = Exclude<NonNullable<NonNullable<FacetGrid['header']>['row']>, boolean>;
@@ -68,14 +66,11 @@ export type FacetDimensionItem =
   | Extract<FacetDimension, Array<unknown>>[number]
   | Exclude<FacetDimension, Array<unknown>>;
 
-/** facet 支持的 JSON scalar */
-export type FacetScalar = PlotPartitionScalar;
-
 /** 多层 facet 维度值 */
-export type FacetTuple = Array<FacetScalar>;
+export type FacetTuple = Array<PlotPartitionScalar>;
 
 /** 写入 panel context 的 facet 值 */
-export type FacetPanelValue = FacetScalar | FacetTuple | undefined;
+export type FacetPanelValue = PlotPartitionScalar | FacetTuple | undefined;
 
 /** facet header 所属维度 */
 export type FacetLabelDimension = 'row' | 'column';
@@ -144,7 +139,7 @@ export type ViewResolution = {
   /** 视图区域间距与外边距配置 */
   layout?: ViewLayout;
   /** 各维度的共享尺度与坐标轴策略 */
-  resolve?: ViewResolve;
+  policy?: ViewPolicy;
   /** 已收集的分面与轨道排列声明 */
   arrangements: Array<CoordinateArrangement>;
   /** 供分面展开使用的排列声明 */

@@ -227,7 +227,7 @@ const ClassShellSchema = EntityTemplateBaseSchema.extend({
   ]).optional(),
 });
 
-/** 具体对象结构块 Schema，用于展示实例属性、当前值以及可选方法与泛型参数 */
+/** 对象结构块配置 */
 export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
   type: literal(StandardBlockType.ObjectBlock),
   attributes: AttributesSchema,
@@ -237,7 +237,7 @@ export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
   'Concrete object with attributes and methods. A section keeps its key across ordering, heading, footnote and field direction. Hiding a title does not move these settings.',
 );
 
-/** 类型声明结构块 Schema，支持通过 `definition` 展示类型表达式，或通过 `attributes`/`methods` 展示结构成员，两种形态互斥 */
+/** 类型声明结构块配置 */
 export const TypeBlockSchema = union([
   TypeShellSchema.extend({ definition: EntityNameSchema }),
   TypeShellSchema.extend(TypeStructureSchema.shape),
@@ -245,7 +245,7 @@ export const TypeBlockSchema = union([
   'A type is either an expression or a structure. Use a text object for a generic parameter with an id; a bare string cannot carry its identity.',
 );
 
-/** 类定义结构块 Schema，支持实例与静态成员、访问修饰符、泛型参数及构造函数重载 */
+/** 类定义结构块配置 */
 export const ClassBlockSchema = union([
   ClassShellSchema,
   ClassShellSchema.extend({ constructor: ConstructorRowsSchema }),
@@ -253,7 +253,7 @@ export const ClassBlockSchema = union([
   'A string member is a shorthand name, not a type or return annotation. Use objects for explicit visibility. Keep showVisibility when specified; omit constructor when no overloads are supplied.',
 );
 
-/** 类实例结构块 Schema，用于展示运行时属性值、所属类名、构造调用及成员方法 */
+/** 类实例结构块配置 */
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
   type: literal(StandardBlockType.InstanceBlock),
   className: EntityNameSchema.optional(),
@@ -264,7 +264,7 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
   'Instance name and className identify different entities. Put construction calls in constructors and generic bindings in templates. Actual attribute values do not imply a declared type.',
 );
 
-/** 函数结构块 Schema，用于展示泛型参数、形参列表、返回值与支持文本、字段或嵌套绘图的逻辑区 */
+/** 函数结构块配置 */
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
   type: literal(StandardBlockType.FunctionBlock),
   params: ParamsSchema,
@@ -281,7 +281,7 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
     'Function parameters use name for the signature and id for references. In a mixed body, keep field direction on the field and explicit drawing positions on their own nodes.',
   );
 
-/** 独立逻辑结构块 Schema，用于展示规则、阶段或状态流转，内容支持纯文本、结构化字段、嵌入式绘图或分组子区 */
+/** 独立逻辑结构块配置 */
 export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true })
   .extend({
     type: literal(StandardBlockType.LogicBlock),
@@ -295,7 +295,7 @@ export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true 
     'Logic, rule or state transition. The name is the given identifier alone, without a category prefix. The body accepts text, fields, drawings or grouped sections.',
   );
 
-/** 分发包结构块 Schema，用于展示上游依赖、子路径入口、内部子模块与包级公开导出 */
+/** 分发包结构块配置 */
 export const PackageBlockSchema = EntityBaseSchema.extend({
   type: literal(StandardBlockType.PackageBlock),
   dependencies: ModuleEntriesSchema.describe('Upstream packages this package depends on.'),
@@ -307,7 +307,7 @@ export const PackageBlockSchema = EntityBaseSchema.extend({
   ...createSectionFields('dependencies', 'entries', 'modules', 'exports'),
 }).describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
 
-/** 模块结构块 Schema，用于展示外部导入、子模块、公开导出与内部实现成员 */
+/** 模块结构块配置 */
 export const ModuleBlockSchema = EntityBaseSchema.extend({
   type: literal(StandardBlockType.ModuleBlock),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
@@ -321,7 +321,7 @@ export const ModuleBlockSchema = EntityBaseSchema.extend({
   'Module with one entry per member. A detail describes that same member, not a separate entry. A single entry can override its section layout.',
 );
 
-/** 全部内置代码实体结构块的联合 Schema */
+/** 内置代码实体结构块联合配置 */
 export const CodeEntitySchema = union([
   ObjectBlockSchema,
   TypeBlockSchema,

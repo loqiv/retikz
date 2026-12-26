@@ -9,12 +9,12 @@ import { PointPositionDomainPaddingSchema, ChartPointPropertiesSchema } from '..
 import { PointChartType } from '../constants';
 import { ConnectedScatterChartEncodingsSchema } from './encoding-schema';
 
-/** 连接散点图中观测点成员的常量视觉属性 schema */
+/** 连接散点图观测点视觉属性 */
 export const ConnectedScatterPointPropertiesSchema = ChartPointPropertiesSchema.omit({ zIndex: true }).describe(
   'Connected Scatter Point constant properties without zIndex',
 );
 
-/** 连接散点中的路径成员常量 */
+/** 连接散点图路径视觉属性 */
 export const ConnectedScatterPathPropertiesSchema = PathPropertiesSchema.pick({
   curve: true,
   stroke: true,
@@ -29,14 +29,14 @@ export const ConnectedScatterPathPropertiesSchema = PathPropertiesSchema.pick({
   connectNulls: true,
 }).describe('Connected Scatter open Path constant properties');
 
-/** 连接散点标记的作者侧成员属性 */
+/** 连接散点图图元成员属性 */
 const ConnectedScatterMarkPropertiesSchema = strictObject({
   autoPadding: PointAutoPaddingSchema.optional(),
   point: ConnectedScatterPointPropertiesSchema.optional(),
   path: ConnectedScatterPathPropertiesSchema.optional(),
 }).describe('Connected Scatter member properties');
 
-/** 连接散点配方的属性 schema */
+/** 连接散点图配方视觉与配色属性 */
 export const ConnectedScatterChartPropertiesSchema = ConnectedScatterMarkPropertiesSchema.extend({
   /**
    * 序列与点线的配色策略：`series` 点线同色，`mark` 点线分别取相邻调色板颜色，`muted` 共享序列色并默认将连线描边透明度设为 `0.6`
@@ -51,14 +51,14 @@ export const ConnectedScatterChartPropertiesSchema = ConnectedScatterMarkPropert
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Connected Scatter recipe properties');
 
-/** 连接散点标记的作者侧字段直接覆盖 */
+/** 连接散点图图元字段覆盖配置 */
 export const ConnectedScatterMarkEncodingsSchema = strictObject({
   x: NonBlankStringSchema.optional(),
   y: NonBlankStringSchema.optional(),
   order: NonBlankStringSchema.optional(),
 }).describe('Connected Scatter authored mark direct encodings');
 
-/** 连接散点标记的作者侧载荷 */
+/** 连接散点图作者侧图元配置 */
 export const ConnectedScatterChartMarkSchema = strictObject({
   kind: literal(PointChartType.ConnectedScatter),
   override: boolean().optional(),
@@ -66,7 +66,7 @@ export const ConnectedScatterChartMarkSchema = strictObject({
   properties: ConnectedScatterMarkPropertiesSchema.optional(),
 }).describe('Connected Scatter Chart mark payload');
 
-/** 连接散点配方的封装结构 */
+/** 连接散点图配方配置 */
 export const ConnectedScatterChartRecipeSchema = strictObject({
   chartType: literal(PointChartType.ConnectedScatter),
   encodings: ConnectedScatterChartEncodingsSchema,
@@ -75,7 +75,7 @@ export const ConnectedScatterChartRecipeSchema = strictObject({
   marks: array(ConnectedScatterChartMarkSchema).optional(),
 }).describe('Connected Scatter Chart recipe payload');
 
-/** 校验连接散点图精确输入结构的 schema */
+/** 连接散点图配置 */
 export const ConnectedScatterChartSchema = createChartSourceSchema(
   ChartType.Point,
   ConnectedScatterChartRecipeSchema,

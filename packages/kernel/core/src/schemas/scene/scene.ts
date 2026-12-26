@@ -19,7 +19,7 @@ import { registerRecursiveChildSchema } from './recursive';
 /** IR 当前主版本号；只在 schema 出现破坏性变更时递增 */
 export const CURRENT_IR_VERSION = 1 as const;
 
-/** 递归校验内核图元或组合节点；领域扩展字段由注册定义继续校验 */
+/** 场景与作用域子元素配置 */
 export const ChildSchema: ZodType<IRChild, IRChild> = lazy(() =>
   union([
     discriminatedUnion('type', [NodeSchema, PathSchema, CoordinateSchema, ScopeSchema]).describe(
@@ -31,7 +31,7 @@ export const ChildSchema: ZodType<IRChild, IRChild> = lazy(() =>
 
 registerRecursiveChildSchema(ChildSchema);
 
-/** 校验场景可见矩形的左上角与正数宽高 */
+/** 场景显式视口矩形配置 */
 export const ViewBoxSchema = strictObject({
   x: number().describe('Left edge in scene units.'),
   y: number().describe('Top edge in scene units.'),
@@ -39,7 +39,7 @@ export const ViewBoxSchema = strictObject({
   height: PositiveNumberSchema.describe('Visible height in scene units.'),
 }).describe('Visible scene rectangle.');
 
-/** 校验可序列化的绘图根场景及有序子项、主题和可选取景范围 */
+/** 绘图根场景配置 */
 export const SceneSchema = strictObject({
   type: literal('scene').describe('Discriminator marking this object as the root scene'),
   version: literal(CURRENT_IR_VERSION).describe('Scene format version, independent of package version.'),

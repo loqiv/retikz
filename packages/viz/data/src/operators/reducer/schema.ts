@@ -97,13 +97,13 @@ export const reducerOutputFieldsOf = (operation: IRDataReducerOperation): Array<
   return fields;
 };
 
-/** 校验 `count` 归约参数：仅输出组内行数，不读取源字段 */
+/** 计数归约操作配置 */
 const CountReducerOperationSchema = strictObject({
   kind: literal(BuiltinReducerOperationKind.Count).describe('Discriminator: count reducer'),
   as: NonBlankStringSchema.describe('Output field'),
 }).describe('Count reducer operation');
 
-/** 校验 `extent` 归约的输出字段映射，要求最小值与最大值输出字段名互不相同 */
+/** 极值归约输出字段映射 */
 const ExtentReducerOutputsSchema = strictObject({
   min: NonBlankStringSchema.describe('Minimum output field'),
   max: NonBlankStringSchema.describe('Maximum output field'),
@@ -114,14 +114,14 @@ const ExtentReducerOutputsSchema = strictObject({
   })
   .describe('Extent output field mapping');
 
-/** 校验 `extent` 归约参数：将字段的有限值极值输出为两个标量字段 */
+/** 极值归约操作配置 */
 const ExtentReducerOperationSchema = strictObject({
   kind: literal(BuiltinReducerOperationKind.Extent).describe('Discriminator: extent reducer'),
   field: NonBlankStringSchema.describe('Numeric source field'),
   as: ExtentReducerOutputsSchema.describe('Distinct minimum and maximum output field names'),
 }).describe('Extent reducer operation');
 
-/** 校验 `quantile` 归约参数：输出指定概率位置的单个分位点 */
+/** 分位数归约操作配置 */
 const QuantileReducerOperationSchema = strictObject({
   kind: literal(BuiltinReducerOperationKind.Quantile).describe('Discriminator: quantile reducer'),
   field: NonBlankStringSchema.describe('Numeric source field'),
@@ -129,13 +129,13 @@ const QuantileReducerOperationSchema = strictObject({
   as: NonBlankStringSchema.describe('Output field'),
 }).describe('Quantile reducer operation');
 
-/** quantile-band reducer 额外分位点输出 schema */
+/** 分位区间额外分位点输出配置 */
 export const QuantileBandPointOutputSchema = strictObject({
   p: NormalizedFractionSchema.describe('Quantile probability'),
   as: NonBlankStringSchema.describe('Output field'),
 }).describe('Quantile-band point output');
 
-/** quantile-band reducer whisker 策略 schema */
+/** 分位区间须线计算策略 */
 export const QuantileBandWhiskerSchema = discriminatedUnion('kind', [
   strictObject({
     kind: literal('minMax').describe('Discriminator: min/max whiskers'),
@@ -148,7 +148,7 @@ export const QuantileBandWhiskerSchema = discriminatedUnion('kind', [
   'How to compute whisker endpoints. To emit them as columns, name the two outputs in outputs.whiskerMin and outputs.whiskerMax.',
 );
 
-/** quantile-band reducer 输出字段映射 schema；所有输出字段名必须唯一 */
+/** 分位区间输出字段映射 */
 export const QuantileBandOutputsSchema = strictObject({
   lower: NonBlankStringSchema.describe('Lower boundary output field'),
   upper: NonBlankStringSchema.describe('Upper boundary output field'),
@@ -188,7 +188,7 @@ export const QuantileBandOutputsSchema = strictObject({
   })
   .describe('Quantile-band output field mapping');
 
-/** quantile-band reducer operation schema；用于一次计算区间、分位点、spread 与 whisker 派生字段 */
+/** 分位区间归约操作配置 */
 export const QuantileBandReducerOperationSchema = strictObject({
   kind: literal(BuiltinReducerOperationKind.QuantileBand).describe('Discriminator: quantile-band reducer'),
   field: NonBlankStringSchema.describe('Numeric source field'),
@@ -243,7 +243,7 @@ export const BUILTIN_REDUCER_OPERATION_SCHEMAS = Object.freeze({
   QuantileBand: QuantileBandReducerOperationSchema,
 });
 
-/** 自定义归约基础对象 Schema：要求 `kind` 不与内置名称冲突，具体字段由运行时定义校验 */
+/** 自定义归约操作基础配置 */
 const CustomReducerOperationObjectSchema = looseObject({
   kind: createOpenStringSchema(BuiltinReducerOperationKind)
     .refine(operationKind => !RESERVED_REDUCER_OPERATION_KINDS.has(operationKind), {
@@ -252,12 +252,12 @@ const CustomReducerOperationObjectSchema = looseObject({
     .describe('Discriminator: custom reducer kind'),
 });
 
-/** 校验带 JSON 配置的自定义聚合归约操作 */
+/** 自定义归约操作配置 */
 const CustomReducerOperationSchema = CustomReducerOperationObjectSchema.catchall(JsonValueSchema).describe(
   'Custom reducer operation with JSON config',
 );
 
-/** 全部内置统计归约操作 Schema 的联合 */
+/** 内置统计归约操作 */
 const BuiltinReducerOperationSchema = union([
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Count,
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum,
@@ -270,12 +270,12 @@ const BuiltinReducerOperationSchema = union([
   BUILTIN_REDUCER_OPERATION_SCHEMAS.QuantileBand,
 ]).describe('Built-in statistic reducer operation');
 
-/** 统计 reducer operation schema；包含内置 kind 与自定义注册 kind 开放配置对象 */
+/** 统计归约操作配置 */
 export const ReducerOperationSchema = union([BuiltinReducerOperationSchema, CustomReducerOperationSchema]).describe(
   'Built-in or custom reducer operation',
 );
 
-/** 校验紧凑聚合允许的单标量归约候选操作；自定义归约仍须在运行时由对应定义确认仅输出单个标量字段 */
+/** 单标量统计归约操作配置 */
 export const DataScalarReducerOperationSchema = union([
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Count,
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum,
@@ -287,7 +287,7 @@ export const DataScalarReducerOperationSchema = union([
   CustomReducerOperationSchema,
 ]).describe('Single-scalar reducer candidate for compact field aggregation');
 
-/** reducer metrics schema；同一 metrics 数组内的输出字段名必须唯一 */
+/** 统计归约指标列表 */
 export const ReducerMetricsSchema = array(ReducerOperationSchema)
   .min(1)
   .superRefine((metrics, ctx) => {

@@ -244,7 +244,7 @@ Flow 与 Link 的外观配置可以改变可见样式，而不改动图的结构
   caption="调整任一分区后，同类对象会一起更新；节点和连线的结构与相对位置保持不变。"
 />
 
-`theme: { name, mode }` 选择主题环境；`flowThemeDefinitions` / `linkThemeDefinitions` 注入对应 Definition。`defaultFlow` 与 `defaultLink` 是显式默认值，使用正式 Source 的相同路径。节点与连线外观按内置 Neutral 基线（节点默认主色描边 `stroke: 1`、同色轻填充 `fill: 0.12`、自动对比文字色 `textColor: 'contrast'`，连线标签默认 `sm` 字号）、命名 Theme、`defaultFlow`、实例字段的顺序覆盖，因此仅覆写 `color` 即可同步切换节点主色与浅底。
+`theme: { name, mode }` 选择主题环境；`flowThemeDefinitions` / `linkThemeDefinitions` 注入对应 Definition。`FlowGroup.theme` 会向下派生并作用于分组外壳与内部节点。`defaultFlow` 与 `defaultLink` 是显式默认值，使用正式 Source 的相同路径。节点与连线外观按内置 Neutral 基线（前景色派生自 `CanonicalTheme.colors.semantic.guide`，节点默认主色描边 `stroke: 1`、同色轻填充 `fill: 0.12`、自动对比文字色 `textColor: 'contrast'`，连线标签默认 `sm` 字号）、命名 Theme、`defaultFlow`、实例字段的顺序覆盖，因此仅覆写 `color` 即可同步切换节点主色与浅底。
 
 Flow defaults 包含 `layout.nodeGap/rankGap`、`node.style/layout`、Group 的 Surface 外观与 caption 排列和文字格式，以及 Edge 的路径、marker 和标签格式。`caption.title` 和 `caption.description` 的默认格式只应用于已声明的文本项，不会创建内容。它不包含 identity、children、自动布局 direction、routing 或 overflow，也不会创建 Group 或 marker。空对象与 undefined 不覆盖已有值，0 和 false 保留；Node 字体整体替换，Edge 的 `labelFont` 按字段合并。
 

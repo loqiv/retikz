@@ -52,6 +52,8 @@ Scope 是常见的 lower target，其审计维度包括：
 ## 3. 完整 lowering 与组合语义
 
 - 对每个生成的 lower element 建立“输入 → canonical lower owner/入口 → channel → 输出/诊断”的映射。每个接受的 lower-facing 字段必须直接 lower、经过明确领域转换后 lower，或作为显式例外拒绝/诊断/deferred；不得静默忽略、伪装成领域字段或由 adapter 私自消费
+- 高层配方 / 领域薄封装的最小合法输入（仅填 Schema 必填字段）须在默认脚手架下自洽可编译，不得因自身默认脚手架违反配方不变量而在二阶段必崩；显式 `source.<field>` 与 `defaults.<field>` 共存时显式源字段必被消费；同时保留直达底层原子的透明覆写 / 逃生通道，并将底层校验错误路径反映射回上层源路径
+- 消费 Core 主题的领域包命名 Theme Definition 须统一具备按 `CanonicalTheme`（至少 `mode` 与 `colors`）动态解析的能力，默认视觉优先映射主题 token 或 `'currentColor'`（不硬编码明暗失配色值），局部字体覆盖语义在包内与跨包保持一致（优先逐字段合并）
 - 复用目标元素的全部 lower-facing surface；下层增加属性、默认值、refinement 或可观察输出时，Tier 2 不得继续依赖旧的局部副本。公开字段的收窄必须能在映射表和测试中被发现
 - composite 暴露 group/inherited Scope 能力，或其领域契约明确表示生成 child 共享一个可观察的 Scope 时，按所选 channel 产出稳定的根 Scope（`expand` 为普通 `IRScope`，layout-aware `compile` 为受限 opaque Scope child），所有生成 child 放入其 children/replay 结构。多个 child 本身不是 wrapper 的充分理由；wrapper 的存在由组合语义决定
 - 一旦根形状确定，空输入、嵌套和不同数据形态不能改变根输出契约。无 Scope 语义的普通多 child expand 可以保持数组；有 Scope 语义却省略 wrapper 时，必须给出跨 transform、style、clip、identity、bounds 的等价证明
@@ -65,6 +67,7 @@ Scope 是常见的 lower target，其审计维度包括：
 - 写明 lower element 顺序、空输入、嵌套、外层与内部 transform 顺序、clip 范围、position/bounds、兄弟级 `zIndex`、重复 id、`localNamespace`、空 wrapper/prune 和生成 id 规则，并复用下层既有语义
 - 写明默认值与显式值的优先级：用户显式 lower 值不能被 composite 默认覆盖，child 显式样式不能被继承默认覆盖；`undefined`、`false`、`0` 必须保持语义
 - Scope `meta` 不自动继承给 child；必须说明用户 meta、root/child provenance 的落点、是否传播和字段级冲突规则，保留用户数据且不得无声覆盖
+- 定位、检视与溯源消费编译 / 下沉阶段正向产出的轻量只读事实（如 `LayoutArtifact`、`PlotLoweredFacts`、`TableLayoutManifest`），不反向遍历 Core 场景树或重算几何投影
 
 ## 5. 闭环证据与例外
 

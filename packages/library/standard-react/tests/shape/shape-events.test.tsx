@@ -65,7 +65,11 @@ describe('Standard 形状事件全链 DOM 派发', () => {
       const onDiagnostic = vi.fn();
       const render = (innerRadius?: number) => (
         <Layout renderer="svg" onDiagnostic={onDiagnostic} width={200} height={200}>
-          <Sector id="sector" center={[0, 0]} radius={30} innerRadius={innerRadius} startAngle={0} endAngle={90} />
+          {innerRadius === undefined ? (
+            <Sector id="sector" center={[0, 0]} radius={30} startAngle={0} endAngle={90} />
+          ) : (
+            <Sector id="sector" center={[0, 0]} radius={30} innerRadius={innerRadius} startAngle={0} endAngle={90} />
+          )}
         </Layout>
       );
       await act(() => root.render(render(15)));

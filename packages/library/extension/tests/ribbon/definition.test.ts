@@ -1,8 +1,15 @@
 import type { IRScene, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
-import { ribbonPathDefinition } from '@retikz/extension';
+import {
+  extensionRibbonCapDefinitions,
+  RetikzExtensionError,
+  RetikzExtensionErrorCode,
+  ribbonPathDefinition,
+} from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
+import { resolveEndpointCap } from '../../src/ribbon/geometry/caps';
+import { resolveRibbonWidth } from '../../src/ribbon/resolve';
 import { compileTestResult } from '../helpers/compilation';
 
 const line = [
@@ -56,5 +63,59 @@ describe('扩展功能区定义', () => {
     });
 
     expect(scene.primitives.find(value => value.type === 'path')).toMatchObject({ fill: 'currentColor' });
+  });
+
+  it('端帽与宽度剖面诊断区分未知注册 available 与参数 AuthoringInvalid 路径', () => {
+    const capRegistry = new Map(extensionRibbonCapDefinitions.map(cap => [cap.name, cap]));
+    const section = {
+      center: [10, 0] as [number, number],
+      left: [10, 2] as [number, number],
+      right: [10, -2] as [number, number],
+      axis: [0, -1] as [number, number],
+      tangent: [1, 0] as [number, number],
+      width: 4,
+    };
+
+    let unknownCapError: unknown;
+    try {
+      resolveEndpointCap({
+        endpoint: 'end',
+        section,
+        cap: { name: 'missing-cap' },
+        registry: capRegistry,
+        round: v => v,
+      });
+    } catch (error) {
+      unknownCapError = error;
+    }
+    expect(unknownCapError).toBeInstanceOf(RetikzExtensionError);
+    expect((unknownCapError as RetikzExtensionError).code).toBe(RetikzExtensionErrorCode.ResolveInvalid);
+    expect((unknownCapError as RetikzExtensionError).details.available).toContain('arc');
+
+    let badCapParamsError: unknown;
+    try {
+      resolveEndpointCap({
+        endpoint: 'end',
+        section,
+        cap: { name: 'arc', params: { center: [0, 0], radius: -3 } },
+        registry: capRegistry,
+        round: v => v,
+      });
+    } catch (error) {
+      badCapParamsError = error;
+    }
+    expect(badCapParamsError).toBeInstanceOf(RetikzExtensionError);
+    expect((badCapParamsError as RetikzExtensionError).code).toBe(RetikzExtensionErrorCode.AuthoringInvalid);
+    expect((badCapParamsError as RetikzExtensionError).details.path).toBe('end.cap.params.radius');
+
+    let unknownProfileError: unknown;
+    try {
+      resolveRibbonWidth({ kind: 'profile', name: 'missing-profile' }, new Map(), 'kindOptions.width');
+    } catch (error) {
+      unknownProfileError = error;
+    }
+    expect(unknownProfileError).toBeInstanceOf(RetikzExtensionError);
+    expect((unknownProfileError as RetikzExtensionError).code).toBe(RetikzExtensionErrorCode.ResolveInvalid);
+    expect((unknownProfileError as RetikzExtensionError).details.available).toEqual([]);
   });
 });

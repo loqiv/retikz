@@ -7,7 +7,7 @@ import { BuiltinDataTransform } from '../constants';
 import { createTransformSchema } from '../contract';
 import { GroupBySchema, refineSampleOutputs } from '../shared';
 
-/** 按组拟合并生成预测采样行的变换配置 */
+/** 趋势平滑变换参数 */
 export const SmoothParamsSchema = strictObject({
   x: NonBlankStringSchema.describe('Continuous source field used as the independent x value'),
   y: NonBlankStringSchema.describe('Continuous source field used as the dependent y value'),
@@ -29,7 +29,7 @@ export const SmoothParamsSchema = strictObject({
   .superRefine(refineSampleOutputs)
   .describe('Smooth transform: sample regression trend rows');
 
-/** SmoothTransformSchema 的完整变换操作契约 */
+/** 趋势平滑变换配置 */
 export const SmoothTransformSchema = createTransformSchema(BuiltinDataTransform.Smooth, SmoothParamsSchema).describe(
   'SmoothTransform operation',
 );

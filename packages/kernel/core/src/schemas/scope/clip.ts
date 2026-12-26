@@ -16,10 +16,10 @@ export const ClipFillRule = {
 /** 裁切路径填充规则取值 */
 export type ClipFillRule = ValueOf<typeof ClipFillRule>;
 
-/** 校验路径裁剪区域采用的填充判定规则 */
+/** 裁剪路径填充规则 */
 export const ClipFillRuleSchema = zodEnum(ClipFillRule).describe('Path clip fill rule.');
 
-/** 校验作用域局部坐标中的矩形裁剪区域；零宽或零高表示空区域 */
+/** 作用域矩形裁剪区域配置 */
 export const RectClipSchema = strictObject({
   kind: literal('rect'),
   params: strictObject({
@@ -30,7 +30,7 @@ export const RectClipSchema = strictObject({
   }).describe('Rectangle in scope-local coordinates.'),
 });
 
-/** 校验自定义裁剪数据，内置矩形须使用矩形 schema */
+/** 自定义裁剪区域配置 */
 const CustomClipSchema = strictObject({
   kind: NonBlankStringSchema.describe('Custom clip discriminator registered through CompileOptions.clips.'),
   params: JsonObjectSchema.describe('JSON parameters owned by the selected clip definition.'),
@@ -41,7 +41,7 @@ const CustomClipSchema = strictObject({
   })
   .describe('Custom clip selected by its registered kind.');
 
-/** 校验内置矩形或按 kind 注册的自定义裁剪描述 */
+/** 作用域裁剪区域配置 */
 export const ClipSchema = union([RectClipSchema, CustomClipSchema]);
 
 /** 裁切 IR 类型：Core 仅提供基础分支，其余 kind 通过 provider 扩展 */

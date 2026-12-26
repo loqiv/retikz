@@ -111,7 +111,7 @@ const resolveLinkThemeFrame = (frame: LinkDefaultsFrame | undefined): CanonicalL
 });
 
 const resolveLinkThemeText = (slice: IRLinkDefaultsPresentationText | undefined): CanonicalLinkTextAppearance => ({
-  textColor: slice?.style?.textColor ?? '#000000',
+  textColor: slice?.style?.textColor ?? 'currentColor',
   opacity: slice?.style?.opacity ?? 1,
   font: slice?.style?.font ?? {},
   textAlign: slice?.layout?.textAlign ?? 'start',
