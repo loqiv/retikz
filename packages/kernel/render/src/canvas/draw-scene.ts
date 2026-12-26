@@ -271,7 +271,14 @@ const drawPrim = (inputState: CanvasDrawState, inputPrimitive: ScenePrimitive): 
   }
 };
 
-/** 绘制已编译 Scene 到 Canvas 2D context */
+/**
+ * 将已编译的场景直接绘制到宿主提供的 Canvas 2D 上下文
+ * @description 调用前需由宿主完成坐标系缩放与清空画布；不支持的绘制或动画能力会通过 `options.warnUnsupported` 告警并跳过，不影响其余图元绘制
+ * @param context 目标 Canvas 2D 绘图上下文
+ * @param scene 已编译的场景对象
+ * @param options 颜色、字体、图片、离屏画布、动画时刻与追踪配置
+ * @throws 场景引用了缺失的绘制或裁剪资源时抛出 `RetikzRenderError`
+ */
 export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
   const state: CanvasDrawState = {
     ctx: context,

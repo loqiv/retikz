@@ -62,12 +62,7 @@ export const geometryAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>
   return toHydrationGeometry(bbox);
 };
 
-/**
- * 计算同 id 全部图元的并集几何（scene user units）
- * @description 走 scene 树（累积 group transform），命中 id 的图元（叶子或 group）取其整棵子树几何并集——
- *   覆盖「纯几何 Node 多平铺 shape 共享 id」与「文本 / rotate Node 单 GroupPrimitive 持 id」两种 stamp 形态。
- *   无匹配 / 无可解析几何 → undefined
- */
+/** 按元素 ID 聚合场景中所有匹配图元及其子树的并集边界与中心；无匹配时返回 `undefined` */
 export const calculateHydrationGeometry = (scene: Scene, id: string): HydrationGeometry | undefined => {
   let bbox: AxisAlignedBounds | undefined;
 

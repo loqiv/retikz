@@ -17,9 +17,9 @@ export const RetikzEvent = {
   PointerUp: 'pointerUp',
   /** 指针移动 */
   PointerMove: 'pointerMove',
-  /** 指针进入图元（由 `pointermove` 状态机合成，跨子元素不重复触发） */
+  /** 指针进入图元（跨子元素不重复触发） */
   PointerEnter: 'pointerEnter',
-  /** 指针离开图元（由 `pointermove` 状态机合成） */
+  /** 指针离开图元 */
   PointerLeave: 'pointerLeave',
   /** 滚轮 */
   Wheel: 'wheel',

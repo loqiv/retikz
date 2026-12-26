@@ -14,13 +14,7 @@ export type TransformAnimationTrack = Extract<IRAnimationTrack, { property: Anim
 export const isTransformTrack = (track: IRAnimationTrack): track is TransformAnimationTrack =>
   TRANSFORM_PROPERTIES.has(track.property);
 
-/**
- * 将变换动画支点解析为绘图坐标系中的坐标点（供缩放与旋转动画使用）
- * @description 坐标元组 `[x, y]` 直接使用；命名锚点换算为图元局部几何包围盒（覆盖 `rect`、`ellipse`、`path`、`text`、`group`）的对应点；省略时取几何中心。对于空路径、空组或无法识别的锚点返回 `undefined`，由各渲染后端使用默认支点
- * @param primitive 目标场景图元
- * @param origin 动画轨道配置的支点
- * @returns 解析后的二维坐标；无法解析时返回 `undefined`
- */
+/** 将变换动画支点解析为图元局部坐标系中的二维点；无法解析时返回 `undefined` */
 export const calculateTransformOrigin = (
   primitive: ScenePrimitive,
   origin: IRAnimationOrigin | undefined,
@@ -34,17 +28,12 @@ export const calculateTransformOrigin = (
   if (origin === undefined || origin === CenterAnchor.Center) return [x + width / 2, y + height / 2];
   if (!isDirectionalAnchor(origin)) return undefined;
 
-  // 从局部左上角计算偏移，避免先加半宽再减半宽损失原点精度。
+  // 从局部左上角计算偏移，避免先加半宽再减半宽损失原点精度
   const [dx, dy] = rect.anchor({ x: width / 2, y: height / 2, width, height }, origin);
   return [x + dx, y + dy];
 };
 
-/**
- * track 是否「自动播放」触发器（`load` / 缺省）
- * @description Canvas 后端按 trigger 过滤：rAF 共享时钟只施加 auto track；`visible` / `manual` / `{onEvent}`
- *   不被自动播（否则同元素的 manual track 会随 load track 一起跑，违 trigger 语义）。SVG 后端按元素 DOM
- *   逐 track 接 WAAPI / IO，不走本判定。Canvas 的 visible/manual/onEvent 通过 per-id 虚拟时钟激活
- */
+/** 判断轨道是否为自动播放触发器（省略 `trigger` 或显式设为 `'load'`） */
 export const isAutoplayTrigger = (track: IRAnimationTrack): boolean =>
   track.trigger === undefined || track.trigger === 'load';
 

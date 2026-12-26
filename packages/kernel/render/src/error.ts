@@ -65,11 +65,22 @@ type RetikzRenderErrorCauseOptions = Readonly<Pick<RetikzRenderErrorOptions, 'de
 
 /** Render 包统一的结构化错误 */
 export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
-  /** 使用默认错误码创建 Render 错误 */
+  /**
+   * 使用默认错误码创建 Render 错误
+   * @param message 错误消息
+   */
   constructor(message: string);
-  /** 使用结构化参数创建 Render 错误 */
+  /**
+   * 使用结构化配置创建 Render 错误
+   * @param options 错误码、消息、详情与原因配置
+   */
   constructor(options: RetikzRenderErrorOptions);
-  /** 使用显式错误码创建 Render 错误 */
+  /**
+   * 使用显式错误码创建 Render 错误
+   * @param code 稳定错误码
+   * @param message 错误消息
+   * @param options 可选的详情与原始原因
+   */
   constructor(code: RetikzRenderErrorCode, message: string, options?: RetikzRenderErrorCauseOptions);
   constructor(
     optionsOrMessageOrCode: RetikzRenderErrorOptions | string,

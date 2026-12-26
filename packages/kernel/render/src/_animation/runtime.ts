@@ -22,11 +22,20 @@ const trackEndMs = (track: IRAnimationTrack): number => {
   return (track.delay ?? 0) + track.duration * iterations;
 };
 
-/** 读取系统 `prefers-reduced-motion: reduce` 偏好；无 `matchMedia` 环境（如 SSR）返回 `false` */
+/**
+ * 读取系统是否开启了减少动态效果偏好
+ * @description 在不支持 `matchMedia` 的环境（如服务端渲染）中返回 `false`
+ * @returns 系统开启减少动态效果偏好时返回 `true`
+ */
 export const prefersReducedMotion = (): boolean =>
   typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia(REDUCED_MOTION_QUERY).matches : false;
 
-/** 订阅系统动效偏好变化，返回解除订阅的函数 */
+/**
+ * 订阅系统减少动态效果偏好的变化
+ * @description 在不支持 `matchMedia` 的环境中返回空解除函数
+ * @param notify 偏好状态变化时触发的回调
+ * @returns 用于取消订阅的清理函数
+ */
 export const subscribeReducedMotion = (notify: () => void): (() => void) => {
   if (typeof globalThis.matchMedia !== 'function') return () => undefined;
 
@@ -36,8 +45,11 @@ export const subscribeReducedMotion = (notify: () => void): (() => void) => {
 };
 
 /**
- * 把作者动画开关与系统减少动态效果偏好解析为最终播放状态
- * @description 未显式配置时跟随系统偏好；显式 `true` / `false` 始终覆盖系统偏好
+ * 解析最终是否启用动画播放
+ * @description 显式传入 `true` 或 `false` 时始终优先；省略时跟随系统减少动态效果偏好
+ * @param explicit 调用方显式指定的动画开关，省略表示跟随系统偏好
+ * @param reducedMotion 系统是否开启了减少动态效果偏好
+ * @returns 最终是否启用动画
  */
 export const shouldEnableAnimation = (explicit: boolean | undefined, reducedMotion: boolean): boolean =>
   explicit ?? !reducedMotion;

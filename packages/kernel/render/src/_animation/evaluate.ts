@@ -17,7 +17,7 @@ const NAMED_BEZIER: Record<NamedCubicEasing, readonly [number, number, number, n
   'ease-in-out': [0.42, 0, 0.58, 1],
 };
 
-/** cubic-bezier(x1,y1,x2,y2) → 缓动函数（Newton-Raphson 解 x，回退二分） */
+/** 将三次贝塞尔控制点转换为缓动函数，优先牛顿迭代并回退二分求解 */
 const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFunction => {
   const cx = 3 * x1;
   const bx = 3 * (x2 - x1) - cx;
@@ -160,13 +160,7 @@ export const sampleAnimationTrack = (
   return samples;
 };
 
-/**
- * 计算动画轨道在指定绝对时刻的属性值
- * @description 依次扣除延迟、计算迭代序号与进度、按 `fill` 处理活动区间外取值、按 `direction` 翻转方向，再在所在关键帧区间内插值
- * @param track 动画轨道声明
- * @param timeMs 绝对时间（毫秒）
- * @returns 当前时刻的插值结果；轨道在该时刻未激活时返回 `null`（调用方保留元素静态值）
- */
+/** 计算动画轨道在指定绝对时刻的属性值；轨道在当前时刻未激活时返回 `null` */
 export const evaluateTrack = (track: IRAnimationTrack, timeMs: number): { value: IRKeyframe['value'] } | null => {
   const dur = track.duration;
   const iterCount = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);

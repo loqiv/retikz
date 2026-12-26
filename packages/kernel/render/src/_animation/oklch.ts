@@ -7,10 +7,10 @@ type LinearRgb = { r: number; g: number; b: number; alpha: number };
 /** oklch 三元组：L 0..1、C ≥0、H 角度（度）+ alpha（0..1） */
 type Oklch = { L: number; C: number; H: number; alpha: number };
 
-/** sRGB gamma 分量 → 线性分量 */
+/** 将 sRGB gamma 分量转为线性光分量 */
 const gammaToLinear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-/** 线性分量 → sRGB gamma 分量 */
+/** 将线性光分量转为 sRGB gamma 分量 */
 const linearToGamma = (c: number): number => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
 const clamp01 = (n: number): number => clamp(n, 0, 1);
@@ -32,7 +32,7 @@ const parseAlpha = (raw: string | undefined): number | null => {
   return clamp01(isPercent ? value / 100 : value);
 };
 
-/** 解析静态 CSS 颜色串（hex / rgb(a) / hsl(a) / 命名色 / transparent）→ 线性 sRGB + alpha；无法解析返回 null */
+/** 将静态 CSS 颜色字符串解析为线性 sRGB 与透明度；无法解析时返回 `null` */
 const parseToLinear = (color: string): LinearRgb | null => {
   const parsed = parseStaticCssColor(color);
   if (!parsed) return null;
@@ -44,7 +44,7 @@ const parseToLinear = (color: string): LinearRgb | null => {
   };
 };
 
-/** 解析 `oklch(L C H[ / a])`（L 接受 0..1 或百分比；H 缺省 0；alpha 缺省 1）→ Oklch；非该形态返回 null */
+/** 解析 `oklch(L C H [/ a])` 字面量；非合法格式返回 `null` */
 const parseOklchLiteral = (color: string): Oklch | null => {
   const match = /^oklch\(([^)]+)\)$/i.exec(color.trim());
   if (!match) return null;
@@ -76,7 +76,7 @@ const parseOklchLiteral = (color: string): Oklch | null => {
   return { L, C, H, alpha };
 };
 
-/** 线性 sRGB → oklch（保留 alpha） */
+/** 将线性 sRGB 颜色转换为 OKLCH 并保留透明度 */
 const linearToOklch = ({ r, g, b, alpha }: LinearRgb): Oklch => {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -90,13 +90,13 @@ const linearToOklch = ({ r, g, b, alpha }: LinearRgb): Oklch => {
   return { L: okL, C, H: (H + 360) % 360, alpha };
 };
 
-/** byte（0..255）→ 两位 hex */
+/** 将归一化通道值转为两位十六进制字符串 */
 const byteToHex = (n: number): string =>
   Math.round(clamp01(n) * 255)
     .toString(16)
     .padStart(2, '0');
 
-/** oklch → sRGB gamma hex（钳到 gamut）；alpha<1 时输出 `#rrggbbaa`，否则 `#rrggbb` */
+/** 将 OKLCH 颜色转为十六进制 sRGB 字符串；含透明度时输出 `#rrggbbaa` */
 const oklchToHex = ({ L, C, H, alpha }: Oklch): string => {
   const rad = H * DEG_TO_RAD;
   const a = C * Math.cos(rad);
@@ -113,7 +113,7 @@ const oklchToHex = ({ L, C, H, alpha }: Oklch): string => {
   return alpha < 1 ? `${rgb}${byteToHex(alpha)}` : rgb;
 };
 
-/** 解析任意支持的颜色串 → oklch；无法解析返回 null */
+/** 将任意受支持的颜色字符串解析为 OKLCH；无法解析时返回 `null` */
 const colorToOklch = (color: string): Oklch | null => {
   const literal = parseOklchLiteral(color);
   if (literal) return literal;
@@ -123,7 +123,7 @@ const colorToOklch = (color: string): Oklch | null => {
   return linear ? linearToOklch(linear) : null;
 };
 
-/** 取 from→to 的最短色相差（处理 360° 环绕） */
+/** 计算两个色相角之间的最短角度差（处理 360° 环绕） */
 const hueDelta = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 
 /** 创建复用的 OKLCH 颜色插值器，预解析两端点避免在采样循环中重复解析 */
@@ -139,13 +139,6 @@ export const createColorOklchInterpolator = (from: string, to: string): ((t: num
   return t => oklchToHex({ L: a.L + dL * t, C: a.C + dC * t, H: a.H + dH * t, alpha: a.alpha + dAlpha * t });
 };
 
-/**
- * 在 OKLCH 颜色空间内插值两个颜色，返回十六进制 sRGB 颜色（含透明度时输出 `#rrggbbaa`）
- * @description 若任一端点无法静态解析为 OKLCH（如 `currentColor` 或 `var(...)`），则回退为离散切换：`t < 0.5` 返回 `from`，否则返回 `to`
- * @param from 起始颜色字符串
- * @param to 目标颜色字符串
- * @param t 归一化插值进度（`[0, 1]`）
- * @returns 插值后的颜色字符串
- */
+/** 在 OKLCH 空间内插值两个颜色并输出十六进制 sRGB 字符串；任一端点无法静态解析时在中点离散切换 */
 export const lerpColorOklch = (from: string, to: string, t: number): string =>
   createColorOklchInterpolator(from, to)(t);

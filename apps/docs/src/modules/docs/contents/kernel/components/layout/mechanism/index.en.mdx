@@ -61,7 +61,7 @@ Both drawings fix `viewBox={{ x: 0, y: 0, width: 200, height: 100 }}`, with A at
 
 The lower host, shapes, and gaps appear twice as large, but A's drawing coordinates remain `(50, 50)`: one quarter of the window width and halfway down its height. Both illustrations use the same scale. Dotted lines mark A's distances to the host's top and left edges; the two drawings have not been individually fitted to equal sizes.
 
-With only a numeric width, <ApiSourceLink label="calculateDisplaySize" path="packages/kernel/render/src/_shared/viewport.ts" startLine={20}>`calculateDisplaySize`</ApiSourceLink> derives height from the viewport ratio. Here it computes `200 / 100 = 2`, then combines the single-axis input to obtain display height `400 / 2 = 200`:
+With only a numeric width, <ApiSourceLink label="calculateDisplaySize" path="packages/kernel/render/src/_shared/viewport.ts" startLine={21}>`calculateDisplaySize`</ApiSourceLink> derives height from the viewport ratio. Here it computes `200 / 100 = 2`, then combines the single-axis input to obtain display height `400 / 2 = 200`:
 
 <ComponentPreview files="layout-viewbox-resolution" mode="simple" type="flow" />
 

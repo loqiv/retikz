@@ -30,10 +30,7 @@ type ClockOptions = {
   durationMs?: number | null;
 };
 
-/**
- * 场景级共享动画时钟，每帧驱动 `onFrame`，到达有限时长末尾时停在末帧
- * @description 在无 `requestAnimationFrame` 环境（如 SSR）中退化为只渲染单帧；所有轨道共享同一时钟，各轨道延迟在求值阶段独立偏移
- */
+/** 场景级共享动画时钟，每帧驱动重绘并在到达有限时长后停在末帧；无 rAF 环境下同步定格单帧 */
 export class AnimationClock implements AnimationControls {
   private readonly onFrame: (timeMs: number) => void;
   private readonly raf: typeof globalThis.requestAnimationFrame | undefined;

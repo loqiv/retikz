@@ -11,11 +11,12 @@ type ViewportMeetFit = Readonly<{
 }>;
 
 /**
- * 补齐宿主的默认数值尺寸；省略一轴时保留场景的固有宽高比
+ * 计算输出元素的最终显示宽高；只传宽或高时按场景固有宽高比推导另一轴
+ * @description 两个维度都省略时直接使用场景布局宽高；布局宽或高不大于 `0` 时按 `1` 兜底，避免除零
  * @param layout 场景逻辑布局宽高
  * @param width 可选目标显示宽度
  * @param height 可选目标显示高度
- * @returns 补齐后的宽高尺寸
+ * @returns 补齐后的显示宽高
  */
 export const calculateDisplaySize = (
   layout: Readonly<{ width: number; height: number }>,

@@ -99,11 +99,12 @@ const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefin
 
 /**
  * 在场景坐标系中执行 Canvas 命中测试，返回最上层带有 `id` 的图元或其祖先 ID
- * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区；未命中任何带 ID 图元时返回 `null`
+ * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区，跳过 `pointerEvents: 'none'` 及其子树
  * @param scene 待测试的场景对象
  * @param point 场景坐标系中的目标点
- * @param options 2D 上下文与可选描边容差配置
+ * @param options 2D 绘图上下文与可选描边容差配置
  * @returns 命中的元素 ID；空白区域返回 `null`
+ * @throws 场景引用了无效的资源内容时抛出 `RetikzRenderError`
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);

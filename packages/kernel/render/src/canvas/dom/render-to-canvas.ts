@@ -6,11 +6,17 @@ import type { DrawOptions } from '..';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
 
-/** HTMLCanvasElement 渲染选项 */
+/** 浏览器 `HTMLCanvasElement` 渲染选项 */
 export type RenderOptions = DrawOptions & {
-  /** 渲染前是否清空画布 */
+  /**
+   * 渲染前是否清空整个画布
+   * @default true
+   */
   clear?: boolean;
-  /** 设备像素比；缺省读取 `globalThis.devicePixelRatio`，再回退 1 */
+  /**
+   * 位图像素与 CSS 像素的缩放比
+   * @description 省略时读取 `globalThis.devicePixelRatio`，无效值回退为 `1`
+   */
   devicePixelRatio?: number;
 };
 
@@ -28,7 +34,7 @@ const readCanvasComputedStyle = (canvas: HTMLCanvasElement): CSSStyleDeclaration
   return getComputedStyle(canvas);
 };
 
-/** 创建 size×size 离屏 2D context（pattern motif tile 用）；无 document 环境返回 null */
+/** 创建指定尺寸的离屏 2D 上下文；无 `document` 环境返回 `null` */
 const createOffscreenContext = (width: number, height: number): CanvasRenderingContext2D | null => {
   if (typeof document === 'undefined') return null;
 
@@ -39,12 +45,19 @@ const createOffscreenContext = (width: number, height: number): CanvasRenderingC
   return el.getContext('2d');
 };
 
-/** 颜色归一器：1×1 离屏 ctx 往返规范 CSS 颜色（懒建一次复用；无 document 环境原样返回） */
+/** 复用离屏画布将 CSS 颜色归一化为标准颜色串；无 `document` 环境原样返回 */
 const formatCssColorViaCanvas = createCssColorNormalizer(() =>
   typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'),
 );
 
-/** 将 Scene 渲染到 HTMLCanvasElement */
+/**
+ * 将已编译的场景渲染到浏览器 `<canvas>` 元素
+ * @description 自动按画布尺寸与设备像素比居中适配场景布局，并默认从宿主计算样式继承 `color` 与 `font-family`
+ * @param canvas 目标 HTML 画布元素，宽高须为正有限数
+ * @param scene 已编译的场景对象
+ * @param options 清空画布、像素比、动画时刻及底层绘制选项
+ * @throws 无法获取 2D 上下文、画布或场景布局尺寸非法，或场景资源无效时抛出 `RetikzRenderError`
+ */
 export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options: RenderOptions = {}): void => {
   const ctx = canvas.getContext('2d');
   if (!ctx)

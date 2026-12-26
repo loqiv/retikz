@@ -7,9 +7,9 @@ import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from
 import { EVENT_DOM_TYPE, RetikzEvent } from './events';
 import { createHydrationSetupError } from './setup-failure';
 
-/** 水合控制器：根级委托 + enter/leave 合成 + dispose 解绑 */
+/** 交互水合控制器，用于在卸载或重绑时释放全部根级事件监听 */
 export type HydrationController = {
-  /** 解绑所有根级 listener，之后事件不再触发 */
+  /** 解绑全部已注册的根级事件监听器；失败的清理项会保留供后续重试 */
   dispose: () => void;
 };
 
@@ -92,14 +92,15 @@ const runTeardowns = (teardowns: Array<() => void>, reverse = false): void => {
 const hasContains = (target: EventTarget): target is Node => typeof (target as Partial<Node>).contains === 'function';
 
 /**
- * 创建交互水合控制器，在根容器上注册事件委托并按命中元素 ID 分发给对应回调
- * @description `click`、`rightClick`、`pointerMove` 等事件直接委托到 `root`；`pointerEnter` 与 `pointerLeave` 通过 `pointermove` 状态机与离场事件统一合成，使 SVG 与 Canvas 行为一致。回调始终以 `(event, context)` 形式调用
+ * 创建交互水合控制器，在根容器上委托事件并按命中元素分发给对应回调
+ * @description `pointerEnter` 与 `pointerLeave` 会按元素归属统一合成，使 SVG 与 Canvas 的进出语义一致。所有回调统一接收 `(event, context)`
  * @param root 挂载根级监听器的容器目标
- * @param handlers 按元素 ID 索引的事件回调注册表
- * @param locate 将原生事件解析为命中元素 ID 或运行时目标的函数
+ * @param handlers 按元素 ID 索引的事件回调表
+ * @param locate 将原生事件定位到命中元素 ID 或运行时目标的函数
  * @param buildContext 可选的上下文构造器；省略时回退为最小上下文
- * @param renderer 当前渲染后端模式，默认 `'svg'`（仅在回退最小上下文时用于填充 `context.renderer`）
- * @returns 包含 `dispose()` 的控制器句柄，调用后解绑全部监听器
+ * @param renderer 当前渲染后端模式，默认 `'svg'`（仅在最小降级上下文中填入 `context.renderer`）
+ * @returns 包含 `dispose()` 的水合控制器
+ * @throws 监听器注册失败时回滚已注册项并抛出原始异常；若回滚清理同时失败，抛出 `RetikzRenderError`
  */
 export const createHydrationController = (
   root: EventTarget,

@@ -23,7 +23,7 @@ export const sceneFitMatrix = (
   ];
 };
 
-/** 颜色归一器工厂：懒建并复用 scratch 2D 上下文经 `fillStyle` 往返归一 CSS 颜色；用黑白双哨兵识别非法色并原样退回，无 canvas 环境时原样返回 */
+/** 懒建并复用临时 2D 上下文，通过 `fillStyle` 往返将 CSS 颜色归一化为标准色串；无画布环境或非法色串原样返回 */
 export const createCssColorNormalizer = (
   createScratchContext: () => CanvasRenderingContext2D | null,
 ): ((color: string) => string) => {
