@@ -1,6 +1,6 @@
 import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
-import { coerceValue, getValueCoercer } from './coerce';
+import { coerceValue, VALUE_COERCER_BY_TYPE } from './coerce';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
 import { physicalFieldPathOf, prepareFieldReader, readFieldPath } from './field';
@@ -43,19 +43,6 @@ export const isInvalidNormalizedField = (row: DataRecord, field: string): boolea
 /** ⚡直接内联有限数值判断，避免热循环中跨模块导出 getter 调用开销 */
 const isFiniteNumeric = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
-/** 按目标字段类型校对自定义解析器返回值：分类允许字符串或有限数字，连续与时间仅允许有限数字，其余转为 `undefined` */
-const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): CanonicalFieldValue => {
-  if (type === FieldMeasurementType.Categorical) {
-    return typeof value === 'string' || isFiniteNumeric(value) ? value : undefined;
-  }
-
-  return isFiniteNumeric(value) ? value : undefined;
-};
-
-/** 判断转换或解析后的字段值是否有效：分类值非空即可，连续与时间值须为有限数字 */
-const isCoercedValid = (value: unknown, type: FieldMeasurementType): boolean =>
-  type === FieldMeasurementType.Categorical ? value !== undefined && value !== null : isFiniteNumeric(value);
-
 /**
  * ⚡按字段类型与解析器把原始数据行归一化为规范行数组：
  * 预拆分平键直读与嵌套路径读取，普通对象跳过每格 `Object.hasOwn` 并将结果写入预分配数组，不修改输入行对象
@@ -95,10 +82,14 @@ export const resolveDataRows = (
     const parser = parsers?.get(logical);
     const convert: (value: unknown) => CanonicalFieldValue =
       parser === undefined
-        ? getValueCoercer(type)
+        ? VALUE_COERCER_BY_TYPE[type]
         : (value: unknown) => {
             try {
-              return asParsedValue(parser(value), type);
+              const parsed = parser(value);
+              return (type === FieldMeasurementType.Categorical && typeof parsed === 'string') ||
+                isFiniteNumeric(parsed)
+                ? parsed
+                : undefined;
             } catch (cause) {
               if (cause instanceof RetikzDataError) throw cause;
               throw new RetikzDataError(`data: parser failed for field "${logical}"`, { cause, path: logical });
@@ -265,9 +256,6 @@ export const resolveDataRows = (
   return output;
 };
 
-/** 判断原始数据值是否缺失；缺失与非法值在诊断中分别计数 */
-const isMissingRaw = (raw: unknown): boolean => raw === undefined || raw === null;
-
 /**
  * 抽样检查绑定数据，确保每个字段在样本内至少有一个可转换的有效值
  * @description 面向原始数据行；当某字段在样本内全为缺失或非法值时立即报错并给出计数，避免下游静默产出空结果
@@ -291,12 +279,13 @@ export const assertBoundData = (
 
     for (let index = 0; index < limit; index++) {
       const raw = readFieldPath(rows[index], logical);
-      if (isCoercedValid(coerceValue(raw, type), type)) {
+      const coerced = coerceValue(raw, type);
+      if (type === FieldMeasurementType.Categorical ? coerced !== undefined : isFiniteNumeric(coerced)) {
         valid = true;
         break;
       }
 
-      if (isMissingRaw(raw)) missingCount += 1;
+      if (raw === undefined || raw === null) missingCount += 1;
       else invalidCount += 1;
     }
 
