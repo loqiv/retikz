@@ -18,6 +18,14 @@ import { DEFAULT_PLOT_COLORS, sampleSchemeColors, toHexColor } from '../../provi
 import type { IRPlotScaleOperation } from '../../schemas';
 import type { ScaleResolveContext } from './types';
 
+const COLOR_SCHEME_SCALE_TYPES: ReadonlySet<string> = new Set([
+  'sequential',
+  'diverging',
+  'quantize',
+  'quantile',
+  'threshold',
+]);
+
 /** 按 `reverse` 开关定向二元数值范围；`reverse === true` 时返回 `[end, start]`，否则返回 `[start, end]` */
 export const orientNumericRange = (range: readonly [number, number], reverse: boolean | undefined): [number, number] =>
   reverse === true ? [range[1], range[0]] : [range[0], range[1]];
@@ -262,10 +270,7 @@ export const resolveColorMapping = (
     if (ordinal) {
       mathematical.domain ??= inferredCategories;
       mathematical.range ??= [...(context.defaultColors ?? DEFAULT_PLOT_COLORS)];
-    } else if (
-      'scheme' in operation ||
-      ['sequential', 'diverging', 'quantize', 'quantile', 'threshold'].includes(operation.type)
-    ) {
+    } else if ('scheme' in operation || COLOR_SCHEME_SCALE_TYPES.has(operation.type)) {
       const scheme =
         ('scheme' in operation ? operation.scheme : undefined) ??
         (operation.type === 'diverging'
@@ -323,7 +328,10 @@ export const resolveColorMapping = (
   const legend =
     operation.type === 'ordinal'
       ? 'categories'
-      : mapping.thresholds !== undefined || ['quantize', 'quantile', 'threshold'].includes(operation.type)
+      : mapping.thresholds !== undefined ||
+          operation.type === 'quantize' ||
+          operation.type === 'quantile' ||
+          operation.type === 'threshold'
         ? 'bins'
         : !builtin
           ? isContinuousCustomColorMapping()
