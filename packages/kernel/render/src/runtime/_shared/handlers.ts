@@ -44,8 +44,7 @@ export const applyRuntimeHydration = (
 
 /** 隔离事件回调抛出的异常，并交由宿主全局错误出口异步上报 */
 const reportHandlerError = (error: unknown): void => {
-  const reportError = (globalThis as { reportError?: (cause: unknown) => void }).reportError;
-  if (reportError !== undefined) reportError(error);
+  if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
   else
     queueMicrotask(() => {
       throw error;

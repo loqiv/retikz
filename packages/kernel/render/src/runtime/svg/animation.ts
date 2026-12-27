@@ -43,6 +43,8 @@ export type SvgAnimationState = Readonly<{
   controls: AnimationControls;
   /** 切换聚合句柄有效性；被新提交取代后失活，避免旧句柄误操作或释放已转交当前帧的复用子动画 */
   setActive: (active: boolean) => void;
+  /** 返回聚合句柄是否已启动或完成释放 */
+  isDisposed: () => boolean;
   /** 场景根镜头动画的控制句柄 */
   root?: SvgAnimationControl;
   /** 各动画图元的独立控制绑定列表 */
@@ -141,6 +143,10 @@ class SvgAnimationGroup {
     this.active = active;
   }
 
+  isDisposed(): boolean {
+    return this.cleanupStarted;
+  }
+
   play(): void {
     if (!this.active || this.cleanupStarted) return;
     this.childControls.forEach(control => control.play());
@@ -167,8 +173,12 @@ class SvgAnimationGroup {
 
     try {
       this.children.forEach(child => (child.gate.enabled = false));
-      const cssCleanups = this.cssAnimations().map(animation => () => animation.cancel());
-      runBestEffortCleanup([...this.childControls.map(control => () => control.dispose()), ...cssCleanups]);
+      runBestEffortCleanup([
+        ...this.childControls.map(control => () => control.dispose()),
+        () => {
+          runBestEffortCleanup(this.cssAnimations().map(animation => () => animation.cancel()));
+        },
+      ]);
       this.cleanupComplete = true;
     } finally {
       this.cleanupInProgress = false;
@@ -224,11 +234,22 @@ const createSvgAnimationControl = (
     },
   });
 
-  const targets = elements.map(element => ({
-    element,
-    signature: element.getAttribute('data-retikz-anim'),
-    triggerElement: resolveWaapiTriggerElement(element, ownersById),
-  }));
+  let targets: SvgAnimationControl['targets'];
+  try {
+    targets = elements.map(element => ({
+      element,
+      signature: element.getAttribute('data-retikz-anim'),
+      triggerElement: resolveWaapiTriggerElement(element, ownersById),
+    }));
+  } catch (cause) {
+    gate.enabled = false;
+    try {
+      cleanupQueue.dispose(raw);
+    } catch {
+      // 失败 controls 已进入 renderer 级队列；原始异常保持 primary
+    }
+    throw cause;
+  }
 
   return {
     controls,
@@ -238,12 +259,13 @@ const createSvgAnimationControl = (
   };
 };
 
-/** 判断新绑定是否仍指向完全相同的 DOM 元素、动画签名与触发宿主 */
+/** 判断新绑定是否仍指向完全相同的 DOM 元素、动画签名与触发宿主，且原控制句柄尚未失活 */
 const canReuseAnimationControl = (
   existing: SvgAnimationControl,
   elements: ReadonlyArray<Element>,
   ownersById: ReadonlyMap<string, Element> | undefined,
 ): boolean =>
+  existing.gate.enabled &&
   existing.targets.length === elements.length &&
   existing.targets.every(
     (target, index) =>
@@ -375,7 +397,9 @@ export const createSvgAnimationState = (
     ];
     const all = [...(root === undefined ? [] : [root]), ...bindings];
     const reuseAggregate =
+      preserve &&
       previous !== undefined &&
+      !previous.isDisposed() &&
       root === previous.root &&
       bindings.length === previous.bindings.length &&
       bindings.every((binding, index) => binding.controls === previous.bindings[index]?.controls);
@@ -387,6 +411,7 @@ export const createSvgAnimationState = (
           return {
             controls: group.controls,
             setActive: (active: boolean) => group.setActive(active),
+            isDisposed: () => group.isDisposed(),
             ...(root === undefined ? {} : { root }),
             bindings,
           };

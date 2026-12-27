@@ -106,10 +106,12 @@ class StagedSvgElementIndex {
   }
 }
 
+/** 标记场景为无动画无资源的简单场景，供后续实体级补丁快速放行 */
 export const markSimpleScene = (scene: Scene): void => {
   simpleScenes.set(scene, true);
 };
 
+/** 判断场景是否满足实体级 DOM 补丁的前置条件（无动画、无资源与派生滤镜） */
 export const canUseEntityPatch = (scene: Scene): boolean => {
   const cached = simpleScenes.get(scene);
   if (cached !== undefined) return cached;
@@ -124,6 +126,7 @@ export const canUseEntityPatch = (scene: Scene): boolean => {
   return supported;
 };
 
+/** 判断当前提交补丁能否在简单场景上安全应用实体级 DOM 补丁 */
 export const canApplyEntityPatch = (
   current: Scene | undefined,
   patch: ScenePatch | undefined,
@@ -290,7 +293,9 @@ export const applyEntityPatchPlan = (
       const parent = existing.parentNode!;
       journal.mutate(
         () => parent.replaceChild(element, existing),
-        () => parent.replaceChild(existing, element),
+        () => {
+          if (element.parentNode === parent) parent.replaceChild(existing, element);
+        },
       );
     } else {
       reconcileElement(existing, prepared.descriptor, journal, { reconcileChildren: !prepared.isGroup });

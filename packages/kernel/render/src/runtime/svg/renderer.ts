@@ -6,7 +6,7 @@ import { hasSceneAnimations } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
 import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
-import { calculateDisplaySize, isSvgSvgElement, prepareRuntimeSceneContent } from '../../_shared';
+import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
@@ -18,7 +18,12 @@ import {
   runBestEffortCleanup,
   SceneIdentityMap,
 } from '../_shared';
-import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
+import type {
+  InputRenderRuntimeConfig,
+  PreparedSceneFrame,
+  RuntimeHydrationBinding,
+  SceneRuntimeSnapshot,
+} from '../_shared';
 import type { RendererReceipt, SvgRendererOptions } from '../renderer';
 import { RendererExecutor, RenderMode, RenderMountMode } from '../renderer';
 import type { GroupedSvgWaapiElements, SvgAnimationControl, SvgAnimationState } from './animation';
@@ -28,10 +33,10 @@ import {
   descriptorOwnedAttributes,
   descriptorOwnedStyles,
   doesDescriptorMatchElement,
+  isSvgSvgElement,
   MutationJournal,
   reconcileElement,
 } from './dom';
-import type { SvgHydrationBinding } from './hydration';
 import { buildSvgHydrationBinding } from './hydration';
 import type { ScenePatch } from './patch';
 import {
@@ -49,7 +54,7 @@ type CommittedSvgState = {
   snapshot: SceneRuntimeSnapshot | undefined;
   animation: SvgAnimationState | undefined;
   hydration: HydrationController | undefined;
-  hydrationBinding: SvgHydrationBinding | undefined;
+  hydrationBinding: RuntimeHydrationBinding | undefined;
   ownedAttributes: Set<string>;
   ownedStyles: Set<string>;
   elements: SceneIdentityMap<SVGElement>;
@@ -223,7 +228,7 @@ class BuiltinSvgRenderer {
     let deactivatedPreviousAnimation: SvgAnimationState | undefined;
     const suspendedAnimation: Array<{ control: SvgAnimationControl; resume?: () => void }> = [];
     let hydration: HydrationController | undefined;
-    let hydrationBinding: SvgHydrationBinding | undefined;
+    let hydrationBinding: RuntimeHydrationBinding | undefined;
 
     const disposeCandidateHydration = (): void => {
       if (previous.hydration !== undefined) return;
@@ -357,6 +362,7 @@ class BuiltinSvgRenderer {
         }
 
         for (const control of animationTransition?.retired ?? []) {
+          if (!control.gate.enabled) continue;
           // 先登记恢复条目再关闭 gate，确保 prepareSuspend() 读取 playState 抛错时 rollback 仍会重新打开 gate
           const entry: { control: SvgAnimationControl; resume?: () => void } = { control };
           suspendedAnimation.push(entry);
@@ -456,11 +462,11 @@ class BuiltinSvgRenderer {
         }
       },
       () => this.candidateHydrationCleanup.disposePending(),
+      () => this.candidateAnimationCleanup.disposePending(),
       () => {
         animation?.controls.dispose();
         if (this.committed.animation === animation) this.committed.animation = undefined;
       },
-      () => this.candidateAnimationCleanup.disposePending(),
       () => {
         this.committed.snapshot = undefined;
         this.committed.ownedAttributes = new Set();

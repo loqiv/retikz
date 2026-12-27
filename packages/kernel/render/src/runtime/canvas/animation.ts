@@ -128,14 +128,9 @@ class CanvasAnimationController implements CanvasAnimationState {
         if (!this.isActive()) return;
         if (!this.manualEnabled) {
           this.manualEnabled = true;
-          refreshOccurrenceTimelineEnds({
-            snapshot: this.committed.animationSnapshot,
-            occurrenceIndex: this.committed.occurrenceIndex,
-            clockStore: this.committed.clockStore,
-            timelineEndByToken: this.committed.timelineEndByToken,
-            currentTime: timeMs,
-            includeManual: true,
-          });
+          const replaced = this.syncManualEnvelope(this.clock.isRunning, timeMs);
+          if (!replaced) this.clock.seek(timeMs);
+          return;
         }
         this.clock.seek(timeMs);
       },
@@ -391,21 +386,24 @@ class CanvasAnimationController implements CanvasAnimationState {
     );
   }
 
-  private syncManualEnvelope(shouldPlay: boolean): void {
-    const currentTime = this.clock.time;
+  private syncManualEnvelope(shouldPlay: boolean, targetTime = this.clock.time): boolean {
     refreshOccurrenceTimelineEnds({
       snapshot: this.committed.animationSnapshot,
       occurrenceIndex: this.committed.occurrenceIndex,
       clockStore: this.committed.clockStore,
       timelineEndByToken: this.committed.timelineEndByToken,
-      currentTime,
+      currentTime: targetTime,
       includeManual: this.manualEnabled,
     });
     const requiredEnd = this.animationEnvelopeEnd();
     const requiresReplacement =
       requiredEnd === null ? this.clockEnd !== null : this.clockEnd === null || requiredEnd > this.clockEnd;
-    if (requiresReplacement) this.replaceClock(currentTime, shouldPlay);
-    else if (shouldPlay) this.clock.play();
+    if (requiresReplacement) {
+      this.replaceClock(targetTime, shouldPlay);
+      return true;
+    }
+    if (shouldPlay) this.clock.play();
+    return false;
   }
 
   private bindVisibility(): void {
@@ -517,15 +515,19 @@ class CanvasAnimationController implements CanvasAnimationState {
   }
 }
 
+/** 创建 Canvas 动画控制器所需的输入配置 */
+type CreateCanvasAnimationInput = Readonly<{
+  host: HTMLCanvasElement;
+  snapshot: SceneRuntimeSnapshot;
+  animation: InputRenderRuntimeConfig['animation'];
+  options: CanvasRendererOptions;
+  getImage: CanvasImageResolver;
+  onWarn?: InputRenderRuntimeConfig['onWarn'];
+}>;
+
 /** 创建由共享主时钟与按图元虚拟时钟存储驱动的 Canvas 动画控制器 */
-export const createCanvasAnimation = (
-  host: HTMLCanvasElement,
-  snapshot: SceneRuntimeSnapshot,
-  animation: InputRenderRuntimeConfig['animation'],
-  options: CanvasRendererOptions,
-  getImage: CanvasImageResolver,
-  onWarn?: InputRenderRuntimeConfig['onWarn'],
-): CanvasAnimationState | undefined => {
+export const createCanvasAnimation = (input: CreateCanvasAnimationInput): CanvasAnimationState | undefined => {
+  const { host, snapshot, animation, options, getImage, onWarn } = input;
   if (
     animation?.enabled === false ||
     animation?.snapshotAt !== undefined ||

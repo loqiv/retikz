@@ -1,10 +1,8 @@
 import type { AnimationControls } from '../../_animation';
 import { toDomEventType } from '../../_hydration';
-import { getOwnerWindow, isSvgElement } from '../../_shared';
+import { getOwnerWindow, isDomInstanceOf } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
-import type { WaapiTriggerBindingContext } from './waapi-triggers';
-import { bindEventTrigger, bindVisibleTrigger } from './waapi-triggers';
 
 /** WAAPI 接管前元素原有的内联变换样式快照 */
 type WaapiStyleBase = {
@@ -76,7 +74,7 @@ const applyTransformOriginOwnership = (
   styleOwner: object,
   ownedStyles: Map<SVGElement, WaapiStyleOwnership>,
 ): void => {
-  if (!transformOrigin || !isSvgElement(element)) return;
+  if (!transformOrigin || !isDomInstanceOf<SVGElement>(element, 'SVGElement')) return;
 
   let stack = waapiStyleStacks.get(element);
   if (stack === undefined) {
@@ -223,7 +221,6 @@ class WaapiBinding {
     const ownerView = getOwnerWindow(elements[0]);
     const ObserverCtor = ownerView?.IntersectionObserver;
     const supportsIntersectionObserver = typeof ObserverCtor === 'function';
-    const triggerContext = this.createTriggerContext();
     let cachedOwnersBySvg: Map<Element, Map<string, Element>> | undefined;
     const resolveTrigger = (element: Element): Element => {
       const ownerId = element.getAttribute('data-retikz-animation-owner');
@@ -264,6 +261,13 @@ class WaapiBinding {
         for (const descriptor of descriptors) {
           if (this.hasCleanupStarted()) break;
 
+          const { trigger } = descriptor;
+          const willBind =
+            trigger === 'manual' ||
+            (trigger === 'visible' && supportsIntersectionObserver) ||
+            typeof trigger === 'object';
+          if (!willBind) continue;
+
           applyTransformOriginOwnership(element, descriptor.transformOrigin, this.styleOwner, this.ownedStyles);
 
           const timing: KeyframeAnimationOptions = {
@@ -279,15 +283,14 @@ class WaapiBinding {
               descriptor.keyframes,
               timing,
             );
-          const { trigger } = descriptor;
 
           if (trigger === 'manual') {
             const animation = animate();
             if (animation && this.retainAnimation(animation)) animation.pause();
           } else if (trigger === 'visible' && supportsIntersectionObserver) {
-            bindVisibleTrigger(triggerElement, animate, triggerContext, ObserverCtor);
+            this.bindVisibleTrigger(triggerElement, animate, ObserverCtor);
           } else if (typeof trigger === 'object') {
-            bindEventTrigger(triggerElement, toDomEventType(trigger.onEvent), animate, triggerContext);
+            this.bindEventTrigger(triggerElement, toDomEventType(trigger.onEvent), animate);
           }
         }
       });
@@ -352,6 +355,23 @@ class WaapiBinding {
     }
   }
 
+  /** 在事务切换期间预捕获当前运行中动画，并返回暂停与恢复句柄 */
+  createSuspension(): WaapiSuspension {
+    const running = this.animations.filter(animation => animation.playState === 'running');
+    return {
+      pause: () => {
+        for (const animation of this.animations) {
+          if (this.cleanupStarted) break;
+          animation.pause();
+        }
+      },
+      resume: () => {
+        if (this.cleanupStarted) return;
+        for (const animation of running) animation.play();
+      },
+    };
+  }
+
   private play(): void {
     for (const animation of this.animations) {
       if (this.cleanupStarted) return;
@@ -406,34 +426,84 @@ class WaapiBinding {
     return false;
   }
 
-  private createTriggerContext(): WaapiTriggerBindingContext {
-    return {
-      pendingObservers: this.pendingObservers,
-      pendingListenerCleanups: this.pendingListenerCleanups,
-      hasCleanupStarted: () => this.cleanupStarted,
-      isBindingActive: () => this.isBindingActive(),
-      retainAnimation: animation => this.retainAnimation(animation),
-      markCleanupIncomplete: () => {
-        this.cleanupComplete = false;
-      },
-      disposeResources: () => this.dispose(),
-    };
+  /** 绑定视口可见性触发器，进入视口后仅启动一次动画并自动断开观察器 */
+  private bindVisibleTrigger(
+    triggerElement: Element,
+    animate: () => Animation | undefined,
+    ObserverCtor: typeof IntersectionObserver,
+  ): void {
+    let consumed = false;
+    let registrationInProgress = true;
+
+    // observer 注册返回后重新读取同步消费与 cleanup 状态
+    const shouldReleaseObserver = (): boolean => consumed || this.cleanupStarted;
+    const observer = new ObserverCtor(entries => {
+      if (consumed || !this.isBindingActive()) return;
+
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+
+        consumed = true;
+        const animation = animate();
+        if (animation && !this.retainAnimation(animation)) return;
+        if (!this.isBindingActive()) return;
+
+        observer.disconnect();
+        if (!registrationInProgress) this.pendingObservers.delete(observer);
+        return;
+      }
+    });
+    this.pendingObservers.add(observer);
+
+    try {
+      observer.observe(triggerElement);
+    } finally {
+      registrationInProgress = false;
+    }
+
+    if (shouldReleaseObserver()) {
+      this.pendingObservers.add(observer);
+      if (this.cleanupStarted) this.cleanupComplete = false;
+      observer.disconnect();
+      this.pendingObservers.delete(observer);
+    }
   }
 
-  createSuspension(): WaapiSuspension {
-    const running = this.animations.filter(animation => animation.playState === 'running');
-    return {
-      pause: () => {
-        for (const animation of this.animations) {
-          if (this.cleanupStarted) break;
-          animation.pause();
-        }
-      },
-      resume: () => {
-        if (this.cleanupStarted) return;
-        for (const animation of running) animation.play();
-      },
+  /** 绑定 DOM 事件触发器，复用单个 `Animation` 实例在每次触发时重播 */
+  private bindEventTrigger(triggerElement: Element, eventName: string, animate: () => Animation | undefined): void {
+    // 复用单个 Animation：每次事件 cancel + play 从头重播，避免每次触发新建并无界堆积
+    let animation: Animation | undefined;
+
+    const handler = (): void => {
+      if (!this.isBindingActive()) return;
+      if (animation) {
+        animation.cancel();
+        if (!this.isBindingActive()) return;
+
+        animation.play();
+        return;
+      }
+
+      const created = animate();
+      if (created && this.retainAnimation(created)) animation = created;
     };
+
+    const cleanup = () => triggerElement.removeEventListener(eventName, handler);
+    this.pendingListenerCleanups.add(cleanup);
+
+    try {
+      triggerElement.addEventListener(eventName, handler);
+    } catch (cause) {
+      this.pendingListenerCleanups.add(cleanup);
+      if (this.cleanupStarted) this.cleanupComplete = false;
+      throw cause;
+    }
+
+    if (this.cleanupStarted) {
+      this.cleanupComplete = false;
+      this.pendingListenerCleanups.add(cleanup);
+      this.dispose();
+    }
   }
 }
 
@@ -477,13 +547,6 @@ export const bindWaapiDescriptorHandle = (
     prepareSuspend: () => binding.createSuspension(),
   };
 };
-
-/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定控制器 */
-export const bindWaapiDescriptorElements = (
-  elements: ReadonlyArray<Element>,
-  isEnabled: () => boolean,
-  ownersById?: ReadonlyMap<string, Element>,
-): AnimationControls => bindWaapiDescriptorHandle(elements, isEnabled, ownersById).controls;
 
 /** 从 WAAPI 初始化双重失败中提取原始错误与待重试释放的控制器 */
 export const recoverWaapiBindingSetupFailure = (

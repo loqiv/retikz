@@ -3,14 +3,14 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimationControls } from '../../src/_animation';
-import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
+import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
 import { renderToSvgString } from '../../src/svg';
 
 const bindWaapiDescriptors = (root: Element): AnimationControls =>
-  bindWaapiDescriptorElements(
+  bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
-  );
+  ).controls;
 import { compileTestResult } from '../helpers/compilation';
 
 describe('资源中的基础图元', () => {

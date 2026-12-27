@@ -95,12 +95,17 @@ const groupWithChildren = (
   children: ReadonlyArray<FrameNode>,
 ): GroupPrimitive => {
   let primitives: Array<ScenePrimitive> | undefined;
-  return {
-    ...own,
+  const result = {
+    type: 'group' as const,
     get children() {
       return (primitives ??= children.map(node => node.primitive));
     },
-  };
+  } as GroupPrimitive;
+  for (const key of Object.keys(own)) {
+    if (key === 'children' || key === 'type') continue;
+    (result as Record<string, unknown>)[key] = (own as Record<string, unknown>)[key];
+  }
+  return result;
 };
 
 const applySceneRootFields = (

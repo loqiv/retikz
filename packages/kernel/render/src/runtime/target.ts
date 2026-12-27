@@ -12,7 +12,7 @@ import { isHostElement, RenderMode } from './renderer';
 import type { InputCanvasRenderHost, InputSvgRenderHost, RendererExecutor, RendererRead } from './renderer';
 import { createBuiltinSvgRenderer } from './svg';
 
-/** `createRenderTarget` 的配置项，用于将协调器提交接入保留式 DOM 宿主 */
+/** `createRenderTarget` 的配置项，用于将协调器提交接入 SVG 或 Canvas 宿主 */
 export type RenderTargetOptions = Readonly<{
   /** 每次准备提交时读取当前运行时配置的回调 */
   configuration: () => InputRenderRuntimeConfig;
@@ -72,7 +72,7 @@ class RenderTargetController {
       const mounted = this.committedRead !== undefined;
       const priorRead = this.committedRead;
       if (this.disposed) {
-        throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch });
+        throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererDisposed });
       }
       if (
         !mounted &&

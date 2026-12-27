@@ -1267,25 +1267,25 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
     const host = document.createElement('canvas');
 
-    const first = buildCanvasHydrationBinding(
+    const first = buildCanvasHydrationBinding({
       host,
-      makeSnap(0),
-      { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
-      undefined,
-      undefined,
-      false,
-    );
+      snapshot: makeSnap(0),
+      config: { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
+      animation: undefined,
+      previousHitCache: undefined,
+      canReuseHitCache: false,
+    });
     expect(first.hitCache).toBeDefined();
 
     // 新 revision 的空补丁 snapshot 对象不同，但 canReuseHitCache=true 时必须复用同一 hitCache 实例
-    const second = buildCanvasHydrationBinding(
+    const second = buildCanvasHydrationBinding({
       host,
-      makeSnap(1),
-      { handlerContributions: [{ registration: 1, handlers: { box: { click: vi.fn() } } }] },
-      undefined,
-      first.hitCache,
-      true,
-    );
+      snapshot: makeSnap(1),
+      config: { handlerContributions: [{ registration: 1, handlers: { box: { click: vi.fn() } } }] },
+      animation: undefined,
+      previousHitCache: first.hitCache,
+      canReuseHitCache: true,
+    });
     expect(second.hitCache).toBe(first.hitCache);
   });
 });

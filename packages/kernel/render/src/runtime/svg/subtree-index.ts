@@ -5,12 +5,12 @@ import type { BoundsRect } from '@retikz/math';
 import type { SceneBinding, SceneIdentity, SceneOccurrence, SceneOutputPatch } from '@retikz/reconciler';
 
 import { evaluateTrack, isAutoplayTrigger, isTransformTrack, sampleAnimationTrack } from '../../_animation';
-import { isSvgElement } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
 import { SceneIdentityMap } from '../_shared';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
+import { isSvgElement } from './dom';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
 export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;

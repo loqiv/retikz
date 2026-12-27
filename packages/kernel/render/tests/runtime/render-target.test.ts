@@ -690,3 +690,42 @@ it('B-02：重入 dispose 抛错时不阻断后续显式重试', () => {
   expect(() => renderTarget.target.dispose?.()).not.toThrow();
   expect(disposeCalls).toBe(2);
 });
+
+it('已释放 RenderTargetController 再次 prepare 抛出 RuntimeRendererDisposed 且 RetikzRenderError 显式参数不可被覆盖', () => {
+  const host = Object.freeze({ tagName: 'svg' }) as unknown as SVGSVGElement;
+  const executor = new RendererExecutor(
+    () => ({ commit: () => undefined, rollback: () => undefined, dispose: () => undefined }),
+    () => ({ revision: 0 }),
+    () => undefined,
+  );
+  const renderTarget = createRenderTargetWithExecutor(
+    {
+      backend: 'svg',
+      host,
+      options: { idPrefix: 'disposed-code' },
+      configuration: () => ({}),
+    },
+    executor,
+  );
+  renderTarget.target.dispose?.();
+
+  expect(() =>
+    renderTarget.target.prepare({
+      kind: 'snapshot',
+      revision: 0,
+      scene: {
+        layout: { x: 0, y: 0, width: 10, height: 10 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [],
+      },
+      identities: [],
+    }),
+  ).toThrowError(expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeRendererDisposed }));
+
+  const err = new RetikzRenderError(RetikzRenderErrorCode.Canvas, 'explicit', {
+    ...({ code: RetikzRenderErrorCode.Runtime, message: 'spoofed' } as Record<string, unknown>),
+  });
+  expect(err.code).toBe(RetikzRenderErrorCode.Canvas);
+  expect(err.message).toBe('explicit');
+});

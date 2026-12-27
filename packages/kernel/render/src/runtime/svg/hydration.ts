@@ -13,8 +13,18 @@ import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSna
 import type { GroupedSvgWaapiElements } from './animation';
 import { groupSvgWaapiElements } from './animation';
 
-/** SVG 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
-export type SvgHydrationBinding = RuntimeHydrationBinding;
+/** 转义 CSS 双引号属性选择器字符串中的特殊字符与控制字符 */
+const escapeCssAttributeValue = (value: string): string => {
+  let escaped = '';
+  for (let index = 0; index < value.length; index += 1) {
+    const ch = value[index];
+    const code = value.charCodeAt(index);
+    if (ch === '"' || ch === '\\') escaped += `\\${ch}`;
+    else if (code <= 0x1f || code === 0x7f) escaped += `\\${code.toString(16)} `;
+    else escaped += ch;
+  }
+  return escaped;
+};
 
 /** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
 const createSvgAnimationControls = (
@@ -24,7 +34,7 @@ const createSvgAnimationControls = (
   resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
 ): HydrationAnimationControls => {
   const animationsFor = (id: string, includeStopped: boolean): Array<readonly [Element, Animation]> => {
-    const escaped = id.replace(/["\\]/g, '\\$&');
+    const escaped = escapeCssAttributeValue(id);
     const elements = new Set<Element>(
       root.querySelectorAll(`[data-retikz-id="${escaped}"],[data-retikz-animation-owner="${escaped}"]`),
     );
@@ -112,7 +122,7 @@ export const buildSvgHydrationBinding = (input: {
   elements: SceneIdentityMap<SVGElement>;
   hasAnimations: boolean;
   groupedWaapi?: GroupedSvgWaapiElements;
-}): SvgHydrationBinding | undefined => {
+}): RuntimeHydrationBinding | undefined => {
   const { host, snapshot, config, elements, hasAnimations, groupedWaapi } = input;
   const handlers = mergeRenderHandlers(config.handlerContributions);
   if (Object.keys(handlers).length === 0) return undefined;
@@ -165,7 +175,7 @@ export const buildSvgHydrationBinding = (input: {
     }
   }
 
-  /** 将动画外层包装 `<g>` 还原为内部带 `data-retikz-id` 的真实图元元素 */
+  // 将动画外层包装 <g> 还原为内部带 data-retikz-id 的真实图元元素
   const resolvePublicIdElement = (element: Element, publicId: string): Element => {
     if (element.getAttribute('data-retikz-id') === publicId) return element;
     for (const candidate of element.querySelectorAll('[data-retikz-id]')) {

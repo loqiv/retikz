@@ -9,7 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
-import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
+import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
 
 describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
   it('SVG WAAPI binding dispose 恢复接管前的 inline transform styles', () => {
@@ -242,14 +242,14 @@ describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
     let reenterOnGateRead = false;
     const controlsRef: { current?: Readonly<{ dispose: () => void }> } = {};
-    const controls = bindWaapiDescriptorElements([target], () => {
+    const controls = bindWaapiDescriptorHandle([target], () => {
       if (reenterOnGateRead) {
         reenterOnGateRead = false;
         controlsRef.current?.dispose();
       }
 
       return true;
-    });
+    }).controls;
     controlsRef.current = controls;
     reenterOnGateRead = true;
 

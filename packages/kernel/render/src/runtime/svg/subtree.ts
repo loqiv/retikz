@@ -3,12 +3,18 @@ import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneOccurrence } from '@retikz/reconciler';
 
-import { isSvgElement } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import type { InputRenderRuntimeConfig, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
 import type { MutationJournal } from './dom';
-import { createSvgElement, findElementCandidate, moveNode, reconcileElement, truncateChildren } from './dom';
+import {
+  createSvgElement,
+  findElementCandidate,
+  isSvgElement,
+  moveNode,
+  reconcileElement,
+  truncateChildren,
+} from './dom';
 import type { SvgSubtree, SvgSubtreeNode } from './subtree-index';
 import { buildRootDescriptorPlan, buildRootSubtree, transformAnimationWrapperCount } from './subtree-index';
 

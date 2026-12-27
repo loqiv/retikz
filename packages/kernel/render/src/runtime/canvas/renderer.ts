@@ -13,7 +13,12 @@ import {
   EMPTY_HYDRATION_UPDATE,
   runBestEffortCleanup,
 } from '../_shared';
-import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
+import type {
+  InputRenderRuntimeConfig,
+  PreparedSceneFrame,
+  RuntimeHydrationBinding,
+  SceneRuntimeSnapshot,
+} from '../_shared';
 import type { CanvasRendererOptions, RendererReceipt } from '../renderer';
 import { RendererExecutor, RenderMode } from '../renderer';
 import { createCanvasAnimation } from './animation';
@@ -30,7 +35,7 @@ import {
 } from './bitmap';
 import type { CanvasHostStyle } from './bitmap';
 import type { CanvasDisplayItem } from './display-list';
-import type { CanvasHitCache, CanvasHydrationBinding } from './hydration';
+import type { CanvasHitCache } from './hydration';
 import { buildCanvasHydrationBinding } from './hydration';
 import { CanvasImageLoader, collectCanvasImageHrefs } from './images';
 import type { CanvasImageResolver } from './images';
@@ -40,7 +45,7 @@ type CommittedCanvasState = {
   bitmap: HTMLCanvasElement | undefined;
   animation: CanvasAnimationState | undefined;
   hydration: HydrationController | undefined;
-  hydrationBinding: CanvasHydrationBinding | undefined;
+  hydrationBinding: RuntimeHydrationBinding | undefined;
   hitCache: CanvasHitCache | undefined;
   displayList: ReadonlyArray<CanvasDisplayItem> | undefined;
   config: InputRenderRuntimeConfig | undefined;
@@ -182,7 +187,7 @@ class BuiltinCanvasRenderer {
       let retryAnimationCommitRollback: (() => void) | undefined;
       let previousAnimationRunning: boolean | undefined;
       let hydration: HydrationController | undefined;
-      let hydrationBinding: CanvasHydrationBinding | undefined;
+      let hydrationBinding: RuntimeHydrationBinding | undefined;
       let hitCache: CanvasHitCache | undefined;
 
       const disposeCandidateHydration = (): void => {
@@ -219,14 +224,14 @@ class BuiltinCanvasRenderer {
           if (reuseAnimation) animation = previous.animation;
           else if (incrementalBitmap === undefined) {
             try {
-              animation = createCanvasAnimation(
-                this.host,
+              animation = createCanvasAnimation({
+                host: this.host,
                 snapshot,
-                config.animation,
-                this.options,
-                this.getImage,
-                config.onWarn,
-              );
+                animation: config.animation,
+                options: this.options,
+                getImage: this.getImage,
+                onWarn: config.onWarn,
+              });
             } catch (cause) {
               const setupFailure = recoverCanvasAnimationSetupFailure(cause);
               if (setupFailure !== undefined) {
@@ -259,14 +264,14 @@ class BuiltinCanvasRenderer {
             previousAnimationRunning = previous.animation.suspend();
           }
 
-          const preparedHydration = buildCanvasHydrationBinding(
-            this.host,
+          const preparedHydration = buildCanvasHydrationBinding({
+            host: this.host,
             snapshot,
             config,
             animation,
-            previous.hitCache,
+            previousHitCache: previous.hitCache,
             canReuseHitCache,
-          );
+          });
           hydrationBinding = preparedHydration.binding;
           hitCache = preparedHydration.hitCache;
           hydrationApplied = true;

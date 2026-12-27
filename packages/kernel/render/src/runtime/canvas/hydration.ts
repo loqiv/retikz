@@ -18,9 +18,6 @@ import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, mergeRe
 import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasAnimationState } from './animation-index';
 
-/** Canvas 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
-export type CanvasHydrationBinding = RuntimeHydrationBinding;
-
 /** 与特定 `SceneRuntimeSnapshot` 绑定的命中场景与拓扑索引缓存（纯回调更新时直接复用） */
 export type CanvasHitCache = Readonly<{
   snapshot: SceneRuntimeSnapshot;
@@ -92,24 +89,29 @@ const createCanvasLocate =
   ): Locate =>
   event => {
     const point = hitCache.projectPoint(event);
-    const context = host.getContext('2d') ?? undefined;
-    context?.setTransform(1, 0, 0, 1, 0, 0);
     if (point === null) return null;
 
+    const context = host.getContext('2d') ?? undefined;
     const animOptions = resolveAnimationHitOptions();
     const token = hitTest(hitCache.hitScene, point, { context2d: context, ...animOptions });
     return token === null ? null : (hitCache.targets.get(token) ?? null);
   };
 
+/** 构造 Canvas 水合绑定所需的输入配置 */
+export type BuildCanvasHydrationBindingInput = Readonly<{
+  host: HTMLCanvasElement;
+  snapshot: SceneRuntimeSnapshot;
+  config: Pick<InputRenderRuntimeConfig, 'handlerContributions' | 'animation' | 'onWarn'>;
+  animation: CanvasAnimationState | undefined;
+  previousHitCache: CanvasHitCache | undefined;
+  canReuseHitCache?: boolean;
+}>;
+
 /** 构造与当前 snapshot、handlers、per-id animation 对应的绑定描述，空补丁场景未变时直接复用 hitCache */
 export const buildCanvasHydrationBinding = (
-  host: HTMLCanvasElement,
-  snapshot: SceneRuntimeSnapshot,
-  config: Pick<InputRenderRuntimeConfig, 'handlerContributions' | 'animation' | 'onWarn'>,
-  animation: CanvasAnimationState | undefined,
-  previousHitCache: CanvasHitCache | undefined,
-  canReuseHitCache = false,
-): Readonly<{ binding: CanvasHydrationBinding | undefined; hitCache: CanvasHitCache | undefined }> => {
+  input: BuildCanvasHydrationBindingInput,
+): Readonly<{ binding: RuntimeHydrationBinding | undefined; hitCache: CanvasHitCache | undefined }> => {
+  const { host, snapshot, config, animation, previousHitCache, canReuseHitCache = false } = input;
   const scene = snapshot.scene;
   const userHandlers = mergeRenderHandlers(config.handlerContributions);
   const tracksByPrimitive = animation === undefined ? undefined : prepareSceneContent(scene).primitiveTracksMap;

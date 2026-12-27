@@ -1,10 +1,18 @@
-import { isSvgElement, isTextNode } from '../../_shared';
+import { isDomInstanceOf, isTextNode } from '../../_shared';
 import type { SvgNode } from '../../svg';
 import { runBestEffortCleanup } from '../_shared';
 import { isWaapiAnimationStyleOwned, prepareWaapiOwnedStyleBaseClaim } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
+
+/** 跨窗口安全判断值是否为 `SVGElement` */
+export const isSvgElement = (value: unknown, owner?: Node | null): value is SVGElement =>
+  isDomInstanceOf<SVGElement>(value, 'SVGElement', owner);
+
+/** 跨窗口安全判断值是否为 `SVGSVGElement` */
+export const isSvgSvgElement = (value: unknown, owner?: Node | null): value is SVGSVGElement =>
+  isDomInstanceOf<SVGSVGElement>(value, 'SVGSVGElement', owner);
 
 /** 将节点可逆移动或插入到指定父节点及参照子节点之前 */
 export const moveNode = (parent: Node, node: Node, before: Node | null, journal: MutationJournal): void => {
@@ -246,6 +254,7 @@ export const reconcileElement = (
   truncateChildren(element, desiredChildren.length, journal);
 };
 
+/** 判断既有 SVG DOM 子树是否与目标描述节点完全匹配（用于 adopt 模式校验） */
 export const doesDescriptorMatchElement = (element: SVGElement, node: SvgNode, root: boolean): boolean => {
   if (element.localName !== node.tag) return false;
 
@@ -275,9 +284,11 @@ export const doesDescriptorMatchElement = (element: SVGElement, node: SvgNode, r
   });
 };
 
+/** 收集描述节点显式声明的属性名集合，用于保护宿主外部属性 */
 export const descriptorOwnedAttributes = (node: SvgNode): Set<string> =>
   new Set(Object.entries(node.attrs).flatMap(([key, value]) => (value === undefined ? [] : [key])));
 
+/** 收集描述节点显式声明的内联样式键集合，用于保护宿主外部样式 */
 export const descriptorOwnedStyles = (node: SvgNode): Set<string> =>
   new Set(
     Object.entries(node.style ?? {}).flatMap(([key, value]) => (value === undefined || value === null ? [] : [key])),

@@ -53,7 +53,9 @@ class CanvasVisibilityBinding {
     private readonly view: Window & typeof globalThis,
   ) {
     this.activated = new Set(
-      Array.from(visibleIds).filter(id => context.consumedVisibleTokens.has(id) || context.clockStore.isActive(id)),
+      Array.from(visibleIds).filter(
+        id => context.consumedVisibleTokens.has(id) || context.clockStore.isTriggerActive(id, 'visible'),
+      ),
     );
     this.boundSchedule = () => this.schedule();
     this.boundTeardown = () => this.teardown();
@@ -104,6 +106,10 @@ class CanvasVisibilityBinding {
     }
 
     if (changed) this.context.onActivateChanged();
+    if (this.activated.size >= this.visibleIds.size) {
+      this.teardown();
+      this.context.clearVisibleTeardownIf(this.boundTeardown);
+    }
   }
 
   // 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理

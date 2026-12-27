@@ -93,6 +93,7 @@ export const primitiveAnimationDurationMs = (
 ): number | null =>
   tracksDurationMs(prepareSceneContent(scene).primitiveTracksMap.get(primitive) ?? [], !includeNonAutoplay);
 
+/** 按图元虚拟时钟存储解析指定令牌在当前帧的动画求值模式与时刻 */
 export const resolveWithClockStore = (
   clockStore: IdClockStore,
   id: string | undefined,
@@ -249,15 +250,18 @@ export const calculateAnimationEnvelopeEnd = (
   return max;
 };
 
+type CalculateTokenTimelineEndInput = Readonly<{
+  primitive: ScenePrimitive;
+  scene: Scene;
+  token: string;
+  clockStore: IdClockStore;
+  currentTime: number;
+  includeManual?: boolean;
+}>;
+
 /** 计算单个带轨道图元在当前虚拟时钟状态下的全局时间线终点（按触发器粒度聚合） */
-const computeTokenTimelineEnd = (
-  primitive: ScenePrimitive,
-  scene: Scene,
-  token: string,
-  clockStore: IdClockStore,
-  currentTime: number,
-  includeManual = false,
-): number | null => {
+const calculateTokenTimelineEnd = (input: CalculateTokenTimelineEndInput): number | null => {
+  const { primitive, scene, token, clockStore, currentTime, includeManual = false } = input;
   if (clockStore.isStopped(token) || clockStore.isPaused(token)) return 0;
 
   const tracks = prepareSceneContent(scene).primitiveTracksMap.get(primitive);
@@ -364,14 +368,14 @@ export const prepareCandidateOccurrenceState = (input: {
       if (hasPrimitiveAnimationTracks(primitive, input.nextSnapshot.scene)) {
         timelineEndByToken.set(
           nextToken,
-          computeTokenTimelineEnd(
+          calculateTokenTimelineEnd({
             primitive,
-            input.nextSnapshot.scene,
-            nextToken,
+            scene: input.nextSnapshot.scene,
+            token: nextToken,
             clockStore,
-            input.candidateTime,
-            input.includeManual,
-          ),
+            currentTime: input.candidateTime,
+            includeManual: input.includeManual,
+          }),
         );
       } else {
         timelineEndByToken.delete(nextToken);
@@ -411,7 +415,14 @@ export const refreshOccurrenceTimelineEnds = (input: {
 
     timelineEndByToken.set(
       token,
-      computeTokenTimelineEnd(primitive, snapshot.scene, token, clockStore, currentTime, includeManual),
+      calculateTokenTimelineEnd({
+        primitive,
+        scene: snapshot.scene,
+        token,
+        clockStore,
+        currentTime,
+        includeManual,
+      }),
     );
   }
 };
