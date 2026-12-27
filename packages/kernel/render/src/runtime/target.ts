@@ -1,5 +1,3 @@
-import type { Scene } from '@retikz/core';
-import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
@@ -9,7 +7,7 @@ import { prepareRuntimeConfig } from './_shared';
 import type { InputRenderRuntimeConfig } from './_shared';
 import { createBuiltinCanvasRenderer } from './canvas';
 import { isHostElement, RenderMode } from './renderer';
-import type { InputCanvasRenderHost, InputSvgRenderHost, RendererExecutor, RendererRead } from './renderer';
+import type { InputRenderHost, RendererExecutor, RendererRead } from './renderer';
 import { createBuiltinSvgRenderer } from './svg';
 
 /** `createRenderTarget` 的配置项，用于将协调器提交接入 SVG 或 Canvas 宿主 */
@@ -19,14 +17,7 @@ export type RenderTargetOptions = Readonly<{
   /** 宿主提交阶段的可选性能追踪回调 */
   trace?: PerformanceTraceSink;
 }> &
-  (
-    | (InputSvgRenderHost &
-        Readonly<{
-          /** 接管 SVG 宿主时用于校验首帧一致性的预期场景 */
-          expectedInitialScene?: Scene;
-        }>)
-    | InputCanvasRenderHost
-  );
+  InputRenderHost;
 
 /** 运行时对外的单宿主提交目标与状态读取句柄 */
 export type RenderTarget = Readonly<{
@@ -73,14 +64,6 @@ class RenderTargetController {
       const priorRead = this.committedRead;
       if (this.disposed) {
         throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererDisposed });
-      }
-      if (
-        !mounted &&
-        this.options.backend === RenderMode.Svg &&
-        this.options.expectedInitialScene !== undefined &&
-        (message.kind !== 'snapshot' || !isJsonStructurallyEqual(this.options.expectedInitialScene, message.scene))
-      ) {
-        throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
       }
       const sameCompilation = message.kind === 'patch' && message.patches.length === 0 && message.root === undefined;
       const token = this.executor.prepare(message, prepareRuntimeConfig(this.options.configuration()));

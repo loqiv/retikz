@@ -25,14 +25,13 @@ import type {
   SceneRuntimeSnapshot,
 } from '../_shared';
 import type { RendererReceipt, SvgRendererOptions } from '../renderer';
-import { RendererExecutor, RenderMode, RenderMountMode } from '../renderer';
+import { RendererExecutor, RenderMode } from '../renderer';
 import type { GroupedSvgWaapiElements, SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState, groupSvgWaapiElements } from './animation';
 import {
   createSvgElement,
   descriptorOwnedAttributes,
   descriptorOwnedStyles,
-  doesDescriptorMatchElement,
   isSvgSvgElement,
   MutationJournal,
   reconcileElement,
@@ -231,7 +230,6 @@ class BuiltinSvgRenderer {
     const descriptor =
       entityPatch === undefined ? buildDescriptor(snapshot.scene, config, this.options.idPrefix) : undefined;
     const isInitialMount = this.committed.snapshot === undefined;
-    const mountMode = this.options.mountMode ?? RenderMountMode.Create;
     let initialTree:
       | {
           root: SVGSVGElement;
@@ -244,7 +242,7 @@ class BuiltinSvgRenderer {
       if (descriptor.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
       }
-      if (isInitialMount && mountMode === RenderMountMode.Create && !this.host.hasChildNodes()) {
+      if (isInitialMount && !this.host.hasChildNodes()) {
         const stagedHost = createSvgElement(this.host.ownerDocument, descriptor);
         if (!isSvgSvgElement(stagedHost, this.host)) {
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
@@ -261,13 +259,6 @@ class BuiltinSvgRenderer {
       }
     }
 
-    const canAdopt =
-      isInitialMount &&
-      mountMode === RenderMountMode.Adopt &&
-      descriptor !== undefined &&
-      doesDescriptorMatchElement(this.host, descriptor, true);
-    const replaceAdoptedSeed =
-      isInitialMount && mountMode === RenderMountMode.Adopt && descriptor !== undefined && !canAdopt;
     const previous: CommittedSvgState = { ...this.committed };
     const nextOwnedAttributes =
       descriptor === undefined ? this.committed.ownedAttributes : descriptorOwnedAttributes(descriptor);
@@ -335,25 +326,8 @@ class BuiltinSvgRenderer {
           this.committed.elements = elements;
           this.committed.idIndex = idIndex;
           this.committed.targetIndex = targetIndex;
-        } else if (!canAdopt && descriptor !== undefined) {
-          if (replaceAdoptedSeed) {
-            reconcileElement(this.host, { ...descriptor, children: [] }, journal, {
-              preserveExternalAttributes: true,
-              previouslyOwnedAttributes: previous.ownedAttributes,
-              previouslyOwnedStyles: previous.ownedStyles,
-            });
-
-            for (const child of descriptor.children ?? []) {
-              const node =
-                typeof child === 'string'
-                  ? this.host.ownerDocument.createTextNode(child)
-                  : createSvgElement(this.host.ownerDocument, child);
-              journal.mutate(
-                () => this.host.appendChild(node),
-                () => node.remove(),
-              );
-            }
-          } else if (previous.snapshot !== undefined) {
+        } else if (descriptor !== undefined) {
+          if (previous.snapshot !== undefined) {
             reconcileFullIdentityDocument({
               host: this.host,
               descriptor,
@@ -372,11 +346,6 @@ class BuiltinSvgRenderer {
             });
           }
 
-          const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
-          this.committed.elements = indexed.elements;
-          this.committed.idIndex = indexed.idIndex;
-          this.committed.targetIndex = indexed.targetIndex;
-        } else if (descriptor !== undefined) {
           const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
           this.committed.elements = indexed.elements;
           this.committed.idIndex = indexed.idIndex;

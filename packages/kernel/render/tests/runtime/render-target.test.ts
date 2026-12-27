@@ -1,4 +1,4 @@
-import type { IRScene, Scene } from '@retikz/core';
+import type { IRScene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import { isRetikzError } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
@@ -60,17 +60,12 @@ const createExecutorHarness = () => {
   return { executor, prepare, read, dispose, messages };
 };
 
-const createHarness = (
-  initialScene: IRScene = scene('A'),
-  trace?: PerformanceTraceSink,
-  expectedInitialScene?: Scene,
-) => {
+const createHarness = (initialScene: IRScene = scene('A'), trace?: PerformanceTraceSink) => {
   const renderer = createExecutorHarness();
   let config: InputRenderRuntimeConfig = {};
   const handle = createRenderTargetWithExecutor(
     {
       trace,
-      expectedInitialScene,
       backend: 'svg',
       host: svgHost,
       options: { idPrefix: 'test' },
@@ -126,7 +121,7 @@ describe('@retikz/render 公共契约', () => {
     expect(error).toBeInstanceOf(RetikzRenderError);
     expect(error.name).toBe('RetikzRenderError');
     expect(error.message).toBe(RetikzRenderErrorCode.RuntimeRendererDisposed);
-    expect(error.details).toEqual({ code: RetikzRenderErrorCode.RuntimeRendererDisposed });
+    expect(error.details).toEqual({});
     expect(Object.isFrozen(error.details)).toBe(true);
     expect(Object.hasOwn(error, 'cause')).toBe(true);
     expect(error.cause).toBeUndefined();
@@ -221,18 +216,6 @@ describe('createRenderTarget', () => {
     session.dispose();
     session.dispose();
     expect(dispose).toHaveBeenCalledTimes(1);
-  });
-
-  it('拒绝与主图不匹配的 SVG 初始 Scene', () => {
-    const expected: Scene = {
-      resources: { paints: [], clips: [] },
-      animations: [],
-      layout: { x: 0, y: 0, width: 1, height: 1 },
-      primitives: [],
-    };
-    expect(() => createHarness(scene('A'), undefined, expected)).toThrowError(
-      expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch }),
-    );
   });
 
   it('initial mount 后只经 session committed cache 暴露 renderer read', () => {

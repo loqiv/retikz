@@ -20,7 +20,7 @@ type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'pa
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
 
-/** 上报 Canvas 渲染器不支持或降级的能力告警；未提供 `onWarn` 时回退 `console.warn` */
+/** 上报 Canvas 渲染器不支持或降级的能力告警；未提供 `onWarn` 时仅在开发环境回退 `console.warn` */
 export const warnUnsupported = (
   onWarn: DrawOptions['onWarn'],
   feature: RenderWarningFeature,
@@ -32,7 +32,7 @@ export const warnUnsupported = (
     return;
   }
 
-  console.warn(`[retikz/canvas] ${message}`);
+  if (__DEV__) console.warn(`[retikz/canvas] ${message}`);
 };
 
 /** 解析颜色串：将 `currentColor` 显式映射为调用方传入的 `currentColor`（缺省或其余颜色原样返回） */

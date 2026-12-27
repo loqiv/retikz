@@ -11,13 +11,14 @@ import type {
   InputRenderRuntimeConfig,
   RenderHandlerContribution,
   RenderTarget,
+  RenderWarning,
   RendererHost,
 } from '@retikz/render';
 
 import type { InputScene } from '../normalize';
 import type { SceneInputBindings, SceneViewOptions } from '../runtime';
 import { SceneRuntime } from '../runtime';
-import { createDomRenderTarget } from './target';
+import { createDomRenderTarget, toRenderWarningDiagnostic } from './target';
 
 /** 场景视图配置与 Vanilla DOM 专属挂载选项 */
 export type MountOptions = SceneViewOptions & {
@@ -33,6 +34,7 @@ const createRenderConfig = (
   animation: ViewUpdateOptions,
   handlers: ReadonlyArray<RenderHandlerContribution>,
   size: Pick<SceneViewOptions, 'width' | 'height'>,
+  onWarn: (warning: RenderWarning) => void,
 ): InputRenderRuntimeConfig => ({
   handlerContributions: handlers,
   animation: {
@@ -46,6 +48,7 @@ const createRenderConfig = (
   },
   ...(size.width === undefined ? {} : { width: size.width }),
   ...(size.height === undefined ? {} : { height: size.height }),
+  onWarn,
 });
 
 /** 管理一个 DOM 视图的编译、渲染与事件注册会话 */
@@ -92,9 +95,10 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
       compile,
       bindings,
       reconciler,
-      createTarget: () => {
+      createTarget: reportDiagnostic => {
+        const onWarn = (warning: RenderWarning) => reportDiagnostic(toRenderWarningDiagnostic(warning));
         this.render = createDomRenderTarget(renderer, () =>
-          createRenderConfig(this.currentAnimation, this.handlerContributions, this.size),
+          createRenderConfig(this.currentAnimation, this.handlerContributions, this.size, onWarn),
         );
         return this.render.target;
       },

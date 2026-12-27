@@ -17,17 +17,6 @@ export const RenderMode = {
 /** 渲染后端模式取值 */
 export type RenderMode = ValueOf<typeof RenderMode>;
 
-/** 首次挂载宿主时的接入模式枚举 */
-export const RenderMountMode = {
-  /** 重建宿主内容 */
-  Create: 'create',
-  /** 接管已有服务端渲染 DOM */
-  Adopt: 'adopt',
-} as const;
-
-/** 首次挂载宿主时的接入模式取值 */
-export type RenderMountMode = ValueOf<typeof RenderMountMode>;
-
 /** 渲染器支持的宿主 DOM 元素类型 */
 export type RendererHost = SVGSVGElement | HTMLCanvasElement;
 
@@ -35,11 +24,6 @@ export type RendererHost = SVGSVGElement | HTMLCanvasElement;
 export type SvgRendererOptions = Readonly<{
   /** 资源与动画标识符前缀，用于隔离同页多个实例 */
   idPrefix: string;
-  /**
-   * 首次挂载宿主时的接入模式；`'create'` 重建宿主内容，`'adopt'` 接管已有服务端渲染 DOM
-   * @default 'create'
-   */
-  mountMode?: RenderMountMode;
 }>;
 
 /** Canvas 渲染器在挂载生命周期内固定不变的初始化选项 */

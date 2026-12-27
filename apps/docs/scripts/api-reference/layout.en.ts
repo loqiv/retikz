@@ -9,6 +9,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   编译选项: 'Compile options',
   '协调器执行选项；提交目标由宿主接入': 'Reconciler execution options; the host supplies the commit target',
   接收协调器的结构化诊断: 'Receives structured reconciler diagnostics',
+  接收协调器与渲染后端的结构化诊断: 'Receives structured reconciler and render diagnostics',
   '设置子树的默认动画模式；Layout 的 animate 优先':
     'Sets the default animation mode for descendants; an explicit Layout animate prop takes precedence',
   动画模式提供器: 'Animation mode provider',

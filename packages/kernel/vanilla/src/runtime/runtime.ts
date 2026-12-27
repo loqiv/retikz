@@ -91,8 +91,8 @@ export type ProcessOptions = Readonly<{
 
 /** 单场景的处理配置与可选宿主接线 */
 type SceneRuntimeOptions = ProcessOptions & {
-  /** 在首次提交时创建渲染目标，后续提交复用该目标 */
-  readonly createTarget?: () => ReconcilerCommitTarget;
+  /** 在首次提交时创建渲染目标，后续提交复用该目标；可通过参数向会话诊断队列上报渲染告警 */
+  readonly createTarget?: (reportDiagnostic: (diagnostic: ReconcilerDiagnostic) => void) => ReconcilerCommitTarget;
 };
 
 /** 只属于当前 IR 的嵌入定义来源及实例数据 */
@@ -165,9 +165,15 @@ export class SceneRuntime {
   /** 从已类型化的 Core IR 建立会话并提交首帧 */
   constructor(ir: IRScene, options: SceneRuntimeOptions & { bindings?: SceneInputBindings } = {}) {
     this.baseCompile = options.compile ?? {};
+    const reportDiagnostic = (diagnostic: ReconcilerDiagnostic) => {
+      this.failures.push(diagnostic);
+    };
     this.reconciler = new SceneReconciler(undefined, {
       ...options.reconciler,
-      target: options.createTarget === undefined ? undefined : this.createCommitTarget(() => options.createTarget!()),
+      target:
+        options.createTarget === undefined
+          ? undefined
+          : this.createCommitTarget(() => options.createTarget!(reportDiagnostic)),
     });
     try {
       this.compileIR(ir, bindInputCompileOptions(ir, options.bindings, this.baseCompile));
@@ -183,7 +189,7 @@ export class SceneRuntime {
     return new SceneRuntime(normalized.ir, {
       compile: options.compile,
       reconciler: options.reconciler,
-      ...(options.createTarget === undefined ? {} : { createTarget: () => options.createTarget!() }),
+      ...(options.createTarget === undefined ? {} : { createTarget: options.createTarget }),
       bindings: normalized,
     });
   }

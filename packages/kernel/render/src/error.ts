@@ -29,13 +29,10 @@ export const RetikzRenderErrorCode = {
   RuntimeRendererPrepareFailed: 'RENDER_RUNTIME_RENDERER_PREPARE_FAILED',
   /** renderer 已释放 */
   RuntimeRendererDisposed: 'RENDER_RUNTIME_RENDERER_DISPOSED',
-  /** renderer 初始帧不匹配 */
-  RuntimeRendererInitialFrameMismatch: 'RENDER_RUNTIME_RENDERER_INITIAL_FRAME_MISMATCH',
   /** Render participant 输入无效 */
   RuntimeParticipantInputInvalid: 'RENDER_RUNTIME_PARTICIPANT_INPUT_INVALID',
   /** Render runtime 输入无效 */
   RuntimeInputInvalid: 'RENDER_RUNTIME_INPUT_INVALID',
-
   /** Scene 拓扑无效 */
   SceneTopologyInvalid: 'RENDER_SCENE_TOPOLOGY_INVALID',
   /** Scene 身份无效 */
@@ -58,6 +55,8 @@ export type RetikzRenderErrorOptions = Readonly<{
 }>;
 
 type RetikzRenderErrorCauseOptions = Readonly<Pick<RetikzRenderErrorOptions, 'details' | 'cause'>>;
+
+const EMPTY_DETAILS = Object.freeze({});
 
 /** Render 包统一的结构化错误 */
 export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
@@ -92,7 +91,7 @@ export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
     super({
       code: options.code,
       message: options.message ?? options.code,
-      details: options.details ?? Object.freeze({ code: options.code }),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

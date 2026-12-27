@@ -25,7 +25,6 @@ describe('Render 公开入口与错误契约', () => {
     expect(Object.keys(render).sort()).toEqual([
       'HydrationController',
       'RenderMode',
-      'RenderMountMode',
       'RenderTracePhase',
       'RenderTraceUnit',
       'RetikzEvent',

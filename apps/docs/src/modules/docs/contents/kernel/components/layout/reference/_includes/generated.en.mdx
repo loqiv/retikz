@@ -13,7 +13,7 @@ For initial setup, see [Basic usage](/kernel/components/layout/usage). React pro
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Layout"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={117}>Layout</ApiSourceLink> / <ApiSourceLink label={"LayoutProps"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={111}>LayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"Layout"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={130}>Layout</ApiSourceLink> / <ApiSourceLink label={"LayoutProps"} path={"packages/kernel/react/src/container/Layout.tsx"} startLine={124}>LayoutProps</ApiSourceLink>
 
 Renders either JSX children or a complete IR scene as SVG or Canvas; exactly one input is required
 
@@ -34,7 +34,7 @@ Renders either JSX children or a complete IR scene as SVG or Canvas; exactly one
 | `idPrefix?`            | `string`                                                                 | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
 | `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`                  | —                       | Fires after artifacts have been committed, only when explicitly enabled with `reconciler={{ shouldCaptureArtifacts: true }}`.                                        |
 | `onCompileResult?`     | `(result: CompileResult) => void`                                        | —                       | Notification of the complete Core compilation result                                                                                                                 |
-| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                             | —                       | Receives structured reconciler diagnostics                                                                                                                           |
+| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                             | —                       | Receives structured reconciler and render diagnostics                                                                                                                |
 | `readonly reconciler?` | `LayerReconcilerOptions`                                                 | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
 | `renderer?`            | `RenderMode`                                                             | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
 | `snapshotAt?`          | `number`                                                                 | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |

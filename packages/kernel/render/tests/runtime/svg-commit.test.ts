@@ -301,31 +301,6 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
     session.dispose();
   });
 
-  it('SVG adopt 匹配时接管既有 node，mismatch 时原子回退 create', () => {
-    const matchingHost = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const first = createSession('svg', matchingHost);
-    const adoptedNode = matchingHost.querySelector('[data-retikz-id="node-a"]');
-    first.session.dispose();
-
-    const adopted = createSession('svg', matchingHost, { mountMode: 'adopt' });
-
-    expect(matchingHost.querySelector('[data-retikz-id="node-a"]')).toBe(adoptedNode);
-
-    adopted.session.dispose();
-
-    const mismatchingHost = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const seed = createSession('svg', mismatchingHost);
-    const staleNode = mismatchingHost.querySelector('[data-retikz-id="node-a"]');
-    staleNode?.setAttribute('data-stale', 'true');
-    seed.session.dispose();
-    const mismatching = createSession('svg', mismatchingHost, { mountMode: 'adopt' });
-
-    expect(mismatchingHost.querySelector('[data-retikz-id="node-a"]')).not.toBe(staleNode);
-    expect(mismatchingHost.querySelector('[data-stale]')).toBeNull();
-
-    mismatching.session.dispose();
-  });
-
   it('SVG prepare 在 commit 前拒绝已缺失的 entity mutation target', () => {
     const pair = createCorePair(scene('#ef4444'), scene('#22c55e'));
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
@@ -762,7 +737,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     executor.dispose();
   });
 
-  it('真实 SSR 字符串解析后的 DOM 可直接 adopt（含 defaultFontFamily），单行与多行文本及空分组增量更新保持 DOM 引用', () => {
+  it('SSR 字符串保留 hydratable 字体属性，单行与多行文本及空分组增量更新保持 DOM 引用', () => {
     const viewBox = { x: 0, y: 0, width: 160, height: 100 };
     const baseIr: IRScene = {
       version: 1,
@@ -800,7 +775,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
       ],
     };
 
-    // 1. 真实 SSR 字符串（带 defaultFontFamily）解析成 DOM，hydratable 保留匹配根字体的文本 font-family 且 adopt 不重建节点
+    // 1. 真实 SSR 字符串（带 defaultFontFamily）在 hydratable 模式下保留匹配根字体的文本 font-family
     const seed = createCorePair(baseIr, multiLineIr);
     const ssrMarkup = renderToSvgString(seed.current.scene, {
       idPrefix: 'builtin-test',
@@ -808,32 +783,32 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     });
     const wrapper = document.createElement('div');
     wrapper.innerHTML = ssrMarkup;
-    const host = wrapper.firstElementChild as SVGSVGElement;
-    const seededScope = host.querySelector('[data-retikz-id="empty-scope"]');
-    const seededText = host.querySelector('text');
-    expect(seededScope?.tagName.toLowerCase()).toBe('g');
-    expect(seededText?.textContent).toBe('One');
-    expect(seededText?.querySelector('tspan')).toBeNull();
-    expect(seededText?.getAttribute('font-family')).toBe('Inter, sans-serif');
+    const ssrHost = wrapper.firstElementChild as SVGSVGElement;
+    expect(ssrHost.querySelector('[data-retikz-id="empty-scope"]')?.tagName.toLowerCase()).toBe('g');
+    const ssrText = ssrHost.querySelector('text');
+    expect(ssrText?.textContent).toBe('One');
+    expect(ssrText?.querySelector('tspan')).toBeNull();
+    expect(ssrText?.getAttribute('font-family')).toBe('Inter, sans-serif');
 
-    const { session } = createSession('svg', host, { ir: baseIr, mountMode: 'adopt' });
-    expect(host.querySelector('[data-retikz-id="empty-scope"]')).toBe(seededScope);
-    expect(host.querySelector('text')).toBe(seededText);
-    expect(seededText?.getAttribute('font-family')).toBe('Inter, sans-serif');
+    // 2. 运行时宿主挂载后，增量更新（单行 <-> 多行、空 <g> 动态获得 transform 与子节点）复用同一 DOM 引用
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const { session } = createSession('svg', host, { ir: baseIr });
+    const mountedScope = host.querySelector('[data-retikz-id="empty-scope"]');
+    const mountedText = host.querySelector('text');
+    expect(mountedText?.getAttribute('font-family')).toBe('Inter, sans-serif');
 
-    // 2. 增量更新：单行文本 -> 多行文本，空 <g> 动态获得 transform 与子节点，复用同一 DOM 引用
     session.replace(multiLineIr);
-    expect(host.querySelector('[data-retikz-id="empty-scope"]')).toBe(seededScope);
-    expect(seededScope?.getAttribute('transform')).toBe('translate(5 0)');
+    expect(host.querySelector('[data-retikz-id="empty-scope"]')).toBe(mountedScope);
+    expect(mountedScope?.getAttribute('transform')).toBe('translate(5 0)');
     expect(host.querySelector('[data-retikz-id="added"]')).not.toBeNull();
-    expect(Array.from(host.querySelectorAll('text')).includes(seededText!)).toBe(true);
-    expect(Array.from(seededText!.querySelectorAll('tspan')).map(el => el.textContent)).toEqual(['Line 1', 'Line 2']);
+    expect(Array.from(host.querySelectorAll('text')).includes(mountedText!)).toBe(true);
+    expect(Array.from(mountedText!.querySelectorAll('tspan')).map(el => el.textContent)).toEqual(['Line 1', 'Line 2']);
 
     // 3. 多行文本 -> 回单行文本，保持同一 <text> 引用且清空 <tspan>
     session.replace(baseIr);
-    expect(host.querySelector('text')).toBe(seededText);
-    expect(seededText!.querySelectorAll('tspan')).toHaveLength(0);
-    expect(seededText!.textContent).toBe('One');
+    expect(host.querySelector('text')).toBe(mountedText);
+    expect(mountedText!.querySelectorAll('tspan')).toHaveLength(0);
+    expect(mountedText!.textContent).toBe('One');
     session.dispose();
   });
 

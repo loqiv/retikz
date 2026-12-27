@@ -65,9 +65,9 @@ export const transformValue = (property: AnimationTransformProperty, value: numb
   }
 };
 
-/** 默认 SVG 动画降级告警输出 */
+/** 默认 SVG 动画降级告警输出（仅开发环境写入 `console.warn`） */
 export const defaultSvgAnimationWarn = (message: string): void => {
-  console.warn(`[retikz/svg] ${message}`);
+  if (__DEV__) console.warn(`[retikz/svg] ${message}`);
 };
 
 /** 合并节点的已有属性与新增属性，忽略值为 `undefined` 的字段 */

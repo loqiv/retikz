@@ -15,7 +15,7 @@ import { addSvgNodeAttrs, defaultSvgAnimationWarn, SVG_ANIMATION_NUMERIC_ATTR, t
 type SvgSnapshotOptions = {
   /** 静态截帧时刻（毫秒） */
   snapshotAt: number;
-  /** 动画降级告警回调，省略时输出到 `console.warn` */
+  /** 动画降级告警回调，省略时仅在开发环境输出到 `console.warn` */
   onWarn?: (message: string) => void;
 };
 

@@ -25,7 +25,7 @@ export type SvgDocumentOptions = {
    * @default true
    */
   animate?: boolean;
-  /** 统一渲染降级告警回调（如无描边的 `pathDraw`、未注册缓动或静态模式交互轨道降级）；省略时输出到 `console.warn` */
+  /** 统一渲染降级告警回调（如无描边的 `pathDraw`、未注册缓动或静态模式交互轨道降级）；省略时仅在开发环境输出到 `console.warn` */
   onWarn?: (warning: RenderWarning) => void;
   /**
    * 静态截帧时刻（毫秒）；指定后将自动播放轨道在该时刻的取值烘焙为静态属性或变换（交互轨道保留静态原貌），覆盖 `animate`

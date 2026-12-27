@@ -244,36 +244,6 @@ export const reconcileElement = (
   truncateChildren(element, desiredChildren.length, journal);
 };
 
-/** 判断既有 SVG DOM 子树是否与目标描述节点完全匹配（用于 adopt 模式校验） */
-export const doesDescriptorMatchElement = (element: SVGElement, node: SvgNode, root: boolean): boolean => {
-  if (element.localName !== node.tag) return false;
-
-  for (const [key, value] of Object.entries(node.attrs)) {
-    if (value !== undefined && element.getAttribute(key) !== String(value)) return false;
-  }
-
-  if (!root) {
-    const expectedAttributes = Object.entries(node.attrs).filter(([, value]) => value !== undefined).length;
-    const actualAttributes = element.getAttributeNames().filter(key => key !== 'style').length;
-    if (expectedAttributes !== actualAttributes) return false;
-  }
-
-  const expectedStyles = Object.entries(node.style ?? {}).filter(([, value]) => value !== undefined && value !== null);
-  if (expectedStyles.some(([key, value]) => element.style.getPropertyValue(key) !== String(value))) return false;
-  if (!root && element.style.length !== expectedStyles.length) return false;
-
-  const children = node.children ?? [];
-  const actualChildren = Array.from(element.childNodes);
-  if (actualChildren.length !== children.length) return false;
-
-  return children.every((child, index) => {
-    const actual = actualChildren[index];
-    if (typeof child === 'string') return actual.nodeType === actual.TEXT_NODE && actual.textContent === child;
-
-    return isSvgElement(actual, element) && doesDescriptorMatchElement(actual, child, false);
-  });
-};
-
 /** 收集描述节点显式声明的属性名集合，用于保护宿主外部属性 */
 export const descriptorOwnedAttributes = (node: SvgNode): Set<string> =>
   new Set(Object.entries(node.attrs).flatMap(([key, value]) => (value === undefined ? [] : [key])));

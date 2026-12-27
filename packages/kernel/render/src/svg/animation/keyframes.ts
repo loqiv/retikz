@@ -12,7 +12,7 @@ import { buildWaapiDescriptor } from './waapi';
 type SvgAnimationCollectorOptions = {
   /** 资源与样式名称前缀，用于保证确定性输出与多实例隔离 */
   idPrefix: string;
-  /** 动画降级告警回调，省略时输出到 `console.warn` */
+  /** 动画降级告警回调，省略时仅在开发环境输出到 `console.warn` */
   onWarn?: (message: string) => void;
   /** 是否处于独立静态输出模式；开启后跳过需要运行时 WAAPI 绑定的交互/手动轨道并发出告警 */
   isStatic?: boolean;

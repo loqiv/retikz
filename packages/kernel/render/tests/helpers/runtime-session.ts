@@ -4,7 +4,7 @@ import { resolveSceneTopology, SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../src/_animation';
-import type { InputRenderRuntimeConfig, RenderMode, RenderMountMode, SceneRuntimeSnapshot } from '../../src/runtime';
+import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src/runtime';
 import { createRenderTarget } from '../../src/runtime';
 import type { DisposableCleanupQueue } from '../../src/runtime/_shared';
 import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
@@ -134,7 +134,6 @@ export const createSession = (
   options: Readonly<{
     config?: InputRenderRuntimeConfig;
     ir?: IRScene;
-    mountMode?: RenderMountMode;
     probe?: ReconcilerCommitTarget;
     useAmbientDevicePixelRatio?: boolean;
   }> = {},
@@ -147,7 +146,6 @@ export const createSession = (
           host: host as SVGSVGElement,
           options: {
             idPrefix: 'builtin-test',
-            ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
           },
           configuration: () => config,
         })

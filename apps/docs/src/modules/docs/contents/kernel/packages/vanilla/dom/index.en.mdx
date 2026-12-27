@@ -51,15 +51,15 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 `mountSceneView()` appends the root `<svg>` or `<canvas>` to `container` and returns a `SceneView` instance:
 
-| Member                           | Purpose                                            | Key behavior                                                                 |
-| -------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `view.root`                      | Mounted `<svg>` or `<canvas>` element              | Removed from DOM on `dispose()`                                              |
-| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene`, plus `artifacts` when `shouldCaptureArtifacts: true` is set |
-| `view.animation`                 | Animation controls for the current frame           | Reads live controls from the underlying `RenderTarget`                       |
-| `view.replace(source, options?)` | Replace the scene with `InputScene` or `IRScene`   | Atomic commit; restores previous frame and animation options on failure      |
-| `view.hydrate({ handlers })`     | Add event handlers keyed by primitive ID           | Returns an idempotent `{ dispose }` handle removing only this registration   |
-| `view.diagnostics()`             | Read and clear session diagnostics                 | Returns `ReadonlyArray<ReconcilerDiagnostic>`                                |
-| `view.dispose()`                 | Dispose session, stop motion listener, remove root | Safe to call repeatedly without double-unmounting                            |
+| Member                           | Purpose                                            | Key behavior                                                                         |
+| -------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `view.root`                      | Mounted `<svg>` or `<canvas>` element              | Removed from DOM on `dispose()`                                                      |
+| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene`, plus `artifacts` when `shouldCaptureArtifacts: true` is set         |
+| `view.animation`                 | Animation controls for the current frame           | Reads live controls from the underlying `RenderTarget`                               |
+| `view.replace(source, options?)` | Replace the scene with `InputScene` or `IRScene`   | Atomic commit; restores previous frame and animation options on failure              |
+| `view.hydrate({ handlers })`     | Add event handlers keyed by primitive ID           | Returns an idempotent `{ dispose }` handle removing only this registration           |
+| `view.diagnostics()`             | Read and clear session and render diagnostics      | Returns `ReadonlyArray<ReconcilerDiagnostic>` (including `phase: 'render'` warnings) |
+| `view.dispose()`                 | Dispose session, stop motion listener, remove root | Safe to call repeatedly without double-unmounting                                    |
 
 ### Atomic scene replacement
 
@@ -105,23 +105,26 @@ If you are authoring a Vue, Svelte, or custom component adapter that owns its ow
 
 ```ts
 import { node, scene, SceneRuntime } from '@retikz/vanilla';
-import { createDomRenderTarget } from '@retikz/vanilla/dom';
+import { createDomRenderTarget, toRenderWarningDiagnostic } from '@retikz/vanilla/dom';
 
 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]);
 
 const runtime = SceneRuntime.fromInput(diagram, {
-  createTarget: () =>
-    createDomRenderTarget(
+  createTarget: reportDiagnostic => {
+    const onWarn = (warning: Parameters<typeof toRenderWarningDiagnostic>[0]) =>
+      reportDiagnostic(toRenderWarningDiagnostic(warning));
+    return createDomRenderTarget(
       // backend discriminates the SVG / Canvas host and options union
       { backend: 'svg', host: svg, options: { idPrefix: 'custom' } },
       // Read live host config on each commit; handlerContributions is an ordered array of registered handler maps
-      () => ({ handlerContributions: [], animation: { enabled: true } }),
-    ).target,
+      () => ({ handlerContributions: [], animation: { enabled: true }, onWarn }),
+    ).target;
+  },
 });
 ```
 
-`createDomRenderTarget()` neither creates DOM elements nor starts a compilation session, and normalizes Canvas `devicePixelRatio` automatically. `@retikz/react` reuses the same helper for client DOM wiring.
+`createDomRenderTarget()` neither creates DOM elements nor starts a compilation session, and normalizes Canvas `devicePixelRatio` automatically. Pairing it with `toRenderWarningDiagnostic()` converts backend `RenderWarning` records into `phase: 'render'`, `severity: 'warning'` `ReconcilerDiagnostic` entries in the session queue. `@retikz/react` reuses the same helpers for client DOM wiring.
 
 ## Errors and limitations
 

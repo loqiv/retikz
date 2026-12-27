@@ -28,8 +28,6 @@ type WaapiTiming = {
 
 /** 传递给运行时的单条交互动画描述符 */
 export type WaapiDescriptor = {
-  /** 原始动画属性名，用于诊断与调试 */
-  property: string;
   /** 传给 `element.animate` 的关键帧数组 */
   keyframes: Array<WaapiKeyframe>;
   /** 传给 `element.animate` 的时序配置 */
@@ -60,7 +58,6 @@ export const buildWaapiDescriptor = (expanded: ExpandedTrack, track: IRAnimation
         : 'manual';
 
   return {
-    property: track.property,
     keyframes,
     timing: {
       duration: track.duration,

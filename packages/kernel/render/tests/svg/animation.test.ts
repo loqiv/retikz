@@ -267,7 +267,8 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
     const desc = JSON.parse(String(r.attrs['data-retikz-anim']));
 
     expect(Array.isArray(desc)).toBe(true);
-    expect(desc[0].property).toBe('opacity');
+    expect('property' in desc[0]).toBe(false);
+    expect(desc[0].keyframes[0]).toHaveProperty('opacity');
     expect(desc[0].trigger).toBe('visible');
     expect(desc[0].timing.duration).toBe(400);
   });

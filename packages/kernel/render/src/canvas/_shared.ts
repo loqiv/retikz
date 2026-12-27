@@ -27,7 +27,7 @@ export type PrimitiveAnimationResolution =
 export type DrawOptions = {
   /** 可选的性能追踪回调，在一次完整绘制后报告访问到的图元数量 */
   trace?: PerformanceTraceSink;
-  /** 接收渲染降级告警；省略时写入 `console.warn` */
+  /** 接收渲染降级告警；省略时仅在开发环境写入 `console.warn` */
   onWarn?: (warning: RenderWarning) => void;
   /** 文本图元未指定字体族时使用的默认 CSS `font-family` */
   defaultFontFamily?: string;
