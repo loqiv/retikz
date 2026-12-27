@@ -18,7 +18,6 @@ import type {
   IRNode,
   IRPathBase,
   IRScope,
-  IRScene,
   ScenePrimitive,
   SceneResources,
   Transform,
@@ -36,10 +35,9 @@ import type {
   CompositeOutputList,
   ReferenceRead,
   RetainedProbeOutput,
-  SharedCompileContext,
   SubtreeCompileState,
 } from '../../execute';
-import type { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './constants';
+import type { WeaveElementPatchKind } from './constants';
 import type { WeaveContribution } from './contribution';
 
 /** 由调度阶段确定读取的就绪时点 */
@@ -71,29 +69,6 @@ type InputWeave<TInput> = {
   context: CanonicalScopeInheritance;
 };
 
-/** 节点待处理变化，影响范围去重不代表依赖已就绪 */
-export type InputWeavePending =
-  | {
-      /** 自身输入变化 */
-      source: typeof WeaveChangeSource.Own;
-      /** 可能受影响的计算范围 */
-      changes: ReadonlySet<WeaveChangeKind>;
-    }
-  | {
-      /** 有效继承上下文变化 */
-      source: typeof WeaveChangeSource.Context;
-      /** 可能受影响的计算范围 */
-      changes: ReadonlySet<WeaveChangeKind>;
-    }
-  | {
-      /** 读取的依赖结果变化 */
-      source: typeof WeaveChangeSource.Dependency;
-      /** 与消费者按相同候选版本解析的生产节点 */
-      producer: WeaveEntry;
-      /** 依赖结果变化可能影响的计算范围 */
-      changes: ReadonlySet<WeaveChangeKind>;
-    };
-
 /** 确定化阶段实际消费的输入、上下文与 Core 产物 */
 type WeaveResolve<TInput, TContext, TValue> = Readonly<{
   /** 阶段实际消费的输入 */
@@ -120,8 +95,6 @@ type WeaveCompile<TContext, TValue> = Readonly<{
 type WeaveElementStateBase = {
   /** 所属声明容器，引用稳定对象 */
   parent: WeaveRoot | WeaveScopeEntry;
-  /** 本批待处理变化 */
-  pendingInputs: ReadonlyArray<InputWeavePending>;
   /** 名称查询、旧绑定与几何快照，按准备和输出阶段验证，随候选状态隔离 */
   referenceReads: ReadonlyArray<WeaveReferenceRead>;
   /** 依赖与读取粒度，值也保持只读 */
@@ -369,12 +342,8 @@ type WeaveRootState = {
   outputBlocks?: ReadonlyArray<{ primitives: Array<ScenePrimitive>; bounds?: AxisAlignedBounds } | undefined>;
   /** 根没有父节点 */
   parent: null;
-  /** Scene 自身输入 */
-  origin: Omit<IRScene, 'children'>;
   /** 有序顶层节点 */
   children: ReadonlyArray<WeaveEntry>;
-  /** Core 只读环境 */
-  shared: SharedCompileContext;
   /** 用户 id 索引 */
   ids: ReadonlyMap<string, WeaveEntry>;
   /** 根自身及所有 Scope 的定位索引 */

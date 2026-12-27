@@ -19,15 +19,17 @@ import {
   retainCanonicalNode,
 } from './compare';
 
+/** 编译变化的 Node 时的可选局部复用参数 */
+type WeaveNodeReuseOptions = {
+  previous?: { canon: CanonicalNode; compiled: CompiledNode };
+  referencesValid?: boolean;
+  restoreDrawing?: (primitives: Array<ScenePrimitive>) => void;
+  onRetainedPlacement?: () => void;
+};
+
 /** 编译变化的 Node，并保留仍有效的局部布局 */
-export const compileWeaveNode = (
-  canon: CanonicalNode,
-  context: NodeCompileContext,
-  previous?: { canon: CanonicalNode; compiled: CompiledNode },
-  referencesValid = true,
-  restoreDrawing?: (primitives: Array<ScenePrimitive>) => void,
-  onRetainedPlacement?: () => void,
-) => {
+const compileWeaveNode = (canon: CanonicalNode, context: NodeCompileContext, reuse: WeaveNodeReuseOptions = {}) => {
+  const { previous, referencesValid = true, restoreDrawing, onRetainedPlacement } = reuse;
   if (previous === undefined) return compileNode(canon, context);
   if (!referencesValid || !isNodeLayoutInputEqual(previous.canon, canon)) {
     const measured = isNodeMeasurementInputEqual(previous.canon, canon);
@@ -191,16 +193,15 @@ export const executeWeaveNode = (
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
     measured !== undefined
       ? compileNode(canon, createNodeCompileContext(observation.runtime, canon.shape, path, context), measured)
-      : compileWeaveNode(
-          canon,
-          createNodeCompileContext(observation.runtime, canon.shape, path, context),
-          reusable,
-          referencesValid && canRetain,
-          previousCompile && (previousCompile.resources.paints.length || previousCompile.resources.clips.length)
-            ? primitives => restoreWeaveResources(observation.runtime, previousCompile.resources, primitives)
-            : undefined,
-          () => retainWeaveReads(observation.reads, previousReads),
-        ),
+      : compileWeaveNode(canon, createNodeCompileContext(observation.runtime, canon.shape, path, context), {
+          previous: reusable,
+          referencesValid: referencesValid && canRetain,
+          restoreDrawing:
+            previousCompile && (previousCompile.resources.paints.length || previousCompile.resources.clips.length)
+              ? primitives => restoreWeaveResources(observation.runtime, previousCompile.resources, primitives)
+              : undefined,
+          onRetainedPlacement: () => retainWeaveReads(observation.reads, previousReads),
+        }),
   );
   return {
     resolve: {

@@ -28,15 +28,14 @@ export class WeaveTaskQueue {
   }
 
   /** 在读取点完成生产者；调用方负责判断该阶段是否能复用有效结果 */
-  executeTask(address: WeaveTaskAddress, execute?: () => void): void {
+  executeTask(address: WeaveTaskAddress): void {
     const record = this.getOrCreateTaskRecord(address);
     if (record.state === 'complete') return;
     if (record.state === 'running') this.throwTaskQueueError('cycle', address);
     record.state = 'running';
     this.activeTaskStack.push(address);
     try {
-      if (execute === undefined) this.execute(address);
-      else execute();
+      this.execute(address);
       record.state = 'complete';
       this.completed?.(address);
     } catch (cause) {
