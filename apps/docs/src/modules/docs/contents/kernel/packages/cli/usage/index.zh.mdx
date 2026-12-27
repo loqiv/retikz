@@ -41,8 +41,8 @@ retikz schema core node --path style.font --path layout
 retikz schema core node path
 retikz schema core node --path style --depth 2
 
-# 5. 仅在确需完整自包含契约（含 $defs）时使用 --depth 0
-retikz schema core scene --depth 0 > scene-schema.json
+# 5. 对窄字段使用 --depth 0 获取自包含完整子契约（命令行单次输出上限为 32,000 字符；完整大 Schema 请用 Node API）
+retikz schema core node --path style.font --depth 0
 ```
 
 `--path` 使用 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；`--depth` 只统计展开的对象属性层级。有限深度视图用于探索，不替代 `validate`。

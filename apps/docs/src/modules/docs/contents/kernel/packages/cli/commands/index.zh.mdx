@@ -7,12 +7,12 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ## 命令一览
 
-| 命令                                                       | 位置参数             | 专用选项                                                      | 职责                                             |
-| ---------------------------------------------------------- | -------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
-| `retikz doctor`                                            | 无                   | —                                                             | 报告 Node 与包版本、文本度量器与可用格式         |
-| `retikz schema [<package> [<name...>]]`                    | `0+` 个              | `--path <field.path[,...]>`, `--depth <levels>`, `--no-limit` | 实时查询已安装包的输入侧 JSON Schema（支持批量） |
-| `retikz validate <file\|->`                                | `1` 个（文件或 `-`） | `--tex`                                                       | 校验 IR Schema 并试编译一次，返回诊断信息        |
-| `retikz render <file\|-> -o <out.svg\|out.png> [-o <...>]` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg`、`--tex`        | 单次编译并原子写出一个或多个 SVG / PNG           |
+| 命令                                                       | 位置参数             | 专用选项                                               | 职责                                             |
+| ---------------------------------------------------------- | -------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| `retikz doctor`                                            | 无                   | —                                                      | 报告 Node 与包版本、文本度量器与可用格式         |
+| `retikz schema [<package> [<name...>]]`                    | `0+` 个              | `--path <field.path[,...]>`, `--depth <levels>`        | 实时查询已安装包的输入侧 JSON Schema（支持批量） |
+| `retikz validate <file\|->`                                | `1` 个（文件或 `-`） | `--tex`                                                | 校验 IR Schema 并试编译一次，返回诊断信息        |
+| `retikz render <file\|-> -o <out.svg\|out.png> [-o <...>]` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg`、`--tex` | 单次编译并原子写出一个或多个 SVG / PNG           |
 
 通用选项适用于全部命令：
 
@@ -50,12 +50,11 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 `--path` 仅在指定单个 `<package>` 和 `<name>` 时可用，`--depth` 适用于单个或批量组件查询：
 
 - `--path <field.path[,...]>`：以 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；支持逗号分隔或重复传入多个 `--path` 做单组件多路径批量查询（仅执行一次 `toJSONSchema`），返回 `{ packageName, version, name, description, paths }`。字段不存在、路径为空段或重复路径均返回退出码 `2`（缺失字段码为 `UNKNOWN_SCHEMA_PATH`）。
-- `--depth <levels>`：非负整数，默认 `1`，按可见对象属性层级计数；设为 `0` 时返回仅含可达 `$defs` 的自包含完整契约。
-- `--no-limit`：显式解除 `schema` 子命令的 32,000 字符输出上限保护，允许导出完整大 Schema。
+- `--depth <levels>`：非负整数，默认 `1`，按可见对象属性层级计数；设为 `0` 时返回仅含可达 `$defs` 的自包含完整契约（须在 32,000 字符上限内）。
 
 有限深度视图也可能用 `$ref` 指向本次查询的 `$defs`。结构相同但说明不同的分支可通过 `allOf` 引用公共结构，阅读时保留各分支自己的 `description`。单查以 `schema`（`--json` 下为 `data.schema`）为根，批量查询以各条 `paths[key]` 或 `schemas[i].schema` 为根。引用可能指向定义内部；遇到当前路径上已访问的目标时停止展开。不要跨查询复用定义名。
 
-无论交互终端还是非 TTY 管道（Agent 宿主），输出的 Schema 超过 32,000 个字符时默认以退出码 `2` 返回 `ARGUMENT`。请用 `--path` / `--depth` 缩小范围，或显式传 `--no-limit`（如 `retikz schema layout grid --depth 0 --no-limit > grid.json`）保存完整结果。此限制也适用于 `--json`。
+无论交互终端还是非 TTY 管道（Agent 宿主），`retikz schema` 输出存在 **32,000 字符硬上限**；超过上限时直接作为阻塞错误失败（退出码 `2`，错误码 `ARGUMENT`，此上限同样适用于 `--json`）。请用 `--path` / `--depth` 缩小查询范围；若需程序化获取完整大 Schema，请使用 Node 编程接口 `describeSchema()`。
 
 ### `validate`
 
