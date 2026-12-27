@@ -150,6 +150,7 @@ export type {
   CanonicalTextBlock,
   CompositeRegistry,
   CompositeResolution,
+  ContextualColorResolveContext,
   InputPaintResolution,
   LayoutProbeRecoverableError,
   NodeResolveContext,

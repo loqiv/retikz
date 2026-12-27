@@ -90,7 +90,7 @@ export type ProcessOptions = Readonly<{
 }>;
 
 /** 单场景的处理配置与可选宿主接线 */
-type SceneRuntimeOptions = ProcessOptions & {
+export type SceneRuntimeOptions = ProcessOptions & {
   /** 在首次提交时创建渲染目标，后续提交复用该目标；可通过参数向会话诊断队列上报渲染告警 */
   readonly createTarget?: (reportDiagnostic: (diagnostic: ReconcilerDiagnostic) => void) => ReconcilerCommitTarget;
 };

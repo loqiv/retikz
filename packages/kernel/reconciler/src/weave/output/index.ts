@@ -5,6 +5,7 @@ export type {
   SceneBinding,
   SceneCommit,
   SceneOutputPatch,
+  ScenePrimitiveOwn,
   SceneRootPatch,
   SceneSubtree,
 } from './types';

@@ -122,7 +122,8 @@ export const compileLayers = (
   );
 };
 
-type LayerSnapshot = NamedLayerResult<ReconcilerResult>;
+/** 单层最近一次成功提交的具名结果快照 */
+export type LayerSnapshot = NamedLayerResult<ReconcilerResult>;
 
 /** 层栈拥有会话与生效的默认配置；未变图层复用上次发布的具名结果 */
 type LayerEntry = {
