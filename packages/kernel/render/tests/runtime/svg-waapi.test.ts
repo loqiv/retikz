@@ -11,71 +11,10 @@ afterEach(() => {
 });
 import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
 
-describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
-  it('SVG WAAPI binding dispose 恢复接管前的 inline transform styles', () => {
+describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
+  it('SVG WAAPI binding 的 cancel 失败时仍清理 listener 并只重试失败 animation', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const target = document.createElementNS(SVG_NAMESPACE, 'g');
-    target.style.transformOrigin = '3px 4px';
-    target.style.transformBox = 'fill-box';
-    target.setAttribute(
-      'data-retikz-anim',
-      JSON.stringify([
-        {
-          property: 'rotate',
-          keyframes: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }],
-          timing: { duration: 100, delay: 0, easing: 'linear', iterations: 1, fill: 'both' },
-          trigger: 'manual',
-          transformOrigin: '10px 20px',
-        },
-      ]),
-    );
-    Object.defineProperty(target, 'animate', {
-      value: () => ({
-        pause: vi.fn(),
-        play: vi.fn(),
-        cancel: vi.fn(),
-        currentTime: 0,
-        playState: 'paused',
-      }),
-    });
-    host.appendChild(target);
-
-    const controls = bindWaapiDescriptors(host);
-
-    expect(target.style.transformOrigin).toBe('10px 20px');
-    expect(target.style.transformBox).toBe('view-box');
-
-    target.setAttribute('data-retikz-anim', target.getAttribute('data-retikz-anim')!.replace('10px 20px', '30px 40px'));
-    const replacementControls = bindWaapiDescriptors(host);
-
-    expect(target.style.transformOrigin).toBe('30px 40px');
-
-    controls.dispose();
-
-    expect(target.style.transformOrigin).toBe('30px 40px');
-
-    replacementControls.dispose();
-
-    expect(target.style.transformOrigin).toBe('3px 4px');
-    expect(target.style.transformBox).toBe('fill-box');
-
-    const rollbackBase = bindWaapiDescriptors(host);
-    target.setAttribute('data-retikz-anim', target.getAttribute('data-retikz-anim')!.replace('30px 40px', '50px 60px'));
-    const rollbackCandidate = bindWaapiDescriptors(host);
-    rollbackCandidate.dispose();
-
-    expect(target.style.transformOrigin).toBe('30px 40px');
-
-    rollbackBase.dispose();
-
-    expect(target.style.transformOrigin).toBe('3px 4px');
-  });
-
-  it('SVG WAAPI binding 的 cancel 失败时仍清理 listener/style 并只重试失败 animation', () => {
-    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const target = document.createElementNS(SVG_NAMESPACE, 'g');
-    target.style.transformOrigin = '3px 4px';
-    target.style.transformBox = 'fill-box';
     target.setAttribute(
       'data-retikz-anim',
       JSON.stringify([
@@ -84,7 +23,6 @@ describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
           keyframes: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }],
           timing: { duration: 100, delay: 0, easing: 'linear', iterations: 1, fill: 'both' },
           trigger: { onEvent: 'click' },
-          transformOrigin: '10px 20px',
         },
       ]),
     );
@@ -105,8 +43,6 @@ describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
     target.dispatchEvent(new MouseEvent('click'));
 
     expect(() => controls.dispose()).toThrow('animation cancel rejected');
-    expect(target.style.transformOrigin).toBe('3px 4px');
-    expect(target.style.transformBox).toBe('fill-box');
 
     target.dispatchEvent(new MouseEvent('click'));
 
@@ -631,7 +567,7 @@ describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
-  it('SVG WAAPI binding 中途失败会清理已创建 animation 与 style ownership', () => {
+  it('SVG WAAPI binding 中途失败会清理已创建 animation', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const descriptor = JSON.stringify([
       {
@@ -639,12 +575,10 @@ describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
         keyframes: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }],
         timing: { duration: 100, delay: 0, easing: 'linear', iterations: 1, fill: 'both' },
         trigger: 'manual',
-        transformOrigin: '10px 20px',
       },
     ]);
     const first = document.createElementNS(SVG_NAMESPACE, 'g');
     const second = document.createElementNS(SVG_NAMESPACE, 'g');
-    first.style.transformOrigin = '1px 2px';
     first.setAttribute('data-retikz-anim', descriptor);
     second.setAttribute('data-retikz-anim', descriptor);
     const cancel = vi.fn();
@@ -660,7 +594,6 @@ describe('内置 SVG 渲染器：WAAPI 绑定与样式所有权', () => {
 
     expect(() => bindWaapiDescriptors(host)).toThrow('second animate failed');
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(first.style.transformOrigin).toBe('1px 2px');
   });
 });
 

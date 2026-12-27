@@ -1,7 +1,6 @@
 import { isDomInstanceOf, isTextNode } from '../../_shared';
 import type { SvgNode } from '../../svg';
 import { runBestEffortCleanup } from '../_shared';
-import { isWaapiAnimationStyleOwned, prepareWaapiOwnedStyleBaseClaim } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
@@ -70,11 +69,6 @@ const reconcileStyle = (
   value: string | undefined,
   journal: MutationJournal,
 ): void => {
-  if (value !== undefined) {
-    const baseClaim = prepareWaapiOwnedStyleBaseClaim(element, key, value);
-    if (baseClaim !== undefined) journal.mutate(baseClaim.apply, baseClaim.undo);
-  }
-
   const previous = element.style.getPropertyValue(key);
   if (previous === (value ?? '')) return;
 
@@ -189,16 +183,12 @@ export const reconcileElement = (
   );
   if (preserveExternalAttributes) {
     for (const key of previouslyOwnedStyles) {
-      if (!nextStyle.has(key) && !isWaapiAnimationStyleOwned(element, key)) {
-        reconcileStyle(element, key, undefined, journal);
-      }
+      if (!nextStyle.has(key)) reconcileStyle(element, key, undefined, journal);
     }
   } else {
     for (let index = element.style.length - 1; index >= 0; index -= 1) {
       const key = element.style.item(index);
-      if (!nextStyle.has(key) && !isWaapiAnimationStyleOwned(element, key)) {
-        reconcileStyle(element, key, undefined, journal);
-      }
+      if (!nextStyle.has(key)) reconcileStyle(element, key, undefined, journal);
     }
   }
 

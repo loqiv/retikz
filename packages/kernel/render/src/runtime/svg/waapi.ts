@@ -1,50 +1,13 @@
 import type { AnimationControls } from '../../_animation';
 import { toDomEventType } from '../../_hydration';
-import { getOwnerWindow, isDomInstanceOf } from '../../_shared';
+import { getOwnerWindow } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
-
-/** WAAPI 接管前元素原有的内联变换样式快照 */
-type WaapiStyleBase = {
-  /** 接管前的 `transform-origin` 值 */
-  transformOrigin: string;
-  /** 接管前的 `transform-box` 值 */
-  transformBox: string;
-};
-
-/** 单个控制器对 SVG 元素内联变换样式的归属记录 */
-type WaapiStyleOwnership = {
-  /** 区分同一次绑定创建的稳定归属标识 */
-  owner: object;
-  /** 本次绑定写入的 `transform-origin` 值 */
-  transformOrigin: string;
-  /** 本次绑定写入的 `transform-box` 值 */
-  transformBox: string;
-  /** 当前绑定是否已释放 */
-  disposed: boolean;
-};
-
-/** 单个 SVG 元素上活跃 WAAPI 绑定按叠加顺序构成的样式归属栈 */
-type WaapiStyleStack = {
-  /** 栈底基础样式（接管前原始值或被新描述符显式接管后的值） */
-  base: WaapiStyleBase;
-  /** 尚未释放的活跃归属记录，按叠加顺序从旧到新排列 */
-  owners: Array<WaapiStyleOwnership>;
-};
 
 type WaapiSuspension = Readonly<{
   pause: () => void;
   resume: () => void;
 }>;
-
-const WAAPI_STYLE_PROPERTY_FIELD: ReadonlyMap<string, keyof WaapiStyleBase> = new Map([
-  ['transform-origin', 'transformOrigin'],
-  ['transformOrigin', 'transformOrigin'],
-  ['transform-box', 'transformBox'],
-  ['transformBox', 'transformBox'],
-]);
-
-const waapiStyleStacks = new WeakMap<SVGElement, WaapiStyleStack>();
 
 const waapiBindingSetupFailures = new WeakMap<
   RetikzRenderError,
@@ -66,82 +29,6 @@ const createWaapiBindingSetupError = (
   waapiBindingSetupFailures.set(error, Object.freeze({ cause, controls }));
 
   return error;
-};
-
-const applyTransformOriginOwnership = (
-  element: Element,
-  transformOrigin: string | undefined,
-  styleOwner: object,
-  ownedStyles: Map<SVGElement, WaapiStyleOwnership>,
-): void => {
-  if (!transformOrigin || !isDomInstanceOf<SVGElement>(element, 'SVGElement')) return;
-
-  let stack = waapiStyleStacks.get(element);
-  if (stack === undefined) {
-    stack = {
-      base: {
-        transformOrigin: element.style.transformOrigin,
-        transformBox: element.style.transformBox,
-      },
-      owners: [],
-    };
-    waapiStyleStacks.set(element, stack);
-  }
-
-  const existingIndex = stack.owners.findIndex(entry => entry.owner === styleOwner);
-  let ownership: WaapiStyleOwnership;
-  if (existingIndex !== -1) {
-    ownership = stack.owners[existingIndex];
-    ownership.transformOrigin = transformOrigin;
-    ownership.transformBox = 'view-box';
-    if (existingIndex !== stack.owners.length - 1) {
-      stack.owners.splice(existingIndex, 1);
-      stack.owners.push(ownership);
-    }
-  } else {
-    ownership = {
-      owner: styleOwner,
-      transformOrigin,
-      transformBox: 'view-box',
-      disposed: false,
-    };
-    stack.owners.push(ownership);
-  }
-
-  ownedStyles.set(element, ownership);
-  element.style.transformOrigin = transformOrigin;
-  element.style.transformBox = 'view-box';
-};
-
-const releaseOwnedStyle = (
-  element: SVGElement,
-  ownership: WaapiStyleOwnership,
-  ownedStyles: Map<SVGElement, WaapiStyleOwnership>,
-): void => {
-  if (ownership.disposed) {
-    ownedStyles.delete(element);
-    return;
-  }
-
-  ownership.disposed = true;
-  ownedStyles.delete(element);
-
-  const stack = waapiStyleStacks.get(element);
-  if (stack === undefined) return;
-
-  const index = stack.owners.indexOf(ownership);
-  if (index === -1) return;
-
-  const wasTop = index === stack.owners.length - 1;
-  stack.owners.splice(index, 1);
-
-  if (wasTop) {
-    const next = stack.owners.at(-1) ?? stack.base;
-    element.style.transformOrigin = next.transformOrigin;
-    element.style.transformBox = next.transformBox;
-  }
-
-  if (stack.owners.length === 0) waapiStyleStacks.delete(element);
 };
 
 /** 在元素自身及其子树内查找匹配的 `[data-retikz-id]` 宿主（使重复 publicId 的包装分组各自绑定自身图元） */
@@ -185,8 +72,6 @@ class WaapiBinding {
   private readonly pendingAnimations = new Set<Animation>();
   private readonly pendingObservers = new Set<IntersectionObserver>();
   private readonly pendingListenerCleanups = new Set<() => void>();
-  private readonly styleOwner = {};
-  private readonly ownedStyles = new Map<SVGElement, WaapiStyleOwnership>();
   private cleanupStarted = false;
   private cleanupInProgress = false;
   private cleanupComplete = false;
@@ -268,8 +153,6 @@ class WaapiBinding {
             typeof trigger === 'object';
           if (!willBind) continue;
 
-          applyTransformOriginOwnership(element, descriptor.transformOrigin, this.styleOwner, this.ownedStyles);
-
           const timing: KeyframeAnimationOptions = {
             duration: descriptor.timing.duration,
             delay: descriptor.timing.delay,
@@ -341,10 +224,6 @@ class WaapiBinding {
           cleanup();
           this.pendingListenerCleanups.delete(cleanup);
         });
-      }
-
-      for (const [element, ownership] of [...this.ownedStyles]) {
-        attempt(() => releaseOwnedStyle(element, ownership, this.ownedStyles));
       }
 
       if (failures.length > 0) throw failures[0];
@@ -506,33 +385,6 @@ class WaapiBinding {
     }
   }
 }
-
-/** 判断指定内联样式属性当前是否由 WAAPI 动画绑定接管 */
-export const isWaapiAnimationStyleOwned = (element: SVGElement, key: string): boolean =>
-  WAAPI_STYLE_PROPERTY_FIELD.has(key) && (waapiStyleStacks.get(element)?.owners.length ?? 0) > 0;
-
-/** 当新描述符显式写入受 WAAPI 托管的样式属性时，生成同步更新基础样式快照的可逆变更，避免旧绑定释放时覆盖新画面 */
-export const prepareWaapiOwnedStyleBaseClaim = (
-  element: SVGElement,
-  key: string,
-  value: string,
-): Readonly<{ apply: () => void; undo: () => void }> | undefined => {
-  const field = WAAPI_STYLE_PROPERTY_FIELD.get(key);
-  if (field === undefined) return undefined;
-
-  const stack = waapiStyleStacks.get(element);
-  if (stack === undefined || stack.owners.length === 0 || stack.base[field] === value) return undefined;
-
-  const previous = stack.base[field];
-  return {
-    apply: () => {
-      stack.base[field] = value;
-    },
-    undo: () => {
-      stack.base[field] = previous;
-    },
-  };
-};
 
 /** 为一组带动画描述符的元素创建受门控保护的 WAAPI 内部绑定句柄（直接暴露控制器与事务暂停能力） */
 export const bindWaapiDescriptorHandle = (

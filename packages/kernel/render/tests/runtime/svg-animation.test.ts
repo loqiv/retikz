@@ -8,7 +8,6 @@ import type { HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
 import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
 import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
-import { isWaapiAnimationStyleOwned } from '../../src/runtime/svg/waapi';
 import {
   SVG_NAMESPACE,
   animatedScene,
@@ -515,7 +514,6 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
       expect(transformOrigin).not.toBe('');
       expect(element.style.transformBox).toBe('view-box');
-      expect(isWaapiAnimationStyleOwned(element, 'transform-origin')).toBe(true);
 
       const prepared = executor.prepare(
         {
@@ -532,7 +530,6 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
       expect(host.querySelector('[data-retikz-anim]')).toBe(element);
       expect(executor.read().animation).toBe(controls);
-      expect(isWaapiAnimationStyleOwned(element, 'transform-origin')).toBe(true);
       expect(element.style.transformOrigin).toBe(transformOrigin);
       expect(element.style.transformBox).toBe('view-box');
 
@@ -679,7 +676,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 });
 
 describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
-  it('L-06：轨道数据不变但图元几何变化导致 transformOrigin 改变时，重建 WAAPI binding 而非误复用旧支点', () => {
+  it('L-06：轨道数据不变但图元几何变化导致 transformOrigin 改变时，声明式更新包装层支点且不中断既有 WAAPI binding', () => {
     const root = createSceneIdentity(['root']);
     const rectId = createSceneIdentity(['box']);
     const rotateTrack = {
@@ -733,6 +730,8 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       const p0 = executor.prepare(snapshotMessage(s0), {});
       p0.commit();
       p0.dispose();
+      const wrapper = host.querySelector('g')!;
+      expect(wrapper.style.transformOrigin).toBe('10px 10px');
       expect(animateCalls).toEqual(['10px 10px']);
 
       const s1 = makeSnap(1, 100);
@@ -747,7 +746,10 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       );
       p1.commit();
       p1.dispose();
-      expect(animateCalls).toEqual(['10px 10px', '50px 10px']);
+      expect(host.querySelector('g')).toBe(wrapper);
+      expect(wrapper.style.transformOrigin).toBe('50px 10px');
+      expect(wrapper.style.transformBox).toBe('view-box');
+      expect(animateCalls).toEqual(['10px 10px']);
 
       executor.dispose();
     } finally {
@@ -1188,7 +1190,6 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       p1.dispose();
       expect(wrapper.style.transformOrigin).toBe('40px 10px');
       expect(wrapper.style.transformBox).toBe('view-box');
-      expect(isWaapiAnimationStyleOwned(wrapper, 'transform-origin')).toBe(false);
 
       executor.dispose();
     } finally {

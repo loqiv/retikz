@@ -42,8 +42,6 @@ export type WaapiDescriptor = {
         /** 由宿主监听、用于启动本轨道的事件名称 */
         onEvent: string;
       };
-  /** 变换通道的支点坐标字符串，运行时用于设置 `transformOrigin` 与 `transformBox` */
-  transformOrigin?: string;
 };
 
 /** 将展开后的交互动画轨道构建为 WAAPI 描述符 */
@@ -73,6 +71,5 @@ export const buildWaapiDescriptor = (expanded: ExpandedTrack, track: IRAnimation
       fill: track.fill ?? 'forwards',
     },
     trigger,
-    ...(expanded.transformOrigin ? { transformOrigin: expanded.transformOrigin } : {}),
   };
 };

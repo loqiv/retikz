@@ -142,7 +142,14 @@ export class SvgAnimationCollector {
         current = [{ tag: 'g', attrs: { class: cls }, children: current }];
       } else {
         const descriptor = buildWaapiDescriptor(expanded, track);
-        current = [{ tag: 'g', attrs: { 'data-retikz-anim': JSON.stringify([descriptor]) }, children: current }];
+        current = [
+          {
+            tag: 'g',
+            attrs: { 'data-retikz-anim': JSON.stringify([descriptor]) },
+            style: { 'transform-box': 'view-box', 'transform-origin': expanded.transformOrigin ?? '0px 0px' },
+            children: current,
+          },
+        ];
       }
     }
 
@@ -211,6 +218,13 @@ export class SvgAnimationCollector {
 
     const descriptor = buildWaapiDescriptor(expanded, track);
 
-    return { tag: 'g', attrs: { 'data-retikz-anim': JSON.stringify([descriptor]), ...owner }, children: [current] };
+    return {
+      tag: 'g',
+      attrs: { 'data-retikz-anim': JSON.stringify([descriptor]), ...owner },
+      ...(expanded.transformOrigin
+        ? { style: { 'transform-box': 'view-box', 'transform-origin': expanded.transformOrigin } }
+        : {}),
+      children: [current],
+    };
   }
 }
