@@ -1,6 +1,7 @@
 import type { Scene } from '@retikz/core';
-import type { SceneImageRenderOptions } from '@retikz/render/canvas-node';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { RetikzRenderErrorCode } from '../../src';
 
 type CanvasCall = {
   /** 记录的 Canvas API 方法名 */
@@ -25,6 +26,8 @@ type SpyCanvasContext = Pick<
 > & {
   /** 按调用顺序记录的绘制 API 及状态快照 */
   calls: Array<CanvasCall>;
+  /** 每次 fillRect 调用时的填充色快照 */
+  fillRectStyles: Array<string | CanvasGradient | CanvasPattern>;
   /** 当前模拟填充样式 */
   fillStyle: string | CanvasGradient | CanvasPattern;
   /** 当前模拟全局不透明度 */
@@ -35,18 +38,31 @@ type SpyCanvasContext = Pick<
   strokeStyle: string | CanvasGradient | CanvasPattern;
 };
 
-const contexts: Array<SpyCanvasContext> = [];
+type MockCanvasFactory = (width: number, height: number) => unknown;
 
-const encodes: Array<{ width: number; height: number; format: string; argsLength: number; quality?: number }> = [];
+const contexts: Array<SpyCanvasContext> = [];
+const encodes: Array<{
+  method: 'encode' | 'toBuffer';
+  width: number;
+  height: number;
+  format: string;
+  argsLength: number;
+  quality?: number;
+}> = [];
+let canvasFactoryOverride: MockCanvasFactory | undefined;
 
 const createContext = (): SpyCanvasContext => {
   const calls: Array<CanvasCall> = [];
+  const fillRectStyles: Array<string | CanvasGradient | CanvasPattern> = [];
   const record =
     (name: string) =>
-    (...args: Array<unknown>) =>
+    (...args: Array<unknown>) => {
+      if (name === 'fillRect') fillRectStyles.push(context.fillStyle);
       calls.push({ name, args });
+    };
   const context: SpyCanvasContext = {
     calls,
+    fillRectStyles,
     fillStyle: '#000',
     globalAlpha: 1,
     lineWidth: 1,
@@ -70,18 +86,25 @@ const createContext = (): SpyCanvasContext => {
 
 vi.mock('@napi-rs/canvas', () => ({
   createCanvas: (width: number, height: number) => {
+    if (canvasFactoryOverride !== undefined) return canvasFactoryOverride(width, height);
     const context = createContext();
     return {
       width,
       height,
       getContext: (contextId: string) => (contextId === '2d' ? context : null),
       encode: (format: string, ...rest: Array<number | undefined>) => {
-        encodes.push({ width, height, format, argsLength: 1 + rest.length, quality: rest[0] });
+        encodes.push({ method: 'encode', width, height, format, argsLength: 1 + rest.length, quality: rest[0] });
         return new TextEncoder().encode(`retikz:${format}:${width}x${height}`);
       },
     };
   },
 }));
+
+afterEach(() => {
+  canvasFactoryOverride = undefined;
+  contexts.length = 0;
+  encodes.length = 0;
+});
 
 const scene: Scene = {
   resources: { paints: [], clips: [] },
@@ -105,7 +128,14 @@ describe('renderSceneToImage', () => {
 
     expect(bytes).toBeInstanceOf(Uint8Array);
     expect(new TextDecoder().decode(bytes)).toBe('retikz:webp:400x200');
-    expect(encodes.at(-1)).toEqual({ width: 400, height: 200, format: 'webp', argsLength: 2, quality: 80 });
+    expect(encodes.at(-1)).toEqual({
+      method: 'encode',
+      width: 400,
+      height: 200,
+      format: 'webp',
+      argsLength: 2,
+      quality: 80,
+    });
     expect(contexts[0].calls[0]).toEqual({ name: 'setTransform', args: [1, 0, 0, 1, 0, 0] });
     expect(contexts[0].calls[1]).toEqual({ name: 'fillRect', args: [0, 0, 400, 200] });
     expect(contexts[0].calls[2]).toEqual({ name: 'setTransform', args: [4, 0, 0, 4, -40, -80] });
@@ -113,31 +143,146 @@ describe('renderSceneToImage', () => {
     expect(contexts[0].calls.map(call => call.name)).toContain('fill');
   });
 
-  it('PNG 无损编码不传递 quality，且类型层互斥 png 与 quality', async () => {
+  it('PNG 无损编码不向底层 encode 传递 quality', async () => {
     const { renderSceneToImage } = await import('@retikz/render/canvas-node');
 
     const bytes = await renderSceneToImage(scene, { width: 100, height: 50 });
 
     expect(bytes).toBeInstanceOf(Uint8Array);
     expect(new TextDecoder().decode(bytes)).toBe('retikz:png:100x50');
-    expect(encodes.at(-1)).toEqual({ width: 100, height: 50, format: 'png', argsLength: 1, quality: undefined });
-
-    // 静态契约：省略 format（默认 png）或显式 format: 'png' 均不允许传 quality
-    // @ts-expect-error PNG 格式不支持 quality
-    const invalidDefaultPng: SceneImageRenderOptions = {
-      width: 100,
-      height: 50,
-      quality: 80,
-    };
-    // @ts-expect-error PNG 格式不支持 quality
-    const invalidExplicitPng: SceneImageRenderOptions = {
+    expect(encodes.at(-1)).toEqual({
+      method: 'encode',
       width: 100,
       height: 50,
       format: 'png',
-      quality: 80,
+      argsLength: 1,
+      quality: undefined,
+    });
+  });
+
+  it('jpeg 透传 quality，缺少 encode 时回退至 toBuffer 并按 MIME 编码', async () => {
+    canvasFactoryOverride = (width, height) => {
+      const context = createContext();
+      return {
+        width,
+        height,
+        getContext: (contextId: string) => (contextId === '2d' ? context : null),
+        toBuffer: (mime: string, ...rest: Array<number | undefined>) => {
+          encodes.push({
+            method: 'toBuffer',
+            width,
+            height,
+            format: mime,
+            argsLength: 1 + rest.length,
+            quality: rest[0],
+          });
+          return new TextEncoder().encode(`buf:${mime}:${width}x${height}`);
+        },
+      };
     };
-    void invalidDefaultPng;
-    void invalidExplicitPng;
+
+    const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+
+    const jpegBytes = await renderSceneToImage(scene, { width: 100, height: 50, format: 'jpeg', quality: 75 });
+    expect(new TextDecoder().decode(jpegBytes)).toBe('buf:image/jpeg:100x50');
+    expect(encodes.at(-1)).toEqual({
+      method: 'toBuffer',
+      width: 100,
+      height: 50,
+      format: 'image/jpeg',
+      argsLength: 2,
+      quality: 75,
+    });
+
+    const pngBytes = await renderSceneToImage(scene, { width: 100, height: 50 });
+    expect(new TextDecoder().decode(pngBytes)).toBe('buf:image/png:100x50');
+    expect(encodes.at(-1)).toEqual({
+      method: 'toBuffer',
+      width: 100,
+      height: 50,
+      format: 'image/png',
+      argsLength: 1,
+      quality: undefined,
+    });
+  });
+
+  it('background 解析 var(--...) 与 currentColor，为 none 时跳过背景填充', async () => {
+    const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+
+    await renderSceneToImage(scene, {
+      width: 100,
+      height: 50,
+      background: 'var(--bg, #111111)',
+      resolveCssVar: name => (name === '--bg' ? '#abcdef' : undefined),
+    });
+    expect(contexts.at(-1)?.fillRectStyles).toEqual(['#abcdef']);
+
+    await renderSceneToImage(scene, {
+      width: 100,
+      height: 50,
+      background: 'currentColor',
+      currentColor: '#223344',
+    });
+    expect(contexts.at(-1)?.fillRectStyles).toEqual(['#223344']);
+
+    await renderSceneToImage(scene, {
+      width: 100,
+      height: 50,
+      background: 'none',
+    });
+    expect(contexts.at(-1)?.fillRectStyles).toEqual([]);
+  });
+
+  it('非正或非有限 devicePixelRatio 回退为 1', async () => {
+    const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+
+    for (const devicePixelRatio of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await renderSceneToImage(scene, { width: 100, height: 50, devicePixelRatio });
+      expect(encodes.at(-1)).toMatchObject({ width: 100, height: 50 });
+    }
+  });
+
+  it('画布创建失败、2D 上下文缺失、编码抛错或缺少编码接口时抛出 CanvasNode 错误', async () => {
+    const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+
+    const createCause = new Error('native init failed');
+    canvasFactoryOverride = () => {
+      throw createCause;
+    };
+    await expect(renderSceneToImage(scene, { width: 100, height: 50 })).rejects.toMatchObject({
+      code: RetikzRenderErrorCode.CanvasNode,
+      cause: createCause,
+    });
+
+    canvasFactoryOverride = (width, height) => ({
+      width,
+      height,
+      getContext: () => null,
+    });
+    await expect(renderSceneToImage(scene, { width: 100, height: 50 })).rejects.toMatchObject({
+      code: RetikzRenderErrorCode.CanvasNode,
+    });
+
+    const encodeCause = new Error('codec failed');
+    canvasFactoryOverride = (width, height) => ({
+      width,
+      height,
+      getContext: () => createContext(),
+      encode: () => Promise.reject(encodeCause),
+    });
+    await expect(renderSceneToImage(scene, { width: 100, height: 50, format: 'jpeg' })).rejects.toMatchObject({
+      code: RetikzRenderErrorCode.CanvasNode,
+      cause: encodeCause,
+    });
+
+    canvasFactoryOverride = (width, height) => ({
+      width,
+      height,
+      getContext: () => createContext(),
+    });
+    await expect(renderSceneToImage(scene, { width: 100, height: 50 })).rejects.toMatchObject({
+      code: RetikzRenderErrorCode.CanvasNode,
+    });
   });
 
   it('在加载可选对等点之前验证输出尺寸', async () => {

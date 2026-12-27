@@ -1007,3 +1007,188 @@ describe('Canvas 事务回滚与宿主样式失效守卫（L-03 / L-07）', () =
     executor.dispose();
   });
 });
+
+describe('Canvas 主题监听（themeObserver）重绘与释放', () => {
+  it('documentElement 主题属性变更时触发静态场景全量重绘并刷新 hostStyle，dispose 后断开监听', async () => {
+    let theme = { color: 'rgb(15, 23, 42)', accent: '#f8fafc' };
+    vi.spyOn(globalThis, 'getComputedStyle').mockImplementation(
+      () =>
+        ({
+          color: theme.color,
+          fontFamily: 'sans-serif',
+          getPropertyValue: (name: string) => (name === '--accent' ? theme.accent : ''),
+        }) as unknown as CSSStyleDeclaration,
+    );
+    const fillStyles: Array<unknown> = [];
+    const strokeStyles: Array<unknown> = [];
+    const hostDrawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'drawImage' && this.isConnected) return hostDrawImage;
+          if (key === 'measureText') return () => ({ width: 0 });
+          if (key === 'createLinearGradient' || key === 'createRadialGradient') {
+            return () => ({ addColorStop: vi.fn() });
+          }
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => {
+          if (key === 'fillStyle') fillStyles.push(value);
+          if (key === 'strokeStyle') strokeStyles.push(value);
+          return Reflect.set(target, key, value);
+        },
+      });
+    });
+
+    const observeSpy = vi.spyOn(MutationObserver.prototype, 'observe');
+    const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect');
+
+    const host = document.createElement('canvas');
+    host.width = 120;
+    host.height = 60;
+    document.body.appendChild(host);
+    const { session } = createSession('canvas', host, {
+      ir: {
+        version: 1,
+        type: 'scene',
+        children: [
+          {
+            type: 'node',
+            id: 'themed',
+            position: [0, 0],
+            style: { fill: 'var(--accent)', stroke: 'currentColor' },
+          },
+        ],
+      },
+    });
+
+    try {
+      expect(observeSpy).toHaveBeenCalledWith(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'style'],
+      });
+      expect(fillStyles).toContain('#f8fafc');
+      expect(strokeStyles).toContain('rgb(15, 23, 42)');
+      expect(hostDrawImage).toHaveBeenCalledTimes(1);
+
+      fillStyles.length = 0;
+      strokeStyles.length = 0;
+      hostDrawImage.mockClear();
+      theme = { color: 'rgb(248, 250, 252)', accent: '#0f172a' };
+      document.documentElement.setAttribute('data-theme', 'dark');
+      await Promise.resolve();
+
+      expect(hostDrawImage).toHaveBeenCalledTimes(1);
+      expect(fillStyles).toContain('#0f172a');
+      expect(strokeStyles).toContain('rgb(248, 250, 252)');
+
+      // committed.hostStyle 已随 redraw 同步，后续空配置提交复用已更新位图而不重复全量重绘
+      hostDrawImage.mockClear();
+      session.updateConfig({});
+      expect(hostDrawImage).not.toHaveBeenCalled();
+
+      session.dispose();
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+
+      fillStyles.length = 0;
+      hostDrawImage.mockClear();
+      theme = { color: 'rgb(1, 2, 3)', accent: '#123456' };
+      document.documentElement.setAttribute('data-theme', 'light');
+      await Promise.resolve();
+
+      expect(hostDrawImage).not.toHaveBeenCalled();
+      expect(fillStyles).toEqual([]);
+    } finally {
+      document.documentElement.removeAttribute('data-theme');
+      session.dispose();
+    }
+  });
+
+  it('动画场景下 documentElement 主题变化通过现有动画控制器重绘当前帧', async () => {
+    let theme = { color: 'rgb(10, 20, 30)', accent: '#eeeeee' };
+    vi.spyOn(globalThis, 'getComputedStyle').mockImplementation(
+      () =>
+        ({
+          color: theme.color,
+          fontFamily: 'sans-serif',
+          getPropertyValue: (name: string) => (name === '--accent' ? theme.accent : ''),
+        }) as unknown as CSSStyleDeclaration,
+    );
+    const fillStyles: Array<unknown> = [];
+    const strokeStyles: Array<unknown> = [];
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 1),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'measureText') return () => ({ width: 0 });
+          if (key === 'createLinearGradient' || key === 'createRadialGradient') {
+            return () => ({ addColorStop: vi.fn() });
+          }
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => {
+          if (key === 'fillStyle') fillStyles.push(value);
+          if (key === 'strokeStyle') strokeStyles.push(value);
+          return Reflect.set(target, key, value);
+        },
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 120;
+    host.height = 60;
+    document.body.appendChild(host);
+    const { handle, session } = createSession('canvas', host, {
+      ir: {
+        version: 1,
+        type: 'scene',
+        children: [
+          {
+            type: 'node',
+            id: 'themed-anim',
+            position: [0, 0],
+            style: { fill: 'var(--accent)', stroke: 'currentColor' },
+            animations: [
+              {
+                property: 'opacity',
+                keyframes: [
+                  { at: 0, value: 0.5 },
+                  { at: 1, value: 1 },
+                ],
+                duration: 300,
+                trigger: 'manual',
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    try {
+      const initialControls = handle.read().animation;
+      expect(initialControls).toBeDefined();
+      expect(fillStyles).toContain('#eeeeee');
+
+      fillStyles.length = 0;
+      strokeStyles.length = 0;
+      theme = { color: 'rgb(200, 210, 220)', accent: '#111111' };
+      document.documentElement.classList.add('dark');
+      await Promise.resolve();
+
+      expect(handle.read().animation).toBe(initialControls);
+      expect(fillStyles).toContain('#111111');
+      expect(strokeStyles).toContain('rgb(200, 210, 220)');
+    } finally {
+      document.documentElement.classList.remove('dark');
+      session.dispose();
+    }
+  });
+});
