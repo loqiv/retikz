@@ -101,8 +101,6 @@ export const createPathTargetView = (
 
   return {
     pointOfTarget: target => pointOf(target),
-    referenceOfTarget: target =>
-      Array.isArray(target) && !hasArrayTargets ? target : (bindingOf(target)?.referencePoint ?? pointOf(target)),
     clipPolylineTarget: (target, points, scopeChain) => {
       if (!isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
       const binding = bindingOf(target);

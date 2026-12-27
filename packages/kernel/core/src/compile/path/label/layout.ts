@@ -101,7 +101,7 @@ export const placePathLabel = (
 export const layoutPathLabel = (
   canon: PathDefinitionLabel,
   sample: CurveSegmentSample,
-  context: Omit<PathLabelContext, 'hostOpacity'>,
+  context: PathLabelContext,
 ): CompiledPathLabelLayout => {
   const block = measurePathLabel(canon, context);
   return { block, ...placePathLabel(canon, sample, block, context) };

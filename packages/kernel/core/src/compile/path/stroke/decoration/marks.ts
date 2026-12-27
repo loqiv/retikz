@@ -8,6 +8,7 @@ import {
   createContractViolationError,
   createLayoutProbeRecoverableError,
   isFatalProbeError,
+  isLayoutProbeRecoverableError,
   safeThrownDetail,
 } from '../../../../resolve';
 import { snapshotScenePrimitives } from '../../../_shared';
@@ -53,7 +54,7 @@ export const emitMarkPrimitives = (
       throw createContractViolationError(`${owner.label} output: provider cannot declare resources.`);
     emitted = Array.from(output);
   } catch (cause) {
-    if (isFatalProbeError(cause)) throw cause;
+    if (isFatalProbeError(cause) || isLayoutProbeRecoverableError(cause)) throw cause;
     throw createLayoutProbeRecoverableError(`${owner.label} emit failed: ${safeThrownDetail(cause)}`, {
       cause,
       providerKey: owner.providerKey,

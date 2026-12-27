@@ -38,8 +38,6 @@ export type InputPathCompilation = {
 export type PathTargetView = {
   /** 读取目标的局部坐标，无法定位时返回 null */
   pointOfTarget: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
-  /** 读取绑定中保存的参考点，未绑定时尝试使用局部坐标 */
-  referenceOfTarget: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
   /** 沿局部坐标 toward 的方向求节点连接面上的点，返回局部坐标 */
   clipTarget: (target: IRTarget, toward: IRPosition, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
   /** 移除以自动节点目标为起点的折线内部前缀；空数组表示没有外部可见部分 */
