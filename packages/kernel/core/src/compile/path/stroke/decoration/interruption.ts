@@ -34,8 +34,6 @@ export type StrokeCommandFragment = {
   commands: Array<PathCommand>;
   /** fragment 在逻辑路径中的可见起点距离 */
   logicalStart: number;
-  /** fragment 在逻辑路径中的可见终点距离 */
-  logicalEnd: number;
   /** fragment 包含原 path 首个可绘制 command 的逻辑起点 */
   hasPathStart: boolean;
   /** fragment 包含原 path 末个非零长度 command 的逻辑终点 */
@@ -203,7 +201,6 @@ export const splitStrokePathAtInterruptions = (
     subPathIndex: number;
     commands: Array<PathCommand>;
     logicalStart: number;
-    logicalEnd: number;
     lastPoint: IRPosition;
     hasPathStart: boolean;
     hasPathEnd: boolean;
@@ -215,7 +212,6 @@ export const splitStrokePathAtInterruptions = (
       fragments.push({
         commands: current.commands,
         logicalStart: current.logicalStart,
-        logicalEnd: current.logicalEnd,
         hasPathStart: current.hasPathStart,
         hasPathEnd: current.hasPathEnd,
       });
@@ -267,7 +263,6 @@ export const splitStrokePathAtInterruptions = (
           subPathIndex: occurrence.subPathIndex,
           commands: [{ kind: 'move', to: roundPoint(startPoint, round) }],
           logicalStart: range.start,
-          logicalEnd: range.start,
           lastPoint: startPoint,
           hasPathStart: false,
           hasPathEnd: false,
@@ -286,7 +281,6 @@ export const splitStrokePathAtInterruptions = (
         fragment.commands.push(sliceOccurrenceCommand(occurrence, fromParameter, toParameter, round));
       }
 
-      fragment.logicalEnd = range.end;
       fragment.lastPoint = endPoint;
       if (occurrence.commandIndex === firstDrawableCommandIndex && fromParameter <= DISTANCE_EPSILON) {
         fragment.hasPathStart = true;

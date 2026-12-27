@@ -205,14 +205,13 @@ const extractMappedBaselineVertices = (
 
 /** 若所有映射顶点均投影到同一有限屏幕重合点（如极坐标 `r = 0` 圆心），返回该点以供面积底边回连 */
 const findCollapsedScreenPoint = (
-  frame: CoordinateFrame,
+  frame: Pick<CoordinateFrame, 'projectMappedRoles'>,
   vertices: ReadonlyArray<ReadonlyArray<number>>,
 ): Position | null => {
-  const projectMappedRoles = frame.projectMappedRoles;
-  if (projectMappedRoles === undefined || vertices.length === 0) return null;
+  if (frame.projectMappedRoles === undefined || vertices.length === 0) return null;
   let anchor: Position | null = null;
   for (const vertex of vertices) {
-    const projected = projectMappedRoles(vertex);
+    const projected = frame.projectMappedRoles(vertex);
     if (!isFinitePoint(projected)) return null;
     if (anchor === null) {
       anchor = [projected[0], projected[1]];

@@ -44,7 +44,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="desktop-inputs"
             position={[-285, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 150, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -56,7 +56,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="desktop-scale"
             position={[-95, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 150, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -68,7 +68,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="desktop-resolve"
             position={[100, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 160, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -80,7 +80,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="desktop-outputs"
             position={[300, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 160, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -149,7 +149,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="mobile-inputs"
             position={[-95, -30]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 130, height: 40 }, textAlign: 'middle', lineHeight: 14 }}
           >
@@ -161,7 +161,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="mobile-scale"
             position={[95, -30]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 130, height: 40 }, textAlign: 'middle', lineHeight: 14 }}
           >
@@ -173,7 +173,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="mobile-resolve"
             position={[95, 30]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 140, height: 40 }, textAlign: 'middle', lineHeight: 14 }}
           >
@@ -185,7 +185,7 @@ export const ScalePositionFlow: FC<ScalePositionFlowProps> = props => {
           <Node
             id="mobile-outputs"
             position={[-95, 30]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 140, height: 40 }, textAlign: 'middle', lineHeight: 14 }}
           >

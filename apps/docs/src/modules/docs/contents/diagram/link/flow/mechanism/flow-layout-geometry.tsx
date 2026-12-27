@@ -17,7 +17,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
     <Layout style={{ maxWidth: '100%', height: 'auto' }}>
       <Scope>
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           id="local"
           position={[96, 20]}
           layout={{ width: 192, minimumSize: { height: 40 }, padding: 0 }}
@@ -25,7 +25,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
           label={{ text: t.local, font: { size: 12 }, opacity: 0.8 }}
         />
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           id="localReceive"
           position={[40, 20]}
           text={t.receive}
@@ -33,7 +33,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
           style={{ font: { size: 14 } }}
         />
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           id="localVerify"
           position={[152, 20]}
           text={t.verify}
@@ -51,7 +51,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
       </Scope>
       <Scope position={[240, 120]}>
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           id="placed"
           position={[96, 20]}
           layout={{ width: 192, minimumSize: { height: 40 }, padding: 0 }}
@@ -59,7 +59,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
           label={{ text: t.placed, font: { size: 12 }, opacity: 0.8 }}
         />
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           id="receive"
           position={[40, 20]}
           text={t.receive}
@@ -67,7 +67,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
           style={{ font: { size: 14 } }}
         />
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           id="verify"
           position={[152, 20]}
           text={t.verify}
@@ -84,7 +84,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
           label={{ text: t.spacing, font: { size: 12 }, textColor: 'gray', side: 'bottom' }}
         />
         <Node
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           position={[96, 100]}
           text={t.size}
           style={{ stroke: 'none', textColor: 'gray', font: { size: 12 } }}
@@ -96,7 +96,7 @@ const FlowLayoutGeometry: FC<FlowLayoutGeometryProps> = props => {
         label={{ text: t.move, font: { size: 12 }, textColor: 'gray', sloped: false, side: 'left', distance: 12 }}
       />
       <Node
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         position={[160, 250]}
         text={t.guide}
         style={{ stroke: 'none', textColor: 'gray', font: { size: 12 } }}

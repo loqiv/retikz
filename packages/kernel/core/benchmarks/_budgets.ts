@@ -1,4 +1,4 @@
-﻿import type { BenchmarkBudget, BenchmarkScenario } from '../../../../scripts/benchmarks/types';
+import type { BenchmarkBudget, BenchmarkScenario } from '../../../../scripts/benchmarks/types';
 
 /** 单次操作的消费预算；次数是规划假设，不代表代码硬上限或实测业务分布 */
 type CoreBudgetPolicy = {
@@ -285,17 +285,14 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
       };
     } else {
       const isPath = variant === 'snapshot-path';
-      if (
-        !['snapshot-tree', 'snapshot-path', 'materialize-tree'].includes(variant) ||
-        !(isPath ? [16, 1024] : [8, 128]).includes(count)
-      )
+      if (!['snapshot-tree', 'snapshot-path'].includes(variant) || !(isPath ? [16, 1024] : [8, 128]).includes(count))
         throw new Error(`Missing Core provider snapshot budget: ${identity}`);
       const large = count === (isPath ? 1024 : 128);
       policy = {
         warningMs: large ? 0.5 : 0.05,
         errorMs: large ? 2 : 0.2,
         rationale:
-          'Shape/Path/Mark一次完整provider输出快照，包含iterable消费、递归复制、有限值与资源检查；snapshot另含图元领域尺寸校验。假设100个8叶图元或16命令普通输出各分配0.05/0.2ms，阶段约5/20ms；单个128叶图元或1024命令复杂输出分配0.5/2ms。混合树固定三层组，不含provider生成、标记放置、完整编译或renderer；规模为规划假设',
+          'Shape/Path/Mark/Pattern一次完整provider输出快照，包含iterable消费、递归复制、有限值、资源与图元领域尺寸校验。假设100个8叶图元或16命令普通输出各分配0.05/0.2ms，阶段约5/20ms；单个128叶图元或1024命令复杂输出分配0.5/2ms。混合树固定三层组，不含provider生成、标记放置、完整编译或renderer；规模为规划假设',
       };
     }
   } else if (layer === 'compile' && family === 'scene') {

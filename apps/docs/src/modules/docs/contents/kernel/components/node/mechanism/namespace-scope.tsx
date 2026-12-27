@@ -112,7 +112,7 @@ const NamespaceScope: FC<NamespaceScopeProps> = props => {
       />
       <Node
         id="after-query"
-        cornerRadius={8}
+        shape={{ type: 'rectangle', params: { cornerRadius: 8 } }}
         position={[505, 80]}
         text={t.result}
         style={{ fill: 'gray', stroke: 'none', font: { size: 13 }, opacity: { fill: 0.14 } }}

@@ -12,7 +12,7 @@ const moveBlock = (block: ChainBlock, x: number, y: number) => {
 /** 将一组串联布局块沿链主轴按对齐基线依次排布并生成相邻连接；传入 `tracks` 时在共享轨道内居中对齐，相邻并行块优先复用其间距与连接配置并计算自动路由折点比例 */
 const layoutChainSequence = (
   blocks: Array<ChainBlock>,
-  layout: CanonicalChainLayout,
+  defaultGap: number,
   connection: CanonicalChainConnection,
   tracks?: Array<number>,
   offset = 0,
@@ -23,13 +23,13 @@ const layoutChainSequence = (
     maxY = 0;
   const cells: Array<ChainCellPlacement> = [],
     connections: ChainBlock['connections'] = [];
-  if (tracks) for (let i = 0; i < offset; i++) x += tracks[i] + (trackGaps?.[i] ?? layout.gap);
+  if (tracks) for (let i = 0; i < offset; i++) x += tracks[i] + (trackGaps?.[i] ?? defaultGap);
 
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i];
     const previous = i > 0 ? blocks[i - 1] : undefined;
     const gap =
-      trackGaps?.[i + offset - 1] ?? block.parallel?.layout.gap ?? previous?.parallel?.layout.gap ?? layout.gap;
+      trackGaps?.[i + offset - 1] ?? block.parallel?.layout.gap ?? previous?.parallel?.layout.gap ?? defaultGap;
     if (i > 0) x += gap;
 
     const slot = tracks?.[i + offset] ?? block.width;
@@ -108,7 +108,7 @@ const layoutChainParallel = (
   const sequences = branches.map(branch =>
     layoutChainSequence(
       branch,
-      layout,
+      layout.gap,
       connection,
       tracks,
       calculateTrackOffset(branch.length, count, layout.justify),
@@ -157,7 +157,7 @@ const layoutChainParallel = (
 /** 将已测量的链式节点树递归排布为水平主轴坐标系中的完整布局块；链方向向下时先交换单元格宽高参与计算，由调用方在排布后映射回画布坐标系 */
 export const layoutChainItems = (
   items: Array<MeasuredChainItem>,
-  layout: CanonicalChainLayout,
+  gap: number,
   connection: CanonicalChainConnection,
   down: boolean,
 ): ChainBlock => {
@@ -189,5 +189,5 @@ export const layoutChainItems = (
     }
     return blocks;
   };
-  return layoutChainSequence(buildBlocks(items), layout, connection);
+  return layoutChainSequence(buildBlocks(items), gap, connection);
 };

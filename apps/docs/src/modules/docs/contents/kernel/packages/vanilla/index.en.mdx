@@ -101,7 +101,7 @@ const { scene: compiled } = compileToScene(input, { compile: { padding: 12 } });
 The compiled `Scene` feeds either vector or raster output without recompiling:
 
 - **SVG string**: Use `renderToSvg` built into `@retikz/vanilla` with zero native dependencies; pass a distinct `output.idPrefix` when embedding multiple diagrams in one HTML document.
-- **Node Canvas bitmap**: Pass the same `Scene` to `renderSceneToImage` from `@retikz/render/canvas-node` to emit a PNG, JPEG, or WebP `Buffer` (kept in a separate entry so native bindings stay out of browser bundles and the vanilla root entry; requires installing `@retikz/render` and optional peer `@napi-rs/canvas`).
+- **Node Canvas bitmap**: Pass the same `Scene` to `renderSceneToImage` from `@retikz/render/canvas-node` to emit a PNG, JPEG, or WebP `Uint8Array` (kept in a separate entry so native bindings stay out of browser bundles and the vanilla root entry; requires installing `@retikz/render` and optional peer `@napi-rs/canvas`).
 
 ```ts
 import { renderSceneToImage } from '@retikz/render/canvas-node';

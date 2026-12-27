@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 import type { Plugin } from 'vite';
 
-/** 只在基准加载源码时注入边界；源代码形状改变时失败，禁止静默漏计 */
+/** 只在集成阶段基准加载非压缩 dist 产物时注入边界；构建产物形状改变时显式失败，禁止静默漏计 */
 export const integrationTimingPlugin = (): Plugin => {
   const timer = normalizePath(fileURLToPath(new URL('./integration/_timer.ts', import.meta.url)));
   const inject = (source: string, anchor: string, instrumented: string) => {
@@ -17,10 +17,11 @@ export const integrationTimingPlugin = (): Plugin => {
       if (id === 'virtual:vanilla-integration-timer') return timer;
     },
     transform(source, id) {
-      if (id.endsWith('/reconciler/src/reconcile/reconciler.ts')) {
-        const start = 'let weave: WeaveManager<TComposite> | undefined;';
-        const end = 'const candidate: ReconcilerResult<TComposite> =';
-        const update = source.match(/const prepared = this\.weave\.prepareUpdate\([^;]+\);/g);
+      const normalizedId = normalizePath(id);
+      if (normalizedId.endsWith('/reconciler/dist/reconcile/reconciler.js')) {
+        const start = 'let weave;';
+        const end = 'const candidate = {';
+        const update = source.match(/prepared = this\.weave\.prepareUpdate\([^;]+\);/g);
         if (update?.length !== 1) throw new Error('Vanilla benchmark timing boundary changed: prepareUpdate');
         return (
           "import {startCompute,endCompute} from 'virtual:vanilla-integration-timer';\n" +
@@ -31,17 +32,22 @@ export const integrationTimingPlugin = (): Plugin => {
           )
         );
       }
-      if (id.endsWith('/vanilla/src/runtime/runtime.ts')) {
-        // 无 DOM 目标的 SSR 会话不应把空提交计作渲染
-        const calls = [
-          ['target ??= createTarget()', 'target ??= timeRender(()=>createTarget())'],
-          ['target.prepare(message)', 'timeRender(()=>target!.prepare(message))'],
-          ['token.commit()', 'timeRender(()=>token.commit())'],
-          ['token.dispose()', 'timeRender(()=>token.dispose())'],
-        ] as const;
-        let result = source;
-        for (const [call, wrapped] of calls) result = inject(result, call, wrapped);
-        return "import {timeRender} from 'virtual:vanilla-integration-timer';\n" + result;
+      if (normalizedId.endsWith('/vanilla/dist/runtime/runtime.js')) {
+        const prepareAnchor = 'target ??= createTarget();\n\t\t\t\treturn target.prepare(message);';
+        const normalizedSource = source.replaceAll('\r\n', '\n');
+        const instrumented = [
+          'target ??= timeRender(() => createTarget());',
+          'const token = timeRender(() => target.prepare(message));',
+          'return {',
+          '  commit: () => timeRender(() => token.commit()),',
+          '  rollback: () => token.rollback(),',
+          '  dispose: () => timeRender(() => token.dispose()),',
+          '};',
+        ].join('\n');
+        return (
+          "import {timeRender} from 'virtual:vanilla-integration-timer';\n" +
+          inject(normalizedSource, prepareAnchor, instrumented)
+        );
       }
     },
   };

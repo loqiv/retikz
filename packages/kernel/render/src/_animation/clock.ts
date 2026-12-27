@@ -162,13 +162,20 @@ export class AnimationClock implements AnimationControls {
     this.currentTime = this.baseTime + (performance.now() - this.stamp);
     if (this.finiteEnd !== undefined && this.currentTime >= this.finiteEnd) {
       this.currentTime = this.finiteEnd;
-      this.onFrame(this.currentTime);
+      this.baseTime = this.finiteEnd;
       this.isClockRunning = false;
+      this.onFrame(this.currentTime);
       return;
     }
 
-    this.onFrame(this.currentTime);
-    if (this.isRunning) this.scheduleFrame();
+    try {
+      this.onFrame(this.currentTime);
+    } catch (cause) {
+      this.isClockRunning = false;
+      this.baseTime = this.currentTime;
+      throw cause;
+    }
+    if (this.isRunning && this.frameRegistration === null) this.scheduleFrame();
   }
 
   // 注册下一帧，并在同步重入关闭 gate 后接管返回 handle 的清理
@@ -177,11 +184,19 @@ export class AnimationClock implements AnimationControls {
 
     const registration: ClockFrameRegistration = { id: null, consumed: false };
     this.frameRegistration = registration;
-    const frame = this.raf.call(globalThis, () => {
-      registration.consumed = true;
+    let frame: number;
+    try {
+      frame = this.raf.call(globalThis, () => {
+        registration.consumed = true;
+        if (this.frameRegistration === registration) this.frameRegistration = null;
+        this.tick();
+      });
+    } catch (cause) {
       if (this.frameRegistration === registration) this.frameRegistration = null;
-      this.tick();
-    });
+      this.isClockRunning = false;
+      this.baseTime = this.currentTime;
+      throw cause;
+    }
     registration.id = frame;
     if (registration.consumed) return;
     if (this.canPublishFrame(registration)) return;

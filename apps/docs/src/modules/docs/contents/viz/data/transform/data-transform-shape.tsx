@@ -65,7 +65,7 @@ export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props
       <Node
         id="operation"
         position={[0, 0]}
-        cornerRadius={6}
+        shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
         style={{ ...logicFigureNodeStyle.operation, font: { size: 14 } }}
         layout={{ minimumSize: { width: 108, height: 52 }, textAlign: 'middle', lineHeight: 17 }}
       >

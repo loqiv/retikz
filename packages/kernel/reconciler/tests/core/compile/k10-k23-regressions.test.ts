@@ -1,5 +1,5 @@
 import type { GroupPrimitive, IRScene, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
-import { definePath, PathSchema, SceneSchema } from '@retikz/core';
+import { definePath, PathBaseSchema, SceneSchema } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 import { string } from 'zod';
 
@@ -516,7 +516,7 @@ describe('K10–K23 编译与解析回归测试', () => {
       let receivedPath: unknown;
       const customPath = definePath({
         name: 'custom-opacity',
-        schema: PathSchema.extend({ opacity: string() }),
+        schema: PathBaseSchema.extend({ opacity: string() }),
         layout: () => ({
           boundsPoints: [
             [0, 0],
@@ -564,7 +564,7 @@ describe('K10–K23 编译与解析回归测试', () => {
     it('增量协调中仅修改自定义路径扩展载荷字段时不会复用过期输出', () => {
       const customPath = definePath({
         name: 'custom-color-token',
-        schema: PathSchema.extend({ opacity: string() }),
+        schema: PathBaseSchema.extend({ opacity: string() }),
         layout: () => ({
           boundsPoints: [
             [0, 0],

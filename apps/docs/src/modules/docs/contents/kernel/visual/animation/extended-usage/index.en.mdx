@@ -16,7 +16,7 @@ After declaring tracks in [basic usage](/kernel/visual/animation/usage), control
 | manual                 | Through a playback handle      |
 | `{ onEvent: 'click' }` | On the named runtime event     |
 
-Event triggers need an interactive host. An exported static SVG string cannot execute your application event handlers by itself. Visibility detection belongs to each backend host: SVG accounts for scroll-container clipping, while Canvas checks intersection with the browser viewport. Activation timing can therefore differ during nested scrolling.
+Event triggers need an interactive host. An exported static SVG string cannot execute your application event handlers by itself. Retikz commits only to its built-in `RetikzEvent` names (such as `click` and `pointerEnter`) across SVG and Canvas; raw native DOM event names are passed through on DOM hosts as an escape hatch, and any cross-backend differences, browser quirks, or bubbling issues with raw DOM events remain the caller's responsibility. Visibility detection belongs to each backend host: SVG accounts for scroll-container clipping, while Canvas checks intersection with the browser viewport (for primitives or the root `<canvas>`). Activation timing can therefore differ during nested scrolling.
 
 <ComponentPreview
   files={['animation-trigger', 'animation-trigger.preview.tsx', 'animation-trigger.i18n.ts']}
@@ -47,7 +47,7 @@ Different properties can use separate tracks. Multiple tracks for the same prope
 
 ### Camera
 
-cameraTo produce viewBox tracks for Layout.animations. Keyframe values are `[x, y, width, height]`. Camera motion changes framing without moving node coordinates or connection boundaries.
+cameraTo produces viewBox tracks for Layout.animations. Keyframe values are `[x, y, width, height]`, and both SVG and Canvas hosts support `load`, `manual`, `visible`, and `{ onEvent }` triggers for root camera tracks. Camera motion changes framing without moving node coordinates or connection boundaries.
 
 <ComponentPreview files="camera" size="sm" controls={{ animation: true }} />
 

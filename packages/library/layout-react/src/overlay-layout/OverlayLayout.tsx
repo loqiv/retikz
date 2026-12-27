@@ -24,7 +24,7 @@ export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children' | 'key'> 
 const createOverlayLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as OverlayLayoutProps);
   void _authoring;
-  const collected = collectSingleChildLayoutItems(children, OverlayLayoutItem, context, (itemProps, child) => {
+  const collected = collectSingleChildLayoutItems(children, OverlayLayoutItem, context.id, (itemProps, child) => {
     const mapped = mapReactItemKey(itemProps);
     if (mapped.placement?.kind === 'positioned') {
       const { children: _children, ir: _ir, ...rest } = mapped;

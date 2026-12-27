@@ -22,7 +22,6 @@ Declares a referenceable node with position, text, shape, and style
 | `animations?`          | `NodeOptions['animations']`                                                                      | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                                                                         |
 | `authoring?`           | `unknown`                                                                                        | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
 | `boundary?`            | `NodeOptions['boundary']`                                                                        | —       | Default connection surface; individual path endpoints can override it.                                                                                       |
-| `cornerRadius?`        | `number`                                                                                         | —       | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence.                                          |
 | `id?`                  | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                                                                         |
 | `readonly itemKey?`    | `string`                                                                                         | —       | Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop                                                    |
 | `label?`               | `NodeOptions['label']`                                                                           | —       | Border annotations. Set text layout and styling on each label itself.                                                                                        |
@@ -220,30 +219,29 @@ export type CoordinateProps = Omit<CoordinateOptions, 'key'> & ReactItemKeyProps
 
 <ApiTable grouped>
 
-| Group     | Member                | Type                        | Default | Description                                                                                                         |
-| --------- | --------------------- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| Main      | `aliasIds?`           | `Array<string>`             | —       | Aliases for the same node. They require id and must differ from it and from each other.                             |
-|           | `id?`                 | `string`                    | —       | Unique ID for referencing this node.                                                                                |
-|           | `key?`                | `string`                    | —       | Sibling identity for reconciliation, defaulting to the string index.                                                |
-|           | `label?`              | `IRNode['label']`           | —       | Border annotations. Set text layout and styling on each label itself.                                               |
-|           | `paintOnly?`          | `true`                      | —       | Draw without publishing names or layout contributions.                                                              |
-|           | `pointerEvents?`      | `"none"`                    | —       | Disable pointer targeting without changing layout.                                                                  |
-|           | `text?`               | `IRNode['text']`            | —       | Text inside the node.                                                                                               |
-|           | `type`                | `"node"`                    | —       | —                                                                                                                   |
-| Geometry  | `boundary?`           | `IRBoundary`                | —       | Default connection surface; individual path endpoints can override it.                                              |
-|           | `cornerRadius?`       | `number`                    | —       | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
-|           | `layout?`             | `IRNodeLayout`              | —       | —                                                                                                                   |
-|           | `position?`           | `IRNode['position']`        | `[0,0]` | Position of the node center in the current local coordinate system.                                                 |
-|           | `rotate?`             | `number`                    | —       | Rotation in degrees around the node center; positive is visually clockwise.                                         |
-|           | `scale?`              | `number \| IRAxisScale`     | —       | Scales the node and its path attachment positions.                                                                  |
-|           | `shape?`              | `IRShapeValue`              | —       | Defaults to rectangle.                                                                                              |
-| Style     | `style?`              | `IRNodeStyle`               | —       | Node visual overrides; fields independently override inherited defaults.                                            |
-|           | `zIndex?`             | `number`                    | —       | Higher values draw above siblings; ties keep source order.                                                          |
-| Animation | `animations?`         | `Array<IRAnimationTrack>`   | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                                |
-| Runtime   | `authoring?`          | `unknown`                   | —       | Authoring metadata retained during normalization; excluded from Core IR                                             |
-|           | `meta?`               | `Record<string, JsonValue>` | —       | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
-|           | `options` (Parameter) | `NodeOptions`               | —       | Node configuration with a position and optional id, text, and style                                                 |
-|           | Returns               | `InputNode`                 | —       | Authoring input with the node discriminator                                                                         |
+| Group     | Member                | Type                        | Default | Description                                                                             |
+| --------- | --------------------- | --------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| Main      | `aliasIds?`           | `Array<string>`             | —       | Aliases for the same node. They require id and must differ from it and from each other. |
+|           | `id?`                 | `string`                    | —       | Unique ID for referencing this node.                                                    |
+|           | `key?`                | `string`                    | —       | Sibling identity for reconciliation, defaulting to the string index.                    |
+|           | `label?`              | `IRNode['label']`           | —       | Border annotations. Set text layout and styling on each label itself.                   |
+|           | `paintOnly?`          | `true`                      | —       | Draw without publishing names or layout contributions.                                  |
+|           | `pointerEvents?`      | `"none"`                    | —       | Disable pointer targeting without changing layout.                                      |
+|           | `text?`               | `IRNode['text']`            | —       | Text inside the node.                                                                   |
+|           | `type`                | `"node"`                    | —       | —                                                                                       |
+| Geometry  | `boundary?`           | `IRBoundary`                | —       | Default connection surface; individual path endpoints can override it.                  |
+|           | `layout?`             | `IRNodeLayout`              | —       | —                                                                                       |
+|           | `position?`           | `IRNode['position']`        | `[0,0]` | Position of the node center in the current local coordinate system.                     |
+|           | `rotate?`             | `number`                    | —       | Rotation in degrees around the node center; positive is visually clockwise.             |
+|           | `scale?`              | `number \| IRAxisScale`     | —       | Scales the node and its path attachment positions.                                      |
+|           | `shape?`              | `IRShapeValue`              | —       | Defaults to rectangle.                                                                  |
+| Style     | `style?`              | `IRNodeStyle`               | —       | Node visual overrides; fields independently override inherited defaults.                |
+|           | `zIndex?`             | `number`                    | —       | Higher values draw above siblings; ties keep source order.                              |
+| Animation | `animations?`         | `Array<IRAnimationTrack>`   | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.    |
+| Runtime   | `authoring?`          | `unknown`                   | —       | Authoring metadata retained during normalization; excluded from Core IR                 |
+|           | `meta?`               | `Record<string, JsonValue>` | —       | Copied unchanged to Scene primitives; does not affect compilation.                      |
+|           | `options` (Parameter) | `NodeOptions`               | —       | Node configuration with a position and optional id, text, and style                     |
+|           | Returns               | `InputNode`                 | —       | Authoring input with the node discriminator                                             |
 
 </ApiTable>
 
@@ -445,7 +443,7 @@ export type InputBoundaryDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={165}>ShapeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={159}>ShapeDefinition</ApiSourceLink>
 
 Runtime parameters are checked by `paramsSchema.parse`; use `defineShape<TParams>` for static checks when declaring a shape
 
@@ -455,17 +453,17 @@ Runtime parameters are checked by `paramsSchema.parse`; use `defineShape<TParams
 
 <ApiTable>
 
-| Member                         | Type                                                                                                                                          | Default                  | Description                                                                                                                                                                                                                                          |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: Record<string, JsonValue>) => Position`                                                        | —                        | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                      |
-| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: Record<string, JsonValue>) => ShapeCircumscribedGeometry`                          | —                        | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                           |
-| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: Record<string, JsonValue>) => ConnectionEnvelope \| undefined`                     | —                        | Returns connection-envelope half axes enclosing the visual contour<br />Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning |
-| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: Record<string, JsonValue>) => Position`                                                   | —                        | Resolves a point at fraction `t ∈ [0, 1]` on a standard edge<br />The rectangle may be rotated; omit when the shape does not support edge fractions                                                                                                  |
-| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: Record<string, JsonValue>) => Iterable<ScenePrimitive>` | —                        | Emits visual scene primitives within the axis-aligned rectangle                                                                                                                                                                                      |
-| `name`                         | `string`                                                                                                                                      | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                             |
-| `paramsSchema`                 | `ShapeDefinition["paramsSchema"]`                                                                                                             | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                      |
-| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: Record<string, JsonValue>) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                     |
-| `scaleParams?`                 | `(params: Record<string, JsonValue>, sx: number, sy: number) => Record<string, JsonValue>`                                                    | `scaleJsonObjectNumbers` | Scales resolved parameters without repeating source conversion or changing the output type<br />Use for shapes with non-length parameters such as angles. Otherwise numeric parameter leaves scale by `Math.sqrt(sx * sy)`                           |
+| Member                         | Type                                                                                                                                          | Default | Description                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: Record<string, JsonValue>) => Position`                                                        | —       | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                      |
+| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: Record<string, JsonValue>) => ShapeCircumscribedGeometry`                          | —       | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                           |
+| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: Record<string, JsonValue>) => ConnectionEnvelope \| undefined`                     | —       | Returns connection-envelope half axes enclosing the visual contour<br />Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning |
+| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: Record<string, JsonValue>) => Position`                                                   | —       | Resolves a point at fraction `t ∈ [0, 1]` on a standard edge<br />The rectangle may be rotated; omit when the shape does not support edge fractions                                                                                                  |
+| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: Record<string, JsonValue>) => Iterable<ScenePrimitive>` | —       | Emits visual scene primitives within the axis-aligned rectangle                                                                                                                                                                                      |
+| `name`                         | `string`                                                                                                                                      | —       | Shape name referenced by IR `node.shape`                                                                                                                                                                                                             |
+| `paramsSchema`                 | `ShapeDefinition["paramsSchema"]`                                                                                                             | —       | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                      |
+| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: Record<string, JsonValue>) => Position \| undefined`                                      | —       | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                     |
+| `scaleParams?`                 | `(params: Record<string, JsonValue>, sx: number, sy: number) => Record<string, JsonValue>`                                                    | —       | Scales resolved parameters without repeating source conversion or changing the output type<br />Declare explicitly when `params` contains length fields that should scale with the node; when omitted, `params` remain unchanged                     |
 
 </ApiTable>
 
@@ -481,7 +479,7 @@ export type ShapeDefinition = InputShapeDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={107}>InputShapeDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputShapeDefinition"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={102}>InputShapeDefinition</ApiSourceLink>
 
 Runtime capability contract shared by third-party and built-in shapes; the definition itself is not stored in IR. Each capability function receives instance-level `params` as its last argument.
 
@@ -491,18 +489,18 @@ Runtime capability contract shared by third-party and built-in shapes; the defin
 
 <ApiTable>
 
-| Member                         | Type                                                                                                                        | Default                  | Description                                                                                                                                                                                                                                          |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TParams` (Type parameter)     | `extends JsonObject`                                                                                                        | —                        | JSON object type parsed by paramsSchema and shared by all shape callbacks                                                                                                                                                                            |
-| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: TParams) => Position`                                                        | —                        | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                      |
-| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: TParams) => ShapeCircumscribedGeometry`                          | —                        | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                           |
-| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: TParams) => ConnectionEnvelope \| undefined`                     | —                        | Returns connection-envelope half axes enclosing the visual contour<br />Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning |
-| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: TParams) => Position`                                                   | —                        | Resolves a point at fraction `t ∈ [0, 1]` on a standard edge<br />The rectangle may be rotated; omit when the shape does not support edge fractions                                                                                                  |
-| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: TParams) => Iterable<ScenePrimitive>` | —                        | Emits visual scene primitives within the axis-aligned rectangle                                                                                                                                                                                      |
-| `name`                         | `string`                                                                                                                    | —                        | Shape name referenced by IR `node.shape`                                                                                                                                                                                                             |
-| `paramsSchema`                 | `ZodType<TParams>`                                                                                                          | —                        | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                      |
-| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: TParams) => Position \| undefined`                                      | —                        | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                     |
-| `scaleParams?`                 | `(params: TParams, sx: number, sy: number) => TParams`                                                                      | `scaleJsonObjectNumbers` | Scales resolved parameters without repeating source conversion or changing the output type<br />Use for shapes with non-length parameters such as angles. Otherwise numeric parameter leaves scale by `Math.sqrt(sx * sy)`                           |
+| Member                         | Type                                                                                                                        | Default | Description                                                                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter)     | `extends JsonObject`                                                                                                        | —       | JSON object type parsed by paramsSchema and shared by all shape callbacks                                                                                                                                                                            |
+| `computeBoundaryPoint`         | `(rect: CenteredBox, toward: Position, params: TParams) => Position`                                                        | —       | Return the intersection of the shape boundary with a ray from the rect center toward `toward`<br />`rect` may include rotation; transform coordinates as needed                                                                                      |
+| `computeCircumscribedGeometry` | `(innerHalfWidth: number, innerHalfHeight: number, params: TParams) => ShapeCircumscribedGeometry`                          | —       | Compute the unrotated bounding-box half-axes and center offset of the complete shape from the content half-axes including padding and the shape parameters                                                                                           |
+| `computeConnectionEnvelope?`   | `(rect: CenteredBox, kind: ConnectionEnvelopeKind, params: TParams) => ConnectionEnvelope \| undefined`                     | —       | Returns connection-envelope half axes enclosing the visual contour<br />Shares the center and rotation of `rect`, excluding strokes, shadows, filters and labels. When omitted, a tight boundary falls back to the bounding rectangle with a warning |
+| `computeEdgePoint?`            | `(rect: CenteredBox, side: Side, t: number, params: TParams) => Position`                                                   | —       | Resolves a point at fraction `t ∈ [0, 1]` on a standard edge<br />The rectangle may be rotated; omit when the shape does not support edge fractions                                                                                                  |
+| `emit`                         | `(rect: CenteredBox, style: CompiledShapeStyle, round: (n: number) => number, params: TParams) => Iterable<ScenePrimitive>` | —       | Emits visual scene primitives within the axis-aligned rectangle                                                                                                                                                                                      |
+| `name`                         | `string`                                                                                                                    | —       | Shape name referenced by IR `node.shape`                                                                                                                                                                                                             |
+| `paramsSchema`                 | `ZodType<TParams>`                                                                                                          | —       | Instance parameter schema<br />The parsed result must be a JSON object; use `z.strictObject({})` for a shape without parameters                                                                                                                      |
+| `resolveAnchor`                | `(rect: CenteredBox, name: ShapeAnchorName, params: TParams) => Position \| undefined`                                      | —       | Resolve a named anchor in world coordinates; return `undefined` when unsupported                                                                                                                                                                     |
+| `scaleParams?`                 | `(params: TParams, sx: number, sy: number) => TParams`                                                                      | —       | Scales resolved parameters without repeating source conversion or changing the output type<br />Declare explicitly when `params` contains length fields that should scale with the node; when omitted, `params` remain unchanged                     |
 
 </ApiTable>
 
@@ -541,7 +539,7 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShapeCircumscribedGeometry"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={89}>ShapeCircumscribedGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"ShapeCircumscribedGeometry"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={84}>ShapeCircumscribedGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -605,7 +603,7 @@ export declare const defineBoundary: <TParams extends JsonObject>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineShape"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={174}>defineShape</ApiSourceLink>
+#### <ApiSourceLink label={"defineShape"} path={"packages/kernel/core/src/contract/node/shape.ts"} startLine={168}>defineShape</ApiSourceLink>
 
 Add the result to CompileOptions.shapes so nodes can reference its name through shape. This function does not register the shape or parse instance parameters
 
@@ -674,7 +672,7 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={177}>IRNode</ApiSourceLink> / <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={117}>NodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNode"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={174}>IRNode</ApiSourceLink> / <ApiSourceLink label={"NodeSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={117}>NodeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -682,27 +680,26 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 <ApiTable grouped>
 
-| Group     | Member           | Type                                                                                             | Default | Description                                                                                                         |
-| --------- | ---------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| Main      | `aliasIds?`      | `Array<string>`                                                                                  | —       | Aliases for the same node. They require id and must differ from it and from each other.                             |
-|           | `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                                |
-|           | `key?`           | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                                                |
-|           | `label?`         | `ZodInput<typeof NodeSchema.shape["label"]>`                                                     | —       | Border annotations. Set text layout and styling on each label itself.                                               |
-|           | `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                                                              |
-|           | `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                                                  |
-|           | `text?`          | `ZodInput<typeof NodeSchema.shape["text"]>`                                                      | —       | Text inside the node.                                                                                               |
-|           | `type`           | `"node"`                                                                                         | —       | —                                                                                                                   |
-| Geometry  | `boundary?`      | `ZodInput<typeof NodeSchema.shape["boundary"]>`                                                  | —       | Default connection surface; individual path endpoints can override it.                                              |
-|           | `cornerRadius?`  | `number`                                                                                         | —       | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
-|           | `layout?`        | `ZodInput<typeof NodeSchema.shape["layout"]>`                                                    | —       | —                                                                                                                   |
-|           | `position?`      | `ZodInput<typeof NodeSchema.shape["position"]>`                                                  | `[0,0]` | Position of the node center in the current local coordinate system.                                                 |
-|           | `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                                         |
-|           | `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                                                  |
-|           | `shape?`         | `ZodInput<typeof NodeSchema.shape["shape"]>`                                                     | —       | Defaults to rectangle.                                                                                              |
-| Style     | `style?`         | `ZodInput<typeof NodeSchema.shape["style"]>`                                                     | —       | Node visual overrides; fields independently override inherited defaults.                                            |
-|           | `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                                                          |
-| Animation | `animations?`    | `ZodInput<typeof NodeSchema.shape["animations"]>`                                                | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                                |
-| Runtime   | `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
+| Group     | Member           | Type                                                                                             | Default | Description                                                                             |
+| --------- | ---------------- | ------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
+| Main      | `aliasIds?`      | `Array<string>`                                                                                  | —       | Aliases for the same node. They require id and must differ from it and from each other. |
+|           | `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                    |
+|           | `key?`           | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                    |
+|           | `label?`         | `ZodInput<typeof NodeSchema.shape["label"]>`                                                     | —       | Border annotations. Set text layout and styling on each label itself.                   |
+|           | `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                                  |
+|           | `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                      |
+|           | `text?`          | `ZodInput<typeof NodeSchema.shape["text"]>`                                                      | —       | Text inside the node.                                                                   |
+|           | `type`           | `"node"`                                                                                         | —       | —                                                                                       |
+| Geometry  | `boundary?`      | `ZodInput<typeof NodeSchema.shape["boundary"]>`                                                  | —       | Default connection surface; individual path endpoints can override it.                  |
+|           | `layout?`        | `ZodInput<typeof NodeSchema.shape["layout"]>`                                                    | —       | —                                                                                       |
+|           | `position?`      | `ZodInput<typeof NodeSchema.shape["position"]>`                                                  | `[0,0]` | Position of the node center in the current local coordinate system.                     |
+|           | `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.             |
+|           | `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                      |
+|           | `shape?`         | `ZodInput<typeof NodeSchema.shape["shape"]>`                                                     | —       | Defaults to rectangle.                                                                  |
+| Style     | `style?`         | `ZodInput<typeof NodeSchema.shape["style"]>`                                                     | —       | Node visual overrides; fields independently override inherited defaults.                |
+|           | `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                              |
+| Animation | `animations?`    | `ZodInput<typeof NodeSchema.shape["animations"]>`                                                | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.    |
+| Runtime   | `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                      |
 
 </ApiTable>
 
@@ -771,7 +768,7 @@ export type IRNodeLabel = ZodInfer<typeof NodeLabelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={181}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={104}>NodeLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLayout"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={178}>IRNodeLayout</ApiSourceLink> / <ApiSourceLink label={"NodeLayoutSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={104}>NodeLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -811,7 +808,7 @@ export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={179}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={91}>NodeStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeStyle"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={176}>IRNodeStyle</ApiSourceLink> / <ApiSourceLink label={"NodeStyleSchema"} path={"packages/kernel/core/src/schemas/node/node.ts"} startLine={91}>NodeStyleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

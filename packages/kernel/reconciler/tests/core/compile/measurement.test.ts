@@ -9,7 +9,7 @@ import {
   createCompositeContextKey,
   defineComposite,
   definePath,
-  PathSchema,
+  PathBaseSchema,
   naturalLayoutProposal,
 } from '../../../../core/src';
 import type { IRNode } from '../../../../core/src';
@@ -1063,7 +1063,7 @@ it.each([false, true])('Path 占位只调用布局，选中后沿用几何（Sco
   const emit = vi.fn(() => []);
   const definition = definePath({
     name: 'independent-layout',
-    schema: PathSchema.extend({ kind: literal('independent-layout') }),
+    schema: PathBaseSchema.extend({ kind: literal('independent-layout') }),
     layout,
     emit,
   });

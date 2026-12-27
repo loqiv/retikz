@@ -26,7 +26,7 @@ Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而�
 两个包之间只通过两份极小契约协作：
 
 - **Core 定义的同步回调 `TexLowerer`**：接收公式内容（`tex` 与 `displayMode`）和字号（`fontSize`），同步返回 `LoweredTex | null`。宿主颜色不传入该接口，因此换色不会触发重新排版。
-- **Tex 消费的最小引擎接口 `MathJaxSvgEngine`**：只要求同步的 `convert(tex, { display }) => string`。内置的 `createMathJaxEngine()` 基于可选依赖 `mathjax-full`，采用字面量 dynamic import（支持打包器分包），并在 SVG OutputJax 中启用 `fontCache: 'none'`，使字形以内联路径输出，避免依赖外部字体或全局字体缓存。
+- **Tex 消费的最小引擎接口 `MathJaxSvgEngine`**：只要求同步的 `convert(tex, { display }) => string`。内置的 `createMathJaxEngine()` 基于可选依赖 `mathjax-full`，采用字面量 dynamic import（支持打包器分包），在 SVG OutputJax 中启用 `fontCache: 'none'` 使字形以内联路径输出，且每次 `convert()` 使用独立的 TeX 输入状态，隔离 `\def` / `\newcommand` / `\DeclareMathOperator` 等宏定义，避免共享引擎跨公式串染。
 
 ## Core 公式识别与门控
 
@@ -81,13 +81,13 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 1. **快照脱离与契约校验**：`snapshotLoweredTex()` 将结果做 JSON 深拷贝快照，确保 `width`、`height`、`depth` 及每条路径的 `strokeWidth` 均非负，且满足 `depth <= height`。违反约束会立即抛出 Core 契约错误，避免自定义 lowerer 污染布局。
 2. **基线定位与图元发出**：文本行布局把 `height - depth` 计为基线以上高度（ascent），把 `depth` 计为基线以下深度（descent），使公式与同行的普通文字在基线上自然对齐。随后 `emitTexPrimitive()` 将每条 `LoweredTexPath` 物化为 `PathPrimitive`（此时才把 `currentColor` 替换为宿主文字色、将路径透明度与宿主透明度相乘），再装入一个带平移 `[originX, baselineY - (height - depth)]` 的 `GroupPrimitive`。
 
-若路径提供 `transforms`，Core 在公式组内用子组摆放该轮廓，SVG 和 Canvas 共用这份几何。CLI 导出独立 SVG 时，如果复用能缩小文件，相同轮廓只写入一次 `<defs>`，每个 `<use>` 保留自己的颜色。使用 `renderToSvgString` 直接导出文件时可设置 `reusePaths: true`；需要客户端水合时保留默认值 `false`。
+若路径提供 `transforms`，Core 在公式组内用子组摆放该轮廓，SVG 和 Canvas 共用这份几何。CLI 导出独立 SVG 时，如果复用能缩小文件，相同轮廓只写入一次 `<defs>`，每个 `<use>` 保留自己的颜色。使用 `renderToSvgString` 直接导出独立文件时可设置 `mode: 'static'`（`SvgOutputMode.Static`）；需要客户端水合时保留默认值 `'hydratable'`。
 
 到达这一步，公式已经完全变成普通 Scene 图元，SVG 与 Canvas 渲染器无需任何公式特判逻辑。
 
 ## 缓存、失败与重试
 
-文本重排、交互重绘或图中多处出现相同公式时，重复执行 `engine.convert()` 与 SVG 解析开销明显。`createLowerTex()` 为每个 lowerer 实例维护一份内存 `Map`，缓存键为 `JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex])`——注意不包含宿主颜色，改色仍可命中缓存。
+文本重排、交互重绘或图中多处出现相同公式时，重复执行 `engine.convert()` 与 SVG 解析开销明显。`createLowerTex()` 为每个 lowerer 实例维护一份有界 LRU 内存 `Map`（上限 512 条），按 `fontSize`、`displayMode` 与 `tex` 组合建键——注意不包含宿主颜色，改色仍可命中缓存。
 
 下图展示了单次请求如何区分缓存命中、确定性结果回写，以及瞬态异常跳过缓存：
 

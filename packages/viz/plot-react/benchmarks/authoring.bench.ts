@@ -1,8 +1,8 @@
+import { buildPlotIR, PointMark } from '@retikz/plot-react';
 import { createElement } from 'react';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { buildPlotIR, PointMark } from '../src';
 
 for (const count of [8, 64]) {
   defineBenchmark(

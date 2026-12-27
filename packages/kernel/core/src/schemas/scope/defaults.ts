@@ -6,7 +6,7 @@ import { NodeLabelConfigSchema } from '../node/label';
 import { NodeSchema } from '../node/node';
 import { ArrowDetailSchema } from '../path/arrow';
 import { PathLabelSchema } from '../path/label';
-import { PathSchema, PathGeometrySchema, PathTransformSchema } from '../path/path';
+import { PathBaseSchema, PathGeometrySchema, PathTransformSchema } from '../path/path';
 import { CascadingGraphicStyleSchema } from '../style/graphic';
 import { CssColorSchema } from '../style/primitives';
 
@@ -35,7 +35,6 @@ export const NodeDefaultSchema = strictObject(NodeSchema.shape)
   .pick({
     shape: true,
     boundary: true,
-    cornerRadius: true,
     rotate: true,
     scale: true,
     style: true,
@@ -47,7 +46,7 @@ export const NodeDefaultSchema = strictObject(NodeSchema.shape)
 
 /** 作用域路径默认配置 */
 export const PathDefaultSchema = strictObject({
-  style: PathSchema.shape.style,
+  style: PathBaseSchema.shape.style,
   cornerRadius: PathGeometrySchema.shape.cornerRadius,
   ...PathTransformSchema.shape,
   label: PathLabelDefaultSchema.optional().describe('Defaults for existing path and step labels.'),

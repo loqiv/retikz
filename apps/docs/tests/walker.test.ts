@@ -319,7 +319,7 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
 it('保留具名 union 子类型与共享节点几何名称', async () => {
   const { BoundarySchema, NodeSchema, NodeLayoutSchema } = await import('@retikz/core');
 
-  expect(JSON.stringify(walk(BoundarySchema))).toContain('ShapeRefSchema');
+  expect(JSON.stringify(walk(BoundarySchema))).toContain('BoundaryRef');
   expect(JSON.stringify(walk(NodeSchema))).toContain('AxisScaleSchema');
 
   const layout = JSON.stringify(walk(NodeLayoutSchema));

@@ -103,7 +103,7 @@ tan 线从 (1, 0) 垂直到 (1, tan30°)。原图用 TikZ 的 named path + inter
 
 最后照着 [TikZ 教程](https://tikz.dev/tutorial) 那个 information text 框，在图右侧放一个**常规文字 + 公式混排**的说明框。整个框就是**一个 [Node](/kernel/components/node/usage)**：`text` 接多行数组，每行是一个 `{ segments: [...] }`——把线名（红线 / 蓝线 / 橙线）写成 text segment 并各自 `fill` 着色、把值写成 `{ tex }` 公式 segment，同一行左右排在一起。这正是行内 text+math 混排 + 逐 segment 着色：中文走 text segment（经 measureText 正确度量），公式走 tex segment，不用 `\text{}`（MathJax 排中文易出豆腐块）。
 
-框就是这个 node 自己的 `shape="rectangle"` + `dashed` + `stroke="lightgray"` + `cornerRadius`（无填充、light/dark 都看得见），由内容 bbox 自动定尺寸、`align="left"` 左对齐——一个 node 同时是文字 + 公式混排块和它的外框。
+框就是这个 node 自己的 `shape={{ type: 'rectangle', params: { cornerRadius } }}` + `dashed` + `stroke="lightgray"`（无填充、light/dark 都看得见），由内容 bbox 自动定尺寸、`align="left"` 左对齐——一个 node 同时是文字 + 公式混排块和它的外框。
 
 <ComponentPreview files={{ file: 'karl-circle-07-info', diffFrom: 'karl-circle-06-tan' }} size="lg" />
 

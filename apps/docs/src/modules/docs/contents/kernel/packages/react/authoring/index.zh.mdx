@@ -9,17 +9,17 @@ description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合
 
 所有 Kernel 图元组件都是无副作用的纯函数组件，运行时直接返回 `null`，并挂载内部静态 `displayName` 标记，供收集器同步识别。所有组件的 Props 均优先从 `@retikz/vanilla` 对应选项类型派生，避免另起一套平行契约：
 
-| 分组       | 组件           | 对应 Props 类型                 | 说明                                                                                                |
-| ---------- | -------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Coordinate | `<Coordinate>` | `CoordinateProps`               | 命名坐标锚点，源自 `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`；不产生可见图形且无事件属性 |
-| Scope      | `<Scope>`      | `ScopeProps`、`ScopeStyleProps` | 局部作用域，支持级联 `defaults`、局部 `theme`、变换、裁剪与水合事件                                 |
-| Node       | `<Node>`       | `NodeProps`                     | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`                             |
-|            | `<Text>`       | `TextProps`                     | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                                       |
-|            | `<NodeLabel>`  | `NodeLabelProps`                | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                                              |
-| Path       | `<Path>`       | `PathProps`                     | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`；自定义 `kind` 可省略步骤                              |
-|            | `<Step>`       | `StepProps`（13 种步骤联合）    | 路径步骤；支持 `<StepLabel>` 子元素，省略 `kind` 时首步为 `move`、后续为 `line`                     |
-|            | `<PathLabel>`  | `PathLabelProps`                | 附着于整条 `<Path>` 或 `<Draw>` 的标签                                                              |
-|            | `<StepLabel>`  | `StepLabelProps`                | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                                             |
+| 分组       | 组件           | 对应 Props 类型              | 说明                                                                                                |
+| ---------- | -------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Coordinate | `<Coordinate>` | `CoordinateProps`            | 命名坐标锚点，源自 `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`；不产生可见图形且无事件属性 |
+| Scope      | `<Scope>`      | `ScopeProps`                 | 局部作用域，支持级联 `defaults`、局部 `theme`、变换、裁剪与水合事件                                 |
+| Node       | `<Node>`       | `NodeProps`                  | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`                             |
+|            | `<Text>`       | `TextProps`                  | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                                       |
+|            | `<NodeLabel>`  | `NodeLabelProps`             | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                                              |
+| Path       | `<Path>`       | `PathProps`                  | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`；自定义 `kind` 可省略步骤                              |
+|            | `<Step>`       | `StepProps`（13 种步骤联合） | 路径步骤；支持 `<StepLabel>` 子元素，省略 `kind` 时首步为 `move`、后续为 `line`                     |
+|            | `<PathLabel>`  | `PathLabelProps`             | 附着于整条 `<Path>` 或 `<Draw>` 的标签                                                              |
+|            | `<StepLabel>`  | `StepLabelProps`             | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                                             |
 
 封装自定义组件或二次包装时，直接从 `@retikz/react` 导入上述 Props 类型即可；`<Step>` 也按各 `kind` 单独导出了对应的分支类型（如 `LineStepProps`、`CurveStepProps`、`ArcStepProps` 等，完整步骤见 [Step · 路径步骤](/kernel/components/path/step)）。
 

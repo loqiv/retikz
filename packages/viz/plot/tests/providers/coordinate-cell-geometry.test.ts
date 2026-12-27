@@ -226,9 +226,8 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
     });
     expect(frame.projectCell(cell, { cornerRadius: 4 })).toEqual({
       position: [50, 160],
-      shape: 'rectangle',
+      shape: { type: 'rectangle', params: { cornerRadius: 4 } },
       minimumSize: { width: 20, height: 80 },
-      cornerRadius: 4,
     });
   });
 
@@ -660,7 +659,6 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
     const nodes = nodesOf(layer);
     expect(nodes).toHaveLength(1);
     expect(nodes[0].shape).toMatchObject({ type: 'contour', params: { cornerRadius: 6 } });
-    expect(nodes[0].cornerRadius).toBeUndefined();
 
     // TC-03: 部分/全部点投影非有限导致有效顶点 < 3 时返回 null，IntervalMark 跳过不产非法节点
     const partialFrame = createCoordinateFrame(

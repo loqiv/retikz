@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
 import { PointPropertiesSchema, PlotMark } from '@retikz/plot';
 
-import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
+import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { mergeMarkProperties, requireChartField } from '../_shared';
 import { PointChartType } from '../constants';
@@ -106,27 +106,25 @@ export const resolveRangedDotMarkGroup = (
   ];
 };
 
-const mergedPropertiesOf = (context: ChartMarkResolveContext, source: IRRangedDotMark): IRRangedDotChartProperties => {
-  const inherited = context.inherited.properties as IRRangedDotChartProperties;
-  const explicit = source.properties ?? {};
-
-  return {
-    ...inherited,
-    ...explicit,
-    ...(inherited.point !== undefined || explicit.point !== undefined
-      ? { point: mergeMarkProperties(inherited.point, explicit.point) }
-      : {}),
-    ...(inherited.startPoint !== undefined || explicit.startPoint !== undefined
-      ? { startPoint: mergeMarkProperties(inherited.startPoint, explicit.startPoint) }
-      : {}),
-    ...(inherited.endPoint !== undefined || explicit.endPoint !== undefined
-      ? { endPoint: mergeMarkProperties(inherited.endPoint, explicit.endPoint) }
-      : {}),
-    ...(inherited.range !== undefined || explicit.range !== undefined
-      ? { range: mergeMarkProperties(inherited.range, explicit.range) }
-      : {}),
-  };
-};
+const mergedPropertiesOf = (
+  inherited: IRRangedDotChartProperties,
+  explicit: IRRangedDotChartProperties = {},
+): IRRangedDotChartProperties => ({
+  ...inherited,
+  ...explicit,
+  ...(inherited.point !== undefined || explicit.point !== undefined
+    ? { point: mergeMarkProperties(inherited.point, explicit.point) }
+    : {}),
+  ...(inherited.startPoint !== undefined || explicit.startPoint !== undefined
+    ? { startPoint: mergeMarkProperties(inherited.startPoint, explicit.startPoint) }
+    : {}),
+  ...(inherited.endPoint !== undefined || explicit.endPoint !== undefined
+    ? { endPoint: mergeMarkProperties(inherited.endPoint, explicit.endPoint) }
+    : {}),
+  ...(inherited.range !== undefined || explicit.range !== undefined
+    ? { range: mergeMarkProperties(inherited.range, explicit.range) }
+    : {}),
+});
 
 /** 范围点标记的作者定义 */
 export const rangedDotMarkDefinition: ChartMarkDefinition = defineChartMark({
@@ -137,7 +135,7 @@ export const rangedDotMarkDefinition: ChartMarkDefinition = defineChartMark({
     return {
       marks: resolveRangedDotMarkGroup(
         { ...context.inherited.encodings, ...(source.encodings ?? {}) },
-        mergedPropertiesOf(context, source),
+        mergedPropertiesOf(context.inherited.properties, source.properties),
       ),
     };
   },

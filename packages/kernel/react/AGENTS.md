@@ -63,7 +63,7 @@ shared/                 跨模块共享的组件展示名、事件契约与嵌�
 - `Layout` 复用 Vanilla 的 `SceneViewOptions`，只补 JSX 与 React 生命周期属性；客户端复用 `SceneRuntime` 与 `@retikz/vanilla/dom` 的 `createDomRenderTarget`，默认沿用 `full` 模式，仅显式指定 `reconciler={{ mode: 'incremental' }}` 时启用增量协调器并在能构造元素补丁时通过 `element-batch.ts` 提交 `update`，否则走 `replace`。
 - SSR 输出空的 SVG 宿主或带初始位图尺寸的 Canvas 宿主。客户端在 `useEffect` 中建立 `SceneRuntime` 会话。挂载后由 renderer 管理 SVG 子节点和 Canvas 位图，React 负责宿主元素与样式。
 - 坐标、anchor、bbox 等几何计算属于 core；react renderer 不重复实现。
-- SVG 输出形态优先改 `@retikz/render/svg`；react 侧保持 `SvgNode -> ReactElement` 薄映射。
+- SVG 输出形态优先改 `@retikz/render/svg`；react 侧仅维护 `<svg>` 宿主元素，挂载后的子节点与属性事务由 `@retikz/vanilla/dom` / `@retikz/render` 管理。
 - 默认浏览器端文字测量与 SSR 降级统一由 `@retikz/vanilla` 的 `SceneRuntime` 负责，不在 react 侧重复维护测量器。
 - 多个 `<Layout>` 实例共享页面时，资源 id 必须通过 idPrefix / hash 避免冲突。
 

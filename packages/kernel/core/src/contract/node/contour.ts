@@ -68,7 +68,7 @@ type PathPrimitiveStyle = Pick<
 >;
 
 /**
- * 将节点形状样式转换为路径图元样式，忽略仅属于矩形盒的 `cornerRadius`
+ * 将节点形状样式转换为路径图元样式
  * @param style 编译后的节点形状样式
  * @param options 可选覆盖项（如显式指定 `fill`）
  * @returns 可直接展开到 `PathPrimitive` 的样式字段
@@ -77,8 +77,7 @@ export const buildPathPrimitiveStyle = (
   style: CompiledShapeStyle,
   options?: Readonly<{ fill?: PaintValue }>,
 ): PathPrimitiveStyle => {
-  const { fill, stroke, strokeWidth, cornerRadius: _cornerRadius, ...passthroughStyle } = style;
-  void _cornerRadius;
+  const { fill, stroke, strokeWidth, ...passthroughStyle } = style;
 
   return {
     ...passthroughStyle,

@@ -217,6 +217,52 @@ describe('<Layout> 的 Vanilla Input processing', () => {
     await act(() => root.unmount());
   });
 
+  it('提供 onDiagnostic 时桥接渲染降级告警且不打 console.warn；未提供时保留开发态告警回退', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const onDiagnostic = vi.fn();
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const renderWarnScene = (diagnostic?: typeof onDiagnostic) => (
+      <Layout animate onDiagnostic={diagnostic}>
+        <Node
+          id="fill-only"
+          position={[0, 0]}
+          style={{ fill: '#ef4444', stroke: 'none' }}
+          animations={[
+            {
+              property: 'pathDraw',
+              duration: 300,
+              keyframes: [
+                { at: 0, value: 0 },
+                { at: 1, value: 1 },
+              ],
+            },
+          ]}
+        />
+      </Layout>
+    );
+
+    await act(() => root.render(renderWarnScene(onDiagnostic)));
+    expect(onDiagnostic).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'RENDER_WARNING',
+        phase: 'render',
+        severity: 'warning',
+        owner: 'kernel/render/svg',
+        cause: expect.objectContaining({ backend: 'svg', feature: 'animation' }),
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    await act(() => root.unmount());
+
+    const fallbackRoot = createRoot(container);
+    await act(() => fallbackRoot.render(renderWarnScene(undefined)));
+    expect(warn).toHaveBeenCalled();
+
+    await act(() => fallbackRoot.unmount());
+  });
+
   it('Strict Effects 重放后在最终卸载时释放 Vanilla controller', async () => {
     const subscribe = vi.spyOn(vanilla.SceneRuntime.prototype, 'subscribe');
     const dispose = vi.spyOn(vanilla.SceneRuntime.prototype, 'dispose');

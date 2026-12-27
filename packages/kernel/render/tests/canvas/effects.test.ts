@@ -2,8 +2,8 @@ import { createCanvas } from '@napi-rs/canvas';
 import type { PathPrimitive, RectPrimitive, CompiledArrowEnd, Scene } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { drawScene } from '../../src/canvas/draw-scene';
-import { renderToSvgString } from '../../src/svg/serialize';
+import { drawScene } from '../../src/canvas/emit/draw-scene';
+import { renderToSvgString } from '../../src/svg/emit/serialize';
 import { compileTestResult } from '../helpers/compilation';
 
 it('编译后的中段mark在SVG和Canvas中保留透明度乘积', () => {
@@ -187,14 +187,35 @@ describe('[画布效果]阴影', () => {
     expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe(expected);
   });
 
-  it('shadow opacity + 动态色 → 先由宿主归一 CSS 颜色再烘焙 alpha', () => {
+  it('shadow opacity + 非静态色 → 无法静态解析时保留原色串；CSS 变量通过 resolveCssVar 展开并在无法解析时告警跳过', () => {
     const snaps: Array<{ key: string; value: unknown }> = [];
     const ctx = makeRecordingCtx(snaps);
-    drawScene(ctx, rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'var(--shadow)', opacity: 0.25 } }), {
-      resolveCssColor: color => (color === 'var(--shadow)' ? '#ff8c00' : color),
-    });
+    drawScene(
+      ctx,
+      rectScene({
+        shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'color-mix(in srgb, red 50%, blue)', opacity: 0.25 },
+      }),
+      {},
+    );
+    expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe('color-mix(in srgb, red 50%, blue)');
 
-    expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe('rgba(255, 140, 0, 0.25)');
+    const varSnaps: Array<{ key: string; value: unknown }> = [];
+    drawScene(
+      makeRecordingCtx(varSnaps),
+      rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'var(--shadow)', opacity: 0.25 } }),
+      { resolveCssVar: name => (name === '--shadow' ? '#ff0000' : undefined) },
+    );
+    expect(varSnaps.find(s => s.key === 'shadowColor')?.value).toBe('rgba(255, 0, 0, 0.25)');
+
+    const unresolvedSnaps: Array<{ key: string; value: unknown }> = [];
+    const warnings: Array<unknown> = [];
+    drawScene(
+      makeRecordingCtx(unresolvedSnaps),
+      rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'var(--shadow)', opacity: 0.25 } }),
+      { onWarn: warning => warnings.push(warning) },
+    );
+    expect(unresolvedSnaps.find(s => s.key === 'shadowColor')?.value).toBe('rgba(0,0,0,0)');
+    expect(warnings).toHaveLength(1);
   });
 
   it('带端点箭头的 path + shadow → 箭头也在 shadow 状态下绘制（比无箭头多一次带阴影的 draw）', () => {

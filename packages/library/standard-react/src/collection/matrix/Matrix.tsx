@@ -70,7 +70,7 @@ const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: Re
       items: items.map(row =>
         row.map(cell => {
           const index = cursor++;
-          return typeof cell === 'string' ? cell : convertDrawableCell(cell, index, context);
+          return typeof cell === 'string' ? cell : convertDrawableCell(cell, index, context.id);
         }),
       ),
     } satisfies InputMatrix;
@@ -80,7 +80,7 @@ const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: Re
     ...input,
     items: collectCellMarkers(children, MatrixRow, 'Matrix').map(row =>
       collectCellMarkers(row.children, MatrixCell, 'MatrixRow').map(cell =>
-        convertDrawableCell(markerCell(cell), cursor++, context),
+        convertDrawableCell(markerCell(cell), cursor++, context.id),
       ),
     ),
   } satisfies InputMatrix;

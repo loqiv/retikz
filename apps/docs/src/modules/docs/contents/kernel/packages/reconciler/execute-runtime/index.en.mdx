@@ -182,7 +182,7 @@ type CompileContextHost = {
 };
 ```
 
-When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measureText` with <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={21}>`createCachedTextMeasurer`</ApiSourceLink>. The cache is **shared across subtrees and probes within one root compilation, and reset on the next run**. Its key combines font size, family, weight, style, and text string—excluding node names or coordinates—and guards/copies the returned metrics snapshot.
+When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measureText` with <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={11}>`createCachedTextMeasurer`</ApiSourceLink>. The cache is **shared across subtrees and probes within one root compilation, and reset on the next run**. Its key combines font size, family, weight, style, and text string—excluding node names or coordinates—and guards/copies the returned metrics snapshot.
 
 | Subsequent Measurement Request                                                 | Calls Host `measureText` Again?                  |
 | ------------------------------------------------------------------------------ | ------------------------------------------------ |
@@ -272,7 +272,7 @@ The latter two members are straightforward: <ApiSourceLink label="withWarningOcc
 
 ### namespaceStack: Lexical Shadowing and Phase Guards
 
-The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={142}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
+The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={146}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
 
 <ComponentPreview files="namespace-stack" mode="simple" type="code" />
 
@@ -359,7 +359,7 @@ type BoundaryStore = {
 
 ## Composite State: Session State Shared Across Probes
 
-The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={184}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={172}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

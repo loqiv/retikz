@@ -27,15 +27,9 @@ export type TextMetrics = {
   width: number;
   /** 文本高度（user units） */
   height: number;
-  /**
-   * 基线以上的高度；省略时由 resolveTextMetrics 根据总高度与 descent 补齐，两者均省略时各取总高度的一半
-   * @default resolveTextMetrics
-   */
+  /** 基线以上的高度；省略时根据总高度与 `descent` 补齐，两者均省略时各取总高度的一半 */
   ascent?: number;
-  /**
-   * 基线以下的深度；省略时由 resolveTextMetrics 根据总高度与 ascent 补齐，两者均省略时各取总高度的一半
-   * @default resolveTextMetrics
-   */
+  /** 基线以下的深度；省略时根据总高度与 `ascent` 补齐，两者均省略时各取总高度的一半 */
   descent?: number;
 };
 

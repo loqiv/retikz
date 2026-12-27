@@ -50,7 +50,7 @@ export const themeCardComposite = defineComposite({
         type: 'node',
         position: [0, -8],
         text: node.label,
-        cornerRadius: 10,
+        shape: { type: 'rectangle', params: { cornerRadius: 10 } },
         style: {
           fill: resolveCardFill(context.theme.name, context.theme.mode),
           stroke: colors.semantic.warning,

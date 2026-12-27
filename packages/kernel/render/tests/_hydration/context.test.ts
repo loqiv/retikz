@@ -3,7 +3,7 @@ import type { Scene } from '@retikz/core';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { HydrationContext, HydrationHandlers, Locate } from '../../src/_hydration';
-import { createContextBuilder, createHydrationController, noopAnimationControls } from '../../src/_hydration';
+import { createContextBuilder, HydrationController, noopAnimationControls } from '../../src/_hydration';
 import { calculateHydrationGeometry } from '../../src/_hydration/geometry';
 
 afterEach(() => {
@@ -295,7 +295,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
         },
       },
     };
-    const controller = createHydrationController(root, handlers, locateSvg, buildContext);
+    const controller = new HydrationController(root, handlers, locateSvg, buildContext);
 
     const event = new Event('click', { bubbles: true });
     Object.defineProperty(event, 'target', { value: element, configurable: true });
@@ -336,7 +336,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
         },
       },
     };
-    const controller = createHydrationController(root, handlers, locateSvg, buildContext);
+    const controller = new HydrationController(root, handlers, locateSvg, buildContext);
 
     const event = new Event('click', { bubbles: true });
     Object.defineProperty(event, 'target', { value: element, configurable: true });
@@ -360,7 +360,7 @@ describe('最小 context 降级（控制器无 buildContext）', () => {
         },
       },
     };
-    const controller = createHydrationController(root, handlers, locateSvg);
+    const controller = new HydrationController(root, handlers, locateSvg);
 
     const event = new Event('click', { bubbles: true });
     Object.defineProperty(event, 'target', { value: element, configurable: true });
@@ -385,7 +385,7 @@ describe('最小 context 降级（控制器无 buildContext）', () => {
         },
       },
     };
-    const controller = createHydrationController(root, handlers, locateSvg, undefined, 'canvas');
+    const controller = new HydrationController(root, handlers, locateSvg, undefined, 'canvas');
 
     const event = new Event('click', { bubbles: true });
     Object.defineProperty(event, 'target', { value: element, configurable: true });

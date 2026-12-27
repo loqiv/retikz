@@ -67,9 +67,6 @@ export const buildCellGeometryNode = (
       minimumSize: typeof geometry.minimumSize === 'number' ? geometry.minimumSize : { ...geometry.minimumSize },
     };
   }
-  if (geometry.cornerRadius !== undefined) {
-    node.cornerRadius = geometry.cornerRadius;
-  }
   return node;
 };
 
@@ -294,7 +291,7 @@ export const decorateDatum = <T extends IRNode | IRPath>(
 
   const decorated = { ...node };
   if (context.datumProvenance) {
-    decorated.meta = buildDatumMeta(context, {
+    decorated.meta = buildDatumMeta(context.dataReference, {
       markType: datum.markType,
       markIndex,
       transformedIndex: datum.transformedIndex,

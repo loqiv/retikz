@@ -32,7 +32,7 @@ vi.mock('../../src/modules/docs/components/highlight-code', async importOriginal
 
 const roots: Array<Root> = [];
 
-const render = (): HTMLElement => {
+const render = (sourcePath = 'packages/kernel/foundation/src/assert.ts'): HTMLElement => {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -43,7 +43,7 @@ const render = (): HTMLElement => {
       <SourcePanel
         source={{
           label: 'Scalar assertions',
-          path: 'packages/kernel/foundation/src/assert.ts',
+          path: sourcePath,
           startLine: 3,
           endLine: 4,
         }}
@@ -103,7 +103,7 @@ describe('<SourcePanel>', () => {
       .mockResolvedValueOnce(new Response('export const recovered = true;'));
     vi.stubGlobal('fetch', fetchMock);
 
-    const container = await render();
+    const container = await render('packages/kernel/foundation/src/error.ts');
 
     await act(async () => {
       await Promise.resolve();

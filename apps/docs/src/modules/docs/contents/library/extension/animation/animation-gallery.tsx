@@ -1,11 +1,11 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack } from '@retikz/core';
 import { blink, flash, grow, growUp, pulse, spin, wiggle } from '@retikz/extension';
 import { Layout, Node, Scope, Text } from '@retikz/react';
 import type { FC } from 'react';
 
 type AnimationSample = Readonly<{
   label: string;
-  track: IRAnimationTrack;
+  track: IRElementAnimationTrack;
   fill: string;
   stroke: string;
   x: number;

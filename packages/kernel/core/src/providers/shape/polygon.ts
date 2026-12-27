@@ -1,5 +1,5 @@
 import type { CenteredBox, ContourSegment, Position } from '@retikz/math';
-import { DEG_TO_RAD, localToWorld, verticesToSegments } from '@retikz/math';
+import { DEG_TO_RAD, localToWorld, normalizeDegrees, verticesToSegments } from '@retikz/math';
 
 import type { ScenePrimitive, ShapeAnchorName } from '../../contract';
 import { contourToPathCommands, contourToPathPrimitive, defineShape } from '../../contract';
@@ -52,7 +52,7 @@ const isAspectRatioDiamond = (
 
 /** 计算正多边形顶点的局部坐标，顶点均布在外接圆上并按 `params.rotate` 自旋 */
 const polygonLocalVertices = (radius: number, params: PolygonShapeParams): Array<Position> => {
-  const startDeg = params.rotate ?? 0;
+  const startDeg = normalizeDegrees(params.rotate ?? 0);
   const stepDeg = 360 / params.sides;
   const vertices: Array<Position> = [];
   for (let index = 0; index < params.sides; index++) {
@@ -84,10 +84,7 @@ const polygonLocalVerticesForBounds = (bounds: CenteredBox, params: PolygonShape
 const polygonVertices = (bounds: CenteredBox, params: PolygonShapeParams): Array<Position> =>
   polygonLocalVerticesForBounds(bounds, params).map(point => localToWorld(bounds, point));
 
-/**
- * 内置正多边形节点形状定义
- * @description 由 `sides` 与 `rotate` 决定顶点分布，`cornerRadius` 控制顶点圆角；四边形配合 `aspectRatio` 可生成扁菱形；节点缩放时仅缩放 `cornerRadius`。内置 `diamond` 预设编译时即展开为正多边形
- */
+/** 内置正多边形节点形状定义；由 `sides`、`rotate` 与 `cornerRadius` 决定几何，四边形配合 `aspectRatio` 生成扁菱形，`diamond` 预设编译时展开为此形状 */
 export const polygonShape = defineShape<PolygonShapeParams>({
   name: BuiltinShape.Polygon,
   paramsSchema: PolygonShapeParamsSchema,
@@ -134,6 +131,9 @@ export const polygonShape = defineShape<PolygonShapeParams>({
     yield contourToPathPrimitive(commands, style);
   },
   // 边数与自旋角度不随节点缩放；圆角半径为长度量，按 x/y 缩放因子的几何均值缩放
-  scaleParams: (params, sx: number, sy: number) =>
-    params.cornerRadius === undefined ? params : { ...params, cornerRadius: params.cornerRadius * Math.sqrt(sx * sy) },
+  scaleParams: (params, sx: number, sy: number) => {
+    if (params.cornerRadius === undefined) return params;
+    const scale = sx === sy ? sx : Number.isFinite(sx * sy) ? Math.sqrt(sx * sy) : Math.sqrt(sx) * Math.sqrt(sy);
+    return { ...params, cornerRadius: params.cornerRadius * scale };
+  },
 });

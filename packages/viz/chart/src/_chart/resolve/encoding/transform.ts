@@ -34,7 +34,7 @@ const producedFieldsOfOutputModel = (model: DataTransformOutputModel): Array<str
         .map(descriptor => descriptor.field);
 
 const resolveAggregateMapping = (
-  context: ChartEncodingResolveContext,
+  reducers: ChartEncodingResolveContext['runtime']['reducers'],
   consumer: ChartEncodingFieldConsumer,
   value: JsonObject,
 ): Readonly<{
@@ -48,7 +48,7 @@ const resolveAggregateMapping = (
     throw invalidEncoding(`Chart encoding "${consumer.slot}" has an invalid aggregate operation`, path);
   }
 
-  const definition = context.runtime.reducers.get(operation.kind);
+  const definition = reducers.get(operation.kind);
   if (definition === undefined) {
     throw invalidEncoding(`Chart aggregate reducer "${operation.kind}" is not registered`, path);
   }
@@ -189,7 +189,7 @@ export const resolveChartEncodingTransforms = <
     }
 
     const mapping = objectValueOf(value) as JsonObject;
-    const resolved = resolveAggregateMapping(context, consumer, mapping);
+    const resolved = resolveAggregateMapping(context.runtime.reducers, consumer, mapping);
     aggregateMappings.push({ slot, ...resolved });
     directEncodings[slot] = { field: resolved.descriptor.field } satisfies CanonicalChartFieldMapping;
   }

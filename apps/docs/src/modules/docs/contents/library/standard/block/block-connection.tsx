@@ -36,10 +36,20 @@ const Demo: FC<BlockConnectionProps> = props => {
           <BlockField id="email" label="email" value="string" />
         </BlockSection>
       </Block>
-      <Node id="caller" position={[-150, blockCenterY]} cornerRadius={6} layout={{ padding: 8 }}>
+      <Node
+        id="caller"
+        position={[-150, blockCenterY]}
+        shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
+        layout={{ padding: 8 }}
+      >
         {blockConnectionI18n[lang].caller}
       </Node>
-      <Node id="validator" position={[430, blockCenterY]} cornerRadius={6} layout={{ padding: 8 }}>
+      <Node
+        id="validator"
+        position={[430, blockCenterY]}
+        shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
+        layout={{ padding: 8 }}
+      >
         {blockConnectionI18n[lang].validator}
       </Node>
       <Draw

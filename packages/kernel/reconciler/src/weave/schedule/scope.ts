@@ -187,12 +187,14 @@ export const publishScheduledScope = (
     steps.childFrame.state.bounds.length = 0;
     steps.childFrame.state.allocations.length = 0;
     steps.childFrame.state.alignmentGuides.length = 0;
+    steps.childFrame.state.artifacts.length = 0;
     for (const child of transaction.readState(entry).children) {
       const childState = assembleWeaveOutput(run, child);
       steps.childFrame.state.primitives.push(...childState.primitives);
       steps.childFrame.state.bounds.push(...childState.bounds);
       steps.childFrame.state.allocations.push(...childState.allocations);
       steps.childFrame.state.alignmentGuides.push(...childState.alignmentGuides);
+      steps.childFrame.state.artifacts.push(...childState.artifacts);
       if (rootExecutor.output.hasZIndex) {
         for (const primitive of childState.primitives) {
           if (primitive.type === 'path-placeholder') continue;

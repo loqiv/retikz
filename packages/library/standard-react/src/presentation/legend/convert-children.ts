@@ -1,4 +1,3 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { InputChild } from '@retikz/vanilla';
@@ -111,10 +110,7 @@ const collectOptionalTextOrSlot = (
 };
 
 /** 解析离散条目形态 `Legend` 的直接子元素，提取可选标题与按序排列的离散条目；出现重复 `LegendTitle`、非法子元素或非法插槽时抛出 `AuthoringInvalid` 错误 */
-export const convertLegendItemsChildren = (
-  children: ReactNode,
-  context: ReactInputEmbedContext,
-): LegendItemsChildren => {
+export const convertLegendItemsChildren = (children: ReactNode, embedId: string): LegendItemsChildren => {
   let title: string | InputChild | undefined;
   const items: LegendItemsChildren['items'] = [];
 
@@ -128,22 +124,18 @@ export const convertLegendItemsChildren = (
         });
       }
 
-      const slot = collectRequiredTextOrSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
+      const slot = collectRequiredTextOrSlot(child.props.children, 'LegendTitle', `${embedId}:title`);
       title = slot;
 
       continue;
     }
 
     if (isValidElement<LegendItemProps>(child) && child.type === LegendItem) {
-      const sample = collectRequiredSlot(
-        child.props.sample,
-        'LegendItem sample',
-        `${context.id}:items:${index}:sample`,
-      );
+      const sample = collectRequiredSlot(child.props.sample, 'LegendItem sample', `${embedId}:items:${index}:sample`);
       const label = collectOptionalTextOrSlot(
         child.props.children,
         'LegendItem label',
-        `${context.id}:items:${index}:label`,
+        `${embedId}:items:${index}:label`,
       );
 
       items.push({
@@ -165,7 +157,7 @@ export const convertLegendItemsChildren = (
 };
 
 /** 解析连续色带形态 `Legend` 的直接子元素，提取可选标题、唯一连续样本与刻度列表；缺少或重复 `LegendRamp`、重复 `LegendTitle` 或存在非法子元素/插槽时抛出 `AuthoringInvalid` 错误 */
-export const convertLegendRampChildren = (children: ReactNode, context: ReactInputEmbedContext): LegendRampChildren => {
+export const convertLegendRampChildren = (children: ReactNode, embedId: string): LegendRampChildren => {
   let title: string | InputChild | undefined;
   let sample: InputChild | undefined;
   const ticks: LegendRampChildren['ticks'] = [];
@@ -180,7 +172,7 @@ export const convertLegendRampChildren = (children: ReactNode, context: ReactInp
         });
       }
 
-      const slot = collectRequiredTextOrSlot(child.props.children, 'LegendTitle', `${context.id}:title`);
+      const slot = collectRequiredTextOrSlot(child.props.children, 'LegendTitle', `${embedId}:title`);
       title = slot;
 
       continue;
@@ -195,7 +187,7 @@ export const convertLegendRampChildren = (children: ReactNode, context: ReactInp
         });
       }
 
-      const slot = collectRequiredSlot(child.props.children, 'LegendRamp', `${context.id}:ramp`);
+      const slot = collectRequiredSlot(child.props.children, 'LegendRamp', `${embedId}:ramp`);
       sample = slot;
 
       continue;
@@ -205,7 +197,7 @@ export const convertLegendRampChildren = (children: ReactNode, context: ReactInp
       const label = collectOptionalTextOrSlot(
         child.props.children,
         'LegendTick label',
-        `${context.id}:ticks:${index}:label`,
+        `${embedId}:ticks:${index}:label`,
       );
 
       ticks.push({

@@ -6,6 +6,7 @@ import { kernelV02 } from './kernel-0-2';
 import { kernelV03 } from './kernel-0-3';
 import { kernelV04 } from './kernel-0-4';
 import { kernelV05 } from './kernel-0-5';
+import { kernelV06 } from './kernel-0-6';
 import { laneV01 } from './lane-0-1';
 import { layoutV01 } from './layout-0-1';
 import { linkV01 } from './link-0-1';
@@ -27,6 +28,7 @@ const diagramV01: Release = {
 };
 
 export const changelog: Array<Release> = [
+  kernelV06,
   extensionV01,
   vizV02,
   diagramV01,

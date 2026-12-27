@@ -1,1 +1,0 @@
-export { createBuiltinCanvasRenderer } from './renderer';

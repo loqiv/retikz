@@ -9,10 +9,10 @@ import {
 } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 
-import { createExecutionInvariantError } from '../../runtime';
 import type { CompositeRuntimeOutputChild } from '../../runtime';
 import {
   compileWarningOccurrenceOf,
+  createExecutionInvariantError,
   freezeCompileArtifact,
   importSceneResources,
   replaceCompileWarningOccurrence,
@@ -66,18 +66,20 @@ export const commitCompositeReplay = (
     execution.runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
   );
 
-  if (transaction.nestedIds || preparedTransaction.nestedIds)
-    execution.host.compositeDispatcher?.publishNestedIds?.(
-      {
-        ...occurrence,
-        expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Output, index: outputIndex }],
-      },
-      transaction.nestedIds ?? new Map(),
-    );
+  execution.host.compositeDispatcher?.publishNestedIds?.(
+    {
+      ...occurrence,
+      expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Output, index: outputIndex }],
+    },
+    transaction.nestedIds ?? new Map(),
+  );
   // 导入试算资源并登记放置裁剪；重新生成事务时已应用的 Scope 变换不再重复计入
   const transforms = wrapper?.transforms;
   const authoredPreliminary = transaction.scopeChainApplied ? undefined : authoredPreliminaryTransforms;
-  if (transaction.resources.paints.length || transaction.resources.clips.length)
+  if (
+    execution.runtime.context.layoutOnly === undefined &&
+    (transaction.resources.paints.length || transaction.resources.clips.length)
+  )
     importSceneResources(
       transaction.resources,
       execution.runtime.state.workspace.paintRegistry,
@@ -227,7 +229,7 @@ export const commitCompositeReplay = (
 
   // 布局占用只应用放置变换，不随视觉裁剪缩减，并跳过无需向父级传播的贡献
   if (frame.context.layout?.shouldSkipAllocation !== true && transaction.allocations.length > 0) {
-    // 子树收尾时已剔除不传播的占位。
+    // 子树收尾时已剔除不传播的占位
     if (!transforms?.length) contribution.allocations = transaction.allocations;
     else
       for (const allocation of transaction.allocations) {

@@ -118,7 +118,7 @@ const createChainInput = (props: Readonly<Record<string, unknown>>, context: Rea
   };
 
   const structure = collect(children);
-  const collected = createCellsInput(cells, context);
+  const collected = createCellsInput(cells, context.id);
   let cursor = 0;
   const populate = (sequence: Array<InputChainItem>): Array<InputChainItem> =>
     sequence.map(item =>

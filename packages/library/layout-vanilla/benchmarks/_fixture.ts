@@ -1,7 +1,6 @@
 import { layoutGuides } from '@retikz/layout';
+import { flexLayout, gridLayout, overlayLayout, trackLayout } from '@retikz/layout-vanilla';
 import { node, scene } from '@retikz/vanilla';
-
-import { flexLayout, gridLayout, overlayLayout, trackLayout } from '../src';
 
 const cell = (id: string) => ({ key: id, child: node({ id, position: [0, 0] }) });
 

@@ -430,4 +430,82 @@ describe('intersectContourRay', () => {
     // 命中应在半径 20 外弧上（远离接缝处不受 fillet 影响）
     expect(Math.hypot(hit![0], hit![1])).toBeCloseTo(20, 1);
   });
+
+  it('平滑相切接缝与退化零长线直接夹零，不生成幽灵圆角', () => {
+    const smooth: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [100, 0] },
+      { kind: 'arc', center: [100, 50], radius: 50, startAngleDeg: 270, endAngleDeg: 360 },
+    ];
+    const smoothFillets = solveContourFillets(smooth, 10, false)!;
+    expect(smoothFillets[0].isClampedToZero).toBe(true);
+
+    const zeroLine: Array<ContourSegment> = [
+      { kind: 'line', from: [10, 0], to: [10, 0] },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 90 },
+    ];
+    const zeroFillets = solveContourFillets(zeroLine, 2, false)!;
+    expect(zeroFillets[0].isClampedToZero).toBe(true);
+  });
+
+  it('30° 短弧双端圆角夹紧不会反序展开成整圆，且超大请求半径仍能收敛', () => {
+    const rad30 = (30 * Math.PI) / 180;
+    const endPt: [number, number] = [10 * Math.cos(rad30), 10 * Math.sin(rad30)];
+    const sector: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [10, 0] },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 30 },
+      { kind: 'line', from: endPt, to: [0, 0] },
+    ];
+    const fillets = solveContourFillets(sector, 10, true)!;
+    // 负 x 方向不应命中扇区对侧
+    expect(intersectContourRay(sector, [0, 0], [-20, 0], fillets)).toBeUndefined();
+    const commands = buildContourCommands(sector, fillets, true);
+    for (const command of commands) {
+      if (command.kind === 'arc') {
+        expect(Math.abs(command.endAngleDeg - command.startAngleDeg)).toBeLessThan(180);
+      }
+    }
+
+    // 超大请求半径在局部尺度上界收敛，不退化为 0
+    const open: Array<ContourSegment> = [
+      { kind: 'line', from: [0, 0], to: [10, 0] },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 90 },
+    ];
+    const hugeFillets = solveContourFillets(open, 1e16, false)!;
+    expect(hugeFillets[0].isClampedToZero).toBe(false);
+    expect(hugeFillets[0].radius).toBeGreaterThan(3);
+  });
+
+  it('非空 fillets 路径与无 fillets 路径对 360° 整圆射线求交保持一致', () => {
+    const segs: Array<ContourSegment> = [
+      { kind: 'line', from: [10, -10], to: [10, 0] },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 360, counterClockwise: true },
+    ];
+    const clampedFillets = solveContourFillets(segs, 10, false)!;
+    const hitWithoutFillets = intersectContourRay(segs, [0, 0], [0, -20], []);
+    const hitWithFillets = intersectContourRay(segs, [0, 0], [0, -20], clampedFillets);
+    expect(hitWithoutFillets).toBeDefined();
+    expect(hitWithFillets).toBeDefined();
+    expect(hitWithFillets![0]).toBeCloseTo(hitWithoutFillets![0], 6);
+    expect(hitWithFillets![1]).toBeCloseTo(hitWithoutFillets![1], 6);
+  });
+
+  it('ArcSegment 省略 counterClockwise 时按 endAngleDeg < startAngleDeg 统一推导方向，与 calculateArcSweep 一致', () => {
+    // 90° -> 0° 省略 counterClockwise 时按逆时针 -90° 扫描（经过第一象限 45°，不经过第三象限 225°）
+    const ccwInferred: Array<ContourSegment> = [
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 90, endAngleDeg: 0 },
+    ];
+    const hitQ1 = intersectContourRay(ccwInferred, [0, 0], [10, 10], []);
+    const hitQ3 = intersectContourRay(ccwInferred, [0, 0], [-10, -10], []);
+    expect(hitQ1).toBeDefined();
+    expect(hitQ1![0]).toBeCloseTo(Math.SQRT1_2 * 10, 5);
+    expect(hitQ1![1]).toBeCloseTo(Math.SQRT1_2 * 10, 5);
+    expect(hitQ3).toBeUndefined();
+
+    // 显式 counterClockwise: false 时仍按顺时针 +270° 扫描（经过第三象限 225°）
+    const cwExplicit: Array<ContourSegment> = [
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 90, endAngleDeg: 0, counterClockwise: false },
+    ];
+    expect(intersectContourRay(cwExplicit, [0, 0], [-10, -10], [])).toBeDefined();
+    expect(intersectContourRay(cwExplicit, [0, 0], [10, 10], [])).toBeUndefined();
+  });
 });

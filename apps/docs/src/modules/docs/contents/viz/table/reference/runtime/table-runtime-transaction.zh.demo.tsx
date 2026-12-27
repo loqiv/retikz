@@ -18,7 +18,7 @@ const renderMobileNode = (node: MobileFlowNode) => (
     key={node.id}
     id={node.id}
     position={node.position}
-    cornerRadius={4}
+    shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
     style={{ stroke: node.color, fill: node.color, opacity: { fill: 0.08 } }}
     layout={{ minimumSize: { width: node.width, height: 48 }, textAlign: 'middle', lineHeight: 15 }}
   >
@@ -39,7 +39,7 @@ const Demo: FC = () => (
           <Node
             id="canonical"
             position={[-278, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 126, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -51,7 +51,7 @@ const Demo: FC = () => (
           <Node
             id="intrinsic"
             position={[-140, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 120, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -63,7 +63,7 @@ const Demo: FC = () => (
           <Node
             id="columns"
             position={[0, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 128, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -75,7 +75,7 @@ const Demo: FC = () => (
           <Node
             id="rows"
             position={[145, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 138, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -87,7 +87,7 @@ const Demo: FC = () => (
           <Node
             id="publish"
             position={[295, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 132, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -101,7 +101,7 @@ const Demo: FC = () => (
         <Node
           id="runtime-inputs"
           position={[-278, 98]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.06 } }}
           layout={{ minimumSize: { width: 138, height: 46 }, textAlign: 'middle', lineHeight: 15 }}
         >
@@ -113,7 +113,7 @@ const Demo: FC = () => (
         <Node
           id="parent-constraint"
           position={[0, 98]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.06 } }}
           layout={{ minimumSize: { width: 138, height: 46 }, textAlign: 'middle', lineHeight: 15 }}
         >
@@ -125,7 +125,7 @@ const Demo: FC = () => (
         <Node
           id="scene-output"
           position={[230, 98]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 104, height: 46 }, textAlign: 'middle', lineHeight: 15 }}
         >
@@ -137,7 +137,7 @@ const Demo: FC = () => (
         <Node
           id="manifest-output"
           position={[355, 98]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 128, height: 46 }, textAlign: 'middle', lineHeight: 15 }}
         >

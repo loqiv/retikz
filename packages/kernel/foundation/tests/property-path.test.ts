@@ -29,6 +29,9 @@ describe('属性路径', () => {
     expect(formatPropertyPath(['a.b', 'x"y', '', '2'])).toBe('["a.b"]["x\\"y"][""]["2"]');
     expect(encodePropertyPath(['a.b'])).not.toBe(encodePropertyPath(['a', 'b']));
     expect(encodePropertyPath([2])).not.toBe(encodePropertyPath(['2']));
+    const forged = Object.assign(['children', 1], { toJSON: () => ['children', 0] });
+    expect(encodePropertyPath(forged)).toBe(encodePropertyPath(['children', 1]));
+    expect(encodePropertyPath(forged)).not.toBe(encodePropertyPath(['children', 0]));
   });
 
   it('按内容和段类型比较，父路径优先且数字按数值排序', () => {

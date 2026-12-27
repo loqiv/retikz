@@ -21,7 +21,7 @@ const stageNode = (stage: Stage) => (
     key={stage.id}
     id={stage.id}
     position={[stage.x, 0]}
-    cornerRadius={4}
+    shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
     style={{ stroke: 'gray', fill: 'lightgray', opacity: { fill: 0.16 } }}
     layout={{
       minimumSize: { width: stage.id === 'tracks' || stage.id === 'place' ? 144 : 122, height: 50 },
@@ -46,7 +46,7 @@ const Demo: FC = () => (
     <Node
       id="output"
       position={[95, 62]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dodgerblue', fill: 'dodgerblue', font: { size: 12, weight: 'bold' }, opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width: 144, height: 34 } }}
     >

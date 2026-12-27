@@ -9,7 +9,7 @@ const RELATIVE_NUMBER = '-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
 
 const RELATIVE_OFFSET_RE = new RegExp(`^(\\+{1,2})\\s*(${RELATIVE_NUMBER})\\s*,\\s*(${RELATIVE_NUMBER})$`);
 
-const RELATIVE_LIKE_RE = /^\+.*,/;
+const RELATIVE_LIKE_RE = /^\+[\s\S]*,/;
 
 /**
  * 将路径目标输入中的字符串简写解析为标准 `IRTarget` 对象

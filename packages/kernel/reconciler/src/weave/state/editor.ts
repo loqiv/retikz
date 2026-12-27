@@ -142,15 +142,12 @@ export class WeaveEditor {
         // 名称或空间变化需分别收集替换前后的声明，供后续重建索引与失效订阅
         if (changes.indexesChanged) this.collectIndexChanges(entry, changes, namespaceChanged);
         this.replaceEntryInput(entry, after);
-        this.transaction
-          .editStateAttribute(entry, 'pendingInputs')
-          .push({ source: 'own', changes: new Set(['style', 'layout']) });
         if (changes.indexesChanged) this.collectIndexChanges(entry, changes, namespaceChanged);
         break;
       }
       case WeaveElementPatchKind.Remove: {
         const entry = this.requireTargetEntry(patch.target);
-        if (entry.type === 'composite')
+        if (this.containsComposite(entry))
           throw new RetikzReconcilerError(
             RetikzReconcilerErrorCode.Contract,
             'Replace the scene to remove a Composite declaration',
@@ -202,7 +199,6 @@ export class WeaveEditor {
   ): WeaveEntry {
     const base = {
       parent,
-      pendingInputs: [],
       referenceReads: [],
       dependencies: new Map<WeaveEntry, Array<WeaveDependencyKind>>(),
       consumers: new Set<WeaveEntry>(),
@@ -264,15 +260,29 @@ export class WeaveEditor {
     while (parent.type !== 'root' && !this.transaction.readState(parent).origin.own.localNamespace)
       parent = this.transaction.readState(parent).parent;
     changes.namespaces.add(parent);
-    const own = state.origin.own;
-    if (!('namespace' in own)) {
-      if (own.id !== undefined) changes.names.add(own.id);
-      if (own.type === 'node') for (const name of own.aliasIds ?? []) changes.names.add(name);
+    if (entry.type === 'composite') {
+      const compositeState = this.transaction.readState(entry);
+      for (const binding of compositeState.contribution?.bindings ?? entry.current?.contribution?.bindings ?? []) {
+        changes.names.add(binding.id);
+      }
+    } else {
+      const own = state.origin.own;
+      if (!('namespace' in own)) {
+        if (own.id !== undefined) changes.names.add(own.id);
+        if (own.type === 'node') for (const name of own.aliasIds ?? []) changes.names.add(name);
+      }
     }
     if (entry.type === 'scope' && descendants) {
       changes.namespaces.add(entry);
       for (const child of this.transaction.readState(entry).children) this.collectIndexChanges(child, changes);
     }
+  }
+
+  /** 检查目标条目或其后代子树是否包含 Composite 声明 */
+  private containsComposite(entry: WeaveEntry): boolean {
+    if (entry.type === 'composite') return true;
+    if (entry.type !== 'scope') return false;
+    return this.transaction.readState(entry).children.some(child => this.containsComposite(child));
   }
 
   /** 解析批次容器，地址仅在当前候选结构内有效 */

@@ -122,15 +122,15 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 用下面的面板调整同一个 `q`，观察文字周围的留白、边框大小及旋转后的外观。连线作为固定参照，显示端点如何跟随几何变化。
 
-| 目的         | 常用配置                                               | 结果                                     |
-| ------------ | ------------------------------------------------------ | ---------------------------------------- |
-| 给正文留白   | `layout={{ padding: 12 }}`                             | 在文字四周增加内间距                     |
-| 设置尺寸下限 | `layout={{ minimumSize: { width: 100, height: 48 } }}` | 边框至少达到指定尺寸，内容较多时继续扩大 |
-| 增加外间距   | `layout={{ margin: 8 }}`                               | 外扩布局占位和连接位置，外观不变         |
-| 设置矩形圆角 | `cornerRadius={8}`                                     | 将矩形尖角变成圆角                       |
-| 缩放或旋转   | `scale={1.5}` / `rotate={30}`                          | 改变节点几何，连线随之更新               |
+| 目的         | 常用配置                                                     | 结果                                     |
+| ------------ | ------------------------------------------------------------ | ---------------------------------------- |
+| 给正文留白   | `layout={{ padding: 12 }}`                                   | 在文字四周增加内间距                     |
+| 设置尺寸下限 | `layout={{ minimumSize: { width: 100, height: 48 } }}`       | 边框至少达到指定尺寸，内容较多时继续扩大 |
+| 增加外间距   | `layout={{ margin: 8 }}`                                     | 外扩布局占位和连接位置，外观不变         |
+| 设置矩形圆角 | `shape={{ type: 'rectangle', params: { cornerRadius: 8 } }}` | 将矩形尖角变成圆角                       |
+| 缩放或旋转   | `scale={1.5}` / `rotate={30}`                                | 改变节点几何，连线随之更新               |
 
-`padding` / `margin` 也可分别控制各边。形状圆角及参数优先级见[节点形状](/kernel/components/node/shape)，`margin` 与连接面的区别见下方[形状与连接面](#形状与连接面)。
+`padding` / `margin` 也可分别控制各边。形状圆角写法见[节点形状](/kernel/components/node/shape)，`margin` 与连接面的区别见下方[形状与连接面](#形状与连接面)。
 
 <ComponentAlert
   type="tip"
@@ -300,12 +300,6 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
       type: "InputNode['layout']",
       description:
         '本页使用的字段：\n\n- `padding`/`margin`：数字或 `{ default?, x?, y?, left?, right?, top?, bottom? }`；单边优先于轴，再到 `default`\n- `minimumSize`：数字或 `{ default?, width?, height? }`\n- `width?: number`：缩放前边框宽度，不含 `margin`，不能小于最小尺寸\n- `maxTextWidth?: number`：普通文本折行阈值，不是固定边框宽度\n- `textWrap?: "wrap" | "nowrap"` 与 `textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`：控制自动折行与溢出截断',
-    },
-    {
-      name: 'cornerRadius',
-      kind: 'property',
-      type: 'number | { default?, topLeft?, topRight?, bottomRight?, bottomLeft? }',
-      description: '为矩形节点设置统一或分角圆角半径；优先级与形状参数规则见节点形状页。',
     },
     {
       name: 'style',

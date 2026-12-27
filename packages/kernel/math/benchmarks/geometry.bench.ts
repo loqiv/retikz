@@ -11,7 +11,6 @@ import {
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { normalizeSignedDegrees } from '../src/primitives';
 
 for (const degrees of [-450, 0, 450]) {
   defineBenchmark(
@@ -19,13 +18,6 @@ for (const degrees of [-450, 0, 450]) {
     () => ({
       run: () => normalizeDegrees(degrees),
       verify: result => expect(result).toBe(degrees < 0 ? 270 : degrees === 0 ? 0 : 90),
-    }),
-  );
-  defineBenchmark(
-    { id: `normalizeSignedDegrees/angle=${degrees}`, dimensions: ['有符号角度', String(degrees), '单次'] },
-    () => ({
-      run: () => normalizeSignedDegrees(degrees),
-      verify: result => expect(result).toBe(degrees < 0 ? -90 : degrees === 0 ? 0 : 90),
     }),
   );
 }

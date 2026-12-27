@@ -85,7 +85,7 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={214}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
+During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={213}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
@@ -101,7 +101,7 @@ Once compilation finishes, <ApiSourceLink label="WeaveTracker.updateEntryReadDep
 
 ## Synchronous Task Queue & On-Demand Pull
 
-The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink>, and <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink>:
+The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={9}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink>, and <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink>:
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
@@ -134,7 +134,7 @@ Using the two paths above, when node `A` keeps its center fixed while its minimu
 | Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                            |
 | ------------------- | ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                |
-| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={71}>`doReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
+| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={89}>`doReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
 
 Two additional early-cutoff optimizations curb broad fan-out:
 

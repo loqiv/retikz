@@ -57,6 +57,18 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
       return rounded;
     };
     const { commands: sourceCommands, fillRule } = path;
+    const rawFillRule: unknown = fillRule;
+    if (rawFillRule !== 'nonzero' && rawFillRule !== 'evenodd') {
+      throw createContractViolationError(
+        `${owner} has an invalid fillRule (${String(rawFillRule)}); expected 'nonzero' or 'evenodd'.`,
+      );
+    }
+    const assertOptionalBoolean = (value: unknown, field: string): boolean | undefined => {
+      if (value !== undefined && typeof value !== 'boolean') {
+        throw createContractViolationError(`${owner} has an invalid ${field}; expected a boolean.`);
+      }
+      return value;
+    };
     const commands: Array<PathCommand> = [];
 
     let hasActiveSubpath = false;
@@ -104,19 +116,22 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
           });
           hasDrawingSegment = true;
           break;
-        case 'arc':
+        case 'arc': {
+          const counterClockwise = assertOptionalBoolean(command.counterClockwise, 'counterClockwise');
           commands.push({
             kind: 'arc',
             center: roundPoint(command.center, 'center'),
             radius: roundRadius(command.radius, 'radius'),
             startAngle: roundFinite(command.startAngle, 'startAngle'),
             endAngle: roundFinite(command.endAngle, 'endAngle'),
-            ...(command.counterClockwise !== undefined ? { counterClockwise: command.counterClockwise } : {}),
+            ...(counterClockwise !== undefined ? { counterClockwise } : {}),
           });
           hasActiveSubpath = true;
           hasDrawingSegment = true;
           break;
-        case 'ellipseArc':
+        }
+        case 'ellipseArc': {
+          const counterClockwise = assertOptionalBoolean(command.counterClockwise, 'counterClockwise');
           commands.push({
             kind: 'ellipseArc',
             center: roundPoint(command.center, 'center'),
@@ -125,11 +140,12 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
             ...(command.rotation !== undefined ? { rotation: roundFinite(command.rotation, 'rotation') } : {}),
             startAngle: roundFinite(command.startAngle, 'startAngle'),
             endAngle: roundFinite(command.endAngle, 'endAngle'),
-            ...(command.counterClockwise !== undefined ? { counterClockwise: command.counterClockwise } : {}),
+            ...(counterClockwise !== undefined ? { counterClockwise } : {}),
           });
           hasActiveSubpath = true;
           hasDrawingSegment = true;
           break;
+        }
         case 'close':
           if (!hasActiveSubpath) {
             throw createContractViolationError(
@@ -139,6 +155,10 @@ const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: num
           commands.push({ kind: 'close' });
           hasActiveSubpath = false;
           break;
+        default:
+          throw createContractViolationError(
+            `${owner} lower returned an unsupported command kind '${String((command as { kind?: unknown }).kind)}' at command ${index}.`,
+          );
       }
     }
 

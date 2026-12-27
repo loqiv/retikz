@@ -95,12 +95,7 @@ export const collectArcBoundingCandidates = ({
 }: InputArcBoundingCandidates): Array<Position> =>
   collectEllipseArcBoundingCandidates({ center, radiusX: radius, radiusY: radius, startAngleDeg, endAngleDeg });
 
-/**
- * 判断角度是否落在圆弧的扫描区间内（含端点与容差）
- * @description `endAngleDeg >= startAngleDeg` 时按屏幕顺时针扫描，反之按逆时针扫描；跨度达到整圆时恒返回 `true`
- * @param input 起止角、待判定角度与可选容差
- * @returns 角度落在扫描区间内时返回 `true`
- */
+/** 判断角度是否落在圆弧扫描区间内（含端点与容差）；`endAngleDeg >= startAngleDeg` 按顺时针扫描，跨度达整圆恒为 `true` */
 export const isAngleWithinArcSweep = ({
   startAngleDeg,
   endAngleDeg,

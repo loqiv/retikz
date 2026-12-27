@@ -7,10 +7,7 @@ import { BuiltinShape, EllipseShapeParamsSchema } from '../../schemas';
 import { CenterAnchor, ellipseGeometry, isDirectionalAnchor } from '../../shared';
 import { ellipsePrimitiveStyle } from './style';
 
-/**
- * 内置椭圆节点形状定义
- * @description `circumscribe` 支持按内容盒比例外接（`'proportional'`）或等轴圆形外接（`'equal'`）；内置 `circle` 预设编译时即展开为等轴椭圆
- */
+/** 内置椭圆节点形状定义；`circumscribe` 支持按内容盒比例外接或等轴圆形外接，`circle` 预设编译时展开为等轴椭圆 */
 export const ellipseShape = defineShape<EllipseShapeParams>({
   name: BuiltinShape.Ellipse,
   paramsSchema: EllipseShapeParamsSchema,
@@ -25,6 +22,7 @@ export const ellipseShape = defineShape<EllipseShapeParams>({
   computeConnectionEnvelope: (r, kind) => {
     const halfWidth = r.width / 2;
     const halfHeight = r.height / 2;
+    if (!(halfWidth > 0 && halfHeight > 0)) return undefined;
     if (kind === 'circle') {
       const radius = Math.max(halfWidth, halfHeight);
       return { halfWidth: radius, halfHeight: radius };

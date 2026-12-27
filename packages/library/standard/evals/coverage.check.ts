@@ -1,4 +1,4 @@
-import { resolveCoreProviderDependencies, NodeSchema, PathSchema, ScopePropertiesSchema } from '@retikz/core';
+import { resolveCoreProviderDependencies, NodeSchema, PathBaseSchema, ScopePropertiesSchema } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import * as rootApi from '@retikz/standard';
 import * as block from '@retikz/standard/block';
@@ -371,7 +371,7 @@ it('入口、私有嵌套对象与相关分支须有实际命中的字段路径'
             typeof type === 'string' &&
             Object.hasOwn(shape, type + 'Definition') &&
             !(type === 'rectangle' && field === 'cornerRadius') &&
-            Object.hasOwn(PathSchema.shape, field)
+            Object.hasOwn(PathBaseSchema.shape, field)
           )
             continue;
           if (regions.has(suite.schema) && regionKeys.has(field)) continue;

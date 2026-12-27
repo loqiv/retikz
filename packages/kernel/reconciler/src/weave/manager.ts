@@ -73,17 +73,13 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     const shared = createSharedCompileContext(options);
     this.context = { shared, output: { padding: options.padding }, execution };
     const rootId = treeIds.next();
-    const { children, ...own } = source;
-    void children;
     const root: WeaveRoot = {
       type: 'root',
       scopeId: rootId,
       current: null,
       pending: {
         parent: null,
-        origin: own,
         children: [],
-        shared,
         ids: new WeaveLookup(),
         scopeIds: new Map(),
         records: new Map(),
@@ -427,18 +423,13 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     const requested = !batch.updating || batch.forceFull ? paths.keys() : tracker.requestedEntries;
     for (const entry of requested) {
       const state = transaction.readState(entry);
-      const affected =
-        batch.forceFull || tracker.isEntryAffected(entry) || state.pendingInputs.some(input => input.changes.size > 0);
+      const affected = batch.forceFull || tracker.isEntryAffected(entry);
       const contribution = 'contribution' in state ? state.contribution : undefined;
       const request: WeaveUpdateRequest = {
         check:
           !batch.forceFull && tracker.canCheckEntry(entry) && contribution?.diagnostics.length === 0
             ? contribution
             : undefined,
-        inputs: state.pendingInputs,
-        consume: () => {
-          transaction.editState(entry).pendingInputs = [];
-        },
       };
 
       // Scope 需要等待子布局再确认包络；其他元素可保留清洁贡献或交由调度器进一步核对
@@ -480,6 +471,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       runtime,
       recordComputed,
       writeContribution,
+      markOutputChanged: output ? entry => changedOutputs.add(entry) : undefined,
       root,
       transaction,
       paths,

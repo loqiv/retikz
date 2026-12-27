@@ -100,14 +100,14 @@ const preparePolarSkeleton = (input: InputPolarCoordinate): PreparedPolarSkeleto
 
 /** 在已预排序的 angular skeleton 中二分定位合成角度所属的直弦段 */
 const polarChordSegmentOf = (
-  input: InputPolarCoordinate,
+  startAngle: number,
   thetaDeg: number,
   prepared: PreparedPolarSkeleton | null,
 ): PolarChordSegment | null => {
   if (!Number.isFinite(thetaDeg) || prepared === null) return null;
 
   const { direction, sweepSpan, closed, entries } = prepared;
-  let targetDistance = direction * (thetaDeg - input.startAngle);
+  let targetDistance = direction * (thetaDeg - startAngle);
   if (closed) {
     targetDistance = ((targetDistance % sweepSpan) + sweepSpan) % sweepSpan;
   }
@@ -144,9 +144,9 @@ const polarChordSegmentOf = (
 };
 
 /** 直弦段沿数值角度增加方向的屏幕单位切向 */
-const polarChordTangent = (input: InputPolarCoordinate, segment: PolarChordSegment): Position | null => {
-  const start = polarPoint(input.center, segment.startAngle, 1);
-  const end = polarPoint(input.center, segment.endAngle, 1);
+const polarChordTangent = (center: Position, segment: PolarChordSegment): Position | null => {
+  const start = polarPoint(center, segment.startAngle, 1);
+  const end = polarPoint(center, segment.endAngle, 1);
   if (start === null || end === null) return null;
 
   const numericDirection = Math.sign(segment.endAngle - segment.startAngle);
@@ -168,7 +168,7 @@ const polarTangentAt = (
   if (!Number.isFinite(theta) || !Number.isFinite(radius)) return null;
   if (role === 'x' && Math.abs(radius) <= DEFAULT_EPSILON) return null;
   if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-    const segment = polarChordSegmentOf(input, theta, prepared);
+    const segment = polarChordSegmentOf(input.startAngle, theta, prepared);
     if (segment) {
       if (role === 'y') {
         const start = pointAtArcAngle([0, 0], 1, segment.startAngle);
@@ -176,14 +176,14 @@ const polarTangentAt = (
         return lerp(start, end, segment.ratio);
       }
       if (role !== 'x') return null;
-      const tangent = polarChordTangent(input, segment);
+      const tangent = polarChordTangent(input.center, segment);
       if (!tangent) return null;
       if (Math.abs(segment.ratio) <= DEFAULT_EPSILON || Math.abs(segment.ratio - 1) <= DEFAULT_EPSILON) {
         const delta = Math.abs(segment.endAngle - segment.startAngle) * 1e-5;
-        const before = polarChordSegmentOf(input, theta - delta, prepared);
-        const after = polarChordSegmentOf(input, theta + delta, prepared);
-        const left = before && polarChordTangent(input, before);
-        const right = after && polarChordTangent(input, after);
+        const before = polarChordSegmentOf(input.startAngle, theta - delta, prepared);
+        const after = polarChordSegmentOf(input.startAngle, theta + delta, prepared);
+        const left = before && polarChordTangent(input.center, before);
+        const right = after && polarChordTangent(input.center, after);
         if (!left || !right || point.distance(left, right) > DEFAULT_EPSILON) return null;
       }
       return [tangent[0] * Math.sign(radius), tangent[1] * Math.sign(radius)];
@@ -201,16 +201,16 @@ const polarTangentAt = (
 };
 
 /** 直弦段背离圆心的屏幕单位法向 */
-const polarChordOutwardNormal = (input: InputPolarCoordinate, segment: PolarChordSegment): Readonly<Vector2> | null => {
-  const start = polarPoint(input.center, segment.startAngle, 1);
-  const end = polarPoint(input.center, segment.endAngle, 1);
+const polarChordOutwardNormal = (center: Position, segment: PolarChordSegment): Readonly<Vector2> | null => {
+  const start = polarPoint(center, segment.startAngle, 1);
+  const end = polarPoint(center, segment.endAngle, 1);
   if (start === null || end === null) return null;
 
   const edge = [end[0] - start[0], end[1] - start[1]] as const;
   const candidate = vector2.normalizeOrNull([edge[1], -edge[0]], DEFAULT_EPSILON);
   if (candidate === null) return null;
 
-  const midpoint = [(start[0] + end[0]) / 2 - input.center[0], (start[1] + end[1]) / 2 - input.center[1]] as const;
+  const midpoint = [(start[0] + end[0]) / 2 - center[0], (start[1] + end[1]) / 2 - center[1]] as const;
   const orientation = midpoint[0] * candidate[0] + midpoint[1] * candidate[1] >= 0 ? 1 : -1;
 
   return [candidate[0] * orientation, candidate[1] * orientation];
@@ -226,7 +226,7 @@ const polarChordSegmentsAround = (
   const segments: Array<PolarChordSegment> = [];
 
   for (const sampleAngle of [thetaDeg, thetaDeg - sampleOffset, thetaDeg + sampleOffset]) {
-    const segment = polarChordSegmentOf(input, sampleAngle, prepared);
+    const segment = polarChordSegmentOf(input.startAngle, sampleAngle, prepared);
     if (
       segment !== null &&
       !segments.some(
@@ -270,7 +270,7 @@ const polarChordGlyphExtentInRoleUnits = (
     }
 
     if (role === 'y') {
-      const outwardNormal = polarChordOutwardNormal(input, segment);
+      const outwardNormal = polarChordOutwardNormal(input.center, segment);
       if (outwardNormal === null) return [];
 
       const radialVector = [start[0] - input.center[0], start[1] - input.center[1]] as const;
@@ -292,7 +292,7 @@ const projectPolarChord = (
   radius: number,
   prepared: PreparedPolarSkeleton | null,
 ): Position | null => {
-  const segment = polarChordSegmentOf(input, thetaDeg, prepared);
+  const segment = polarChordSegmentOf(input.startAngle, thetaDeg, prepared);
   if (segment === null) return null;
 
   const start = polarPoint(input.center, segment.startAngle, radius);
@@ -530,13 +530,13 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         const theta = mappedRoles[0];
         if (!Number.isFinite(theta)) return null;
         if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-          const segment = polarChordSegmentOf(input, theta, preparedSkeleton);
+          const segment = polarChordSegmentOf(input.startAngle, theta, preparedSkeleton);
           if (segment !== null) {
             switch (role) {
               case 'x':
-                return polarChordTangent(input, segment);
+                return polarChordTangent(input.center, segment);
               case 'y':
-                return polarChordOutwardNormal(input, segment);
+                return polarChordOutwardNormal(input.center, segment);
               default:
                 return null;
             }

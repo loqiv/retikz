@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRNode, IRScope, IRTextBlock } from '@retikz/core';
 import { Side } from '@retikz/core';
 import type { IRFlexLayoutItem } from '@retikz/layout';
 import { createFlexLayout, FlexLayoutDirection, LayoutAlignment } from '@retikz/layout';
@@ -8,7 +8,6 @@ import { createSurface } from '@retikz/standard/presentation';
 import type { CanonicalLaneTextAppearance } from '../theme';
 import { mergeLanePresentationTextAppearance } from '../theme';
 import type { LaneFoundationResolution } from './resolve';
-import type { IRLanePresentationText } from './schema';
 
 const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRFlexLayoutItem => ({
   kind: 'flex',
@@ -22,16 +21,13 @@ const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRF
 });
 
 /** 创建仅绘制文本的无边框 Core Node，用于渲染图示标题或说明 */
-const createLanePresentationTextNode = (
-  text: IRLanePresentationText,
-  appearance: CanonicalLaneTextAppearance,
-): IRNode => ({
+const createLanePresentationTextNode = (text: IRTextBlock, appearance: CanonicalLaneTextAppearance): IRNode => ({
   type: 'node',
   position: [0, 0],
   shape: 'rectangle',
   scale: 1,
   rotate: 0,
-  text: text.text,
+  text,
   style: {
     fill: 'none',
     stroke: 'none',
@@ -60,21 +56,21 @@ const headingContent = (resolution: LaneFoundationResolution): IRScope | undefin
     if (description === undefined) return undefined;
 
     child = createLanePresentationTextNode(
-      description,
+      description.text,
       mergeLanePresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
   } else if (description === undefined) {
     child = createLanePresentationTextNode(
-      title,
+      title.text,
       mergeLanePresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
   } else {
     const titleNode = createLanePresentationTextNode(
-      title,
+      title.text,
       mergeLanePresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
     const descriptionNode = createLanePresentationTextNode(
-      description,
+      description.text,
       mergeLanePresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
     child = createFlexLayout({

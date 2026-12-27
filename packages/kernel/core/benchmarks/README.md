@@ -214,7 +214,7 @@ boundary 的上游 envelope 使用预置值；path 的宿主 emitter 使用固�
 pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.ts
 ```
 
-当前配置使用 Vite 源码加载，报告 artifact 为 `vite-source`。原生构建入口在加载 graphic schema 时出现枚举初始化错误，未进入采样；此问题不在 provider 优化范围内。源码结果用于探索，包含开发加载器开销，不能与原生 ESM 基线直接比较。mark 与通用 registry 使用包内入口，不扩大生产公共 API。基准不进入默认功能测试，默认单 worker 串行运行；执行性能采样需得到当前任务的明确授权。
+运行前先构建 `@retikz/foundation`、`@retikz/math` 与 `@retikz/core` 的最新 `dist/`。当前配置通过 `scripts/benchmarks/native-esm.ts` 加载原生 ESM `dist/` 产物，报告 artifact 为 `native-esm`；mark 与通用 registry 等极少数非公开辅助直接指向叶模块映射到 `dist/*.js`，不扩大生产公共 API。基准不进入默认功能测试，默认单 worker 串行运行；执行性能采样需得到当前任务的明确授权。
 
 共享 reporter 保存中文 Markdown 与原始 JSON 到已有 ignored 报告目录。可用 `RETIKZ_CORE_BENCH_BASELINE` 指定人工选择的基线、`RETIKZ_CORE_BENCH_RUNNER_ID` 标识运行环境；环境或输入不同的结果不直接比较。
 

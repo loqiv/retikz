@@ -62,7 +62,7 @@ const NamespaceStorage: FC<NamespaceStorageProps> = props => {
       <Node
         position={[172, 115]}
         id="measured-a"
-        cornerRadius={8}
+        shape={{ type: 'rectangle', params: { cornerRadius: 8 } }}
         text={['a: rect(40, 0, 60, 32)', t.source]}
         style={{
           fill: 'dodgerblue',

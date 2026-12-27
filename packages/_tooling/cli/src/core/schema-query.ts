@@ -212,8 +212,15 @@ export function selectSchema(
     for (const key of path.split('.')) {
       if (!key) return undefined;
       const matches = findPropertySchemas(selected, key, new Set());
-      if (!matches.length) return undefined;
-      selected = matches.length === 1 ? matches[0] : { anyOf: matches };
+      const seenMatches = new Set<string>();
+      const uniqueMatches = matches.filter(match => {
+        const signature = JSON.stringify(match);
+        if (seenMatches.has(signature)) return false;
+        seenMatches.add(signature);
+        return true;
+      });
+      if (!uniqueMatches.length) return undefined;
+      selected = uniqueMatches.length === 1 ? uniqueMatches[0] : { anyOf: uniqueMatches };
     }
   }
 

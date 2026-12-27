@@ -16,7 +16,7 @@ export const rectOutline = (from: Position, to: Position, cornerRadius?: number)
   const y1 = Math.max(from[1], to[1]);
   const r = cornerRadius === undefined ? 0 : Math.min(cornerRadius, (x1 - x0) / 2, (y1 - y0) / 2);
 
-  if (r <= 0) {
+  if (!(r > 0)) {
     return [
       { kind: 'move', to: [x0, y0] },
       { kind: 'line', to: [x1, y0] },

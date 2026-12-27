@@ -1,5 +1,5 @@
 import type { IRPathBase, IRScene } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -81,7 +81,7 @@ describe('Path 三层复用', () => {
   it('自定义路径停止调用 emitStroke 时不恢复旧绘制资源', () => {
     const definition = definePath({
       name: 'conditional',
-      schema: PathSchema.extend({ kind: literal('conditional') }),
+      schema: PathBaseSchema.extend({ kind: literal('conditional') }),
       layout: context => {
         if (context.path.cornerRadius === 0) return null;
         const part = context.layoutStroke();
@@ -338,7 +338,7 @@ describe('Path 三层复用', () => {
     let calls = 0;
     const definition = definePath({
       name: 'tracked',
-      schema: PathSchema.extend({ kind: literal('tracked') }),
+      schema: PathBaseSchema.extend({ kind: literal('tracked') }),
       layout: context => {
         calls++;
         const part = context.layoutStroke();
@@ -396,7 +396,7 @@ it('不使用内置描边的扩展也能独立复用目标与布局；描边启�
   let calls = 0;
   const definition = definePath({
     name: 'layout-counter',
-    schema: PathSchema.extend({ kind: literal('layout-counter') }),
+    schema: PathBaseSchema.extend({ kind: literal('layout-counter') }),
     layout: ({ strokeGeometry: { isStrokeEnabled, strokeWidth } }) => {
       calls++;
       return {
@@ -445,7 +445,7 @@ it.each([false, true])('Scope 换色只沿用有效的几何，派生描边 %s',
   ];
   const definition = definePath({
     name: 'derived',
-    schema: PathSchema.extend({ kind: literal('derived') }),
+    schema: PathBaseSchema.extend({ kind: literal('derived') }),
     layout: ctx => {
       const part = ctx.layoutStroke({ type: 'path', children });
       return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;

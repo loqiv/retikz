@@ -71,6 +71,7 @@
     "homeTitle": "AI 绘图基座",
     "homeDescription": "从节点、路径、布局到渲染，用 React、JavaScript 或 JSON 构建可组合的声明式图形。",
     "principles": "架构",
+    "changelogV06": "v0.6",
     "changelogV05": "v0.5",
     "changelogV04": "v0.4",
     "changelogV03": "v0.3",

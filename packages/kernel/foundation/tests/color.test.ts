@@ -60,9 +60,23 @@ describe('parseStaticCssColor', () => {
     'rgb(255, 0, 0, )',
     'rgb(255, 0, 0, 0.5, 1)',
     'rgb(255, 0, 0 / 0.5)',
+    'rgb(1. 0 0)',
+    'hsl(0. 50.% 25%)',
+    'blac\u212a',
   ])('对于动态或不支持的颜色 %s 返回 null', input => {
     expect(parseStaticCssColor(input)).toBeNull();
   });
+
+  it.each(['hsl(0 100% 1%)', 'hsl(0 100% 2%)', 'hsl(0 100% 5%)', 'hsl(120 100% 99%)'])(
+    '低/高亮度高饱和度 HSL %s 归一化通道保持在 [0, 1] 内',
+    input => {
+      const parsed = parseStaticCssColor(input);
+      expect(parsed).not.toBeNull();
+      expect(parsed!.r >= 0 && parsed!.r <= 1).toBe(true);
+      expect(parsed!.g >= 0 && parsed!.g <= 1).toBe(true);
+      expect(parsed!.b >= 0 && parsed!.b <= 1).toBe(true);
+    },
+  );
 
   it.each([
     'hsl(1e308turn 100% 50%)',
@@ -90,9 +104,12 @@ describe('compositeOpaqueColor', () => {
     expect(compositeOpaqueColor('#336699', '#000000', 1)).toBe('#336699');
   });
 
-  it('在产生不透明颜色之前将前景 alpha 乘以权重', () => {
+  it('在产生不透明颜色之前将前景 alpha 乘以权重，并保持半整数边界舍入一致', () => {
     expect(compositeOpaqueColor('rgb(255 0 0 / 50%)', '#ffffff', 0.4)).toBe('#ffcccc');
     expect(compositeOpaqueColor('hsl(120 100% 50%)', '#000000', 0.5)).toBe('#008000');
+    expect(compositeOpaqueColor('#010000', '#200000', 0.5)).toBe('#110000');
+    expect(compositeOpaqueColor('#000', '#fff', 0.9)).toBe('#1a1a1a');
+    expect(compositeOpaqueColor('hsl(0 100% 5%)', '#fff', 1)).toBe('#1a0000');
   });
 
   it.each([

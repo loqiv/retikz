@@ -19,7 +19,7 @@ export const createReadonlyMap = <TKey, TValue>(
       callback: (value: TValue, key: TKey, map: ReadonlyMap<TKey, TValue>) => void,
       thisArg?: unknown,
     ): void => {
-      storage.forEach((value, key) => callback.call(thisArg, value, key, snapshot));
+      storage.forEach((value, key) => Reflect.apply(callback, thisArg, [value, key, snapshot]));
     },
     get: key => storage.get(key),
     has: key => storage.has(key),

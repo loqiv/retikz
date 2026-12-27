@@ -64,7 +64,7 @@ export const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix> = {
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, matrixProviderContribution);
+    const normalized = createCellCollector(context.normalizeChildren, matrixProviderContribution);
     const normalizedItems = items.map((row, r) =>
       row.map((cell, c) => normalized.normalize(cell, () => ['items', r, c])),
     );

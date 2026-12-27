@@ -56,11 +56,11 @@ const calculateSilvermanBandwidth = (values: Array<number>): number => {
 
 /** 确定核密度采样区间：未显式指定 `extent` 时，在观测极值两端各外扩 3 倍带宽 */
 const calculateSampleExtent = (
-  operation: IRDataDensityTransform,
+  explicitExtent: NumericRange | undefined,
   values: ReadonlyArray<number>,
   bandwidth: number,
 ): NumericRange => {
-  if (operation.params.extent !== undefined) return operation.params.extent;
+  if (explicitExtent !== undefined) return explicitExtent;
 
   let min = values[0];
   let max = values[0];
@@ -119,11 +119,11 @@ export const applyDensity = (
       operation.params.bandwidth?.kind === DensityBandwidthKind.Value
         ? operation.params.bandwidth.value
         : calculateSilvermanBandwidth(values);
-    const extent = calculateSampleExtent(operation, values, bandwidth);
+    const extent = calculateSampleExtent(operation.params.extent, values, bandwidth);
     const sampleCount = operation.params.sampleCount ?? DEFAULT_DENSITY_SAMPLE_COUNT;
     const normFactor = GAUSSIAN_NORMALIZER / values.length;
 
-    const attachSource = prepareSampleProvenance(group.rows, context);
+    const attachSource = prepareSampleProvenance(group.rows, context.groupProvenance);
     return linearSamplesOf(extent, sampleCount).map(x =>
       attachSource({
         ...group.values,

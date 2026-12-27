@@ -44,10 +44,7 @@ export type InputMarkDefinition<TParams extends Record<string, unknown> = JsonOb
    * @default 10
    */
   baseSize?: number;
-  /**
-   * 局部放置锚点，省略时使用基准正方形中心
-   * @default resolveMarkStyle
-   */
+  /** 局部放置锚点；省略时使用基准正方形中心 `[baseSize / 2, baseSize / 2]` */
   anchor?: IRPosition;
   /**
    * 是否通过描边表达空心轮廓
@@ -56,17 +53,17 @@ export type InputMarkDefinition<TParams extends Record<string, unknown> = JsonOb
   isHollow?: boolean;
   /**
    * 实例未指定长度时使用的默认长度
-   * @default ARROW_MARKER_DEFAULT_SIZE
+   * @default 8
    */
   defaultLength?: number;
   /**
    * 实例未指定宽度时使用的默认宽度
-   * @default ARROW_MARKER_DEFAULT_SIZE
+   * @default 8
    */
   defaultWidth?: number;
   /**
    * 可选的标记专属参数 Schema
-   * @description 声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象
+   * @description 声明后在 resolve 阶段执行解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象
    */
   paramsSchema?: ZodType<TParams>;
   /** 根据已解析的样式和参数生成局部基础图元 */

@@ -141,8 +141,8 @@ it('functionBlock 支持混合 body 行与多 section 中嵌套绘图的运行�
     ).scene,
   );
   expect(textOnlySectionsSvg).toContain('OnlyText');
-  expect(textOnlySectionsSvg).toContain('>k</tspan>');
-  expect(textOnlySectionsSvg).toContain('>v</tspan>');
+  expect(textOnlySectionsSvg).toMatch(/>k<\/(?:tspan|text)>/);
+  expect(textOnlySectionsSvg).toMatch(/>v<\/(?:tspan|text)>/);
 });
 
 it('logicBlock 支持混合 body 与多 section 嵌套绘图转交，且单区默认隐藏冗余标题', () => {
@@ -178,11 +178,11 @@ it('logicBlock 支持混合 body 与多 section 嵌套绘图转交，且单区�
       { compile: { composites: [definition] } },
     ).scene,
   );
-  expect(singleSvg).toContain('>Logic</tspan>');
-  expect(singleSvg).toContain('>commit()</tspan>');
+  expect(singleSvg).toMatch(/>Logic<\/(?:tspan|text)>/);
+  expect(singleSvg).toMatch(/>commit\(\)<\/(?:tspan|text)>/);
   expect(singleSvg).toContain('swap current');
   expect(singleSvg).toContain('logic-slot');
-  expect(singleSvg).not.toContain('>Body</tspan>');
+  expect(singleSvg).not.toMatch(/>Body<\/(?:tspan|text)>/);
 
   const groupedSvg = renderToSvg(
     compileToScene(

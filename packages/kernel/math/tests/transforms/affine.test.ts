@@ -85,5 +85,8 @@ describe('二维仿射矩阵原子', () => {
     // 极大尺度下的 45° 错切不得因长度相乘溢出而误判为正交相似变换
     const huge = 1.45e154;
     expect(getAffineSimilarityScale([huge, 0, huge * Math.SQRT1_2, huge * Math.SQRT1_2, 0, 0])).toBeUndefined();
+    // 单列长度溢出为 Infinity 的非相似矩阵同样拒绝
+    expect(getAffineSimilarityScale([1.5e308, 1.5e308, 0, 1e-308, 0, 0])).toBeUndefined();
+    expect(getAffineSimilarityScale([0, 1e-308, 1.5e308, 1.5e308, 0, 0])).toBeUndefined();
   });
 });

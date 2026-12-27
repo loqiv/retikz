@@ -215,7 +215,7 @@ describe('drawScene 渐变填充', () => {
       };
 
       drawScene(context as unknown as CanvasRenderingContext2D, s, {
-        warnUnsupported: warning => warnings.push(warning.feature),
+        onWarn: warning => warnings.push(warning.feature),
       });
 
       expect(context.calls.some(call => call.name.startsWith('create') && call.name.includes('Gradient'))).toBe(false);
@@ -249,7 +249,7 @@ describe('drawScene 渐变填充', () => {
     };
 
     drawScene(context as unknown as CanvasRenderingContext2D, s, {
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     // gradient 在单位方框创建，再由 bbox transform 映射到 (0,0,100,50)

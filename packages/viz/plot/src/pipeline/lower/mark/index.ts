@@ -1,4 +1,4 @@
-import type { IRChild, IRScope } from '@retikz/core';
+import type { IRChild, IRGraphicStyle, IRScope } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 
 import type { MarkChannels } from '../../../contract';
@@ -18,12 +18,12 @@ const isScopeLayer = (layer: IRChild | null): layer is IRScope =>
   layer !== null && layer.type === 'scope' && 'children' in layer;
 
 /** 将解析期确定的共享静态样式默认值写入外层 `IRScope.defaults.style` */
-const applyResolvedScopeStyle = (layer: IRChild | null, channels: MarkChannels): IRChild | null => {
-  if (!isScopeLayer(layer) || channels.scopeStyle === undefined) return layer;
+const applyResolvedScopeStyle = (layer: IRChild | null, scopeStyle: IRGraphicStyle | undefined): IRChild | null => {
+  if (!isScopeLayer(layer) || scopeStyle === undefined) return layer;
 
   layer.defaults = {
     ...layer.defaults,
-    style: mergeGraphicStyle(layer.defaults?.style, channels.scopeStyle),
+    style: mergeGraphicStyle(layer.defaults?.style, scopeStyle),
   };
   return layer;
 };
@@ -50,4 +50,5 @@ export const lowerCompiledMark = (
   compiled: CompiledMark,
   channels: MarkChannels = {},
   markContext?: CoreMarkLoweringContext,
-): IRChild | null => applyResolvedScopeStyle(lowerCompiledMarkOperation(compiled, channels, markContext), channels);
+): IRChild | null =>
+  applyResolvedScopeStyle(lowerCompiledMarkOperation(compiled, channels, markContext), channels.scopeStyle);

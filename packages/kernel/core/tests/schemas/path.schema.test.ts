@@ -1,17 +1,88 @@
 import { describe, expect, it } from 'vitest';
+import { toJSONSchema } from 'zod';
 
-import { BendStepSchema, PathLabelSchema, PathSchema, PolygonShapeParamsSchema, SceneSchema } from '../../src';
-import { PathGeometrySchema, StrokePathSchema } from '../../src/schemas/path/path';
+import {
+  BendStepSchema,
+  ClipSchema,
+  CustomPathSchema,
+  PathLabelSchema,
+  PathSchema,
+  SceneSchema,
+  StrokePathSchema,
+} from '../../src';
+import {
+  CustomBoundaryRefSchema,
+  CustomPatternPaintSchema,
+  CustomShapeRefSchema,
+  PolygonShapeParamsSchema,
+} from '../../src/schemas';
+import { PathGeometrySchema } from '../../src/schemas/path/path';
 
 describe('路径能力输入边界', () => {
-  it('开放宿主保留自定义参数，内置描边单独要求步骤且拒绝能力选项', () => {
+  it('PathSchema 采用双轨联合：内置描边要求步骤且拒绝 kindOptions，自定义分支要求非 stroke kind', () => {
     const custom = { type: 'path', kind: 'custom', kindOptions: { width: 12 } };
     expect(PathSchema.parse(custom)).toEqual(custom);
+    expect(PathSchema.safeParse({ type: 'path' }).success).toBe(false);
+    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke' }).success).toBe(false);
+    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke', kindOptions: {} }).success).toBe(false);
 
-    const stroke = { type: 'path', children: [{ type: 'step', kind: 'move', to: [0, 0] }] };
+    const stroke = {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [10, 0] },
+      ],
+    };
+    expect(PathSchema.parse(stroke)).toEqual(stroke);
     expect(StrokePathSchema.parse(stroke)).toEqual(stroke);
     expect(StrokePathSchema.safeParse({ type: 'path' }).success).toBe(false);
+    expect(
+      StrokePathSchema.safeParse({ type: 'path', children: [{ type: 'step', kind: 'move', to: [0, 0] }] }).success,
+    ).toBe(false);
     expect(StrokePathSchema.safeParse({ ...stroke, kindOptions: {} }).success).toBe(false);
+  });
+
+  it('StrokePathSchema 原生可导出 JSON Schema 且 5 处自定义分支导出 not.enum 内置名排除', () => {
+    const strokeJson = toJSONSchema(StrokePathSchema, { io: 'input' });
+    expect(strokeJson).toMatchObject({
+      type: 'object',
+      required: expect.arrayContaining(['type', 'children']),
+    });
+
+    const customShapeJson = toJSONSchema(CustomShapeRefSchema, { io: 'input' }) as {
+      properties: Record<string, unknown>;
+    };
+    expect(customShapeJson.properties.type).toMatchObject({
+      not: { enum: ['rectangle', 'circle', 'ellipse', 'diamond', 'polygon'] },
+    });
+
+    const customBoundaryJson = toJSONSchema(CustomBoundaryRefSchema, { io: 'input' }) as {
+      properties: Record<string, unknown>;
+    };
+    expect(customBoundaryJson.properties.type).toMatchObject({
+      not: { enum: ['shape', 'rectangle', 'circle', 'ellipse', 'diamond', 'polygon'] },
+    });
+
+    const customClipJson = toJSONSchema(ClipSchema.options[1], { io: 'input' }) as {
+      properties: Record<string, unknown>;
+    };
+    expect(customClipJson.properties.kind).toMatchObject({
+      not: { enum: ['rect'] },
+    });
+
+    const customPatternJson = toJSONSchema(CustomPatternPaintSchema, { io: 'input' }) as {
+      properties: Record<string, unknown>;
+    };
+    expect(customPatternJson.properties.shape).toMatchObject({
+      not: { enum: ['lines', 'dots', 'grid'] },
+    });
+
+    const customPathJson = toJSONSchema(CustomPathSchema, { io: 'input' }) as {
+      properties: Record<string, unknown>;
+    };
+    expect(customPathJson.properties.kind).toMatchObject({
+      not: { enum: ['stroke'] },
+    });
   });
 
   it('独立 rectangle 步骤通过 SceneSchema 与 PathGeometrySchema，而独立 move 仍被拒绝', () => {

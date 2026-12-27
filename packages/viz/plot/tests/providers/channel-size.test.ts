@@ -135,7 +135,7 @@ const sizeResolutionOf = (
     registries: { channels: resolveChannelRegistry(), marks: MARK_REGISTRY },
     defaultColor: '#000000',
     resolveScaleMapping: (operation, context = {}) =>
-      resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
+      resolveAttributeMapping(operation, context, resolvePlotScaleRegistry()),
     resolveChannelScale: () => ({
       map: () => undefined,
       legendForm: 'swatch',

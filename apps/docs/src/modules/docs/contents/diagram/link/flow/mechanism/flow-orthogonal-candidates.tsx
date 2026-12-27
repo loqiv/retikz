@@ -43,8 +43,7 @@ const Demo: FC<FlowOrthogonalCandidatesProps> = props => {
           key={node.text}
           position={[node.x, node.y]}
           text={node.text}
-          shape="rectangle"
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           layout={{ width: node.x === 240 ? 76 : 60, minimumSize: { height: 36 }, padding: 0 }}
           style={{ fill: 'none', font: { size: 14 } }}
         />

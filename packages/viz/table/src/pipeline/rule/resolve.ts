@@ -67,8 +67,11 @@ type MutableContentPlan = {
 type MutablePlan = MutableValuePlan | MutableContentPlan;
 
 /** 查找表格默认样式中某个属性路径最终生效的来源层 */
-const defaultsSourceOf = (options: TableCellPlansResolveOptions, path: ReadonlyArray<string>): TableCellPlanSource => {
-  const layer = options.defaultTable?.layers.findLast(item => readPropertyPath(item.defaults, path) !== undefined);
+const defaultsSourceOf = (
+  layers: NonNullable<TableCellPlansResolveOptions['defaultTable']>['layers'] | undefined,
+  path: ReadonlyArray<string>,
+): TableCellPlanSource => {
+  const layer = layers?.findLast(item => readPropertyPath(item.defaults, path) !== undefined);
   return layer === undefined ? DEFAULT_SOURCE : { kind: TableCellPlanSourceKind.Defaults, path: layer.path };
 };
 
@@ -77,30 +80,31 @@ const traceAppearanceLeaves = (
   value: unknown,
   appearancePath: ReadonlyArray<string>,
   defaultsPath: ReadonlyArray<string>,
-  options: TableCellPlansResolveOptions,
+  layers: NonNullable<TableCellPlansResolveOptions['defaultTable']>['layers'] | undefined,
   trace: Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>>,
 ): void => {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     const path = '/' + appearancePath.join('/');
     if (VALID_TRACE_PATHS.has(path)) {
-      trace[path as TableCellAppearanceTracePath] = defaultsSourceOf(options, defaultsPath);
+      trace[path as TableCellAppearanceTracePath] = defaultsSourceOf(layers, defaultsPath);
     }
 
     return;
   }
 
   Object.entries(value).forEach(([key, child]) =>
-    traceAppearanceLeaves(child, [...appearancePath, key], [...defaultsPath, key], options, trace),
+    traceAppearanceLeaves(child, [...appearancePath, key], [...defaultsPath, key], layers, trace),
   );
 };
 
 /** 根据已解析的表格默认样式构造指定区域单元格的默认外观及逐叶溯源 */
 const styleAppearanceForLocation = (
   location: 'columnHeader' | 'body',
-  options: TableCellPlansResolveOptions,
+  defaultTable: TableCellPlansResolveOptions['defaultTable'],
   shouldCaptureArtifacts: boolean,
 ): Readonly<{ appearance: IRTableCellStyle; trace: TableCellAppearanceTrace }> => {
-  const defaults = options.defaultTable?.defaults.defaultCellStyle?.[location];
+  const defaults = defaultTable?.defaults.defaultCellStyle?.[location];
+  const layers = defaultTable?.layers;
   const trace: Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>> = {};
   const appearance: IRTableCellStyle = {};
 
@@ -125,7 +129,7 @@ const styleAppearanceForLocation = (
         appearance.background,
         ['background'],
         ['defaultCellStyle', location, 'background'],
-        options,
+        layers,
         trace,
       );
 
@@ -134,14 +138,14 @@ const styleAppearanceForLocation = (
     }
 
     if (appearance.content !== undefined)
-      traceAppearanceLeaves(appearance.content, ['content'], ['defaultCellStyle', location, 'content'], options, trace);
+      traceAppearanceLeaves(appearance.content, ['content'], ['defaultCellStyle', location, 'content'], layers, trace);
   }
 
   if (appearance.borders !== undefined)
     Object.keys(appearance.borders).forEach(side => {
       const path = `/borders/${side}`;
       if (VALID_TRACE_PATHS.has(path)) {
-        trace[path as TableCellAppearanceTracePath] = defaultsSourceOf(options, [
+        trace[path as TableCellAppearanceTracePath] = defaultsSourceOf(layers, [
           'defaultCellStyle',
           location,
           'borders',
@@ -305,8 +309,8 @@ export const resolveTableCellPlans = (
   const registry =
     parsedEncodings.length === 0 ? undefined : resolveCellVisualScaleRegistry(options.visualScaleDefinitions);
   const styleByLocation = {
-    columnHeader: styleAppearanceForLocation('columnHeader', options, shouldCaptureArtifacts),
-    body: styleAppearanceForLocation('body', options, shouldCaptureArtifacts),
+    columnHeader: styleAppearanceForLocation('columnHeader', options.defaultTable, shouldCaptureArtifacts),
+    body: styleAppearanceForLocation('body', options.defaultTable, shouldCaptureArtifacts),
   };
   const plans = model.cells.map(cell => initialPlanOf(cell, styleByLocation, shouldCaptureArtifacts));
   const legendDescriptors: Array<TableLegendDescriptor> = [];

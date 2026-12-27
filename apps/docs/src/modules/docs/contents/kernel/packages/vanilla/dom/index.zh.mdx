@@ -30,7 +30,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 ## 挂载配置与后端选择
 
-`MountOptions` 扩展自 Vanilla 与 `@retikz/react` 共享的 `SceneViewOptions`（`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`），并额外增加 `rendererFactory` 与 `canvas` 两项 DOM 专属选项：
+`MountOptions` 扩展自 Vanilla 与 `@retikz/react` 共享的 `SceneViewOptions`（`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`），并额外增加 DOM 专属的 `canvas` 选项：
 
 **共享视图选项重点**：
 
@@ -39,28 +39,27 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 **DOM 专属选项**：
 
-- `rendererFactory`：自定义底层渲染器工厂，缺省使用 `@retikz/render` 内置实现。
 - `canvas.devicePixelRatio`：挂载时显式指定 Canvas 设备像素比；省略或非正有限数时依次回退到 `globalThis.devicePixelRatio` 与 `1`。
 
 <ComponentAlert
   type="warn"
   title="挂载时固化的配置"
-  description="compile、renderer、reconciler（包含 mode 与 updateStrategy）、rendererFactory、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
+  description="compile、renderer、reconciler（包含 mode 与 updateStrategy）、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
 />
 
 ## 视图生命周期与事务更新
 
 `mountSceneView()` 会在容器末尾插入根元素（`<svg>` 或 `<canvas>`）并返回 `SceneView` 实例，常用成员如下：
 
-| 成员                             | 用途                                      | 语义要点                                                         |
-| -------------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
-| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                                            |
-| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene`；仅开启 `shouldCaptureArtifacts` 时包含 `artifacts` |
-| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态                                 |
-| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置                               |
-| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册                      |
-| `view.diagnostics()`             | 读取并清空当前视图会话诊断                | 返回 `ReadonlyArray<ReconcilerDiagnostic>`                       |
-| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                                       |
+| 成员                             | 用途                                      | 语义要点                                                                        |
+| -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                                                           |
+| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene`；仅开启 `shouldCaptureArtifacts` 时包含 `artifacts`                |
+| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态                                                |
+| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置                                              |
+| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册                                     |
+| `view.diagnostics()`             | 读取并清空当前视图会话与渲染后端诊断      | 返回 `ReadonlyArray<ReconcilerDiagnostic>`（含 `phase: 'render'` 渲染降级告警） |
+| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                                                      |
 
 ### 替换场景与回滚
 
@@ -106,23 +105,26 @@ handle.dispose();
 
 ```ts
 import { node, scene, SceneRuntime } from '@retikz/vanilla';
-import { createDomRenderTarget } from '@retikz/vanilla/dom';
+import { createDomRenderTarget, toRenderWarningDiagnostic } from '@retikz/vanilla/dom';
 
 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]);
 
 const runtime = SceneRuntime.fromInput(diagram, {
-  createTarget: () =>
-    createDomRenderTarget(
-      // 顶层与 immutableOptions 均以 backend 判别 SVG / Canvas 联合分支
-      { backend: 'svg', host: svg, immutableOptions: { backend: 'svg', idPrefix: 'custom' } },
+  createTarget: reportDiagnostic => {
+    const onWarn = (warning: Parameters<typeof toRenderWarningDiagnostic>[0]) =>
+      reportDiagnostic(toRenderWarningDiagnostic(warning));
+    return createDomRenderTarget(
+      // 以 backend 判别 SVG / Canvas 联合分支，绑定对应宿主元素与初始化选项
+      { backend: 'svg', host: svg, options: { idPrefix: 'custom' } },
       // 每次提交实时读取宿主配置：handlerContributions 为带注册序号的事件表数组
-      () => ({ handlerContributions: [], animation: { enabled: true } }),
-    ).target,
+      () => ({ handlerContributions: [], animation: { enabled: true }, onWarn }),
+    ).target;
+  },
 });
 ```
 
-`createDomRenderTarget()` 不创建 DOM 元素也不创建编译会话，同时为 Canvas 自动处理 `devicePixelRatio` 合法化回退。`@retikz/react` 的客户端宿主接线同样建立在这一能力之上。
+`createDomRenderTarget()` 不创建 DOM 元素也不创建编译会话，同时为 Canvas 自动处理 `devicePixelRatio` 合法化回退；搭配 `toRenderWarningDiagnostic()` 可把底层 `RenderWarning` 归一化为 `phase: 'render'`、`severity: 'warning'` 的 `ReconcilerDiagnostic` 并写入会话诊断队列。`@retikz/react` 的客户端宿主接线同样建立在这一能力之上。
 
 ## 错误与限制
 

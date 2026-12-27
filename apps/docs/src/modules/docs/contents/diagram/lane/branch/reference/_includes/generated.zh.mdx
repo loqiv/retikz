@@ -57,7 +57,6 @@ export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'
 | 成员              | 类型                                                                                                                                                                   | 默认值     | 说明                  |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------- |
 | `boundary?`       | `InputBranchNode['boundary']`                                                                                                                                          | —          | 连接边界              |
-| `cornerRadius?`   | `number`                                                                                                                                                               | —          | 矩形标记圆角          |
 | `id`              | `string`                                                                                                                                                               | —          | 节点唯一 ID           |
 | `labels?`         | `InputBranchNode['labels']`                                                                                                                                            | —          | 外侧标签数组          |
 | `layout?`         | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | 标记尺寸              |
@@ -123,7 +122,7 @@ export type BranchProps = InputBranch;
 export const BRANCH_DIAGRAM_EMBED_KIND = `${LANE_NAMESPACE}.${LaneType.Branch}` as const;
 ```
 
-#### <ApiSourceLink label={"BranchDiagramArtifact"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={121}>BranchDiagramArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramArtifact"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={120}>BranchDiagramArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -445,16 +444,15 @@ export type InputBranch = IRBranch;
 
 <ApiTable>
 
-| 成员            | 类型                                                                                                                                                                   | 默认值     | 说明                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------- |
-| `boundary?`     | `IRBranchNode['boundary']`                                                                                                                                             | —          | 连接边界              |
-| `cornerRadius?` | `number`                                                                                                                                                               | —          | 矩形标记圆角          |
-| `id`            | `string`                                                                                                                                                               | —          | 节点唯一 ID           |
-| `labels?`       | `IRBranchNode['labels']`                                                                                                                                               | —          | 外侧标签数组          |
-| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | 标记尺寸              |
-| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | JSON 元数据           |
-| `shape?`        | `IRBranchNode['shape']`                                                                                                                                                | `"circle"` | 标记形状，默认 circle |
-| `style?`        | `IRBranchNode['style']`                                                                                                                                                | —          | 节点外观              |
+| 成员        | 类型                                                                                                                                                                   | 默认值     | 说明                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------- |
+| `boundary?` | `IRBranchNode['boundary']`                                                                                                                                             | —          | 连接边界              |
+| `id`        | `string`                                                                                                                                                               | —          | 节点唯一 ID           |
+| `labels?`   | `IRBranchNode['labels']`                                                                                                                                               | —          | 外侧标签数组          |
+| `layout?`   | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | 标记尺寸              |
+| `meta?`     | `Record<string, JsonValue>`                                                                                                                                            | —          | JSON 元数据           |
+| `shape?`    | `IRBranchNode['shape']`                                                                                                                                                | `"circle"` | 标记形状，默认 circle |
+| `style?`    | `IRBranchNode['style']`                                                                                                                                                | —          | 节点外观              |
 
 </ApiTable>
 
@@ -856,7 +854,7 @@ export declare const defineBranchLayout: (definition: BranchLayoutDefinition) =>
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRBranch"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={119}>IRBranch</ApiSourceLink> / <ApiSourceLink label={"BranchSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={50}>BranchSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranch"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={118}>IRBranch</ApiSourceLink> / <ApiSourceLink label={"BranchSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={49}>BranchSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -897,7 +895,7 @@ export type IRBranch = input<typeof BranchSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchDiagram"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={111}>IRBranchDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchDiagram"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={110}>IRBranchDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -930,7 +928,7 @@ export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchLayoutIntent"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={108}>IRBranchLayoutIntent</ApiSourceLink> / <ApiSourceLink label={"BranchLayoutIntentSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={24}>BranchLayoutIntentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchLayoutIntent"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={107}>IRBranchLayoutIntent</ApiSourceLink> / <ApiSourceLink label={"BranchLayoutIntentSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={24}>BranchLayoutIntentSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -971,7 +969,7 @@ export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchNode"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={106}>IRBranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={38}>BranchNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchNode"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={105}>IRBranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={38}>BranchNodeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -979,16 +977,15 @@ export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 <ApiTable>
 
-| 成员            | 类型                                                                                                                                                                   | 默认值     | 说明                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------- |
-| `boundary?`     | `ZodInput<typeof BranchNodeSchema.shape["boundary"]>`                                                                                                                  | —          | 连接边界              |
-| `cornerRadius?` | `number`                                                                                                                                                               | —          | 矩形标记圆角          |
-| `id`            | `string`                                                                                                                                                               | —          | 节点唯一 ID           |
-| `labels?`       | `ZodInput<typeof BranchNodeSchema.shape["labels"]>`                                                                                                                    | —          | 外侧标签数组          |
-| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | 标记尺寸              |
-| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | JSON 元数据           |
-| `shape?`        | `ZodInput<typeof BranchNodeSchema.shape["shape"]>`                                                                                                                     | `"circle"` | 标记形状，默认 circle |
-| `style?`        | `ZodInput<typeof BranchNodeSchema.shape["style"]>`                                                                                                                     | —          | 节点外观              |
+| 成员        | 类型                                                                                                                                                                   | 默认值     | 说明                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------- |
+| `boundary?` | `ZodInput<typeof BranchNodeSchema.shape["boundary"]>`                                                                                                                  | —          | 连接边界              |
+| `id`        | `string`                                                                                                                                                               | —          | 节点唯一 ID           |
+| `labels?`   | `ZodInput<typeof BranchNodeSchema.shape["labels"]>`                                                                                                                    | —          | 外侧标签数组          |
+| `layout?`   | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | 标记尺寸              |
+| `meta?`     | `Record<string, JsonValue>`                                                                                                                                            | —          | JSON 元数据           |
+| `shape?`    | `ZodInput<typeof BranchNodeSchema.shape["shape"]>`                                                                                                                     | `"circle"` | 标记形状，默认 circle |
+| `style?`    | `ZodInput<typeof BranchNodeSchema.shape["style"]>`                                                                                                                     | —          | 节点外观              |
 
 </ApiTable>
 
@@ -1010,7 +1007,6 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
     id: '节点唯一 ID',
     shape: '标记形状，默认 circle',
     boundary: '连接边界',
-    cornerRadius: '矩形标记圆角',
     style: '节点外观',
     meta: 'JSON 元数据',
     labels: '外侧标签数组',
@@ -1022,7 +1018,7 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BranchDiagramSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={59}>BranchDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={58}>BranchDiagramSchema</ApiSourceLink>
 
 <ZodSchema
   name="BranchDiagramSchema"

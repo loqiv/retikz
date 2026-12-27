@@ -1,6 +1,6 @@
 /** 浏览器定时器只返回数字；Node 的可选准备不能延长进程生命周期 */
 const unrefTimer = (timer: number | ReturnType<typeof setTimeout>): void => {
-  if (typeof timer !== 'number') timer.unref();
+  if (typeof timer === 'object' && 'unref' in timer && typeof timer.unref === 'function') timer.unref();
 };
 
 /** 单次成功提交的内部预热队列；任务只保存稳定输入，不持有编译工作区 */

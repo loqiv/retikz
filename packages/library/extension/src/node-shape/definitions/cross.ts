@@ -129,6 +129,66 @@ const crossLocalVertices = (bounds: CenteredBox, params: CrossShapeParams): Arra
 const crossVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Position> =>
   crossLocalVertices(bounds, params).map(point => localToWorld(bounds, point));
 
+/** 按缩放因子缩放十字臂粗细（横向臂宽沿 Y 轴、纵向臂宽沿 X 轴） */
+const scaleCrossDimension = (
+  value: CrossDimension | undefined,
+  scaleX: number,
+  scaleY: number,
+): CrossDimension | undefined => {
+  if (value === undefined) return undefined;
+  if (scaleX === scaleY) {
+    if (typeof value === 'number') return value * scaleX;
+    return {
+      default: value.default * scaleX,
+      ...(value.horizontal === undefined ? {} : { horizontal: value.horizontal * scaleX }),
+      ...(value.vertical === undefined ? {} : { vertical: value.vertical * scaleX }),
+    };
+  }
+
+  const factor = Math.sqrt(scaleX * scaleY);
+  if (typeof value === 'number') {
+    return { default: value * factor, horizontal: value * scaleY, vertical: value * scaleX };
+  }
+
+  return {
+    default: value.default * factor,
+    horizontal: (value.horizontal ?? value.default) * scaleY,
+    vertical: (value.vertical ?? value.default) * scaleX,
+  };
+};
+
+/** 按缩放因子缩放十字四向臂长（左右与水平轴沿 X 轴、上下与垂直轴沿 Y 轴） */
+const scaleCrossHeight = (value: CrossHeight | undefined, scaleX: number, scaleY: number): CrossHeight | undefined => {
+  if (value === undefined) return undefined;
+  if (scaleX === scaleY) {
+    if (typeof value === 'number') return value * scaleX;
+    return {
+      default: value.default * scaleX,
+      ...(value.horizontal === undefined ? {} : { horizontal: value.horizontal * scaleX }),
+      ...(value.vertical === undefined ? {} : { vertical: value.vertical * scaleX }),
+      ...(value.top === undefined ? {} : { top: value.top * scaleX }),
+      ...(value.right === undefined ? {} : { right: value.right * scaleX }),
+      ...(value.bottom === undefined ? {} : { bottom: value.bottom * scaleX }),
+      ...(value.left === undefined ? {} : { left: value.left * scaleX }),
+    };
+  }
+
+  const factor = Math.sqrt(scaleX * scaleY);
+  if (typeof value === 'number') {
+    return { default: value * factor, horizontal: value * scaleX, vertical: value * scaleY };
+  }
+
+  return {
+    default: value.default * factor,
+    horizontal: (value.horizontal ?? value.default) * scaleX,
+    vertical: (value.vertical ?? value.default) * scaleY,
+    ...(value.top === undefined ? {} : { top: value.top * scaleY }),
+    ...(value.right === undefined ? {} : { right: value.right * scaleX }),
+    ...(value.bottom === undefined ? {} : { bottom: value.bottom * scaleY }),
+    ...(value.left === undefined ? {} : { left: value.left * scaleX }),
+  };
+};
+
 /**
  * 十字形状定义（`cross`）
  * @description 绘制由横向与纵向两条交叉臂组成的 12 顶点闭合轮廓，支持对称或四向非对称的臂宽与臂长配置。
@@ -161,6 +221,14 @@ export const crossShapeDefinition = defineShape<CrossShapeParams>({
   *emit(bounds, style, round, params): Iterable<ScenePrimitive> {
     const commands = contourToPathCommands(contourCommands(verticesToSegments(crossVertices(bounds, params))), round);
     yield contourToPathPrimitive(commands, style);
+  },
+  scaleParams: (params, scaleX, scaleY) => {
+    const width = scaleCrossDimension(params.width, scaleX, scaleY);
+    const height = scaleCrossHeight(params.height, scaleX, scaleY);
+    return {
+      ...(width === undefined ? {} : { width }),
+      ...(height === undefined ? {} : { height }),
+    };
   },
 });
 

@@ -23,10 +23,6 @@ export const BuiltinCompileWarningCode = {
   CompositeNotRegistered: 'COMPOSITE_NOT_REGISTERED',
   /** 动画属性不适用于当前层级：场景根仅接受 viewBox，元素不接受 viewBox，非法轨道被丢弃 */
   AnimationInvalidProperty: 'ANIMATION_INVALID_PROPERTY',
-  /** 局部圆或椭圆弧只提供了起始角或终止角，需要同时提供两者 */
-  PartialArcNeedsBothAngles: 'PARTIAL_ARC_NEEDS_BOTH_ANGLES',
-  /** 局部圆或椭圆弧使用了不适用的 closed 闭合模式，回退为 chord */
-  PartialArcClosedInvalid: 'PARTIAL_ARC_CLOSED_INVALID',
   /** 文本包含公式但未注入 lowerTex，跳过对应公式片段 */
   TexLowererMissing: 'TEX_LOWERER_MISSING',
   /** lowerTex 返回 null，公式转换失败并跳过对应片段 */

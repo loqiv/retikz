@@ -233,7 +233,10 @@ const blockSection = (
   );
 };
 
-const firstBaseline = (context: CompositeLayoutContext, result: LayoutChildHandle): number | undefined =>
+const firstBaseline = (
+  context: Pick<CompositeLayoutContext, 'getAlignmentGuides'>,
+  result: LayoutChildHandle,
+): number | undefined =>
   context.getAlignmentGuides(result).find(guide => guide.name === BuiltinLayoutAlignmentGuideName.FirstBaseline)
     ?.position;
 
@@ -518,7 +521,7 @@ const layoutField = (
     );
   const result = calculateGridLayout(group, grid, inputs, {
     kind: 'layout',
-    proposal: childProposal(surface, request.proposal),
+    proposal: childProposal(surface.padding, request.proposal),
   });
   const frame = positionSurfaceContent(surface, request.proposal, result.allocationBounds, result.allocationBounds);
   const { items } = result;

@@ -349,7 +349,7 @@ export const placeTrackLayout = (input: InputTrackLayoutPlacement) => {
 
 /** 在输出阶段按需补齐各槽位视觉包络并构造 Track 布局产物 */
 export const captureTrackLayout = (
-  context: CompositeOutputContext,
+  context: Pick<CompositeOutputContext, 'measureVisualBounds'>,
   node: CanonicalTrackLayout,
   allocation: BoundsRect,
   content: BoundsRect,

@@ -86,4 +86,16 @@ describe('alpha 通道', () => {
     expect(out).toMatch(/^#[0-9a-f]{8}$/);
     expect(out.slice(7, 9)).toBe('66');
   });
+
+  it('无彩度端点向彩色插值时继承目标色相，且弹簧过冲负彩度被安全夹紧', () => {
+    const mid = lerpColorOklch('#ffffff', '#0000ff', 0.5);
+    const r = Number.parseInt(mid.slice(1, 3), 16);
+    const g = Number.parseInt(mid.slice(3, 5), 16);
+    const b = Number.parseInt(mid.slice(5, 7), 16);
+    expect(b).toBeGreaterThan(r);
+    expect(b).toBeGreaterThan(g);
+
+    const overshot = lerpColorOklch('#ffffff', '#0000ff', -0.5);
+    expect(overshot).toMatch(/^#[0-9a-f]{6}$/);
+  });
 });

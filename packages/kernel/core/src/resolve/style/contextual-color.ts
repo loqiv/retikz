@@ -6,7 +6,7 @@ import type { IRContextualColor } from '../../schemas';
 import { ThemeMode } from '../../shared';
 
 /** 解析数值颜色所需的主色、主题明暗模式和错误定位信息 */
-type ContextualColorResolveContext = {
+export type ContextualColorResolveContext = {
   /** 完成样式继承与覆盖后的主色 */
   masterColor?: string;
   /** 用于选择混色背景的主题明暗模式 */

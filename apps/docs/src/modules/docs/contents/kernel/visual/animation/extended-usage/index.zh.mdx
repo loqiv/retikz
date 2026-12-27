@@ -16,7 +16,7 @@ description: 组合触发器、播放句柄、错峰与镜头轨道，并配置�
 | manual                 | 由控制句柄启动       |
 | `{ onEvent: 'click' }` | 对应运行时事件发生时 |
 
-事件触发需要可交互宿主；导出的静态 SVG 字符串不会自行运行应用中的事件处理器。visible 的检测由各后端宿主执行：SVG 会考虑滚动容器的裁切，Canvas 按图元与浏览器视口的相交判断，内部滚动时的触发时机可能不同。
+事件触发需要可交互宿主；导出的静态 SVG 字符串不会自行运行应用中的事件处理器。Retikz 仅承诺内置 `RetikzEvent`（如 `click`、`pointerEnter` 等）在 SVG 与 Canvas 之间的一致语义；允许透传原生 DOM 事件名（例如在 SVG 元素或场景根宿主上监听原生事件），但原生 DOM 事件的跨后端差异、浏览器兼容与冒泡行为由调用方自行负责。visible 的检测由各后端宿主执行：SVG 会考虑滚动容器的裁切，Canvas 按图元（或场景根 `<canvas>`）与浏览器视口的相交判断，内部滚动时的触发时机可能不同。
 
 <ComponentPreview
   files={['animation-trigger', 'animation-trigger.preview.tsx', 'animation-trigger.i18n.ts']}
@@ -47,7 +47,7 @@ stagger 接收轨道数组，为相邻项增加延迟，并返回可分别挂到
 
 ### 镜头
 
-cameraTo 生成 viewBox 轨道，挂在 Layout.animations 上。关键帧值为 `[x, y, width, height]`。镜头改变取景，不移动节点坐标或连接面。
+cameraTo 生成 viewBox 轨道，挂在 Layout.animations 上。关键帧值为 `[x, y, width, height]`，在 SVG 与 Canvas 宿主上均支持 `load`、`manual`、`visible` 与 `{ onEvent }` 触发器。镜头改变取景，不移动节点坐标或连接面。
 
 <ComponentPreview files="camera" size="sm" controls={{ animation: true }} />
 

@@ -1,10 +1,15 @@
+import {
+  resolveClipRegistry,
+  resolveScope,
+  resolveScopeInheritance,
+  resolveShapeRegistry,
+  resolveThemeRegistry,
+} from '@retikz/core';
+import type { IRScope } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { resolveClipRegistry, resolveShapeRegistry, resolveThemeRegistry } from '../../src/providers';
-import { resolveScope, resolveScopeInheritance } from '../../src/resolve/scope';
 import type { ScopeResolveContext } from '../../src/resolve/scope';
-import type { IRScope } from '../../src/schemas';
 
 for (const kind of ['simple', 'inherited', 'reset', 'transforms', 'clip-envelope'] as const) {
   defineBenchmark(

@@ -52,13 +52,12 @@ const createLinePath = (from: IRPosition, to: IRPosition, style: IRStandardPathS
 const appendAxisTicks = (
   children: Array<AxesChild>,
   axisName: 'x' | 'y',
-  axis: AxesAxis,
+  ticks: AxesAxis['ticks'],
   extentInput: AxesAxis['extent'],
   origin: IRPosition,
 ): void => {
-  if (axis.ticks === undefined || axis.ticks === false) return;
+  if (ticks === undefined || ticks === false) return;
 
-  const ticks = axis.ticks;
   const [originX, originY] = origin;
   const tickLengths = calculateTickSideLengths(ticks.side, ticks.length);
   enumerateAxesTickValues(ticks.source, extentInput, ticks.endpointGap).forEach(value => {
@@ -90,10 +89,9 @@ const createTextNode = (position: IRPosition, text: IRTextBlock, style: AxesText
 const appendTickLabels = (
   children: Array<AxesChild>,
   axisName: 'x' | 'y',
-  axis: AxesAxis,
+  ticks: AxesAxis['ticks'],
   origin: IRPosition,
 ): void => {
-  const ticks = axis.ticks;
   if (ticks === undefined || ticks === false) return;
 
   const labels = ticks.labels;
@@ -205,11 +203,11 @@ export const lowerAxes = (axes: IRAxes): IRScope => {
     children.push(createAxisPath([originX, maxY], [originX, minY], y.line));
   }
 
-  appendAxisTicks(children, 'x', x, x.extent, origin.position);
-  appendAxisTicks(children, 'y', y, y.extent, origin.position);
+  appendAxisTicks(children, 'x', x.ticks, x.extent, origin.position);
+  appendAxisTicks(children, 'y', y.ticks, y.extent, origin.position);
 
-  appendTickLabels(children, 'x', x, origin.position);
-  appendTickLabels(children, 'y', y, origin.position);
+  appendTickLabels(children, 'x', x.ticks, origin.position);
+  appendTickLabels(children, 'y', y.ticks, origin.position);
 
   if (x.label !== false) {
     children.push(createAxisLabel('x', x.label, origin.position, extentX));

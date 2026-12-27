@@ -1,21 +1,23 @@
 import type { IRScene, ScenePrimitive } from '@retikz/core';
 import { comparePropertyPaths, readPropertyPath } from '@retikz/foundation';
-import { resolveSceneTopology, SceneReconciler } from '@retikz/reconciler';
+import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 
+import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src';
+import { createRenderTarget } from '../../src';
 import type { AnimationControls } from '../../src/_animation';
-import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
-import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
-import { compileTestSnapshot } from './compilation';
+import { RenderSceneFrame } from '../../src/_runtime/frame';
+import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
+import { SvgIdIndex } from '../../src/svg/runtime/state';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 export const bindWaapiDescriptors = (root: Element): AnimationControls =>
-  bindWaapiDescriptorElements(
+  bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
-  );
+    SvgIdIndex.collect(root),
+  ).controls;
 
 export const snapshotMessage = (snapshot: SceneRuntimeSnapshot): Extract<SceneCommit, { kind: 'snapshot' }> => ({
   kind: 'snapshot',
@@ -129,33 +131,26 @@ export const createSession = (
   options: Readonly<{
     config?: InputRenderRuntimeConfig;
     ir?: IRScene;
-    mountMode?: 'create' | 'adopt';
     probe?: ReconcilerCommitTarget;
     useAmbientDevicePixelRatio?: boolean;
   }> = {},
 ) => {
-  let config = options.config ?? {};
+  let config: InputRenderRuntimeConfig = options.config ?? {};
   const handle =
     backend === 'svg'
       ? createRenderTarget({
           backend,
           host: host as SVGSVGElement,
-          rendererFactory: createBuiltinRenderer,
-          immutableOptions: { backend, idPrefix: 'builtin-test' },
+          options: {
+            idPrefix: 'builtin-test',
+          },
           configuration: () => config,
-          ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
         })
       : createRenderTarget({
           backend,
           host: host as HTMLCanvasElement,
-          rendererFactory: createBuiltinRenderer,
-          immutableOptions: {
-            backend,
-            idPrefix: 'builtin-test',
-            ...(options.useAmbientDevicePixelRatio === true ? {} : { devicePixelRatio: 1 }),
-          },
+          options: options.useAmbientDevicePixelRatio === true ? {} : { devicePixelRatio: 1 },
           configuration: () => config,
-          ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
         });
   const target: ReconcilerCommitTarget = {
     prepare: candidate => {
@@ -211,12 +206,39 @@ export const createSession = (
   return { handle, session };
 };
 
+const captureSnapshot = (source: IRScene, revision: number): SceneRuntimeSnapshot => {
+  let snapshot: SceneRuntimeSnapshot | undefined;
+  const frame = new RenderSceneFrame();
+  const reconciler = new SceneReconciler(
+    {},
+    {
+      target: {
+        prepare: commit => {
+          const prepared = frame.prepare({ ...commit, revision });
+          return {
+            commit: () => {
+              prepared.commit();
+              snapshot = prepared.snapshot;
+            },
+            rollback: () => prepared.rollback(),
+            dispose: () => undefined,
+          };
+        },
+      },
+    },
+  );
+  try {
+    reconciler.mount(source);
+  } finally {
+    reconciler.dispose();
+  }
+  if (snapshot === undefined) throw new Error('Missing snapshot');
+  return snapshot;
+};
+
 /** 编译一对固定 Runtime snapshot 与 canonical Patch，供内置 renderer 黑盒测试 */
 export const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
-  const [current, next] = [currentSource, nextSource].map((source, revision) => {
-    const compiled = compileTestSnapshot(source, {}, { shouldCaptureProvenance: true });
-    return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
-  });
+  const [current, next] = [currentSource, nextSource].map((source, revision) => captureSnapshot(source, revision));
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
   const patches: Array<SceneOutputPatch> = [];
   for (const [index, node] of next.topology.entries()) {

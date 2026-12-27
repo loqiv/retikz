@@ -7,7 +7,7 @@ const Demo: FC = () => (
     <Node
       id="operations"
       position={[-360, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
     >
       Clip Definitions
@@ -15,7 +15,7 @@ const Demo: FC = () => (
     <Node
       id="clip-registry"
       position={[-175, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
     >
       Clip Registry
@@ -23,7 +23,7 @@ const Demo: FC = () => (
     <Node
       id="schema"
       position={[20, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
     >
       schema
@@ -31,7 +31,7 @@ const Demo: FC = () => (
     <Node
       id="lower"
       position={[225, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
     >
       parsed spec → lower
@@ -39,7 +39,7 @@ const Demo: FC = () => (
     <Node
       id="path"
       position={[395, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'darkviolet', fill: 'darkviolet', opacity: { fill: 0.08 } }}
     >
       SceneClipPath

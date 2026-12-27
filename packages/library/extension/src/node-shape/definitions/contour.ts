@@ -35,28 +35,28 @@ const ContourShapeParamsSchema = strictObject({
 export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 
 /** 将输入顶点平移到以轴对齐包围盒中心为原点的局部坐标系，`points` 为空时抛出 `GeometryInvalid` 错误 */
-const centeredPoints = (params: ContourShapeParams): Array<Position> => {
+const centeredPoints = (points: ReadonlyArray<Position>): Array<Position> => {
   // 计算点集轴对齐包围盒的中心
-  const aabbCenterOf = (points: Array<Position>): Position => {
-    const bounds = boundsOf(points);
+  const aabbCenterOf = (vertices: ReadonlyArray<Position>): Position => {
+    const bounds = boundsOf(vertices);
     if (bounds === undefined) {
       throw new RetikzExtensionError({
         code: RetikzExtensionErrorCode.GeometryInvalid,
         message: 'contour: points must contain at least one vertex.',
-        details: { pointCount: points.length, shape: 'contour' },
+        details: { pointCount: vertices.length, shape: 'contour' },
       });
     }
 
     return centerOfBounds(bounds);
   };
 
-  const center = aabbCenterOf(params.points);
-  return params.points.map(pointValue => vector2.sub(pointValue, center));
+  const center = aabbCenterOf(points);
+  return points.map(pointValue => vector2.sub(pointValue, center));
 };
 
 /** 将居中后的轮廓顶点变换到节点所在的世界坐标系 */
-const worldVertices = (rect: CenteredBox, params: ContourShapeParams): Array<Position> =>
-  centeredPoints(params).map(vertex => localToWorld(rect, vertex));
+const worldVertices = (rect: CenteredBox, points: ReadonlyArray<Position>): Array<Position> =>
+  centeredPoints(points).map(vertex => localToWorld(rect, vertex));
 
 /**
  * 自定义闭合轮廓形状定义（`contour`）
@@ -82,15 +82,19 @@ export const contourShapeDefinition = defineShape<ContourShapeParams>({
   computeBoundaryPoint: (rect, toward, params) => {
     const center: Position = [rect.x, rect.y];
     return (
-      boundaryFromContour(verticesToSegments(worldVertices(rect, params)), params.cornerRadius, center, toward) ??
-      center
+      boundaryFromContour(
+        verticesToSegments(worldVertices(rect, params.points)),
+        params.cornerRadius,
+        center,
+        toward,
+      ) ?? center
     );
   },
   resolveAnchor: () => undefined,
-  computeConnectionEnvelope: (_rect, kind, params) => pointsConnectionEnvelope(centeredPoints(params), kind),
+  computeConnectionEnvelope: (_rect, kind, params) => pointsConnectionEnvelope(centeredPoints(params.points), kind),
   *emit(rect, style, round, params): Iterable<ScenePrimitive> {
     const commands = contourToPathCommands(
-      contourCommands(verticesToSegments(worldVertices(rect, params)), params.cornerRadius),
+      contourCommands(verticesToSegments(worldVertices(rect, params.points)), params.cornerRadius),
       round,
     );
     yield contourToPathPrimitive(commands, style);

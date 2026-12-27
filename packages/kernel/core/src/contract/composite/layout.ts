@@ -2,7 +2,7 @@ import type { JsonValue, OpenString, PropertyPath, RequireExactlyOne, ValueOf } 
 import type { BoundsRect } from '@retikz/math';
 
 import type {
-  IRAnimationTrack,
+  IRElementAnimationTrack,
   IRChild,
   IRClip,
   IRComposite,
@@ -140,7 +140,7 @@ export type CompositeCompileScopeProperties = Readonly<
     /** 作用域变换列表，按普通作用域流水线在编译阶段展开 */
     transforms?: ReadonlyArray<IRTransform>;
     /** 作用域分组的声明式动画轨道 */
-    animations?: ReadonlyArray<IRAnimationTrack>;
+    animations?: ReadonlyArray<IRElementAnimationTrack>;
   }
 >;
 

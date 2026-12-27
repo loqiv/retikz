@@ -17,7 +17,7 @@ import {
   isLayoutProbeRecoverableError,
 } from '../../resolve';
 import type { InputPaintResolution, PaintResolution, PatternLineResolution } from '../../resolve';
-import { materializeScenePrimitives } from '../_shared';
+import { snapshotScenePrimitives } from '../_shared';
 import { formatResourceId, serializeResourceContent, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
 import { recordCanonicalRegistrar } from './registration';
@@ -137,7 +137,7 @@ const emitPatternTile = (
     return { size: roundedSize, motif };
   });
 
-  const motif = materializeScenePrimitives(`Pattern '${spec.shape}' motif`, output.motif, allowed);
+  const motif = snapshotScenePrimitives(`Pattern '${spec.shape}' motif`, output.motif, allowed);
   const tile: CompiledPatternTile = { size: output.size, motif };
   if (spec.background !== undefined) tile.background = spec.background;
   if (spec.rotation !== undefined) tile.rotation = spec.rotation;

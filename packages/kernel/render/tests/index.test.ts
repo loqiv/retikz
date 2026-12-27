@@ -7,15 +7,11 @@ import * as canvasDom from '@retikz/render/canvas-dom';
 import * as svg from '@retikz/render/svg';
 import { describe, expect, it, vi } from 'vitest';
 
-import { drawScene, RenderTracePhase as CanvasTracePhase, RenderTraceUnit as CanvasTraceUnit } from '../src/canvas';
+import { RenderTracePhase, RenderTraceUnit } from '../src';
+import { mergeRenderHandlers } from '../src';
+import { drawScene } from '../src/canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../src/error';
-import { mergeRenderHandlers } from '../src/runtime';
-import {
-  buildSvgDocument,
-  renderToSvgString,
-  RenderTracePhase as SvgTracePhase,
-  RenderTraceUnit as SvgTraceUnit,
-} from '../src/svg';
+import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../src/svg';
 import { createSpyCanvasContext } from './helpers/canvas-context';
 import { compileTestResult } from './helpers/compilation';
 
@@ -23,18 +19,14 @@ describe('Render 公开入口与错误契约', () => {
   it('根入口精确聚合公共运行时、水合与动画契约，子路径聚焦各渲染后端且不暴露内部助手', () => {
     expect(Object.keys(render).sort()).toEqual([
       'HydrationController',
+      'RenderMode',
       'RenderTracePhase',
       'RenderTraceUnit',
-      'RendererCapability',
       'RetikzEvent',
       'RetikzRenderError',
       'RetikzRenderErrorCode',
       'calculateDisplaySize',
-      'createBuiltinRenderer',
-      'createHydrationController',
       'createRenderTarget',
-      'defineRenderer',
-      'isRenderer',
       'mergeRenderHandlers',
       'prefersReducedMotion',
       'shouldEnableAnimation',
@@ -42,9 +34,14 @@ describe('Render 公开入口与错误契约', () => {
     ]);
     expect(canvas).not.toHaveProperty('renderToCanvas');
     expect(canvas).not.toHaveProperty('renderSceneToImage');
+    expect(canvas).not.toHaveProperty('RenderTracePhase');
+    expect(canvas).not.toHaveProperty('RenderTraceUnit');
     expect(canvasDom).toHaveProperty('renderToCanvas');
     expect(svg).toHaveProperty('buildSvgDocument');
     expect(svg).toHaveProperty('renderToSvgString');
+    expect(svg).toHaveProperty('SvgOutputMode', SvgOutputMode);
+    expect(svg).not.toHaveProperty('RenderTracePhase');
+    expect(svg).not.toHaveProperty('RenderTraceUnit');
     expect(svg).not.toHaveProperty('buildPrimitive');
     expect(svg).not.toHaveProperty('buildPathD');
   });
@@ -68,24 +65,22 @@ describe('Render 公开入口与错误契约', () => {
     });
 
     try {
-      const merged = mergeRenderHandlers({
-        handlerContributions: [
-          { registration: 2, handlers: { box: { click: () => order.push(2) } } },
-          {
-            registration: 0,
-            handlers: {
-              box: {
-                click: () => {
-                  order.push(0);
-                  throw failure;
-                },
-                doubleClick: undefined,
+      const merged = mergeRenderHandlers([
+        { registration: 2, handlers: { box: { click: () => order.push(2) } } },
+        {
+          registration: 0,
+          handlers: {
+            box: {
+              click: () => {
+                order.push(0);
+                throw failure;
               },
+              doubleClick: undefined,
             },
           },
-          { registration: 1, handlers: { box: { click: () => order.push(1) } } },
-        ],
-      });
+        },
+        { registration: 1, handlers: { box: { click: () => order.push(1) } } },
+      ]);
 
       expect('doubleClick' in merged.box).toBe(false);
       merged.box.click?.({} as Event, {} as render.HydrationContext);
@@ -121,8 +116,8 @@ describe('跨后端性能跟踪契约', () => {
     expect(svgRecords).toEqual([
       {
         owner: 'kernel/render/svg',
-        phase: SvgTracePhase.Commit,
-        unit: SvgTraceUnit.ScenePrimitive,
+        phase: RenderTracePhase.Commit,
+        unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',
         visited: 3,
         reused: 0,
@@ -137,8 +132,8 @@ describe('跨后端性能跟踪契约', () => {
     expect(canvasRecords).toEqual([
       {
         owner: 'kernel/render/canvas',
-        phase: CanvasTracePhase.Commit,
-        unit: CanvasTraceUnit.ScenePrimitive,
+        phase: RenderTracePhase.Commit,
+        unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',
         visited: 3,
         reused: 0,
@@ -317,7 +312,7 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
     ).scene;
 
     expect(renderToSvgString(compiled, { idPrefix: 'math' })).not.toContain('<use ');
-    const sharedSvg = renderToSvgString(compiled, { idPrefix: 'math', reusePaths: true });
+    const sharedSvg = renderToSvgString(compiled, { idPrefix: 'math', mode: SvgOutputMode.Static });
     expect(sharedSvg.match(/<use /g)).toHaveLength(3);
     expect(sharedSvg.match(/C 100 720/g)).toHaveLength(1);
     expect(sharedSvg).toContain('scale(0.00354 -0.00354)');
@@ -527,5 +522,60 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
     expect(off.calls.filter(call => call.name === 'fillRect')).toHaveLength(1);
     expect(off.calls.filter(call => call.name === 'fill')).toHaveLength(0);
     expect(off.calls.filter(call => call.name === 'stroke')).toHaveLength(1);
+  });
+
+  it('带文本与旋转节点的绘制通道动画下沉至形状图元：SVG 与 Canvas 均正常播放且零告警', () => {
+    const compiled = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'badge',
+          position: [0, 0],
+          text: 'OK',
+          rotate: 15,
+          style: { fill: '#ff0000', stroke: '#111111' },
+          animations: [
+            {
+              property: 'fill',
+              duration: 400,
+              keyframes: [
+                { at: 0, value: '#ff0000' },
+                { at: 1, value: '#0000ff' },
+              ],
+            },
+            {
+              property: 'opacity',
+              duration: 400,
+              trigger: 'manual',
+              keyframes: [
+                { at: 0, value: 0 },
+                { at: 1, value: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+    }).scene;
+
+    const svgWarnings: Array<unknown> = [];
+    const svgOut = renderToSvgString(compiled, {
+      idPrefix: 'labeled-anim',
+      onWarn: warning => svgWarnings.push(warning),
+    });
+    expect(svgWarnings).toEqual([]);
+    expect(svgOut).toContain('@keyframes');
+    expect(svgOut).toContain('fill:#0000ff');
+    expect(svgOut).toContain('data-retikz-animation-owner="badge"');
+
+    const canvasWarnings: Array<unknown> = [];
+    const ctx = createSpyCanvasContext();
+    drawScene(ctx as unknown as CanvasRenderingContext2D, compiled, {
+      time: 400,
+      onWarn: warning => canvasWarnings.push(warning),
+    });
+    expect(canvasWarnings).toEqual([]);
+    expect(ctx.calls.find(call => call.name === 'fill')?.fillStyle).toBe('#0000ff');
   });
 });

@@ -18,7 +18,7 @@ export type SceneOptions = Omit<InputScene, 'type' | 'version'>;
  * @param options 节点配置，包含位置及可选的 id、文字和样式
  * @returns 带 node 类别的作者输入
  */
-export const node = (options: NodeOptions): InputNode => ({ type: 'node', ...options });
+export const node = (options: NodeOptions): InputNode => ({ ...options, type: 'node' });
 
 /**
  * 创建作者侧命名坐标输入
@@ -26,8 +26,8 @@ export const node = (options: NodeOptions): InputNode => ({ type: 'node', ...opt
  * @returns 带 coordinate 类别的作者输入
  */
 export const coordinate = (options: CoordinateOptions): InputCoordinate => ({
-  type: 'coordinate',
   ...options,
+  type: 'coordinate',
 });
 
 /**
@@ -36,8 +36,8 @@ export const coordinate = (options: CoordinateOptions): InputCoordinate => ({
  * @returns 保留配置字段的路径作者输入
  */
 export const path = (options: PathOptions): InputPath => ({
-  type: 'path',
   ...options,
+  type: 'path',
 });
 
 /**
@@ -47,11 +47,18 @@ export const path = (options: PathOptions): InputPath => ({
  * @returns 保留配置与子图元引用的 Scope 输入，尚未归一化或编译
  */
 export const scope = (options: ScopeOptions, children: ReadonlyArray<InputChild>): InputScope => ({
-  type: 'scope',
   ...options,
+  type: 'scope',
   children,
 });
 
-/** 构造单图作者输入，不编译或复制子图元 */
-export const scene = (input: ReadonlyArray<InputChild> | SceneOptions): InputScene =>
-  'children' in input ? { type: 'scene', ...input } : { type: 'scene', children: input };
+/**
+ * 构造单图作者输入，不编译或复制子图元
+ * @param input 子图元列表或完整场景作者配置
+ * @returns 带 scene 类别且未带 IR 版本号的作者场景输入
+ */
+export const scene = (input: ReadonlyArray<InputChild> | SceneOptions): InputScene => {
+  if (!('children' in input)) return { type: 'scene', children: input };
+  const { version: _version, ...rest } = input as SceneOptions & { version?: unknown };
+  return { ...rest, type: 'scene' };
+};

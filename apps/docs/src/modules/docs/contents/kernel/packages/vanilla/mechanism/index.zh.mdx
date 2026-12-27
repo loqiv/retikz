@@ -52,9 +52,9 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 
 当构造 `SceneRuntime` 时传入 `createTarget` 工厂，运行时不会立刻创建渲染目标，而是用 `createCommitTarget()` 包装成惰性 `ReconcilerCommitTarget`：
 
-1. 在首次 `prepare` 时才触发 `createTarget()`，并在 `prepare` / `commit` 前后反复执行 `assertActive()`，防止已释放的会话继续写入宿主目标或 DOM；
+1. 在首次 `prepare` 时才触发 `createTarget(reportDiagnostic)`（传入用于向会话队列写入渲染诊断的回调），并在 `prepare` / `commit` 前后反复执行 `assertActive()`，防止已释放的会话继续写入宿主目标或 DOM；
 2. `publish()` 只在 `SceneReconciler` 返回与 `this.committedResult` 不同的新结果引用时推进 `this.committedResult`，随后逐一通知 `listeners`；
-3. 异常按发生阶段分别写入私有 `failures` 队列：`normalize`（`replace(InputScene)` 归一化或依赖绑定失败）与 `publish`（编译或目标提交失败）会记录诊断并重新抛出；`subscribe`（监听者回调自身抛错）记录诊断但**不回滚已提交的新帧**，也不会中断其余监听者。调用 `diagnostics()` 时先吐出 `failures`，再拼接底层 `reconciler.diagnostics()`。
+3. 异常与渲染降级告警按发生阶段分别写入私有 `failures` 队列：`normalize`（`replace(InputScene)` 归一化或依赖绑定失败）与 `publish`（编译或目标提交失败）会记录诊断并重新抛出；`subscribe`（监听者回调自身抛错）记录诊断但**不回滚已提交的新帧**，也不会中断其余监听者；目标通过 `reportDiagnostic` 上报的 `render` 阶段告警同样进入该队列。调用 `diagnostics()` 时先吐出 `failures`，再拼接底层 `reconciler.diagnostics()`。
 
 ### `LayerStack` 的整栈原子性与复用判定
 
@@ -69,7 +69,7 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 
 `@retikz/vanilla/dom` 中的 `SceneView` 不自己维护第二套编译状态机，而是把 `RenderTarget` 直接挂进 `SceneRuntime` 的 `createTarget` 回调：
 
-1. `createDomRenderTarget()` 接收 `() => createRenderConfig(...)` 闭包，因此每次 `replace()`、`hydrate()` 或 `prefers-reduced-motion` 回调触发 `runtime.updateTarget()` 时，底层渲染目标都能拿到最新的 `currentAnimation` 与 `handlerContributions`；
+1. `createDomRenderTarget()` 接收 `() => createRenderConfig(...)` 闭包，并挂载引用稳定的 `onWarn` 回调（经 `toRenderWarningDiagnostic()` 桥接到 `reportDiagnostic`），因此每次 `replace()`、`hydrate()` 或 `prefers-reduced-motion` 回调触发 `runtime.updateTarget()` 时，底层渲染目标都能拿到最新的 `currentAnimation` 与 `handlerContributions`，同时将渲染降级告警统一收入 `view.diagnostics()`；
 2. `view.replace(source, options?)` 先暂存 `previousAnimation` 再调用 `runtime.replace(source)`；成功后才执行 `updateHostSize()` 与 `syncMotionSubscription()`，任一步抛错立刻回滚 `currentAnimation`；
 3. `view.hydrate()` 与句柄的 `dispose()` 通过 `commitHandlers()` 先替换贡献数组再调用 `runtime.updateTarget()`，提交失败时原样恢复 `previous` 数组；
 4. `updateHostSize()` 区分两类后端：SVG 直接同步 `width`/`height` 属性；Canvas 设置 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，让浏览器布局按逻辑纵横比自适应，同时保留高 DPR 位图清晰度且不覆盖调用方的 CSS 尺寸规则。

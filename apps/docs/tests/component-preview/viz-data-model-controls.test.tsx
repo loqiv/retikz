@@ -119,7 +119,7 @@ const renderControlled = (
   );
 
 const svgTextOf = (markup: string): string =>
-  [...markup.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map(match => match[1]).join('|');
+  [...markup.matchAll(/<(?:tspan|text)[^>]*>([^<]+)<\/(?:tspan|text)>/g)].map(match => match[1]).join('|');
 
 describe('可视化数据模型表格对照演示', () => {
   const controlledDemos = [

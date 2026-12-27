@@ -22,7 +22,7 @@ import type {
   ChartEncodingResolution,
   ChartEncodingRuntime,
   ChartRecipeDefinition,
-  ChartRecipeResolution,
+  ChartRecipeScaffold,
 } from '../contract';
 import type { IRChartPlotExtension, IRChartSource } from '../schemas';
 
@@ -50,13 +50,13 @@ const collectUniqueScaleNames = (
 
 /** 按 recipe 的 replaceable 标记组合 Plot scale scaffold 与显式 scales */
 const resolveChartPlotScales = (
-  recipe: ChartRecipeResolution,
+  scaffoldScales: ChartRecipeScaffold['scales'],
   encodings: ChartEncodingResolution,
-  extension: IRChartPlotExtension | undefined,
+  extensionScales: IRChartPlotExtension['scales'],
 ): ReadonlyArray<IRPlotScaleOperation> => {
-  const authored = encodings.extensionScales ?? extension?.scales ?? [];
+  const authored = encodings.extensionScales ?? extensionScales ?? [];
   collectUniqueScaleNames(authored, ['plotExtension', 'scales']);
-  const recipeEntries = recipe.scaffold.scales.filter(entry => !encodings.removedRecipeScales.has(entry.value.name));
+  const recipeEntries = scaffoldScales.filter(entry => !encodings.removedRecipeScales.has(entry.value.name));
   const recipeScales = recipeEntries.map(({ value }) => value);
   const recipeNames = collectUniqueScaleNames(recipeScales, ['recipe', 'scales']);
   const authoredByName = new Map(authored.map(scale => [scale.name, scale]));
@@ -82,10 +82,10 @@ const resolveChartPlotScales = (
 
 const requireCoordinateDefinition = (
   coordinate: IRPlotCoordinateOperation,
-  runtime: ChartEncodingRuntime,
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition>,
   path: ReadonlyArray<string | number>,
 ): AnyCoordinateDefinition => {
-  const definition = runtime.coordinates.get(coordinate.type);
+  const definition = coordinates.get(coordinate.type);
   if (definition === undefined) {
     throw invalidPlot(`Plot coordinate type "${coordinate.type}" is not registered`, path);
   }
@@ -94,11 +94,9 @@ const requireCoordinateDefinition = (
 };
 
 const assertCompatibleCoordinateRoles = (
-  recipeDefinition: AnyCoordinateDefinition,
-  authoredDefinition: AnyCoordinateDefinition,
+  recipeRoles: AnyCoordinateDefinition['roles'],
+  authoredRoles: AnyCoordinateDefinition['roles'],
 ): void => {
-  const recipeRoles = recipeDefinition.roles;
-  const authoredRoles = authoredDefinition.roles;
   if (
     recipeRoles.length !== authoredRoles.length ||
     recipeRoles.some((role, roleIndex) => role !== authoredRoles[roleIndex])
@@ -113,19 +111,19 @@ const assertCompatibleCoordinateRoles = (
 const resolveChartCoordinate = (
   recipeCoordinate: IRPlotCoordinateOperation | undefined,
   authoredCoordinate: IRPlotCoordinateOperation | undefined,
-  encodings: ChartEncodingResolution,
-  runtime: ChartEncodingRuntime,
+  positionScales: ChartEncodingResolution['positionScales'],
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition>,
 ): IRPlotCoordinateOperation => {
   const recipeDefinition =
     recipeCoordinate === undefined
       ? undefined
-      : requireCoordinateDefinition(recipeCoordinate, runtime, ['recipe', 'spatial', 'coordinate']);
+      : requireCoordinateDefinition(recipeCoordinate, coordinates, ['recipe', 'spatial', 'coordinate']);
   const authoredDefinition =
     authoredCoordinate === undefined
       ? undefined
-      : requireCoordinateDefinition(authoredCoordinate, runtime, ['coordinate']);
+      : requireCoordinateDefinition(authoredCoordinate, coordinates, ['coordinate']);
   if (recipeDefinition !== undefined && authoredDefinition !== undefined) {
-    assertCompatibleCoordinateRoles(recipeDefinition, authoredDefinition);
+    assertCompatibleCoordinateRoles(recipeDefinition.roles, authoredDefinition.roles);
   }
 
   const selectedCoordinate = authoredCoordinate ?? recipeCoordinate;
@@ -150,7 +148,7 @@ const resolveChartCoordinate = (
       ...(parsedAuthored === undefined || authoredDefinition === undefined
         ? {}
         : readCoordinateScaleNames(authoredDefinition, parsedAuthored)),
-      ...encodings.positionScales,
+      ...positionScales,
     };
     return bindCoordinateScaleNames(selectedDefinition, selectedCoordinate, scaleNames);
   } catch (error) {
@@ -169,15 +167,12 @@ const resolveChartCoordinate = (
 
 /** 按 recipe 的 spatial replaceable 标记组合 coordinate / view */
 const resolveChartPlotSpatial = (
-  recipe: ChartRecipeResolution,
+  spatial: ChartRecipeScaffold['spatial'],
   encodings: ChartEncodingResolution,
   authoredCoordinate: IRPlotCoordinateOperation | undefined,
-  extension: IRChartPlotExtension | undefined,
-  runtime: ChartEncodingRuntime,
+  authoredView: IRChartPlotExtension['view'],
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition>,
 ): Pick<IRPlot, 'coordinate' | 'view'> => {
-  const authoredView = extension?.view;
-  const spatial = recipe.scaffold.spatial;
-
   if (encodings.spatial !== undefined) {
     if (authoredView !== undefined) {
       throw invalidPlot('Chart view encoding cannot be combined with a Plot view extension', ['plotExtension', 'view']);
@@ -195,7 +190,12 @@ const resolveChartPlotSpatial = (
       throw invalidPlot('Recipe spatial scaffold is not replaceable by Chart Source', ['coordinate']);
     }
 
-    const coordinate = resolveChartCoordinate(spatial.coordinate, authoredCoordinate, encodings, runtime);
+    const coordinate = resolveChartCoordinate(
+      spatial.coordinate,
+      authoredCoordinate,
+      encodings.positionScales,
+      coordinates,
+    );
 
     return {
       view: resolvePlotFacetView(
@@ -233,14 +233,16 @@ const resolveChartPlotSpatial = (
       coordinate: resolveChartCoordinate(
         'coordinate' in spatial ? spatial.coordinate : undefined,
         authoredCoordinate,
-        encodings,
-        runtime,
+        encodings.positionScales,
+        coordinates,
       ),
     };
   }
 
   if ('coordinate' in spatial) {
-    return { coordinate: resolveChartCoordinate(spatial.coordinate, undefined, encodings, runtime) };
+    return {
+      coordinate: resolveChartCoordinate(spatial.coordinate, undefined, encodings.positionScales, coordinates),
+    };
   }
 
   if (Object.keys(encodings.positionScales).length > 0) {
@@ -252,11 +254,9 @@ const resolveChartPlotSpatial = (
 
 /** 按 recipe 的 guides replaceable 标记组合 guides */
 const resolveChartPlotGuides = (
-  recipe: ChartRecipeResolution,
-  extension: IRChartPlotExtension | undefined,
+  scaffold: ChartRecipeScaffold['guides'],
+  authored: IRChartPlotExtension['guides'],
 ): ReadonlyArray<IRPlotGuide> | undefined => {
-  const authored = extension?.guides;
-  const scaffold = recipe.scaffold.guides;
   if (authored === undefined) return scaffold?.value;
   if (scaffold === undefined) return authored;
   if (!scaffold.replaceable) {
@@ -270,16 +270,22 @@ const resolveChartPlotGuides = (
 export const resolveChartPlot = (
   source: IRChartSource,
   definition: Pick<ChartRecipeDefinition, 'resolveGuideDefaults' | 'resolveScaleDefaults'>,
-  recipe: ChartRecipeResolution,
+  scaffold: ChartRecipeScaffold,
   encodings: ChartEncodingResolution,
   chartMarks: ReadonlyArray<IRPlotMark>,
   runtime: ChartEncodingRuntime,
   themePlotDefaults: IRPlotDefaults | undefined,
 ): IRPlot => {
   const extension = source.plotExtension;
-  const spatial = resolveChartPlotSpatial(recipe, encodings, source.coordinate, extension, runtime);
-  const mergedGuides = resolveChartPlotGuides(recipe, extension);
-  const mergedScales = resolveChartPlotScales(recipe, encodings, extension);
+  const spatial = resolveChartPlotSpatial(
+    scaffold.spatial,
+    encodings,
+    source.coordinate,
+    extension?.view,
+    runtime.coordinates,
+  );
+  const mergedGuides = resolveChartPlotGuides(scaffold.guides, extension?.guides);
+  const mergedScales = resolveChartPlotScales(scaffold.scales, encodings, extension?.scales);
   const identifiedMarks = new Map<number, IRPlotMark>();
   let occupiedIds: Set<string> | undefined;
 
@@ -328,7 +334,7 @@ export const resolveChartPlot = (
   const transforms = [
     ...(extension?.transform ?? []),
     ...encodings.transform,
-    ...(recipe.scaffold.transform ?? []).map(operation => ({ operation })),
+    ...(scaffold.transform ?? []).map(operation => ({ operation })),
   ];
 
   const candidate = {

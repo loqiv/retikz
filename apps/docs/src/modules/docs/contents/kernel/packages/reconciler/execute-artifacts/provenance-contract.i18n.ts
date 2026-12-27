@@ -15,19 +15,19 @@ export const provenanceContractI18n: Record<
   zh: {
     snapDesc: '整图收尾交付的冻结快照',
     trackerDesc: '单次编译内记录声明与图元的映射',
-    topoDesc: '把版本无关来源绑定为带 revision 的拓扑',
+    topoDesc: '按提交基线/版本绑定图元跨版本身份',
     topoBody: [
-      { label: 'createSceneBindingResolver', value: '将候选路径模板中的 null 段替换为当前 revision' },
-      { label: 'occurrences → topology', value: '产出 identity、semanticOwner、parent 与 primitivePath' },
+      { label: 'semanticOwner', value: '将候选路径模板中的 null 段替换为当前提交标记' },
+      { label: 'identity', value: '追加 emission / role / ordinal 产出 SceneBinding' },
     ],
   },
   en: {
     snapDesc: 'Frozen snapshot emitted by scene finalization',
     trackerDesc: 'Maps declarations to emitted primitives per compile',
-    topoDesc: 'Binds revision-agnostic provenance to a commit revision',
+    topoDesc: 'Binds revision-agnostic occurrences to a commit tag',
     topoBody: [
-      { label: 'createSceneBindingResolver', value: 'Replaces null candidate segments with the active revision' },
-      { label: 'occurrences → topology', value: 'Produces identity, semanticOwner, parent & primitivePath' },
+      { label: 'semanticOwner', value: 'Replaces null candidate segments with the commit tag' },
+      { label: 'identity', value: 'Appends emission / role / ordinal to form SceneBinding' },
     ],
   },
 };

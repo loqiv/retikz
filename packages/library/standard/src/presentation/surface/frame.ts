@@ -1,7 +1,7 @@
 import { LayoutAxisProposalKind } from '@retikz/core';
 import type { IRClip, IRPath, LayoutAxisProposal, LayoutProposal } from '@retikz/core';
 import { LayoutOverflow } from '@retikz/layout';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import { resolveSurfaceFrame } from './resolve';
@@ -25,8 +25,8 @@ export type SurfaceFrame = Readonly<{
 }>;
 
 /** 计算承托面板在指定坐标轴上的两侧内边距之和 */
-export const axisPadding = (surface: CanonicalSurfaceFrame, axis: SurfaceAxis): number =>
-  axis === 'x' ? surface.padding.left + surface.padding.right : surface.padding.top + surface.padding.bottom;
+export const axisPadding = (padding: BoundsInsets, axis: SurfaceAxis): number =>
+  axis === 'x' ? padding.left + padding.right : padding.top + padding.bottom;
 
 /** 从父级单轴布局提案中扣除面板内边距换算为子内容提案；精确提案或范围上限小于内边距时抛出 `PipelineInvariant` 错误 */
 const childAxisProposal = (proposal: LayoutAxisProposal, padding: number, axis: SurfaceAxis): LayoutAxisProposal => {
@@ -60,9 +60,9 @@ const childAxisProposal = (proposal: LayoutAxisProposal, padding: number, axis: 
 };
 
 /** 将面板收到的二维布局提案扣除四边内边距，生成传给唯一子内容的布局提案 */
-export const childProposal = (surface: CanonicalSurfaceFrame, proposal: LayoutProposal): LayoutProposal => ({
-  x: childAxisProposal(proposal.x, axisPadding(surface, 'x'), 'x'),
-  y: childAxisProposal(proposal.y, axisPadding(surface, 'y'), 'y'),
+export const childProposal = (padding: BoundsInsets, proposal: LayoutProposal): LayoutProposal => ({
+  x: childAxisProposal(proposal.x, axisPadding(padding, 'x'), 'x'),
+  y: childAxisProposal(proposal.y, axisPadding(padding, 'y'), 'y'),
 });
 
 /** 根据单轴布局提案与子内容槽位尺寸计算面板最终的外边界尺寸 */
@@ -77,7 +77,7 @@ export const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: num
  * @throws 当精确尺寸或上限不能容纳内边距时抛出面板错误
  */
 export const calculateSurfaceContentProposal = (frame: InputSurfaceFrame, proposal: LayoutProposal): LayoutProposal =>
-  childProposal(resolveSurfaceFrame(frame), proposal);
+  childProposal(resolveSurfaceFrame(frame).padding, proposal);
 
 /** 仅依赖已选内容的原点与槽尺寸，溢出不反向放大外框 */
 export const positionSurfaceContent = (
@@ -86,8 +86,8 @@ export const positionSurfaceContent = (
   origin: Pick<BoundsRect, 'x' | 'y'>,
   slot: Readonly<{ width: number; height: number }>,
 ): SurfaceFrame => {
-  const width = surfaceAxisSize(proposal.x, slot.width, axisPadding(surface, 'x'));
-  const height = surfaceAxisSize(proposal.y, slot.height, axisPadding(surface, 'y'));
+  const width = surfaceAxisSize(proposal.x, slot.width, axisPadding(surface.padding, 'x'));
+  const height = surfaceAxisSize(proposal.y, slot.height, axisPadding(surface.padding, 'y'));
   const radius = Math.min(surface.cornerRadius, width / 2, height / 2);
   const { background, border } = surface;
   return {
@@ -126,6 +126,6 @@ export const layoutSurfaceFrame = (
   content: Readonly<{ allocationBounds: Readonly<BoundsRect>; slotSize: Readonly<{ width: number; height: number }> }>,
 ): SurfaceFrame => {
   const resolved = resolveSurfaceFrame(frame);
-  childProposal(resolved, proposal);
+  childProposal(resolved.padding, proposal);
   return positionSurfaceContent({ ...frame, ...resolved }, proposal, content.allocationBounds, content.slotSize);
 };

@@ -777,7 +777,7 @@ describe('预览控制注册表', () => {
         presentation: 'panel',
       },
       {
-        segments: ['kernel', 'components', 'node', 'extend'],
+        segments: ['kernel', 'components', 'node', 'usage'],
         name: 'node-shape-connection',
         presentation: 'panel',
       },
@@ -989,7 +989,7 @@ describe('预览控制注册表', () => {
   });
 
   it('Node 形状连接 controls 锁定双节点的 shape、boundary、fit、gap 与 anchor', () => {
-    const segments = ['kernel', 'components', 'node', 'extend'];
+    const segments = ['kernel', 'components', 'node', 'usage'];
     const zhDefinition = resolvePreviewControls(controlModules[buildControlsKey(segments, 'node-shape-connection')]);
     const enDefinition = resolvePreviewControls(
       controlModules[buildLangControlsKey(segments, 'node-shape-connection', 'en')],
@@ -1116,7 +1116,7 @@ describe('预览控制注册表', () => {
   });
 
   it('Node controls playground 随形状与文字尺寸增大自动扩展取景', () => {
-    const positioningSegments = ['kernel', 'components', 'node', 'extend'];
+    const positioningSegments = ['kernel', 'components', 'node', 'usage'];
     const usageSegments = ['kernel', 'components', 'node', 'usage'];
     const textSegments = ['kernel', 'components', 'node', 'text'];
     const shapeValues = { shapeB: 'circle', boundaryA: 'shape', boundaryB: 'shape' };
@@ -1196,8 +1196,8 @@ describe('预览控制注册表', () => {
   it('新增 controls demo 导出 previewControls 作为注册兜底', () => {
     const cases = [
       { segments: ['kernel', 'components', 'node', 'usage'], name: 'node-geometry', language: 'zh' },
-      { segments: ['kernel', 'components', 'node', 'extend'], name: 'node-position', language: 'zh' },
-      { segments: ['kernel', 'components', 'node', 'extend'], name: 'node-shape-connection', language: 'zh' },
+      { segments: ['kernel', 'components', 'node', 'usage'], name: 'node-position', language: 'zh' },
+      { segments: ['kernel', 'components', 'node', 'usage'], name: 'node-shape-connection', language: 'zh' },
       { segments: ['kernel', 'components', 'node', 'usage'], name: 'node-styled', language: 'zh' },
       { segments: ['kernel', 'components', 'node', 'usage'], name: 'node-z-index', language: 'zh' },
       { segments: ['kernel', 'components', 'node', 'labels'], name: 'node-label-list', language: 'zh' },
@@ -1804,8 +1804,8 @@ describe('预览控制注册表', () => {
           )
         : [];
 
-    for (const orientation of ['horizontal', 'vertical'])
-      expect(visibleIds(oneDimensional, { orientation })).toEqual(['rows', 'orientation']);
+    for (const direction of ['horizontal', 'vertical', '-30'])
+      expect(visibleIds(oneDimensional, { direction })).toEqual(['rows', 'direction']);
     expect(visibleIds(facet, { layout: 'columns' })).not.toContain('empty');
     expect(visibleIds(facet, { layout: 'grid' })).toContain('empty');
   });

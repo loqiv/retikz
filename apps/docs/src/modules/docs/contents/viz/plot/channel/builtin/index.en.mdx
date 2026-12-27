@@ -95,15 +95,15 @@ After choosing positions and visual encodings, adjust node appearance, label lay
 
 Node styles control shape size, corner radius, rotation, scale, and shadow. This example omits text so you can focus on the node bodies. Aside from `rotate` (which supports both `encodings` and `properties`), these appearance and layout settings are fixed `properties`.
 
-| Property       | Values                                  | Effect and constraints                                                                                     |
-| -------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `minimumSize`  | Nonnegative number or size object       | Minimum node size (`properties`); a datum’s size binding takes precedence when present.                    |
-| `padding`      | Number or spacing object                | Internal node spacing (`properties`).                                                                      |
-| `cornerRadius` | Nonnegative number                      | Rectangle corner radius (`properties`).                                                                    |
-| `rotate`       | Field or number                         | Node rotation angle (`encodings` or `properties`).                                                         |
-| `scale`        | Number or axis-scale object             | Scales node appearance (`properties`) without changing positional field bindings.                          |
-| `shadow`       | Here: none, sm, md, lg, xl              | Shadow preset (`properties`); none disables shadows, while the other presets change the shadow appearance. |
-| `blendMode`    | Here: normal, multiply, screen, overlay | Color compositing in overlapping regions (`properties`); the result depends on the background and overlap. |
+| Property      | Values                                  | Effect and constraints                                                                                               |
+| ------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `minimumSize` | Nonnegative number or size object       | Minimum node size (`properties`); a datum’s size binding takes precedence when present.                              |
+| `padding`     | Number or spacing object                | Internal node spacing (`properties`).                                                                                |
+| `shape`       | Shape name or `{ type, params }`        | Node shape and shape parameters, such as rectangle `{ type: 'rectangle', params: { cornerRadius } }` (`properties`). |
+| `rotate`      | Field or number                         | Node rotation angle (`encodings` or `properties`).                                                                   |
+| `scale`       | Number or axis-scale object             | Scales node appearance (`properties`) without changing positional field bindings.                                    |
+| `shadow`      | Here: none, sm, md, lg, xl              | Shadow preset (`properties`); none disables shadows, while the other presets change the shadow appearance.           |
+| `blendMode`   | Here: normal, multiply, screen, overlay | Color compositing in overlapping regions (`properties`); the result depends on the background and overlap.           |
 
 Adjust minimum size and corner radius, then try rotation, scale, and shadow on the three rectangles.
 

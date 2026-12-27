@@ -1,5 +1,5 @@
 import type { PathLayoutPart, ScenePrimitive } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { Layout, Node, Path, Step } from '@retikz/react';
 import type { FC } from 'react';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ const HighlightOptionsSchema = z.strictObject({
   strokeWidth: z.number().positive().optional(),
 });
 
-const HighlightPathSchema = PathSchema.extend({
+const HighlightPathSchema = PathBaseSchema.extend({
   kind: z.literal('highlight'),
   kindOptions: HighlightOptionsSchema,
 });

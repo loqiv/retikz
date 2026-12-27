@@ -1,12 +1,12 @@
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
+import type { RenderMode } from '../_runtime';
+import { isDomNode } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { RenderMode } from '../runtime';
 import type { HydrationContextBuilder, HydrationContext } from './context';
 import { noopAnimationControls } from './context';
 import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from './events';
 import { EVENT_DOM_TYPE, RetikzEvent } from './events';
-import { createHydrationSetupError } from './setup';
 
 /** `HydrationController.update` 接受的增量更新输入 */
 export type HydrationUpdateInput = Readonly<{
@@ -63,26 +63,15 @@ const classifyUsedEvents = (
   return { direct, hasMove, needsHover };
 };
 
-/** 尽力执行一组 teardown；成功项移除，失败项保留，并抛出首个错误 */
-const flushTeardowns = (teardowns: Array<() => void>, reverse = false): void => {
-  const pending = reverse ? [...teardowns].reverse() : [...teardowns];
-  let failed = false;
-  let firstCause: unknown;
-
-  for (const teardown of pending) {
+/** 尽力逆序撤销本次失败前刚挂载的监听器，避免回滚异常掩盖原始注册失败 */
+const rollbackAttached = (teardowns: ReadonlyArray<() => void>): void => {
+  for (let index = teardowns.length - 1; index >= 0; index -= 1) {
     try {
-      teardown();
-      const index = teardowns.indexOf(teardown);
-      if (index !== -1) teardowns.splice(index, 1);
-    } catch (cause) {
-      if (!failed) {
-        failed = true;
-        firstCause = cause;
-      }
+      teardowns[index]();
+    } catch {
+      // 忽略回滚清理异常，保持原始注册失败为主错误
     }
   }
-
-  if (failed) throw firstCause;
 };
 
 /**
@@ -104,7 +93,6 @@ export class HydrationController {
   private readonly renderer: RenderMode;
   private readonly directListeners = new Map<RetikzEvent, () => void>();
   private readonly hoverListeners = new Map<'pointermove' | 'pointerleave' | 'pointerout', () => void>();
-  private readonly failedTeardowns: Array<() => void> = [];
 
   private handlers: HydrationHandlers;
   private locate: Locate;
@@ -147,16 +135,40 @@ export class HydrationController {
       needsHover: nextNeedsHover,
     } = classifyUsedEvents(collectUsedEvents(nextHandlers));
 
-    let cleanupFailed = false;
-    let firstCleanupError: unknown;
+    // 1. 增量挂载新增的直接事件与悬停监听（失败时尽力回滚本次新增项，完好保留既有绑定）
+    const addedDirect: Array<RetikzEvent> = [];
+    const addedHover: Array<'pointermove' | 'pointerleave' | 'pointerout'> = [];
+    const addedTeardowns: Array<() => void> = [];
+
     try {
-      flushTeardowns(this.failedTeardowns);
+      for (const name of nextDirect) {
+        if (this.directListeners.has(name)) continue;
+        const teardown = this.attachDirectListener(name, addedTeardowns);
+        this.directListeners.set(name, teardown);
+        addedDirect.push(name);
+      }
+
+      if (nextNeedsHover && this.hoverListeners.size < 3) {
+        this.attachMissingHoverListeners(addedHover, addedTeardowns);
+      }
     } catch (cause) {
-      cleanupFailed = true;
-      firstCleanupError = cause;
+      for (const name of addedDirect) this.directListeners.delete(name);
+      for (const domType of addedHover) this.hoverListeners.delete(domType);
+      if (this.hoverListeners.size === 0) this.lastTarget = null;
+      rollbackAttached(addedTeardowns);
+      throw cause;
     }
 
-    // 1. 移除不再需要的直接事件与悬停监听（卸载失败的项保留在表内，避免 rollback 时重复注册）
+    // 监听注册期间若发生同步 dispose，立即回收本次刚挂载的监听并中止提交
+    if (this.hasBeenDisposed()) {
+      for (const name of addedDirect) this.directListeners.delete(name);
+      for (const domType of addedHover) this.hoverListeners.delete(domType);
+      if (this.hoverListeners.size === 0) this.lastTarget = null;
+      rollbackAttached(addedTeardowns);
+      return;
+    }
+
+    // 2. 移除不再需要的直接事件与悬停监听（卸载失败的项保留在表内，避免重复注册）
     let removalFailed = false;
     let firstRemovalError: unknown;
 
@@ -191,44 +203,11 @@ export class HydrationController {
 
     if (removalFailed) throw firstRemovalError;
 
-    // 2. 增量挂载新增的直接事件与悬停监听（失败时反向撤销本次新增项，不破坏已有绑定）
-    const addedDirect: Array<RetikzEvent> = [];
-    const addedHover: Array<'pointermove' | 'pointerleave' | 'pointerout'> = [];
-    const addedTeardowns: Array<() => void> = [];
-
-    try {
-      for (const name of nextDirect) {
-        if (this.directListeners.has(name)) continue;
-        const teardown = this.attachDirectListener(name, addedTeardowns);
-        this.directListeners.set(name, teardown);
-        addedDirect.push(name);
-      }
-
-      if (nextNeedsHover && this.hoverListeners.size < 3) {
-        this.attachMissingHoverListeners(addedHover, addedTeardowns);
-      }
-    } catch (cause) {
-      for (const name of addedDirect) this.directListeners.delete(name);
-      for (const domType of addedHover) this.hoverListeners.delete(domType);
-      if (this.hoverListeners.size === 0) this.lastTarget = null;
-
-      try {
-        flushTeardowns(addedTeardowns, true);
-      } catch (cleanupCause) {
-        this.failedTeardowns.push(...addedTeardowns);
-        throw createHydrationSetupError(cause, cleanupCause, this);
-      }
-
-      throw cause;
-    }
-
-    // 3. 原子切换内存引用（同事件集路径零 DOM 操作，保留悬停态 lastTarget）
+    // 4. 原子切换内存引用（同事件集路径零 DOM 操作，保留悬停态 lastTarget）
     this.handlers = nextHandlers;
     this.locate = nextLocate;
     this.buildContext = nextBuildContext;
     this.hasMove = nextHasMove;
-
-    if (cleanupFailed) throw firstCleanupError;
   }
 
   #disposeController(): void {
@@ -262,16 +241,16 @@ export class HydrationController {
       }
     }
 
-    try {
-      flushTeardowns(this.failedTeardowns);
-    } catch (cause) {
-      if (!failed) {
-        failed = true;
-        firstCause = cause;
-      }
-    }
-
     if (failed) throw firstCause;
+
+    this.handlers = {};
+    this.locate = () => null;
+    this.buildContext = undefined;
+  }
+
+  // 外部 DOM 注册返回后重新读取 dispose 状态（防止同步重入被 TS 误判为常量 false）
+  private hasBeenDisposed(): boolean {
+    return this.isDisposed;
   }
 
   private invoke(id: string | null, name: RetikzEvent, event: Event): void {
@@ -347,8 +326,8 @@ export class HydrationController {
       const related = (event as MouseEvent).relatedTarget;
       const stillInside =
         related !== null &&
-        related instanceof Node &&
         hasContains(this.root) &&
+        isDomNode(related, this.root) &&
         (this.root === related || this.root.contains(related));
       if (!stillInside) leaveWhole(event);
     };
@@ -383,33 +362,8 @@ export class HydrationController {
       this.directListeners.clear();
       this.hoverListeners.clear();
       this.isDisposed = true;
-
-      try {
-        flushTeardowns(attachedLog, true);
-      } catch (cleanupCause) {
-        this.failedTeardowns.push(...attachedLog);
-        throw createHydrationSetupError(cause, cleanupCause, this);
-      }
-
+      rollbackAttached(attachedLog);
       throw cause;
     }
   }
 }
-
-/**
- * 创建交互水合控制器，在根容器上委托事件并按命中元素分发给对应回调
- * @param root 挂载根级监听器的容器目标
- * @param handlers 按元素 ID 索引的事件回调表
- * @param locate 将原生事件定位到命中元素 ID 或运行时目标的函数
- * @param buildContext 可选的上下文构造器；省略时回退为最小上下文
- * @param renderer 当前渲染后端模式，默认 `'svg'`（仅在最小降级上下文中填入 `context.renderer`）
- * @returns 支持增量更新与释放的 `HydrationController` 实例
- * @throws 监听器注册失败时回滚已注册项并抛出原始异常；若回滚清理同时失败，抛出 `RetikzRenderError`
- */
-export const createHydrationController = (
-  root: EventTarget,
-  handlers: HydrationHandlers,
-  locate: Locate,
-  buildContext?: HydrationContextBuilder,
-  renderer: RenderMode = 'svg',
-): HydrationController => new HydrationController(root, handlers, locate, buildContext, renderer);

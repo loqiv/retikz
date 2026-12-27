@@ -28,13 +28,13 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
 const collectTrackItemSlots = (
   itemChildren: ReactNode,
   itemIndex: number,
-  context: ReactInputEmbedContext,
+  embedId: string,
 ): Array<InputTrackLayoutSlot> => {
   const slots: Array<InputTrackLayoutSlot> = [];
   let nonNullCount = 0;
 
   visitLayoutChildren(itemChildren, (slotNode, slotIndex) => {
-    const slotPrefix = `${context.id}:items:${itemIndex}:slots:${slotIndex}`;
+    const slotPrefix = `${embedId}:items:${itemIndex}:slots:${slotIndex}`;
     if (isValidElement(slotNode) && slotNode.type === TrackLayoutSlot) {
       const slotProps = (slotNode as ReactElement<TrackLayoutSlotProps>).props;
       const hasChildren = slotProps.children !== undefined;
@@ -94,7 +94,7 @@ const createTrackLayoutInput = (props: Readonly<Record<string, unknown>>, contex
     const { children: itemChildren, ...rest } = mapReactItemKey(itemProps);
     return {
       ...rest,
-      slots: collectTrackItemSlots(itemChildren, itemIndex, context),
+      slots: collectTrackItemSlots(itemChildren, itemIndex, context.id),
     } satisfies InputTrackLayoutItem;
   });
 

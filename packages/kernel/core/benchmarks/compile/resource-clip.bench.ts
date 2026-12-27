@@ -1,7 +1,7 @@
+import { createClipRegistry } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { createClipRegistry } from '../../src/compile/resource';
 import { createClipWorkload, resourceRound } from '../_resource-workloads';
 import type { ResourceMode } from '../_resource-workloads';
 

@@ -36,17 +36,17 @@ export type TableBorderContributionOrigin = ValueOf<typeof TableBorderContributi
 
 /** 校验单元格默认外观溯源指向实际生效的默认来源层 */
 const refineAppearanceDefaultsProvenance = (
-  cell: ZodInfer<typeof TableCellManifestEntrySchema>,
+  cellLocation: ZodInfer<typeof TableCellManifestEntrySchema>['location'],
   trace: ZodInfer<typeof TableCellManifestEntrySchema>['appearanceTrace'][number],
-  style: ManifestStyle,
+  layers: ManifestStyle['layers'],
   context: RefinementCtx,
   path: ReadonlyArray<string | number>,
 ): void => {
   if (trace.source.kind !== 'defaults') return;
 
-  const location = cell.location === 'columnHeader' ? 'columnHeader' : 'body';
+  const location = cellLocation === 'columnHeader' ? 'columnHeader' : 'body';
   const defaultsPath = ['defaultCellStyle', location, ...trace.path.split('/').filter(Boolean)];
-  const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
+  const winner = layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === trace.source.path) return;
 
   context.addIssue({
@@ -60,7 +60,7 @@ const refineAppearanceDefaultsProvenance = (
 const refineBorderDefaultsProvenance = (
   contribution: ManifestContribution,
   cells: ReadonlyArray<ZodInfer<typeof TableCellManifestEntrySchema>>,
-  style: ManifestStyle,
+  layers: ManifestStyle['layers'],
   context: RefinementCtx,
   path: ReadonlyArray<string | number>,
 ): void => {
@@ -87,7 +87,7 @@ const refineBorderDefaultsProvenance = (
 
     return source.scope === 'outer' ? ['layout', 'borders', 'outer', source.side] : ['layout', 'borders', source.scope];
   })();
-  const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
+  const winner = layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === contribution.defaults.path) return;
 
   context.addIssue({
@@ -120,7 +120,7 @@ const refineTableLayoutManifest = (
 
   manifest.cells.forEach((cell, cellIndex) => {
     cell.appearanceTrace.forEach((trace, traceIndex) => {
-      refineAppearanceDefaultsProvenance(cell, trace, manifest.style, context, [
+      refineAppearanceDefaultsProvenance(cell.location, trace, manifest.style.layers, context, [
         'cells',
         cellIndex,
         'appearanceTrace',
@@ -226,7 +226,7 @@ const refineTableLayoutManifest = (
         });
       }
 
-      refineBorderDefaultsProvenance(atom.winner, manifest.cells, manifest.style, context, [
+      refineBorderDefaultsProvenance(atom.winner, manifest.cells, manifest.style.layers, context, [
         'borders',
         borderIndex,
         'atoms',
@@ -234,7 +234,7 @@ const refineTableLayoutManifest = (
         'winner',
       ]);
       atom.contributors.forEach((contribution, contributionIndex) => {
-        refineBorderDefaultsProvenance(contribution, manifest.cells, manifest.style, context, [
+        refineBorderDefaultsProvenance(contribution, manifest.cells, manifest.style.layers, context, [
           'borders',
           borderIndex,
           'atoms',

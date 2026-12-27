@@ -1,5 +1,5 @@
 import type { IRPathBase, IRScene, IRScope, ScenePrimitive } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { CompileProvenanceSnapshot } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
@@ -390,7 +390,7 @@ it('自定义 Path 重用相同图元对象时保留各自的发射来源', () =
   const primitive: ScenePrimitive = { type: 'rect', x: 0, y: 0, width: 10, height: 10 };
   const kind = definePath({
     name: 'shared-output',
-    schema: PathSchema.extend({ kind: literal('shared-output') }),
+    schema: PathBaseSchema.extend({ kind: literal('shared-output') }),
     layout: () => ({
       boundsPoints: [
         [0, 0],
@@ -434,7 +434,9 @@ it.each(['empty', 'null-path', 'retained'] as const)('Scope 裁空与动画诊�
   const scope: IRScope = {
     type: 'scope',
     ...(variant === 'retained' ? { id: 'retained' } : {}),
-    animations: [{ property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] }],
+    animations: [
+      { property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] },
+    ] as unknown as IRScope['animations'],
     children: variant === 'null-path' ? [{ type: 'path', kind: 'empty-output' }] : [],
   };
   const input: IRScene = { type: 'scene', version: 1, children: [scope] };
@@ -442,7 +444,7 @@ it.each(['empty', 'null-path', 'retained'] as const)('Scope 裁空与动画诊�
     paths: [
       definePath({
         name: 'empty-output',
-        schema: PathSchema.extend({ kind: literal('empty-output') }),
+        schema: PathBaseSchema.extend({ kind: literal('empty-output') }),
         layout: () => null,
         emit: () => [],
       }),
@@ -460,10 +462,11 @@ it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动�
   const empty: IRPathBase = { type: 'path', kind: 'empty-output' };
   const scope: IRScope = {
     type: 'scope',
-    animations:
-      property === 'opacity'
-        ? [{ property: 'opacity', duration: 100, keyframes: [{ at: 0, value: 0 }] }]
-        : [{ property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] }],
+    animations: (property === 'opacity'
+      ? [{ property: 'opacity', duration: 100, keyframes: [{ at: 0, value: 0 }] }]
+      : [
+          { property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] },
+        ]) as unknown as IRScope['animations'],
     children: [empty],
   };
   const source: IRScene = { type: 'scene', version: 1, children: [scope] };
@@ -471,7 +474,7 @@ it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动�
     paths: [
       definePath({
         name: 'empty-output',
-        schema: PathSchema.extend({ kind: literal('empty-output') }),
+        schema: PathBaseSchema.extend({ kind: literal('empty-output') }),
         layout: () => null,
         emit: () => [],
       }),

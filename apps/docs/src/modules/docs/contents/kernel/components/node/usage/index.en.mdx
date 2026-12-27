@@ -122,15 +122,15 @@ For more shapes, import the Extension package from [Extension Shape](/library/ex
 
 Adjust the same `q` in the panel to compare text spacing, border size, and rotation. The connection is a fixed reference showing how its endpoint follows the geometry.
 
-| Goal               | Common configuration                                   | Result                                                          |
-| ------------------ | ------------------------------------------------------ | --------------------------------------------------------------- |
-| Space around text  | `layout={{ padding: 12 }}`                             | Add inner spacing around the text                               |
-| Minimum dimensions | `layout={{ minimumSize: { width: 100, height: 48 } }}` | Enforce a size floor; more content can enlarge it               |
-| Outer spacing      | `layout={{ margin: 8 }}`                               | Expand layout and connection bounds without changing appearance |
-| Rectangle corners  | `cornerRadius={8}`                                     | Round the rectangle corners                                     |
-| Scale or rotate    | `scale={1.5}` / `rotate={30}`                          | Transform the node geometry and update attached connections     |
+| Goal               | Common configuration                                         | Result                                                          |
+| ------------------ | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| Space around text  | `layout={{ padding: 12 }}`                                   | Add inner spacing around the text                               |
+| Minimum dimensions | `layout={{ minimumSize: { width: 100, height: 48 } }}`       | Enforce a size floor; more content can enlarge it               |
+| Outer spacing      | `layout={{ margin: 8 }}`                                     | Expand layout and connection bounds without changing appearance |
+| Rectangle corners  | `shape={{ type: 'rectangle', params: { cornerRadius: 8 } }}` | Round the rectangle corners                                     |
+| Scale or rotate    | `scale={1.5}` / `rotate={30}`                                | Transform the node geometry and update attached connections     |
 
-`padding` / `margin` can also control individual sides. See [Node shapes](/kernel/components/node/shape) for corner parameters and precedence, and [Shapes and connection surfaces](#shapes-and-connection-surfaces) below for `margin` versus connection surfaces.
+`padding` / `margin` can also control individual sides. See [Node shapes](/kernel/components/node/shape) for shape corner parameters, and [Shapes and connection surfaces](#shapes-and-connection-surfaces) below for `margin` versus connection surfaces.
 
 <ComponentAlert
   type="tip"
@@ -306,12 +306,6 @@ The following are the props most relevant to this page. See the [API reference](
       type: "InputNode['layout']",
       description:
         'Fields used here:\n\n- `padding`/`margin`: a number or `{ default?, x?, y?, left?, right?, top?, bottom? }`; side overrides axis, then `default`\n- `minimumSize`: a number or `{ default?, width?, height? }`\n- `width?: number`: unscaled border width, excluding `margin`, no smaller than the minimum\n- `maxTextWidth?: number`: text wrapping threshold, not a fixed border width\n- `textWrap?: "wrap" | "nowrap"` and `textOverflow?: { mode: "clip" | "trim" | "ellipsis", maxLines? }`: control wrapping and truncation',
-    },
-    {
-      name: 'cornerRadius',
-      kind: 'property',
-      type: 'number | { default?, topLeft?, topRight?, bottomRight?, bottomLeft? }',
-      description: 'Round rectangle corners uniformly or per corner; see Node shapes for precedence.',
     },
     {
       name: 'style',

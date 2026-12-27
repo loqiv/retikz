@@ -1,16 +1,16 @@
-import { expect } from 'vitest';
-
-import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { composeScopeTransform } from '../../src/compile/_shared';
 import {
+  composeScopeTransform,
   createPositionEvaluateContext,
   evaluatePosition,
-  evaluatePositionTarget,
   evaluatePositionTargetWorld,
   projectPublishedReference,
   projectReferenceGeometry,
-} from '../../src/compile/reference';
-import type { IRAbsoluteTarget, IRPosition } from '../../src/schemas';
+} from '@retikz/core';
+import type { IRAbsoluteTarget, IRPosition } from '@retikz/core';
+import { expect } from 'vitest';
+
+import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
+import { evaluatePositionTarget } from '../../src/compile/reference/target';
 import { createOwnBoundaryTransforms } from '../_boundary-workloads';
 import {
   createReferenceBetweenTarget,

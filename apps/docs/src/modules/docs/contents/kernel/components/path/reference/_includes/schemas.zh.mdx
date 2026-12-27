@@ -1,4 +1,4 @@
-本页收录绘制拥有的输入契约。`PathSchema` 接受开放的 `kind`；实际 kind 的完整 schema 再校验该路径。内置 `stroke` 通常需要至少两个步骤；单个自包含的 rectangle 步骤是例外，自定义 kind 的要求由其 definition 决定。
+本页收录绘制拥有的输入契约。`PathSchema` 为双轨联合：内置描边分支（`StrokePathSchema`，省略 `kind` 或 `kind: 'stroke'`）要求提供有效 `children`（至少两个步骤或单个自包含 `rectangle` 步骤）且禁止 `kindOptions`；自定义分支（`CustomPathSchema`）要求非 `'stroke'` 的 `kind` 并允许 `kindOptions`，具体结构在编译期由注册的 definition 校验。编写自定义路径定义时可扩展共享宿主基类 `PathBaseSchema`。
 
 `way` 由 Vanilla 转换成步骤。`arrow` 与 `marks` 在作者 API 和持久化 IR 中使用相同结构；`ArrowDetailSchema` 用于共享箭头默认配置。
 

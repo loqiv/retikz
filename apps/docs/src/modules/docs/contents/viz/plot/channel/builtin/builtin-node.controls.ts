@@ -131,7 +131,7 @@ export const createPreviewControlContract = (lang: Lang) => {
     ],
     relatedApis: [
       'PointMark.padding',
-      'PointMark.cornerRadius',
+      'PointMark.shape',
       'PointMark.rotate',
       'PointMark.minimumSize',
       'PointMark.scale',

@@ -102,7 +102,7 @@ The pattern here — multiple [Draw](/kernel/components/path/usage)s coordinatin
 
 Finally, mirroring the [TikZ tutorial](https://tikz.dev/tutorial)'s "information text" box, a **regular-text + formula** info box on the right. The whole box is **one [Node](/kernel/components/node/usage)**: its `text` is an array of lines, each a `{ segments: [...] }` — the line name (red / blue / orange line) is a text segment with its own `fill`, the value is a `{ tex }` formula segment, laid out together on the line. This is exactly inline text+math mixing with per-segment color: prose / CJK go in text segments (measured via measureText), formulas in tex segments, never `\text{}` (which would tofu out in MathJax).
 
-The frame is just this node's own `shape="rectangle"` + `dashed` + `stroke="lightgray"` + `cornerRadius` (no fill, visible in both themes), auto-sized to the content bbox with `align="left"` — one node is both the mixed text+formula block and its frame.
+The frame is just this node's own `shape={{ type: 'rectangle', params: { cornerRadius } }}` + `dashed` + `stroke="lightgray"` (no fill, visible in both themes), auto-sized to the content bbox with `align="left"` — one node is both the mixed text+formula block and its frame.
 
 <ComponentPreview files={{ file: 'karl-circle-07-info', diffFrom: 'karl-circle-06-tan' }} size="lg" />
 

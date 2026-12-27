@@ -9,6 +9,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   编译选项: 'Compile options',
   '协调器执行选项；提交目标由宿主接入': 'Reconciler execution options; the host supplies the commit target',
   接收协调器的结构化诊断: 'Receives structured reconciler diagnostics',
+  接收协调器与渲染后端的结构化诊断: 'Receives structured reconciler and render diagnostics',
   '设置子树的默认动画模式；Layout 的 animate 优先':
     'Sets the default animation mode for descendants; an explicit Layout animate prop takes precedence',
   动画模式提供器: 'Animation mode provider',
@@ -141,6 +142,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'React Layout converts JSX to Vanilla Input, then hosts the Vanilla processing result',
   'React 不创建 Core Computation、Runtime 或 renderer；所有处理状态归 Vanilla':
     'React does not create Core Computations, Runtimes, or renderers; Vanilla owns all processing state',
+  子图元列表或完整场景作者配置: 'List of child primitives or full scene authoring configuration',
+  '带 scene 类别且未带 IR 版本号的作者场景输入': 'Authoring scene input with type `scene` and without an IR version',
 };
 
 /** 新增说明缺少翻译时阻止生成 */

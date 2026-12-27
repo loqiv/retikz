@@ -7,9 +7,10 @@ import { benchmarkConfig } from './vitest.bench.config';
 export default defineConfig(
   mergeConfig(
     benchmarkConfig(
-      'Vanilla 视图与同步出图性能（Chromium 源码，DPR 1）',
+      'Vanilla 视图与同步出图性能（Chromium ESM，DPR 1）',
       ['benchmarks/dom/*.bench.ts', 'benchmarks/integration/{mount,chain-update}.bench.ts'],
       integrationTimingPlugin(),
+      true,
     ),
     {
       test: {

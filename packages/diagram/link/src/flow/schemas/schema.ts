@@ -293,7 +293,7 @@ export const FlowDefaultsLayoutSchema = FlowLayoutIntentBaseSchema.pick({ nodeGa
 /** Flow 节点默认配置 */
 export const FlowDefaultsNodeSchema = strictObject({
   shape: NodeSchema.shape.shape,
-  cornerRadius: NodeSchema.shape.cornerRadius,
+  cornerRadius: NonNegativeNumberSchema.optional(),
   style: FlowNodeStyleFieldsSchema.optional().describe('Sparse Flow Node style defaults.'),
   layout: FlowNodeLayoutFieldsSchema.optional().describe('Sparse Flow Node layout defaults.'),
 }).describe('Sparse Flow Node defaults using the formal Flow Node shape, style, and layout paths.');
@@ -398,7 +398,7 @@ export const FlowNodeSchema = strictObject({
   text: FlowNodeTextSchema.describe('Required Core TextBlock with at least one non-whitespace text or TeX segment.'),
   shape: NodeSchema.shape.shape.describe('Optional Core node shape; defaults to rectangle.'),
   boundary: NodeSchema.shape.boundary,
-  cornerRadius: NodeSchema.shape.cornerRadius.describe('Optional corner radius; rectangle defaults to 6.'),
+  cornerRadius: NonNegativeNumberSchema.optional().describe('Optional corner radius; rectangle defaults to 6.'),
   labels: array(NodeLabelSchema).optional().describe('Optional outside Core Node labels.'),
   rank: NonNegativeIntegerSchema.optional().describe('Optional rank constraint within the nearest Flow scope.'),
   style: FlowNodeStyleSchema.optional().describe('Node-local visual overrides.'),

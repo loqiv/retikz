@@ -73,7 +73,6 @@ export const ChartPointPropertiesSchema = PointPropertiesSchema.pick({
   textAlign: true,
   lineHeight: true,
   maxTextWidth: true,
-  cornerRadius: true,
   scale: true,
   padding: true,
   margin: true,

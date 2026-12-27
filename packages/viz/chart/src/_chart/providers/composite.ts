@@ -28,7 +28,7 @@ export const chartProviderKeyOf = (family: string): CompositeCoreProviderKey =>
   Object.freeze({ capability: 'composite', namespace: CHART_NAMESPACE, type: family });
 
 const chartProposalOf = (
-  source: IRChartSource,
+  authoredLayout: IRChartSource['layout'],
   layout: Readonly<{ width: number; height: number }>,
   proposal: LayoutProposal,
 ): LayoutProposal => {
@@ -49,8 +49,8 @@ const chartProposalOf = (
   };
 
   return {
-    x: calculateAxisProposal(source.layout?.width, layout.width, proposal.x),
-    y: calculateAxisProposal(source.layout?.height, layout.height, proposal.y),
+    x: calculateAxisProposal(authoredLayout?.width, layout.width, proposal.x),
+    y: calculateAxisProposal(authoredLayout?.height, layout.height, proposal.y),
   };
 };
 
@@ -79,9 +79,9 @@ export const createChartDefinition = (
           request.proposal.x.kind === LayoutAxisProposalKind.Exact ||
           request.axis === 'y';
         const layout = canResolveLayoutDirectly
-          ? resolveChartLayoutForCoordinateType(source, source.coordinate?.type)
+          ? resolveChartLayoutForCoordinateType(source.layout, source.coordinate?.type)
           : resolveChartFromProvider(source, { theme: context.theme, registry }).presentation.layout;
-        const proposal = chartProposalOf(source, layout, request.proposal);
+        const proposal = chartProposalOf(source.layout, layout, request.proposal);
         const width = proposal.x.kind === LayoutAxisProposalKind.Exact ? proposal.x.value : layout.width,
           height = proposal.y.kind === LayoutAxisProposalKind.Exact ? proposal.y.value : layout.height;
         const { axis } = request;
@@ -97,7 +97,7 @@ export const createChartDefinition = (
         context.warn(warning.code, warning.message, warning.subPath);
       }
 
-      const proposal = chartProposalOf(source, resolution.presentation.layout, request.proposal);
+      const proposal = chartProposalOf(source.layout, resolution.presentation.layout, request.proposal);
       const plotRuntimeInput = context.runtimeInput;
       const surface =
         plotRuntimeInput === undefined

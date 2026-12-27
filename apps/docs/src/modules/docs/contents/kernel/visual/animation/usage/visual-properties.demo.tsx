@@ -1,8 +1,8 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
 
-const tracks: Array<IRAnimationTrack> = [
+const tracks: Array<IRElementAnimationTrack> = [
   {
     property: 'fillOpacity',
     keyframes: [

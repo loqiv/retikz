@@ -3,7 +3,7 @@ import {
   definePath,
   defineComposite,
   CompositeBaseSchema,
-  PathSchema,
+  PathBaseSchema,
   calculateBoundsOfPrimitives,
 } from '@retikz/core';
 import { expect, it } from 'vitest';
@@ -23,7 +23,7 @@ for (const [width, height] of [
         draws = 0;
       const path = definePath({
         name: 'dot',
-        schema: PathSchema.extend({ kind: literal('dot') }),
+        schema: PathBaseSchema.extend({ kind: literal('dot') }),
         layout: () => {
           layouts++;
           return { boundsPoints: [[4, 5] as IRPosition, [4 + width, 5 + height] as IRPosition], outputInput: null };
@@ -84,7 +84,7 @@ for (const degrees of [0, 37])
             let queryVisual = true;
             const path = definePath({
               name: 'pair',
-              schema: PathSchema.extend({ kind: literal('pair') }),
+              schema: PathBaseSchema.extend({ kind: literal('pair') }),
               layout: () => ({ boundsPoints: [[4, 5] as IRPosition, [50, 40] as IRPosition], outputInput: null }),
               emit: (): Array<ScenePrimitive> => [
                 { type: 'rect', x: 4, y: 5, width: 0, height: 0, fill: '#aaa', opacity },

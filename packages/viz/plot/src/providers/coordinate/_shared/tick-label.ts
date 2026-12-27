@@ -97,13 +97,10 @@ const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize: nu
 };
 
 const selectAutoTickLabelRotation = (
-  guide: IRPlotAxisGuide,
   labels: ReadonlyArray<AxisTextLayout>,
   layout: AxisTickLabelLayoutConfig | undefined,
   options: TickLabelLayoutOptions,
 ): number => {
-  const token = axisTickLabelsTokenOf(guide);
-  if (token?.rotate !== undefined) return token.rotate;
   if (layout?.rotate === false) return 0;
 
   const rotate = layout?.rotate;
@@ -167,11 +164,10 @@ const applyTickLabelBounds = (
   boxes: ReadonlyArray<TickLabelBox>,
   axis: TickLabelLayoutAxis,
   range: readonly [number, number] | undefined,
-  layout: AxisTickLabelLayoutConfig | undefined,
+  bounds: AxisTickLabelLayoutConfig['bounds'],
 ): Array<AxisTextLayout> => {
-  if (range === undefined || axis === 'both' || layout?.bounds === false) return boxes.map(box => box.label);
+  if (range === undefined || axis === 'both' || bounds === false) return boxes.map(box => box.label);
 
-  const bounds = layout?.bounds;
   const overflow = bounds?.overflow ?? AxisTickLabelOverflow.Flush;
   if (overflow === AxisTickLabelOverflow.Allow) return boxes.map(box => box.label);
 
@@ -247,21 +243,20 @@ const fixedTickLabelRotateOf = (
 
 const applyTickLabelHide = (
   labels: ReadonlyArray<AxisTextLayout>,
-  layout: AxisTickLabelLayoutConfig | undefined,
-  options: TickLabelLayoutOptions,
+  hide: AxisTickLabelLayoutConfig['hide'],
+  axis: TickLabelLayoutAxis,
 ): Array<AxisTextLayout> => {
-  if (layout?.hide === false) return [...labels];
+  if (hide === false) return [...labels];
 
-  const hide = layout?.hide;
   const strategy = hide?.strategy ?? AxisTickLabelHideStrategy.Greedy;
   const preserveEnds = hide?.preserveEnds ?? true;
   const separation = hide?.separation ?? 0;
   const boxes = tickLabelBoxesOf(labels);
   if (strategy === AxisTickLabelHideStrategy.Parity) {
-    return hideParityTickLabels(boxes, options.axis, preserveEnds, separation);
+    return hideParityTickLabels(boxes, axis, preserveEnds, separation);
   }
 
-  return hideGreedyTickLabels(boxes, options.axis, preserveEnds, separation);
+  return hideGreedyTickLabels(boxes, axis, preserveEnds, separation);
 };
 
 const alignRotatedTickLabelEndpoint = (
@@ -323,7 +318,7 @@ export const layoutTickLabels = (
     token.rotate !== undefined || token.orientation !== undefined
       ? labels.map(applyFixedRotation)
       : (() => {
-          const autoRotate = selectAutoTickLabelRotation(guide, labels, layout, options);
+          const autoRotate = selectAutoTickLabelRotation(labels, layout, options);
           return labels
             .map(label => (autoRotate !== 0 ? { ...label, rotate: autoRotate } : label))
             .map(label => alignRotatedTickLabelEndpoint(label, options.sideNormal))
@@ -331,7 +326,7 @@ export const layoutTickLabels = (
         })();
   if (labels.length === 1) return rotated;
 
-  const visible = applyTickLabelHide(rotated, layout, options);
+  const visible = applyTickLabelHide(rotated, layout?.hide, options.axis);
   const boundsOverflow =
     layout?.bounds === false ? undefined : (layout?.bounds?.overflow ?? AxisTickLabelOverflow.Flush);
   if (
@@ -343,5 +338,5 @@ export const layoutTickLabels = (
     return visible;
   }
 
-  return applyTickLabelBounds(tickLabelBoxesOf(visible), options.axis, options.axisRange, layout);
+  return applyTickLabelBounds(tickLabelBoxesOf(visible), options.axis, options.axisRange, layout?.bounds);
 };

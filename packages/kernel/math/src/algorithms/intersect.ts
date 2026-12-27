@@ -64,6 +64,8 @@ const lineLine = ({ a1, a2, b1, b2 }: InputLineLine): Position | null => {
  * @returns 交点数组（0 个或 2 个点）；方向退化或无交点时返回空数组
  */
 const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Array<Position> => {
+  if (radius < 0) return [];
+
   const ox = origin[0] - center[0];
   const oy = origin[1] - center[1];
   const a = direction[0] * direction[0] + direction[1] * direction[1];
@@ -72,16 +74,17 @@ const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Arr
   const b = 2 * (ox * direction[0] + oy * direction[1]);
   const c = ox * ox + oy * oy - radius * radius;
   const discriminant = b * b - 4 * a * c;
-  if (discriminant < 0) return [];
+  const discriminantTolerance = DEFAULT_EPSILON * Math.max(1, b * b, Math.abs(4 * a * c));
+  if (discriminant < -discriminantTolerance) return [];
 
-  const discriminantRoot = Math.sqrt(discriminant);
-  const intersections: Array<Position> = [];
+  const discriminantRoot = discriminant > 0 ? Math.sqrt(discriminant) : 0;
+  const t1 = (-b - discriminantRoot) / (2 * a);
+  const t2 = (-b + discriminantRoot) / (2 * a);
 
-  for (const lineParameter of [(-b - discriminantRoot) / (2 * a), (-b + discriminantRoot) / (2 * a)]) {
-    intersections.push([origin[0] + direction[0] * lineParameter, origin[1] + direction[1] * lineParameter]);
-  }
-
-  return intersections;
+  return [
+    [origin[0] + direction[0] * t1, origin[1] + direction[1] * t1],
+    [origin[0] + direction[0] * t2, origin[1] + direction[1] * t2],
+  ];
 };
 
 /**
@@ -91,6 +94,8 @@ const lineCircle = ({ origin, direction, center, radius }: InputLineCircle): Arr
  * @returns 交点数组（0 个或 2 个点）
  */
 const circleCircle = ({ centerA, radiusA, centerB, radiusB }: InputCircleCircle): Array<Position> => {
+  if (radiusA < 0 || radiusB < 0) return [];
+
   const dx = centerB[0] - centerA[0];
   const dy = centerB[1] - centerA[1];
   const d = Math.hypot(dx, dy);

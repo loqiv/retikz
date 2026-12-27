@@ -1,5 +1,5 @@
 import type { IRCoordinate, IRNode, IRScene, IRScope, TextMeasurer } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -162,7 +162,7 @@ describe('Node 阶段复用', () => {
     const paths = (['center', 'boundary'] as const).map(name =>
       definePath({
         name,
-        schema: PathSchema.extend({ kind: literal(name) }),
+        schema: PathBaseSchema.extend({ kind: literal(name) }),
         layout: context => {
           calls[name]++;
           const part = context.layoutStroke();

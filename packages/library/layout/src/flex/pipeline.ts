@@ -278,7 +278,7 @@ const calculateFlexAllocation = <TResult extends ItemGeometry>(node: FlexGroup, 
     }
     if (knownCrossAllocation !== undefined) {
       return createLayoutContributionResult(
-        context,
+        context.evaluation,
         axes.main === 'x' ? mainAllocation : knownCrossAllocation,
         axes.main === 'y' ? mainAllocation : knownCrossAllocation,
       );
@@ -424,7 +424,7 @@ const calculateFlexAllocation = <TResult extends ItemGeometry>(node: FlexGroup, 
 
   if (context.evaluation.kind === 'contribution')
     return createLayoutContributionResult(
-      context,
+      context.evaluation,
       axes.main === 'x' ? mainAllocation : crossAllocation,
       axes.main === 'y' ? mainAllocation : crossAllocation,
     );

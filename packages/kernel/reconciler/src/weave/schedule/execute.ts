@@ -52,7 +52,6 @@ import type {
 } from './types';
 
 const consumeEntry = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
-  run.selection.pending.get(entry)?.consume();
   run.selection.pending.delete(entry);
 };
 

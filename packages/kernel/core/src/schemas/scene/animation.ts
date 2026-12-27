@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import {
+  createOpenStringSchema,
   NormalizedFractionSchema,
-  NonBlankStringSchema,
   PositiveNumberSchema,
   NonNegativeNumberSchema,
 } from '@retikz/foundation';
@@ -97,6 +97,31 @@ export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'man
 /** 触发器关键字联合（不含 { onEvent } 对象形态） */
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;
 
+/** 内置交互事件触发词表（与渲染层语义事件名一致） */
+export const AnimationTriggerEvent = {
+  /** 单击 */
+  Click: 'click',
+  /** 双击 */
+  DoubleClick: 'doubleClick',
+  /** 右键 */
+  RightClick: 'rightClick',
+  /** 指针按下 */
+  PointerDown: 'pointerDown',
+  /** 指针抬起 */
+  PointerUp: 'pointerUp',
+  /** 指针移动 */
+  PointerMove: 'pointerMove',
+  /** 指针进入图元 */
+  PointerEnter: 'pointerEnter',
+  /** 指针离开图元 */
+  PointerLeave: 'pointerLeave',
+  /** 滚轮 */
+  Wheel: 'wheel',
+} as const;
+
+/** 内置交互事件触发名联合 */
+export type AnimationTriggerEvent = ValueOf<typeof AnimationTriggerEvent>;
+
 /** 缓动预设名或三次贝塞尔曲线 */
 export const EasingSchema = union([
   zodEnum(AnimationEasing),
@@ -123,7 +148,9 @@ export const KeyframeSchema = strictObject({
 
 /** 命名事件动画触发器 */
 export const EventTriggerSchema = strictObject({
-  onEvent: NonBlankStringSchema.describe('Runtime event name that starts playback. Only the event name enters the IR.'),
+  onEvent: createOpenStringSchema(AnimationTriggerEvent).describe(
+    'Runtime event name that starts playback (built-in interaction events or custom DOM/host event names). Only the event name enters the IR.',
+  ),
 });
 
 /** 动画播放触发方式 */
@@ -179,8 +206,8 @@ const createAnimationTrackSchema = <TProperty extends ZodType, TValue extends Zo
       .describe('Ordered keyframes with absolute values matching the animation property.'),
   });
 
-/** 声明式动画轨道配置 */
-export const AnimationTrackSchema = discriminatedUnion('property', [
+/** 元素级声明式动画轨道配置（排除场景根级 `viewBox`） */
+export const ElementAnimationTrackSchema = discriminatedUnion('property', [
   createAnimationTrackSchema(
     zodEnum([
       AnimationProperty.Opacity,
@@ -194,8 +221,25 @@ export const AnimationTrackSchema = discriminatedUnion('property', [
   createAnimationTrackSchema(literal(AnimationProperty.DashOffset), StrokeDashOffsetSchema),
   createAnimationTrackSchema(zodEnum([AnimationProperty.Fill, AnimationProperty.Stroke]), CssColorSchema),
   createAnimationTrackSchema(zodEnum(AnimationTransformProperty), number()),
-  createAnimationTrackSchema(literal(AnimationProperty.ViewBox), animationViewBoxSchema),
+]).describe('Declarative element animation track with property-specific keyframe values and shared timing.');
+
+/** 场景根级镜头动画轨道配置（仅允许 `viewBox`） */
+export const SceneAnimationTrackSchema = createAnimationTrackSchema(
+  literal(AnimationProperty.ViewBox),
+  animationViewBoxSchema,
+).describe('Declarative scene-root camera animation track animating the viewBox.');
+
+/** 声明式动画轨道配置（元素级与场景根级轨道的联合） */
+export const AnimationTrackSchema = discriminatedUnion('property', [
+  ...ElementAnimationTrackSchema.options,
+  SceneAnimationTrackSchema,
 ]).describe('Declarative animation track with property-specific keyframe values and shared timing.');
+
+/** 元素级时间轴动画轨道（排除场景根级 `viewBox`） */
+export type IRElementAnimationTrack = ZodInfer<typeof ElementAnimationTrackSchema>;
+
+/** 场景根级镜头动画轨道（仅 `viewBox`） */
+export type IRSceneAnimationTrack = ZodInfer<typeof SceneAnimationTrackSchema>;
 
 /** 渲染无关、可 JSON 序列化的时间轴动画轨道；关键帧使用绝对属性值 */
 export type IRAnimationTrack = ZodInfer<typeof AnimationTrackSchema>;

@@ -59,6 +59,20 @@ export const measureNodeBody = (
 
   const minHalfW = minimumSize.width / 2;
   const minHalfH = minimumSize.height / 2;
+  // 同一节点宽度重排多次尝试时对 TeX 诊断去重，避免每轮试探重复上报同一告警
+  const seenTexWarnings = texLowering?.warn === undefined ? undefined : new Set<string>();
+  const dedupedTexLowering =
+    texLowering === undefined || seenTexWarnings === undefined
+      ? texLowering
+      : {
+          lowerTex: texLowering.lowerTex,
+          warn: (code: string, message: string) => {
+            const key = `${code}\0${message}`;
+            if (seenTexWarnings.has(key)) return;
+            seenTexWarnings.add(key);
+            texLowering.warn?.(code, message);
+          },
+        };
 
   const allocationWidthOf = (halfWidth: number, halfHeight: number): number => {
     const outerWidth = 2 * Math.max(halfWidth, minHalfW) + margin.left + margin.right;
@@ -78,7 +92,7 @@ export const measureNodeBody = (
       layoutNodeContent({
         canon,
         measureText,
-        texLowering,
+        texLowering: dedupedTexLowering,
         lineHeight,
         maxTextWidth: textWidthBudget,
         observeLineWidth,
@@ -106,9 +120,7 @@ export const measureNodeBody = (
     const candidateWidth = (candidate: { allocationWidth: number; visualWidth: number }): number =>
       fixedVisualWidth === undefined ? candidate.allocationWidth : candidate.visualWidth;
     const widthTolerance =
-      fixedVisualWidth === undefined && widthConstraint !== undefined
-        ? Math.max(1, Math.abs(widthConstraint)) * 16 * Number.EPSILON
-        : 0;
+      widthConstraint !== undefined ? Math.max(1, Math.abs(widthConstraint)) * 16 * Number.EPSILON : 0;
     if (
       widthConstraint === undefined ||
       candidateWidth(selectedCandidate) <= widthConstraint + widthTolerance ||
@@ -206,7 +218,9 @@ export const measureNodeBody = (
   };
   const selectedCandidate = selectCandidate();
 
-  if (fixedVisualWidth !== undefined && selectedCandidate.visualWidth > fixedVisualWidth) {
+  const fixedWidthTolerance =
+    fixedVisualWidth === undefined ? 0 : Math.max(1, Math.abs(fixedVisualWidth)) * 16 * Number.EPSILON;
+  if (fixedVisualWidth !== undefined && selectedCandidate.visualWidth > fixedVisualWidth + fixedWidthTolerance) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
       `${formatPropertyPath(irPath)}.layout.width cannot contain the Node content, padding, and shape geometry`,

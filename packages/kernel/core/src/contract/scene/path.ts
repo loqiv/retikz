@@ -145,7 +145,7 @@ export type PathPrimitiveAppearance = ScenePrimitiveFill &
   };
 
 /** 路径图元的绘制命令与起止箭头 */
-export type PathPrimitiveContent = {
+type PathPrimitiveContent = {
   /** 结构化路径命令序列，按数组顺序绘制 */
   commands: Array<PathCommand>;
   /** 起点箭头视觉规格；undefined = 无箭头 */

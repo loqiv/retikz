@@ -2,6 +2,7 @@ import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimit
 import { describe, expect, it, vi } from 'vitest';
 
 import { drawScene } from '../../src/canvas';
+import { drawSceneWithClock } from '../../src/canvas/emit';
 
 /**
  * Canvas 动画播放：drawScene({time}) 逐帧应用 opacity/transform/pathDraw/自定义；无 time = 静态帧；
@@ -144,7 +145,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
     const warn = vi.fn();
     drawScene(ctx, scene([rect({ stroke: '#000', animations: reverse ? [dash, draw] : [draw, dash] })]), {
       time: 200,
-      warnUnsupported: warn,
+      onWarn: warn,
     });
     expect(ctx.calls.find(call => call.name === 'stroke')?.lineDashOffset).toBe(20);
     expect(warn).toHaveBeenCalledWith(
@@ -406,7 +407,7 @@ describe('降级', () => {
       ],
       duration: 400,
     };
-    drawScene(createCtx(), scene([rect({ animations: [draw] })]), { time: 200, warnUnsupported: warn });
+    drawScene(createCtx(), scene([rect({ animations: [draw] })]), { time: 200, onWarn: warn });
 
     expect(warn).toHaveBeenCalledWith(expect.objectContaining({ feature: 'animation' }));
   });
@@ -449,7 +450,7 @@ describe('降级', () => {
     ];
     drawScene(createCtx(), scene([{ type: 'group', animations: tracks, children: [rect()] }]), {
       time: 200,
-      warnUnsupported: warn,
+      onWarn: warn,
     });
     const messages = warn.mock.calls.map(call => String(call[0].message));
 
@@ -536,7 +537,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
       duration: 400,
     };
     const ctx = createCtx();
-    drawScene(ctx, scene([rect({ id: 'a', animations: [t] })]), {
+    drawSceneWithClock(ctx, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'skip' }),
     });
@@ -555,7 +556,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
       trigger: 'manual',
     };
     const off = createCtx();
-    drawScene(off, scene([rect({ id: 'a', animations: [t] })]), {
+    drawSceneWithClock(off, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: false }),
     });
@@ -563,7 +564,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
     expect(argsOf(off, 'translate')).not.toContainEqual([50, 0]);
 
     const on = createCtx();
-    drawScene(on, scene([rect({ id: 'a', animations: [t] })]), {
+    drawSceneWithClock(on, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: true }),
     });
@@ -600,7 +601,7 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
     time: id === 'A' ? 25 : 75,
     includeNonAutoplay: true,
   }));
-  drawScene(
+  drawSceneWithClock(
     ctx,
     scene(
       ['A', 'B'].map(id => ({
@@ -620,4 +621,63 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
   );
   expect(resolve.mock.calls.map(call => call[0])).toEqual(['A', 'B']);
   expect(ctx.calls.filter(call => call.name === 'fill').map(call => call.globalAlpha)).toEqual([0.25, 0.75]);
+});
+
+it('pathDraw 完成态（v >= 1）清空原始 dashPattern，与 SVG 实线完成态对齐', () => {
+  const ctx = createCtx();
+  const track: IRAnimationTrack = {
+    property: 'pathDraw',
+    duration: 400,
+    keyframes: [
+      { at: 0, value: 0 },
+      { at: 1, value: 1 },
+    ],
+  };
+  drawScene(
+    ctx,
+    scene([
+      {
+        type: 'path',
+        stroke: '#111',
+        strokeWidth: 2,
+        dashPattern: [6, 3],
+        dashOffset: 2,
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [40, 0] },
+        ],
+        animations: [track],
+      },
+    ]),
+    { time: 400 },
+  );
+
+  expect(argsOf(ctx, 'setLineDash').at(-1)).toEqual([[]]);
+  expect(ctx.calls.find(call => call.name === 'stroke')).toBeDefined();
+});
+
+it('camera viewBox 通过 resolveCameraTriggerTime 响应 visible 与 onEvent 触发器', () => {
+  const camera: IRAnimationTrack = {
+    property: 'viewBox',
+    trigger: 'visible',
+    keyframes: [
+      { at: 0, value: [0, 0, 100, 100] },
+      { at: 1, value: [25, 25, 50, 50] },
+    ],
+    duration: 400,
+  };
+  const idleCtx = createCtx();
+  drawSceneWithClock(idleCtx, scene([rect()], [camera]), {
+    time: 400,
+    resolveCameraTriggerTime: () => undefined,
+  });
+  expect(argsOf(idleCtx, 'scale')).not.toContainEqual([2, 2]);
+
+  const activeCtx = createCtx();
+  drawSceneWithClock(activeCtx, scene([rect()], [camera]), {
+    time: 400,
+    resolveCameraTriggerTime: key => (key === 'visible' ? 400 : undefined),
+  });
+  expect(argsOf(activeCtx, 'scale')).toContainEqual([2, 2]);
+  expect(argsOf(activeCtx, 'translate')).toContainEqual([-50, -50]);
 });

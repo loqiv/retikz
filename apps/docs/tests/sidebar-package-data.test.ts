@@ -114,6 +114,17 @@ describe('Kernel 包侧栏数据', () => {
           ['hydration', 'kernel.pkgHydration'],
         ],
       ],
+      [
+        'cli',
+        'kernel.pkgCli',
+        [
+          ['usage', 'kernel.pkgCliUsage'],
+          ['commands', 'kernel.pkgCliCommands'],
+          ['node-api', 'kernel.pkgCliNodeApi'],
+          ['skills', 'kernel.pkgCliSkills'],
+          ['reference', 'common.apiReference'],
+        ],
+      ],
     ]);
   });
 });

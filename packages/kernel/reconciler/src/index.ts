@@ -1,5 +1,5 @@
 export * from './error';
-export { SCENE_ROOT_IDENTITY, createSceneIdentity, isSceneIdentityEqual, resolveSceneTopology } from './execute';
+export { SCENE_ROOT_IDENTITY, createSceneIdentity, isSceneIdentityEqual } from './execute';
 export type {
   CompileCompositeOptions,
   CompileHostOptions,
@@ -12,6 +12,7 @@ export type {
   CompileProvenanceSnapshot,
   CompileProviderOptions,
   CompileResult,
+  CompileSceneOccurrence,
   CompileSceneProvenance,
   ExecuteOptions,
   SceneCompilationSnapshot,
@@ -25,6 +26,7 @@ export type {
   SceneBinding,
   SceneCommit,
   SceneOutputPatch,
+  ScenePrimitiveOwn,
   SceneRootPatch,
   SceneSubtree,
   WeaveBatch,

@@ -73,8 +73,8 @@ const scopeConfig: ApiReferencePackageConfig = {
     {
       source: path.resolve(repositoryRoot, 'packages/kernel/react/src/index.ts'),
       title: { zh: '`@retikz/react`', en: '`@retikz/react`' },
-      fullMemberSymbols: ['ScopeProps', 'ScopeStyleProps'],
-      symbols: ['Scope', 'ScopeProps', 'ScopeStyleProps'],
+      fullMemberSymbols: ['ScopeProps'],
+      symbols: ['Scope', 'ScopeProps'],
       symbolPairs: [['Scope', 'ScopeProps']],
       memberValueSets: {
         ScopeProps: { boundingShape: { name: 'ScopeBoundingShape' } },

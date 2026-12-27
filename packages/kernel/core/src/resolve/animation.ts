@@ -1,11 +1,11 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { IRAnimationTrack } from '../schemas';
+import type { IRAnimationTrack, IRElementAnimationTrack, IRSceneAnimationTrack } from '../schemas';
 
 /** 动画轨道的目标层级与诊断上下文 */
-export type AnimationResolveContext = {
+export type AnimationResolveContext<TTarget extends 'element' | 'root' = 'element' | 'root'> = {
   /** 校验目标层级 */
-  target: 'element' | 'root';
+  target: TTarget;
   /** 接收不适用于当前目标的轨道诊断 */
   onWarn: (warning: {
     /** 动画目标约束的诊断码 */
@@ -19,6 +19,12 @@ export type AnimationResolveContext = {
   irPath: PropertyPath;
 };
 
+type ResolvedAnimationTrack<TTarget extends 'element' | 'root'> = TTarget extends 'root'
+  ? IRSceneAnimationTrack
+  : TTarget extends 'element'
+    ? IRElementAnimationTrack
+    : IRAnimationTrack;
+
 /**
  * 按场景根级或元素级上下文筛选可用的动画轨道
  * @description 场景根级仅允许 `viewBox` 镜头动画，元素级禁止 `viewBox`；不符合约束的轨道会触发警告并被丢弃
@@ -26,10 +32,10 @@ export type AnimationResolveContext = {
  * @param context 目标层级与警告回调上下文
  * @returns 筛选后的有效动画轨道数组；无有效轨道时返回 `undefined`
  */
-export const resolveAnimations = (
+export const resolveAnimations = <TTarget extends 'element' | 'root'>(
   tracks: ReadonlyArray<IRAnimationTrack> | undefined,
-  context: AnimationResolveContext,
-): Array<IRAnimationTrack> | undefined => {
+  context: AnimationResolveContext<TTarget>,
+): Array<ResolvedAnimationTrack<TTarget>> | undefined => {
   const { target, onWarn, irPath } = context;
   if (tracks === undefined) return undefined;
 
@@ -49,7 +55,7 @@ export const resolveAnimations = (
     }
 
     return true;
-  });
+  }) as Array<ResolvedAnimationTrack<TTarget>>;
 
   return kept.length > 0 ? kept : undefined;
 };

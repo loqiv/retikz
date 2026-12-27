@@ -8,6 +8,21 @@ const setPlainProperty = (target: Record<string, unknown>, key: string, value: u
   target[key] = value;
 };
 
+/** 复制普通对象在 `stopKey` 之前的自身可枚举属性（移出循环避免快路径闭包分配） */
+const clonePlainObjectBefore = (
+  record: Record<string, unknown>,
+  prototype: unknown,
+  stopKey: string,
+): Record<string, unknown> => {
+  const cloned = (prototype === null ? Object.create(null) : {}) as Record<string, unknown>;
+  for (const prevKey in record) {
+    if (prevKey === stopKey) break;
+    if (prototype !== null && !Object.hasOwn(record, prevKey)) continue;
+    setPlainProperty(cloned, prevKey, record[prevKey]);
+  }
+  return cloned;
+};
+
 /** 递归剥离普通对象中值为 `undefined` 的自身可枚举属性（无变更子树走零分配原引用快路径，不修改输入）；保留数组元素 `undefined`、稀疏数组、循环引用与非 plain 实例供下游校验 */
 export const pruneUndefinedPlainProperties = <T>(value: T): T => {
   let ancestors: Set<object> | undefined;
@@ -57,22 +72,12 @@ export const pruneUndefinedPlainProperties = <T>(value: T): T => {
       const record = current as Record<string, unknown>;
       let output: Record<string, unknown> | undefined;
 
-      const allocateBefore = (stopKey: string): Record<string, unknown> => {
-        const cloned = (prototype === null ? Object.create(null) : {}) as Record<string, unknown>;
-        for (const prevKey in record) {
-          if (prevKey === stopKey) break;
-          if (prototype !== null && !Object.hasOwn(record, prevKey)) continue;
-          setPlainProperty(cloned, prevKey, record[prevKey]);
-        }
-        return cloned;
-      };
-
       for (const key in record) {
         if (prototype !== null && !Object.hasOwn(record, key)) continue;
 
         const member = record[key];
         if (member === undefined) {
-          output ??= allocateBefore(key);
+          output ??= clonePlainObjectBefore(record, prototype, key);
           continue;
         }
 
@@ -88,7 +93,7 @@ export const pruneUndefinedPlainProperties = <T>(value: T): T => {
 
         if (output === undefined) {
           if (!Object.is(nextMember, member)) {
-            output = allocateBefore(key);
+            output = clonePlainObjectBefore(record, prototype, key);
             setPlainProperty(output, key, nextMember);
           }
         } else {

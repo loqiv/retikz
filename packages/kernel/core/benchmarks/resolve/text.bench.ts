@@ -2,8 +2,8 @@
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { resolveTextBlock } from '../../src/resolve/text';
 import type { TextLineColorSource } from '../../src/resolve/text';
+import { resolveTextBlock } from '../../src/resolve/text/resolve';
 import type { TextBlockResolveContext } from '../../src/resolve/text/types';
 
 for (const count of [32, 1_024, 16_384]) {

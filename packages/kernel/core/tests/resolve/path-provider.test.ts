@@ -4,8 +4,9 @@ import { literal, strictObject, string } from 'zod';
 import {
   definePath,
   pathLabelPositionRatioOf,
-  PathSchema,
+  PathBaseSchema,
   resolveArrowRegistry,
+  resolveMarkRegistry,
   resolvePathLabelPlacement,
   resolvePathRegistry,
 } from '../../src';
@@ -51,7 +52,7 @@ describe('解析/路径提供者绑定', () => {
       animations: [
         ...valid.animations!,
         { property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] },
-      ],
+      ] as unknown as IRPathBase['animations'],
     };
     expect(resolvePathAnimations(mixed, ['children', 1], warn).animations).toEqual(valid.animations);
     expect(resolvePathAnimations(mixed, ['children', 1], warn).animations).toEqual(valid.animations);
@@ -82,7 +83,7 @@ describe('解析/路径提供者绑定', () => {
   it('绑定内置和自定义路径定义并解析一次选项', () => {
     const custom = definePath({
       name: 'highlight',
-      schema: PathSchema.extend({
+      schema: PathBaseSchema.extend({
         kind: literal('highlight'),
         kindOptions: strictObject({ stroke: string() }),
       }),
@@ -102,7 +103,7 @@ describe('解析/路径提供者绑定', () => {
   it('在自定义严格路径定义 schema 解析标签之前报告不支持的显式中断', () => {
     const strictRibbon = definePath({
       name: 'ribbon',
-      schema: PathSchema.extend({
+      schema: PathBaseSchema.extend({
         kind: literal('ribbon'),
         label: strictObject({ text: string() }).optional(),
       }),
@@ -158,6 +159,30 @@ describe('解析/路径提供者绑定', () => {
         irPath: ['children', 0],
       }),
     ).toThrow(/Unknown provider 'missing-arrow'.*available:/s);
+  });
+
+  it('内置无参箭头与标记拒绝未知 params', () => {
+    const arrowRegistry = resolveArrowRegistry();
+    const markRegistry = resolveMarkRegistry(undefined, arrowRegistry);
+
+    for (const shape of ['normal', 'open', 'stealth', 'openStealth', 'circle', 'openCircle']) {
+      expect(() =>
+        resolveStrokePathWithBuiltinProviders(path({ arrow: { end: { shape, params: { bogus: 1 } } } }), {
+          arrowRegistry,
+          irPath: ['children', 0],
+        }),
+      ).toThrow(/params/i);
+    }
+
+    for (const shape of ['times', 'plus', 'check', 'star', 'stealth']) {
+      expect(() =>
+        resolveStrokePathWithBuiltinProviders(path({ marks: [{ shape, position: 0.5, params: { bogus: 1 } }] }), {
+          arrowRegistry,
+          markRegistry,
+          irPath: ['children', 0],
+        }),
+      ).toThrow(/params/i);
+    }
   });
 
   it('在标记发出之前绑定箭头空心视觉默认值和几何形状', () => {

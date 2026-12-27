@@ -98,8 +98,6 @@ export const TableCellAppearanceTracePath = {
   ContentNodeDefaultDashPattern: '/content/defaults/node/style/dashPattern',
   /** Node 默认虚线偏移 */
   ContentNodeDefaultDashOffset: '/content/defaults/node/style/dashOffset',
-  /** Node 默认圆角半径 */
-  ContentNodeDefaultCornerRadius: '/content/defaults/node/cornerRadius',
   /** Node 默认最小尺寸 */
   ContentNodeDefaultMinimumSize: '/content/defaults/node/layout/minimumSize',
   /** Node 默认缩放 */

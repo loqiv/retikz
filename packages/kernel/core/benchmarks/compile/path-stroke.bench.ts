@@ -1,7 +1,7 @@
+import { bindPathTargets } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { bindPathTargets } from '../../src/compile/path';
 import { emitStrokePath } from '../../src/compile/path/stroke/emit';
 import { layoutStrokePath } from '../../src/compile/path/stroke/layout';
 import {

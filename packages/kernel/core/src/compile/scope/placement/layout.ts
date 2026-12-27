@@ -1,5 +1,5 @@
 import type { Transform } from '../../../contract';
-import type { IRPosition, IRScopeSelfPoint, IRTransform } from '../../../schemas';
+import type { IRPosition, IRScope, IRScopeSelfPoint, IRTransform } from '../../../schemas';
 import { BuiltinCompileWarningCode, applyTransformChain, composeScopeTransform } from '../../_shared';
 import { projectLayoutWithTransform, evaluateAnchorReference } from '../../boundary';
 import type { CompiledBoundaryGeometry } from '../../boundary';
@@ -37,7 +37,7 @@ const evaluateTransformedSelfPoint = (
 
 /** children intrinsic layout 完成后解析 pivot，并生成最终 own chain */
 export const lowerScopePlacementTransforms = (
-  child: InputScopeCompile,
+  child: Pick<IRScope, 'position' | 'transforms'>,
   context: Pick<ScopeCompileContext, 'positionContext' | 'irPath' | 'onWarn'>,
   intrinsicContext: CompiledBoundaryGeometry,
   positionTarget: IRPosition | undefined,
@@ -87,7 +87,7 @@ export const lowerScopePlacementTransforms = (
 
 /** 在子树执行前解析不依赖自身包络的变换并冻结引用结果；使用包络锚点作枢轴时延后至子布局完成后计算 */
 const lowerPreliminaryScopeTransforms = (
-  child: InputScopeCompile,
+  child: Pick<IRScope, 'position' | 'transforms'>,
   context: Pick<ScopeCompileContext, 'positionContext' | 'irPath' | 'onWarn'>,
 ): Array<Transform> | undefined => {
   const needsIntrinsicEnvelope = (child.transforms ?? []).some(transform => {

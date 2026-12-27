@@ -6,8 +6,17 @@ import type { CanonicalPathArrow } from '../../../../resolve';
 export const calculateEndpointArrowContact = (canon: CanonicalPathArrow, endpointOverlap: number) => {
   const { geometry, mark } = canon;
   // 将半线宽接缝重叠放在线接触点内侧，尖端的目标位置保持不变
-  const contactWithOverlap = geometry.tipX - (geometry.shrink * geometry.baseSize) / geometry.resolvedLength;
+  const contactWithOverlap =
+    geometry.resolvedLength > 0
+      ? geometry.tipX - (geometry.shrink * geometry.baseSize) / geometry.resolvedLength
+      : geometry.tipX;
   const refX = geometry.contactX + (contactWithOverlap - geometry.contactX) * (1 - endpointOverlap);
+  if (!Number.isFinite(refX)) {
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Compile,
+      `Arrow '${mark.shape}' refX is non-finite; use smaller geometry values.`,
+    );
+  }
   if (endpointOverlap === 0) {
     return {
       refX,

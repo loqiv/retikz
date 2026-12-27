@@ -7,6 +7,7 @@ import type {
   CoreDependencyProvider,
   IRChild,
   IRNode,
+  IRNodeLabel,
   IRNodeLabelSidePosition,
   IRScope,
 } from '@retikz/core';
@@ -26,7 +27,7 @@ import { createSurface, surfaceProvider } from '@retikz/standard/presentation';
 
 import { LINK_NAMESPACE } from '../constants';
 import { groupBodyAllocationProviderKey } from './allocation';
-import type { IRGroupCaptionText, IRLinkGroupShell } from './schema';
+import type { IRGroupCaption, IRGroupCaptionText, IRLinkGroupShell } from './schema';
 import { LINK_GROUP_SHELL_TYPE, LinkGroupShellSchema } from './schema';
 
 const DEFAULT_GROUP_PADDING = 10;
@@ -129,8 +130,7 @@ const flexItem = (key: string, child: IRChild): IRFlexLayoutItem => ({
   shrink: 1,
 });
 
-const captionContent = (source: IRLinkGroupShell): IRChild | undefined => {
-  const caption = source.caption;
+const captionContent = (caption: IRGroupCaption | undefined): IRChild | undefined => {
   if (caption === undefined) return undefined;
 
   const items: Array<IRFlexLayoutItem> = [];
@@ -154,19 +154,21 @@ const captionContent = (source: IRLinkGroupShell): IRChild | undefined => {
 };
 
 /** 将分组外框标题区下沉为弹性布局子节点及位置与间距配置 */
-export const lowerGroupCaptionComposition = (source: IRLinkGroupShell): GroupCaptionComposition | undefined => {
-  const child = captionContent(source);
+export const lowerGroupCaptionComposition = (
+  caption: IRGroupCaption | undefined,
+): GroupCaptionComposition | undefined => {
+  const child = captionContent(caption);
   if (child === undefined) return undefined;
 
   return {
     child,
-    side: source.caption?.side === 'bottom' ? 'bottom' : 'top',
-    bodyGap: source.caption?.bodyGap ?? DEFAULT_CAPTION_GAP,
+    side: caption?.side === 'bottom' ? 'bottom' : 'top',
+    bodyGap: caption?.bodyGap ?? DEFAULT_CAPTION_GAP,
   };
 };
 
 const groupContent = (source: IRLinkGroupShell): IRChild => {
-  const caption = lowerGroupCaptionComposition(source);
+  const caption = lowerGroupCaptionComposition(source.caption);
   const children = source.children ?? [];
   const body: IRChild | undefined = children.length === 0 ? undefined : { type: 'scope', children: [...children] };
   if (caption === undefined && body === undefined) return { type: 'scope', children: [] };
@@ -197,23 +199,23 @@ const lowerGroupSurface = (source: IRLinkGroupShell, theme: CanonicalTheme): IRS
 };
 
 const lowerGroupLabelHost = (
-  source: IRLinkGroupShell,
+  labels: ReadonlyArray<IRNodeLabel> | undefined,
   width: number,
   height: number,
-  theme: CanonicalTheme,
+  defaultTextColor: string,
 ): IRNode => ({
   type: 'node',
   position: [width / 2, height / 2],
   shape: 'rectangle',
   scale: 1,
   rotate: 0,
-  ...(source.labels === undefined
+  ...(labels === undefined
     ? {}
     : {
-        label: source.labels.map(label => ({
+        label: labels.map(label => ({
           ...label,
           font: { ...label.font, size: label.font?.size ?? DEFAULT_GROUP_LABEL_FONT.size },
-          textColor: label.textColor ?? theme.colors.semantic.guide,
+          textColor: label.textColor ?? defaultTextColor,
           align: label.align ?? 'start',
           position: label.position ?? DEFAULT_GROUP_LABEL_POSITION,
         })),
@@ -226,7 +228,7 @@ const lowerGroupLabelHost = (
 export const measureGroupShell = (source: IRLinkGroupShell, context: CompositeLayoutContext): GroupShellMetrics => {
   const scopedContext = context.withScope(source);
   const padding = resolveBoxSpacing(source.padding ?? DEFAULT_GROUP_PADDING, 0);
-  const caption = lowerGroupCaptionComposition(source);
+  const caption = lowerGroupCaptionComposition(source.caption);
   let captionWidth = 0;
   let captionHeight = 0;
   if (caption !== undefined) {
@@ -311,7 +313,9 @@ export const linkGroupShellDefinition: LinkGroupShellComposite = defineComposite
       children: [
         ctx.createScope(groupScopeProps(source), [
           ctx.placeChild(outputInput),
-          ctx.createScope({ defaults: { reset: ['node'] } }, [lowerGroupLabelHost(source, width, height, ctx.theme)]),
+          ctx.createScope({ defaults: { reset: ['node'] } }, [
+            lowerGroupLabelHost(source.labels, width, height, ctx.theme.colors.semantic.guide),
+          ]),
         ]),
       ],
     };

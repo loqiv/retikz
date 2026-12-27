@@ -630,3 +630,64 @@ it('增量更新切换反向路径标签 keepUpright 时与完整编译一致并
   expect(mounted.compilation.result).toEqual(before);
   update.commit();
 });
+
+it('增量更新拒绝删除包含 Composite 的 Scope 子树', () => {
+  const input: IRScene = {
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'scope',
+        id: 'wrapper',
+        children: [{ namespace: 'demo', type: 'widget' }],
+      },
+    ],
+  };
+  const session = new WeaveManager(input);
+  session.mount();
+  const wrapperScopeId = session.getScopeId([0]);
+
+  expect(() =>
+    session.prepareUpdate({
+      patched: [{ kind: 'remove', target: { kind: 'scope', scopeId: wrapperScopeId } }],
+    }),
+  ).toThrow(/Replace the scene to remove a Composite declaration/);
+});
+
+it('具名 Scope 仅改变 boundary 形状且外接盒不变时，依赖边界的 Path 同步更新', () => {
+  const makeScene = (boundary: 'rectangle' | 'circle'): IRScene => ({
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'scope',
+        id: 'box',
+        boundary,
+        children: [{ type: 'node', position: [0, 0], layout: { minimumSize: { width: 40, height: 40 } } }],
+      },
+      {
+        type: 'path',
+        id: 'connector',
+        children: [
+          { type: 'step', kind: 'move', to: { id: 'box' } },
+          { type: 'step', kind: 'line', to: [100, 100] },
+        ],
+      },
+    ],
+  });
+  const session = new WeaveManager(makeScene('rectangle'));
+  session.mount();
+  const scopeId = session.getScopeId([0]);
+  const updated = session.prepareUpdate({
+    patched: [
+      {
+        kind: 'update',
+        target: { kind: 'scope', scopeId },
+        input: { type: 'scope', id: 'box', boundary: 'circle' },
+      },
+    ],
+  });
+  expect(updated.compilation.result).toEqual(compileTestResult(makeScene('circle')));
+  updated.commit();
+  updated.finish();
+});

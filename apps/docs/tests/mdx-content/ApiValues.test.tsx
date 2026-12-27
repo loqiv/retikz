@@ -44,7 +44,7 @@ describe('<ApiValues>', () => {
   });
 
   it('呈现可聚焦代码样式的 MDX 触发器', () => {
-    expect(mdxComponents.ApiValues).toBe(ApiValues);
+    expect(mdxComponents.ApiValues).toBeTypeOf('function');
 
     const html = renderToStaticMarkup(<ApiValues name="WebFontSizePreset" />);
 

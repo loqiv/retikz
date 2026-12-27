@@ -31,7 +31,7 @@ import {
   LayoutChildProbeKind,
   LayoutIntrinsicMode,
   naturalLayoutProposal,
-  PathSchema,
+  PathBaseSchema,
 } from '../../../../core/src';
 import { createCompileInvariantError, snapshotProviderPosition } from '../../../../core/src/compile/_shared';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../core/src/error';
@@ -39,7 +39,8 @@ import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { isLayoutProbeRecoverableError } from '../../../../core/src/resolve';
 import { compileScene } from '../../../src/execute';
 import * as compileProvenance from '../../../src/execute/provenance/tracker';
-import { createExecutionInvariantError, createCompileRuntime, NamespaceStack } from '../../../src/execute/runtime';
+import { createCompileRuntime, NamespaceStack } from '../../../src/execute/runtime';
+import { createExecutionInvariantError } from '../../../src/execute/shared';
 import { wrapLayoutProbeError } from '../../../src/execute/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { tryFixtureVisual, emptyFixtureLayout, fixtureVisual } from '../../helpers/layout-fixture';
@@ -2098,7 +2099,7 @@ describe('布局感知的复契约束和边界', () => {
   it('将恶意的 BuiltinPath 编译输出反射致命保留在废弃的探测内', () => {
     const hostilePath = definePath({
       name: 'hostilePath',
-      schema: PathSchema.extend({ kind: literal('hostilePath') }),
+      schema: PathBaseSchema.extend({ kind: literal('hostilePath') }),
       emit: () => [],
       layout: () =>
         new Proxy(
@@ -2174,7 +2175,7 @@ describe('布局感知的复契约束和边界', () => {
     );
     const dynamicPath = definePath({
       name: 'dynamicPath',
-      schema: PathSchema.extend({ kind: literal('dynamicPath') }),
+      schema: PathBaseSchema.extend({ kind: literal('dynamicPath') }),
       layout: () => result,
       emit: () => [],
     });

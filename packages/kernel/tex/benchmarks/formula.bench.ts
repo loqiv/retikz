@@ -1,10 +1,10 @@
 import type { LoweredTex } from '@retikz/core';
+import type { MathJaxSvgEngine } from '@retikz/tex';
+import { createLowerTex, createMathJaxEngine } from '@retikz/tex';
 import { beforeAll, expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import type { MathJaxSvgEngine } from '../src';
-import { createLowerTex, createMathJaxEngine } from '../src';
-import { lowerMathJaxSvg } from '../src/svg';
+import { lowerMathJaxSvg } from '../src/svg/lower-mathjax-svg';
 
 let engine: MathJaxSvgEngine;
 beforeAll(async () => {

@@ -176,4 +176,50 @@ describe('@retikz/vanilla mount', () => {
     expect(() => mountSceneView(c, empty)).not.toThrow();
     expect(c.querySelector('svg')).not.toBeNull();
   });
+
+  it('渲染降级告警桥接到 SceneView.diagnostics()，不向 console.warn 刷屏', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const c = document.createElement('div');
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'fill-only',
+          position: [0, 0],
+          style: { fill: '#ef4444', stroke: 'none' },
+          animations: [
+            {
+              property: 'pathDraw',
+              duration: 300,
+              keyframes: [
+                { at: 0, value: 0 },
+                { at: 1, value: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    try {
+      const view = mountSceneView(c, ir, { animate: true });
+      const diagnostics = view.diagnostics();
+      expect(diagnostics).toEqual([
+        expect.objectContaining({
+          code: 'RENDER_WARNING',
+          phase: 'render',
+          severity: 'warning',
+          owner: 'kernel/render/svg',
+          cause: expect.objectContaining({ backend: 'svg', feature: 'animation' }),
+        }),
+      ]);
+      expect(view.diagnostics()).toEqual([]);
+      expect(warn).not.toHaveBeenCalled();
+      view.dispose();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
