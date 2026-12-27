@@ -1,12 +1,12 @@
-import type { IRPathLabel } from '@retikz/core';
+import type { IRPathLabel, IRTextBlock } from '@retikz/core';
 import type { FC } from 'react';
 
 import { KernelDisplayName } from '../../shared';
 
-/** 以子文本声明路径段标签，并配置沿段位置、偏移、倾斜正立与描边中断 */
-export type StepLabelProps = Pick<IRPathLabel, 'position' | 'side' | 'sloped' | 'keepUpright' | 'interrupt'> & {
-  /** 标签文字内容；必须是字符串 */
-  children: string;
+/** 以子内容声明路径段标签，支持全部 `IRPathLabel` 外观、偏移、倾斜与断线选项 */
+export type StepLabelProps = Omit<IRPathLabel, 'text'> & {
+  /** 标签正文（纯文本、富文本行或 TeX 公式块） */
+  children: IRTextBlock;
 };
 
 /**

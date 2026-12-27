@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { AnyPathDefinition, PathLayoutPart } from '@retikz/core';
 import { definePath, PathBaseSchema } from '@retikz/core';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -7,6 +8,7 @@ import { literal } from 'zod';
 
 import type { LayoutProps } from '../../../src';
 import { Layout, Node, Path, Step } from '../../../src';
+import { mountedMarkup } from '../../helpers/mounted-markup';
 
 describe('Layout 公共 API', () => {
   it('从包条目导出 Layout 及其公共选项类型', () => {
@@ -45,7 +47,7 @@ describe('Layout 公共 API', () => {
       },
     });
     const paths: ReadonlyArray<AnyPathDefinition> = [definition];
-    const svg = renderToStaticMarkup(
+    const svg = mountedMarkup(
       <Layout compile={{ paths }}>
         <Path kind="precise-options">
           <Step kind="move" to={[0, 0]} />
@@ -60,7 +62,7 @@ describe('Layout 公共 API', () => {
     expect(emitCalls).toBe(1);
     expect(emittedCount).toBeGreaterThan(0);
     expect(() =>
-      renderToStaticMarkup(
+      mountedMarkup(
         <Layout>
           <Path kind="precise-options">
             <Step kind="move" to={[0, 0]} />

@@ -1,5 +1,5 @@
 import type { IRPathLabel, IRCirclePathStep, IREllipsePathStep } from '@retikz/core';
-import { pickDefined } from '@retikz/foundation';
+import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type {
   InputArcStep,
   InputAxisLineStep,
@@ -124,7 +124,7 @@ const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
       }
 
       const props = child.props as StepLabelElementProps;
-      if (typeof props.children !== 'string') return;
+      if (props.children === undefined) return;
       if (result !== undefined) {
         if (__DEV__) {
           console.warn('[retikz] <Step> 含多个 <StepLabel>，仅首个生效、其余被忽略');
@@ -133,9 +133,10 @@ const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
         return;
       }
 
+      const { children: text, ...options } = props;
       result = {
-        text: props.children,
-        ...pickDefined(props, ['position', 'side', 'sloped', 'keepUpright', 'interrupt']),
+        ...mergeDefinedProperties([options]),
+        text: text as IRPathLabel['text'],
       };
     });
   };

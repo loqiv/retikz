@@ -19,7 +19,7 @@ import type {
   SceneOptions,
   SceneViewOptions,
 } from '@retikz/vanilla';
-import { bindInputCompileOptions, normalizeScene, SceneRuntime, compileToScene } from '@retikz/vanilla';
+import { bindInputCompileOptions, normalizeScene, SceneRuntime } from '@retikz/vanilla';
 import { createDomRenderTarget, toRenderWarningDiagnostic } from '@retikz/vanilla/dom';
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -243,20 +243,9 @@ export const Layout: FC<LayoutProps> = props => {
   );
   const [frame, setFrame] = useState<{
     result: CompileResult;
-    committedHostKey: string | null;
+    committedHostKey: string;
     animation?: AnimationControls;
-  }>(() => {
-    const previewCompile = prepared.isInput
-      ? options.compile
-      : rebindRootCompositeInputs(ir, prepared.scene, options.compile);
-    // 首帧预览仅用于同步计算宿主尺寸，避免在 render/SSR 期间提前派发用户 onWarn 或开发环境重复告警
-    return {
-      result: compileToScene(prepared.scene, {
-        compile: { ...previewCompile, onWarn: () => {} },
-      }),
-      committedHostKey: null,
-    };
-  });
+  }>();
   const activeSessionRef = useRef<{
     runtime: SceneRuntime;
     reportDiagnostic?: (diagnostic: ReconcilerDiagnostic) => void;
@@ -447,12 +436,13 @@ export const Layout: FC<LayoutProps> = props => {
     for (const diagnostic of diagnostics) deliverDiagnostic(onDiagnostic, diagnostic);
   }, [hostKey, ir, prepared, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
 
-  const isCurrentHostCommitted = frame.committedHostKey === hostKey;
+  const isCurrentHostCommitted = frame?.committedHostKey === hostKey;
 
   return (
     <LayoutOutput
       key={hostKey}
-      result={frame.result}
+      result={isCurrentHostCommitted ? frame.result : undefined}
+      layoutFallback={prepared.scene.viewBox}
       backend={renderer}
       canvasRef={canvasRef}
       svgRef={svgRef}

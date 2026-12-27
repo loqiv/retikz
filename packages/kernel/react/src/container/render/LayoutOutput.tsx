@@ -1,3 +1,4 @@
+import type { IRViewBox } from '@retikz/core';
 import type { CompileResult } from '@retikz/reconciler';
 import { calculateDisplaySize } from '@retikz/render';
 import type { AnimationControls, RenderMode } from '@retikz/render';
@@ -11,8 +12,10 @@ import { SvgHost } from './SvgHost';
 /** Vanilla processing result 的 React 宿主属性 */
 export type LayoutOutputProps = Readonly<
   Pick<LayoutProps, 'width' | 'height' | 'className' | 'style' | 'animationRef' | 'onArtifacts' | 'onCompileResult'> & {
-    /** Vanilla 已完成编译的完整处理结果 */
-    result: CompileResult;
+    /** Vanilla 已提交编译的完整处理结果；SSR 与首帧挂载前为 `undefined` */
+    result: CompileResult | undefined;
+    /** 挂载前显式声明的视窗，用于无编译推导初始显示尺寸 */
+    layoutFallback?: IRViewBox;
     /** 目标渲染后端 */
     backend: RenderMode;
     svgRef: Ref<SVGSVGElement>;
@@ -34,6 +37,7 @@ const assignAnimationRef = (
 export const LayoutOutput: FC<LayoutOutputProps> = props => {
   const {
     result,
+    layoutFallback,
     backend,
     canvasRef,
     animation,
@@ -53,7 +57,7 @@ export const LayoutOutput: FC<LayoutOutputProps> = props => {
   }, [animationRef, animation]);
 
   useEffect(() => {
-    if (result.artifacts === undefined) return;
+    if (result?.artifacts === undefined) return;
     try {
       onArtifacts?.(result.artifacts);
     } catch (cause) {
@@ -62,6 +66,7 @@ export const LayoutOutput: FC<LayoutOutputProps> = props => {
   }, [result, onArtifacts]);
 
   useEffect(() => {
+    if (result === undefined) return;
     try {
       onCompileResult?.(result);
     } catch (cause) {
@@ -69,7 +74,11 @@ export const LayoutOutput: FC<LayoutOutputProps> = props => {
     }
   }, [result, onCompileResult]);
 
-  const displaySize = calculateDisplaySize(result.scene.layout, width, height);
+  const resolvedLayout = result?.scene.layout ?? layoutFallback;
+  const displaySize =
+    resolvedLayout !== undefined && resolvedLayout.width > 0 && resolvedLayout.height > 0
+      ? calculateDisplaySize(resolvedLayout, width, height)
+      : { width, height };
   const hostProps = { ...displaySize, className, style };
 
   return backend === 'canvas' ? (

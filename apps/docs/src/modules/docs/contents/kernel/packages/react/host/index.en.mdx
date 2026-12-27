@@ -158,9 +158,9 @@ export const AsyncLabelDiagram = ({ fetchLabel }: { fetchLabel: () => Promise<st
 
 ## SSR behavior and static export boundary
 
-`<Layout>` runs one synchronous `compileToScene()` during its initial render (including SSR) to compute display dimensions, but **outputs only a sized empty `<svg>` or `<canvas>` host seed** in HTML; actual vector elements or canvas bitmaps are mounted in the client `useEffect`:
+`<Layout>` does not run scene compilation during its initial render (including SSR); it **outputs only an empty `<svg>` or `<canvas>` host seed** in HTML (applying explicit `width` / `height` or aspect-preserved dimensions from `viewBox` when provided), and performs the single initial compile and mount inside the client `useEffect`:
 
-- During SSR, `onArtifacts`, `onCompileResult`, and `onDiagnostic` are never called, and browser DOM globals are never touched.
+- During SSR, scene compilation does not run, `onArtifacts`, `onCompileResult`, `onDiagnostic`, `compile.onWarn`, and diagnostic `onPublish` hooks are never called, and browser DOM globals are never touched.
 - If you need complete static SVG markup directly on the server (for emails, RSS, OG images, or zero-JS pages), pair `convertReactToInputScene()` with `@retikz/vanilla`'s `compileToScene()` and `renderToSvg()`, or author directly with `@retikz/vanilla`.
 
 ## Errors and limitations

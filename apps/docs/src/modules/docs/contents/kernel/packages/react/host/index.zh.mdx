@@ -158,9 +158,9 @@ export const AsyncLabelDiagram = ({ fetchLabel }: { fetchLabel: () => Promise<st
 
 ## SSR 行为与静态导出边界
 
-`<Layout>` 的首次渲染（含 SSR）会通过 `@retikz/vanilla` 的 `compileToScene()` 同步计算一次布局尺寸，但**只在 HTML 中输出带计算尺寸的空 `<svg>` 或 `<canvas>` 宿主种子**，实际矢量节点或位图绘制在客户端 `useEffect` 挂载后由底层渲染器接管：
+`<Layout>` 的首次渲染（含 SSR）不会提前执行场景编译，**只在 HTML 中输出空 `<svg>` 或 `<canvas>` 宿主种子**（若显式传入了 `viewBox` 或 `width` / `height`，会按比例直接写入初始显示尺寸），首次编译与实际绘制均在客户端 `useEffect` 挂载时一次性完成：
 
-- SSR 期间不会触发 `onArtifacts`、`onCompileResult` 或 `onDiagnostic`，也不会访问浏览器 DOM 全局对象。
+- SSR 期间不会执行场景编译，也不会触发 `onArtifacts`、`onCompileResult`、`onDiagnostic`、`compile.onWarn` 或诊断 `onPublish` 钩子，且不访问浏览器 DOM 全局对象。
 - 若需要在服务端直接输出包含完整矢量图形的静态 SVG 字符串（例如邮件、RSS、OG 图或零 JS 静态页），请使用 `convertReactToInputScene()` + `@retikz/vanilla` 的 `compileToScene()` 与 `renderToSvg()`，或直接从 `@retikz/vanilla` 构造场景。
 
 ## 错误与限制

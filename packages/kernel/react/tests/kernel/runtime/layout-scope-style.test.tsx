@@ -11,7 +11,8 @@ import type {
 import { SceneSchema } from '@retikz/core';
 import * as vanilla from '@retikz/vanilla';
 import type { ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Draw, StepLabel, Layout, Node, Scope, Step, Path } from '../../../src';
@@ -34,17 +35,24 @@ const flatten = (prims: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
   return out;
 };
 
-/** 读取 Layout 实际交给 Vanilla 的场景输入，不执行待测输入的编译 */
+/** 读取 Layout 实际交给 Vanilla SceneRuntime 的归一化 IR，不执行待测输入的编译 */
 const layoutIR = (rootScope: ScopeStyleProps, children: ReactNode): IRScene => {
-  const compile = vi
-    .spyOn(vanilla, 'compileToScene')
-    .mockReturnValue(compileTestResult({ version: 1, type: 'scene', children: [] }));
+  let captured: IRScene | undefined;
+  const originalNormalize = vanilla.normalizeScene;
+  const normalizeSpy = vi.spyOn(vanilla, 'normalizeScene').mockImplementation(input => {
+    const normalized = originalNormalize(input);
+    captured = normalized.ir;
+    return { ...normalized, ir: { version: 1, type: 'scene', children: [] } };
+  });
+  const container = document.createElement('div');
+  const root = createRoot(container);
   try {
-    renderToStaticMarkup(<Layout rootScope={rootScope}>{children}</Layout>);
-    const [source] = compile.mock.calls[0];
-    return vanilla.isInputScene(source) ? vanilla.normalizeScene(source).ir : source;
+    flushSync(() => root.render(<Layout rootScope={rootScope}>{children}</Layout>));
+    if (captured === undefined) throw new Error('Layout did not normalize scene input');
+    return captured;
   } finally {
-    compile.mockRestore();
+    root.unmount();
+    normalizeSpy.mockRestore();
   }
 };
 
