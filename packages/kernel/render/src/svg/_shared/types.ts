@@ -1,3 +1,4 @@
+import type { PathLineCap, PathLineJoin } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import type { PropertiesHyphen, SvgPropertiesHyphen } from 'csstype';
 
@@ -115,9 +116,9 @@ export type SvgPresentationAttrs = {
   /** 虚线序列相对路径起点的相位偏移 */
   'stroke-dashoffset'?: number | string;
   /** 开放路径端点的线帽形状 */
-  'stroke-linecap'?: 'butt' | 'round' | 'square';
+  'stroke-linecap'?: PathLineCap;
   /** 相邻路径段拐角处的描边连接形状 */
-  'stroke-linejoin'?: 'miter' | 'round' | 'bevel';
+  'stroke-linejoin'?: PathLineJoin;
   /** 元素是否参与指针命中 */
   'pointer-events'?: string;
   /** 元素及其后代是否从无障碍树中隐藏 */

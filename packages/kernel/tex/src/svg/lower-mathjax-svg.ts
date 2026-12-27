@@ -1,4 +1,4 @@
-import { safeThrownDetail } from '@retikz/core';
+import { PathLineCap, PathLineJoin, safeThrownDetail } from '@retikz/core';
 import type { LoweredTex, LoweredTexPaint, LoweredTexPath } from '@retikz/core';
 import { assertPositiveNumber } from '@retikz/foundation';
 import type { AffineMatrix, Position } from '@retikz/math';
@@ -96,6 +96,11 @@ const PAINT_ATTRIBUTE_NAMES = [
 ] as const;
 
 const PAINT_ATTRIBUTE_SET: ReadonlySet<string> = new Set(PAINT_ATTRIBUTE_NAMES);
+const PATH_LINE_CAP_SET: ReadonlySet<string> = new Set(Object.values(PathLineCap));
+const PATH_LINE_JOIN_SET: ReadonlySet<string> = new Set(Object.values(PathLineJoin));
+
+const isPathLineCap = (value: string): value is PathLineCap => PATH_LINE_CAP_SET.has(value);
+const isPathLineJoin = (value: string): value is PathLineJoin => PATH_LINE_JOIN_SET.has(value);
 
 const hasOwnPaintOrOpacity = (node: SvgNode): boolean => {
   const { attributes } = node;
@@ -355,15 +360,13 @@ const resolvePaintContext = (parent: PaintContext, node: SvgNode): { paint: Pain
   const capValue = readPresentationValue(node, style, 'stroke-linecap');
   let cap = parent.strokeLinecap;
   if (capValue !== undefined) {
-    if (capValue !== 'butt' && capValue !== 'round' && capValue !== 'square')
-      throwUnsupportedSvgError('Unsupported stroke-linecap: ' + capValue);
+    if (!isPathLineCap(capValue)) throwUnsupportedSvgError('Unsupported stroke-linecap: ' + capValue);
     cap = capValue;
   }
   const joinValue = readPresentationValue(node, style, 'stroke-linejoin');
   let join = parent.strokeLinejoin;
   if (joinValue !== undefined) {
-    if (joinValue !== 'round' && joinValue !== 'miter' && joinValue !== 'bevel')
-      throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + joinValue);
+    if (!isPathLineJoin(joinValue)) throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + joinValue);
     join = joinValue;
   }
   const dash = readPresentationValue(node, style, 'stroke-dasharray');
