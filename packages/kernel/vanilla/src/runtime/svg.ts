@@ -11,9 +11,9 @@ export type RenderToSvgOptions = {
   output?: {
     /** SVG 资源 id 前缀；SSR 与客户端挂载应使用同一值 */
     idPrefix?: string;
-    /** 根 SVG 的显示宽度；缺省时由 viewBox 或容器决定 */
+    /** 根 SVG 的显示宽度；缺省时由场景布局尺寸决定，单轴指定时按纵横比推导另一轴 */
     width?: number;
-    /** 根 SVG 的显示高度；缺省时由 viewBox 或容器决定 */
+    /** 根 SVG 的显示高度；缺省时由场景布局尺寸决定，单轴指定时按纵横比推导另一轴 */
     height?: number;
     /**
      * SVG 输出模式；需要客户端水合与增量对账时保持默认 `'hydratable'`，导出离线独立静态文件时可传 `'static'`

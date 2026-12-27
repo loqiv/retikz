@@ -30,19 +30,12 @@ import type { RenderToSvgOptions } from './svg';
 type BrowserTextMetrics = Pick<TextMetrics, 'width'> &
   Partial<Pick<TextMetrics, 'actualBoundingBoxAscent' | 'actualBoundingBoxDescent'>>;
 
-/** 为本次会话或批量编译提供惰性文字测量器；无法获取 Canvas 上下文时使用估算值 */
-export const createDefaultTextMeasurer = (): TextMeasurer => {
-  let context: CanvasRenderingContext2D | null | undefined;
+/** 构造共享的离屏 Canvas 文字测量器，通过回调按需提供或复用 2D 上下文 */
+const createCanvasTextMeasurer = (resolveContext: () => CanvasRenderingContext2D | null): TextMeasurer => {
   let bodyFontFamily: string | undefined;
   let hasResolvedBodyFont = false;
   return (text, font) => {
-    if (context === undefined) {
-      try {
-        context = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-      } catch {
-        context = null;
-      }
-    }
+    const context = resolveContext();
     if (context === null) return fallbackMeasurer(text, font);
 
     let family = font.family;
@@ -63,6 +56,24 @@ export const createDefaultTextMeasurer = (): TextMeasurer => {
     const descent = Math.max(0, metrics.actualBoundingBoxDescent ?? font.size * 0.2);
     return { width: metrics.width, height: ascent + descent || font.size * 1.2, ascent, descent };
   };
+};
+
+/** 惰性获取浏览器离屏 Canvas 2D 测量上下文 */
+const resolveDefaultMeasureContext = (): CanvasRenderingContext2D | null => {
+  try {
+    return typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  } catch {
+    return null;
+  }
+};
+
+/** 为本次会话或批量编译提供惰性文字测量器；无法获取 Canvas 上下文时使用估算值 */
+export const createDefaultTextMeasurer = (): TextMeasurer => {
+  let context: CanvasRenderingContext2D | null | undefined;
+  return createCanvasTextMeasurer(() => {
+    if (context === undefined) context = resolveDefaultMeasureContext();
+    return context;
+  });
 };
 
 /** 协调器执行选项；提交目标由宿主接入 */
@@ -119,14 +130,14 @@ const toRuntimeDiagnostic = (phase: 'normalize' | 'publish' | 'subscribe', cause
   try {
     if (cause instanceof RetikzError) code = cause.code;
   } catch {
-    // 异常对象可能拒绝读取原型或错误码。
+    // 异常对象可能拒绝读取原型或错误码
   }
   return { code, phase, severity: 'error', message: safeThrownDetail(cause), owner: 'kernel/vanilla', cause };
 };
 
 const activeUpdates = new WeakSet<SceneRuntime>();
 
-/** 层栈须在释放任一会话前检查所有借出的会话。 */
+/** 层栈须在释放任一会话前检查所有借出的会话 */
 export const assertRuntimeCanDispose = (runtime: SceneRuntime): void => {
   if (activeUpdates.has(runtime))
     throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Cannot dispose an active update');
@@ -156,7 +167,7 @@ export class SceneRuntime {
     this.baseCompile = options.compile ?? {};
     this.reconciler = new SceneReconciler(undefined, {
       ...options.reconciler,
-      target: options.createTarget === undefined ? undefined : this.createCommitTarget(options.createTarget),
+      target: options.createTarget === undefined ? undefined : this.createCommitTarget(() => options.createTarget!()),
     });
     try {
       this.compileIR(ir, bindInputCompileOptions(ir, options.bindings, this.baseCompile));
@@ -169,7 +180,12 @@ export class SceneRuntime {
   /** 从单图作者声明及其嵌入贡献建立会话 */
   static fromInput(input: InputScene, options: SceneRuntimeOptions = {}) {
     const normalized = normalizeScene(input);
-    return new SceneRuntime(normalized.ir, { ...options, bindings: normalized });
+    return new SceneRuntime(normalized.ir, {
+      compile: options.compile,
+      reconciler: options.reconciler,
+      ...(options.createTarget === undefined ? {} : { createTarget: () => options.createTarget!() }),
+      bindings: normalized,
+    });
   }
 
   /** 导出最后一次成功提交的场景，不重新编译或发送通知 */
@@ -191,15 +207,21 @@ export class SceneRuntime {
     }
 
     this.assertActive();
+    const outermost = !activeUpdates.has(this);
+    if (outermost) activeUpdates.add(this);
     let normalized: SceneNormalizationResult;
     try {
-      normalized = normalizeScene(source);
-      compile = bindInputCompileOptions(normalized.ir, normalized, compile);
-    } catch (cause) {
-      this.failures.push(toRuntimeDiagnostic('normalize', cause));
-      throw cause;
+      try {
+        normalized = normalizeScene(source);
+        compile = bindInputCompileOptions(normalized.ir, normalized, compile);
+      } catch (cause) {
+        this.failures.push(toRuntimeDiagnostic('normalize', cause));
+        throw cause;
+      }
+      this.compileIR(normalized.ir, compile);
+    } finally {
+      if (outermost) activeUpdates.delete(this);
     }
-    this.compileIR(normalized.ir, compile);
   }
 
   /** 使用已编译结果刷新提交目标并发布新版本，不重新编译场景 */
@@ -248,38 +270,10 @@ export class SceneRuntime {
 
   /** 在会话生命周期内复用离屏测量 Canvas，仅在每次编译缺省 font.family 时读取一次页面字体 */
   private createSessionTextMeasurer(): TextMeasurer {
-    let bodyFontFamily: string | undefined;
-    let hasResolvedBodyFont = false;
-    return (text, font) => {
-      if (this.defaultMeasureContext === undefined) {
-        try {
-          this.defaultMeasureContext =
-            typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-        } catch {
-          this.defaultMeasureContext = null;
-        }
-      }
-      const context = this.defaultMeasureContext;
-      if (context === null) return fallbackMeasurer(text, font);
-
-      let family = font.family;
-      if (family === undefined) {
-        if (!hasResolvedBodyFont) {
-          hasResolvedBodyFont = true;
-          const body = document.querySelector('body');
-          bodyFontFamily =
-            typeof getComputedStyle === 'undefined' || body === null
-              ? undefined
-              : getComputedStyle(body).fontFamily.trim() || undefined;
-        }
-        family = bodyFontFamily ?? 'sans-serif';
-      }
-      context.font = `${font.style ?? 'normal'} ${font.weight ?? 'normal'} ${font.size}px ${family}`;
-      const metrics: BrowserTextMetrics = context.measureText(text);
-      const ascent = Math.max(0, metrics.actualBoundingBoxAscent ?? font.size * 0.8);
-      const descent = Math.max(0, metrics.actualBoundingBoxDescent ?? font.size * 0.2);
-      return { width: metrics.width, height: ascent + descent || font.size * 1.2, ascent, descent };
-    };
+    return createCanvasTextMeasurer(() => {
+      if (this.defaultMeasureContext === undefined) this.defaultMeasureContext = resolveDefaultMeasureContext();
+      return this.defaultMeasureContext;
+    });
   }
 
   /** 首次提交时接入宿主目标；实际提交与回滚由目标执行 */
@@ -287,19 +281,8 @@ export class SceneRuntime {
     let target: ReconcilerCommitTarget | undefined;
     return {
       prepare: message => {
-        this.assertActive();
         target ??= createTarget();
-        this.assertActive();
-        const token = target.prepare(message);
-        return {
-          commit: () => {
-            this.assertActive();
-            token.commit();
-            this.assertActive();
-          },
-          rollback: () => token.rollback(),
-          dispose: () => token.dispose(),
-        };
+        return target.prepare(message);
       },
       dispose: () => target?.dispose?.(),
     };
@@ -332,7 +315,13 @@ export class SceneRuntime {
 
 /** 同步编译作者输入或 IR，返回 Scene（传入 `reconciler.shouldCaptureArtifacts: true` 时附带 `artifacts`） */
 export const compileToScene = (source: InputScene | IRScene, options: ProcessOptions = {}): CompileResult => {
-  const runtime = isInputScene(source) ? SceneRuntime.fromInput(source, options) : new SceneRuntime(source, options);
+  const processOptions: ProcessOptions = {
+    ...(options.compile === undefined ? {} : { compile: options.compile }),
+    ...(options.reconciler === undefined ? {} : { reconciler: options.reconciler }),
+  };
+  const runtime = isInputScene(source)
+    ? SceneRuntime.fromInput(source, processOptions)
+    : new SceneRuntime(source, processOptions);
   try {
     return runtime.current.compilation.result;
   } finally {

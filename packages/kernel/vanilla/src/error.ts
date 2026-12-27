@@ -63,7 +63,7 @@ export class RetikzVanillaError extends RetikzError<RetikzVanillaErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzVanillaErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzVanillaErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzVanillaErrorCode, message };
     super({
       code: options.code,
       message: options.message,

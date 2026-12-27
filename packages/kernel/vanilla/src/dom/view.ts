@@ -140,9 +140,9 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
 
   /** 释放会话资源并移除根元素，重复调用不再卸载 */
   dispose() {
+    this.runtime.dispose();
     this.unsubscribeMotion?.();
     this.unsubscribeMotion = undefined;
-    this.runtime.dispose();
     if (this.rootRemoved) return;
     this.root.remove();
     this.rootRemoved = true;

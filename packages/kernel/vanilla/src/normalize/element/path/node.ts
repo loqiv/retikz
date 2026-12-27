@@ -9,13 +9,7 @@ const ANGLE_RE = /^-?\d+(\.\d+)?$/;
 
 const DECIMAL_NUMBER_RE = /^-?\d+\.\d+$/;
 
-/**
- * 将字符串形式的节点引用简写解析为标准 `IRNodeTarget` 对象
- * @description 支持 `'id'`、`'id.anchor'`（标准方位锚点或 `'center'`）及 `'id.角度'`（如 `'A.30'`）；若节点 ID 含小数点或使用形状专属锚点，请直接传对象形式
- * @param shorthand 字符串节点引用简写
- * @returns 标准节点目标对象
- * @throws 输入形如小数、节点 ID 为空、角度非有限或锚点名称未知时抛出 `RetikzVanillaError`
- */
+/** 将字符串节点引用简写（`'id'`、`'id.anchor'`、`'id.角度'`）解析为标准 `IRNodeTarget`；非法格式抛出 `RetikzVanillaError` */
 export const parseNodeTarget = (shorthand: string): IRNodeTarget => {
   if (DECIMAL_NUMBER_RE.test(shorthand)) {
     throw new RetikzVanillaError(
