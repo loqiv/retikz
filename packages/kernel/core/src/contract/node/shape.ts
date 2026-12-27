@@ -153,7 +153,6 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
   /**
    * 缩放已解析的参数并返回相同输出类型，不再执行源字段转换
    * @description 适用于 `params` 含角度等非长度字段的形状；省略时按 `Math.sqrt(sx * sy)` 深度缩放 `params` 中的数值叶子
-   * @default scaleJsonObjectNumbers
    */
   scaleParams?: (params: TParams, sx: number, sy: number) => TParams;
 };

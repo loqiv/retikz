@@ -1,4 +1,4 @@
-import { assertPlainDataContainers } from '@retikz/foundation';
+import { assertPlainDataContainers, mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath, JsonObject, JsonValue } from '@retikz/foundation';
 
 import type { ShapeDefinition } from '../../contract';
@@ -41,7 +41,7 @@ export const resolveNodeShapePreset = (
   if (typeof shape === 'string') {
     if (shapeRegistry.has(shape)) return { type: shape, params: {} };
     if (shape === BuiltinShape.Circle) return { type: BuiltinShape.Ellipse, params: { circumscribe: 'equal' } };
-    if (shape === BuiltinShape.Diamond) return { type: 'polygon', params: { sides: 4, rotate: 0 } };
+    if (shape === BuiltinShape.Diamond) return { type: BuiltinShape.Polygon, params: { sides: 4, rotate: 0 } };
     return { type: shape, params: {} };
   }
 
@@ -49,8 +49,8 @@ export const resolveNodeShapePreset = (
   if (shapeRegistry.has(ref.type)) return { type: ref.type, params: ref.params ?? {} };
 
   if (ref.type === BuiltinShape.Circle) {
-    const rawParams = ref.params ?? {};
-    const unsupported = Object.keys(rawParams);
+    const rawParams: Record<string, unknown> = ref.params ?? {};
+    const unsupported = Object.keys(rawParams).filter(key => rawParams[key] !== undefined);
     if (unsupported.length > 0) {
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Resolve,
@@ -63,7 +63,8 @@ export const resolveNodeShapePreset = (
 
   if (ref.type === BuiltinShape.Diamond) {
     const rawParams = ref.params ?? {};
-    const unsupported = Object.keys(rawParams).filter(key => key !== 'aspectRatio' && key !== 'cornerRadius');
+    const definedParams = mergeDefinedProperties<JsonObject>([rawParams]) as JsonObject;
+    const unsupported = Object.keys(definedParams).filter(key => key !== 'aspectRatio' && key !== 'cornerRadius');
     if (unsupported.length > 0) {
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Resolve,
@@ -71,7 +72,7 @@ export const resolveNodeShapePreset = (
       );
     }
 
-    return { type: BuiltinShape.Polygon, params: { sides: 4, rotate: 0, ...rawParams } };
+    return { type: BuiltinShape.Polygon, params: { sides: 4, rotate: 0, ...definedParams } };
   }
 
   return { type: ref.type, params: ref.params ?? {} };
@@ -83,7 +84,14 @@ const scaleJsonNumbers = (value: JsonValue, factor: number): JsonValue => {
   if (Array.isArray(value)) return value.map(childValue => scaleJsonNumbers(childValue, factor));
   if (value !== null && typeof value === 'object') {
     const out: Record<string, JsonValue> = {};
-    for (const [key, childValue] of Object.entries(value)) out[key] = scaleJsonNumbers(childValue, factor);
+    for (const [key, childValue] of Object.entries(value)) {
+      const scaled = scaleJsonNumbers(childValue, factor);
+      if (key === '__proto__') {
+        Object.defineProperty(out, key, { value: scaled, enumerable: true, configurable: true, writable: true });
+      } else {
+        out[key] = scaled;
+      }
+    }
     return out;
   }
 
@@ -107,11 +115,16 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
   const mergedShapeParams: JsonObject =
     (shapeName === BuiltinShape.Rectangle || shapeName === BuiltinShape.Polygon) &&
     node.cornerRadius !== undefined &&
-    !('cornerRadius' in parsedShapeParams)
+    (parsedShapeParams as Record<string, unknown>).cornerRadius === undefined
       ? { ...parsedShapeParams, cornerRadius: node.cornerRadius }
       : parsedShapeParams;
 
-  const shapeScale = Math.sqrt(scaleX * scaleY);
+  const shapeScale =
+    scaleX === scaleY
+      ? scaleX
+      : Number.isFinite(scaleX * scaleY)
+        ? Math.sqrt(scaleX * scaleY)
+        : Math.sqrt(scaleX) * Math.sqrt(scaleY);
   const noScale = scaleX === 1 && scaleY === 1;
   let shapeParams: JsonObject;
   if (noScale) {

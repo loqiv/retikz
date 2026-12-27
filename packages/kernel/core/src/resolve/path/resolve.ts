@@ -385,7 +385,6 @@ const resolvePathContextualColors = (
   mode: ThemeMode,
   irPath: PropertyPath,
   labelMasterColor: string | undefined,
-  resolvedSteps?: PathColorSource['children'],
 ): PathColorSource => {
   const { style, children, label, marks, arrow, ...source } = path;
   const { fill, stroke, ...visual } = style ?? {};
@@ -431,9 +430,7 @@ const resolvePathContextualColors = (
     ...(children === undefined
       ? {}
       : {
-          children:
-            resolvedSteps ??
-            children.map((step, index) => resolveStepLabelColors(step, labelMasterColor, mode, irPath, index)),
+          children: children.map((step, index) => resolveStepLabelColors(step, labelMasterColor, mode, irPath, index)),
         }),
     ...(resolvedHostLabel === undefined ? {} : { label: resolvedHostLabel }),
     ...(marks === undefined

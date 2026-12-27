@@ -20,7 +20,7 @@ const verifiedJson = Symbol('verifiedJson');
 type CompositeParseContext = core.ParseContext<core.$ZodIssue> & { [verifiedJson]: WeakSet<object> };
 const compilations = new WeakMap<object, CompositeParseContext>();
 
-/** 仅在本轮组件解析中借用稳定输入。公开 parse 不携带此上下文。 */
+/** 仅在本轮组件解析中借用稳定输入。公开 parse 不携带此上下文 */
 export const compositeParseContext = (compilation: object): CompositeParseContext => {
   let context = compilations.get(compilation);
   if (!context) {
@@ -32,7 +32,7 @@ export const compositeParseContext = (compilation: object): CompositeParseContex
 
 /**
  * 公开解析按位置构造独立副本；编译时只记录完整验证成功的子树。
- * 特殊值沿途恢复快照交给原解析器诊断，避免重新读取出错的属性。
+ * 特殊值沿途恢复快照交给原解析器诊断，避免重新读取出错的属性
  */
 const readJson = (value: unknown, state: { needsValidation: boolean; verified?: WeakSet<object> }): unknown => {
   if (value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) return value;

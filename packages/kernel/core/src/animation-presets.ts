@@ -1,5 +1,6 @@
 // TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
 
+import { RetikzCoreError, RetikzCoreErrorCode } from './error';
 import type { AnimationDirection, IRAnimationOrigin, IRAnimationTrack } from './schemas';
 import { AnimationProperty } from './schemas';
 
@@ -9,7 +10,7 @@ export type AnimationPresetOptions = {
   duration?: number;
   /** 首次播放前的延迟时长（毫秒） */
   delay?: number;
-  /** 缓动函数，支持具名预设、cubic-bezier 四元组或自定义注册名；省略时使用各预设默认值 */
+  /** 缓动函数，支持内置具名预设或 `cubic-bezier` 四元组；省略时使用各预设默认值 */
   easing?: IRAnimationTrack['easing'];
   /**
    * 动画触发方式
@@ -204,4 +205,14 @@ export const stagger = (
   tracks: ReadonlyArray<IRAnimationTrack>,
   stepMs: number,
   startMs = 0,
-): Array<IRAnimationTrack> => tracks.map((track, index) => ({ ...track, delay: startMs + index * stepMs }));
+): Array<IRAnimationTrack> =>
+  tracks.map((track, index) => {
+    const delay = startMs + index * stepMs;
+    if (!Number.isFinite(delay) || delay < 0) {
+      throw new RetikzCoreError(
+        RetikzCoreErrorCode.Resolve,
+        `stagger produced an invalid delay (${String(delay)}) at track index ${index}; expected a finite non-negative number.`,
+      );
+    }
+    return { ...track, delay };
+  });

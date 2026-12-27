@@ -121,4 +121,9 @@ describe('循环/交错', () => {
     expect(out.map(t => t.delay)).toEqual([0, 100, 200]);
     expect(stagger([fadeIn()], 100, 50)[0].delay).toBe(50);
   });
+
+  it('stagger 拒绝负延迟或非有限溢出延迟', () => {
+    expect(() => stagger([fadeIn(), fadeIn()], -10)).toThrow();
+    expect(() => stagger([fadeIn(), fadeIn()], Number.MAX_VALUE, Number.MAX_VALUE)).toThrow();
+  });
 });
