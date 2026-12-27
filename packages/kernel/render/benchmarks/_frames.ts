@@ -1,10 +1,13 @@
 import type { IRScene, ScenePrimitive } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
-import type { ReconcilerResult } from '@retikz/reconciler';
+import type { ReconcilerResult, SceneBinding } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
+export type CompiledBenchmarkFrame = ReconcilerResult & Readonly<{ identities: ReadonlyArray<SceneBinding> }>;
+
 /** 只在计时外准备真实、带来源拓扑的提交候选 */
-export const compileFrame = (ir: IRScene) => {
+export const compileFrame = (ir: IRScene): CompiledBenchmarkFrame => {
+  let identities: ReadonlyArray<SceneBinding> | undefined;
   const session = new SceneReconciler(
     {
       measureText: (text, font) => ({
@@ -14,22 +17,31 @@ export const compileFrame = (ir: IRScene) => {
         descent: font.size * 0.2,
       }),
     },
-    { shouldCaptureProvenance: true },
+    {
+      target: {
+        prepare: commit => {
+          if (commit.kind === 'snapshot') identities = commit.identities;
+          return { commit: () => undefined, rollback: () => undefined, dispose: () => undefined };
+        },
+      },
+    },
   );
   try {
     const frame = session.mount(ir);
     expect(frame.compilation.diagnostics).toEqual([]);
-    return frame;
+    if (identities === undefined) throw new Error('Missing snapshot identities');
+    return { ...frame, identities };
   } finally {
     session.dispose();
   }
 };
 
 /** 独立 Scene 对象避免跨样本命中 Scene 内容缓存；借用不可变几何和来源 */
-export const freshFrame = (frame: ReconcilerResult, revision: number): ReconcilerResult => {
-  const { compilation } = frame;
+export const freshFrame = (frame: CompiledBenchmarkFrame, revision: number): CompiledBenchmarkFrame => {
+  const { compilation, identities } = frame;
   return {
     revision,
+    identities,
     compilation: { ...compilation, result: { ...compilation.result, scene: { ...compilation.result.scene } } },
   };
 };

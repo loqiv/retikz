@@ -19,7 +19,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' },
 ];
 
-/** 展示版本无关 ownerPath 模板如何经 resolveSceneTopology 绑定为跨版本 SceneIdentity */
+/** 展示版本无关 ownerPath 模板如何经 createSceneBindingResolver 绑定为跨版本 SceneIdentity */
 const TopologyBindingFlow: FC<TopologyBindingFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = topologyBindingFlowI18n[lang];

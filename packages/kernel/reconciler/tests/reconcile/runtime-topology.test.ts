@@ -19,10 +19,10 @@ import {
 } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { CompileOptions, SceneIdentity } from '@retikz/reconciler';
-import { resolveSceneTopology } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
+import { resolveSceneTopology } from '../../src/execute';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 

@@ -1,7 +1,7 @@
 import type { IRPatternPaint, IRScene } from '@retikz/core';
-import { resolveSceneTopology } from '@retikz/reconciler';
 import { assert, describe, expect, it } from 'vitest';
 
+import { resolveSceneTopology } from '../../src/execute';
 import type { InputWeaveElement, WeaveBatch } from '../../src/weave';
 import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';

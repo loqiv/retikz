@@ -1,5 +1,5 @@
 export * from './error';
-export { SCENE_ROOT_IDENTITY, createSceneIdentity, isSceneIdentityEqual, resolveSceneTopology } from './execute';
+export { SCENE_ROOT_IDENTITY, createSceneIdentity, isSceneIdentityEqual } from './execute';
 export type {
   CompileCompositeOptions,
   CompileHostOptions,

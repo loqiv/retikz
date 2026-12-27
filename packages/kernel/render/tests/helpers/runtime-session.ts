@@ -1,14 +1,14 @@
 import type { IRScene, ScenePrimitive } from '@retikz/core';
 import { comparePropertyPaths, readPropertyPath } from '@retikz/foundation';
-import { resolveSceneTopology, SceneReconciler } from '@retikz/reconciler';
+import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../src/_animation';
 import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src/runtime';
 import { createRenderTarget } from '../../src/runtime';
 import type { DisposableCleanupQueue } from '../../src/runtime/_shared';
+import { RenderSceneFrame } from '../../src/runtime/_shared';
 import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
-import { compileTestSnapshot } from './compilation';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -209,12 +209,39 @@ export const createSession = (
   return { handle, session };
 };
 
+const captureSnapshot = (source: IRScene, revision: number): SceneRuntimeSnapshot => {
+  let snapshot: SceneRuntimeSnapshot | undefined;
+  const frame = new RenderSceneFrame();
+  const reconciler = new SceneReconciler(
+    {},
+    {
+      target: {
+        prepare: commit => {
+          const prepared = frame.prepare({ ...commit, revision });
+          return {
+            commit: () => {
+              prepared.commit();
+              snapshot = prepared.snapshot;
+            },
+            rollback: () => prepared.rollback(),
+            dispose: () => undefined,
+          };
+        },
+      },
+    },
+  );
+  try {
+    reconciler.mount(source);
+  } finally {
+    reconciler.dispose();
+  }
+  if (snapshot === undefined) throw new Error('Missing snapshot');
+  return snapshot;
+};
+
 /** 编译一对固定 Runtime snapshot 与 canonical Patch，供内置 renderer 黑盒测试 */
 export const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
-  const [current, next] = [currentSource, nextSource].map((source, revision) => {
-    const compiled = compileTestSnapshot(source, {}, { shouldCaptureProvenance: true });
-    return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
-  });
+  const [current, next] = [currentSource, nextSource].map((source, revision) => captureSnapshot(source, revision));
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
   const patches: Array<SceneOutputPatch> = [];
   for (const [index, node] of next.topology.entries()) {
