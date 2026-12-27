@@ -1,5 +1,24 @@
 import type { ValueOf } from './types';
 
+/** Foundation 包稳定错误码 */
+export const RetikzFoundationErrorCode = {
+  /** 未被更细分错误码覆盖的通用 Foundation 错误 */
+  Default: 'FOUNDATION_ERROR',
+  /** 字符串为空或只包含空白 */
+  NonEmptyStringRequired: 'FOUNDATION_NON_EMPTY_STRING_REQUIRED',
+  /** 数值不是严格大于 0 的有限数 */
+  PositiveNumberRequired: 'FOUNDATION_POSITIVE_NUMBER_REQUIRED',
+  /** JSON 数据无效 */
+  Json: 'FOUNDATION_JSON_ERROR',
+  /** 静态颜色解析或不透明预合成输入无效 */
+  Color: 'FOUNDATION_COLOR_ERROR',
+} as const;
+
+/** Foundation 包稳定错误码取值 */
+export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
+
+const EMPTY_DETAILS = Object.freeze({});
+
 /**
  * Retikz 结构化错误的构造参数
  * @template TCode 错误分类代码的字符串类型，默认为 `string`
@@ -42,32 +61,14 @@ export class RetikzError<
    * @param options 错误代码、消息、详情与可选的原始原因
    */
   constructor(options: RetikzErrorOptions<TCode, TDetails>) {
-    super(options.message, { cause: options.cause });
+    const { cause } = options;
+    super(options.message, { cause });
     this.name = new.target.name;
     this.code = options.code;
     this.details = options.details;
-    this.cause = options.cause;
+    this.cause = cause;
   }
 }
-
-/** Foundation 包稳定错误码 */
-export const RetikzFoundationErrorCode = {
-  /** 未被更细分错误码覆盖的通用 Foundation 错误 */
-  Default: 'FOUNDATION_ERROR',
-  /** 字符串为空或只包含空白 */
-  NonEmptyStringRequired: 'FOUNDATION_NON_EMPTY_STRING_REQUIRED',
-  /** 数值不是严格大于 0 的有限数 */
-  PositiveNumberRequired: 'FOUNDATION_POSITIVE_NUMBER_REQUIRED',
-  /** JSON 数据无效 */
-  Json: 'FOUNDATION_JSON_ERROR',
-  /** 静态颜色解析或不透明预合成输入无效 */
-  Color: 'FOUNDATION_COLOR_ERROR',
-} as const;
-
-/** Foundation 包稳定错误码取值 */
-export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
-
-const EMPTY_DETAILS = Object.freeze({});
 
 /**
  * Foundation 包的统一结构化错误
