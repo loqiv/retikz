@@ -47,8 +47,6 @@ export type SelectedPlacement = {
   placement?: { used: boolean };
   declaration: CompositeReplayDeclaration;
   nestedIds?: ReadonlyMap<string, number>;
-  originOccurrence: CompileOccurrenceLocator;
-  layoutIdentity?: object;
   defaults: MergedScopeDefaults;
   theme: CanonicalTheme;
   emit: (chain: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => CompositeReplayTransaction;
@@ -75,8 +73,6 @@ export type CompositeCompileOwner = {
 export type CompositeReplayTransaction = {
   // 只有被选中重放时才参与补丁 id 的所有权判断
   nestedIds?: ReadonlyMap<string, number>;
-  /** 已验证的独立布局快照身份；输出块不持有回调凭证 */
-  layoutIdentity?: object;
   /** 创建 transaction 的 layout-aware composite callback owner */
   owner: CompositeCompileOwner;
   /** probe 根 occurrence，用于 replay 时保留 probe 内部路径后缀 */

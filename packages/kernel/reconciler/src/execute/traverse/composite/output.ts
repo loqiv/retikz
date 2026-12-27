@@ -19,37 +19,18 @@ import type {
   PreparedRuntimeOutput,
 } from './types';
 
-/** 匹配由普通图元及单层包装的重放组成的闭合分组；不递归将整个组件输出描述一遍 */
+/** 匹配仅由普通图元组成的闭合生成分组；含组件句柄或嵌套作用域时不整块缓存 */
 const describeOutputBlock = (
   output: Extract<CompositeRuntimeOutputChild, { kind: 'scope' }>,
   prepared: PreparedCompositeOutputs,
-) => {
+): ReadonlyArray<unknown> | undefined => {
+  if (output.children.length === 0) return;
   const input: Array<unknown> = [output.props];
-  const layouts: Array<object> = [];
-  let primitives = 0;
   for (const child of output.children) {
-    const entry = prepared.outputs.get(child)?.output;
-    if (!entry) {
-      if (!('type' in child) || 'namespace' in child || child.type === 'scope') return;
-      input.push('ir', child);
-      primitives++;
-      continue;
-    }
-    let replay = entry;
-    if (entry.kind === 'scope') {
-      if (entry.children.length !== 1) return;
-      const inner = prepared.outputs.get(entry.children[0])?.output;
-      if (inner?.kind !== 'replay') return;
-      input.push('scope', entry.props);
-      replay = inner;
-    }
-    if (replay.kind !== 'replay') return;
-    const transaction = prepared.replays.get(replay.replay)?.transaction;
-    if (!transaction?.layoutIdentity) return;
-    layouts.push(transaction.layoutIdentity);
-    input.push('replay', replay.wrapper, transaction.originOccurrence);
+    if (prepared.outputs.has(child) || !('type' in child) || 'namespace' in child || child.type === 'scope') return;
+    input.push('ir', child);
   }
-  return primitives ? { input, layouts } : undefined;
+  return input;
 };
 
 /** 将组件生成的 Scope 属性转换为普通作用域声明 */
@@ -191,8 +172,8 @@ export const compileCompositeOutput = (
   const retainedScope = execution.scopes?.get(output);
   execution.host.compileScopeChild(runtimeScopeChild, index, frame, {
     generatedOccurrence: scopeOccurrence,
-    // 子项由 compileNested 提交，不能只比较 Scope 外壳；整块复用还需核对预检后的子项声明与布局身份
-    blockStage:
+    // 子项由 compileNested 提交，仅对纯图元生成分组记录完整输出声明供整块复用
+    blockInput:
       !retainedScope &&
       execution.host.compositeDispatcher?.block &&
       (!execution.runtime.state.execution.provenanceTracker ||

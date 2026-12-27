@@ -137,7 +137,6 @@ const compilePagedOutputList = (
             frame: targetFrame,
             occurrence: position(offset),
             input: [page],
-            layouts: [],
             compile,
             page,
           }) && closed;

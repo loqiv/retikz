@@ -454,7 +454,6 @@ export const probeCompositeLayout = (
       visualBounds: previous.visualBounds,
       transaction: {
         ...previous.contribution,
-        layoutIdentity: previous.contribution,
         owner,
         originOccurrence: probeOccurrence,
       },
@@ -557,7 +556,6 @@ export const probeCompositeLayout = (
   };
 
   if (eligible && !readReference && (registrationOccurrences?.size ?? 0) === 0 && warnings.length === 0) {
-    transaction.layoutIdentity = contribution;
     probeStage.store({
       child,
       proposal: clonedProposal,

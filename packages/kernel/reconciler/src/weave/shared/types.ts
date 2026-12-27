@@ -277,7 +277,6 @@ export type WeaveStages<T extends WeaveNodeState | WeavePathState | WeaveCoordin
 /** 可整体复用的输出只在相同物理位置重放 */
 type WeaveCompositeBlock = {
   input: ReadonlyArray<unknown>;
-  layouts: ReadonlyArray<object>;
   context: ReadonlyArray<unknown>;
   contribution: WeaveContribution;
 };

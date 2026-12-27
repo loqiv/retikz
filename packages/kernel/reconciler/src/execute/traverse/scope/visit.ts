@@ -428,12 +428,12 @@ export const visitScope = (
     compileScopeTree(env, target, frame, options);
     return;
   }
-  const blockStage =
-    options.blockStage ??
+  const blockInput =
+    options.blockInput ??
     (!options.compileNested && ir.children.every(child => !('namespace' in child) && child.type !== 'scope')
-      ? { input: [ir], layouts: [] }
+      ? [ir]
       : undefined);
-  if (!blockStage) {
+  if (!blockInput) {
     compileScopeTree(env, target, frame, options);
     return;
   }
@@ -442,8 +442,7 @@ export const visitScope = (
     output,
     frame,
     occurrence,
-    input: blockStage.input,
-    layouts: blockStage.layouts,
+    input: blockInput,
     compile: local => compileScopeTree(env, target, local, options),
   });
 };

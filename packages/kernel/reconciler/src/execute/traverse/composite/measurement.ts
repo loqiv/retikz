@@ -490,7 +490,6 @@ export const createChildQueries = (
         scopes,
         environment: placement.environment ?? item.environment,
       },
-      originOccurrence: occurrence,
       nestedIds: opaqueDescendantIds(child),
       defaults: inheritance.defaults,
       theme: inheritance.theme,
