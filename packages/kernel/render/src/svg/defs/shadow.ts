@@ -3,7 +3,7 @@ import type { CanonicalDropShadow } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 import { boundsToRect, mergeBoundsRects, rectToBounds } from '@retikz/math';
 
-import { compactSvgAttrs } from '../_shared';
+import { compactSvgAttrs, hasCssVar, withStyle } from '../_shared';
 import type { SvgNode } from '../_shared';
 
 /** 将 shadow key 编码为稳定的 8 位十六进制 hash */
@@ -17,20 +17,17 @@ const hashKey = (key: string): string => {
   return (h >>> 0).toString(16).padStart(8, '0');
 };
 
-/** 按固定字段顺序将 `CanonicalDropShadow` 序列化为稳定的去重 key，与对象属性声明顺序无关 */
-const stableShadowKey = (s: CanonicalDropShadow): string => {
-  const parts: Array<string> = [];
-
-  for (const field of ['offsetX', 'offsetY', 'blur', 'color', 'opacity'] as const) {
-    const value = s[field];
-    if (value !== undefined) parts.push(`${field}=${value}`);
-  }
-
-  return parts.join('|');
-};
+/** 精确判断两份阴影配置是否完全一致（用于区分短哈希碰撞） */
+export const isSameShadow = (left: CanonicalDropShadow, right: CanonicalDropShadow): boolean =>
+  left.offsetX === right.offsetX &&
+  left.offsetY === right.offsetY &&
+  left.blur === right.blur &&
+  left.color === right.color &&
+  left.opacity === right.opacity;
 
 /** 根据阴影配置生成稳定的短哈希，用于拼接去重后的 SVG 滤镜 ID */
-export const shadowHash = (shadow: CanonicalDropShadow): string => hashKey(stableShadowKey(shadow));
+export const shadowHash = (shadow: CanonicalDropShadow): string =>
+  hashKey(JSON.stringify([shadow.offsetX, shadow.offsetY, shadow.blur ?? null, shadow.color, shadow.opacity ?? null]));
 
 /** 构建带指定 ID 的投影 `<filter>` 节点，合并外扩视口与引用图元的局部边界以防阴影被裁切 */
 export const buildShadowDefinition = (
@@ -41,6 +38,7 @@ export const buildShadowDefinition = (
 ): SvgNode => {
   const viewport = boundsToRect(expandBoundsForShadow(rectToBounds(region), shadow));
   const expanded = mergeBoundsRects(viewport, local) ?? viewport;
+  const colorUsesVar = hasCssVar(shadow.color);
   return {
     tag: 'filter',
     attrs: {
@@ -52,16 +50,19 @@ export const buildShadowDefinition = (
       height: expanded.height,
     },
     children: [
-      {
-        tag: 'feDropShadow',
-        attrs: compactSvgAttrs({
-          dx: shadow.offsetX,
-          dy: shadow.offsetY,
-          stdDeviation: (shadow.blur ?? 0) / 2,
-          'flood-color': shadow.color,
-          'flood-opacity': shadow.opacity,
-        }),
-      },
+      withStyle(
+        {
+          tag: 'feDropShadow',
+          attrs: compactSvgAttrs({
+            dx: shadow.offsetX,
+            dy: shadow.offsetY,
+            stdDeviation: (shadow.blur ?? 0) / 2,
+            'flood-color': colorUsesVar ? undefined : shadow.color,
+            'flood-opacity': shadow.opacity,
+          }),
+        },
+        colorUsesVar ? { 'flood-color': shadow.color } : undefined,
+      ),
     ],
   };
 };

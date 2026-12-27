@@ -7,6 +7,7 @@ import {
   isAutoplayTrigger,
   isTransformTrack,
 } from '../../_animation';
+import { hasCssVar } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import { addSvgNodeAttrs, defaultSvgAnimationWarn, SVG_ANIMATION_NUMERIC_ATTR, transformValue } from './shared';
 
@@ -52,7 +53,7 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
       case 'fill':
       case 'stroke': {
         const color = String(result.value);
-        if (color.includes('var(')) {
+        if (hasCssVar(color)) {
           staticStyle[track.property] = color;
           clearedStyle.delete(track.property);
           delete staticAttrs[track.property];

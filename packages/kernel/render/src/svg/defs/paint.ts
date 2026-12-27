@@ -4,7 +4,7 @@ import { clamp, DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../../_shared';
-import { compactSvgAttrs } from '../_shared';
+import { compactSvgAttrs, hasCssVar, withStyle } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildPrimitive, buildTransform } from '../primitives';
 import type { SvgPrimitiveBuildContext } from '../primitives';
@@ -23,12 +23,24 @@ const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
 type GradientStop = { offset: number; color: string; opacity?: number };
 
 type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
-/** 将渐变色标列表转换为 `<stop>` 节点数组 */
-const buildStops = (stops: ReadonlyArray<{ offset: number; color: string; opacity?: number }>): Array<SvgNode> =>
-  stops.map(s => ({
-    tag: 'stop',
-    attrs: compactSvgAttrs({ offset: s.offset, 'stop-color': s.color, 'stop-opacity': s.opacity }),
-  }));
+/** 将渐变色标列表按 `offset` 升序排列并转换为 `<stop>` 节点数组；含 CSS 变量的颜色写入内联样式 */
+const buildStops = (stops: ReadonlyArray<GradientStop>): Array<SvgNode> =>
+  [...stops]
+    .sort((a, b) => a.offset - b.offset)
+    .map(s => {
+      const colorUsesVar = hasCssVar(s.color);
+      return withStyle(
+        {
+          tag: 'stop',
+          attrs: compactSvgAttrs({
+            offset: s.offset,
+            'stop-color': colorUsesVar ? undefined : s.color,
+            'stop-opacity': s.opacity,
+          }),
+        },
+        colorUsesVar ? { 'stop-color': s.color } : undefined,
+      );
+    });
 
 const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientStop> => {
   const sorted = [...stops].sort((a, b) => a.offset - b.offset);

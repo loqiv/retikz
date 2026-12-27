@@ -50,8 +50,11 @@ const buildSvgFragment = (
   const mode = options.mode ?? SvgOutputMode.Hydratable;
   const isStatic = mode === SvgOutputMode.Static;
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
-  const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene), isStatic);
   const snapshotAt = options.snapshotAt;
+  const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene), {
+    isStatic,
+    isolateAnimatedPatterns: !isStatic && snapshotAt === undefined && options.animate !== false,
+  });
   const { onWarn } = options;
   const onAnimationWarn =
     onWarn !== undefined ? (message: string) => onWarn({ backend: 'svg', feature: 'animation', message }) : undefined;

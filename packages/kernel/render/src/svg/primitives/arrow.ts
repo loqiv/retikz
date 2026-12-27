@@ -46,6 +46,9 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
     }
   }
 
+  // 与 Canvas 一致：线宽非正时箭头缩放退化为零或倒置，直接省略箭头绘制
+  if (!(effectiveStrokeWidth > 0)) return children;
+
   // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元；静态模式仅投影自动播放轨道
   const liveStrokeTracks: Array<ColorAnimationTrack> =
     options.snapshotAt === undefined && options.animate && primitive.animations?.length

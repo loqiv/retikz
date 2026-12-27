@@ -1,9 +1,10 @@
 import { createRound, DEFAULT_PRECISION } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
-import type { SvgAttrs } from './types';
+import type { SvgAttrs, SvgNode, SvgStyle } from './types';
 
 const SAFE_SVG_TOKEN_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+const CSS_VAR_PATTERN = /(?:^|[^A-Za-z0-9_-])var\(/i;
 
 const hashToken = (value: string): string => {
   let hash = 2166136261;
@@ -15,6 +16,13 @@ const hashToken = (value: string): string => {
 
   return (hash >>> 0).toString(36);
 };
+
+/** 判断字符串值是否包含动态 CSS 变量引用 `var(...)`（按 CSS 语法忽略 ASCII 大小写） */
+export const hasCssVar = (value: string | number | undefined): boolean =>
+  typeof value === 'string' && CSS_VAR_PATTERN.test(value);
+
+/** 仅在存在内联样式时为 SVG 节点附加 `style` 字段 */
+export const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (style ? { ...node, style } : node);
 
 /** 路径与变换序列化共用的默认 SVG 坐标舍入函数 */
 export const roundSvgCoordinate = createRound(DEFAULT_PRECISION);

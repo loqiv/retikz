@@ -157,9 +157,7 @@ export class SvgAnimationCollector {
   private shouldSkipStaticTrack(track: IRAnimationTrack): boolean {
     if (!this.isStatic || isAutoplayTrigger(track)) return false;
     const { onWarn } = this;
-    onWarn(
-      `SVG animation: skipped interactive/manual track on "${track.property}" in static mode; rendering base.`,
-    );
+    onWarn(`SVG animation: skipped interactive/manual track on "${track.property}" in static mode; rendering base.`);
     return true;
   }
 

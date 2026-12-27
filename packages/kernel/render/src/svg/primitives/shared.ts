@@ -2,8 +2,10 @@ import type { CanonicalDropShadow, IRAnimationTrack, PaintValue, PathPrimitive, 
 import { AnimationProperty } from '@retikz/core';
 
 import { isAutoplayTrigger } from '../../_animation';
-import { SvgOutputMode } from '../_shared';
-import type { SvgNode, SvgStyle } from '../_shared';
+import { hasCssVar, SvgOutputMode, withStyle } from '../_shared';
+import type { SvgNode } from '../_shared';
+
+export { hasCssVar, withStyle };
 
 /** 几何形状图元联合（`rect` / `ellipse` / `path`） */
 export type ShapePrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
@@ -80,18 +82,9 @@ const EMPTY_ANIMATION_STATE: ActiveAnimationState = Object.freeze({
 export const isCssWideKeyword = (value: string | number | undefined): boolean =>
   typeof value === 'string' && CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase());
 
-const CSS_VAR_PATTERN = /(?:^|[^A-Za-z0-9_-])var\(/i;
-
-/** 判断字符串值是否包含动态 CSS 变量引用 `var(...)`（按 CSS 语法忽略 ASCII 大小写） */
-export const hasCssVar = (value: string | number | undefined): boolean =>
-  typeof value === 'string' && CSS_VAR_PATTERN.test(value);
-
 /** 判断字体族值是否依赖祖先级联上下文或动态 CSS 变量回退，不能视为独立静态字体 */
 export const isContextDependentFont = (value: string | undefined): boolean =>
   value === undefined || isCssWideKeyword(value) || hasCssVar(value);
-
-/** 仅在存在内联样式时为 SVG 节点附加 `style` 字段 */
-export const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (style ? { ...node, style } : node);
 
 /** 收集图元在当前输出模式、动画开关与截帧设置下实际生效的动画状态；无动画或禁用动画时零分配返回空单例 */
 export const collectActiveAnimationState = (

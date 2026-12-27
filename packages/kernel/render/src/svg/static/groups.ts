@@ -1,10 +1,14 @@
+import type { ValueOf } from '@retikz/foundation';
+
 import type { SvgNode } from '../_shared';
 
-const enum GroupAttrKind {
-  Empty = 0,
-  TransformOnly = 1,
-  Other = 2,
-}
+const GroupAttrKind = {
+  Empty: 0,
+  TransformOnly: 1,
+  Other: 2,
+} as const;
+
+type GroupAttrKind = ValueOf<typeof GroupAttrKind>;
 
 const classifyGroup = (node: SvgNode): GroupAttrKind => {
   if (node.style !== undefined) {

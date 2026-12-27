@@ -154,17 +154,26 @@ const buildPathNode = (
   const pathTracks = primitive.animations?.filter(track => PATH_ELEMENT_ANIMATION_PROPERTIES.has(track.property));
   const groupTracks = primitive.animations?.filter(track => !PATH_ELEMENT_ANIMATION_PROPERTIES.has(track.property));
   const pathOwnerId = context.isResourceContent ? context.hostId : (primitive.id ?? context.hostId);
-  // 外层 <g> 接管了 data-retikz-id，水合模式下内层动画路径必须保留 data-retikz-animation-owner 以供按 id 控制与 WAAPI 定位
+  const isLiveHydratable =
+    !isStatic && context.snapshotAt === undefined && context.animate !== false && context.decorate !== undefined;
+  let innerStyle = style;
+  let groupStyle: SvgStyle | undefined;
+  if (style?.['mix-blend-mode'] !== undefined) {
+    const { 'mix-blend-mode': blendMode, ...restStyle } = style;
+    groupStyle = { 'mix-blend-mode': blendMode };
+    innerStyle = Object.keys(restStyle).length > 0 ? restStyle : undefined;
+  }
+  // 外层 <g> 接管了 data-retikz-id，水合实时动画模式下内层动画路径必须保留 data-retikz-animation-owner 以供按 id 控制与 WAAPI 定位
   const innerPath = withStyle(
     {
       tag: 'path',
       attrs: compactSvgAttrs({
         d: buildPathD(primitive.commands),
         ...attrs,
-        'data-retikz-animation-owner': !isStatic && pathTracks?.length ? pathOwnerId : undefined,
+        'data-retikz-animation-owner': isLiveHydratable && pathTracks?.length ? pathOwnerId : undefined,
       }),
     },
-    style,
+    innerStyle,
   );
   const pathNode =
     context.decorate && pathTracks?.length
@@ -176,15 +185,18 @@ const buildPathNode = (
       : innerPath;
 
   return {
-    node: {
-      tag: 'g',
-      attrs: compactSvgAttrs({
-        'data-retikz-id': elementId,
-        opacity,
-        filter,
-      }),
-      children: [pathNode, ...arrows],
-    },
+    node: withStyle(
+      {
+        tag: 'g',
+        attrs: compactSvgAttrs({
+          'data-retikz-id': elementId,
+          opacity,
+          filter,
+        }),
+        children: [pathNode, ...arrows],
+      },
+      groupStyle,
+    ),
     animations: groupTracks,
   };
 };
@@ -271,8 +283,10 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
   }
 
   const hasAnimations = animations !== undefined && animations.length > 0;
+  const isLiveHydratable =
+    !isStatic && context.snapshotAt === undefined && context.animate !== false && context.decorate !== undefined;
   if (
-    !isStatic &&
+    isLiveHydratable &&
     hasAnimations &&
     context.hostId !== undefined &&
     (context.isResourceContent || primitive.id === undefined)

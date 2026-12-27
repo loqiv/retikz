@@ -85,7 +85,7 @@ const collectShareablePaths = (
 
 /** 在静态模式的描述树正文中共享重复的纯几何 `<path>`；绘制属性与资源引用留在 `<use>` 实例，仅在净字节严格缩小时提取 */
 export const shareSvgPaths = (children: Array<SvgNode>, safeIdPrefix: string, existingDefs?: SvgNode): void => {
-  /** 按路径几何 `d` 索引的候选 `<path>` 节点映射表（单实例直接存节点，出现第二实例再建数组） */
+  // 按路径几何 d 索引的候选 <path> 节点映射表（单实例直接存节点，出现第二实例再建数组）
   const pathNodesByDataMap = new Map<string, SvgNode | Array<SvgNode>>();
   if (!collectShareablePaths(children, pathNodesByDataMap, true)) return;
 
