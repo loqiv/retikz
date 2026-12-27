@@ -2,6 +2,7 @@ import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive,
 import { visitSceneContent } from '@retikz/core';
 
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { isPaintResourceRef } from './paint';
 
 /** 内部 Runtime 持有的稳定场景内容，生命周期内不允许修改 */
 type PreparedSceneContent = {
@@ -91,3 +92,44 @@ export const sharePreparedSceneResources = (source: Scene, derived: Scene): Scen
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */
 export const getSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> =>
   runtimeContentCache.get(scene)?.resourceMap ?? sharedResourceMapCache.get(scene) ?? readSceneResources(scene);
+
+/** 递归判断图元列表（含嵌套分组、箭头标记与引用图案资源）是否传递包含动画 */
+const hasAnimatedPrimitives = (
+  primitives: ReadonlyArray<ScenePrimitive>,
+  resources: ReadonlyMap<string, SceneResource>,
+  cache: Map<string, boolean>,
+): boolean =>
+  primitives.some(primitive => {
+    if (primitive.animations !== undefined && primitive.animations.length > 0) return true;
+    if (primitive.type === 'group') return hasAnimatedPrimitives(primitive.children, resources, cache);
+    if (primitive.type === 'text') return false;
+    if (
+      (isPaintResourceRef(primitive.fill) && hasAnimatedPatternResource(primitive.fill.id, resources, cache)) ||
+      (isPaintResourceRef(primitive.stroke) && hasAnimatedPatternResource(primitive.stroke.id, resources, cache))
+    ) {
+      return true;
+    }
+    if (primitive.type === 'path') {
+      return (
+        (primitive.arrowStart !== undefined && hasAnimatedPrimitives(primitive.arrowStart.marker, resources, cache)) ||
+        (primitive.arrowEnd !== undefined && hasAnimatedPrimitives(primitive.arrowEnd.marker, resources, cache))
+      );
+    }
+    return false;
+  });
+
+/** 判断指定图案资源是否传递包含动画，并使用可选缓存避免循环引用与重复递归 */
+export const hasAnimatedPatternResource = (
+  resourceId: string,
+  resources: ReadonlyMap<string, SceneResource>,
+  cache: Map<string, boolean> = new Map(),
+): boolean => {
+  const cached = cache.get(resourceId);
+  if (cached !== undefined) return cached;
+  const resource = resources.get(resourceId);
+  if (resource?.kind !== 'paint' || !('tile' in resource)) return false;
+  cache.set(resourceId, false);
+  const animated = hasAnimatedPrimitives(resource.tile.motif, resources, cache);
+  cache.set(resourceId, animated);
+  return animated;
+};

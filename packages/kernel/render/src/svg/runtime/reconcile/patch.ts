@@ -1,12 +1,12 @@
-import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOutputPatch } from '@retikz/reconciler';
 
-import type { SvgNode } from '../..';
-import { SvgOutputMode } from '../..';
 import type { PreparedSceneFrame, SceneIdentityMap } from '../../../_runtime';
+import { isPaintResourceRef } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import { buildPrimitive } from '../../emit';
+import { buildPrimitive, SvgOutputMode } from '../../emit';
+import type { SvgNode } from '../../emit';
 import type { MutationJournal } from '../dom';
 import { createSvgElement, isSvgElement } from '../dom';
 import type { SvgDomRegistry, SvgElementMeta } from '../state';
@@ -53,13 +53,9 @@ type PreparedEntityPatch =
 /** 实体级补丁预解析计划 */
 export type PreparedEntityPatchPlan = Readonly<{
   patches: ReadonlyArray<PreparedEntityPatch>;
-  removedTargets: ReadonlyArray<Element>;
   publish: () => void;
   restore: () => void;
 }>;
-
-const isPaintResourceRef = (paint: PaintValue | undefined): boolean =>
-  typeof paint === 'object' && paint.kind === 'resourceRef';
 
 const hasPrimitiveAnimation = (primitive: PatchPrimitive): boolean =>
   (primitive.animations?.length ?? 0) > 0 ||
@@ -167,11 +163,7 @@ const indexInsertedSubtree = (
   let cursor = 0;
 
   const visit = (node: ScenePrimitive, element: SVGElement): void => {
-    const binding = identities.at(cursor);
-    cursor += 1;
-    if (binding === undefined) {
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate topology index is invalid');
-    }
+    const binding = identities[cursor++];
     target.set(binding.identity, element);
     targetEntries.push([
       element,
@@ -230,11 +222,7 @@ export const canApplyEntityPatch = (
   const cached = simpleScenes.get(next);
   if (cached !== undefined) return cached;
 
-  const supported =
-    next.animations.length === 0 &&
-    next.resources.paints.length === 0 &&
-    next.resources.clips.length === 0 &&
-    !doesPatchIntroduceComplexFeature(patch.patches);
+  const supported = !doesPatchIntroduceComplexFeature(patch.patches);
   simpleScenes.set(next, supported);
   return supported;
 };
@@ -357,16 +345,25 @@ export const prepareEntityPatchPlan = (input: {
     }
   });
 
-  const removedTargets: Array<Element> = [];
   frame.visitChanges((identity, _before, after) => {
-    if (!after) {
-      const removed = currentElements.get(identity);
-      if (removed !== undefined) removedTargets.push(removed);
-      candidates.delete(identity);
-    }
+    if (!after) candidates.delete(identity);
   });
 
-  return { patches, removedTargets, publish: () => candidates.publish(), restore: () => candidates.restore() };
+  return { patches, publish: () => candidates.publish(), restore: () => candidates.restore() };
+};
+
+/** 收集待移除 DOM 子树内仍挂在其中且已登记水合目标的元素（按文档先序，零 `querySelectorAll`） */
+const collectSubtreeTargets = (root: Element, registry: SvgDomRegistry): Array<Element> => {
+  const targets: Array<Element> = [];
+  const stack: Array<Element> = [root];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    if (registry.targetIndex.has(current)) targets.push(current);
+    for (let index = current.children.length - 1; index >= 0; index -= 1) {
+      stack.push(current.children[index]);
+    }
+  }
+  return targets;
 };
 
 /** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划，并同步更新 `SvgDomRegistry`（零 `querySelectorAll`） */
@@ -375,13 +372,12 @@ export const applyEntityPatchPlan = (
   journal: MutationJournal,
   registry: SvgDomRegistry,
 ): void => {
-  // 先从索引移除本帧确定删除的 occurrence，避免同批先删后插同名 ID 时对已离屏节点做文档序比较
-  registry.removeTargets(plan.removedTargets, journal);
-
   for (const prepared of plan.patches) {
     switch (prepared.kind) {
       case 'remove': {
         const { element } = prepared;
+        // 在离屏移除前按当前子树注销 occurrence（兼容同批先删后插同身份/同 ID 与已移出子元素）
+        registry.removeTargets(collectSubtreeTargets(element, registry), journal);
         const parent = element.parentNode!;
         const next = element.nextSibling;
         journal.mutate(

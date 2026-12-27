@@ -1,7 +1,7 @@
 import type { IRScene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import { isRetikzError } from '@retikz/foundation';
-import { SceneReconciler } from '@retikz/reconciler';
+import { createSceneIdentity, SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -711,4 +711,72 @@ it('已释放 RenderTargetController 再次 prepare 抛出 RuntimeRendererDispos
   });
   expect(err.code).toBe(RetikzRenderErrorCode.Canvas);
   expect(err.message).toBe('explicit');
+});
+
+it('过期事务 commit 基线校验失败后 rollback 不得覆盖后提交成功的已提交状态', () => {
+  let committedRevision = -1;
+  const executor = new RendererExecutor(
+    (_message, snapshot) => {
+      const prior = committedRevision;
+      let applied = false;
+      return {
+        commit: () => {
+          committedRevision = snapshot.revision;
+          applied = true;
+        },
+        rollback: () => {
+          if (applied) committedRevision = prior;
+        },
+        dispose: () => undefined,
+      };
+    },
+    () => ({ revision: committedRevision }),
+    () => undefined,
+  );
+  const renderTarget = createRenderTargetWithExecutor(
+    {
+      backend: 'svg',
+      host: svgHost,
+      options: { idPrefix: 'stale-rollback' },
+      configuration: () => ({}),
+    },
+    executor,
+  );
+
+  const makeSnapshot = (revision: number, fill: string): Extract<SceneCommit, { kind: 'snapshot' }> => ({
+    kind: 'snapshot',
+    revision,
+    scene: {
+      layout: { x: 0, y: 0, width: 40, height: 40 },
+      resources: { paints: [], clips: [] },
+      animations: [],
+      primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill }],
+    },
+    identities: [{ identity: createSceneIdentity(['box']), semanticOwner: createSceneIdentity(['box']) }],
+  });
+
+  const mount = renderTarget.target.prepare(makeSnapshot(0, '#111111'));
+  mount.commit();
+  mount.dispose();
+  expect(renderTarget.read().snapshot.revision).toBe(0);
+
+  // 同一基线 revision 0 下并发准备事务 A 与过期事务 B
+  const txA = renderTarget.target.prepare(makeSnapshot(1, '#222222'));
+  const txB = renderTarget.target.prepare(makeSnapshot(1, '#333333'));
+
+  txA.commit();
+  txA.dispose();
+  expect(renderTarget.read().snapshot.revision).toBe(1);
+
+  // 过期事务 B commit 因基线失配失败，随后 rollback / dispose 不得把已提交状态回退到 revision 0
+  expect(() => txB.commit()).toThrowError(
+    expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch }),
+  );
+  txB.rollback();
+  txB.dispose();
+
+  expect(renderTarget.read().snapshot.revision).toBe(1);
+  expect(committedRevision).toBe(1);
+
+  renderTarget.target.dispose?.();
 });

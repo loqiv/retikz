@@ -1,6 +1,7 @@
 import { calculateBoundsOfPrimitives } from '@retikz/core';
 import type { CanonicalDropShadow, Scene, ScenePrimitive, SceneResource } from '@retikz/core';
 
+import { hasAnimatedPatternResource } from '../../../_shared';
 import { compactSvgAttrs, toSafeSvgToken } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildPathD } from '../primitives';
@@ -50,7 +51,8 @@ export class SvgDefinitionCollector {
   /** 按需登记填充资源并返回带实例前缀的 `url(#...)` 引用；仅在实时水合动画开启时按宿主隔离含动画图案 */
   paintRefUrl(resourceId: string, suffix: string, resourceContext: () => SvgPrimitiveBuildContext): string {
     const resource = this.resources.get(resourceId);
-    const shouldIsolate = this.isolateAnimatedPatterns && this.patternHasAnimations(resourceId);
+    const shouldIsolate =
+      this.isolateAnimatedPatterns && hasAnimatedPatternResource(resourceId, this.resources, this.animatedPatterns);
     const id = `retikz-paint-${this.safeIdPrefix}-${toSafeSvgToken(resourceId)}${shouldIsolate ? suffix : ''}`;
     if (resource?.kind === 'paint' && !this.definitions.has(id)) {
       this.definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext()));
@@ -86,43 +88,5 @@ export class SvgDefinitionCollector {
       definitionNodes.push(buildShadowDefinition(shadow, id, scene.layout, local));
     }
     return definitionNodes.length ? { tag: 'defs', attrs: {}, children: definitionNodes } : undefined;
-  }
-
-  private patternHasAnimations(resourceId: string): boolean {
-    const cached = this.animatedPatterns.get(resourceId);
-    if (cached !== undefined) return cached;
-    const resource = this.resources.get(resourceId);
-    if (resource?.kind !== 'paint' || !('tile' in resource)) return false;
-    this.animatedPatterns.set(resourceId, false);
-    const has = resource.tile.motif.some(child => this.primitiveHasAnimations(child));
-    this.animatedPatterns.set(resourceId, has);
-    return has;
-  }
-
-  private primitiveHasAnimations(primitive: ScenePrimitive): boolean {
-    if (primitive.animations !== undefined && primitive.animations.length > 0) return true;
-    if (primitive.type === 'group') return primitive.children.some(child => this.primitiveHasAnimations(child));
-    if (primitive.type === 'text') return false;
-    if (
-      typeof primitive.fill === 'object' &&
-      primitive.fill.kind === 'resourceRef' &&
-      this.patternHasAnimations(primitive.fill.id)
-    ) {
-      return true;
-    }
-    if (
-      typeof primitive.stroke === 'object' &&
-      primitive.stroke.kind === 'resourceRef' &&
-      this.patternHasAnimations(primitive.stroke.id)
-    ) {
-      return true;
-    }
-    if (primitive.type === 'path') {
-      return (
-        (primitive.arrowStart?.marker.some(child => this.primitiveHasAnimations(child)) ?? false) ||
-        (primitive.arrowEnd?.marker.some(child => this.primitiveHasAnimations(child)) ?? false)
-      );
-    }
-    return false;
   }
 }

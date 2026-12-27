@@ -1,10 +1,8 @@
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
-import { prepareRuntimeConfig } from './_runtime';
-import type { InputRenderRuntimeConfig } from './_runtime';
-import { isHostElement, RenderMode } from './_runtime';
-import type { InputRenderHost, RendererExecutor, RendererRead } from './_runtime';
+import { isHostElement, prepareRuntimeConfig, RenderMode } from './_runtime';
+import type { InputRenderHost, InputRenderRuntimeConfig, RendererExecutor, RendererRead } from './_runtime';
 import { RenderTracePhase, RenderTraceUnit } from './_shared';
 import { createCanvasRenderer } from './canvas/runtime';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from './error';
@@ -75,11 +73,12 @@ class RenderTargetController {
           committed = true;
         },
         rollback: () => {
+          const wasCommitted = committed;
           committed = false;
           try {
             token.rollback();
           } finally {
-            this.committedRead = priorRead;
+            if (wasCommitted) this.committedRead = priorRead;
           }
         },
         dispose: () => {

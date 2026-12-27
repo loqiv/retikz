@@ -17,7 +17,7 @@ export class SceneIdentityMap<TValue> {
     for (const [identity, value] of entries) {
       if (!this.set(identity, value)) {
         throw new RetikzRenderError({
-          code: RetikzRenderErrorCode.SceneIdentityInvalid,
+          code: RetikzRenderErrorCode.Runtime,
           message: 'Duplicate runtime identity path',
           cause: createSceneIdentity(identity.path),
         });

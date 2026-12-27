@@ -123,8 +123,12 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
     };
   }
 
+  if (track.property === AnimationProperty.ViewBox) {
+    return { skip: 'viewBox is a scene-level camera track' };
+  }
+
   const cssProperty =
-    track.property === 'fill' || track.property === 'stroke' || track.property === 'viewBox'
+    track.property === 'fill' || track.property === 'stroke'
       ? track.property
       : SVG_ANIMATION_NUMERIC_ATTR[track.property];
 

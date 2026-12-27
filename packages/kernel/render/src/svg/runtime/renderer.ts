@@ -5,21 +5,22 @@ import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type { AnimationControls } from '../../_animation';
 import type { HydrationController } from '../../_hydration';
 import {
-  applyRuntimeHydrationWithRecovery,
   diffCommitAnimations,
   DisposableCleanupQueue,
-  restoreRuntimeHydration,
+  RendererExecutor,
+  RenderMode,
   runBestEffortCleanup,
+  RuntimeHydrationTransaction,
 } from '../../_runtime';
 import type {
   InputRenderRuntimeConfig,
   PreparedSceneFrame,
+  RendererReceipt,
   RuntimeHydrationBinding,
   SceneRuntimeSnapshot,
+  SvgRendererOptions,
 } from '../../_runtime';
-import type { RendererReceipt, SvgRendererOptions } from '../../_runtime';
-import { RendererExecutor, RenderMode } from '../../_runtime';
-import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared';
+import { calculateDisplaySize } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgDocumentPlan } from '../emit';
 import { buildSvgDocumentPlan } from '../emit';
@@ -65,7 +66,7 @@ type InputFullOrPatchCommit = {
 /** 构建当前场景快照对应的完整 SVG 描述树与构建期结构计划 */
 const buildDescriptorPlan = (scene: Scene, config: InputRenderRuntimeConfig, idPrefix: string): SvgDocumentPlan => {
   const size = calculateDisplaySize(scene.layout, config.width, config.height);
-  const plan = buildSvgDocumentPlan(prepareRuntimeSceneContent(scene), {
+  const plan = buildSvgDocumentPlan(scene, {
     idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
@@ -99,6 +100,7 @@ class SvgRenderer {
   };
   private readonly candidateHydrationCleanup = new DisposableCleanupQueue<HydrationController>();
   private readonly candidateAnimationCleanup = new DisposableCleanupQueue<AnimationControls>();
+  private stoppedAnimations = new WeakMap<Element, Set<Animation>>();
 
   constructor(
     private readonly host: SVGSVGElement,
@@ -124,12 +126,14 @@ class SvgRenderer {
     if (patch && !patch.patches.length && !patch.root && this.committed.snapshot) {
       if (configUnchanged) {
         const before = this.committed.snapshot;
+        let committed = false;
         return {
           commit: () => {
             this.committed.snapshot = snapshot;
+            committed = true;
           },
           rollback: () => {
-            this.committed.snapshot = before;
+            if (committed) this.committed.snapshot = before;
           },
           dispose: () => undefined,
         };
@@ -228,6 +232,7 @@ class SvgRenderer {
         this.committed.ownedAttributes = new Set();
         this.committed.ownedStyles = new Set();
         this.committed.config = undefined;
+        this.stoppedAnimations = new WeakMap<Element, Set<Animation>>();
       },
     ]);
   }
@@ -245,17 +250,16 @@ class SvgRenderer {
       isObjectPropertiesEqual(previousConfig?.handlerContributions, config.handlerContributions, { depth: 4 })
         ? previousBinding.handlers
         : undefined;
+    const hydrationTx = new RuntimeHydrationTransaction({
+      host: this.host,
+      renderer: RenderMode.Svg,
+      existing: previousHydration,
+      previousBinding,
+      cleanupQueue: this.candidateHydrationCleanup,
+    });
 
-    let hydration: HydrationController | undefined;
-    let hydrationApplied = false;
+    let committed = false;
     let rolledBack = false;
-
-    const disposeCandidateHydration = (): void => {
-      if (previousHydration !== undefined || hydration === undefined) return;
-      const candidate = hydration;
-      this.candidateHydrationCleanup.dispose(candidate);
-      hydration = undefined;
-    };
 
     return {
       commit: () => {
@@ -265,41 +269,31 @@ class SvgRenderer {
           config,
           registry: this.committed.registry,
           reusableHandlers,
+          stoppedByElement: this.stoppedAnimations,
         });
-        hydrationApplied = true;
-        hydration = applyRuntimeHydrationWithRecovery({
-          existing: previousHydration,
-          host: this.host,
-          binding: nextBinding,
-          renderer: RenderMode.Svg,
-          onSetupFailure: controller => {
-            hydration = controller;
-            this.candidateHydrationCleanup.retain(controller);
-          },
-        });
+        const hydration = hydrationTx.apply(nextBinding);
         this.committed.snapshot = snapshot;
         this.committed.hydration = hydration;
         this.committed.hydrationBinding = nextBinding;
         this.committed.config = config;
+        committed = true;
       },
       rollback: () => {
         rolledBack = true;
         runBestEffortCleanup([
-          disposeCandidateHydration,
+          () => hydrationTx.disposeCandidate(),
           () => {
+            if (!committed) return;
             this.committed.snapshot = previousSnapshot;
             this.committed.hydration = previousHydration;
             this.committed.hydrationBinding = previousBinding;
             this.committed.config = previousConfig;
           },
-          () => {
-            if (!hydrationApplied || previousHydration === undefined) return;
-            restoreRuntimeHydration(previousHydration, previousBinding);
-          },
+          () => hydrationTx.restorePrevious(),
         ]);
       },
       dispose: () => {
-        if (rolledBack) disposeCandidateHydration();
+        if (rolledBack) hydrationTx.disposeCandidate();
       },
     };
   }
@@ -313,7 +307,14 @@ class SvgRenderer {
     const beforeBinding = this.committed.hydrationBinding;
     const beforeHydration = this.committed.hydration;
     const journal = new MutationJournal();
-    let hydrationApplied = false;
+    const hydrationTx = new RuntimeHydrationTransaction({
+      host: this.host,
+      renderer: RenderMode.Svg,
+      existing: beforeHydration,
+      previousBinding: beforeBinding,
+      cleanupQueue: this.candidateHydrationCleanup,
+    });
+    let committed = false;
 
     return {
       commit: () => {
@@ -326,30 +327,24 @@ class SvgRenderer {
             config,
             registry: this.committed.registry,
             reusableHandlers: beforeBinding.handlers,
+            stoppedByElement: this.stoppedAnimations,
           });
-          hydrationApplied = true;
-          applyRuntimeHydrationWithRecovery({
-            existing: beforeHydration,
-            host: this.host,
-            binding: nextBinding,
-            renderer: RenderMode.Svg,
-          });
+          hydrationTx.apply(nextBinding);
         }
         this.committed.snapshot = snapshot;
         this.committed.hydrationBinding = nextBinding;
+        committed = true;
         markSimpleScene(snapshot.scene);
       },
       rollback: () => {
         runBestEffortCleanup([
           () => journal.rollback(),
           () => {
+            if (!committed) return;
             this.committed.snapshot = before;
             this.committed.hydrationBinding = beforeBinding;
           },
-          () => {
-            if (!hydrationApplied || beforeHydration === undefined) return;
-            restoreRuntimeHydration(beforeHydration, beforeBinding);
-          },
+          () => hydrationTx.restorePrevious(),
         ]);
       },
       dispose: () => undefined,
@@ -370,6 +365,13 @@ class SvgRenderer {
       isObjectPropertiesEqual(previous.config?.handlerContributions, config.handlerContributions, { depth: 4 })
         ? previous.hydrationBinding.handlers
         : undefined;
+    const hydrationTx = new RuntimeHydrationTransaction({
+      host: this.host,
+      renderer: RenderMode.Svg,
+      existing: previous.hydration,
+      previousBinding: previous.hydrationBinding,
+      cleanupQueue: this.candidateHydrationCleanup,
+    });
 
     let journal: MutationJournal | undefined;
     let animation: SvgAnimationState | undefined;
@@ -378,18 +380,8 @@ class SvgRenderer {
       | undefined;
     let deactivatedPreviousAnimation: SvgAnimationState | undefined;
     const suspendedAnimation: Array<{ control: SvgAnimationControl; resume?: () => void }> = [];
-    let hydration: HydrationController | undefined;
-    let hydrationBinding: RuntimeHydrationBinding | undefined;
     let committed = false;
     let rolledBack = false;
-    let hydrationApplied = false;
-
-    const disposeCandidateHydration = (): void => {
-      if (previous.hydration !== undefined || hydration === undefined) return;
-      const candidate = hydration;
-      this.candidateHydrationCleanup.dispose(candidate);
-      hydration = undefined;
-    };
 
     return {
       commit: () => {
@@ -447,24 +439,15 @@ class SvgRenderer {
           };
         }
 
-        hydrationBinding = SvgHydrationBinding.create({
+        const hydrationBinding = SvgHydrationBinding.create({
           host: this.host,
           snapshot,
           config,
           registry: nextRegistry,
           reusableHandlers,
+          stoppedByElement: this.stoppedAnimations,
         });
-        hydrationApplied = true;
-        hydration = applyRuntimeHydrationWithRecovery({
-          existing: previous.hydration,
-          host: this.host,
-          binding: hydrationBinding,
-          renderer: RenderMode.Svg,
-          onSetupFailure: controller => {
-            hydration = controller;
-            this.candidateHydrationCleanup.retain(controller);
-          },
-        });
+        const hydration = hydrationTx.apply(hydrationBinding);
 
         for (const control of animationTransition?.retired ?? []) {
           if (!control.gate.enabled) continue;
@@ -497,7 +480,7 @@ class SvgRenderer {
       rollback: () => {
         rolledBack = true;
         runBestEffortCleanup([
-          disposeCandidateHydration,
+          () => hydrationTx.disposeCandidate(),
           () => {
             if (animation !== undefined && animation !== previous.animation) animation.setActive(false);
           },
@@ -512,17 +495,14 @@ class SvgRenderer {
             deactivatedPreviousAnimation = undefined;
           },
           () => {
-            Object.assign(this.committed, previous);
+            if (committed) Object.assign(this.committed, previous);
           },
-          () => {
-            if (!hydrationApplied || previous.hydration === undefined) return;
-            restoreRuntimeHydration(previous.hydration, previous.hydrationBinding);
-          },
+          () => hydrationTx.restorePrevious(),
         ]);
       },
       dispose: () => {
         runBestEffortCleanup([
-          ...(rolledBack ? [disposeCandidateHydration] : []),
+          ...(rolledBack ? [() => hydrationTx.disposeCandidate()] : []),
           ...(committed && !rolledBack
             ? (animationTransition?.retired.map(control => () => control.controls.dispose()) ?? [])
             : []),

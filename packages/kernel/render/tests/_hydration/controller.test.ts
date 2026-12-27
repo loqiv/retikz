@@ -281,7 +281,7 @@ describe('Hydration 控制器', () => {
     expect(failure).toEqual(
       expect.objectContaining({
         name: 'RetikzRenderError',
-        code: RetikzRenderErrorCode.HydrationControllerSetupFailed,
+        code: RetikzRenderErrorCode.Runtime,
         cause: setupCause,
         details: expect.objectContaining({ cleanupCause }),
       }),

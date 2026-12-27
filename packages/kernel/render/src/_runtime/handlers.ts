@@ -7,6 +7,7 @@ import type {
   HydrationUpdateInput,
   Locate,
 } from '../_hydration';
+import type { DisposableCleanupQueue } from './cleanup';
 import type { RenderHandlerContribution } from './config';
 import type { RenderMode } from './renderer';
 
@@ -25,13 +26,13 @@ export type RuntimeHydrationBinding = Readonly<{
   buildContext: HydrationContextBuilder;
 }>;
 
-type InputApplyRuntimeHydration = {
-  existing: HydrationController | undefined;
+type InputRuntimeHydrationTransaction = Readonly<{
   host: EventTarget;
-  binding: RuntimeHydrationBinding | undefined;
   renderer: RenderMode;
-  onSetupFailure?: (controller: HydrationController) => void;
-};
+  existing: HydrationController | undefined;
+  previousBinding: RuntimeHydrationBinding | undefined;
+  cleanupQueue: DisposableCleanupQueue<HydrationController>;
+}>;
 
 /** 隔离事件回调抛出的异常，并交由宿主全局错误出口异步上报 */
 const reportHandlerError = (error: unknown): void => {
@@ -42,42 +43,65 @@ const reportHandlerError = (error: unknown): void => {
     });
 };
 
-/** 首次存在回调时创建水合控制器，已有控制器时原地更新；初始化失败时通知调用方接管半初始化控制器以供回滚清理 */
-export const applyRuntimeHydrationWithRecovery = (
-  input: InputApplyRuntimeHydration,
-): HydrationController | undefined => {
-  const { existing, host, binding, renderer, onSetupFailure } = input;
-  try {
-    if (existing !== undefined) {
-      existing.update(binding ?? EMPTY_HYDRATION_UPDATE);
-      return existing;
-    }
+/** 封装单次提交事务内水合控制器的创建/原地更新、候选失败接管与原子回滚生命周期 */
+export class RuntimeHydrationTransaction {
+  private controller: HydrationController | undefined;
+  private applied = false;
 
-    if (binding === undefined) return undefined;
-    return new HydrationController(host, binding.handlers, binding.locate, binding.buildContext, renderer);
-  } catch (cause) {
-    const setupFailure = recoverHydrationSetupFailure(cause);
-    if (setupFailure !== undefined) {
-      onSetupFailure?.(setupFailure.controller);
-      throw setupFailure.cause;
-    }
-    throw cause;
-  }
-};
+  constructor(private readonly input: InputRuntimeHydrationTransaction) {}
 
-/** 事务回滚时将既有水合控制器恢复到旧绑定，并解包潜在的初始化双重失败包装 */
-export const restoreRuntimeHydration = (
-  controller: HydrationController,
-  binding: RuntimeHydrationBinding | undefined,
-): void => {
-  try {
-    controller.update(binding ?? EMPTY_HYDRATION_UPDATE);
-  } catch (cause) {
-    const setupFailure = recoverHydrationSetupFailure(cause);
-    if (setupFailure !== undefined) throw setupFailure.cause;
-    throw cause;
+  /** 首次存在回调时创建控制器，已有控制器时原地更新；仅在新建控制器初始化双重失败时登记到候选清理队列 */
+  apply(binding: RuntimeHydrationBinding | undefined): HydrationController | undefined {
+    const { existing, host, renderer, cleanupQueue } = this.input;
+    this.applied = true;
+    try {
+      if (existing !== undefined) {
+        existing.update(binding ?? EMPTY_HYDRATION_UPDATE);
+        this.controller = existing;
+        return existing;
+      }
+
+      if (binding === undefined) {
+        this.controller = undefined;
+        return undefined;
+      }
+
+      this.controller = new HydrationController(host, binding.handlers, binding.locate, binding.buildContext, renderer);
+      return this.controller;
+    } catch (cause) {
+      const setupFailure = recoverHydrationSetupFailure(cause);
+      if (setupFailure !== undefined) {
+        if (existing === undefined) {
+          this.controller = setupFailure.controller;
+          cleanupQueue.retain(setupFailure.controller);
+        }
+        throw setupFailure.cause;
+      }
+      throw cause;
+    }
   }
-};
+
+  /** 回滚或丢弃本次新建的候选控制器；复用既有控制器时为空操作 */
+  disposeCandidate(): void {
+    if (this.input.existing !== undefined || this.controller === undefined) return;
+    const candidate = this.controller;
+    this.input.cleanupQueue.dispose(candidate);
+    this.controller = undefined;
+  }
+
+  /** 事务回滚时将既有控制器恢复到提交前绑定，并解包潜在初始化双重失败包装 */
+  restorePrevious(): void {
+    const { existing, previousBinding } = this.input;
+    if (!this.applied || existing === undefined) return;
+    try {
+      existing.update(previousBinding ?? EMPTY_HYDRATION_UPDATE);
+    } catch (cause) {
+      const setupFailure = recoverHydrationSetupFailure(cause);
+      if (setupFailure !== undefined) throw setupFailure.cause;
+      throw cause;
+    }
+  }
+}
 
 /**
  * 按注册序号合并事件处理器贡献列表
@@ -89,7 +113,16 @@ export const mergeRenderHandlers = (contributions?: ReadonlyArray<RenderHandlerC
   if (contributions === undefined || contributions.length === 0) return EMPTY_HANDLERS;
 
   const registrations = new Map<string, Map<string, Array<HydrationHandler>>>();
-  const ordered = [...contributions].sort((left, right) => left.registration - right.registration);
+  let sorted = true;
+  for (let index = 1; index < contributions.length; index += 1) {
+    if (contributions[index].registration < contributions[index - 1].registration) {
+      sorted = false;
+      break;
+    }
+  }
+  const ordered = sorted
+    ? contributions
+    : [...contributions].sort((left, right) => left.registration - right.registration);
 
   for (const contribution of ordered) {
     for (const [id, handlers] of Object.entries(contribution.handlers)) {

@@ -1,11 +1,12 @@
-import type { PaintValue, ScenePrimitive } from '@retikz/core';
+import type { ScenePrimitive } from '@retikz/core';
 import { calculatePathBounds, calculateSceneEllipseBounds, calculateSceneTextBounds } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
-import type { SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
+import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import { SceneIdentityMap } from '../../../_runtime';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../../../_runtime';
+import { isPaintResourceRef } from '../../../_shared';
 
 /** 纯 update patch 不改变顶层项身份与顺序，按 display list 数组复用身份索引避免每次 O(N) 重建 */
 const displayListIndexCache = new WeakMap<ReadonlyArray<CanvasDisplayItem>, SceneIdentityMap<number>>();
@@ -29,9 +30,6 @@ type UpdatedRootEntry = {
   identity: SceneIdentity;
   primitive: ScenePrimitive;
 };
-
-const isPaintResourceRef = (paint: PaintValue | undefined): boolean =>
-  typeof paint === 'object' && paint.kind === 'resourceRef';
 
 const expandBounds = (bounds: BoundsRect, amount: number): BoundsRect => ({
   x: bounds.x - amount,
@@ -125,19 +123,12 @@ export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<
     boundsList[index] = bounds;
   }
 
-  const topologyByIndex = new Map<number, SceneOccurrence>();
-  for (const node of snapshot.topology) {
-    if (node.primitivePath.length === 2 && typeof node.primitivePath[1] === 'number') {
-      topologyByIndex.set(node.primitivePath[1], node);
-    }
-  }
-  if (topologyByIndex.size !== primitives.length) return undefined;
-
   const items = new Array<CanvasDisplayItem>(primitives.length);
-  for (let index = 0; index < primitives.length; index += 1) {
-    const node = topologyByIndex.get(index);
-    if (node === undefined) return undefined;
-    items[index] = { identity: node.identity, primitive: primitives[index], bounds: boundsList[index] };
+  let cursor = 0;
+  for (const node of snapshot.topology) {
+    if (node.primitivePath.length !== 2) continue;
+    items[cursor] = { identity: node.identity, primitive: primitives[cursor], bounds: boundsList[cursor] };
+    cursor += 1;
   }
 
   return items;

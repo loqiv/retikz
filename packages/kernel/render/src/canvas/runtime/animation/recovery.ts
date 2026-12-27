@@ -26,7 +26,7 @@ export const createCanvasAnimationSetupError = (
   state: CanvasAnimationState,
 ): RetikzRenderError => {
   const error = new RetikzRenderError({
-    code: RetikzRenderErrorCode.CanvasAnimationSetupFailed,
+    code: RetikzRenderErrorCode.Runtime,
     message: 'Canvas animation setup and cleanup failed',
     details: { cleanupCause },
     cause,
@@ -42,7 +42,7 @@ export const createCanvasAnimationCommitRecoveryError = (
   retryRollback: () => void,
 ): RetikzRenderError => {
   const error = new RetikzRenderError({
-    code: RetikzRenderErrorCode.CanvasAnimationCommitRecoveryFailed,
+    code: RetikzRenderErrorCode.Runtime,
     message: 'Canvas animation clock replacement and recovery failed',
     details: { rollbackCause },
     cause,
@@ -62,7 +62,7 @@ export const recoverCanvasAnimationCommitFailure = (cause: unknown): CanvasAnima
 /** 创建 Canvas 可见性监听注册与初次清理双重失败错误 */
 export const createCanvasVisibilitySetupError = (cause: unknown, cleanupCause: unknown): RetikzRenderError => {
   const error = new RetikzRenderError({
-    code: RetikzRenderErrorCode.CanvasVisibilitySetupFailed,
+    code: RetikzRenderErrorCode.Runtime,
     message: 'Canvas visibility setup and cleanup failed',
     details: { cleanupCause },
     cause,

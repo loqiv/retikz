@@ -1,6 +1,6 @@
 import type { HydrationHandlers } from '../_hydration';
 import type { RenderWarning } from '../_shared';
-import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 按注册序号叠加的交互事件处理器贡献项 */
 export type RenderHandlerContribution = Readonly<{
@@ -38,36 +38,31 @@ const invalidRuntimeInput = (cause: unknown): never => {
 
 /** 校验显示尺寸、动画截帧与事件注册序号合法性，仅在贡献项乱序时返回重新排序后的配置 */
 export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): InputRenderRuntimeConfig => {
-  try {
-    const { width, height, animation, handlerContributions } = input;
-    for (const dimension of [width, height]) {
-      if (dimension !== undefined && (!Number.isFinite(dimension) || dimension < 0)) {
-        return invalidRuntimeInput(input);
-      }
+  const { width, height, animation, handlerContributions } = input;
+  for (const dimension of [width, height]) {
+    if (dimension !== undefined && (!Number.isFinite(dimension) || dimension < 0)) {
+      return invalidRuntimeInput(input);
     }
-    if (animation?.snapshotAt !== undefined && (!Number.isFinite(animation.snapshotAt) || animation.snapshotAt < 0)) {
-      return invalidRuntimeInput(animation);
-    }
-    if (!handlerContributions) return input;
-    const registrations = new Set<number>();
-    let previous = -1;
-    let ordered = true;
-    for (const contribution of handlerContributions) {
-      const { registration } = contribution;
-      if (!Number.isSafeInteger(registration) || registration < 0 || registrations.has(registration)) {
-        return invalidRuntimeInput(contribution);
-      }
-      registrations.add(registration);
-      if (registration < previous) ordered = false;
-      previous = registration;
-    }
-    if (ordered) return input;
-    return {
-      ...input,
-      handlerContributions: [...handlerContributions].sort((left, right) => left.registration - right.registration),
-    };
-  } catch (cause) {
-    if (isRetikzRenderError(cause) && cause.code === RetikzRenderErrorCode.RuntimeInputInvalid) throw cause;
-    return invalidRuntimeInput(cause);
   }
+  if (animation?.snapshotAt !== undefined && (!Number.isFinite(animation.snapshotAt) || animation.snapshotAt < 0)) {
+    return invalidRuntimeInput(animation);
+  }
+  if (!handlerContributions) return input;
+  const registrations = new Set<number>();
+  let previous = -1;
+  let ordered = true;
+  for (const contribution of handlerContributions) {
+    const { registration } = contribution;
+    if (!Number.isSafeInteger(registration) || registration < 0 || registrations.has(registration)) {
+      return invalidRuntimeInput(contribution);
+    }
+    registrations.add(registration);
+    if (registration < previous) ordered = false;
+    previous = registration;
+  }
+  if (ordered) return input;
+  return {
+    ...input,
+    handlerContributions: [...handlerContributions].sort((left, right) => left.registration - right.registration),
+  };
 };

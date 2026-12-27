@@ -1,9 +1,8 @@
 import type { SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
-import type { SvgNode } from '../..';
 import { SceneIdentityMap } from '../../../_runtime';
 import type { SceneRuntimeSnapshot } from '../../../_runtime';
-import type { SvgDocumentPlan } from '../../emit';
+import type { SvgDocumentPlan, SvgNode } from '../../emit';
 import type { SvgDomNodeVisitor } from '../dom';
 import type { GroupedSvgWaapiElements } from '../state';
 import { SvgDomRegistry, SvgIdIndex, SvgTargetIndex } from '../state';

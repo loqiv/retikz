@@ -4,15 +4,20 @@ import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { hasSceneAnimations } from '../../_animation';
 import type { HydrationController } from '../../_hydration';
 import {
-  applyRuntimeHydrationWithRecovery,
   diffCommitAnimations,
   DisposableCleanupQueue,
-  restoreRuntimeHydration,
+  RendererExecutor,
+  RenderMode,
   runBestEffortCleanup,
+  RuntimeHydrationTransaction,
 } from '../../_runtime';
-import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../../_runtime';
-import type { CanvasRendererOptions, RendererReceipt } from '../../_runtime';
-import { RendererExecutor, RenderMode } from '../../_runtime';
+import type {
+  CanvasRendererOptions,
+  InputRenderRuntimeConfig,
+  PreparedSceneFrame,
+  RendererReceipt,
+  SceneRuntimeSnapshot,
+} from '../../_runtime';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { CanvasAnimationCandidate, CanvasAnimationState } from './animation';
@@ -127,12 +132,14 @@ class CanvasRenderer {
         ) {
           if (configUnchanged) {
             const before = this.committed.snapshot;
+            let committed = false;
             return {
               commit: () => {
                 this.committed.snapshot = snapshot;
+                committed = true;
               },
               rollback: () => {
-                this.committed.snapshot = before;
+                if (committed) this.committed.snapshot = before;
               },
               dispose: () => undefined,
             };
@@ -225,11 +232,11 @@ class CanvasRenderer {
         }
       },
       () => this.candidateHydrationCleanup.disposePending(),
+      () => this.candidateAnimationCleanup.disposePending(),
       () => {
         if (animation !== undefined) this.candidateAnimationCleanup.dispose(animation);
         if (this.committed.animation === animation) this.committed.animation = undefined;
       },
-      () => this.candidateAnimationCleanup.disposePending(),
       () => this.themeObserver?.disconnect(),
       () => this.imageLoader.dispose(),
       () => {
@@ -256,17 +263,16 @@ class CanvasRenderer {
       isObjectPropertiesEqual(previousConfig?.handlerContributions, config.handlerContributions, { depth: 4 })
         ? previousBinding.userHandlers
         : undefined;
+    const hydrationTx = new RuntimeHydrationTransaction({
+      host: this.host,
+      renderer: RenderMode.Canvas,
+      existing: previousHydration,
+      previousBinding,
+      cleanupQueue: this.candidateHydrationCleanup,
+    });
 
-    let hydration: HydrationController | undefined;
-    let hydrationApplied = false;
+    let committed = false;
     let rolledBack = false;
-
-    const disposeCandidateHydration = (): void => {
-      if (previousHydration !== undefined || hydration === undefined) return;
-      const candidate = hydration;
-      this.candidateHydrationCleanup.dispose(candidate);
-      hydration = undefined;
-    };
 
     return {
       commit: () => {
@@ -279,42 +285,31 @@ class CanvasRenderer {
           canReuseHitCache: previousSnapshot?.scene === snapshot.scene,
           reusableUserHandlers,
         });
-        hydrationApplied = true;
-        hydration = applyRuntimeHydrationWithRecovery({
-          existing: previousHydration,
-          host: this.host,
-          binding: prepared.binding,
-          renderer: RenderMode.Canvas,
-          onSetupFailure: controller => {
-            hydration = controller;
-            this.candidateHydrationCleanup.retain(controller);
-          },
-        });
+        const hydration = hydrationTx.apply(prepared.binding);
         this.committed.snapshot = snapshot;
         this.committed.hydration = hydration;
         this.committed.hydrationBinding = prepared.binding;
         this.committed.hitCache = prepared.hitCache;
         this.committed.config = config;
+        committed = true;
       },
       rollback: () => {
         rolledBack = true;
         runBestEffortCleanup([
-          disposeCandidateHydration,
+          () => hydrationTx.disposeCandidate(),
           () => {
+            if (!committed) return;
             this.committed.snapshot = previousSnapshot;
             this.committed.hydration = previousHydration;
             this.committed.hydrationBinding = previousBinding;
             this.committed.hitCache = previousHitCache;
             this.committed.config = previousConfig;
           },
-          () => {
-            if (!hydrationApplied || previousHydration === undefined) return;
-            restoreRuntimeHydration(previousHydration, previousBinding);
-          },
+          () => hydrationTx.restorePrevious(),
         ]);
       },
       dispose: () => {
-        if (rolledBack) disposeCandidateHydration();
+        if (rolledBack) hydrationTx.disposeCandidate();
       },
     };
   }
@@ -338,32 +333,28 @@ class CanvasRenderer {
       isObjectPropertiesEqual(previous.config?.handlerContributions, config.handlerContributions, { depth: 4 })
         ? previous.hydrationBinding.userHandlers
         : undefined;
+    const hydrationTx = new RuntimeHydrationTransaction({
+      host: this.host,
+      renderer: RenderMode.Canvas,
+      existing: previous.hydration,
+      previousBinding: previous.hydrationBinding,
+      cleanupQueue: this.candidateHydrationCleanup,
+    });
 
     let animation: CanvasAnimationState | undefined;
     let rollbackAnimationRebind: (() => void) | undefined;
     let retryAnimationCommitRollback: (() => void) | undefined;
     let previousAnimationRunning: boolean | undefined;
-    let hydration: HydrationController | undefined;
-    let hydrationBinding: CanvasHydrationBinding | undefined;
-    let hitCache: CanvasHitCache | undefined;
     let committed = false;
     let rolledBack = false;
     let hostMutated = false;
     let committedBitmapMutated = false;
-    let hydrationApplied = false;
 
     const disposeCandidateAnimation = (): void => {
       if (shouldReuseAnimation || animation === undefined) return;
       const candidate = animation;
       this.candidateAnimationCleanup.dispose(candidate);
       if (animation === candidate) animation = undefined;
-    };
-
-    const disposeCandidateHydration = (): void => {
-      if (previous.hydration !== undefined || hydration === undefined) return;
-      const candidate = hydration;
-      this.candidateHydrationCleanup.dispose(candidate);
-      hydration = undefined;
     };
 
     const retryPendingAnimationRollback = (): void => {
@@ -452,40 +443,28 @@ class CanvasRenderer {
           canReuseHitCache,
           reusableUserHandlers,
         });
-        hydrationBinding = preparedHydration.binding;
-        hitCache = preparedHydration.hitCache;
-        hydrationApplied = true;
-        hydration = applyRuntimeHydrationWithRecovery({
-          existing: previous.hydration,
-          host: this.host,
-          binding: hydrationBinding,
-          renderer: RenderMode.Canvas,
-          onSetupFailure: controller => {
-            hydration = controller;
-            this.candidateHydrationCleanup.retain(controller);
-          },
-        });
+        const hydration = hydrationTx.apply(preparedHydration.binding);
 
         Object.assign(this.committed, {
           snapshot,
           bitmap: incrementalBitmap === undefined ? bitmap : previous.bitmap,
           hydration,
-          hydrationBinding,
-          hitCache,
+          hydrationBinding: preparedHydration.binding,
+          hitCache: preparedHydration.hitCache,
           animation,
           displayList: candidateDisplayList,
           config,
           hostStyle,
         });
-        imageStage.commit();
         committed = true;
+        imageStage.commit();
       },
       rollback: () => {
         rolledBack = true;
         runBestEffortCleanup([
           retryPendingAnimationRollback,
           rollbackPendingAnimationRebind,
-          disposeCandidateHydration,
+          () => hydrationTx.disposeCandidate(),
           ...(!shouldReuseAnimation ? [disposeCandidateAnimation] : []),
           () => {
             if (previousAnimationRunning !== undefined) previous.animation?.resume(previousAnimationRunning);
@@ -511,12 +490,9 @@ class CanvasRenderer {
             }
           },
           () => {
-            Object.assign(this.committed, previous);
+            if (committed) Object.assign(this.committed, previous);
           },
-          () => {
-            if (!hydrationApplied || previous.hydration === undefined) return;
-            restoreRuntimeHydration(previous.hydration, previous.hydrationBinding);
-          },
+          () => hydrationTx.restorePrevious(),
           () => imageStage.rollback(),
         ]);
       },
@@ -527,7 +503,7 @@ class CanvasRenderer {
             ? [
                 retryPendingAnimationRollback,
                 rollbackPendingAnimationRebind,
-                disposeCandidateHydration,
+                () => hydrationTx.disposeCandidate(),
                 ...(!shouldReuseAnimation ? [disposeCandidateAnimation] : []),
               ]
             : []),

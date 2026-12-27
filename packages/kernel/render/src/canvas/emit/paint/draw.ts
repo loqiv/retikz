@@ -5,17 +5,16 @@ import type {
   IRPaint,
   PaintValue,
   ScenePrimitive,
-  SceneResource,
 } from '@retikz/core';
 import { parseStaticCssColor } from '@retikz/foundation';
 import { DEG_TO_RAD, isPositiveBoundsRect } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
+import { hasAnimatedPatternResource } from '../../../_shared';
 import type { RenderWarning, RenderWarningFeature } from '../../../_shared';
 import type { CanvasDrawRuntime, DrawOptions } from '../_shared';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
-type ResourceMap = ReadonlyMap<string, SceneResource>;
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
@@ -255,41 +254,6 @@ export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedP
   );
 };
 
-const hasAnimatedPaintRef = (
-  paint: PaintValue | undefined,
-  resources: ResourceMap,
-  visitedPatterns: Set<string>,
-): boolean => {
-  if (typeof paint !== 'object' || paint.kind !== 'resourceRef' || visitedPatterns.has(paint.id)) return false;
-  const resource = resources.get(paint.id);
-  if (resource === undefined || resource.kind !== 'paint' || !('tile' in resource)) return false;
-  visitedPatterns.add(paint.id);
-  return hasAnimatedContent(resource.tile.motif, resources, visitedPatterns);
-};
-
-/** 递归检测 motif（含嵌套 group、箭头 marker 与嵌套 pattern）是否传递包含动画 */
-const hasAnimatedContent = (
-  primitives: ReadonlyArray<ScenePrimitive>,
-  resources: ResourceMap,
-  visitedPatterns: Set<string>,
-): boolean =>
-  primitives.some(prim => {
-    if (prim.animations !== undefined && prim.animations.length > 0) return true;
-    if (prim.type === 'group') return hasAnimatedContent(prim.children, resources, visitedPatterns);
-    if (prim.type === 'text') return false;
-    if (
-      hasAnimatedPaintRef(prim.fill, resources, visitedPatterns) ||
-      hasAnimatedPaintRef(prim.stroke, resources, visitedPatterns)
-    ) {
-      return true;
-    }
-    if (prim.type === 'path') {
-      if (prim.arrowStart && hasAnimatedContent(prim.arrowStart.marker, resources, visitedPatterns)) return true;
-      if (prim.arrowEnd && hasAnimatedContent(prim.arrowEnd.marker, resources, visitedPatterns)) return true;
-    }
-    return false;
-  });
-
 /** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
 const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): CanvasPattern | undefined => {
   const { context2d, options, drawPrimitive } = runtime;
@@ -363,7 +327,7 @@ const resolvePaintStyle = (
 
   const resource = runtime.resources.get(paint.id);
   if (resource !== undefined && resource.kind === 'paint' && 'tile' in resource) {
-    const animated = hasAnimatedContent(resource.tile.motif, runtime.resources, new Set([paint.id]));
+    const animated = hasAnimatedPatternResource(paint.id, runtime.resources);
     const patternKey = animated
       ? `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}\u0000${runtime.hostId ?? ''}`
       : `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}`;
@@ -603,10 +567,9 @@ export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: Painted
 
   if (!resourceHandled) strokeStyle = resolvePaintStyle(runtime, stroke);
   if (strokeStyle === undefined) return;
-  const resolvedStrokeStyle = strokeStyle;
 
   const paintStroke = (): void => {
-    context2d.strokeStyle = resolvedStrokeStyle;
+    context2d.strokeStyle = strokeStyle;
     context2d.lineWidth = effectiveStrokeWidth;
     if (strokeOpacity !== undefined) context2d.globalAlpha *= strokeOpacity;
     context2d.setLineDash(dashPattern ?? []);

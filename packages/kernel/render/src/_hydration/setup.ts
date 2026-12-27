@@ -13,7 +13,7 @@ export const createHydrationSetupError = (
   controller: HydrationController,
 ): RetikzRenderError => {
   const error = new RetikzRenderError({
-    code: RetikzRenderErrorCode.HydrationControllerSetupFailed,
+    code: RetikzRenderErrorCode.Runtime,
     message: 'Hydration controller setup and cleanup failed',
     details: { cleanupCause, controller },
     cause,

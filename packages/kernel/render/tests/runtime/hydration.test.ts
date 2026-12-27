@@ -1684,4 +1684,166 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
 
     animation!.dispose();
   });
+
+  it('SVG 纯水合回调更新保留既有元素的 stopped 动画记录，更新后 play() 仍可恢复播放', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'box',
+          position: [20, 20],
+          style: { fill: '#ef4444' },
+          animations: [
+            {
+              property: 'opacity',
+              duration: 300,
+              keyframes: [
+                { at: 0, value: 0.2 },
+                { at: 1, value: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const { session } = createSession('svg', host, {
+      ir,
+      config: {
+        handlerContributions: [
+          {
+            registration: 0,
+            handlers: {
+              box: {
+                click: (_event, context) => context.animation.stop(),
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const box = host.querySelector('[data-retikz-id="box"]');
+    expect(box).not.toBeNull();
+
+    let cancelled = false;
+    const playSpy = vi.fn(() => {
+      cancelled = false;
+    });
+    const cancelSpy = vi.fn(() => {
+      cancelled = true;
+    });
+    const fakeAnim = {
+      playState: 'running',
+      currentTime: 0,
+      animationName: 'retikz-anim',
+      play: playSpy,
+      pause: vi.fn(),
+      cancel: cancelSpy,
+    } as unknown as Animation;
+    Object.defineProperty(box, 'getAnimations', {
+      configurable: true,
+      value: () => (cancelled ? [] : [fakeAnim]),
+    });
+
+    // 1. 点击停止动画：浏览器 getAnimations() 不再返回已 cancel 的动画，依赖 renderer 持久化的 stoppedByElement 记录
+    box!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+
+    // 2. 触发纯水合配置更新（不重建 DOM，但创建新的 SvgHydrationBinding）
+    session.updateConfig({
+      handlerContributions: [
+        {
+          registration: 0,
+          handlers: {
+            box: {
+              click: (_event, context) => context.animation.play(),
+            },
+          },
+        },
+      ],
+    });
+
+    // 3. 更新后的回调调用 play() 应仍能找到之前被 stop 的动画并恢复播放
+    box!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(playSpy).toHaveBeenCalledTimes(1);
+
+    session.dispose();
+  });
+
+  it('既有 HydrationController 更新遭遇 setup+cleanup 双重失败时不得误入 candidate 清理队列', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const firstClick = vi.fn();
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'box', position: [10, 10], style: { fill: '#3b82f6' } }],
+    };
+
+    const { handle, session } = createSession('svg', host, {
+      ir,
+      config: {
+        handlerContributions: [{ registration: 0, handlers: { box: { click: firstClick } } }],
+      },
+    });
+
+    const originalAdd = host.addEventListener.bind(host);
+    const originalRemove = host.removeEventListener.bind(host);
+    let pointerDownRemoveFailures = 1;
+    const addSpy = vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
+      if (type === 'pointerup') throw new Error('add pointerup failed');
+      return originalAdd(type, listener, options);
+    });
+    const removeSpy = vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
+      if (type === 'pointerdown' && pointerDownRemoveFailures > 0) {
+        pointerDownRemoveFailures -= 1;
+        throw new Error('cleanup pointerdown failed');
+      }
+      return originalRemove(type, listener, options);
+    });
+
+    // 更新已有控制器：先成功挂 pointerdown，再挂 pointerup 失败，且初次卸载 pointerdown 也失败 → 触发双重失败
+    let updateFailure: unknown;
+    try {
+      session.updateConfig({
+        handlerContributions: [
+          {
+            registration: 0,
+            handlers: { box: { click: firstClick, pointerDown: vi.fn(), pointerUp: vi.fn() } },
+          },
+        ],
+      });
+    } catch (error) {
+      updateFailure = error;
+    }
+    expect(updateFailure).toEqual(
+      expect.objectContaining({ cause: expect.objectContaining({ message: 'add pointerup failed' }) }),
+    );
+
+    addSpy.mockRestore();
+    removeSpy.mockRestore();
+
+    // 既有控制器仍存活且原有 click 正常工作
+    const box = host.querySelector('[data-retikz-id="box"]');
+    box!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(firstClick).toHaveBeenCalledTimes(1);
+
+    // 验证既有控制器未进入 candidateHydrationCleanup：单次 dispose 遇 click 解绑失败时只应尝试一次而非两次
+    let clickRemoveCalls = 0;
+    const failClickRemove = vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
+      if (type === 'click') {
+        clickRemoveCalls += 1;
+        throw new Error('click remove failed');
+      }
+      return originalRemove(type, listener, options);
+    });
+    expect(() => handle.target.dispose?.()).toThrow('click remove failed');
+    expect(clickRemoveCalls).toBe(1);
+    failClickRemove.mockRestore();
+    handle.target.dispose?.();
+    session.dispose();
+  });
 });

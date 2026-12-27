@@ -21,6 +21,7 @@ type InputSvgHydrationBinding = {
   config: InputRenderRuntimeConfig;
   registry: SvgDomRegistry;
   reusableHandlers?: HydrationHandlers;
+  stoppedByElement?: WeakMap<Element, Set<Animation>>;
 };
 
 /** 封装单帧 SVG 水合的目标定位、上下文解析、按 ID 动画控制与按需懒建派生映射状态（全程零 `querySelectorAll`） */
@@ -35,7 +36,7 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
 
   private readonly resolvedTargets = new WeakMap<Element, HydrationTarget>();
   private readonly lastMatchedElementById = new Map<string, Element>();
-  private readonly stoppedByElement = new WeakMap<Element, Set<Animation>>();
+  private readonly stoppedByElement: WeakMap<Element, Set<Animation>>;
   private publicIdByOwnerCache: SceneIdentityMap<string> | undefined;
   private primitivePathsByPublicIdCache: ReadonlyMap<string, ReadonlyArray<PropertyPath>> | undefined;
   private firstElementByPublicIdCache: Map<string, Element> | undefined;
@@ -54,6 +55,7 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
     this.host = input.host;
     this.snapshot = input.snapshot;
     this.registry = input.registry;
+    this.stoppedByElement = input.stoppedByElement ?? new WeakMap<Element, Set<Animation>>();
 
     const scene = this.snapshot.scene;
     this.locate = event => this.locateTarget(event);

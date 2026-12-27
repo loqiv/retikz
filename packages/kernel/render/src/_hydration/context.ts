@@ -3,7 +3,7 @@ import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { RenderMode } from '..';
+import type { RenderMode } from '../_runtime';
 import { calculateMeetFit } from '../_shared';
 import type { HydrationGeometry } from './geometry';
 import { calculateHydrationGeometry, geometryAtPaths } from './geometry';

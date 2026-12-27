@@ -1,12 +1,8 @@
 import type { ScenePrimitive } from '@retikz/core';
-import type { PropertyPath } from '@retikz/foundation';
-import { encodePropertyPath } from '@retikz/foundation';
-import type { SceneOccurrence } from '@retikz/reconciler';
 
-import type { SvgNode } from '../..';
 import type { SceneRuntimeSnapshot } from '../../../_runtime';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import type { SvgDocumentPlan } from '../../emit';
+import type { SvgDocumentPlan, SvgNode } from '../../emit';
 import type { MutationJournal } from '../dom';
 import { createSvgElement, findElementCandidate, isSvgElement, isSvgSvgElement } from '../dom';
 import type { SvgDomRegistry } from '../state';
@@ -26,38 +22,6 @@ type InputReconcileDocumentPlan = {
 export type MountedSvgDocumentPlan = {
   root: SVGSVGElement;
   registry: SvgDomRegistry;
-};
-
-/** 判定两条属性路径是否完全一致（避免常规先序遍历时调用 `encodePropertyPath`） */
-const isPathEqual = (left: PropertyPath, right: PropertyPath): boolean => {
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) return false;
-  }
-  return true;
-};
-
-/**
- * 拓扑查找器：常规 DFS 先序拓扑下通过单游标 O(1) 零分配命中，
- * 仅在首次遇到乱序拓扑时懒建 `encodePropertyPath` 查找表
- */
-const createTopologyLookup = (
-  topology: ReadonlyArray<SceneOccurrence>,
-): ((path: PropertyPath) => SceneOccurrence | undefined) => {
-  let cursor = 0;
-  let byPath: Map<string, SceneOccurrence> | undefined;
-
-  return path => {
-    if (byPath === undefined) {
-      const candidate = topology.at(cursor);
-      if (candidate !== undefined && isPathEqual(candidate.primitivePath, path)) {
-        cursor += 1;
-        return candidate;
-      }
-      byPath = new Map(topology.map(node => [encodePropertyPath(node.primitivePath), node]));
-    }
-    return byPath.get(encodePropertyPath(path));
-  };
 };
 
 /** 创建不包含子节点的单个 SVG 浅元素（用于镜头包装层与组变换包装层） */
@@ -102,9 +66,10 @@ export const mountDocumentPlan = (
     throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
   }
 
-  const lookupTopology = createTopologyLookup(snapshot.topology);
+  // RenderSceneFrame.buildSnapshot 严格按与 scene.primitives 一致的 DFS 先序产出 topology
+  const topology = snapshot.topology;
+  let topologyCursor = 0;
   const visitor = new SvgMaterializeVisitor(snapshot, plan, host);
-  const pathStack: Array<string | number> = [];
 
   for (const headNode of plan.head) {
     stagedHost.appendChild(createSvgElement(document, headNode, visitor.headNodeVisitor));
@@ -123,7 +88,6 @@ export const mountDocumentPlan = (
     primitives: ReadonlyArray<ScenePrimitive>,
     descriptors: ReadonlyArray<SvgNode | string>,
   ): void => {
-    const segment = parentElement === contentParent ? 'primitives' : 'children';
     for (let index = 0; index < primitives.length; index += 1) {
       const primitive = primitives[index];
       const descriptor = descriptors.at(index);
@@ -131,13 +95,7 @@ export const mountDocumentPlan = (
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group topology element is missing');
       }
 
-      pathStack.push(segment, index);
-      const occurrence = lookupTopology(pathStack);
-      if (occurrence === undefined) {
-        pathStack.length -= 2;
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG topology element is missing');
-      }
-
+      const occurrence = topology[topologyCursor++];
       const wrapperCount = plan.transformWrapperCounts.get(descriptor) ?? 0;
 
       if (primitive.type !== 'group') {
@@ -148,7 +106,6 @@ export const mountDocumentPlan = (
             : unwrapLeafContentElement(outerElement, descriptor, { publicId: primitive.id, wrapperCount });
         visitor.recordOccurrence(occurrence, outerElement, contentElement);
         parentElement.appendChild(outerElement);
-        pathStack.length -= 2;
         continue;
       }
 
@@ -165,7 +122,6 @@ export const mountDocumentPlan = (
 
         const nextDescriptor = currentDescriptor.children?.at(0);
         if (nextDescriptor === undefined || typeof nextDescriptor === 'string') {
-          pathStack.length -= 2;
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group wrapper descriptor is invalid');
         }
         currentDescriptor = nextDescriptor;
@@ -179,7 +135,6 @@ export const mountDocumentPlan = (
 
       mountPrimitiveList(groupElement, primitive.children, currentDescriptor.children ?? []);
       parentElement.appendChild(resolvedOuter);
-      pathStack.length -= 2;
     }
   };
 
@@ -202,17 +157,18 @@ export const reconcileDocumentPlan = (input: InputReconcileDocumentPlan): SvgDom
     reconcileChildren: false,
   });
 
-  const lookupTopology = createTopologyLookup(snapshot.topology);
+  // RenderSceneFrame.buildSnapshot 严格按与 scene.primitives 一致的 DFS 先序产出 topology
+  const topology = snapshot.topology;
+  let topologyCursor = 0;
   const visitor = new SvgMaterializeVisitor(snapshot, plan, host);
   const currentElements = previousRegistry?.elements;
-  const pathStack: Array<string | number> = [];
 
   let indexedElementsCache: Set<SVGElement> | undefined;
   const getIndexedElements = (): ReadonlySet<SVGElement> => {
     if (indexedElementsCache !== undefined) return indexedElementsCache;
     indexedElementsCache = new Set<SVGElement>();
     if (currentElements !== undefined) {
-      for (const node of snapshot.topology) {
+      for (const node of topology) {
         const element = currentElements.get(node.identity);
         if (element !== undefined) indexedElementsCache.add(element);
       }
@@ -267,7 +223,6 @@ export const reconcileDocumentPlan = (input: InputReconcileDocumentPlan): SvgDom
     descriptors: ReadonlyArray<SvgNode | string>,
   ): void => {
     const isRootPrimitives = parentElement === contentParent;
-    const segment = isRootPrimitives ? 'primitives' : 'children';
     const childOffset = isRootPrimitives && plan.wrappers.length === 0 ? plan.head.length : 0;
 
     for (let index = 0; index < primitives.length; index += 1) {
@@ -277,13 +232,7 @@ export const reconcileDocumentPlan = (input: InputReconcileDocumentPlan): SvgDom
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree topology is incomplete');
       }
 
-      pathStack.push(segment, index);
-      const occurrence = lookupTopology(pathStack);
-      if (occurrence === undefined) {
-        pathStack.length -= 2;
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree topology is incomplete');
-      }
-
+      const occurrence = topology[topologyCursor++];
       const childIndex = childOffset + index;
       const current = parentElement.childNodes[childIndex] ?? null;
       const indexed = currentElements?.get(occurrence.identity);
@@ -309,7 +258,6 @@ export const reconcileDocumentPlan = (input: InputReconcileDocumentPlan): SvgDom
             ? candidate
             : unwrapLeafContentElement(candidate, descriptor, { publicId: primitive.id, wrapperCount });
         visitor.recordOccurrence(occurrence, candidate, contentElement);
-        pathStack.length -= 2;
         continue;
       }
 
@@ -367,7 +315,6 @@ export const reconcileDocumentPlan = (input: InputReconcileDocumentPlan): SvgDom
           journal.pruneOtherChildren(wrapperLinks[linkIndex].parent, wrapperLinks[linkIndex].child);
         }
       }
-      pathStack.length -= 2;
     }
   };
 

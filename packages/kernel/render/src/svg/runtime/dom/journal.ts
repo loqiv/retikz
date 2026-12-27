@@ -1,6 +1,6 @@
-import type { SvgNode } from '../..';
 import { runBestEffortCleanup } from '../../../_runtime';
 import { isTextNode } from '../../../_shared';
+import type { SvgNode } from '../../emit';
 import type { SvgDomNodeVisitor } from './element';
 import { createSvgElement, getDescriptorMatchKey, getElementMatchKey, isSvgElement } from './element';
 

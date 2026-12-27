@@ -9,14 +9,6 @@ export const RetikzRenderErrorCode = {
   Canvas: 'RENDER_CANVAS_ERROR',
   /** Node 环境 Canvas 渲染失败 */
   CanvasNode: 'RENDER_CANVAS_NODE_ERROR',
-  /** Canvas visibility 初始化失败 */
-  CanvasVisibilitySetupFailed: 'RENDER_CANVAS_VISIBILITY_SETUP_FAILED',
-  /** Canvas animation 初始化失败 */
-  CanvasAnimationSetupFailed: 'RENDER_CANVAS_ANIMATION_SETUP_FAILED',
-  /** Canvas animation commit 恢复失败 */
-  CanvasAnimationCommitRecoveryFailed: 'RENDER_CANVAS_ANIMATION_COMMIT_RECOVERY_FAILED',
-  /** Hydration controller 初始化失败 */
-  HydrationControllerSetupFailed: 'RENDER_HYDRATION_CONTROLLER_SETUP_FAILED',
   /** Render runtime 失败 */
   Runtime: 'RENDER_RUNTIME_ERROR',
   /** Scene Patch 无效 */
@@ -35,8 +27,6 @@ export const RetikzRenderErrorCode = {
   RuntimeInputInvalid: 'RENDER_RUNTIME_INPUT_INVALID',
   /** Scene 拓扑无效 */
   SceneTopologyInvalid: 'RENDER_SCENE_TOPOLOGY_INVALID',
-  /** Scene 身份无效 */
-  SceneIdentityInvalid: 'RENDER_SCENE_IDENTITY_INVALID',
 } as const;
 
 /** Render 包稳定错误码取值 */

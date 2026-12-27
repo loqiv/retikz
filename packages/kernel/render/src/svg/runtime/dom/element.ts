@@ -1,5 +1,5 @@
-import type { SvgNode } from '../..';
 import { isDomInstanceOf } from '../../../_shared';
+import type { SvgNode } from '../../emit';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const EMPTY_ANIMATIONS: Array<Animation> = [];

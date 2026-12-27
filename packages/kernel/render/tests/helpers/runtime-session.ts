@@ -7,8 +7,9 @@ import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from 
 import { createRenderTarget } from '../../src';
 import type { AnimationControls } from '../../src/_animation';
 import type { DisposableCleanupQueue } from '../../src/_runtime';
-import { RenderSceneFrame } from '../../src/_runtime';
+import { RenderSceneFrame } from '../../src/_runtime/frame';
 import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
+import { SvgIdIndex } from '../../src/svg/runtime/state';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -19,7 +20,7 @@ export const bindWaapiDescriptors = (
   bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
-    { cleanupQueue },
+    { idIndex: SvgIdIndex.collect(root), cleanupQueue },
   ).controls;
 
 export const snapshotMessage = (snapshot: SceneRuntimeSnapshot): Extract<SceneCommit, { kind: 'snapshot' }> => ({

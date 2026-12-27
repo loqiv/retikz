@@ -181,14 +181,18 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
     let reenterOnGateRead = false;
     const controlsRef: { current?: Readonly<{ dispose: () => void }> } = {};
-    const controls = bindWaapiDescriptorHandle([target], () => {
-      if (reenterOnGateRead) {
-        reenterOnGateRead = false;
-        controlsRef.current?.dispose();
-      }
+    const controls = bindWaapiDescriptorHandle(
+      [target],
+      () => {
+        if (reenterOnGateRead) {
+          reenterOnGateRead = false;
+          controlsRef.current?.dispose();
+        }
 
-      return true;
-    }).controls;
+        return true;
+      },
+      { idIndex: new SvgIdIndex() },
+    ).controls;
     controlsRef.current = controls;
     reenterOnGateRead = true;
 

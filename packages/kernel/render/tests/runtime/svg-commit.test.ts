@@ -962,4 +962,140 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
 
     executor.dispose();
   });
+
+  it('同批先 remove 再 insert 同身份/同 ID 图元时注销旧离屏节点索引，回滚恢复旧节点', () => {
+    const root = createSceneIdentity(['root']);
+    const rectId = createSceneIdentity(['box']);
+    const baseSnap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 60, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' }],
+      },
+      topology: [
+        { identity: rectId, semanticOwner: rectId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    };
+
+    const clickedElements: Array<Element | null> = [];
+    const config = {
+      handlerContributions: [
+        {
+          registration: 0,
+          handlers: {
+            box: {
+              click: (_event: Event, context: { element: Element | null }) => {
+                clickedElements.push(context.element);
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const executor = createSvgRenderer(host, { idPrefix: 'same-batch-replace' });
+    const mount = executor.prepare(snapshotMessage(baseSnap), config);
+    mount.commit();
+    mount.dispose();
+
+    const oldRect = host.querySelector('[data-retikz-id="box"]');
+    expect(oldRect).not.toBeNull();
+
+    const replacement: ScenePrimitive = {
+      type: 'rect',
+      id: 'box',
+      x: 10,
+      y: 5,
+      width: 25,
+      height: 15,
+      fill: '#22c55e',
+    };
+    const batch = executor.prepare(
+      {
+        kind: 'patch',
+        baseRevision: 0,
+        revision: 1,
+        patches: [
+          { kind: 'remove', identity: rectId },
+          {
+            kind: 'insert',
+            parent: root,
+            subtree: { primitive: replacement, identities: [{ identity: rectId, semanticOwner: rectId }] },
+          },
+        ],
+      },
+      config,
+    );
+    batch.commit();
+
+    const newRect = host.querySelector('[data-retikz-id="box"]');
+    expect(newRect).not.toBeNull();
+    expect(newRect).not.toBe(oldRect);
+
+    // 新节点点击命中新元素；已移除的旧节点虽非挂载节点，点击时若索引未清会导致误判或 context.element 指向旧元素
+    newRect!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(clickedElements).toEqual([newRect]);
+
+    // 即使直接对 host 派发目标指向旧离屏节点的合成事件，也不应再匹配为有效 target
+    const staleEvent = new MouseEvent('click');
+    Object.defineProperty(staleEvent, 'target', { value: oldRect });
+    host.dispatchEvent(staleEvent);
+    expect(clickedElements).toEqual([newRect]);
+
+    // 回滚后应恢复原始 DOM 节点与索引
+    batch.rollback();
+    batch.dispose();
+    expect(host.querySelector('[data-retikz-id="box"]')).toBe(oldRect);
+    oldRect!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(clickedElements).toEqual([newRect, oldRect]);
+
+    executor.dispose();
+  });
+
+  it('SVG 真实宿主下过期事务 commit 基线失败后 rollback 不破坏后提交的 DOM 与快照', () => {
+    const root = createSceneIdentity(['root']);
+    const rectId = createSceneIdentity(['box']);
+    const makeSnap = (revision: number, fill: string): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 40, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill }],
+      },
+      topology: [
+        { identity: rectId, semanticOwner: rectId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    });
+
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const executor = createSvgRenderer(host, { idPrefix: 'svg-stale-rollback' });
+    const mount = executor.prepare(snapshotMessage(makeSnap(0, '#111111')), {});
+    mount.commit();
+    mount.dispose();
+
+    const txA = executor.prepare(snapshotMessage(makeSnap(1, '#222222')), {});
+    const txB = executor.prepare(snapshotMessage(makeSnap(1, '#333333')), {});
+
+    txA.commit();
+    txA.dispose();
+    expect(executor.read().snapshot.revision).toBe(1);
+    expect(host.querySelector('[data-retikz-id="box"]')?.getAttribute('fill')).toBe('#222222');
+
+    expect(() => txB.commit()).toThrowError(
+      expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch }),
+    );
+    txB.rollback();
+    txB.dispose();
+
+    expect(executor.read().snapshot.revision).toBe(1);
+    expect(host.querySelector('[data-retikz-id="box"]')?.getAttribute('fill')).toBe('#222222');
+
+    executor.dispose();
+  });
 });

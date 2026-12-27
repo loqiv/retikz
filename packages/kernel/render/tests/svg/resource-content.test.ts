@@ -5,11 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnimationControls } from '../../src/_animation';
 import { renderToSvgString } from '../../src/svg';
 import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
+import { SvgIdIndex } from '../../src/svg/runtime/state';
 
 const bindWaapiDescriptors = (root: Element): AnimationControls =>
   bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
+    { idIndex: SvgIdIndex.collect(root) },
   ).controls;
 import { compileTestResult } from '../helpers/compilation';
 

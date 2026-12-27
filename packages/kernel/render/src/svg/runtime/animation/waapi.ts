@@ -3,7 +3,7 @@ import { toDomEventType } from '../../../_hydration';
 import type { DisposableCleanupQueue } from '../../../_runtime';
 import { getOwnerWindow } from '../../../_shared';
 import type { WaapiDescriptor } from '../../emit';
-import { SvgIdIndex } from '../state';
+import type { SvgIdIndex } from '../state';
 
 /** WAAPI 绑定在事务切换期间的暂停与恢复句柄 */
 type WaapiSuspension = Readonly<{
@@ -13,10 +13,10 @@ type WaapiSuspension = Readonly<{
   resume: () => void;
 }>;
 
-/** 创建 WAAPI 内部绑定句柄的可选配置 */
+/** 创建 WAAPI 内部绑定句柄的配置 */
 type InputBindWaapiDescriptor = {
   /** SVG 根内按 `data-retikz-id` 预索引的公共元素索引 */
-  idIndex?: SvgIdIndex;
+  idIndex: SvgIdIndex;
   /** 绑定中途失败且初次清理抛错时，用于登记待重试控制器的延迟清理队列 */
   cleanupQueue?: DisposableCleanupQueue<AnimationControls>;
 };
@@ -58,27 +58,11 @@ class WaapiBinding {
   }
 
   /** 解析并绑定一组元素上的 WAAPI 交互动画描述符 */
-  bind(elements: ReadonlyArray<Element>, options: InputBindWaapiDescriptor = {}): void {
+  bind(elements: ReadonlyArray<Element>, options: InputBindWaapiDescriptor): void {
     const { idIndex, cleanupQueue } = options;
     const ownerView = getOwnerWindow(elements[0]);
     const ObserverCtor = ownerView?.IntersectionObserver;
     const supportsIntersectionObserver = typeof ObserverCtor === 'function';
-    let cachedIndexBySvg: Map<Element, SvgIdIndex> | undefined;
-    const resolveTrigger = (element: Element): Element => {
-      if (idIndex !== undefined) return resolveWaapiTriggerElement(element, idIndex);
-      const ownerId = element.getAttribute('data-retikz-animation-owner');
-      if (ownerId === null) return element;
-
-      const svg = element.closest('svg');
-      if (svg === null) return element;
-      cachedIndexBySvg ??= new Map();
-      let index = cachedIndexBySvg.get(svg);
-      if (index === undefined) {
-        index = SvgIdIndex.collect(svg);
-        cachedIndexBySvg.set(svg, index);
-      }
-      return index.resolveOwner(element, ownerId) ?? element;
-    };
 
     try {
       elements.forEach(element => {
@@ -94,7 +78,7 @@ class WaapiBinding {
           return;
         }
 
-        const triggerElement = resolveTrigger(element);
+        const triggerElement = resolveWaapiTriggerElement(element, idIndex);
 
         for (const descriptor of descriptors) {
           if (this.hasCleanupStarted()) break;
@@ -340,21 +324,18 @@ class WaapiBinding {
 }
 
 /** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
-export const resolveWaapiTriggerElement = (element: Element, idIndex?: SvgIdIndex): Element => {
+export const resolveWaapiTriggerElement = (element: Element, idIndex: SvgIdIndex): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
   if (ownerId === null) return element;
 
-  if (idIndex !== undefined) return idIndex.resolveOwner(element, ownerId) ?? element;
-
-  const svg = element.closest('svg');
-  return svg === null ? element : (SvgIdIndex.collect(svg).resolveOwner(element, ownerId) ?? element);
+  return idIndex.resolveOwner(element, ownerId) ?? element;
 };
 
 /** 为一组带动画描述符的元素创建受门控保护的 WAAPI 内部绑定句柄（直接暴露控制器与事务暂停能力） */
 export const bindWaapiDescriptorHandle = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
-  options?: InputBindWaapiDescriptor,
+  options: InputBindWaapiDescriptor,
 ): Readonly<{ controls: AnimationControls; prepareSuspend: () => WaapiSuspension }> => {
   const binding = new WaapiBinding(isEnabled);
   binding.bind(elements, options);

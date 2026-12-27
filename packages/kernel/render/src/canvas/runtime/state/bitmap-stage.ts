@@ -3,12 +3,12 @@ import { boundsRectsIntersect } from '@retikz/math';
 import type { SceneCommit } from '@retikz/reconciler';
 
 import type {
+  CanvasRendererOptions,
   InputRenderRuntimeConfig,
   PreparedSceneFrame,
   RenderAnimationConfig,
   SceneRuntimeSnapshot,
 } from '../../../_runtime';
-import type { CanvasRendererOptions } from '../../../_runtime';
 import type {
   CanvasAnimationFrame,
   CanvasBitmapSize,

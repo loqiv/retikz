@@ -1,6 +1,6 @@
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
-import type { RenderMode } from '..';
+import type { RenderMode } from '../_runtime';
 import { isDomNode } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { HydrationContextBuilder, HydrationContext } from './context';

@@ -3,6 +3,7 @@ import { encodePropertyPath } from '@retikz/foundation';
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
+import { isPaintResourceRef } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 运行时已提交的完整场景与节点拓扑快照 */
@@ -162,8 +163,8 @@ const buildSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: 
 export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean => {
   if (primitive.type === 'text' || primitive.type === 'group') return false;
   return (
-    (typeof primitive.fill === 'object' && primitive.fill.kind === 'resourceRef') ||
-    (typeof primitive.stroke === 'object' && primitive.stroke.kind === 'resourceRef') ||
+    isPaintResourceRef(primitive.fill) ||
+    isPaintResourceRef(primitive.stroke) ||
     (primitive.type === 'path' && (primitive.arrowStart !== undefined || primitive.arrowEnd !== undefined))
   );
 };
@@ -264,7 +265,7 @@ class SceneFrameTransaction {
         primitive,
         children: primitive.type === 'group' ? primitive.children.map(child => visit(child, key)) : [],
       };
-      if (this.get(key)) invalid('Duplicate descendant identity');
+      if (primitive.type === 'group' && this.get(key)) invalid('Duplicate descendant identity');
       this.edits.set(key, { node, parent: parentKey });
       return node;
     };
@@ -307,9 +308,14 @@ class SceneFrameTransaction {
     this.dirtyAncestors(location.parent);
   }
 
-  private insert(node: FrameNode, parent: string, before?: SceneIdentity): void {
+  private insert(
+    node: FrameNode,
+    parent: string,
+    before?: SceneIdentity,
+    order: FrameSiblingOrder = this.getOrCreateSiblingOrder(parent),
+  ): void {
     const key = keyOf(node.binding.identity);
-    this.getOrCreateSiblingOrder(parent).insert(key, before && keyOf(before));
+    order.insert(key, before && keyOf(before));
     this.edits.set(key, { node, parent });
     this.dirtyAncestors(parent);
   }
@@ -329,10 +335,10 @@ class SceneFrameTransaction {
       switch (patch.kind) {
         case 'insert': {
           const parent = keyOf(patch.parent);
-          // 绑定新子树前先验证目标父级已在当前事务中存在且为 group 或 root，避免自父级或后代父级成环
-          this.childrenOf(parent);
+          // 绑定新子树前先验证并准备目标父级兄弟链（确保父级存在且为 group 或 root，避免成环与重复查询）
+          const order = this.getOrCreateSiblingOrder(parent);
           const [node] = this.bind([patch.subtree.primitive], patch.subtree.identities, parent);
-          this.insert(node, parent, patch.before);
+          this.insert(node, parent, patch.before, order);
           break;
         }
         case 'remove': {
@@ -372,10 +378,13 @@ class SceneFrameTransaction {
   private project(key: string): FrameNode {
     const location = this.requireLocation(key);
     if (!this.dirty.has(key)) return location.node;
-    if (location.node.primitive.type !== 'group') return invalid('Non-group has changed child order');
 
     const children = Array.from(this.keysOf(key), childKey => this.project(childKey));
-    const node = { ...location.node, children, primitive: groupWithChildren(location.node.primitive, children) };
+    const node = {
+      ...location.node,
+      children,
+      primitive: groupWithChildren(location.node.primitive as GroupPrimitive, children),
+    };
     this.edits.set(key, { node, parent: location.parent });
     return node;
   }
