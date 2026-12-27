@@ -16,5 +16,7 @@
 - TODO-模板字面量类型与Schema收窄: 下版本协作 Viz（Table / Plot）与 Schematic（Diagram）评估用 TS 模板字面量类型与 Zod `templateLiteral` 收窄结构化字符串契约，包括 Table / Plot 主题默认层来源路径（按 `kind` 判别绑定 `path` 格式并精简 `superRefine`）、`PlotLocator['resolve']` 地址类型，以及 Table 边框图内部键与 Flow 布局能力证据名；避开 Zod v4 `templateLiteral` 忽略 `number().positive()` 与拼接非锚定正则（如 `NonBlankStringSchema`）的限制，保持 `RelativeFontSizeSchema` 与开放语法校验不变。
 - TODO-主题语义色与跨包字体样式合并统一: 下版本协作 Library（Standard）、Diagram（Link / Lane）与 Viz（Plot / Chart / Table）统一设计主题与样式文本契约，明确 Core 原子 IR 是否及如何消费 `CanonicalTheme` 语义色 / 分类色与明暗底色，并统一全仓字体与文本样式覆盖合并语义（消除同包及跨包逐字段合并与整对象替换分裂）。
 - TODO-Canvas单图元脏矩形绘制: 评估将 Canvas 运行时增量重绘从当前顶层图元（display-list）保守脏区细化为单个图元（含嵌套子树）的脏矩形绘制，并明确图元级局部缓存与事务回滚边界。
+- TODO-SVG运行时增量补丁补齐: 将 `runtime/svg` 的实体级增量补丁从当前仅覆盖无资源、无动画且无根变更的简单场景扩展至完整场景——补齐 `<defs>` 资源与派生滤镜/箭头的增量引用计数与局部增删、动画场景下 `<style>` keyframes / 动画包装 `<g>` 及 WAAPI/CSS 索引的局部维护、`patch.root`（`layout` / `viewBox` / `resources` / `animations`）根级局部更新，以及仅 `config.width` / `height` 变更时的根属性快路径，避免复杂场景回退整图 `buildSvgDocumentPlan` 与全树对账。
 - TODO-Label支持完整Node形态: 评估让 Node / Path 的 label 支持完整的 Node 视觉与布局能力（形状、填充、描边、内边距、阴影、文本排版等），但在命名空间与连接关系上保持附属语义——不对外发布名称与锚点，不允许被其他元素或路径引用关联。
 - TODO-Foundation支持oklch颜色解析: 评估将 `@retikz/render` 动画层中的 `oklch(...)` 解析与 sRGB 转换下沉到 `@retikz/foundation` 的 `parseStaticCssColor`，使 `compositeOpaqueColor`、颜色数值混合与渲染层共用单一 CSS Color 4 解析实现。
+- TODO-Core随包Skill补齐Composite协议参考: 暂缓在 `packages/kernel/core/skills/retikz-core` 补充 Composite 完整协议参考；备注当前 CLI 暂不支持生成 Composite。
