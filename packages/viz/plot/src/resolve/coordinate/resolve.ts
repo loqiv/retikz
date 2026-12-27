@@ -11,7 +11,6 @@ import type {
   AnyCoordinateDefinition,
   CoordinateFrame,
   CoordinateGuideCapability,
-  CoordinateRolePolicy,
   PositionScale,
   PositionScaleContinuity,
   TickSet,
@@ -67,7 +66,6 @@ type CoordinateResolveRuntime = {
   readonly coordinateOperation: IRPlotCoordinateOperation;
   readonly coordinateDefinition: AnyCoordinateDefinition;
   readonly roles: ReadonlyArray<DimensionRole>;
-  readonly rolePolicies: Partial<Record<DimensionRole, CoordinateRolePolicy>>;
   readonly scaleByName: ReadonlyMap<string, IRPlotScaleOperation>;
   readonly markDataViews: Array<MarkDataView>;
   readonly roleAccess: RoleDataAccess;
@@ -246,11 +244,11 @@ const resolveScaleWithPadding = (
   }
 
   const rawRange = 'range' in operation ? operation.range : undefined;
-  const rolePolicy = runtime.rolePolicies[role];
+  const screenAxis = runtime.coordinateDefinition.domainPadding?.screenAxes?.[role];
   const baseIncreasing =
     Array.isArray(rawRange) && typeof rawRange[0] === 'number' && typeof rawRange[1] === 'number'
       ? rawRange[1] >= rawRange[0]
-      : (rolePolicy?.rangeDirection ?? 'increasing') !== 'decreasing';
+      : screenAxis !== 'y';
   const increasing = operation.reverse === true ? !baseIncreasing : baseIncreasing;
   const scaleRegistry = runtime.context.registries.scales;
 
@@ -258,7 +256,7 @@ const resolveScaleWithPadding = (
     markDataViewsForRole(runtime, role),
     runtime.node.scales,
     {
-      screenAxis: rolePolicy?.screenAxis,
+      screenAxis,
       increasing,
       continuous:
         resolvePositionScaleContinuity(operation, {
@@ -289,7 +287,7 @@ const resolveScaleWithPadding = (
     };
   }
 
-  if (rolePolicy?.screenAxis === undefined || (automatic.minimum.lower === 0 && automatic.minimum.upper === 0)) {
+  if (screenAxis === undefined || (automatic.minimum.lower === 0 && automatic.minimum.upper === 0)) {
     return operation;
   }
 
@@ -669,10 +667,6 @@ export const resolveCoordinateFrame = (
     );
   }
 
-  const rolePolicies: Partial<Record<DimensionRole, CoordinateRolePolicy>> =
-    typeof coordinateDefinition.rolePolicies === 'function'
-      ? coordinateDefinition.rolePolicies(parsedCoordinateOperation as never)
-      : (coordinateDefinition.rolePolicies ?? {});
   const coordinateScaleNames = readCoordinateScaleNames(coordinateDefinition, parsedCoordinateOperation);
   const isExplicitDiscreteScale = (role: DimensionRole): boolean | undefined => {
     const scaleName = coordinateScaleNames[role];
@@ -700,7 +694,6 @@ export const resolveCoordinateFrame = (
     coordinateOperation,
     coordinateDefinition,
     roles,
-    rolePolicies,
     scaleByName,
     markDataViews,
     roleAccess,
@@ -711,14 +704,14 @@ export const resolveCoordinateFrame = (
     paddingFrameRef: {},
   };
 
-  // 按角色策略一次性准备数据值、比例尺操作与连续性，并校验基线比例尺兼容性
+  // 按角色拓扑一次性准备数据值、比例尺操作与连续性，并对次角色校验路径基线与比例尺兼容性
   const valuesByRole: Partial<Record<DimensionRole, Array<unknown>>> = {};
   const scaleOpsByRole: Partial<Record<DimensionRole, IRPlotScaleOperation>> = {};
   const continuitiesByRole: Partial<Record<DimensionRole, PositionScaleContinuity>> = {};
   const paddedRoles = new Set<DimensionRole>();
 
   for (const role of roles) {
-    const includeBaseline = rolePolicies[role]?.includePathBaseline === true;
+    const includeBaseline = role === roles[1];
     const values = runtime.roleAccess.collectValues(role, includeBaseline);
     const scaleOp = resolveScaleWithPadding(runtime, role, coordinateScaleNames[role], values);
     const continuity = resolvePositionScaleContinuity(scaleOp, {
@@ -762,9 +755,9 @@ export const resolveCoordinateFrame = (
   });
   const defaultInitialRangeFor = (role: DimensionRole): NumericRange => {
     if (roles.length === 1) return [0, Math.max(width, height)];
-    const policy = rolePolicies[role];
-    if (policy?.screenAxis === 'y') return policy.rangeDirection === 'decreasing' ? [height, 0] : [0, height];
-    if (policy?.screenAxis === 'x') return policy.rangeDirection === 'decreasing' ? [width, 0] : [0, width];
+    const screenAxis = coordinateDefinition.domainPadding?.screenAxes?.[role];
+    if (screenAxis === 'y') return [height, 0];
+    if (screenAxis === 'x') return [0, width];
     if (role === 'x') return [0, width];
     if (role === 'y') return [height, 0];
     return [0, Math.max(width, height)];

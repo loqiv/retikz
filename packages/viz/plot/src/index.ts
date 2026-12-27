@@ -41,7 +41,6 @@ export type {
   CoordinateLayoutContext,
   CoordinateProjectionSchemas,
   CoordinateResolution,
-  CoordinateRolePolicy,
   CoordinateScaleBinding,
   CoordinateScaleBindingDefinition,
   CoordinateScaleNames,

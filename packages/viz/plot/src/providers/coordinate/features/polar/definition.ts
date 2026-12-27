@@ -225,10 +225,6 @@ const polar2DCoordinateDefinition = defineCoordinate({
   type: BuiltinPlotCoordinate.Polar2D,
   schema: Polar2DSchema,
   roles: ['x', 'y'],
-  rolePolicies: {
-    x: { rangeDirection: 'increasing' },
-    y: { rangeDirection: 'increasing', includePathBaseline: true },
-  },
   initialRanges: source => ({
     x: [source.startAngle, source.endAngle],
     y: null,
@@ -392,9 +388,6 @@ const polar1DCoordinateDefinition = defineCoordinate({
   type: BuiltinPlotCoordinate.Polar1D,
   schema: Polar1DSchema,
   roles: ['x'],
-  rolePolicies: {
-    x: { rangeDirection: 'increasing' },
-  },
   initialRanges: coordinate => ({
     x: [coordinate.startAngle, coordinate.endAngle],
   }),

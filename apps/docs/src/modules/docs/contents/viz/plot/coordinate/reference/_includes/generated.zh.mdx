@@ -444,7 +444,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## 定义与注册
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={190}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>CoordinateDefinition</ApiSourceLink>
 
 仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；
 数据收集、比例尺推导、不可变范围重建、刻度解析与轴溢出收敛统一由 `resolve/coordinate` 编排
@@ -470,7 +470,6 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 | `maxAxisReservePasses?`       | `number`                                                                                                                                                                       | —      | 外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3` |
 | `projectionSchemas?`          | `CoordinateProjectionSchemas`                                                                                                                                                  | —      | 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约）                                  |
 | `refineAxisReserve?`          | `(operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —      | 根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛                                            |
-| `rolePolicies?`               | `Partial<Record<DimensionRole, CoordinateRolePolicy>> \| ((operation: TCoordinateOperation) => Partial<Record<DimensionRole, CoordinateRolePolicy>>)`                          | —      | 各位置角色的基线归属、屏幕轴语义与默认范围方向声明（可静态声明或按操作动态计算）                                    |
 | `roles`                       | `ReadonlyArray<DimensionRole>`                                                                                                                                                 | —      | 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验                                             |
 | `scaleBinding?`               | `CoordinateScaleBinding<TCoordinateOperation>`                                                                                                                                 | —      | operation 字段与统一位置 role 之间的可选 scale binding；默认使用 role 同名字段                                      |
 | `schema`                      | `ZodType<TCoordinateOperation>`                                                                                                                                                | —      | 完整 coordinate operation schema，其 `type` 字段须与定义一致                                                        |
@@ -492,9 +491,6 @@ export type CoordinateDefinition<
   domainPadding?: CoordinateDomainPaddingCapability;
   schema: ZodType<TCoordinateOperation>;
   roles: ReadonlyArray<DimensionRole>;
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: TCoordinateOperation) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   initialRanges?: (
     operation: TCoordinateOperation,
     size: Readonly<{
@@ -518,39 +514,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateRolePolicy"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={40}>CoordinateRolePolicy</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                            | 类型                           | 默认值 | 说明                                                                                            |
-| ------------------------------- | ------------------------------ | ------ | ----------------------------------------------------------------------------------------------- |
-| `readonly includePathBaseline?` | `boolean`                      | —      | 是否将闭合路径基线（如 area baseline / stack baseline）纳入该角色定义域并执行基线比例尺兼容校验 |
-| `readonly rangeDirection?`      | `'increasing' \| 'decreasing'` | —      | 该角色无显式 `range` 时逻辑输出范围的默认单调方向（省略默认为 `'increasing'`）                  |
-| `readonly screenAxis?`          | `'x' \| 'y'`                   | —      | 该角色是否沿屏幕正交轴展开（`'x'` 或 `'y'`）；省略表示非笛卡尔屏幕轴（如极坐标角度或半径）      |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type CoordinateRolePolicy = Readonly<{
-  includePathBaseline?: boolean;
-  screenAxis?: 'x' | 'y';
-  rangeDirection?: 'increasing' | 'decreasing';
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={53}>CoordinateLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={43}>CoordinateLayout</ApiSourceLink>
 
 坐标系可在此基础上扩展专属几何状态（如极坐标 `center`/`outerRadius`、一维轴 `origin`/`angle`）并通过泛型 `TLayout` 类型安全地透传给 `createFrame` 与 `guides`
 
@@ -582,7 +546,7 @@ export type CoordinateLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={61}>CoordinateLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={51}>CoordinateLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -637,7 +601,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={83}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={73}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -675,7 +639,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={175}>CoordinateProjectionSchemas</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={165}>CoordinateProjectionSchemas</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -705,7 +669,7 @@ export type CoordinateProjectionSchemas = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={242}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同操作与布局泛型的 definition；取出后由具体 schema parse 与布局结果配对调用
 
@@ -727,7 +691,6 @@ registry 需要存放不同操作与布局泛型的 definition；取出后由具
 | `maxAxisReservePasses?`   | `number`                                                                                                                                                        | —      | 外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3` |
 | `projectionSchemas?`      | `CoordinateProjectionSchemas`                                                                                                                                   | —      | 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约）                                  |
 | `refineAxisReserve?`      | `(operation: never, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —      | 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation`                                        |
-| `rolePolicies?`           | `Partial<Record<DimensionRole, CoordinateRolePolicy>> \| ((operation: never) => Partial<Record<DimensionRole, CoordinateRolePolicy>>)`                          | —      | 泛型擦除后的角色策略声明                                                                                            |
 | `roles`                   | `ReadonlyArray<DimensionRole>`                                                                                                                                  | —      | 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验                                             |
 | `scaleBinding?`           | `CoordinateScaleBinding<never>`                                                                                                                                 | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation                                                |
 | `schema`                  | `ZodType`                                                                                                                                                       | —      | 不同 definition 的 schema 泛型不同，registry 只负责执行 parse                                                       |
@@ -742,21 +705,10 @@ registry 需要存放不同操作与布局泛型的 definition；取出后由具
 ```ts
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation, CoordinateLayout>,
-  | 'type'
-  | 'rolePolicies'
-  | 'initialRanges'
-  | 'scaleBinding'
-  | 'schema'
-  | 'refineAxisReserve'
-  | 'layout'
-  | 'createFrame'
-  | 'guides'
+  'type' | 'initialRanges' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'layout' | 'createFrame' | 'guides'
 > & {
   type: string;
   schema: ZodType;
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: never) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   initialRanges?: (
     operation: never,
     size: Readonly<{
@@ -776,7 +728,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={336}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={310}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -848,7 +800,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={131}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={121}>CoordinateResolution</ApiSourceLink>
 
 `frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，`logicalRanges` 供分面/多视图补算轴与网格复用，可选 `guides` 提供已绑定的轴布局与网格曲线投影能力
 
@@ -884,7 +836,7 @@ export type CoordinateResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={143}>CoordinateAxisReserveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={133}>CoordinateAxisReserveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -936,7 +888,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={159}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={149}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -964,7 +916,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={167}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={157}>CoordinateScaleBinding</ApiSourceLink>
 
 read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回 operation 自有字段。
 省略该契约时，Plot 默认读取和写入与 role 同名的 operation 字段
@@ -998,7 +950,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={233}>CoordinateScaleBindingDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={219}>CoordinateScaleBindingDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1025,7 +977,7 @@ export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'ro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={285}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={259}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1056,7 +1008,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={308}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={282}>bindCoordinateScaleNames</ApiSourceLink>
 
 消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
 
@@ -1172,7 +1124,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={236}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={222}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
@@ -1236,7 +1188,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={353}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={327}>createCoordinateFrame</ApiSourceLink>
 
 保留注册的真实 `type`，按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错
 
@@ -1281,10 +1233,11 @@ export declare const createCoordinateFrame: (
 
 <ApiTable>
 
-| 成员       | 类型                                                                                         | 默认值 | 说明                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `measure?` | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —      | 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 |
-| `roles`    | `ReadonlyArray<DimensionRole>`                                                               | —      | 支持逐点留白的轴向角色                                                  |
+| 成员          | 类型                                                                                         | 默认值 | 说明                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- |
+| `measure?`    | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —      | 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝                                  |
+| `roles`       | `ReadonlyArray<DimensionRole>`                                                               | —      | 支持逐点留白的轴向角色                                                                                   |
+| `screenAxes?` | `Partial<Record<DimensionRole, 'x' \| 'y'>>`                                                 | —      | 沿屏幕正交轴展开的角色到屏幕轴向（`'x'` 或 `'y'`）的映射；省略表示非笛卡尔屏幕轴，留白按各向同性半径估算 |
 
 </ApiTable>
 
@@ -1295,6 +1248,7 @@ export declare const createCoordinateFrame: (
 ```ts
 export type CoordinateDomainPaddingCapability = {
   roles: ReadonlyArray<DimensionRole>;
+  screenAxes?: Partial<Record<DimensionRole, 'x' | 'y'>>;
   measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
 };
 ```
@@ -1371,7 +1325,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## 空间引导几何
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={103}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={93}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -122,7 +122,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '定义与注册', en: 'Definitions and registration' },
       members: [
         'CoordinateDefinition',
-        'CoordinateRolePolicy',
         'CoordinateLayout',
         'CoordinateLayoutContext',
         'CoordinateFrameContext',

@@ -36,16 +36,6 @@ const COORDINATE_FRAME_OPTION_KEYS = [
   'projectCell',
 ] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
 
-/** 坐标系声明单个位置角色的领域语义策略（供基线收集、自动留白与初始范围推导消费） */
-export type CoordinateRolePolicy = Readonly<{
-  /** 是否将闭合路径基线（如 area baseline / stack baseline）纳入该角色定义域并执行基线比例尺兼容校验 */
-  includePathBaseline?: boolean;
-  /** 该角色是否沿屏幕正交轴展开（`'x'` 或 `'y'`）；省略表示非笛卡尔屏幕轴（如极坐标角度或半径） */
-  screenAxis?: 'x' | 'y';
-  /** 该角色无显式 `range` 时逻辑输出范围的默认单调方向（省略默认为 `'increasing'`） */
-  rangeDirection?: 'increasing' | 'decreasing';
-}>;
-
 /**
  * 坐标系第一段几何布局产物基类型
  * @description 坐标系可在此基础上扩展专属几何状态（如极坐标 `center`/`outerRadius`、一维轴 `origin`/`angle`）并通过泛型 `TLayout` 类型安全地透传给 `createFrame` 与 `guides`
@@ -200,10 +190,6 @@ export type CoordinateDefinition<
   schema: ZodType<TCoordinateOperation>;
   /** 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验 */
   roles: ReadonlyArray<DimensionRole>;
-  /** 各位置角色的基线归属、屏幕轴语义与默认范围方向声明（可静态声明或按操作动态计算） */
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: TCoordinateOperation) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   /** 预建阶段各角色的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回该角色范围后再建尺 */
   initialRanges?: (
     operation: TCoordinateOperation,
@@ -241,24 +227,12 @@ export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FR
  */
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation, CoordinateLayout>,
-  | 'type'
-  | 'rolePolicies'
-  | 'initialRanges'
-  | 'scaleBinding'
-  | 'schema'
-  | 'refineAxisReserve'
-  | 'layout'
-  | 'createFrame'
-  | 'guides'
+  'type' | 'initialRanges' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'layout' | 'createFrame' | 'guides'
 > & {
   /** 坐标系唯一注册键 */
   type: string;
   /** 不同 definition 的 schema 泛型不同，registry 只负责执行 parse */
   schema: ZodType;
-  /** 泛型擦除后的角色策略声明 */
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: never) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   /** 泛型擦除后的预建初始范围声明 */
   initialRanges?: (
     operation: never,

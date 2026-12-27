@@ -21,7 +21,7 @@ A coordinate maps position values into screen geometry. When built-in coordinate
 | `type`          | Unique registration key matching the non-built-in literal `type` declared in `schema`                         |
 | `schema`        | Validates the custom coordinate operation                                                                     |
 | `roles`         | Declares the required position channels and their order                                                       |
-| `rolePolicies`  | Optionally declares per-role baseline inclusion, Cartesian screen-axis semantics, and range direction         |
+| `domainPadding` | Optionally declares padded roles, `screenAxes` (orthogonal screen-axis map), and a non-Cartesian `measure`    |
 | `initialRanges` | Optionally declares provisional ranges before `layout`; returning `null` defers scale creation until after    |
 | `scaleBinding`  | Optionally maps canonical position roles to named-scale fields owned by the operation                         |
 | `layout`        | Stage 1 pure geometry layout: computes `plotArea`, logical `ranges`, and custom state from provisional scales |
@@ -83,7 +83,7 @@ Pass `definitions: { coordinates: [bridgeCoordinate] }` in the third argument to
 1. The host merges built-in and custom coordinate definitions into one registry and validates role names and duplicate types.
 2. Lowering looks up `coordinate.type`; a miss fails when Plot parses that Source, while a hit validates the JSON operation with the definition schema.
 3. When named scales must survive a coordinate change, the host reads and writes canonical roles through `scaleBinding`, then validates the operation again.
-4. The resolve layer collects each role's data domain from `roles` and `rolePolicies`, derives position scales, and builds provisional read-only `PositionScale` instances and pre-resolved axis inputs (`InputAxisLayout`) for non-deferred roles.
+4. The resolve layer collects each role's data domain from `roles` (automatically including `Path` closure baselines on `roles[1]`), derives position scales (using `domainPadding.screenAxes` for directional clearance and screen orientation), and builds provisional read-only `PositionScale` instances and pre-resolved axis inputs (`InputAxisLayout`) for non-deferred roles.
 5. The engine invokes `layout(operation, context)` to compute `plotArea`, logical `ranges`, and any typed `TLayout` state. It then immutably rebuilds logical scales from `layout.ranges`, records `logicalRanges`, applies any `roleRangeOverrides` to build final read-only scales, and invokes `createFrame(operation, layout, context)` to produce the pure spatial `frame`.
 6. The resolve layer binds static `guides` with `(operation, frame, layout, logicalRanges)` into a `CoordinateGuideCapability`, computes `CoordinateAxisLayout` via `guides.layoutAxes` (falling back to generic curved axes when omitted), runs optional `refineAxisReserve` convergence, and lets the pipeline emit Core IR for axes and grids (via `guides.projectGridLine`).
 7. Marks project through `frame.projectRoles` or the unified `projectCoordinateCell` helper; placement uses the same model split into `mapRoles` and `projectMappedRoles`.
@@ -128,7 +128,6 @@ Public exports:
 | --------------------------- | ---------------------------------------------------------------------------------- |
 | `defineCoordinate`          | Builds a coordinate definition from schema, roles, `layout`, and `createFrame`     |
 | `CoordinateDefinition`      | Thin coordinate declaration contract (with typed `TLayout` forwarding)             |
-| `CoordinateRolePolicy`      | Declares per-role baseline inclusion, screen-axis semantics, and range direction   |
 | `CoordinateLayout`          | Base type for `plotArea` and logical `ranges` returned by `layout`                 |
 | `CoordinateLayoutContext`   | Stage 1 `layout` context with canvas size, reserve, provisional scales, and axes   |
 | `CoordinateFrameContext`    | Stage 2 `createFrame` context with final read-only scales, logical spans, and axes |

@@ -2729,7 +2729,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(labelNodesOf(axes[1]).map(node => node.text)).toEqual(['2', '8']);
   });
 
-  it('未声明 rolePolicies 的自定义二维坐标遵循 ADR-038 默认预布局范围且忽略 initialRanges 中的 undefined 键', () => {
+  it('未声明 domainPadding.screenAxes 的自定义二维坐标遵循默认预布局范围且忽略 initialRanges 中的 undefined 键', () => {
     const observed: { x?: readonly [number, number]; y?: readonly [number, number] } = {};
     const minimalCoord = defineCoordinate({
       type: 'minimal-2d',
@@ -2786,11 +2786,85 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         scales: resolvePlotScaleRegistry(),
       },
     });
-    // 未声明 rolePolicies：多角色 x -> [0, 640]，y -> [300, 0]；initialRanges.x = undefined 不提前叠加 roleRangeOverrides
+    // 未声明 screenAxes：多角色默认 x -> [0, 640]，y -> [300, 0]；initialRanges.x = undefined 不提前叠加 roleRangeOverrides
     expect(observed.x).toEqual([0, 640]);
     expect(observed.y).toEqual([300, 0]);
     expect(resolution.frame.roleScales?.y?.range()).toEqual([300, 0]);
     expect(resolution.frame.roleScales?.x?.range()).toEqual([12, 34]);
+  });
+
+  it('自定义坐标通过 domainPadding.screenAxes 声明屏幕轴向并自动按次角色纳入 Path 基线', () => {
+    const observed: { x?: readonly [number, number]; y?: readonly [number, number] } = {};
+    const transposedCoord = defineCoordinate({
+      type: 'transposed-2d',
+      schema: strictObject({ type: literal('transposed-2d') }),
+      roles: ['x', 'y'],
+      domainPadding: { roles: ['x', 'y'], screenAxes: { x: 'y', y: 'x' } },
+      layout: (_op, ctx) => {
+        observed.x = ctx.roles.x?.scale.range();
+        observed.y = ctx.roles.y?.scale.range();
+        return {
+          plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+          ranges: { x: [ctx.size.height, 0], y: [0, ctx.size.width] },
+        };
+      },
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'transposed-2d',
+          ['x', 'y'],
+          ([x, y]) => [ctx.scales.y!.coordinate(y), ctx.scales.x!.coordinate(x)],
+          { roleScales: ctx.scales, supportsClosedPath: true },
+        ),
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'transposed-2d' },
+      marks: [
+        {
+          type: 'path',
+          properties: { closure: { kind: 'baseline' } },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } },
+        },
+        {
+          type: 'point',
+          properties: {
+            size: 5,
+            autoPadding: { kind: 'max-radius', clearance: { top: 20, bottom: 0, left: 0, right: 0 } },
+          },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } },
+        },
+      ],
+    });
+    const [frame] = framesOf(
+      lowerPlotCandidate(
+        spec,
+        {
+          d: [
+            { a: 10, b: 40 },
+            { a: 20, b: 80 },
+          ],
+        },
+        {
+          layout: { width: 400, height: 200 },
+          textMeasurer: measureLabel,
+          definitions: { coordinates: [transposedCoord] },
+        },
+      ).plan,
+    );
+    // screenAxes: { x: 'y', y: 'x' } 使默认预布局范围与方向自动按屏幕轴对齐
+    expect(observed.x).toEqual([200, 0]);
+    expect(observed.y).toEqual([0, 400]);
+    // 次角色 roles[1] ('y') 自动纳入 Path 0 基线，x 角色不纳入 0 基线
+    const xDomain = frame.roleScales!.x!.domain() as [number, number];
+    const yDomain = frame.roleScales!.y!.domain() as [number, number];
+    expect(yDomain[0]).toBeLessThanOrEqual(0);
+    expect(xDomain[0]).toBeGreaterThan(0);
+    // x 映射到屏幕 y 轴（递减），top: 20 扩宽数据上界（20 以上）幅度明显大于 bottom: 0 对下界（10 以下）的扩宽
+    expect(xDomain[1] - 20).toBeGreaterThan(10 - xDomain[0]);
   });
 
   it('自定义坐标 Schema 默认比例尺绑定在 scaffold 反向范围与路径仅 move 段过滤中保持一致', () => {

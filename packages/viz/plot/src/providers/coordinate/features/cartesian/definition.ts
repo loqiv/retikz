@@ -92,13 +92,9 @@ const cartesianGuideFrameOf = (
 
 const cartesian2DCoordinateDefinition = defineCoordinate({
   type: BuiltinPlotCoordinate.Cartesian2D,
-  domainPadding: { roles: ['x', 'y'] },
+  domainPadding: { roles: ['x', 'y'], screenAxes: { x: 'x', y: 'y' } },
   schema: Cartesian2DSchema,
   roles: ['x', 'y'],
-  rolePolicies: {
-    x: { screenAxis: 'x', rangeDirection: 'increasing' },
-    y: { screenAxis: 'y', rangeDirection: 'decreasing', includePathBaseline: true },
-  },
   maxAxisReservePasses: MAX_GUIDE_LAYOUT_PASSES,
   refineAxisReserve: (_coordinate, context) => {
     const overflow = calculateGuideOverflow(context.guides, context.axisLayouts, context);
@@ -178,10 +174,7 @@ const cartesian1DCoordinateDefinition = defineCoordinate({
   type: BuiltinPlotCoordinate.Cartesian1D,
   schema: Cartesian1DSchema,
   roles: ['x'],
-  rolePolicies: {
-    x: { screenAxis: 'x', rangeDirection: 'increasing' },
-  },
-  domainPadding: { roles: ['x'] },
+  domainPadding: { roles: ['x'], screenAxes: { x: 'x' } },
   maxAxisReservePasses: MAX_1D_GUIDE_LAYOUT_PASSES,
   refineAxisReserve: (coordinate, context) => {
     const angle = cartesian1DDirectionOf(coordinate.direction);

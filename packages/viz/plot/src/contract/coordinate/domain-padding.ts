@@ -27,6 +27,8 @@ export type CoordinateDomainPaddingMeasureContext = {
 export type CoordinateDomainPaddingCapability = {
   /** 支持逐点留白的轴向角色 */
   roles: ReadonlyArray<DimensionRole>;
+  /** 沿屏幕正交轴展开的角色到屏幕轴向（`'x'` 或 `'y'`）的映射；省略表示非笛卡尔屏幕轴，留白按各向同性半径估算 */
+  screenAxes?: Partial<Record<DimensionRole, 'x' | 'y'>>;
   /** 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 */
   measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
 };

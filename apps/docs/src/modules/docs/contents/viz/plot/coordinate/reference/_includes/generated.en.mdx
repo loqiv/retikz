@@ -286,7 +286,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={190}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>CoordinateDefinition</ApiSourceLink>
 
 Declares only per-role policies, two-stage pure geometric `layout → createFrame`, and static `guides`; data collection, scale derivation, immutable range rebuilding, tick resolution, and axis-overflow convergence are orchestrated centrally by `resolve/coordinate`
 
@@ -311,7 +311,6 @@ Declares only per-role policies, two-stage pure geometric `layout → createFram
 | `maxAxisReservePasses?`                 | `number`                                                                                                                                                                       | —       | Maximum outer axis-overflow convergence passes (validated eagerly at registration as a finite positive integer when provided); applies only when `refineAxisReserve` is provided, defaulting to `3` |
 | `projectionSchemas?`                    | `CoordinateProjectionSchemas`                                                                                                                                                  | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                                                                  |
 | `refineAxisReserve?`                    | `(operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —       | Computes additional four-sided reserve from the current pass’s laid-out axes; returns `null` when converged                                                                                         |
-| `rolePolicies?`                         | `Partial<Record<DimensionRole, CoordinateRolePolicy>> \| ((operation: TCoordinateOperation) => Partial<Record<DimensionRole, CoordinateRolePolicy>>)`                          | —       | Per-role baseline inclusion, screen-axis semantics, and default range direction (declared statically or computed from the operation)                                                                |
 | `roles`                                 | `ReadonlyArray<DimensionRole>`                                                                                                                                                 | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                                                                  |
 | `scaleBinding?`                         | `CoordinateScaleBinding<TCoordinateOperation>`                                                                                                                                 | —       | Optional binding between operation fields and position roles; defaults to fields with the same names as the roles                                                                                   |
 | `schema`                                | `ZodType<TCoordinateOperation>`                                                                                                                                                | —       | Complete coordinate operation schema whose `type` field must match the definition                                                                                                                   |
@@ -333,9 +332,6 @@ export type CoordinateDefinition<
   domainPadding?: CoordinateDomainPaddingCapability;
   schema: ZodType<TCoordinateOperation>;
   roles: ReadonlyArray<DimensionRole>;
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: TCoordinateOperation) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   initialRanges?: (
     operation: TCoordinateOperation,
     size: Readonly<{
@@ -359,39 +355,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateRolePolicy"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={40}>CoordinateRolePolicy</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member                          | Type                           | Default | Description                                                                                                                                      |
-| ------------------------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `readonly includePathBaseline?` | `boolean`                      | —       | Whether closed-path baselines (such as area or stack baselines) contribute to this role’s domain and trigger baseline scale compatibility checks |
-| `readonly rangeDirection?`      | `'increasing' \| 'decreasing'` | —       | Default monotonic direction for this role’s logical output range when no explicit `range` is set (defaults to `'increasing'`)                    |
-| `readonly screenAxis?`          | `'x' \| 'y'`                   | —       | Whether this role runs along a Cartesian screen axis (`'x'` or `'y'`); omit for non-Cartesian axes such as polar angle or radius                 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type CoordinateRolePolicy = Readonly<{
-  includePathBaseline?: boolean;
-  screenAxis?: 'x' | 'y';
-  rangeDirection?: 'increasing' | 'decreasing';
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={53}>CoordinateLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={43}>CoordinateLayout</ApiSourceLink>
 
 Coordinates may extend this base with specialized geometric state (such as polar `center`/`outerRadius` or 1D `origin`/`angle`) and forward it safely via `TLayout` to `createFrame` and `guides`
 
@@ -423,7 +387,7 @@ export type CoordinateLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={61}>CoordinateLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={51}>CoordinateLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -478,7 +442,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={83}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={73}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -516,7 +480,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={175}>CoordinateProjectionSchemas</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={165}>CoordinateProjectionSchemas</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -546,7 +510,7 @@ export type CoordinateProjectionSchemas = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={242}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with heterogeneous operation and layout generics; each retrieved definition parses its operation with its schema and pairs its own `layout` result
 
@@ -568,7 +532,6 @@ The registry stores definitions with heterogeneous operation and layout generics
 | `maxAxisReservePasses?`   | `number`                                                                                                                                                        | —       | Maximum outer axis-overflow convergence passes (validated eagerly at registration as a finite positive integer when provided); applies only when `refineAxisReserve` is provided, defaulting to `3` |
 | `projectionSchemas?`      | `CoordinateProjectionSchemas`                                                                                                                                   | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                                                                  |
 | `refineAxisReserve?`      | `(operation: never, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —       | Optional axis-overflow reserve refinement hook with generic type erased; narrow `operation` with `schema` before invocation                                                                         |
-| `rolePolicies?`           | `Partial<Record<DimensionRole, CoordinateRolePolicy>> \| ((operation: never) => Partial<Record<DimensionRole, CoordinateRolePolicy>>)`                          | —       | Type-erased role policy declaration                                                                                                                                                                 |
 | `roles`                   | `ReadonlyArray<DimensionRole>`                                                                                                                                  | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                                                                  |
 | `scaleBinding?`           | `CoordinateScaleBinding<never>`                                                                                                                                 | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation                                                                                         |
 | `schema`                  | `ZodType`                                                                                                                                                       | —       | Definitions have different schema types; the registry only executes parse                                                                                                                           |
@@ -583,21 +546,10 @@ The registry stores definitions with heterogeneous operation and layout generics
 ```ts
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation, CoordinateLayout>,
-  | 'type'
-  | 'rolePolicies'
-  | 'initialRanges'
-  | 'scaleBinding'
-  | 'schema'
-  | 'refineAxisReserve'
-  | 'layout'
-  | 'createFrame'
-  | 'guides'
+  'type' | 'initialRanges' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'layout' | 'createFrame' | 'guides'
 > & {
   type: string;
   schema: ZodType;
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: never) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   initialRanges?: (
     operation: never,
     size: Readonly<{
@@ -617,7 +569,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={336}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={310}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -687,7 +639,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={131}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={121}>CoordinateResolution</ApiSourceLink>
 
 `frame` provides pure spatial projection, `plotArea` feeds layout, clipping, and locators, `logicalRanges` preserves logical spans for facet/multi-view guide reuse, and optional `guides` provides bound axis layout and grid projection
 
@@ -723,7 +675,7 @@ export type CoordinateResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={143}>CoordinateAxisReserveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={133}>CoordinateAxisReserveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -775,7 +727,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={159}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={149}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -803,7 +755,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={167}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={157}>CoordinateScaleBinding</ApiSourceLink>
 
 read maps operation-specific fields to position roles; bind writes roles back to those fields. When omitted, Plot reads and writes operation fields with the same names as the roles.
 
@@ -836,7 +788,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={233}>CoordinateScaleBindingDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={219}>CoordinateScaleBindingDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -863,7 +815,7 @@ export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'ro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={285}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={259}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -894,7 +846,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={308}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={282}>bindCoordinateScaleNames</ApiSourceLink>
 
 Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
@@ -1010,7 +962,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={236}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={222}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
@@ -1074,7 +1026,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={353}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={327}>createCoordinateFrame</ApiSourceLink>
 
 Preserves the registered `type` and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required
 
@@ -1119,10 +1071,11 @@ export declare const createCoordinateFrame: (
 
 <ApiTable>
 
-| Member     | Type                                                                                         | Default | Description                                                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `measure?` | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —       | Converts glyph extents and clearance into distances at both ends of the role range; cyclic roles return null to avoid introducing a seam |
-| `roles`    | `ReadonlyArray<DimensionRole>`                                                               | —       | Axis roles supporting per-point padding                                                                                                  |
+| Member        | Type                                                                                         | Default | Description                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `measure?`    | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —       | Converts glyph extents and clearance into distances at both ends of the role range; cyclic roles return null to avoid introducing a seam |
+| `roles`       | `ReadonlyArray<DimensionRole>`                                                               | —       | Axis roles supporting per-point padding                                                                                                  |
+| `screenAxes?` | `Partial<Record<DimensionRole, 'x' \| 'y'>>`                                                 | —       | Maps roles aligned with orthogonal screen axes to `'x'` or `'y'`; omit for non-Cartesian roles so domain padding uses isotropic radii    |
 
 </ApiTable>
 
@@ -1133,6 +1086,7 @@ export declare const createCoordinateFrame: (
 ```ts
 export type CoordinateDomainPaddingCapability = {
   roles: ReadonlyArray<DimensionRole>;
+  screenAxes?: Partial<Record<DimensionRole, 'x' | 'y'>>;
   measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
 };
 ```
@@ -1209,7 +1163,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## Spatial guide geometry
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={103}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={93}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

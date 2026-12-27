@@ -1110,6 +1110,8 @@ const translations: Partial<Record<string, string>> = {
   '按位置调整 `kind` 索引的完整注册表': 'Complete registry indexed by position adjustment `kind`',
   '当自定义定义与内置或已有定义重复注册同一 `kind` 时抛出':
     'Throws when a custom definition duplicates a built-in or previously registered `kind`',
+  "沿屏幕正交轴展开的角色到屏幕轴向（`'x'` 或 `'y'`）的映射；省略表示非笛卡尔屏幕轴，留白按各向同性半径估算":
+    "Maps roles aligned with orthogonal screen axes to `'x'` or `'y'`; omit for non-Cartesian roles so domain padding uses isotropic radii",
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

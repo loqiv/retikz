@@ -16,17 +16,17 @@ description: 用 CoordinateDefinition 声明位置 role、比例尺和投影 fra
 
 `defineCoordinate<TCoordinateOperation, TLayout>` 接收以下薄几何声明契约：
 
-| 字段            | 作用                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| `type`          | 自定义坐标系的唯一注册键，须与 `schema` 声明的非内置字面量 `type` 一致                    |
-| `schema`        | 校验自定义 coordinate operation                                                           |
-| `roles`         | 声明坐标系需要的位置通道及其顺序                                                          |
-| `rolePolicies`  | 可选声明各角色的基线归属（`includePathBaseline`）、屏幕轴（`screenAxis`）与默认范围方向   |
-| `initialRanges` | 可选声明预建阶段的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回范围后再建尺  |
-| `scaleBinding`  | 可选地把统一位置 role 映射到 operation 自有的命名比例尺字段                               |
-| `layout`        | 第一段纯几何布局：基于预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义状态 |
-| `createFrame`   | 第二段纯空间帧构造：基于最终只读不可变比例尺与 `layout` 构造 `CoordinateFrame`            |
-| `guides`        | 可选静态空间引导定义（`CoordinateGuideDefinition`），提供轴布局、网格投影与规范角色名映射 |
+| 字段            | 作用                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `type`          | 自定义坐标系的唯一注册键，须与 `schema` 声明的非内置字面量 `type` 一致                     |
+| `schema`        | 校验自定义 coordinate operation                                                            |
+| `roles`         | 声明坐标系需要的位置通道及其顺序                                                           |
+| `domainPadding` | 可选声明逐点留白支持的角色、`screenAxes`（屏幕正交轴映射）与非笛卡尔边界度量回调 `measure` |
+| `initialRanges` | 可选声明预建阶段的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回范围后再建尺   |
+| `scaleBinding`  | 可选地把统一位置 role 映射到 operation 自有的命名比例尺字段                                |
+| `layout`        | 第一段纯几何布局：基于预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义状态  |
+| `createFrame`   | 第二段纯空间帧构造：基于最终只读不可变比例尺与 `layout` 构造 `CoordinateFrame`             |
+| `guides`        | 可选静态空间引导定义（`CoordinateGuideDefinition`），提供轴布局、网格投影与规范角色名映射  |
 
 数据域收集、比例尺推导与不可变重建、刻度解析、外层轴溢出收敛以及 `CoordinateProjectionBinding` 投影参数校验均由引擎在 `resolve` 层统一编排，坐标定义只需关注纯几何布局与空间投影，不直接构造 Core IR。
 
@@ -83,7 +83,7 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 1. 宿主把内置与自定义 coordinate definitions 合并为 registry，并校验 role 名和重复 type。
 2. lowering 按 `coordinate.type` lookup；未命中时直接报错，命中后用 definition schema 校验 JSON operation。
 3. 需要跨 coordinate 保留命名比例尺时，宿主通过 `scaleBinding` 在统一 role 与 operation 字段之间读写，并再次校验 operation。
-4. 解析层根据 `roles` 与 `rolePolicies` 一次性收集数据域、推导位置比例尺，并按 `initialRanges` 预建未延迟角色的只读 `PositionScale` 与预布局刻度输入（`InputAxisLayout`）。
+4. 解析层根据 `roles` 一次性收集数据域（次角色 `roles[1]` 自动纳入 `Path` 闭合基线）、推导位置比例尺（按 `domainPadding.screenAxes` 判定四向留白与屏幕方向），并按 `initialRanges` 预建未延迟角色的只读 `PositionScale` 与预布局刻度输入（`InputAxisLayout`）。
 5. 引擎调用 `layout(operation, context)` 计算 `plotArea`、各角色逻辑 `ranges` 及自定义泛型状态 `TLayout`；随后基于 `layout.ranges` 不可变重建逻辑比例尺并记录 `logicalRanges`，再叠加 `roleRangeOverrides` 生成最终只读比例尺，调用 `createFrame(operation, layout, context)` 构造纯空间 `frame`。
 6. 解析层将静态 `guides` 与 `(operation, frame, layout, logicalRanges)` 绑定为 `CoordinateGuideCapability`，经 `guides.layoutAxes`（缺省回退通用曲轴）计算 `CoordinateAxisLayout` 并执行可选 `refineAxisReserve` 收敛；收敛后由管线统一发射轴与网格（经 `guides.projectGridLine`）Core IR。
 7. mark 通过 `frame.projectRoles` 或统一的 `projectCoordinateCell` 投影；声明 placement 时则使用同源的 `mapRoles` / `projectMappedRoles` 两段能力。
@@ -128,7 +128,6 @@ coordinate: { type: 'bridge', archHeigth: 60 }
 | --------------------------- | ------------------------------------------------------------- |
 | `defineCoordinate`          | 从 schema、roles、`layout` 与 `createFrame` 构造坐标系定义    |
 | `CoordinateDefinition`      | 薄坐标系声明契约（含泛型 `TLayout` 透传）                     |
-| `CoordinateRolePolicy`      | 声明位置角色的基线归属、屏幕轴语义与默认范围方向              |
 | `CoordinateLayout`          | `layout` 产出的绘图区与逻辑范围基类型                         |
 | `CoordinateLayoutContext`   | 第一段 `layout` 回调接收的画布、留白、预建比例尺与预解析轴    |
 | `CoordinateFrameContext`    | 第二段 `createFrame` 回调接收的最终只读比例尺、逻辑跨度与轴   |
