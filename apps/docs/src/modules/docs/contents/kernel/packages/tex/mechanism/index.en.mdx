@@ -27,7 +27,7 @@ Start by following one synchronous formula request across `@retikz/core` and `@r
 Only two minimal contracts bridge the packages:
 
 - **Core's synchronous `TexLowerer`**: takes formula content (`tex` and `displayMode`) plus `{ fontSize }` and synchronously returns `LoweredTex | null`. Host text color is intentionally omitted so recoloring never re-typesets formulas.
-- **Tex's minimal `MathJaxSvgEngine`**: requires only a synchronous `convert(tex, { display }) => string`. The built-in `createMathJaxEngine()` loads optional peer `mathjax-full` via literal dynamic imports (preserving bundler code splitting) and configures SVG OutputJax with `fontCache: 'none'` so glyphs are emitted as inline paths rather than relying on external fonts or a global font cache.
+- **Tex's minimal `MathJaxSvgEngine`**: requires only a synchronous `convert(tex, { display }) => string`. The built-in `createMathJaxEngine()` loads optional peer `mathjax-full` via literal dynamic imports (preserving bundler code splitting), configures SVG OutputJax with `fontCache: 'none'` so glyphs are emitted as inline paths, and instantiates a fresh TeX input state per `convert()` call so `\def` / `\newcommand` / `\DeclareMathOperator` macros never leak across formulas on a shared engine.
 
 ## Formula Recognition and Gating
 
@@ -88,7 +88,7 @@ From here on, the formula is indistinguishable from ordinary Scene geometry, req
 
 ## Caching, Failures, and Retries
 
-Relayout, interactive rerenders, or repeated formulas can trigger the same lowering request many times. `createLowerTex()` keeps an in-memory `Map` per lowerer keyed by `JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex])`—host color is excluded so color updates still hit the cache.
+Relayout, interactive rerenders, or repeated formulas can trigger the same lowering request many times. `createLowerTex()` keeps a bounded LRU in-memory `Map` per lowerer (up to 512 entries) keyed by `fontSize`, `displayMode`, and `tex`—host color is excluded so color updates still hit the cache.
 
 The diagram below traces cache hits, write-back for deterministic outcomes, and cache bypass for transient engine exceptions:
 

@@ -71,13 +71,22 @@ export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promi
       handlerModule.RegisterHTMLHandler(adaptor);
       sharedLiteAdaptor = adaptor;
     }
-    const texInput = new tex.TeX({ packages: getMathJaxPackages(extensions) });
+    const packages = getMathJaxPackages(extensions);
     const svgOutput = new svg.SVG({ fontCache: 'none' });
-    const mathDocument = mathJaxModule.mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });
+    const createDocument = (): MathDocument =>
+      mathJaxModule.mathjax.document('', {
+        InputJax: new tex.TeX({ packages }),
+        OutputJax: svgOutput,
+      });
+    // 初始化阶段先建立一份文档以在 createMathJaxEngine 时立即暴露配置/构造异常，并复用于首次转换；后续每次转换新建独立 TeX 输入状态隔离宏定义
+    let initialDocument: MathDocument | undefined = createDocument();
 
     return {
-      convert: (texSource, convertOptions) =>
-        adaptor.outerHTML(mathDocument.convert(texSource, { display: convertOptions.display })),
+      convert: (texSource, convertOptions) => {
+        const mathDocument = initialDocument ?? createDocument();
+        initialDocument = undefined;
+        return adaptor.outerHTML(mathDocument.convert(texSource, { display: convertOptions.display }));
+      },
     };
   } catch (error) {
     if (error instanceof RetikzTexError) throw error;

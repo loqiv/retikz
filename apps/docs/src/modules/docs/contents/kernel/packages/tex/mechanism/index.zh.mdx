@@ -26,7 +26,7 @@ Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而�
 两个包之间只通过两份极小契约协作：
 
 - **Core 定义的同步回调 `TexLowerer`**：接收公式内容（`tex` 与 `displayMode`）和字号（`fontSize`），同步返回 `LoweredTex | null`。宿主颜色不传入该接口，因此换色不会触发重新排版。
-- **Tex 消费的最小引擎接口 `MathJaxSvgEngine`**：只要求同步的 `convert(tex, { display }) => string`。内置的 `createMathJaxEngine()` 基于可选依赖 `mathjax-full`，采用字面量 dynamic import（支持打包器分包），并在 SVG OutputJax 中启用 `fontCache: 'none'`，使字形以内联路径输出，避免依赖外部字体或全局字体缓存。
+- **Tex 消费的最小引擎接口 `MathJaxSvgEngine`**：只要求同步的 `convert(tex, { display }) => string`。内置的 `createMathJaxEngine()` 基于可选依赖 `mathjax-full`，采用字面量 dynamic import（支持打包器分包），在 SVG OutputJax 中启用 `fontCache: 'none'` 使字形以内联路径输出，且每次 `convert()` 使用独立的 TeX 输入状态，隔离 `\def` / `\newcommand` / `\DeclareMathOperator` 等宏定义，避免共享引擎跨公式串染。
 
 ## Core 公式识别与门控
 
@@ -87,7 +87,7 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 
 ## 缓存、失败与重试
 
-文本重排、交互重绘或图中多处出现相同公式时，重复执行 `engine.convert()` 与 SVG 解析开销明显。`createLowerTex()` 为每个 lowerer 实例维护一份内存 `Map`，缓存键为 `JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex])`——注意不包含宿主颜色，改色仍可命中缓存。
+文本重排、交互重绘或图中多处出现相同公式时，重复执行 `engine.convert()` 与 SVG 解析开销明显。`createLowerTex()` 为每个 lowerer 实例维护一份有界 LRU 内存 `Map`（上限 512 条），按 `fontSize`、`displayMode` 与 `tex` 组合建键——注意不包含宿主颜色，改色仍可命中缓存。
 
 下图展示了单次请求如何区分缓存命中、确定性结果回写，以及瞬态异常跳过缓存：
 

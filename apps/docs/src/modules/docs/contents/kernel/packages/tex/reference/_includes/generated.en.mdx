@@ -86,9 +86,9 @@ export declare const createMathJaxEngine: (options?: MathJaxEngineOptions) => Pr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={24}>createLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={32}>createLowerTex</ApiSourceLink>
 
-Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches results; does not initialize the engine or perform final rendering.
+Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches recent results (up to 512 entries); does not initialize the engine or perform final rendering.
 
 <DocTabs defaultValue="members">
 
