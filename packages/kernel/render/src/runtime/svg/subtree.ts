@@ -5,24 +5,18 @@ import type { SceneOccurrence } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
-import type { InputRenderRuntimeConfig, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
+import type { SvgDocumentPlan } from '../../svg/document';
+import type { SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
 import type { MutationJournal } from './dom';
-import {
-  createSvgElement,
-  findElementCandidate,
-  isSvgElement,
-  moveNode,
-  reconcileElement,
-  truncateChildren,
-} from './dom';
-import type { SvgSubtree, SvgSubtreeNode } from './subtree-index';
-import { buildRootDescriptorPlan, buildRootSubtree, transformAnimationWrapperCount } from './subtree-index';
+import { createSvgElement, findElementCandidate, isSvgElement } from './dom';
+import type { SvgSubtree, SvgSubtreeOccurrence } from './subtree-index';
+import { buildRootSubtree } from './subtree-index';
 
 type ReconcilePrimitiveSubtreeInput = Readonly<{
   rootElement: SVGElement;
   rootDescriptor: SvgNode;
   subtree: SvgSubtree;
-  config: InputRenderRuntimeConfig;
+  transformWrapperCounts: SvgDocumentPlan['transformWrapperCounts'];
   currentElements: SceneIdentityMap<SVGElement>;
   indexedElements: ReadonlySet<SVGElement>;
   journal: MutationJournal;
@@ -30,9 +24,8 @@ type ReconcilePrimitiveSubtreeInput = Readonly<{
 
 type ReconcileFullIdentityDocumentInput = Readonly<{
   host: SVGSVGElement;
-  descriptor: SvgNode;
+  plan: SvgDocumentPlan;
   snapshot: SceneRuntimeSnapshot;
-  config: InputRenderRuntimeConfig;
   currentElements: SceneIdentityMap<SVGElement>;
   journal: MutationJournal;
   previouslyOwnedAttributes: ReadonlySet<string>;
@@ -53,17 +46,18 @@ const pruneExtraWrapperChildren = (parent: SVGElement, desiredChild: SVGElement,
 
 /** 按子树身份复用图元元素、逐层同步动画包装分组并递归对账子图元 */
 const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void => {
-  const { rootElement, rootDescriptor, subtree, config, currentElements, indexedElements, journal } = input;
-  let topologyByPath: ReadonlyMap<string, SvgSubtreeNode> | undefined;
+  const { rootElement, rootDescriptor, subtree, transformWrapperCounts, currentElements, indexedElements, journal } =
+    input;
+  let topologyByPath: ReadonlyMap<string, SvgSubtreeOccurrence> | undefined;
 
   const visit = (element: SVGElement, descriptor: SvgNode, primitive: ScenePrimitive, path: PropertyPath): void => {
     if (primitive.type !== 'group') {
-      reconcileElement(element, descriptor, journal);
+      journal.reconcileElement(element, descriptor);
       return;
     }
 
     topologyByPath ??= new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
-    const wrapperCount = transformAnimationWrapperCount(primitive.animations, config.animation);
+    const wrapperCount = transformWrapperCounts.get(descriptor) ?? 0;
 
     let currentDescriptor = descriptor;
     let currentElement = element;
@@ -71,7 +65,7 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
 
     // 逐层对账每个动画 wrapper `<g>`，结构变化时经 journal 建/拆中间层且不误复用已索引子图元
     for (let level = 0; level < wrapperCount; level += 1) {
-      reconcileElement(currentElement, currentDescriptor, journal, { reconcileChildren: false });
+      journal.reconcileElement(currentElement, currentDescriptor, { reconcileChildren: false });
       const nextDescriptor = currentDescriptor.children?.[0];
       if (nextDescriptor === undefined || typeof nextDescriptor === 'string') break;
 
@@ -96,7 +90,7 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
     }
 
     // 同步内层真实 group 自身的 transform / clip-path / data-retikz-id 等属性
-    reconcileElement(currentElement, currentDescriptor, journal, { reconcileChildren: false });
+    journal.reconcileElement(currentElement, currentDescriptor, { reconcileChildren: false });
 
     const desiredChildren = currentDescriptor.children ?? [];
     for (const [index, child] of primitive.children.entries()) {
@@ -118,13 +112,13 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
           ? indexed
           : createSvgElement(element.ownerDocument, childDescriptor);
       if (candidate !== current) {
-        moveNode(currentElement, candidate, current, journal);
+        journal.moveNode(currentElement, candidate, current);
       }
 
       visit(candidate, childDescriptor, child, childPath);
     }
 
-    truncateChildren(currentElement, primitive.children.length, journal);
+    journal.truncateChildren(currentElement, primitive.children.length);
 
     for (let index = wrapperLinks.length - 1; index >= 0; index -= 1) {
       pruneExtraWrapperChildren(wrapperLinks[index].parent, wrapperLinks[index].child, journal);
@@ -135,23 +129,13 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
 
 /** 在全量文档对账中按 `SceneIdentity` 尽量保留稳定图元元素，任一步失败时由同一日志逆序回滚 */
 export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocumentInput): void => {
-  const {
-    host,
-    descriptor,
-    snapshot,
-    config,
-    currentElements,
-    journal,
-    previouslyOwnedAttributes,
-    previouslyOwnedStyles,
-  } = input;
-  reconcileElement(host, descriptor, journal, {
+  const { host, plan, snapshot, currentElements, journal, previouslyOwnedAttributes, previouslyOwnedStyles } = input;
+  journal.reconcileElement(host, plan.document, {
     preserveExternalAttributes: true,
     previouslyOwnedAttributes,
     previouslyOwnedStyles,
     reconcileChildren: false,
   });
-  const plan = buildRootDescriptorPlan(snapshot.scene, descriptor, config.animation);
   const topologyByRoot = new Map<number, Array<SceneOccurrence>>();
   for (const node of snapshot.topology) {
     const rootIndex = node.primitivePath[1] as number;
@@ -172,10 +156,10 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
     const existing = findElementCandidate(host, index, descriptorNode);
     const candidate = existing ?? createSvgElement(host.ownerDocument, descriptorNode);
     if (candidate !== current) {
-      moveNode(host, candidate, current, journal);
+      journal.moveNode(host, candidate, current);
     }
 
-    if (existing !== undefined) reconcileElement(candidate, descriptorNode, journal);
+    if (existing !== undefined) journal.reconcileElement(candidate, descriptorNode);
   }
 
   let contentElement: SVGElement = host;
@@ -192,10 +176,10 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
       ? current
       : createSvgElement(host.ownerDocument, { ...wrapperDescriptor, children: [] });
     if (candidate !== current) {
-      moveNode(parentElement, candidate, current, journal);
+      journal.moveNode(parentElement, candidate, current);
     }
 
-    if (reusedWrapper) reconcileElement(candidate, wrapperDescriptor, journal, { reconcileChildren: false });
+    if (reusedWrapper) journal.reconcileElement(candidate, wrapperDescriptor, { reconcileChildren: false });
     wrapperParents.push({ parent: parentElement, child: candidate });
     contentElement = candidate;
   }
@@ -211,14 +195,14 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
         ? indexed
         : createSvgElement(host.ownerDocument, primitiveDescriptor);
     if (candidate !== current) {
-      moveNode(contentElement, candidate, current, journal);
+      journal.moveNode(contentElement, candidate, current);
     }
 
     reconcilePrimitiveSubtree({
       rootElement: candidate,
       rootDescriptor: primitiveDescriptor,
       subtree,
-      config,
+      transformWrapperCounts: plan.transformWrapperCounts,
       currentElements,
       indexedElements,
       journal,
@@ -226,13 +210,13 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
   });
   const contentCount = plan.wrappers.length === 0 ? plan.head.length + plan.primitives.length : plan.primitives.length;
 
-  truncateChildren(contentElement, contentCount, journal);
+  journal.truncateChildren(contentElement, contentCount);
 
   for (const { parent, child: desiredChild } of wrapperParents.toReversed()) {
     if (parent !== host) pruneExtraWrapperChildren(parent, desiredChild, journal);
   }
 
   if (plan.wrappers.length > 0) {
-    truncateChildren(host, plan.head.length + 1, journal);
+    journal.truncateChildren(host, plan.head.length + 1);
   }
 };

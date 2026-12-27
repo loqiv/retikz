@@ -1,1 +1,1 @@
-export { createBuiltinSvgRenderer } from './renderer';
+export { createSvgRenderer } from './renderer';

@@ -6,7 +6,12 @@ import type { SceneCommit } from '@retikz/reconciler';
 import { calculateDisplaySize, calculateMeetFit, getCanvasPixelRatio, prepareRuntimeSceneContent } from '../../_shared';
 import { renderToCanvas } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
+import type {
+  InputRenderRuntimeConfig,
+  PreparedSceneFrame,
+  RenderAnimationConfig,
+  SceneRuntimeSnapshot,
+} from '../_shared';
 import type { CanvasRendererOptions } from '../renderer';
 import type { CanvasAnimationFrame } from './animation-index';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
@@ -75,7 +80,7 @@ type PrepareCanvasBitmapStageInput = Readonly<{
   options: CanvasRendererOptions;
   currentSnapshot: SceneRuntimeSnapshot | undefined;
   currentBitmap: HTMLCanvasElement | undefined;
-  currentPaintConfig: InputRenderRuntimeConfig['animation'];
+  currentPaintConfig: RenderAnimationConfig | undefined;
   currentDisplayList: ReadonlyArray<CanvasDisplayItem> | undefined;
   currentHostStyle: CanvasHostStyle | undefined;
   candidateTime: number | undefined;

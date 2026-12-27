@@ -9,7 +9,7 @@ import { prepareRuntimeSceneContent } from '../../_shared';
 import type { HitTestOptions } from '../../canvas';
 import { renderToCanvas } from '../../canvas-dom';
 import { runBestEffortCleanup } from '../_shared';
-import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
+import type { AnimationDiff, InputRenderRuntimeConfig, RenderAnimationConfig, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRendererOptions } from '../renderer';
 import type {
   CanvasAnimationCandidate,
@@ -595,7 +595,7 @@ class CanvasAnimationController implements CanvasAnimationState {
 type CreateCanvasAnimationInput = Readonly<{
   host: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
-  animation: InputRenderRuntimeConfig['animation'];
+  animation: RenderAnimationConfig | undefined;
   options: CanvasRendererOptions;
   getImage: CanvasImageResolver;
   onWarn?: InputRenderRuntimeConfig['onWarn'];

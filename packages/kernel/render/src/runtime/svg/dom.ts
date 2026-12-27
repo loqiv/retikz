@@ -5,40 +5,7 @@ import { runBestEffortCleanup } from '../_shared';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
 
-/** 跨窗口安全判断值是否为 `SVGElement` */
-export const isSvgElement = (value: unknown, owner?: Node | null): value is SVGElement =>
-  isDomInstanceOf<SVGElement>(value, 'SVGElement', owner);
-
-/** 跨窗口安全判断值是否为 `SVGSVGElement` */
-export const isSvgSvgElement = (value: unknown, owner?: Node | null): value is SVGSVGElement =>
-  isDomInstanceOf<SVGSVGElement>(value, 'SVGSVGElement', owner);
-
-/** 将节点可逆移动或插入到指定父节点及参照子节点之前 */
-export const moveNode = (parent: Node, node: Node, before: Node | null, journal: MutationJournal): void => {
-  const previousParent = node.parentNode;
-  const previousNext = node.nextSibling;
-  journal.mutate(
-    () => parent.insertBefore(node, before),
-    () => {
-      if (previousParent === null) node.parentNode?.removeChild(node);
-      else previousParent.insertBefore(node, previousNext);
-    },
-  );
-};
-
-/** 可逆移除父节点下标 `count` 之后的全部尾部子节点 */
-export const truncateChildren = (parent: Node, count: number, journal: MutationJournal): void => {
-  while (parent.childNodes.length > count) {
-    const child = parent.childNodes[count];
-    const next = child.nextSibling;
-    journal.mutate(
-      () => parent.removeChild(child),
-      () => parent.insertBefore(child, next),
-    );
-  }
-};
-
-/** `reconcileElement` 的可选控制项 */
+/** `MutationJournal.reconcileElement` 的可选控制项 */
 type ReconcileElementOptions = Readonly<{
   preserveExternalAttributes?: boolean;
   previouslyOwnedAttributes?: ReadonlySet<string>;
@@ -46,37 +13,13 @@ type ReconcileElementOptions = Readonly<{
   reconcileChildren?: boolean;
 }>;
 
-/** 为单个由渲染器托管的属性记录可逆更新 */
-const reconcileAttribute = (
-  element: SVGElement,
-  key: string,
-  value: string | undefined,
-  journal: MutationJournal,
-): void => {
-  const previous = element.getAttribute(key);
-  if (previous === value || (previous === null && value === undefined)) return;
+/** 跨窗口安全判断值是否为 `SVGElement` */
+export const isSvgElement = (value: unknown, owner?: Node | null): value is SVGElement =>
+  isDomInstanceOf<SVGElement>(value, 'SVGElement', owner);
 
-  journal.mutate(
-    () => (value === undefined ? element.removeAttribute(key) : element.setAttribute(key, value)),
-    () => (previous === null ? element.removeAttribute(key) : element.setAttribute(key, previous)),
-  );
-};
-
-/** 为单个由渲染器托管的内联样式属性记录可逆更新 */
-const reconcileStyle = (
-  element: SVGElement,
-  key: string,
-  value: string | undefined,
-  journal: MutationJournal,
-): void => {
-  const previous = element.style.getPropertyValue(key);
-  if (previous === (value ?? '')) return;
-
-  journal.mutate(
-    () => (value === undefined ? element.style.removeProperty(key) : element.style.setProperty(key, value)),
-    () => (previous.length === 0 ? element.style.removeProperty(key) : element.style.setProperty(key, previous)),
-  );
-};
+/** 跨窗口安全判断值是否为 `SVGSVGElement` */
+export const isSvgSvgElement = (value: unknown, owner?: Node | null): value is SVGSVGElement =>
+  isDomInstanceOf<SVGSVGElement>(value, 'SVGSVGElement', owner);
 
 /** 提取描述节点在非身份对账路径下使用的稳定匹配键 */
 const descriptorKey = (node: SvgNode): string | undefined => {
@@ -94,24 +37,6 @@ const elementKey = (element: Element): string | undefined => {
 
   return id === null ? undefined : `id:${id}`;
 };
-
-/** SVG 原地提交使用的可逆 DOM 变更日志；回滚时按逆序尽力撤销全部变更并重抛首个错误 */
-export class MutationJournal {
-  private readonly undoActions: Array<() => void> = [];
-
-  /** 先登记撤销回调再执行变更，确保中途失败仍可回滚 */
-  mutate(apply: () => void, undo: () => void): void {
-    this.undoActions.push(undo);
-    apply();
-  }
-
-  /** 按执行逆序撤销所有已记录的变更并清空日志 */
-  rollback(): void {
-    const pending = [...this.undoActions].reverse();
-    this.undoActions.length = 0;
-    runBestEffortCleanup(pending);
-  }
-}
 
 /** 根据 SVG 描述节点创建尚未写入身份索引的 DOM 子树 */
 export const createSvgElement = (document: Document, node: SvgNode): SVGElement => {
@@ -146,104 +71,6 @@ export const findElementCandidate = (parent: SVGElement, start: number, node: Sv
   return undefined;
 };
 
-/** 将描述节点原地同步到既有 SVG 元素，并将全部变更记录到日志以便回滚 */
-export const reconcileElement = (
-  element: SVGElement,
-  node: SvgNode,
-  journal: MutationJournal,
-  options: ReconcileElementOptions = {},
-): void => {
-  const {
-    preserveExternalAttributes = false,
-    previouslyOwnedAttributes = EMPTY_STRING_SET,
-    previouslyOwnedStyles = EMPTY_STRING_SET,
-    reconcileChildren = true,
-  } = options;
-  const nextAttributes = new Map(
-    Object.entries(node.attrs)
-      .filter((entry): entry is [string, string | number] => entry[1] !== undefined)
-      .map(([key, value]) => [key, String(value)]),
-  );
-  if (preserveExternalAttributes) {
-    for (const key of previouslyOwnedAttributes) {
-      if (!nextAttributes.has(key)) reconcileAttribute(element, key, undefined, journal);
-    }
-  } else {
-    for (const key of element.getAttributeNames()) {
-      if (!nextAttributes.has(key) && key !== 'style') reconcileAttribute(element, key, undefined, journal);
-    }
-  }
-
-  for (const [key, value] of nextAttributes) reconcileAttribute(element, key, value, journal);
-
-  const nextStyle = new Map(
-    Object.entries(node.style ?? {})
-      .filter((entry): entry is [string, string | number] => entry[1] !== undefined && entry[1] !== null)
-      .map(([key, value]) => [key, String(value)]),
-  );
-  if (preserveExternalAttributes) {
-    for (const key of previouslyOwnedStyles) {
-      if (!nextStyle.has(key)) reconcileStyle(element, key, undefined, journal);
-    }
-  } else {
-    for (let index = element.style.length - 1; index >= 0; index -= 1) {
-      const key = element.style.item(index);
-      if (!nextStyle.has(key)) reconcileStyle(element, key, undefined, journal);
-    }
-  }
-
-  for (const [key, value] of nextStyle) reconcileStyle(element, key, value, journal);
-
-  if (!reconcileChildren) return;
-
-  const desiredChildren = node.children ?? [];
-
-  for (let index = 0; index < desiredChildren.length; index += 1) {
-    const desired = desiredChildren[index];
-    const current: Node | null = index < element.childNodes.length ? element.childNodes[index] : null;
-    if (typeof desired === 'string') {
-      if (isTextNode(current, element)) {
-        if (current.data !== desired) {
-          const previous = current.data;
-          journal.mutate(
-            () => {
-              current.data = desired;
-            },
-            () => {
-              current.data = previous;
-            },
-          );
-        }
-        continue;
-      }
-
-      const text = element.ownerDocument.createTextNode(desired);
-      journal.mutate(
-        () => element.insertBefore(text, current ?? null),
-        () => text.remove(),
-      );
-      continue;
-    }
-
-    const existing = findElementCandidate(element, index, desired);
-    const candidate = existing ?? createSvgElement(element.ownerDocument, desired);
-    if (existing === undefined) {
-      journal.mutate(
-        () => element.insertBefore(candidate, current ?? null),
-        () => candidate.remove(),
-      );
-      continue;
-    }
-    if (candidate !== current) {
-      moveNode(element, candidate, current ?? null, journal);
-    }
-
-    reconcileElement(candidate, desired, journal);
-  }
-
-  truncateChildren(element, desiredChildren.length, journal);
-};
-
 /** 收集描述节点显式声明的属性名集合，用于保护宿主外部属性 */
 export const descriptorOwnedAttributes = (node: SvgNode): Set<string> =>
   new Set(Object.entries(node.attrs).flatMap(([key, value]) => (value === undefined ? [] : [key])));
@@ -253,3 +80,161 @@ export const descriptorOwnedStyles = (node: SvgNode): Set<string> =>
   new Set(
     Object.entries(node.style ?? {}).flatMap(([key, value]) => (value === undefined || value === null ? [] : [key])),
   );
+
+/** SVG 原地提交使用的可逆 DOM 变更日志；回滚时按逆序尽力撤销全部变更并重抛首个错误 */
+export class MutationJournal {
+  private readonly undoActions: Array<() => void> = [];
+
+  /** 先登记撤销回调再执行变更，确保中途失败仍可回滚 */
+  mutate(apply: () => void, undo: () => void): void {
+    this.undoActions.push(undo);
+    apply();
+  }
+
+  /** 按执行逆序撤销所有已记录的变更并清空日志 */
+  rollback(): void {
+    const pending = [...this.undoActions].reverse();
+    this.undoActions.length = 0;
+    runBestEffortCleanup(pending);
+  }
+
+  /** 将节点可逆移动或插入到指定父节点及参照子节点之前 */
+  moveNode(parent: Node, node: Node, before: Node | null): void {
+    const previousParent = node.parentNode;
+    const previousNext = node.nextSibling;
+    this.mutate(
+      () => parent.insertBefore(node, before),
+      () => {
+        if (previousParent === null) node.parentNode?.removeChild(node);
+        else previousParent.insertBefore(node, previousNext);
+      },
+    );
+  }
+
+  /** 可逆移除父节点下标 `count` 之后的全部尾部子节点 */
+  truncateChildren(parent: Node, count: number): void {
+    while (parent.childNodes.length > count) {
+      const child = parent.childNodes[count];
+      const next = child.nextSibling;
+      this.mutate(
+        () => parent.removeChild(child),
+        () => parent.insertBefore(child, next),
+      );
+    }
+  }
+
+  /** 将描述节点原地同步到既有 SVG 元素，并将全部变更记录到当前日志以便回滚 */
+  reconcileElement(element: SVGElement, node: SvgNode, options: ReconcileElementOptions = {}): void {
+    const {
+      preserveExternalAttributes = false,
+      previouslyOwnedAttributes = EMPTY_STRING_SET,
+      previouslyOwnedStyles = EMPTY_STRING_SET,
+      reconcileChildren = true,
+    } = options;
+    const nextAttributes = new Map(
+      Object.entries(node.attrs)
+        .filter((entry): entry is [string, string | number] => entry[1] !== undefined)
+        .map(([key, value]) => [key, String(value)]),
+    );
+    if (preserveExternalAttributes) {
+      for (const key of previouslyOwnedAttributes) {
+        if (!nextAttributes.has(key)) this.reconcileAttribute(element, key, undefined);
+      }
+    } else {
+      for (const key of element.getAttributeNames()) {
+        if (!nextAttributes.has(key) && key !== 'style') this.reconcileAttribute(element, key, undefined);
+      }
+    }
+
+    for (const [key, value] of nextAttributes) this.reconcileAttribute(element, key, value);
+
+    const nextStyle = new Map(
+      Object.entries(node.style ?? {})
+        .filter((entry): entry is [string, string | number] => entry[1] !== undefined && entry[1] !== null)
+        .map(([key, value]) => [key, String(value)]),
+    );
+    if (preserveExternalAttributes) {
+      for (const key of previouslyOwnedStyles) {
+        if (!nextStyle.has(key)) this.reconcileStyle(element, key, undefined);
+      }
+    } else {
+      for (let index = element.style.length - 1; index >= 0; index -= 1) {
+        const key = element.style.item(index);
+        if (!nextStyle.has(key)) this.reconcileStyle(element, key, undefined);
+      }
+    }
+
+    for (const [key, value] of nextStyle) this.reconcileStyle(element, key, value);
+
+    if (!reconcileChildren) return;
+
+    const desiredChildren = node.children ?? [];
+
+    for (let index = 0; index < desiredChildren.length; index += 1) {
+      const desired = desiredChildren[index];
+      const current: Node | null = index < element.childNodes.length ? element.childNodes[index] : null;
+      if (typeof desired === 'string') {
+        if (isTextNode(current, element)) {
+          if (current.data !== desired) {
+            const previous = current.data;
+            this.mutate(
+              () => {
+                current.data = desired;
+              },
+              () => {
+                current.data = previous;
+              },
+            );
+          }
+          continue;
+        }
+
+        const text = element.ownerDocument.createTextNode(desired);
+        this.mutate(
+          () => element.insertBefore(text, current ?? null),
+          () => text.remove(),
+        );
+        continue;
+      }
+
+      const existing = findElementCandidate(element, index, desired);
+      const candidate = existing ?? createSvgElement(element.ownerDocument, desired);
+      if (existing === undefined) {
+        this.mutate(
+          () => element.insertBefore(candidate, current ?? null),
+          () => candidate.remove(),
+        );
+        continue;
+      }
+      if (candidate !== current) {
+        this.moveNode(element, candidate, current ?? null);
+      }
+
+      this.reconcileElement(candidate, desired);
+    }
+
+    this.truncateChildren(element, desiredChildren.length);
+  }
+
+  /** 为单个由渲染器托管的属性记录可逆更新 */
+  private reconcileAttribute(element: SVGElement, key: string, value: string | undefined): void {
+    const previous = element.getAttribute(key);
+    if (previous === value || (previous === null && value === undefined)) return;
+
+    this.mutate(
+      () => (value === undefined ? element.removeAttribute(key) : element.setAttribute(key, value)),
+      () => (previous === null ? element.removeAttribute(key) : element.setAttribute(key, previous)),
+    );
+  }
+
+  /** 为单个由渲染器托管的内联样式属性记录可逆更新 */
+  private reconcileStyle(element: SVGElement, key: string, value: string | undefined): void {
+    const previous = element.style.getPropertyValue(key);
+    if (previous === (value ?? '')) return;
+
+    this.mutate(
+      () => (value === undefined ? element.style.removeProperty(key) : element.style.setProperty(key, value)),
+      () => (previous.length === 0 ? element.style.removeProperty(key) : element.style.setProperty(key, previous)),
+    );
+  }
+}

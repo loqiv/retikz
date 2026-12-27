@@ -3,7 +3,7 @@ import type { IRScene } from '@retikz/core';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
+import { createCanvasRenderer } from '../../src/runtime/canvas';
 import { createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -124,7 +124,7 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -261,7 +261,7 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     expect(() => executor.prepare(snapshotMessage(snapshot), {})).toThrow('bitmap prepare failed');
     expect(TestImage.latest?.onload).toBeNull();
@@ -316,7 +316,7 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     expect(() => executor.prepare(snapshotMessage(snapshot), {})).toThrow('second image rejected');
     expect(TestImage.instances).toHaveLength(2);

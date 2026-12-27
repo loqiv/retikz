@@ -16,6 +16,8 @@ type SvgAnimationCollectorOptions = {
   onWarn?: (message: string) => void;
   /** 是否处于独立静态输出模式；开启后跳过需要运行时 WAAPI 绑定的交互/手动轨道并发出告警 */
   isStatic?: boolean;
+  /** 可选记录每个变换动画外层节点实际包裹的 `<g>` 层数（供包内运行时直接复用，避免逆向推算） */
+  wrapperCounts?: WeakMap<SvgNode, number>;
 };
 
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
@@ -50,6 +52,7 @@ export class SvgAnimationCollector {
   private readonly idPrefix: string;
   private readonly onWarn: (message: string) => void;
   private readonly isStatic: boolean;
+  private readonly wrapperCounts: WeakMap<SvgNode, number> | undefined;
   private readonly rules: Array<string> = [];
   private readonly keyframeNames = new Map<string, string>();
   private readonly classNames = new Map<string, string>();
@@ -59,6 +62,7 @@ export class SvgAnimationCollector {
     this.idPrefix = toSafeSvgToken(options.idPrefix);
     this.onWarn = options.onWarn ?? defaultSvgAnimationWarn;
     this.isStatic = options.isStatic === true;
+    this.wrapperCounts = options.wrapperCounts;
   }
 
   /** 为图元节点附加 CSS 动画类名、交互动画数据属性或外层变换分组 */
@@ -104,6 +108,7 @@ export class SvgAnimationCollector {
     if (Object.keys(nodeAttrs).length > 0) current = addSvgNodeAttrs(current, nodeAttrs);
 
     // 变换通道：逆序包裹 `<g>`，使声明在前的轨道位于外层（与 Canvas 矩阵乘法顺序一致）
+    let wrapperCount = 0;
     for (let index = tracks.length - 1; index >= 0; index -= 1) {
       const track = tracks[index];
       if (!isTransformTrack(track)) continue;
@@ -117,8 +122,10 @@ export class SvgAnimationCollector {
       }
 
       current = this.wrapTransform(current, expanded, track, prim.id);
+      wrapperCount += 1;
     }
 
+    if (wrapperCount > 0) this.wrapperCounts?.set(current, wrapperCount);
     return current;
   }
 

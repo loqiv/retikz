@@ -10,6 +10,14 @@ export type RenderHandlerContribution = Readonly<{
   handlers: HydrationHandlers;
 }>;
 
+/** 动画运行与截帧配置 */
+export type RenderAnimationConfig = Readonly<{
+  /** 是否启用实时动画；省略时遵循渲染器默认行为 */
+  enabled?: boolean;
+  /** 静态截帧采样时刻（毫秒，非负有限数）；指定后优先按该时刻定格渲染 */
+  snapshotAt?: number;
+}>;
+
 /** 可随运行时提交原子更新的跨后端通用渲染配置 */
 export type InputRenderRuntimeConfig = Readonly<{
   /** 显示宽度（CSS 像素，非负有限数）；省略时按最近提交场景的布局尺寸与宽高比推导 */
@@ -19,12 +27,7 @@ export type InputRenderRuntimeConfig = Readonly<{
   /** 按注册序号升序合并的事件处理器贡献列表 */
   handlerContributions?: ReadonlyArray<RenderHandlerContribution>;
   /** 动画运行配置 */
-  animation?: Readonly<{
-    /** 是否启用实时动画；省略时遵循渲染器默认行为 */
-    enabled?: boolean;
-    /** 静态截帧采样时刻（毫秒，非负有限数）；指定后优先按该时刻定格渲染 */
-    snapshotAt?: number;
-  }>;
+  animation?: RenderAnimationConfig;
   /** 统一渲染降级告警回调（透传至 SVG / Canvas 后端） */
   onWarn?: (warning: RenderWarning) => void;
 }>;

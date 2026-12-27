@@ -8,8 +8,8 @@ import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
 import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import type { SvgNode } from '../../svg';
-import { buildSvgDocument } from '../../svg';
+import type { SvgDocumentPlan } from '../../svg/document';
+import { buildSvgDocumentPlan } from '../../svg/document';
 import {
   applyRuntimeHydration,
   diffCommitAnimations,
@@ -34,7 +34,6 @@ import {
   descriptorOwnedStyles,
   isSvgSvgElement,
   MutationJournal,
-  reconcileElement,
 } from './dom';
 import { SvgHydrationBinding } from './hydration';
 import { SvgIdIndex } from './id-index';
@@ -64,10 +63,10 @@ type CommittedSvgState = {
   config: InputRenderRuntimeConfig | undefined;
 };
 
-/** 构建当前场景快照对应的完整 SVG 描述树 */
-const buildDescriptor = (scene: Scene, config: InputRenderRuntimeConfig, idPrefix: string): SvgNode => {
+/** 构建当前场景快照对应的完整 SVG 描述树与构建期结构计划 */
+const buildDescriptorPlan = (scene: Scene, config: InputRenderRuntimeConfig, idPrefix: string): SvgDocumentPlan => {
   const size = calculateDisplaySize(scene.layout, config.width, config.height);
-  const document = buildSvgDocument(prepareRuntimeSceneContent(scene), {
+  const plan = buildSvgDocumentPlan(prepareRuntimeSceneContent(scene), {
     idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
@@ -75,17 +74,20 @@ const buildDescriptor = (scene: Scene, config: InputRenderRuntimeConfig, idPrefi
   });
 
   return {
-    ...document,
-    attrs: {
-      ...document.attrs,
-      width: size.width,
-      height: size.height,
+    ...plan,
+    document: {
+      ...plan.document,
+      attrs: {
+        ...plan.document.attrs,
+        width: size.width,
+        height: size.height,
+      },
     },
   };
 };
 
-/** 维护内置 SVG 渲染器的 DOM 身份索引、属性归属、水合与动画事务生命周期 */
-class BuiltinSvgRenderer {
+/** 维护 SVG 渲染器的 DOM 身份索引、属性归属、水合与动画事务生命周期 */
+class SvgRenderer {
   private readonly committed: CommittedSvgState = {
     snapshot: undefined,
     animation: undefined,
@@ -161,7 +163,7 @@ class BuiltinSvgRenderer {
           commit: () => {
             for (const { element, descriptor, reconcileChildren, targetMeta } of updates) {
               const previousId = element.getAttribute('data-retikz-id');
-              reconcileElement(element, descriptor, journal, { reconcileChildren });
+              journal.reconcileElement(element, descriptor, { reconcileChildren });
               this.committed.idIndex.updateElement(
                 element,
                 previousId,
@@ -227,8 +229,8 @@ class BuiltinSvgRenderer {
       canApplyEntityPatch(this.committed.snapshot?.scene, patch, snapshot.scene)
         ? patch
         : undefined;
-    const descriptor =
-      entityPatch === undefined ? buildDescriptor(snapshot.scene, config, this.options.idPrefix) : undefined;
+    const documentPlan =
+      entityPatch === undefined ? buildDescriptorPlan(snapshot.scene, config, this.options.idPrefix) : undefined;
     const isInitialMount = this.committed.snapshot === undefined;
     let initialTree:
       | {
@@ -238,31 +240,26 @@ class BuiltinSvgRenderer {
           targetIndex: SvgTargetIndex;
         }
       | undefined;
-    if (descriptor !== undefined) {
-      if (descriptor.tag !== 'svg') {
+    if (documentPlan !== undefined) {
+      if (documentPlan.document.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
       }
       if (isInitialMount && !this.host.hasChildNodes()) {
-        const stagedHost = createSvgElement(this.host.ownerDocument, descriptor);
+        const stagedHost = createSvgElement(this.host.ownerDocument, documentPlan.document);
         if (!isSvgSvgElement(stagedHost, this.host)) {
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
         }
 
-        const { elements, idIndex, targetIndex } = buildFullElementIndex(
-          stagedHost,
-          descriptor,
-          snapshot,
-          config,
-          this.host,
-        );
+        const { elements, idIndex, targetIndex } = buildFullElementIndex(stagedHost, documentPlan, snapshot, this.host);
         initialTree = { root: stagedHost, elements, idIndex, targetIndex };
       }
     }
 
     const previous: CommittedSvgState = { ...this.committed };
     const nextOwnedAttributes =
-      descriptor === undefined ? this.committed.ownedAttributes : descriptorOwnedAttributes(descriptor);
-    const nextOwnedStyles = descriptor === undefined ? this.committed.ownedStyles : descriptorOwnedStyles(descriptor);
+      documentPlan === undefined ? this.committed.ownedAttributes : descriptorOwnedAttributes(documentPlan.document);
+    const nextOwnedStyles =
+      documentPlan === undefined ? this.committed.ownedStyles : descriptorOwnedStyles(documentPlan.document);
     const entityPlan =
       entityPatch === undefined
         ? undefined
@@ -307,10 +304,10 @@ class BuiltinSvgRenderer {
         journal = new MutationJournal();
         if (entityPlan !== undefined) {
           applyEntityPatchPlan(entityPlan, journal, this.committed.idIndex, this.committed.targetIndex);
-        } else if (initialTree !== undefined && descriptor !== undefined && !this.host.hasChildNodes()) {
+        } else if (initialTree !== undefined && documentPlan !== undefined && !this.host.hasChildNodes()) {
           // 空宿主首挂直接接入准备好的子树；根身份已绑定真实宿主
           const { root, elements, idIndex, targetIndex } = initialTree;
-          reconcileElement(this.host, descriptor, journal, {
+          journal.reconcileElement(this.host, documentPlan.document, {
             preserveExternalAttributes: true,
             previouslyOwnedAttributes: previous.ownedAttributes,
             previouslyOwnedStyles: previous.ownedStyles,
@@ -326,27 +323,26 @@ class BuiltinSvgRenderer {
           this.committed.elements = elements;
           this.committed.idIndex = idIndex;
           this.committed.targetIndex = targetIndex;
-        } else if (descriptor !== undefined) {
+        } else if (documentPlan !== undefined) {
           if (previous.snapshot !== undefined) {
             reconcileFullIdentityDocument({
               host: this.host,
-              descriptor,
+              plan: documentPlan,
               snapshot,
-              config,
               currentElements: this.committed.elements,
               journal,
               previouslyOwnedAttributes: previous.ownedAttributes,
               previouslyOwnedStyles: previous.ownedStyles,
             });
           } else {
-            reconcileElement(this.host, descriptor, journal, {
+            journal.reconcileElement(this.host, documentPlan.document, {
               preserveExternalAttributes: true,
               previouslyOwnedAttributes: previous.ownedAttributes,
               previouslyOwnedStyles: previous.ownedStyles,
             });
           }
 
-          const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
+          const indexed = buildFullElementIndex(this.host, documentPlan, snapshot);
           this.committed.elements = indexed.elements;
           this.committed.idIndex = indexed.idIndex;
           this.committed.targetIndex = indexed.targetIndex;
@@ -524,9 +520,9 @@ class BuiltinSvgRenderer {
   }
 }
 
-/** 创建内置 SVG 渲染执行器 */
-export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRendererOptions): RendererExecutor => {
-  const renderer = new BuiltinSvgRenderer(host, options);
+/** 创建 SVG 渲染执行器 */
+export const createSvgRenderer = (host: SVGSVGElement, options: SvgRendererOptions): RendererExecutor => {
+  const renderer = new SvgRenderer(host, options);
 
   return new RendererExecutor(
     (message, snapshot, config, frame) =>

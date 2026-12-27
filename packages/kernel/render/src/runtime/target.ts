@@ -5,10 +5,10 @@ import { RenderTracePhase, RenderTraceUnit } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import { prepareRuntimeConfig } from './_shared';
 import type { InputRenderRuntimeConfig } from './_shared';
-import { createBuiltinCanvasRenderer } from './canvas';
+import { createCanvasRenderer } from './canvas';
 import { isHostElement, RenderMode } from './renderer';
 import type { InputRenderHost, RendererExecutor, RendererRead } from './renderer';
-import { createBuiltinSvgRenderer } from './svg';
+import { createSvgRenderer } from './svg';
 
 /** `createRenderTarget` 的配置项，用于将协调器提交接入 SVG 或 Canvas 宿主 */
 export type RenderTargetOptions = Readonly<{
@@ -148,8 +148,8 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause: input });
   const executor =
     input.backend === RenderMode.Svg
-      ? createBuiltinSvgRenderer(input.host, input.options)
-      : createBuiltinCanvasRenderer(input.host, input.options ?? {});
+      ? createSvgRenderer(input.host, input.options)
+      : createCanvasRenderer(input.host, input.options ?? {});
 
   return createRenderTargetWithExecutor(input, executor);
 };

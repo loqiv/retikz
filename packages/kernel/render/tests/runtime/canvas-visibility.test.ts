@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
+import { createCanvasRenderer } from '../../src/runtime/canvas';
 import { animatedScene, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -51,7 +51,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -124,7 +124,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -175,7 +175,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -226,7 +226,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+      const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
 
@@ -257,7 +257,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
 

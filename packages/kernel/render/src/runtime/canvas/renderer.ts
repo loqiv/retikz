@@ -52,8 +52,8 @@ type CommittedCanvasState = {
   hostStyle: CanvasHostStyle | undefined;
 };
 
-/** 维护内置 Canvas 渲染器的已提交状态、图片缓存、主题监听与事务生命周期 */
-class BuiltinCanvasRenderer {
+/** 维护 Canvas 渲染器的已提交状态、图片缓存、主题监听与事务生命周期 */
+class CanvasRenderer {
   private readonly options: CanvasRendererOptions;
   private readonly committed: CommittedCanvasState = {
     snapshot: undefined,
@@ -459,12 +459,12 @@ class BuiltinCanvasRenderer {
   }
 }
 
-/** 创建内置 Canvas 渲染执行器 */
-export const createBuiltinCanvasRenderer = (
+/** 创建 Canvas 渲染执行器 */
+export const createCanvasRenderer = (
   host: HTMLCanvasElement,
   options: CanvasRendererOptions = {},
 ): RendererExecutor => {
-  const renderer = new BuiltinCanvasRenderer(host, options);
+  const renderer = new CanvasRenderer(host, options);
 
   return new RendererExecutor(
     (message, snapshot, config, frame) =>

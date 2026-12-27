@@ -5,7 +5,7 @@ import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
+import { createSvgRenderer } from '../../src/runtime/svg';
 import { renderToSvgString } from '../../src/svg';
 import { SVG_NAMESPACE, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
@@ -52,7 +52,7 @@ it('清空分类资源时同时移除绘制与裁剪定义，回滚恢复完整�
   const pair = createCorePair(initial, replacement);
   expect(pair.next.scene.resources).toEqual({ paints: [], clips: [] });
   const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-  const executor = createBuiltinSvgRenderer(host, { idPrefix: 'clear-resources' });
+  const executor = createSvgRenderer(host, { idPrefix: 'clear-resources' });
   const mount = executor.prepare(snapshotMessage(pair.current), {});
   mount.commit();
   mount.dispose();
@@ -123,7 +123,7 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
   const current = withText(pair.current, 'old');
   const next = withText(pair.next, 'new');
   const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-  const executor = createBuiltinSvgRenderer(host, { idPrefix: 'resource-update' });
+  const executor = createSvgRenderer(host, { idPrefix: 'resource-update' });
   const mount = executor.prepare(snapshotMessage(current), {});
   mount.commit();
   mount.dispose();
@@ -162,7 +162,7 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
   it('SVG 空宿主首挂直接提交已准备的节点，回滚恢复原宿主', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     host.setAttribute('class', 'external');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'first' });
+    const executor = createSvgRenderer(host, { idPrefix: 'first' });
     const { current } = createCorePair(scene('red'), scene('blue'));
     const original = host.outerHTML;
     const mount = executor.prepare(snapshotMessage(current), {});
@@ -304,7 +304,7 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
   it('SVG prepare 在 commit 前拒绝已缺失的 entity mutation target', () => {
     const pair = createCorePair(scene('#ef4444'), scene('#22c55e'));
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-prepare-target' });
+    const executor = createSvgRenderer(host, { idPrefix: 'svg-prepare-target' });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -409,7 +409,7 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
     seed.session.dispose();
 
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'duplicate-test' });
+    const executor = createSvgRenderer(host, { idPrefix: 'duplicate-test' });
 
     const pointerEnter = vi.fn();
     const pointerLeave = vi.fn();
@@ -526,7 +526,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     });
 
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'l01' });
+    const executor = createSvgRenderer(host, { idPrefix: 'l01' });
 
     const canonicalizeDom = (node: Node): unknown => {
       if (node.nodeType === Node.TEXT_NODE) return node.textContent;
@@ -631,7 +631,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     };
 
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'w01' });
+    const executor = createSvgRenderer(host, { idPrefix: 'w01' });
     const p0 = executor.prepare(snapshotMessage(snap), {});
     expect(() => p0.commit()).not.toThrow();
     p0.dispose();
@@ -718,7 +718,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     };
 
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'l02' });
+    const executor = createSvgRenderer(host, { idPrefix: 'l02' });
     const p0 = executor.prepare(snapshotMessage(s0), {});
     p0.commit();
     p0.dispose();
@@ -820,7 +820,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
       children: [{ type: 'node', id: 'box', position: [50, 50], text: 'Box' }],
     };
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-size' });
+    const executor = createSvgRenderer(host, { idPrefix: 'svg-size' });
     const { current } = createCorePair(sizedIr, sizedIr);
 
     const mount = executor.prepare(snapshotMessage(current), { width: 400 });

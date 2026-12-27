@@ -17,6 +17,8 @@ type SvgSnapshotOptions = {
   snapshotAt: number;
   /** 动画降级告警回调，省略时仅在开发环境输出到 `console.warn` */
   onWarn?: (message: string) => void;
+  /** 可选记录每个变换截帧外层节点实际包裹的 `<g>` 层数（供包内运行时直接复用，避免逆向推算） */
+  wrapperCounts?: WeakMap<SvgNode, number>;
 };
 
 /** 将图元上的自动播放轨道在指定时刻的取值烘焙为静态属性、内联样式或变换分组 */
@@ -98,6 +100,7 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
   }
 
   // 变换通道：逆序包裹带静态变换的 `<g>`
+  let wrapperCount = 0;
   for (let index = tracks.length - 1; index >= 0; index -= 1) {
     const track = tracks[index];
     if (!isAutoplayTrigger(track)) continue;
@@ -119,8 +122,10 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
       style,
       children: [current],
     };
+    wrapperCount += 1;
   }
 
+  if (wrapperCount > 0) options.wrapperCounts?.set(current, wrapperCount);
   return current;
 };
 

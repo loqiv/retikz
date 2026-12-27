@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HydrationAnimationControls } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
+import { createCanvasRenderer } from '../../src/runtime/canvas';
 import {
   animatedScene,
   canvasLifecycleScene,
@@ -94,7 +94,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+      const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -131,7 +131,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(snapshot), {});
     mount.commit();
@@ -175,7 +175,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -221,7 +221,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -265,7 +265,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -333,7 +333,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -401,7 +401,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -458,7 +458,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, {
+      const executor = createCanvasRenderer(host, {
         devicePixelRatio: 1,
       });
 
@@ -526,7 +526,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -673,7 +673,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       y: 0,
       toJSON: () => ({}),
     });
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), config);
     mount.commit();
@@ -736,7 +736,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     host.height = 100;
     document.body.appendChild(host);
     const pair = createCorePair(animatedScene('#ef4444', 'manual'), animatedScene('#22c55e', 'manual'));
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
     mount.dispose();
@@ -834,7 +834,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     host.width = 240;
     host.height = 100;
     document.body.appendChild(host);
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -926,7 +926,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const host = document.createElement('canvas');
     host.width = 100;
     host.height = 40;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1004,7 +1004,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const host = document.createElement('canvas');
     host.width = 40;
     host.height = 40;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1081,7 +1081,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const host = document.createElement('canvas');
     host.width = 40;
     host.height = 40;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1172,7 +1172,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     host.width = 100;
     host.height = 40;
     document.body.appendChild(host);
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1275,7 +1275,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       toJSON: () => ({}),
     });
     document.body.appendChild(host);
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1619,7 +1619,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
         },
       ],
     };
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const s0 = makePairSnap(0, 300);
     const p0 = executor.prepare(snapshotMessage(s0), handlerConfig);
     p0.commit();
@@ -1996,7 +1996,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     let capturedAnim: HydrationAnimationControls | undefined;
     const warn1 = vi.fn();
     const warn2 = vi.fn();
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const p0 = executor.prepare(snapshotMessage(makeSnap(0, '#f00')), {
       onWarn: warn1,
@@ -2143,7 +2143,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
       y: 0,
       toJSON: () => ({}),
     });
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const mount = executor.prepare(snapshotMessage(snap), { onWarn });
     mount.commit();
     mount.dispose();
@@ -2238,7 +2238,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     const host = document.createElement('canvas');
     host.width = 100;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const mount = executor.prepare(snapshotMessage(snap), {});
     mount.commit();
     mount.dispose();
@@ -2315,7 +2315,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     });
 
     // 1. visible 根镜头触发
-    const visibleExecutor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const visibleExecutor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const visibleMount = visibleExecutor.prepare(snapshotMessage(makeCameraSnap('visible')), {});
     visibleMount.commit();
     visibleMount.dispose();
@@ -2325,7 +2325,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     visibleExecutor.dispose();
 
     // 2. onEvent 根镜头触发（含原生 DOM 自定义事件透传）与 dispose 清理
-    const eventExecutor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const eventExecutor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const eventMount = eventExecutor.prepare(snapshotMessage(makeCameraSnap({ onEvent: 'custom-camera-ping' })), {});
     eventMount.commit();
     eventMount.dispose();

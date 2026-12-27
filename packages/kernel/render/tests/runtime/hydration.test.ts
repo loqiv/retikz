@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HydrationAnimationControls, HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
-import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
+import { createCanvasRenderer } from '../../src/runtime/canvas';
+import { createSvgRenderer } from '../../src/runtime/svg';
 import {
   SVG_NAMESPACE,
   animatedScene,
@@ -193,7 +193,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     } as const;
 
     const svgHost = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const svgExecutor = createBuiltinSvgRenderer(svgHost, { idPrefix: 'multi-owner-svg' });
+    const svgExecutor = createSvgRenderer(svgHost, { idPrefix: 'multi-owner-svg' });
 
     const svgMount = svgExecutor.prepare(snapshotMessage(snapshot), svgConfig);
     svgMount.commit();
@@ -286,7 +286,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const canvasConfig = {
       handlerContributions: [{ registration: 1, handlers: { owner: { click: canvasHandler } } }],
     } as const;
-    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, {
+    const canvasExecutor = createCanvasRenderer(canvasHost, {
       devicePixelRatio: 1,
     });
 
@@ -406,7 +406,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
         },
       ],
     } as const;
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(snapshot), config);
     mount.commit();
@@ -639,7 +639,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     host.width = 200;
     host.height = 100;
     const add = vi.spyOn(host, 'addEventListener');
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const config = {
       handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn(), doubleClick: vi.fn() } } }],
@@ -865,7 +865,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
 
     try {
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-dispose-failure' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-dispose-failure' });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {
         handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn() } } }],
@@ -1021,7 +1021,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'd02' });
+      const executor = createSvgRenderer(host, { idPrefix: 'd02' });
       const mount = executor.prepare(snapshotMessage(snap), {});
       mount.commit();
       mount.dispose();
@@ -1098,7 +1098,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     // SVG 侧
     const svgClick = vi.fn();
     const svgHost = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const svgExecutor = createBuiltinSvgRenderer(svgHost, { idPrefix: 'd03-svg' });
+    const svgExecutor = createSvgRenderer(svgHost, { idPrefix: 'd03-svg' });
     const svgMount = svgExecutor.prepare(snapshotMessage(snap), {
       handlerContributions: [{ registration: 0, handlers: { grp: { click: svgClick } } }],
     });
@@ -1138,7 +1138,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       y: 0,
       toJSON: () => ({}),
     });
-    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, { devicePixelRatio: 1 });
+    const canvasExecutor = createCanvasRenderer(canvasHost, { devicePixelRatio: 1 });
     const canvasMount = canvasExecutor.prepare(snapshotMessage(snap), {
       handlerContributions: [{ registration: 0, handlers: { grp: { click: canvasClick } } }],
     });
@@ -1229,7 +1229,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       toJSON: () => ({}),
     });
     const onClick = vi.fn();
-    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
     const mount = executor.prepare(snapshotMessage(snap), {
       animation: { snapshotAt: 200 },
       handlerContributions: [{ registration: 0, handlers: { box: { click: onClick } } }],
@@ -1332,7 +1332,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       ],
     };
 
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'public-id-patch' });
+    const executor = createSvgRenderer(host, { idPrefix: 'public-id-patch' });
     const mount = executor.prepare(snapshotMessage(initial), config);
     mount.commit();
     mount.dispose();
@@ -1435,7 +1435,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       ],
     };
 
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-lazy-hydration' });
+    const executor = createSvgRenderer(host, { idPrefix: 'svg-lazy-hydration' });
     const mount = executor.prepare(snapshotMessage(initial), config);
     mount.commit();
     mount.dispose();

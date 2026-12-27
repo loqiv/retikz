@@ -41,16 +41,41 @@ export type SvgDocumentOptions = {
   mode?: SvgOutputMode;
 };
 
-/** 将场景构建为 SVG 内容节点列表（按 `<style>`、`<defs>`、场景图元顺序排布，不含外层 `<svg>`），同时统计主树访问图元数与静态提升字体 */
+/** `buildSvgDocumentPlan` 产出的完整 SVG 描述树及构建期结构边界（包内供 `runtime/svg` 直接消费，不对外导出） */
+export type SvgDocumentPlan = Readonly<{
+  /** 根 `<svg>` 描述节点 */
+  document: SvgNode;
+  /** `<style>` 与 `<defs>` 等由渲染器托管的资源头节点 */
+  head: ReadonlyArray<SvgNode>;
+  /** 场景根 `viewBox` 动画生成的镜头包装分组链（由外到内） */
+  wrappers: ReadonlyArray<SvgNode>;
+  /** 与 `scene.primitives` 同序的顶层图元描述节点列表 */
+  primitives: ReadonlyArray<SvgNode>;
+  /** 带变换动画包装的图元外层 `SvgNode` 对应的实际包装 `<g>` 层数 */
+  transformWrapperCounts: Readonly<{ get: (node: SvgNode) => number | undefined }>;
+}>;
+
+/** 将场景构建为 SVG 内容节点列表与构建期结构边界（不含外层 `<svg>`），同时统计主树访问图元数与静态提升字体 */
 const buildSvgFragment = (
   scene: Scene,
   options: SvgDocumentOptions,
-): { children: Array<SvgNode>; visited: number; rootFontFamily: string | undefined } => {
+  collectPlanMetadata: boolean,
+): {
+  children: Array<SvgNode>;
+  head: Array<SvgNode>;
+  wrappers: Array<SvgNode>;
+  primitives: Array<SvgNode>;
+  transformWrapperCounts: WeakMap<SvgNode, number>;
+  visited: number;
+  rootFontFamily: string | undefined;
+} => {
   // 1. 准备模式、资源收集器、动画收集器与静态主字体收集器（静态截帧优先，其次按 animate 开关收集实时动画）
   const mode = options.mode ?? SvgOutputMode.Hydratable;
   const isStatic = mode === SvgOutputMode.Static;
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
   const snapshotAt = options.snapshotAt;
+  const transformWrapperCounts = new WeakMap<SvgNode, number>();
+  const wrapperCounts = collectPlanMetadata ? transformWrapperCounts : undefined;
   const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene), {
     isStatic,
     isolateAnimatedPatterns: !isStatic && snapshotAt === undefined && options.animate !== false,
@@ -58,10 +83,10 @@ const buildSvgFragment = (
   const { onWarn } = options;
   const onAnimationWarn =
     onWarn !== undefined ? (message: string) => onWarn({ backend: 'svg', feature: 'animation', message }) : undefined;
-  const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: onAnimationWarn } : undefined;
+  const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: onAnimationWarn, wrapperCounts } : undefined;
   const animationCollector =
     snapshotOptions === undefined && options.animate !== false
-      ? new SvgAnimationCollector({ idPrefix: safeIdPrefix, onWarn: onAnimationWarn, isStatic })
+      ? new SvgAnimationCollector({ idPrefix: safeIdPrefix, onWarn: onAnimationWarn, isStatic, wrapperCounts })
       : undefined;
   const decorate =
     snapshotOptions !== undefined
@@ -117,11 +142,23 @@ const buildSvgFragment = (
     };
     return ctx;
   };
-  let primitives = buildPrimitiveNodes(scene.primitives, contextFor());
+  const rawPrimitives = buildPrimitiveNodes(scene.primitives, contextFor());
 
-  // 3. 应用镜头动画或截帧
+  // 3. 应用镜头动画或截帧，并按精确数组引用提取外层镜头包装链
+  let primitives = rawPrimitives;
   if (snapshotAt !== undefined) primitives = bakeCameraSnapshot(primitives, scene, snapshotAt);
   else if (animationCollector !== undefined) primitives = animationCollector.wrapCamera(primitives, scene);
+
+  const wrappers: Array<SvgNode> = [];
+  if (collectPlanMetadata && primitives !== rawPrimitives) {
+    let cursor: SvgNode | undefined = primitives[0];
+    while (cursor !== undefined) {
+      wrappers.push(cursor);
+      if (cursor.children === rawPrimitives) break;
+      const next: SvgNode | string | undefined = cursor.children?.[0];
+      cursor = next !== undefined && typeof next !== 'string' ? next : undefined;
+    }
+  }
 
   // 4. 先展开全部资源定义（触发图案子图元的动画与字体收集），再读取完整 <style>，按 <style> → <defs> → 正文拼装
   const defs = defsCollector.buildDefsNode(scene);
@@ -148,19 +185,17 @@ const buildSvgFragment = (
   const children = head.length > 0 ? [...head, ...primitives] : primitives;
   if (isStatic) shareSvgPaths(children, safeIdPrefix, defs);
 
-  return { children, visited, rootFontFamily };
+  return { children, head, wrappers, primitives: rawPrimitives, transformWrapperCounts, visited, rootFontFamily };
 };
 
-/**
- * 将场景构建为完整的 `<svg>` 描述树（含 `viewBox`、`<defs>` 与全部图元）
- * @description 返回的根节点不包含 `width`、`height` 或类名等宿主属性，由上层渲染器或序列化器按需补充
- * @param scene 待渲染的场景对象
- * @param options ID 前缀、输出模式、字体、动画与性能追踪等构建配置
- * @returns 根 `<svg>` 描述节点
- */
-export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {
+const assembleSvgDocument = (
+  scene: Scene,
+  options: SvgDocumentOptions,
+  children: Array<SvgNode>,
+  visited: number,
+  rootFontFamily: string | undefined,
+): SvgNode => {
   const { layout } = scene;
-  const { children, visited, rootFontFamily } = buildSvgFragment(scene, options);
   const document: SvgNode = {
     tag: 'svg',
     attrs: {
@@ -186,4 +221,28 @@ export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): Svg
   }
 
   return document;
+};
+
+/** 包内专用：构建完整 `<svg>` 描述树并返回构建期已知的头节点、镜头包装链与变换包装层数，供运行时直接消费 */
+export const buildSvgDocumentPlan = (scene: Scene, options: SvgDocumentOptions): SvgDocumentPlan => {
+  const { children, head, wrappers, primitives, transformWrapperCounts, visited, rootFontFamily } = buildSvgFragment(
+    scene,
+    options,
+    true,
+  );
+  const document = assembleSvgDocument(scene, options, children, visited, rootFontFamily);
+
+  return { document, head, wrappers, primitives, transformWrapperCounts };
+};
+
+/**
+ * 将场景构建为完整的 `<svg>` 描述树（含 `viewBox`、`<defs>` 与全部图元）
+ * @description 返回的根节点不包含 `width`、`height` 或类名等宿主属性，由上层渲染器或序列化器按需补充
+ * @param scene 待渲染的场景对象
+ * @param options ID 前缀、输出模式、字体、动画与性能追踪等构建配置
+ * @returns 根 `<svg>` 描述节点
+ */
+export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {
+  const { children, visited, rootFontFamily } = buildSvgFragment(scene, options, false);
+  return assembleSvgDocument(scene, options, children, visited, rootFontFamily);
 };

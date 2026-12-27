@@ -7,7 +7,7 @@ import type { SvgNode } from '../../svg';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
 import type { SvgRendererOptions } from '../renderer';
 import type { MutationJournal } from './dom';
-import { createSvgElement, moveNode, reconcileElement } from './dom';
+import { createSvgElement } from './dom';
 import type { SvgIdIndex } from './id-index';
 import { buildSubtreeDescriptor, indexSubtreeElements, svgInsertSubtree } from './subtree-index';
 import type { SvgElementMeta, SvgTargetIndex } from './target-index';
@@ -327,7 +327,7 @@ export const applyEntityPatchPlan = (
     }
 
     if (prepared.kind === 'move') {
-      moveNode(prepared.parent, prepared.element, prepared.before, journal);
+      journal.moveNode(prepared.parent, prepared.element, prepared.before);
       idIndex.reorderSubtree(prepared.element, journal);
       continue;
     }
@@ -356,7 +356,7 @@ export const applyEntityPatchPlan = (
         },
       );
     } else {
-      reconcileElement(existing, prepared.descriptor, journal, { reconcileChildren: !prepared.isGroup });
+      journal.reconcileElement(existing, prepared.descriptor, { reconcileChildren: !prepared.isGroup });
     }
     idIndex.updateElement(existing, previousId, element, element.getAttribute('data-retikz-id'), journal);
     targetIndex.updateElement(existing, element, prepared.targetMeta, journal);

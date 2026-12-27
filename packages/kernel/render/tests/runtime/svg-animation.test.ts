@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
-import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
+import { createCanvasRenderer } from '../../src/runtime/canvas';
+import { createSvgRenderer } from '../../src/runtime/svg';
 import {
   SVG_NAMESPACE,
   animatedScene,
@@ -84,7 +84,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-test' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-test' });
 
       const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
@@ -219,7 +219,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-element' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-element' });
 
       const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
@@ -272,7 +272,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     Object.defineProperty(SVGElement.prototype, 'animate', { configurable: true, value: animate });
 
     try {
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-retire' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-retire' });
 
       const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
@@ -324,7 +324,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     });
 
     try {
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-pause-rollback' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-pause-rollback' });
 
       const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
@@ -365,7 +365,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     });
 
     try {
-      const svgExecutor = createBuiltinSvgRenderer(svgHost, { idPrefix: 'svg-stale-controls' });
+      const svgExecutor = createSvgRenderer(svgHost, { idPrefix: 'svg-stale-controls' });
 
       const svgMount = svgExecutor.prepare(snapshotMessage(svgPair.current), {});
       svgMount.commit();
@@ -406,7 +406,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
         set: (target, key, value) => Reflect.set(target, key, value),
       });
     });
-    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, {
+    const canvasExecutor = createCanvasRenderer(canvasHost, {
       devicePixelRatio: 1,
     });
 
@@ -501,7 +501,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-style' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-style' });
 
       const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
@@ -597,7 +597,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-failure' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-failure' });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
 
@@ -659,7 +659,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-reentry' });
+      const executor = createSvgRenderer(host, { idPrefix: 'svg-animation-reentry' });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -724,7 +724,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'l06' });
+      const executor = createSvgRenderer(host, { idPrefix: 'l06' });
 
       const s0 = makeSnap(0, 20);
       const p0 = executor.prepare(snapshotMessage(s0), {});
@@ -944,7 +944,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'b03' });
+      const executor = createSvgRenderer(host, { idPrefix: 'b03' });
 
       const s0 = makeSnap(0, false);
       const p0 = executor.prepare(snapshotMessage(s0), {});
@@ -1054,7 +1054,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'b05' });
+      const executor = createSvgRenderer(host, { idPrefix: 'b05' });
 
       const s0 = makeSnap(0, '#f00');
       const p0 = executor.prepare(snapshotMessage(s0), {});
@@ -1140,7 +1140,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'f02' });
+      const executor = createSvgRenderer(host, { idPrefix: 'f02' });
 
       const s0 = makeSnap(0, 'manual', 20);
       const p0 = executor.prepare(snapshotMessage(s0), {});
@@ -1274,7 +1274,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'f03' });
+      const executor = createSvgRenderer(host, { idPrefix: 'f03' });
 
       const a = makePrim('a', 0, 200);
       const b0 = makePrim('b', 40, 300);
@@ -1402,7 +1402,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'f07' });
+      const executor = createSvgRenderer(host, { idPrefix: 'f07' });
 
       const p0 = executor.prepare(snapshotMessage(makeSnap(0, '#f00')), {});
       p0.commit();
@@ -1484,7 +1484,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
     };
 
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'd06' });
+    const executor = createSvgRenderer(host, { idPrefix: 'd06' });
     const mount = executor.prepare(snapshotMessage(snap), {});
     mount.commit();
     mount.dispose();

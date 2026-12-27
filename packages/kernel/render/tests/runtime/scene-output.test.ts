@@ -7,7 +7,7 @@ import { literal, string } from 'zod';
 
 import { createRenderTarget } from '../../src/runtime';
 import { RenderSceneFrame } from '../../src/runtime/_shared';
-import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
+import { createSvgRenderer } from '../../src/runtime/svg';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {
@@ -73,7 +73,7 @@ it('分页组件局部替换、重排和失败后的重试保持完整编译画�
 
 it('SVG 在同批引用新宿主，逆序撤销移动和删除时使用删除当刻的后继', () => {
   const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const executor = createBuiltinSvgRenderer(host, { idPrefix: 'order' });
+  const executor = createSvgRenderer(host, { idPrefix: 'order' });
   const bind = (id: string) => {
     const identity = createSceneIdentity([id]);
     return { identity, semanticOwner: identity };
