@@ -764,6 +764,9 @@ const translations: Readonly<Record<string, string>> = {
   新建的轴对齐外接矩形: 'A new axis-aligned bounding rectangle',
   '一维数值范围，格式为 `[start, end]`（端点不要求有序，支持递增或倒序区间）':
     'One-dimensional numeric range as `[start, end]` (endpoints need not be ordered; supports ascending or descending spans)',
+  外接范围的中心坐标: 'Center coordinates of the bounding bounds',
+  外扩后的新外接范围: 'New expanded bounding bounds',
+  半宽与半高对象: 'Half-width and half-height object',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */

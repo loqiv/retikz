@@ -26,26 +26,33 @@ const builtinShapes = resolveShapeRegistry();
 const ellipseShape = builtinShapes.get('ellipse')!;
 const polygonShape = builtinShapes.get('polygon')!;
 
+const resolveVisualShape = (definition: ShapeDefinition, rawParams: JsonObject): ResolvedVisualShape => ({
+  definition,
+  params: definition.paramsSchema.parse(rawParams),
+});
+
 /** 返回 playground 中与 Node shape 完全相同的 definition 与参数 */
 const visualShapeOf = (shape: NodeShapeChoice): ResolvedVisualShape => {
   switch (shape) {
     case 'rectangle':
-      return { definition: rectangleShape, params: {} };
+      return resolveVisualShape(rectangleShape, {});
     case 'circle':
-      return { definition: ellipseShape, params: { circumscribe: 'equal' } };
+      return resolveVisualShape(ellipseShape, { circumscribe: 'equal' });
     case 'ellipse':
-      return { definition: ellipseShape, params: {} };
+      return resolveVisualShape(ellipseShape, {});
     case 'diamond':
-      return { definition: polygonShape, params: { sides: 4, rotate: 0 } };
+      return resolveVisualShape(polygonShape, { sides: 4, rotate: 0 });
     case 'polygon':
-      return { definition: polygonShape, params: { sides: 6, rotate: 30 } };
+      return resolveVisualShape(polygonShape, { sides: 6, rotate: 30 });
     case 'star':
-      return { definition: starShapeDefinition, params: { points: 5, innerRadius: 18, outerRadius: 44 } };
+      return resolveVisualShape(starShapeDefinition, { points: 5, innerRadius: 18, outerRadius: 44 });
     case 'sector':
-      return {
-        definition: sectorShapeDefinition,
-        params: { innerRadius: 12, outerRadius: 44, startAngle: 25, endAngle: 300 },
-      };
+      return resolveVisualShape(sectorShapeDefinition, {
+        innerRadius: 12,
+        outerRadius: 44,
+        startAngle: 25,
+        endAngle: 300,
+      });
   }
 };
 

@@ -85,7 +85,7 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={214}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
+首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={213}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
@@ -101,7 +101,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ## 同步任务队列与按需拉起
 
-调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink> 与 <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink> 之间的协作契约：
+调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={9}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink> 与 <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink> 之间的协作契约：
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
@@ -134,7 +134,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                          |
 | ------------ | ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 中心起点路径 | `{ anchor: 'center' }` | 中心坐标未变     | **止停传播**：不入队、不重编，直接沿用旧输出                                                                                                                                                      |
-| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={71}>`doReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
+| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doReferencesMatch" path="packages/kernel/reconciler/src/execute/shared/reference.ts" startLine={89}>`doReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
 
 此外，`notifyConsumers` 还有两处高收益止停优化：
 

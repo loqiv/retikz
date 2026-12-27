@@ -97,6 +97,26 @@ export const layoutV01: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: '适配 Kernel 0.6.0-alpha.1，补齐 Grid 重叠诊断上下文并随包提供布局 Skill',
+            en: 'Align with Kernel 0.6.0-alpha.1, add Grid overlap diagnostic context, and bundle layout Skill',
+          },
+          items: [
+            {
+              label: {
+                zh: '适配 Kernel 0.6 并增强 Grid 诊断与随包 Skill',
+                en: 'Align with Kernel 0.6, enhance Grid diagnostics, and bundle Skill',
+              },
+              content: {
+                zh: '适配 Kernel 0.6.0-alpha.1 契约变更（含 `CompositeLayoutContext.measureTextBlock` 与 `shape.params`），补齐 Grid 跨轨重叠诊断上下文，并随包提供 `retikz-layout` 布局 Skill、参考指南与更新后的 npm README。',
+                en: 'Aligns with Kernel 0.6.0-alpha.1 contracts (`CompositeLayoutContext.measureTextBlock`, `shape.params`), adds Grid overlap diagnostic context, and bundles the `retikz-layout` Skill, reference guides, and updated npm README.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-20',
           summary: {
@@ -206,6 +226,26 @@ export const layoutV01: Release = {
       highlights: [],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: 'BREAKING：重构 layout-vanilla 并省略子项固定 kind，适配 Kernel 0.6.0-alpha.1',
+            en: 'BREAKING: restructure layout-vanilla to omit fixed item kind and align with Kernel 0.6.0-alpha.1',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：省略各容器子项固定 kind 并同步适配器结构',
+                en: 'BREAKING: omit fixed item kind on container items and restructure adapters',
+              },
+              content: {
+                zh: '重构 `@retikz/layout-vanilla` 源码与输入类型，各容器专用子项构造输入不再要求冗余固定 `kind` 字段；同步更新 npm README 与 Kernel 0.6 依赖适配。',
+                en: 'Restructures `@retikz/layout-vanilla` inputs so container-specific item builders no longer require a redundant fixed `kind` field, and aligns npm README and Kernel 0.6 dependencies.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-20',
           summary: {
@@ -301,6 +341,26 @@ export const layoutV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: '复用 @retikz/react Tier 2 可嵌入组件协议类型，适配 Kernel 0.6.0-alpha.1',
+            en: 'Adopt hoisted Tier 2 embeddable types from @retikz/react and align with Kernel 0.6.0-alpha.1',
+          },
+          items: [
+            {
+              label: {
+                zh: '复用上提的 Tier 2 可嵌入组件协议并重组目录结构',
+                en: 'Reuse hoisted Tier 2 embeddable protocol types and reorganize internals',
+              },
+              content: {
+                zh: '改为直接复用 `@retikz/react` 上提的 Tier 2 可嵌入组件协议类型，重组源码目录、清理内部冗余并同步更新 npm README。',
+                en: 'Reuses hoisted Tier 2 embeddable component protocol types from `@retikz/react`, reorganizes internal source layout, and updates the npm README.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-20',

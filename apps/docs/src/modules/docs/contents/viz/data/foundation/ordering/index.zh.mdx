@@ -9,7 +9,7 @@ description: 解析分类域去重排序、内置比较器预计算（自然序�
 
 ## 分类域解析与分支路由
 
-拿到一列原始类别值后，<ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> 首先经 <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={122}>inferCategoryDomain</ApiSourceLink> 过滤掉 `null`、对象与非有限数，保留字符串与有限数字并按首次出现顺序去重——字符串 `'2'` 与数字 `2` 各自保持独立身份。随后按 `order` 形态进入三条路径：
+拿到一列原始类别值后，<ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={39}>resolveCategoryDomain</ApiSourceLink> 首先经 <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={122}>inferCategoryDomain</ApiSourceLink> 过滤掉 `null`、对象与非有限数，保留字符串与有限数字并按首次出现顺序去重——字符串 `'2'` 与数字 `2` 各自保持独立身份。随后按 `order` 形态进入三条路径：
 
 <ComponentPreview files={['category-order-flow', 'category-order-flow.i18n.ts']} mode="simple" type="flow" />
 

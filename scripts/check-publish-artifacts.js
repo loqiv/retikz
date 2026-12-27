@@ -578,10 +578,10 @@ async function runPackedTypeSmoke(fixtureDirectory, specifiers) {
 }
 
 async function main() {
-  const nodeMajor = Number(process.versions.node.split('.')[0]);
+  const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
 
-  if (nodeMajor !== 22) {
-    throw new Error(`Publish artifact checks require Node 22; received ${process.version}`);
+  if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 12)) {
+    throw new Error(`Publish artifact checks require Node >=22.12.0; received ${process.version}`);
   }
 
   const records = await readPublishableRecords();

@@ -83,7 +83,7 @@ On the local fallback path, alongside checking `implementation.definition === st
 
 ## Binding invariants, lazy materialization, and one-shot execution
 
-When preflight succeeds, `prepare` returns a readonly <ApiSourceLink label="PreparedTransformPlan" path="packages/viz/data/src/execution/plan.ts" startLine={146}>PreparedTransformPlan</ApiSourceLink>; calling `bind(input)` creates a <ApiSourceLink label="TransformExecution" path="packages/viz/data/src/execution/run.ts" startLine={47}>TransformExecution</ApiSourceLink> instance implementing the public `DataTransformExecution` handle:
+When preflight succeeds, `prepare` returns a readonly <ApiSourceLink label="PreparedTransformPlan" path="packages/viz/data/src/execution/plan.ts" startLine={146}>PreparedTransformPlan</ApiSourceLink>; calling `bind(input)` creates a <ApiSourceLink label="TransformExecution" path="packages/viz/data/src/execution/run.ts" startLine={43}>TransformExecution</ApiSourceLink> instance implementing the public `DataTransformExecution` handle:
 
 <ComponentPreview files={['executor-plan-class', 'executor-plan-class.i18n.ts']} mode="simple" type="code" />
 

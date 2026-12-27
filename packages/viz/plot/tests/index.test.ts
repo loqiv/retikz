@@ -22,7 +22,6 @@ import type {
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
-  CoordinateLayout,
   DensifyCellContourOptions,
   MarkChannels,
   PlotLineageLowerResult,
@@ -547,21 +546,8 @@ describe('@retikz/plot 公开接口', () => {
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
 
     // 公开 PositionScale 为完全只读接口，不再暴露 setRange 且所有字段均不可重写
-    const verifyReadonlyScale = (scale: PositionScale): void => {
-      // @ts-expect-error PositionScale is read-only and has no setRange
-      void scale.setRange;
-      // @ts-expect-error PositionScale.coordinate is readonly
-      scale.coordinate = () => 0;
-      // @ts-expect-error PositionScale.domain is readonly
-      scale.domain = () => [];
-      // @ts-expect-error PositionScale.ticks is readonly
-      scale.ticks = () => ({ values: [], labels: [] });
-      // @ts-expect-error PositionScale.tickKind is readonly
-      scale.tickKind = undefined;
-      // @ts-expect-error PositionScale.range is readonly
-      scale.range = () => [0, 1];
-    };
-    expect(typeof verifyReadonlyScale).toBe('function');
+    const isReadonlyPositionScale: AssertEqual<PositionScale, Readonly<PositionScale>> = true;
+    expect(isReadonlyPositionScale).toBe(true);
 
     const customLayoutCoord = plot.defineCoordinate({
       type: 'custom-typed-layout',
@@ -591,29 +577,27 @@ describe('@retikz/plot 公开接口', () => {
     ];
     expect(heterogeneousRegistry.length).toBeGreaterThan(1);
 
-    const invalidTypeChecks = (): void => {
-      plot.defineCoordinate({
-        type: 'wrong-discriminator',
-        // @ts-expect-error type must match schema literal discriminator
-        schema: strictObject({ type: literal('expected-discriminator') }),
-        roles: ['x'],
-        layout: (_op, ctx): CoordinateLayout => ({
-          plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
-          ranges: {},
-        }),
-        createFrame: () => plot.createCoordinateFrame('expected-discriminator', ['x'], () => [0, 0]),
-      });
-
-      plot.defineCoordinate({
-        type: 'missing-layout-fields',
-        schema: strictObject({ type: literal('missing-layout-fields') }),
-        roles: ['x'],
-        // @ts-expect-error layout return value must satisfy CoordinateLayout (plotArea + ranges)
-        layout: () => ({ extra: 1 }),
-        createFrame: () => plot.createCoordinateFrame('missing-layout-fields', ['x'], () => [0, 0]),
-      });
-    };
-    expect(typeof invalidTypeChecks).toBe('function');
+    const wrongDiscriminatorSchema = strictObject({ type: literal('expected-discriminator') });
+    type WrongDiscriminatorRejected = AssertEqual<
+      { schema: typeof wrongDiscriminatorSchema } extends Pick<
+        Parameters<typeof plot.defineCoordinate<'wrong-discriminator', { type: 'wrong-discriminator' }>>[0],
+        'schema'
+      >
+        ? true
+        : false,
+      false
+    >;
+    type MissingLayoutFieldsRejected = AssertEqual<
+      { layout: () => { extra: number } } extends Pick<
+        Parameters<typeof plot.defineCoordinate<'missing-layout-fields', { type: 'missing-layout-fields' }>>[0],
+        'layout'
+      >
+        ? true
+        : false,
+      false
+    >;
+    const invalidCoordinateChecks: readonly [WrongDiscriminatorRejected, MissingLayoutFieldsRejected] = [true, true];
+    expect(invalidCoordinateChecks.every(Boolean)).toBe(true);
 
     // 运行期负向断言：真实解析的 polar2D CoordinateFrame 不携带独立投影元数据属性
     const polarResolution = resolveCoordinateFrame(

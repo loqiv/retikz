@@ -53,7 +53,7 @@ describe('TeX API 参考 MDX', () => {
   it('投影 JSDoc 的 description、default、remarks、参数、返回值与异常语义', async () => {
     const source = await createTexApiReferenceMdx('zh');
 
-    expect(source).toContain('`base` 仅启用基础 TeX 配置，`math` 额外启用常用数学扩展集合');
+    expect(source).toContain('内置 MathJax 配置档');
     expect(source).toContain('| 成员 | 类型 | 默认值 | 说明 |');
     expect(source).toContain("| `profile?` | `MathJaxProfile` | `'base'` | 选择基础或数学扩展集合的内置配置档 |");
     expect(source).toContain('> **备注：** 使用字面量动态导入以支持打包器分包');

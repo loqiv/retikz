@@ -9,7 +9,7 @@ description: 使用 @retikz/math 执行直线与圆求交、射线圆弧求交�
 
 ## 直线、线段与圆求交
 
-命名空间 <ApiSourceLink label="intersect" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={142}>`intersect`</ApiSourceLink> 收录四个 $O(1)$ 精确求交方法，配套输入类型 <ApiSourceLink label="InputLineLine" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={6}>`InputLineLine`</ApiSourceLink>、<ApiSourceLink label="InputLineCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={18}>`InputLineCircle`</ApiSourceLink> 与 <ApiSourceLink label="InputCircleCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={30}>`InputCircleCircle`</ApiSourceLink>：
+命名空间 <ApiSourceLink label="intersect" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={147}>`intersect`</ApiSourceLink> 收录四个 $O(1)$ 精确求交方法，配套输入类型 <ApiSourceLink label="InputLineLine" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={6}>`InputLineLine`</ApiSourceLink>、<ApiSourceLink label="InputLineCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={18}>`InputLineCircle`</ApiSourceLink> 与 <ApiSourceLink label="InputCircleCircle" path="packages/kernel/math/src/algorithms/intersect.ts" startLine={30}>`InputCircleCircle`</ApiSourceLink>：
 
 | 方法                       | 复杂度 | 返回与退化约定                                                 |
 | -------------------------- | ------ | -------------------------------------------------------------- |
@@ -94,7 +94,7 @@ $$
 - **圆弧段**（<ApiSourceLink label="CircularArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={56}>`CircularArcCurveSegment`</ApiSourceLink>，`kind: 'arc'`）
 - **椭圆弧段**（<ApiSourceLink label="EllipseArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={72}>`EllipseArcCurveSegment`</ApiSourceLink>，`kind: 'ellipseArc'`）
 
-命名空间 <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={628}>`curve`</ApiSourceLink> 针对这五种曲线段提供统一接口（采样结果为 <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={103}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`，近似选项为 <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={111}>`CurveApproximationOptions`</ApiSourceLink> 与 <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={120}>`CurveParameterAtDistanceOptions`</ApiSourceLink>）：
+命名空间 <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={627}>`curve`</ApiSourceLink> 针对这五种曲线段提供统一接口（采样结果为 <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={103}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`，近似选项为 <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={111}>`CurveApproximationOptions`</ApiSourceLink> 与 <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={120}>`CurveParameterAtDistanceOptions`</ApiSourceLink>）：
 
 | 方法                        | 复杂度   | 作用                                                                                                                                  |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |

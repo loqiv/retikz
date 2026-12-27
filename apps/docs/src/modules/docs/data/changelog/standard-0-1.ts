@@ -157,6 +157,46 @@ export const standardV01: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: 'BREAKING：简化 Legend 契约、拆分 StandardType 枚举、统一代码实体链路与主题色传播，随包提供绘图 Skill',
+            en: 'BREAKING: simplify Legend contracts, split StandardType enums, unify code-entity/theme accent pipelines, and bundle drawing Skill',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：简化 Legend 契约并移除 LegendArtifact',
+                en: 'BREAKING: simplify Legend contracts and remove LegendArtifact',
+              },
+              content: {
+                zh: '`LegendItemSchema` 与 `LegendTickSchema` 的 `key` 改为可选并在 resolve 阶段自动补齐容器内唯一键；`title`、`items[].label` 与 `ticks[].label` 支持纯文本字符串简写；移除无消费方的 `LegendArtifact` 契约与产物产出。',
+                en: 'Makes `key` optional on `LegendItemSchema` and `LegendTickSchema` with deterministic container-local generation, adds plain-string shorthand for `title` and `label`, and removes the unused `LegendArtifact` contract and output.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：按四族拆分 StandardType 枚举并收紧弧扇 Schema',
+                en: 'BREAKING: split StandardType by component family and tighten Arc/Sector schemas',
+              },
+              content: {
+                zh: '按 `presentation`、`collection`、`shape`、`block` 四个组件家族拆分并导出 `StandardType` 枚举；统一 `defineCodeBlock` 槽位传递并将全部内置代码实体收归统一链路；Block/Cell 主题强调色改用 Core `CompositeContextKey` 传播；收紧 Arc/Sector Schema 契约并补齐 Tree/Chain 诊断定位上下文。',
+                en: 'Splits and exports `StandardType` across the four component families, unifies `defineCodeBlock` slot forwarding across all built-in code entities, propagates Block/Cell theme accents via Core `CompositeContextKey`, tightens Arc/Sector schemas, and adds Tree/Chain diagnostic context.',
+              },
+            },
+            {
+              label: {
+                zh: '随包提供绘图 Skill 并适配 Kernel 0.6.0-alpha.1',
+                en: 'Bundle drawing Skill and align with Kernel 0.6.0-alpha.1',
+              },
+              content: {
+                zh: '随包提供 `retikz-standard` 绘图 Skill、组件目录与可运行示例，精炼 Schema 中文说明并同步适配 Kernel 0.6.0-alpha.1。',
+                en: 'Bundles the `retikz-standard` Skill, component catalog, and runnable examples, refines schema descriptions, and aligns with Kernel 0.6.0-alpha.1.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-20',
           summary: {
@@ -591,6 +631,26 @@ export const standardV01: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: 'BREAKING：/shape 改为平铺顶层导出，同步 Legend 可选 key 与纯文本简写并适配 Kernel 0.6.0-alpha.1',
+            en: 'BREAKING: flatten /shape top-level exports, add Legend optional key/string shorthand, and align with Kernel 0.6.0-alpha.1',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：`/shape` 工厂函数改为平铺顶层导出并同步 Legend 简写',
+                en: 'BREAKING: flatten `/shape` factory exports and align Legend shorthand',
+              },
+              content: {
+                zh: '`@retikz/standard-vanilla/shape` 改为直接平铺导出各形状工厂函数；`InputLegend` 同步支持 `title`/`label` 纯文本字符串简写与可选 `key`；更新 npm README 并适配 Kernel 0.6.0-alpha.1。',
+                en: 'Flattens `@retikz/standard-vanilla/shape` factory exports to top-level named exports, adds plain-string `title`/`label` shorthand and optional `key` support to `InputLegend`, updates npm README, and aligns with Kernel 0.6.0-alpha.1.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-20',
           summary: {
@@ -777,6 +837,26 @@ export const standardV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: '同步 Legend 可选 itemKey/纯文本 children、复用上提 Tier 2 协议类型并适配 Kernel 0.6.0-alpha.1',
+            en: 'Support optional Legend itemKey/text children, adopt hoisted Tier 2 protocol types, and align with Kernel 0.6.0-alpha.1',
+          },
+          items: [
+            {
+              label: {
+                zh: '同步 Legend 可选 itemKey 与纯文本 children 并复用上提协议类型',
+                en: 'Support optional Legend itemKey/text children and reuse hoisted protocol types',
+              },
+              content: {
+                zh: '`LegendItem` / `LegendTick` 的 `itemKey` 改为可选，`LegendTitle` / `LegendItem` / `LegendTick` 支持纯文本 children；改为复用 `@retikz/react` 上提的 Tier 2 可嵌入组件协议类型，并同步更新 npm README 与 Kernel 0.6.0-alpha.1 依赖。',
+                en: 'Makes `itemKey` optional on `LegendItem`/`LegendTick`, allows plain-text children on `LegendTitle`/`LegendItem`/`LegendTick`, reuses hoisted Tier 2 embeddable protocol types from `@retikz/react`, and aligns npm README and Kernel 0.6.0-alpha.1 dependencies.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-20',

@@ -74,7 +74,7 @@ const rows = [
 
 <ComponentPreview files={['lineage-import-flow', 'lineage-import-flow.i18n.ts']} mode="simple" type="flow" />
 
-1. **前缀结构去重**：本地阶段由执行器自身创建临时记录器，只产出本阶段新增事件，直接跳过前缀扫描；外部阶段则先用 <ApiSourceLink label="isLineageEventEqual" path="packages/viz/data/src/execution/run.ts" startLine={43}>isLineageEventEqual</ApiSourceLink>（深度结构比较对象与数组，跳过 `undefined` 键，避免 `JSON.stringify` 开销）剥离与上游历史完全匹配的前缀，再用 `Set` 兜底过滤可能出现在非前缀位置或乱序复用的旧事件引用，精确抽出本阶段真正新增的事件。
+1. **前缀结构去重**：本地阶段由执行器自身创建临时记录器，只产出本阶段新增事件，直接跳过前缀扫描；外部阶段则先用 <ApiSourceLink label="isLineageValueEqual" path="packages/viz/data/src/execution/run.ts" startLine={25}>isLineageValueEqual</ApiSourceLink>（深度结构比较对象与数组，跳过 `undefined` 键，避免 `JSON.stringify` 开销）剥离与上游历史完全匹配的前缀，再用 `Set` 兜底过滤可能出现在非前缀位置或乱序复用的旧事件引用，精确抽出本阶段真正新增的事件。
 2. **裁剪本次新增的事件**。<ApiSourceLink label="importDataLineageEvents" path="packages/viz/data/src/provenance/recorder.ts" startLine={260}>importDataLineageEvents</ApiSourceLink> 按开关筛选事件，按 `maxIndices` 限制来源索引。`fields` 只限制 `rowSample.rows` 与 `detailRows` 中的字段，不隐藏算子配置、输入和输出字段名。导入阶段结果时，只有 `transformStep`、`fieldFlow` 和 `rowSample` 会写入当前 `operationIndex`。
 
 输入 `result.lineage.events` 是历史记录，不会按本次名单重新裁剪，也不会重放给 `sink`。即使关闭 `lineage`，历史仍可保留。开启记录并提供 `sink` 时，只有 `retainEvents: true` 才把历史和本次保留的事件一起放入结果。

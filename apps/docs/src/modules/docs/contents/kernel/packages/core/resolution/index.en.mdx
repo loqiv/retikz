@@ -85,7 +85,7 @@ resolveTheme(parentLightTheme, { mode: 'dark' }, 'scope.theme'); // new dark Can
 
 ### Numeric color compositing
 
-When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={22}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against `#ffffff` (light mode) or `#000000` (dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
+When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={19}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against `#ffffff` (light mode) or `#000000` (dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
 
 ```ts
 // masterColor = '#2563eb', fill = 0.12
@@ -96,7 +96,7 @@ When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveCo
 
 ### Shorthand expansion
 
-Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={24}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
+Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={26}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/contract/scene/base.ts" startLine={7}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
 
 ```ts
 // Preset name expansion

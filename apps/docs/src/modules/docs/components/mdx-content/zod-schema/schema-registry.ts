@@ -215,6 +215,7 @@ const SegmentedLineSchema = LineSchema.options[2];
 const TextSegmentSchema = SegmentedLineSchema.shape.segments.element.options[0];
 const MathSegmentSchema = SegmentedLineSchema.shape.segments.element.options[1];
 const ShapeRefSchema = IR.ShapeValueSchema.options[1];
+const BoundaryRefSchema = IR.BoundarySchema.options[1];
 const PathMarkPlacementSchema = IR.PathDecorationSchema.shape.marks.unwrap().element;
 const MarkStyleSchema = PathMarkPlacementSchema.omit({
   positionMode: true,
@@ -724,7 +725,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   ScopeAnchorPositionSchema: {
     schema: ScopeAnchorPositionSchema,
     label: 'ScopeAnchorPosition',
-    url: '/kernel/components/scope/reference#irscopeanchorposition--scopeanchorpositionschema',
+    url: '/kernel/components/scope/reference#scopeanchorpositionschema',
   },
   ScopeSelfPointSchema: {
     schema: ScopeSelfPointSchema,
@@ -808,7 +809,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   NodeSchema: {
     schema: IR.NodeSchema,
     label: 'NodeSchema',
-    url: '/kernel/components/node/reference#nodeschema',
+    url: '/kernel/components/node/reference#irnode--nodeschema',
   },
   NodeLabelSchema: {
     schema: IR.NodeLabelSchema,
@@ -854,6 +855,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   TextSegmentSchema: { schema: TextSegmentSchema, label: 'TextSegment' },
   MathSegmentSchema: { schema: MathSegmentSchema, label: 'MathSegment' },
   ShapeRefSchema: { schema: ShapeRefSchema, label: 'ShapeRef' },
+  BoundaryRefSchema: { schema: BoundaryRefSchema, label: 'BoundaryRef' },
   BoundarySchema: {
     schema: IR.BoundarySchema,
     label: 'BoundarySchema',
@@ -1143,7 +1145,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   PatternLineStyleCycleSchema: {
     schema: PatternLineStyleCycleSchema,
     label: 'PatternLineStyleCycleSchema',
-    url: '/kernel/visual/style/reference#irpatternlinestylecycle--patternlinestylecycleschema',
+    url: '/kernel/visual/style/reference#patternlinestylecycleschema',
   },
   PatternPaintSchema: {
     schema: PatternPaintSchema,
@@ -1250,7 +1252,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/library/standard/shape/polygon#polygonschema',
   },
   StarSchema: { schema: StarSchema, label: 'Star', url: '/library/standard/shape/star#starschema' },
-  ArcSchema: { schema: ArcSchema, label: 'Arc', url: '/library/standard/shape/arc-sector#arcschema' },
+  ArcSchema: { schema: ArcSchema, label: 'Arc', url: '/library/standard/shape/arc-sector#irarc--arcschema' },
   SectorSchema: { schema: SectorSchema, label: 'Sector', url: '/library/standard/shape/arc-sector#sectorschema' },
   CirclePathStepSchema: {
     schema: CirclePathStepSchema,

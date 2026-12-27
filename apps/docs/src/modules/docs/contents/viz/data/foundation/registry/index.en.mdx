@@ -32,19 +32,19 @@ Two low-level helpers cover the two registration lifecycles:
 
 <ComponentPreview files={['registry-identity-block', 'registry-identity-block.i18n.ts']} mode="simple" type="code" />
 
-1. **Strict identity binding** (<ApiSourceLink label="buildImplementationRegistry" path="packages/viz/data/src/_shared/registry.ts" startLine={46}>buildImplementationRegistry</ApiSourceLink>): Used by the sync pipeline and the four public `resolveData*ImplementationRegistry` functions. For every implementation it verifies `definitions.get(kind) === implementation.definition` by reference identity, rejecting orphaned implementations, mismatched definitions, and duplicate kinds.
-2. **Constructor pre-indexing** (<ApiSourceLink label="indexImplementations" path="packages/viz/data/src/_shared/registry.ts" startLine={30}>indexImplementations</ApiSourceLink>): Used when constructing `TransformExecutor` (created by `createDataTransformExecutor`), before any request's semantic registries exist. It merges built-in and custom implementations by `kind` while rejecting duplicates; identity matching (`implementation.definition === stage.definition`) then happens once per stage during `prepare`.
+1. **Strict identity binding** (<ApiSourceLink label="buildImplementationRegistry" path="packages/viz/data/src/_shared/registry.ts" startLine={56}>buildImplementationRegistry</ApiSourceLink>): Used by the sync pipeline and the four public `resolveData*ImplementationRegistry` functions. For every implementation it verifies `definitions.get(kind) === implementation.definition` by reference identity, rejecting orphaned implementations, mismatched definitions, and duplicate kinds.
+2. **Constructor pre-indexing** (<ApiSourceLink label="indexImplementations" path="packages/viz/data/src/_shared/registry.ts" startLine={35}>indexImplementations</ApiSourceLink>): Used when constructing `TransformExecutor` (created by `createDataTransformExecutor`), before any request's semantic registries exist. It merges built-in and custom implementations by `kind` while rejecting duplicates; identity matching (`implementation.definition === stage.definition`) then happens once per stage during `prepare`.
 
 The same **identity-based conflict check** also protects merging named datasets from multiple components: <ApiSourceLink label="mergeDatasets" path="packages/viz/data/src/_shared/datasets.ts" startLine={11}>mergeDatasets</ApiSourceLink> allows two contributions sharing a dataset name only when `Object.is(existing, rows)` points to the exact same row array, throwing otherwise to prevent silent overwrites.
 
 ## Structured errors and cross-layer propagation
 
-Every domain error thrown across synchronous and asynchronous APIs is a <ApiSourceLink label="RetikzDataError" path="packages/viz/data/src/error.ts" startLine={46}>RetikzDataError</ApiSourceLink> (extending `RetikzError` from `@retikz/foundation`) carrying `code`, `message`, `details`, and `cause`.
+Every domain error thrown across synchronous and asynchronous APIs is a <ApiSourceLink label="RetikzDataError" path="packages/viz/data/src/error.ts" startLine={94}>RetikzDataError</ApiSourceLink> (extending `RetikzError` from `@retikz/foundation`) carrying `code`, `message`, `details`, and `cause`.
 
 ### Avoiding upward imports and empty allocations
 
 - **Acyclic structural detail**: `details.regressionMethod` stores a plain serializable snapshot (`Readonly<Record<string, JsonValue>> & { kind: string }`) instead of depending on `IRDataRegressionMethod` from the regression layer, keeping the error layer free of upward internal dependencies.
-- **Frozen empty details**: When `regressionMethod`, `operationIndex`, and `path` are all omitted, the constructor reuses the frozen singleton <ApiSourceLink label="EMPTY_DETAILS" path="packages/viz/data/src/error.ts" startLine={36}>EMPTY_DETAILS</ApiSourceLink> rather than allocating a fresh object or duplicating `message` inside `details`.
+- **Frozen empty details**: When `regressionMethod`, `operationIndex`, and `path` are all omitted, the constructor reuses the frozen singleton <ApiSourceLink label="EMPTY_DETAILS" path="packages/viz/data/src/error.ts" startLine={88}>EMPTY_DETAILS</ApiSourceLink> rather than allocating a fresh object or duplicating `message` inside `details`.
 
 ### Preserving specific error codes across boundaries
 

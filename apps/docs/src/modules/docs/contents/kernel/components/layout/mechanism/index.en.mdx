@@ -88,7 +88,7 @@ Read the following figure from top to bottom in override order. ThemeProvider su
 
 <ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-In the final theme, `name: 'clean'` comes from Provider, while `mode: 'light'` comes from Layout. If the input scene supplies a theme, it overrides Provider first, before Layout applies its own overrides. Merging runs through <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={7}>`mergeThemeOverlays`</ApiSourceLink>, writing only supplied fields at each layer; nested ThemeProviders reuse this rule.
+In the final theme, `name: 'clean'` comes from Provider, while `mode: 'light'` comes from Layout. If the input scene supplies a theme, it overrides Provider first, before Layout applies its own overrides. Merging runs through <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={23}>`mergeThemeOverlays`</ApiSourceLink>, writing only supplied fields at each layer; nested ThemeProviders reuse this rule.
 
 Merging a theme and setting drawing styles are separate operations. A **Composite** accepts a high-level description and expands it into basic drawing elements; it can consume a theme to generate element styles. `theme`, `rootScope`, and host `style` target the following places, rather than forming three priority levels of one object:
 

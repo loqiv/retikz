@@ -88,7 +88,7 @@ Layout 只设置 `{ mode: 'light' }` 时，仍能保留外层选择的 `clean` �
 
 <ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={7}>`mergeThemeOverlays`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
+最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={23}>`mergeThemeOverlays`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
 
 合并主题和设置绘图样式是两个问题。**Composite** 是接收高层描述、再展开为基础图元的组合能力，可以消费主题生成自己的图元样式。`theme`、`rootScope` 和宿主 `style` 分别作用于以下位置，不构成同一个配置对象的三层优先级：
 
