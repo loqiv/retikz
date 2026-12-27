@@ -7,7 +7,7 @@ description: 'Trace Node end-to-end across Core resolution and compilation: scal
 
 ## Data layers and conversion pipeline
 
-A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={177}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={208}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
+A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={174}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={206}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="Sparse author input with style & layout shorthands">
@@ -87,7 +87,7 @@ By responsibility, Node properties fall into eight groups that follow distinct p
 | **Participation**    | `paintOnly`, `pointerEvents`    | Independently suppress name/layout publication or disable pointer targeting; applied by outer assembly onto emitted primitives without changing layout     |
 | **External data**    | `meta`                          | Carries custom JSON metadata attached to the node; does not affect layout or geometry and passes through unchanged to Scene primitives                     |
 
-Two transitions drive these three layers: <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> produces `CanonicalNode`, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={70}>`emitNode`</ApiSourceLink> to emit `CompiledNode`. Below, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> lets callers supply validated `content`, `frame`, `placement`, `labels`, or `overall` slices so Core skips completed sub-stages and computes only missing parts:
+Two transitions drive these three layers: <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> produces `CanonicalNode`, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> to emit `CompiledNode`. Below, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> lets callers supply validated `content`, `frame`, `placement`, `labels`, or `overall` slices so Core skips completed sub-stages and computes only missing parts:
 
 <ComponentPreview files="node-flow" mode="simple" type="flow" />
 
@@ -97,7 +97,7 @@ Beyond the shared style inheritance, Theme palettes, and contextual color mixing
 
 <ComponentPreview files="node-resolve-flow" mode="simple" type="flow" />
 
-The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={234}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
+The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={232}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
 
 <ComponentPreview files="node-resolve" mode="simple" type="code" />
 
@@ -124,7 +124,7 @@ During compilation, <ApiSourceLink label="compileNode" path="packages/kernel/cor
 
 <ComponentPreview files="node-compile-flow" mode="simple" type="flow" />
 
-The concrete contracts for <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={184}>`NodeCompileContext`</ApiSourceLink>, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink>, <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink>, and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={70}>`emitNode`</ApiSourceLink> are shown below:
+The concrete contracts for <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={184}>`NodeCompileContext`</ApiSourceLink>, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink>, <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink>, and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> are shown below:
 
 <ComponentPreview files="node-compile" mode="simple" type="code" />
 
@@ -132,7 +132,7 @@ Below, we map out `Prepared` cache hit paths first, then walk through the four c
 
 ### When does a parent need the full node?
 
-Call <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={21}>`measureNodeBody(canon, context)`</ApiSourceLink> when a parent only needs unrotated centered text and frame size (the returned `frame.size` excludes margins). For placement, baselines, named boundaries, or rotated allocation, pass that result as the third argument to <ApiSourceLink label="layoutNodeBody" path="packages/kernel/core/src/compile/node/layout.ts" startLine={137}>`layoutNodeBody(canon, context, body)`</ApiSourceLink>, returning <ApiSourceLink label="NodeBodyLayoutResult" path="packages/kernel/core/src/compile/node/types.ts" startLine={125}>`NodeBodyLayoutResult`</ApiSourceLink>. Both `layoutNodeBody` and full `layoutNode` share `prepareNodeLayout`, but `layoutNodeBody` stops right after body placement—skipping attached `labels`, omitting `overall`, and never calling the shape emitter or paint/clip registration.
+Call <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={21}>`measureNodeBody(canon, context)`</ApiSourceLink> when a parent only needs unrotated centered text and frame size (the returned `frame.size` excludes margins). For placement, baselines, named boundaries, or rotated allocation, pass that result as the third argument to <ApiSourceLink label="layoutNodeBody" path="packages/kernel/core/src/compile/node/layout.ts" startLine={166}>`layoutNodeBody(canon, context, body)`</ApiSourceLink>, returning <ApiSourceLink label="NodeBodyLayoutResult" path="packages/kernel/core/src/compile/node/types.ts" startLine={125}>`NodeBodyLayoutResult`</ApiSourceLink>. Both `layoutNodeBody` and full `layoutNode` share `prepareNodeLayout`, but `layoutNodeBody` stops right after body placement—skipping attached `labels`, omitting `overall`, and never calling the shape emitter or paint/clip registration.
 
 The returned `layout.allocationPoints` holds the top-left, top-right, bottom-left, and bottom-right corners including margins but excluding labels and shadows; transform those four corners before taking a bounding box, and read `alignmentGuides` when available. Because `NodeBodyLayoutResult` already matches the `layout` slice of `PreparedNodeCompilation`, pass it straight to `compileNode(canon, context, result)` so `layoutNode` reuses the body by identity and computes only attached labels and `overall`. After edits to content, width constraints, or position dependencies, supply only the parts that remain valid; never treat body layout as `overall` or infer allocation from the order of emitted bounds.
 
@@ -178,12 +178,12 @@ Attached labels split into two per-label slices in <ApiSourceLink label="Prepare
 <ComponentPreview files="node-label-flow" mode="simple" type="flow" />
 
 - **Zero-copy unrotated fast path**: Attachment points are always sampled in an unrotated local frame; when the node is not rotated, Core reuses the layout object directly without copying.
-- **Unified boundary sampling**: Edge fractions (`{ side, fraction }` on box-like shapes), numeric angles, and named anchors all resolve onto the node's contour along with outward normal and tangent directions.
+- **Unified boundary sampling**: Edge fractions (`{ side, fraction }` on shapes implementing `computeEdgePoint`), numeric angles, and named anchors all resolve onto the node's contour along with outward normal and tangent directions.
 - **Relative offsets over absolute positions**: Distance, normal, tangent, and upright orientation rules yield a center offset relative to the node's frame. Storing **relative offsets** means translating the node during `placeNode` anchor alignment moves every label automatically without recomputation.
 
 ### `placeNode`: decoupled centers and dual-space anchor alignment
 
-Type <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> stores visual `rect` and `contentCenter` separately: in <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink>, asymmetric `padding` (`(padding.right - padding.left) / 2`) and shape-declared `offset` shift the visual center away from the text center, so keeping both avoids recomputing offsets during emission and alignment-guide extraction.
+Type <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> stores visual `rect` and `contentCenter` separately: in <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink>, asymmetric `padding` (`(padding.right - padding.left) / 2`) and shape-declared `offset` shift the visual center away from the text center, so keeping both avoids recomputing offsets during emission and alignment-guide extraction.
 
 <ComponentPreview files="node-place-flow" mode="simple" type="flow" />
 
@@ -217,7 +217,7 @@ Maps the world displacement back into the current Scope's local coordinate syste
 
 ### `emitNode`: appearance decoupling, conditional grouping, and outputs
 
-Function <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={70}>`emitNode`</ApiSourceLink> consumes `layout.overall` to build `frame`, `content`, and `labels` primitives independently, then delegates final assembly to <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={13}>`emitNodeOutput`</ApiSourceLink> to produce <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={133}>`NodeEmitOutput`</ApiSourceLink>:
+Function <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> consumes `layout.overall` to build `frame`, `content`, and `labels` primitives independently, then delegates final assembly to <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={13}>`emitNodeOutput`</ApiSourceLink> to produce <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={133}>`NodeEmitOutput`</ApiSourceLink>:
 
 <ComponentPreview files="node-emit-flow" mode="simple" type="flow" />
 
@@ -226,7 +226,7 @@ Function <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/
   - **Frame (`frame`)**: Always passes an unrotated rectangle to the shape provider, letting the outer wrapper apply rotation uniformly;
   - **Content (`content`)**: Merges uniformly spaced plain-text lines into a single text primitive; inline mixed runs and clipped text emit per-line primitives with a local clip region;
   - **Labels (`labels`)**: Combines the final node center with each label's relative offset to emit label text and leader pins.
-- **Conditional grouping and dual bounds**: Wraps primitives in a `GroupPrimitive` (applying rotation, metadata, and animations together) only when the node is rotated or has body text; unrotated textless nodes attach metadata directly to frame primitives to avoid redundant groups. Visual bounds emit two entries—body corners reused directly from `layout.allocationPoints` with `shadow`, and label extents without body shadow—avoiding duplicate corner projection and removing any reliance on `bounds[0]` for layout allocation.
+- **Conditional grouping and dual bounds**: Wraps primitives in a `GroupPrimitive` (applying rotation, metadata, and group-level animations—keeping `opacity` and transforms on the group while routing paint/stroke tracks to frame geometry primitives) only when the node is rotated or has body text; unrotated textless nodes attach metadata and animations directly to frame primitives to avoid redundant groups. Visual bounds emit two entries—body corners reused directly from `layout.allocationPoints` with `shadow`, and label extents without body shadow—avoiding duplicate corner projection and removing any reliance on `bounds[0]` for layout allocation.
 - **Baseline guides and geometry publishing**: Unrotated nodes also emit first/last baseline guides for parent layout alignment, while the node's finalized geometry is packaged for Reconciler to publish into the namespace for downstream paths and anchors.
 
 ## Further reading

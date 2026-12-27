@@ -55,9 +55,11 @@ type PendingDrawingCell = {
   path: ReadonlyArray<string | number>;
 };
 
-/** 创建集合单元格归一化收集器（纯文本/空单元格零拷贝透传，嵌入绘图节点在 `flush()` 中批量归一化并重映射路径）；缺少 `context.normalizeChildren` 或单元格归一化结果不为恰好一个子节点时抛出 `AuthoringInvalid` 错误 */
-export const createCellCollector = (context: InputEmbedContext, contribution: CoreProviderContribution) => {
-  const normalizeChildren = context.normalizeChildren;
+/** 创建集合单元格归一化收集器（纯文本/空单元格零拷贝透传，嵌入绘图节点在 `flush()` 中批量归一化并重映射路径）；缺少 `normalizeChildren` 或单元格归一化结果不为恰好一个子节点时抛出 `AuthoringInvalid` 错误 */
+export const createCellCollector = (
+  normalizeChildren: InputEmbedContext['normalizeChildren'],
+  contribution: CoreProviderContribution,
+) => {
   if (!normalizeChildren)
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.AuthoringInvalid,

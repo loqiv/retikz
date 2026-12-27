@@ -42,40 +42,42 @@ export const executeFlowLayout = (
   const executionContext: FlowLayoutExecutionContext = Object.freeze({
     resolveEndpoint: query => {
       if (placementContext === undefined)
-        return invalidOutput(definition, ['edges'], 'Endpoint query context is unavailable.');
+        return invalidOutput(definition.name, ['edges'], 'Endpoint query context is unavailable.');
       return cloneAndFreezeJson(placementContext.resolveEndpoint(query));
     },
     resolveRoutePoints: query => {
       if (placementContext === undefined)
-        return invalidOutput(definition, ['edges'], 'Route point query context is unavailable.');
+        return invalidOutput(definition.name, ['edges'], 'Route point query context is unavailable.');
       return cloneAndFreezeJson(placementContext.resolveRoutePoints(query));
     },
     placeLayout: value => {
       const layoutId = value.layout.id;
       const expected = layouts.get(layoutId);
       if (expected === undefined) {
-        return invalidOutput(definition, ['layouts', layoutId], 'placeLayout referenced an unknown Layout.', [
+        return invalidOutput(definition.name, ['layouts', layoutId], 'placeLayout referenced an unknown Layout.', [
           layoutId,
         ]);
       }
 
       if (placements.has(layoutId)) {
         return invalidOutput(
-          definition,
+          definition.name,
           ['layouts', layoutId],
           'each authored Layout must call placeLayout exactly once.',
           [layoutId],
         );
       }
 
-      assertPlacementInput(definition, expected, value);
+      assertPlacementInput(definition.name, expected, value);
       if (placementContext === undefined) {
-        return invalidOutput(definition, ['layouts', layoutId], 'Layout placement context is unavailable.', [layoutId]);
+        return invalidOutput(definition.name, ['layouts', layoutId], 'Layout placement context is unavailable.', [
+          layoutId,
+        ]);
       }
 
       const placementInput = cloneAndFreezeJson(value, `Flow Layout '${layoutId}' placement input`);
       const output = cloneAndFreezeJson(
-        canonicalizePlacementOutput(definition, placementInput, placementContext.placeLayout(placementInput)),
+        canonicalizePlacementOutput(definition.name, placementInput, placementContext.placeLayout(placementInput)),
         `Flow Layout '${layoutId}' placement output`,
       );
       placements.set(layoutId, { input: placementInput, output });
@@ -102,20 +104,21 @@ export const executeFlowLayout = (
   try {
     assertPlainDataContainers(callbackOutput, `Flow Layout Definition '${definition.name}' output`);
   } catch (cause) {
-    return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
+    return invalidOutput(definition.name, [], 'output must contain only JSON-safe plain data.', undefined, cause);
   }
 
   let output: FlowLayoutOutput;
   try {
     output = cloneAndFreezeJson(
-      canonicalizeFlowLayoutOutput(definition, inputSnapshot, callbackOutput, executionContext),
+      canonicalizeFlowLayoutOutput(definition.name, inputSnapshot, callbackOutput, executionContext),
       `Flow Layout Definition '${definition.name}' output`,
     );
   } catch (cause) {
     if (cause instanceof RetikzLinkError) throw cause;
-    return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
+    return invalidOutput(definition.name, [], 'output must contain only JSON-safe plain data.', undefined, cause);
   }
-  if (layouts.size > 0 || placements.size > 0) assertRecordedPlacements(definition, inputSnapshot, output, placements);
+  if (layouts.size > 0 || placements.size > 0)
+    assertRecordedPlacements(definition.name, inputSnapshot.elements, output.elements, placements);
 
   for (const [index, relation] of inputSnapshot.edges.entries()) {
     const route = output.edges[index].route;
@@ -135,7 +138,7 @@ export const executeFlowLayout = (
         )
       ) {
         invalidOutput(
-          definition,
+          definition.name,
           ['edges', index, 'route'],
           'smooth route must preserve all resolved knots, order and tension.',
           [relation.source.id, relation.target.id],
@@ -159,7 +162,7 @@ export const executeFlowLayout = (
         route.control[1] !== expectedControl[1]
       ) {
         invalidOutput(
-          definition,
+          definition.name,
           ['edges', index, 'route', 'control'],
           'route parameters must preserve effective input.',
           [relation.source.id, relation.target.id],
@@ -188,7 +191,7 @@ export const executeFlowLayout = (
         route.control2[1] !== expectedControl2[1]
       ) {
         invalidOutput(
-          definition,
+          definition.name,
           [
             'edges',
             index,

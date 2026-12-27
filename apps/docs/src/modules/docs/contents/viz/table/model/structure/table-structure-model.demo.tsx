@@ -6,7 +6,7 @@ const structureInput = (id: string, y: number, title: string, detail: string) =>
   <Node
     id={id}
     position={[-220, y]}
-    cornerRadius={4}
+    shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
     style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
     layout={{ minimumSize: { width: 116, height: 42 }, textAlign: 'middle', lineHeight: 14 }}
   >
@@ -27,7 +27,7 @@ const Demo: FC = () => (
     <Node
       id="registry"
       position={[-45, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'gray', fill: 'lightgray', opacity: { fill: 0.16 } }}
       layout={{ minimumSize: { width: 128, height: 50 }, textAlign: 'middle', lineHeight: 15 }}
     >
@@ -40,7 +40,7 @@ const Demo: FC = () => (
     <Node
       id="semantic"
       position={[155, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width: 158, height: 58 }, textAlign: 'middle', lineHeight: 16 }}
     >

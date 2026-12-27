@@ -17,8 +17,6 @@ SVG 字符串输出默认使用 Scene.layout 的宽高作为显示尺寸。通�
 
 ## 怎么用
 
-对独立 SVG 文件，`renderToSvgString(scene, { idPrefix, reusePaths: true })` 可用图内引用代替重复的匿名填充路径。CLI 的 SVG 导出已启用它。需要客户端水合或按路径元素绑定样式时，保留默认值 `false`。
-
 **React**——`<Layout>` 默认就是 SVG，`renderer` 可省：
 
 ```tsx
@@ -57,9 +55,19 @@ const svg = renderToSvg(compileResult.scene); // '<svg ...>...</svg>'，可直�
 | Vanilla `mountSceneView` | `IRScene`                        | SVG DOM    |
 | `renderToSvg`            | `Scene`                          | SVG 字符串 |
 
+### 输出模式：水合与离线静态文件
+
+字符串与描述树输出支持两种 `SvgOutputMode`（枚举由 `@retikz/render/svg` 唯一导出，也可直接传字面量 `'hydratable' | 'static'`）：
+
+- **`'hydratable'`**（默认，`SvgOutputMode.Hydratable`）：保留与客户端保留式渲染器 1:1 对齐的 `<g>` 拓扑、`data-retikz-id`、宿主样式隔离与指针命中语义，适用于 SSR 水合、增量对账或通过 CSS / 事件选择器操作单个图元。
+- **`'static'`**（`SvgOutputMode.Static`）：面向无外部宿主 CSS 与无客户端水合的离线独立 `.svg` 文件，CLI 的 SVG 导出默认启用此模式：
+  - `renderToSvgString(scene, { idPrefix, mode: 'static' })` 与 `@retikz/vanilla` 的 `renderToSvg(scene, { output: { mode: 'static' } })` 会在根 `<svg>` 自动写入 `xmlns="http://www.w3.org/2000/svg"`；底层描述树入口 `buildSvgDocument` 同样执行全部静态结构优化，但不写入 `xmlns`。
+  - 省略无继承冲突的 SVG 规范继承默认值与无视觉描边，剥离 `data-retikz-id` 与运行时 WAAPI 交互挂点（原生 CSS 自动播放与 `snapshotAt` 静态截帧仍生效；实时动画下的交互/手动轨道降级为静态原貌，在 `@retikz/render/svg` 入口经 `onWarn` 告警，`snapshotAt` 下按截帧语义保持静态原貌）。
+  - 拍平空 `<g>` 并合并单子连续纯变换 `<g>`；未显式传入 `defaultFontFamily` 且全图所有文本均显式声明独立静态字体（不含缺省、全局关键字或 `var(...)`）、最高频字体出现 ≥ 2 次时，将该主字体提升至根 `<svg>`；当净字节数严格缩小时，在描述树层以 `<defs>` / `<use>` 复用重复的匿名几何路径（含箭头与描边路径）。
+
 ## 给 SVG 图加交互
 
-SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），客户端据此把事件 handler 绑回去——见 [水合](/kernel/packages/render/hydration)。图元带有 `pointerEvents: 'none'` 时，SVG 会在对应节点上输出 `pointer-events="none"` 属性，使整棵子树穿透指针事件；`paintOnly` 图元照常绘制并保留 `data-retikz-id`，不影响命中。动画方面，`load` 轨道通过内联 CSS `@keyframes` 声明式播放（SSR 零 JS）；运行时的 `AnimationControls` 负责管理挂载后的交互 / 手动 WAAPI 轨道（`visible`、`manual`、`{ onEvent }`）。
+在默认 `'hydratable'` 模式下，SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），客户端据此把事件 handler 绑回去——见 [水合](/kernel/packages/render/hydration)（`'static'` 离线导出会剥离这些水合与运行时交互挂点）。图元带有 `pointerEvents: 'none'` 时，SVG 会在对应节点上输出 `pointer-events="none"` 属性，使整棵子树穿透指针事件；`paintOnly` 图元照常绘制并保留 `data-retikz-id`，不影响命中。动画方面，`load` 轨道通过内联 CSS `@keyframes` 声明式播放（SSR 零 JS）；运行时的 `AnimationControls` 负责管理挂载后的交互 / 手动 WAAPI 轨道（`visible`、`manual`、`{ onEvent }`）。
 
 <ComponentAlert
   title="底层描述层（自定义集成用）"

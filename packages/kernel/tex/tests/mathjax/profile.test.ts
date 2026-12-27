@@ -80,4 +80,28 @@ describe('[mathjax-profile] 公共配置', () => {
     },
     TIMEOUT,
   );
+
+  it(
+    '同一引擎多次 convert 之间隔离 \\def / \\newcommand / \\newenvironment / \\DeclareMathOperator / \\renewcommand 宏状态',
+    async () => {
+      const engine = await createMathJaxEngine({ profile: 'math' });
+      const baselineSin = engine.convert(String.raw`\sin(x)`, { display: false });
+
+      const first = engine.convert(
+        String.raw`\def\leaked{x}\newcommand{\barcmd}{y}\newenvironment{myenv}{a}{b}\DeclareMathOperator{\myop}{op}\DeclarePairedDelimiter{\myabs}{|}{|}\renewcommand{\sin}{Z}\leaked+\barcmd+\begin{myenv}\end{myenv}+\myop+\myabs{1}+\sin`,
+        { display: false },
+      );
+      expect(first).not.toContain('data-mml-node="merror"');
+
+      expect(engine.convert(String.raw`\leaked`, { display: false })).toContain('data-mml-node="merror"');
+      expect(engine.convert(String.raw`\barcmd`, { display: false })).toContain('data-mml-node="merror"');
+      expect(engine.convert(String.raw`\begin{myenv}\end{myenv}`, { display: false })).toContain(
+        'data-mml-node="merror"',
+      );
+      expect(engine.convert(String.raw`\myop`, { display: false })).toContain('data-mml-node="merror"');
+      expect(engine.convert(String.raw`\myabs{1}`, { display: false })).toContain('data-mml-node="merror"');
+      expect(engine.convert(String.raw`\sin(x)`, { display: false })).toBe(baselineSin);
+    },
+    TIMEOUT,
+  );
 });

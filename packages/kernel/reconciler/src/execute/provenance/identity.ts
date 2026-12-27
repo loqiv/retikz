@@ -21,8 +21,8 @@ export const createSceneIdentity = (path: ReadonlyArray<string>): SceneIdentity 
       cause: path,
     });
   if (path.length === 0) throw invalidPath();
-  for (let index = 0; index < path.length; index += 1) {
-    assertNonEmptyString(path[index], `Runtime identity path segment ${index}`, invalidPath);
+  for (const segment of path) {
+    assertNonEmptyString(segment, invalidPath);
   }
   return Object.freeze({ path: Object.freeze([...path]) });
 };

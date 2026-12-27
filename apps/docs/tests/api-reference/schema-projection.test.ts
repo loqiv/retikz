@@ -29,13 +29,13 @@ import type { InputArc } from '@retikz/standard-vanilla/shape';
 import type { IRArray, IRArrayCell } from '@retikz/standard/collection';
 import type { input as ZodInput } from 'zod';
 type PolygonSource = ZodInput<typeof PolygonSchema>;
-export type ArcFields = Pick<IRArc, 'close' | 'startAngle'>;
+export type ArcFields = Pick<IRArc, 'closed' | 'startAngle'>;
 export type IRSector = ZodInput<typeof SectorSchema>;
-export type ReactArcFields = Pick<ArcProps, 'close' | 'startAngle'>;
-export type VanillaArcFields = Pick<InputArc, 'close' | 'startAngle'>;
-export type CustomArc = Omit<IRArc, 'close'> & {
+export type ReactArcFields = Pick<ArcProps, 'closed' | 'startAngle'>;
+export type VanillaArcFields = Pick<InputArc, 'closed' | 'startAngle'>;
+export type CustomArc = Omit<IRArc, 'closed'> & {
   /** 自定义闭合选项 */
-  close?: boolean;
+  closed?: boolean;
 };
 export type CellFields = Pick<IRArrayCell, 'content' | 'id'>;
 export type ArrayFields = Pick<IRArray, 'index' | 'cellIdMode'>;
@@ -121,7 +121,7 @@ export type IRPolygon = (Pick<Extract<PolygonSource, { radius: number }>, 'radiu
     };
     const standardEnglish = await createStandardApiReferenceMdx(standardConfig, 'en');
 
-    expect(standardEnglish.match(/\| `close\?` \|[^\n]+\| `"open"` \| [^—]/g)).toHaveLength(3);
+    expect(standardEnglish.match(/\| `closed\?` \|[^\n]+\| `"open"` \| [^—]/g)).toHaveLength(3);
     expect(standardEnglish).toMatch(
       /\| `padding\?` \|[^\n]+\| `0` \| Padding between the Surface boundary and its child/,
     );
@@ -133,12 +133,12 @@ export type IRPolygon = (Pick<Extract<PolygonSource, { radius: number }>, 'radiu
     expect(standardEnglish).toContain('Horizontal axis configuration and its perpendicular grid projection.');
     expect(standardEnglish).toContain('Zero inner radius for the filled-sector branch.');
     expect(standardEnglish).toContain('Zero inner radii for the filled elliptical-sector branch.');
-    expect(standardEnglish).toContain('Inner radius; cannot exceed the outer radius.');
+    expect(standardEnglish).toContain('Positive inner radius; cannot exceed the outer radius.');
 
     const standardChinese = await createStandardApiReferenceMdx(standardConfig, 'zh');
 
     expect(standardChinese).toContain('水平轴与垂直网格配置');
-    expect(standardChinese).toMatch(/\| `close\?` \|[^\n]+\| — \| 自定义闭合选项/);
+    expect(standardChinese).toMatch(/\| `closed\?` \|[^\n]+\| — \| 自定义闭合选项/);
     expect(standardChinese).toContain('覆盖分配区域的可选填充');
     await expect(
       createApiReferenceMdx({ ...standardConfig, resolveSchemaLocalization: () => undefined }, 'zh'),

@@ -7,7 +7,6 @@ import type {
   IRPath,
   IRPathStyle,
   IRScope,
-  MergedScopeDefaults,
 } from '@retikz/core';
 import {
   RetikzCoreError,
@@ -31,7 +30,7 @@ import { selectDiagramPart, visualOf } from '../../_lane/foundation/flex';
 import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import type { BranchDiagramDefinitionOptions, BranchLayoutDefinition, BranchLayoutOutput } from '../contract';
 import { resolveBranchDiagram } from '../resolve';
-import type { BranchDiagramArtifact, IRBranchDiagram } from '../schema';
+import type { BranchDiagramArtifact, IRBranch, IRBranchDiagram } from '../schema';
 import { executeBranchLayout } from './layout';
 
 /** 预解析后的 Branch 编译期选项，避免在每次编译中重复构造 Lane 注册表 */
@@ -82,8 +81,8 @@ const segmentIntersectsBounds = (
 };
 
 const warnBranchSegmentOverlaps = (
-  source: IRBranchDiagram,
-  output: BranchLayoutOutput,
+  branches: ReadonlyArray<IRBranch>,
+  segments: BranchLayoutOutput['segments'],
   measurements: ReadonlyArray<BranchNodeMeasurement>,
   positions: ReadonlyMap<string, BranchLayoutOutput['nodes'][number]>,
   warn: (code: string, message: string, path?: ReadonlyArray<string | number>) => void,
@@ -93,7 +92,7 @@ const warnBranchSegmentOverlaps = (
     bounds: translateBounds(node.markerBounds, positions.get(node.id)!.position),
   }));
 
-  for (const segment of output.segments) {
+  for (const segment of segments) {
     const overlapped: Array<string> = [];
 
     for (const marker of placedMarkers) {
@@ -113,7 +112,7 @@ const warnBranchSegmentOverlaps = (
 
     if (overlapped.length === 0) continue;
 
-    const branchIndex = source.branches.findIndex(branch =>
+    const branchIndex = branches.findIndex(branch =>
       branch.nodes.some(
         (id, index) => index > 0 && branch.nodes[index - 1] === segment.source && id === segment.target,
       ),
@@ -146,10 +145,10 @@ const comparablePaint = (
 
 const resolveMergedSegmentAppearance = (
   style: IRPathStyle | undefined,
-  scopeDefaults: MergedScopeDefaults | undefined,
+  defaultStyle: IRPathStyle | undefined,
   mode: CompositeLayoutContext['theme']['mode'],
 ): JsonObject => {
-  const merged = mergeGraphicStyle<IRPathStyle>(scopeDefaults?.path?.style, style);
+  const merged = mergeGraphicStyle<IRPathStyle>(defaultStyle, style);
   const opacity = resolveGraphicOpacity(merged.opacity);
   const strokeSource = merged.stroke ?? merged.color;
   const shadow = resolveDropShadow(merged.shadow);
@@ -229,7 +228,7 @@ export const layoutBranchDiagram = (
     }
   });
 
-  const scopeDefaults = context.defaults;
+  const defaultSegmentStyle = context.defaults.path?.style;
   const segmentStyles = new Map<string, { style: IRPathStyle; appearance: JsonObject }>();
 
   for (const [branchIndex, branch] of source.branches.entries())
@@ -242,7 +241,7 @@ export const layoutBranchDiagram = (
           : Object.fromEntries(
               Object.entries(branch.style).filter(([, value]: [string, unknown]) => value !== undefined),
             );
-      const appearance = resolveMergedSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
+      const appearance = resolveMergedSegmentAppearance(branch.style, defaultSegmentStyle, context.theme.mode);
       const key = JSON.stringify([sourceId, targetId]);
       const previous = segmentStyles.get(key);
       if (previous === undefined) {
@@ -324,7 +323,7 @@ export const composeBranchDiagram: CompositeDefinition<
 >['compose'] = (source, { outputInput }, context) => {
   try {
     const { bounds, output, measurements, positions, definitionName } = outputInput.data;
-    warnBranchSegmentOverlaps(source, output, measurements, positions, (code, message, path) =>
+    warnBranchSegmentOverlaps(source.branches, output.segments, measurements, positions, (code, message, path) =>
       context.warn(code, message, path),
     );
     const foundation = buildLaneFoundation(outputInput.panel, context);

@@ -30,12 +30,18 @@ const ChannelRegistry: FC<ChannelRegistryProps> = props => {
           value: { layout: { width: 160 } },
         }}
       />
-      <Node id="size-legend" position={[445, 48]} text={t.sizeLegend} cornerRadius={4} style={{ font: { size: 14 } }} />
+      <Node
+        id="size-legend"
+        position={[445, 48]}
+        text={t.sizeLegend}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
+        style={{ font: { size: 14 } }}
+      />
       <Node
         id="opacity-legend"
         position={[445, 86]}
         text={t.opacityLegend}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ font: { size: 14 } }}
       />
       <Draw way={['size-index', { via: '-|-' }, 'size-legend']} arrow="->" />
@@ -55,14 +61,14 @@ const ChannelRegistry: FC<ChannelRegistryProps> = props => {
         id="point-target"
         position={[445, 227]}
         text={t.point}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ font: { size: 14 }, stroke: 'dodgerblue' }}
       />
       <Node
         id="path-target"
         position={[445, 302]}
         text={t.path}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ font: { size: 14 }, stroke: 'darkorange' }}
       />
       <Draw way={['opacity-node', { via: '-|-' }, 'point-target']} arrow="->" />

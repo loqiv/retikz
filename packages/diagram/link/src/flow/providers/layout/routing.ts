@@ -79,7 +79,7 @@ export const routeFlowEdges = (
 ): ReadonlyArray<FlowLayoutEdgeOutput> => {
   if (input.edges.length === 0) return [];
 
-  const endpoints = allocateFlowEndpoints(input, elements, context);
+  const endpoints = allocateFlowEndpoints(input.edges, elements, context);
   const bounds = new Map(elements.map(element => [element.id, element.bounds]));
   let routingIndex: ReturnType<typeof buildRoutingIndex> | undefined;
   let orthogonalIndex: FlowOrthogonalIndex | undefined;
@@ -192,7 +192,7 @@ export const routeFlowEdges = (
       const first = candidates[0];
       if (candidates.length <= 1 || first.points.length === 2) continue;
 
-      const obstacles = flowEdgeObstacles(input, elements, relation);
+      const obstacles = flowEdgeObstacles(input.elements, elements, relation);
       const labels = flowPriorLabelReservations(input.edges, routed, edgeIndex);
       let best = { route: first, ...evaluateFlowOrthogonalConflicts(first, relation, obstacles, labels) };
 
@@ -228,7 +228,7 @@ export const routeFlowEdges = (
         initialBezier,
         relation,
         scopeLayout,
-        flowEdgeObstacles(input, elements, relation),
+        flowEdgeObstacles(input.elements, elements, relation),
         flowPriorLabelReservations(input.edges, routed, edgeIndex),
       );
       continue;
@@ -239,7 +239,7 @@ export const routeFlowEdges = (
     const initial = routed[edgeIndex].route;
     if (initial.kind !== 'bend' || !('bendAngle' in initial)) continue;
 
-    const obstacles = flowEdgeObstacles(input, elements, relation);
+    const obstacles = flowEdgeObstacles(input.elements, elements, relation);
     const otherOutputs = routed.filter(
       (other, otherIndex) =>
         other.labelBounds !== undefined &&

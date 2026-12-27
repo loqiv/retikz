@@ -248,7 +248,7 @@ export const measureMaxTextTokenWidth = (
   const { font, measureText } = context;
   let width = 0;
   visitTextTokens(text, unit => {
-    if (unit !== ' ') width = Math.max(width, measureText(unit, font).width);
+    if (unit !== ' ') width = Math.max(width, resolveTextMetrics(measureText(unit, font)).width);
   });
   return width;
 };

@@ -1,11 +1,15 @@
+import {
+  createRound,
+  defineClip,
+  definePattern,
+  resolveClip,
+  resolveClipRegistry,
+  resolvePatternRegistry,
+} from '@retikz/core';
+import type { ClipDefinition, InputPaintResolution, PathCommand, ScenePrimitive } from '@retikz/core';
 import { literal, number, strictObject } from 'zod';
 
-import { createRound } from '../src/compile/scene';
-import type { ClipDefinition, PathCommand, ScenePrimitive } from '../src/contract';
-import { defineClip, definePattern } from '../src/contract';
-import { resolveClipRegistry, resolvePatternRegistry } from '../src/providers';
-import { resolveClip } from '../src/resolve';
-import type { ClipResolution, InputPaintResolution } from '../src/resolve';
+import type { ClipResolution } from '../src/resolve';
 import { resolvePaint } from '../src/resolve/resource/paint';
 
 /** 统一使用默认两位小数精度 */

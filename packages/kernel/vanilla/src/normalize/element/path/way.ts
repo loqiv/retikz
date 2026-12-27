@@ -372,11 +372,14 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
         ...label,
       });
     } else if (operation === 'arc') {
-      output.push({ type: 'step', kind: 'arc', ...(item as WayArcOperator).arc, ...label });
+      const { startAngle, endAngle, radius } = (item as WayArcOperator).arc;
+      output.push({ type: 'step', kind: 'arc', startAngle, endAngle, radius, ...label });
     } else if (operation === 'circle') {
-      output.push({ type: 'step', kind: 'circlePath', ...(item as WayCircleOperator).circle, ...label });
+      const { radius } = (item as WayCircleOperator).circle;
+      output.push({ type: 'step', kind: 'circlePath', radius, ...label });
     } else if (operation === 'ellipse') {
-      output.push({ type: 'step', kind: 'ellipsePath', ...(item as WayEllipseOperator).ellipse, ...label });
+      const { radius } = (item as WayEllipseOperator).ellipse;
+      output.push({ type: 'step', kind: 'ellipsePath', radius, ...label });
     } else {
       output.push({ type: 'step', kind: 'line', to: target(item), ...label });
     }

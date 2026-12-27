@@ -472,8 +472,8 @@ const calculateEdgePoint = (layout: CompiledBoundaryGeometry, side: Side, fracti
     );
   }
 
-  const { computeEdgePoint: edgePoint } = layout.shape.definition;
-  if (!edgePoint) {
+  const { definition } = layout.shape;
+  if (!definition.computeEdgePoint) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
       `shape '${layout.shape.name}' does not support side anchors ({ side, fraction })`,
@@ -487,7 +487,7 @@ const calculateEdgePoint = (layout: CompiledBoundaryGeometry, side: Side, fracti
     );
   }
 
-  const raw = edgePoint(layout.geometry.rect, side, fraction, layout.shape.params);
+  const raw = definition.computeEdgePoint(layout.geometry.rect, side, fraction, layout.shape.params);
 
   return snapshotProviderPosition(() => `Shape '${layout.shape.name}' edgePoint`, raw);
 };

@@ -53,7 +53,7 @@ An `id` makes a laid-out object available as a geometry handle for later positio
 
 ### Name maps store layout records
 
-The compiler manages named references through <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={142}>`NamespaceStack`</ApiSourceLink>. It organizes name maps from outer to inner levels. Each level is called a **frame**, using a `Map<string, NamespaceEntry>` to store its `id → layout record` entries.
+The compiler manages named references through <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={146}>`NamespaceStack`</ApiSourceLink>. It organizes name maps from outer to inner levels. Each level is called a **frame**, using a `Map<string, NamespaceEntry>` to store its `id → layout record` entries.
 
 These frames are stored in the internal `frames` array: the first item is the permanent root frame, and the last item is the current stack top. Initially, only the root frame exists. Entering a separate namespace pushes a new frame onto the end; leaving it pops that frame. `register` writes only to the top Map, while lookup searches from the top outward.
 
@@ -67,7 +67,7 @@ When traversal reaches a Node, compilation completes text and shape layout and p
 
 ### Positions query immediately; paths consume later
 
-To find `a`, <ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={553}>`lookupEntry`</ApiSourceLink> searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
+To find `a`, <ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={550}>`lookupEntry`</ApiSourceLink> searches Maps from the stack top toward the bottom and returns the first match. Position resolution reads a geometry view of that layout: its center is `[40, 0]`, while the `right` anchor of this unrotated rectangle is `[70, 0]`. Automatic boundary connections also need the direction toward the other endpoint to compute an intersection; an id does not always resolve to one fixed point.
 
 The next diagram uses the declaration array `[Path(a, b), Node a, Node b]` within one scope. The path precedes both nodes, but traversal only enqueues it instead of immediately looking up its endpoints.
 
@@ -114,7 +114,7 @@ After normalization, every line enters Core through the same color precedence. A
 
 <ComponentPreview files="text-contrast-flow" mode="simple" type="flow" />
 
-When a Node uses `NodeTextColor.Contrast`, Core reads the final `fill` after style cascading. Only a static color with effective opacity 1 is used to compare black and white text against the background (using WCAG relative luminance) and resolves to `#000000` or `#ffffff`. Missing, translucent, gradient, `var()`, and other unresolved backgrounds use the fixed `currentColor` fallback and emit <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={65}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>. The Node's overall `opacity` does not participate in this background decision.
+When a Node uses `NodeTextColor.Contrast`, Core reads the final `fill` after style cascading. Only a static color with effective opacity 1 is used to compare black and white text against the background (using WCAG relative luminance) and resolves to `#000000` or `#ffffff`. Missing, translucent, gradient, `var()`, and other unresolved backgrounds use the fixed `currentColor` fallback and emit <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={63}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>. The Node's overall `opacity` does not participate in this background decision.
 
 A per-line `font` still participates in that line's width measurement; wrapping, `textAlign`, and `lineHeight` remain Node block-level responsibilities. Use a `{ segments }` IRLine through `text` when one line needs multiple styles.
 
@@ -151,11 +151,11 @@ For `hub` with no Scope transform, the input position is `[40, 20]`. Its registe
 
 <ComponentPreview files="circle-ellipse-circumscription" mode="simple" type="illustration" />
 
-The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={25}>`ellipseShape`</ApiSourceLink> multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe: 'equal'`, using the inner-frame half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
+The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={11}>`ellipseShape`</ApiSourceLink> multiplies each half-axis by √2. During compilation, `circle` resolves to `ellipse + circumscribe: 'equal'`, using the inner-frame half-diagonal as one shared radius. The same resolved geometry emits the visible ellipse primitive and provides anchors plus the connection boundary, so `<Draw>` / `<Path>` endpoints snap to the outer contour.
 
 ### Rectangle corners and connection boundaries
 
-Node uses a rectangle when <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangleShape`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
+Node uses a rectangle when <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={28}>`rectangleShape`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
 
 <ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
@@ -169,7 +169,7 @@ Along the main path, the Node content determines what the polygon must contain, 
 
 <ComponentPreview files="polygon-node-flow" mode="simple" type="flow" />
 
-Text and `padding` first form the inner frame. The <ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygonShape`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that frame for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
+Text and `padding` first form the inner frame. The <ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={88}>`polygonShape`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that frame for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
 
 `cornerRadius` does not change the circumscribed size; it is applied after the vertex ring is available. The same vertex and fillet rules emit the Scene path and intersect a ray from the node center toward an automatic connection target, so an endpoint lands on the rounded arc. Standard directional anchors (`top`, `bottom`, and so on) still come from the external bounding box; they are not arbitrary-direction contour intersections.
 
@@ -177,7 +177,7 @@ Text and `padding` first form the inner frame. The <ApiSourceLink label="polygon
 
 ### Resolving custom shapes
 
-The main chain starts from the serializable `node.shape` reference, pulls built-in and <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> definitions from one unified `ShapeRegistry`, validates params, and uses that single definition to produce both Scene primitives and connection geometry:
+The main chain starts from the serializable `node.shape` reference, pulls built-in and <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={168}>`defineShape`</ApiSourceLink> definitions from one unified `ShapeRegistry`, validates params, and uses that single definition to produce both Scene primitives and connection geometry:
 
 <ComponentPreview files="custom-shape-flow" mode="simple" type="flow" />
 

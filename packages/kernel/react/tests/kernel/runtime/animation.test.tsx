@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { IRAnimationTrack, IRScene } from '@retikz/core';
+import type { IRElementAnimationTrack, IRScene } from '@retikz/core';
 import { cameraTo, fadeIn } from '@retikz/core';
 import type { AnimationControls } from '@retikz/render';
 import { createRef } from 'react';
@@ -62,7 +62,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const FADE: Array<IRAnimationTrack> = [
+const FADE: Array<IRElementAnimationTrack> = [
   {
     property: 'opacity',
     keyframes: [
@@ -73,7 +73,7 @@ const FADE: Array<IRAnimationTrack> = [
   },
 ];
 
-const MANUAL: Array<IRAnimationTrack> = [
+const MANUAL: Array<IRElementAnimationTrack> = [
   {
     property: 'strokeWidth',
     keyframes: [
@@ -132,7 +132,7 @@ describe('react SVG 动画', () => {
 describe('preset 集成', () => {
   it('<Node animations={[fadeIn()]}> → 节点 IR 带等价 opacity track', () => {
     const ir = normalizeReactInput(<Node id="a" position={[0, 0]} animations={[fadeIn()]} />);
-    const node = ir.children[0] as { animations?: Array<IRAnimationTrack> };
+    const node = ir.children[0] as { animations?: Array<IRElementAnimationTrack> };
 
     expect(node.animations).toEqual([fadeIn()]);
   });

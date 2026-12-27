@@ -26,14 +26,14 @@ const Demo: FC<FlowSmoothKnotsProps> = props => {
       <Node
         position={[110, 115]}
         text={copy.a}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ width: 78, minimumSize: { height: 46 }, padding: 0 }}
         style={{ fill: 'none', font: { size: 14 } }}
       />
       <Node
         position={[330, 75]}
         text={copy.b}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ width: 78, minimumSize: { height: 46 }, padding: 0 }}
         style={{ fill: 'none', font: { size: 14 } }}
       />

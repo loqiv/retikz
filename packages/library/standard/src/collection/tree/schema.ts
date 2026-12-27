@@ -1,4 +1,4 @@
-import { CompositeBaseSchema, FoldStepSchema, NodeSchema, PathSchema, ScopePropertiesSchema } from '@retikz/core';
+import { CompositeBaseSchema, FoldStepSchema, NodeSchema, PathBaseSchema, ScopePropertiesSchema } from '@retikz/core';
 import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
@@ -30,7 +30,7 @@ export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
 });
 
 /** 树连线路径外观配置 */
-const TreePathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
+const TreePathSchema = PathBaseSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
 /** 树父子连线局部配置 */
 const TreeConnectionSchema = union([
@@ -48,12 +48,12 @@ const TreeConnectionSchema = union([
 
 /** 树连线路径默认外观 */
 const TreePathDefaultsSchema = TreePathSchema.extend({
-  style: PathSchema.shape.style.unwrap().extend({
-    stroke: PathSchema.shape.style.unwrap().shape.stroke.default('currentColor'),
-    strokeWidth: PathSchema.shape.style.unwrap().shape.strokeWidth.default(1),
-    fill: PathSchema.shape.style.unwrap().shape.fill.default('none'),
+  style: PathBaseSchema.shape.style.unwrap().extend({
+    stroke: PathBaseSchema.shape.style.unwrap().shape.stroke.default('currentColor'),
+    strokeWidth: PathBaseSchema.shape.style.unwrap().shape.strokeWidth.default(1),
+    fill: PathBaseSchema.shape.style.unwrap().shape.fill.default('none'),
   }),
-  marks: PathSchema.shape.marks.unwrap().default([]),
+  marks: PathBaseSchema.shape.marks.unwrap().default([]),
 });
 
 /** 树父子连线默认配置 */

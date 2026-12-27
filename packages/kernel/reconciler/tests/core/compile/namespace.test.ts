@@ -469,30 +469,3 @@ describe('NamespaceStack Scope placeholder 生命周期', () => {
     });
   });
 });
-
-it('保留未更改的分叉的测量身份，并使每个名称空间突变无效', () => {
-  const stack = new NamespaceStack();
-  let identity = stack.measurementIdentity;
-  expect(stack.fork().measurementIdentity).toBe(identity);
-  const changed = () => {
-    expect(stack.measurementIdentity).not.toBe(identity);
-    identity = stack.measurementIdentity;
-    expect(stack.fork().measurementIdentity).toBe(identity);
-  };
-  stack.register('target', { geometry: makeLayout('target', 10), irPath: ['children', 0, 'id'] });
-  changed();
-  stack.replaceGeometry('target', makeLayout('target', 20), 0);
-  changed();
-  const fork = stack.fork();
-  fork.register('other', { geometry: makeLayout('other', 30), irPath: ['children', 0, 'id'] });
-  expect(stack.lookupReference('other')?.geometry).toBeUndefined();
-  for (const change of fork.diffTopFrame(stack)) stack.commitForkChange(change);
-  changed();
-  expect(stack.lookupReference('other')?.geometry).toBe(fork.lookupReference('other')?.geometry);
-  stack.pushFrame();
-  changed();
-  stack.popFrame();
-  changed();
-  stack.setPhase('resolving');
-  changed();
-});

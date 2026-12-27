@@ -64,13 +64,13 @@ When configuration or IR must outlive the caller or sit in a cache, a shallow co
 
 | Function                                                                                                                                                   | Validates structure | Clones & freezes | Typical use                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={250}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={238}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
-| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={259}>`isJsonStructurallyEqual`</ApiSourceLink>     | No                  | No               | Compare two valid JSON trees by structure and value                |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={260}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={247}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
+| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={269}>`isJsonStructurallyEqual`</ApiSourceLink>     | No                  | No               | Compare two valid JSON trees by structure and value                |
 
 ### Deep freeze and container assertion
 
-`cloneAndFreezeJson(value, path = 'value')` validates JSON safety while producing a deeply frozen clone detached from the input (cloned objects use a `null` prototype). Cycles, non-finite numbers (`NaN` / `Infinity`), symbol keys, accessors, sparse arrays, extra array properties, and class instances immediately throw `RetikzFoundationError` (`FOUNDATION_JSON_ERROR`, with `details.path` pinpointing the failing location).
+`cloneAndFreezeJson(value, path = 'value')` validates JSON safety while producing a deeply frozen clone detached from the input (cloned objects use a `null` prototype; the static return type remains `T` for compatibility with Zod and geometry contracts). Cycles, non-finite numbers (`NaN` / `Infinity`), symbol keys, accessors, sparse arrays, extra array properties, and class instances immediately throw `RetikzFoundationError` (`FOUNDATION_JSON_ERROR`, with `details.path` pinpointing the failing location).
 
 ```ts
 import { cloneAndFreezeJson } from '@retikz/foundation';
@@ -99,18 +99,18 @@ isJsonStructurallyEqual({ value: 0 }, { value: -0 }); // false
 
 ## Property path utilities
 
-Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
+Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={62}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
 
 Foundation exports six pure helpers for working with `PropertyPath`:
 
-| Function                                                                                                                                          | Behavior                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| <ApiSourceLink label="isPropertyPathEqual" path="packages/kernel/foundation/src/json.ts" startLine={10}>`isPropertyPathEqual`</ApiSourceLink>     | Compares length, segment values, and string vs. number types (`[0]` and `['0']` are not equal)                                  |
-| <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | Checks whether a path sits under a prefix subtree (including the prefix itself)                                                 |
-| <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | Sorts segment by segment: numbers numerically before strings, strings by UTF-16 code unit order, ancestors before descendants   |
-| <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON-encodes a path into a stable `Map` / `Set` key preserving number vs. string distinctions                                   |
-| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
+| Function                                                                                                                                           | Behavior                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| <ApiSourceLink label="isPropertyPathEqual" path="packages/kernel/foundation/src/json.ts" startLine={165}>`isPropertyPathEqual`</ApiSourceLink>     | Compares length, segment values, and string vs. number types (`[0]` and `['0']` are not equal)                                  |
+| <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={174}>`hasPropertyPathPrefix`</ApiSourceLink> | Checks whether a path sits under a prefix subtree (including the prefix itself)                                                 |
+| <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={184}>`comparePropertyPaths`</ApiSourceLink>   | Sorts segment by segment: numbers numerically before strings, strings by UTF-16 code unit order, ancestors before descendants   |
+| <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={202}>`encodePropertyPath`</ApiSourceLink>       | JSON-encodes a path into a stable `Map` / `Set` key preserving number vs. string distinctions                                   |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={218}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={227}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
 
 ```ts
 import {
@@ -143,7 +143,7 @@ These helpers operate on runtime JavaScript objects (which may hold symbol keys,
 
 ### Bounded-depth comparison
 
-When checking whether shallow props changed during incremental compilation, full-tree `isJsonStructurallyEqual` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={93}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink> instead:
+When checking whether shallow props changed during incremental compilation, full-tree `isJsonStructurallyEqual` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={98}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink> instead:
 
 - Defaults to `depth: 1` (expands one level of plain objects or native arrays). At the depth limit, or for `Date`, `Map`, `Set`, functions, and class instances, comparison falls back to `Object.is`.
 - Inspects own enumerable string and symbol keys, ignores insertion order and the difference between `Object.prototype` and `null`-prototype plain objects, and compares array length and holes (a hole does not equal explicit `undefined`).
@@ -164,10 +164,10 @@ When layering configuration (theme defaults → scope inheritance → explicit n
 
 Foundation provides four shallow object helpers that never mutate inputs or recursively merge nested objects:
 
-- **Record type guard** (<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={80}>`isRecord(value)`</ApiSourceLink>): Checks whether an unknown value is a non-`null`, non-array object and narrows it to `Record<string, unknown>` (does not check the prototype chain; instances like `Date` or `Map` also return `true`).
-- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={171}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
-- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={131}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
-- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={184}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
+- **Record type guard** (<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={85}>`isRecord(value)`</ApiSourceLink>): Checks whether an unknown value is a non-`null`, non-array object and narrows it to `Record<string, unknown>` (does not check the prototype chain; instances like `Date` or `Map` also return `true`).
+- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={172}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win, accepting both full objects and sparse `Partial` override layers), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
+- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={133}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge that also accepts sparse `Partial` sources. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too while preserving `options` as `this`; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
+- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={186}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
@@ -194,8 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={342}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
-- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={376}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={359}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={176}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={395}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
 
 ### Supported syntax subset
 
@@ -327,16 +327,17 @@ This section summarizes the public utility members covered on this page. See the
     {
       name: 'mergeDefinedProperties',
       kind: 'function',
-      type: '<T extends object>(sources: ReadonlyArray<Readonly<T> \| undefined>) => Partial<T>',
+      type: '<T extends object>(sources: ReadonlyArray<Partial<Readonly<T>> \| undefined>) => Partial<T>',
       description:
-        'Shallow-merges left to right, skipping `undefined` sources and values while preserving `null`, `false`, `0`, and `""`.',
+        'Shallow-merges left to right (supporting sparse `Partial` sources), skipping `undefined` sources and values while preserving `null`, `false`, `0`, and `""`.',
     },
     {
       name: 'mergeProperties',
       kind: 'function',
-      type: '<T extends object>(sources: ReadonlyArray<Readonly<T> \| undefined>, options?: MergePropertiesOptions<NoInfer<T>>) => Partial<T>',
+      type: '<T extends object>(sources: ReadonlyArray<Partial<Readonly<T>> \| undefined>, options?: MergePropertiesOptions<NoInfer<T>>) => Partial<T>',
       defaultValue: '{}',
-      description: 'Shallow-merges left to right with an optional `shouldOverride(value, key)` write policy.',
+      description:
+        'Shallow-merges sparse `Partial` sources left to right with an optional `shouldOverride(value, key)` write policy.',
     },
     {
       name: 'pickDefined',

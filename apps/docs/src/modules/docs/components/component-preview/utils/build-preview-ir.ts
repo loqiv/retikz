@@ -1,6 +1,6 @@
 import type { CompositeInputBinding, CoreProviderContribution, IRScene, IRTheme, IRViewBox } from '@retikz/core';
 import { convertReactToInputScene, Layout, Scope } from '@retikz/react';
-import type { ScopeStyleProps } from '@retikz/react';
+import type { ScopeProps } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import { normalizeScene } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -17,7 +17,7 @@ const COMPONENT_EXPANSION_LIMIT = 16;
 type PreviewRootProps = {
   theme?: IRTheme;
   compile?: CompileOptions;
-  rootScope?: ScopeStyleProps;
+  rootScope?: Pick<ScopeProps, 'defaults'>;
   children?: ReactNode;
   ir?: IRScene;
   viewBox?: IRViewBox;

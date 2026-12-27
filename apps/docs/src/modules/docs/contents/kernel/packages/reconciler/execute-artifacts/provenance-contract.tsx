@@ -60,15 +60,15 @@ const ProvenanceContract: FC<ProvenanceContractProps> = props => {
           <FunctionBlock
             id="pc-topo"
             size={{ x: { kind: 'fixed', value: 272 } }}
-            name="resolveSceneTopology"
+            name="createSceneBindingResolver"
             description={t.topoDesc}
             sectionFieldDirections={{ params: 'column', body: 'column' }}
             params={[
-              { id: 'pc-p-prov', name: 'provenance', type: 'CompileSceneProvenance' },
-              { name: 'revision', type: 'number' },
+              { id: 'pc-p-prov', name: 'occurrence', type: 'CompileSceneOccurrence' },
+              { name: 'revision', type: 'number | string' },
             ]}
             body={[...t.topoBody]}
-            returns="{ root, topology: SceneOccurrence[] }"
+            returns="SceneBinding"
           />
         </FlexLayoutItem>
       </FlexLayout>

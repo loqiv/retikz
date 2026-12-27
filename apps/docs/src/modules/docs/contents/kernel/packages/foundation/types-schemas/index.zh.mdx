@@ -14,14 +14,14 @@ description: 使用 @retikz/foundation 的编译期类型工具、内置基础 Z
 | <ApiSourceLink label="ValueOf" path="packages/kernel/foundation/src/types.ts" startLine={9}>`ValueOf<T>`</ApiSourceLink>                                      | 从 `as const` 对象提取全部 value 的联合类型，常用于 const object enum                                                        |
 | <ApiSourceLink label="JsonValue" path="packages/kernel/foundation/src/types.ts" startLine={12}>`JsonValue`</ApiSourceLink>                                    | 递归 JSON 值（数组分支使用 `ReadonlyArray`，可直接接收 `as const` 只读数据）                                                 |
 | <ApiSourceLink label="JsonObject" path="packages/kernel/foundation/src/types.ts" startLine={15}>`JsonObject`</ApiSourceLink>                                  | 由 `JsonObjectSchema` 推导的字符串键 JSON 对象                                                                               |
-| <ApiSourceLink label="AssertEqual" path="packages/kernel/foundation/src/types.ts" startLine={22}>`AssertEqual<TActual, TExpected>`</ApiSourceLink>            | 双向判断两个类型是否完全等价，返回 `true` 或 `false`                                                                         |
-| <ApiSourceLink label="OpenString" path="packages/kernel/foundation/src/types.ts" startLine={32}>`OpenString<T>`</ApiSourceLink>                               | 展开为 `T \| (string & {})`，既保留内置字面量补全提示，又接受任意自定义字符串                                                |
-| <ApiSourceLink label="WithRequiredProperties" path="packages/kernel/foundation/src/types.ts" startLine={39}>`WithRequiredProperties<T, TKey>`</ApiSourceLink> | 只把指定字段收窄为必填，保留其余字段原样                                                                                     |
-| <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={46}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | 只把指定字段放宽为可选，避免整对象变成 `Partial<T>`                                                                          |
-| <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={52}>`RequireExactlyOne<T>`</ApiSourceLink>                 | 候选字段中必须且只能传一个，其余自动置为 `never`（公共字段用交叉类型叠加）                                                   |
-| <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={60}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | 至少含一个元素的只读元组 `readonly [T, ...Array<T>]`                                                                         |
-| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink>                              | 相对根对象的路径 `ReadonlyArray<string \| number>`（配合[属性路径工具](/kernel/packages/foundation/utilities#属性路径工具)） |
-| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={69}>`Awaitable<T>`</ApiSourceLink>                                 | 表示直接返回的值或解析为该值的 Promise：`T \| Promise<T>`                                                                    |
+| <ApiSourceLink label="AssertEqual" path="packages/kernel/foundation/src/types.ts" startLine={22}>`AssertEqual<TActual, TExpected>`</ApiSourceLink>            | 严格双向判断两个类型是否完全等价（区分 `any`、`readonly` 与可选修饰符），返回 `true` 或 `false`                              |
+| <ApiSourceLink label="OpenString" path="packages/kernel/foundation/src/types.ts" startLine={29}>`OpenString<T>`</ApiSourceLink>                               | 展开为 `T \| (string & {})`，既保留内置字面量补全提示，又接受任意自定义字符串                                                |
+| <ApiSourceLink label="WithRequiredProperties" path="packages/kernel/foundation/src/types.ts" startLine={36}>`WithRequiredProperties<T, TKey>`</ApiSourceLink> | 只把指定字段收窄为必填，保留其余字段原样                                                                                     |
+| <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={43}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | 只把指定字段放宽为可选（对判别联合逐分支分配，保留各分支专有字段），避免整对象变成 `Partial<T>`                              |
+| <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={51}>`RequireExactlyOne<T>`</ApiSourceLink>                 | 候选字段中必须且只能传一个，其余自动置为 `never`（公共字段用交叉类型叠加）                                                   |
+| <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={59}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | 至少含一个元素的只读元组 `readonly [T, ...Array<T>]`                                                                         |
+| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={62}>`PropertyPath`</ApiSourceLink>                              | 相对根对象的路径 `ReadonlyArray<string \| number>`（配合[属性路径工具](/kernel/packages/foundation/utilities#属性路径工具)） |
+| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={68}>`Awaitable<T>`</ApiSourceLink>                                 | 表示直接返回的值或解析为该值的 Promise：`T \| Promise<T>`                                                                    |
 
 ### 常见用法示例
 
@@ -155,7 +155,8 @@ Foundation 只定义这两份数据结构；具体的阶段名词汇、何时发
       name: 'AssertEqual',
       kind: 'type',
       type: 'AssertEqual<TActual, TExpected>',
-      description: '双向比较两个类型是否严格等价，结果为 `true` 或 `false`。',
+      description:
+        '严格双向比较两个类型是否完全等价（区分 `any`、`readonly` 与可选修饰符），结果为 `true` 或 `false`。',
     },
     {
       name: 'OpenString',
@@ -172,8 +173,8 @@ Foundation 只定义这两份数据结构；具体的阶段名词汇、何时发
     {
       name: 'WithOptionalProperties',
       kind: 'type',
-      type: 'Omit<T, TKey> & Partial<Pick<T, TKey>>',
-      description: '将对象中指定键放宽为可选。',
+      type: 'T extends unknown ? Omit<T, TKey> & Partial<Pick<T, TKey>> : never',
+      description: '将对象或判别联合中指定键放宽为可选，并对联合类型逐分支分配以保留分支专有字段。',
     },
     {
       name: 'RequireExactlyOne',

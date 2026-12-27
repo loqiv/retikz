@@ -1,0 +1,1 @@
+export { SvgDefinitionCollector } from './collector';

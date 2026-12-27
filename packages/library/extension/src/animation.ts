@@ -1,4 +1,10 @@
-import type { AnimationPresetOptions, IRAnimationOrigin, IRAnimationTrack, ScaleInOptions } from '@retikz/core';
+import type {
+  AnimationPresetOptions,
+  IRAnimationOrigin,
+  IRAnimationTrack,
+  IRElementAnimationTrack,
+  ScaleInOptions,
+} from '@retikz/core';
 import { AnimationProperty, scaleIn } from '@retikz/core';
 
 /** 合并动画轨道的公共时间与触发配置。`duration`/`easing` 优先采用调用方覆盖值，`delay`/`trigger` 仅在显式提供时写入 */
@@ -18,7 +24,8 @@ const applyBase = (
  * @param options 除 `from` 外的缩放动画选项，默认为空对象
  * @returns 整体缩放动画轨道
  */
-export const grow = (options: Omit<ScaleInOptions, 'from'> = {}): IRAnimationTrack => scaleIn({ ...options, from: 0 });
+export const grow = (options: Omit<ScaleInOptions, 'from'> = {}): IRElementAnimationTrack =>
+  scaleIn({ ...options, from: 0 });
 
 /** 控制从基线向上展开动画的时间配置与缩放支点 */
 export type GrowUpOptions = AnimationPresetOptions & {
@@ -36,7 +43,7 @@ export type GrowUpOptions = AnimationPresetOptions & {
  * @param options 展开动画的时间配置与缩放支点，默认为空对象
  * @returns 纵向缩放动画轨道
  */
-export const growUp = (options: GrowUpOptions = {}): IRAnimationTrack => ({
+export const growUp = (options: GrowUpOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.ScaleY,
   keyframes: [
     { at: 0, value: 0 },
@@ -63,7 +70,7 @@ export type PulseOptions = AnimationPresetOptions & {
  * @param options 脉冲动画的时间配置、峰值倍率与缩放支点，默认为空对象
  * @returns 无限循环的缩放动画轨道
  */
-export const pulse = (options: PulseOptions = {}): IRAnimationTrack => ({
+export const pulse = (options: PulseOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.Scale,
   keyframes: [
     { at: 0, value: 1 },
@@ -87,7 +94,7 @@ export type SpinOptions = AnimationPresetOptions & {
  * @param options 旋转动画的时间配置与旋转支点，默认为空对象
  * @returns 无限循环的旋转动画轨道
  */
-export const spin = (options: SpinOptions = {}): IRAnimationTrack => ({
+export const spin = (options: SpinOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.Rotate,
   keyframes: [
     { at: 0, value: 0 },
@@ -118,7 +125,7 @@ export type FlashOptions = AnimationPresetOptions & {
  * @param options 闪烁动画的时间配置、最低不透明度与重复次数，默认为空对象
  * @returns 不透明度闪烁动画轨道
  */
-export const flash = (options: FlashOptions = {}): IRAnimationTrack => ({
+export const flash = (options: FlashOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.Opacity,
   keyframes: [
     { at: 0, value: 1 },
@@ -149,7 +156,7 @@ export type BlinkOptions = AnimationPresetOptions & {
  * @param options 闪烁动画的时间配置、最低不透明度与循环次数，默认为空对象
  * @returns 周期性不透明度动画轨道
  */
-export const blink = (options: BlinkOptions = {}): IRAnimationTrack => ({
+export const blink = (options: BlinkOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.Opacity,
   keyframes: [
     { at: 0, value: 1 },
@@ -182,7 +189,7 @@ export type WiggleOptions = AnimationPresetOptions & {
  * @param options 抖动动画的时间配置、摆幅角度、旋转支点与重复次数，默认为空对象
  * @returns 旋转摆动动画轨道
  */
-export const wiggle = (options: WiggleOptions = {}): IRAnimationTrack => {
+export const wiggle = (options: WiggleOptions = {}): IRElementAnimationTrack => {
   const angle = options.angle ?? 5;
   return {
     property: AnimationProperty.Rotate,

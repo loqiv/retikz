@@ -174,7 +174,7 @@ export const collectMarkPlacementRangesInto = (
     if (!isDimensionRole(role)) continue;
     if (context.coordinate !== undefined) {
       assertPlacementRangeCompatible(
-        context.plot,
+        context.plot.scales,
         context.coordinate,
         role,
         { candidateRange, boundaryRange: context.boundaryRanges?.[role] },
@@ -222,7 +222,7 @@ export const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: Scop
 
 /** 显式 continuous range 不允许被 placement containment 静默收窄 */
 const assertPlacementRangeCompatible = (
-  plot: IRPlot,
+  scales: IRPlot['scales'],
   coordinate: IRPlotCoordinateOperation,
   role: DimensionRole,
   { candidateRange, boundaryRange }: { candidateRange: NumericRange; boundaryRange: NumericRange | undefined },
@@ -241,7 +241,7 @@ const assertPlacementRangeCompatible = (
   const scaleName = readParsedCoordinateScaleNames(coordinate, coordinateRegistry)[role];
   if (scaleName === undefined) return;
 
-  const scaleOperation = plot.scales.find(operation => operation.name === scaleName);
+  const scaleOperation = scales.find(operation => operation.name === scaleName);
   if (scaleOperation === undefined) return;
 
   const authoredRange = (scaleOperation as Record<string, unknown>).range;

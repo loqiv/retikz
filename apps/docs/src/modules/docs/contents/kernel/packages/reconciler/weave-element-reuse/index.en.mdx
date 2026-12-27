@@ -36,7 +36,7 @@ Without text measurement or primitive emission, Coordinate reuse follows a strai
 
 ## Node Stage Reuse
 
-Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={96}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={23}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
+Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={98}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={31}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
 
 | External Factor        | Concrete Input                                             | Affected Stage                           |
 | ---------------------- | ---------------------------------------------------------- | ---------------------------------------- |
@@ -60,7 +60,7 @@ When deciding whether `resolveNode` must re-run, Weave narrows the work across t
 
 1. **Full short-circuit**: Compares the node's own input and its narrow resolve context (theme mode and node defaults, ignoring unrelated Path/Scope defaults). When both match, the prior resolution is reused directly without calling `resolveNode`.
 2. **Label preservation**: When the resolve context is unchanged and the edit only touches fields that do not affect labels (such as changing the background fill), Weave resolves only the node body and carries the existing label results forward, skipping label re-resolution.
-3. **Reference retention**: After `resolveNode` runs, <ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={71}>`retainCanonicalNode`</ApiSourceLink> compares canonical sub-fields against the previous result and keeps prior object references for unchanged parts, enabling fast reference checks during compilation and slice reuse.
+3. **Reference retention**: After `resolveNode` runs, <ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={73}>`retainCanonicalNode`</ApiSourceLink> compares canonical sub-fields against the previous result and keeps prior object references for unchanged parts, enabling fast reference checks during compilation and slice reuse.
 
 ### Full Compile Stage Reuse
 

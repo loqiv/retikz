@@ -32,68 +32,68 @@ import { createCompositeBoundChild, createCompositeScopeChild, readCompositeChil
 import { createChildQueries } from './measurement';
 import type { CompositeProbeContext } from './probe';
 
+/** 回调基础只读访问器的初始化参数 */
+type CallbackPropertiesInit = {
+  check: () => void;
+  theme: CompositeStructureContext['theme'];
+  defaults: CompositeStructureContext['defaults'];
+  input: CompositeRuntimeInputContext['runtimeInput'];
+};
+
+/** 输出阶段只读访问器的初始化参数 */
+type OutputPropertiesInit = CallbackPropertiesInit & {
+  patch: boolean;
+  capture: boolean;
+};
+
 /** 共享访问器，避免为每个提案反复重定义属性，离开回调后连只读入口也失效 */
 class CallbackProperties {
-  #check: () => void;
+  protected readonly checkActive: () => void;
   #theme: CompositeStructureContext['theme'];
   #defaults: CompositeStructureContext['defaults'];
   #input: CompositeRuntimeInputContext['runtimeInput'];
 
   get theme() {
-    this.#check();
+    this.checkActive();
     return this.#theme;
   }
 
   get defaults() {
-    this.#check();
+    this.checkActive();
     return this.#defaults;
   }
 
   get runtimeInput() {
-    this.#check();
+    this.checkActive();
     return this.#input;
   }
 
-  constructor(
-    check: () => void,
-    theme: CompositeStructureContext['theme'],
-    defaults: CompositeStructureContext['defaults'],
-    input: CompositeRuntimeInputContext['runtimeInput'],
-  ) {
-    this.#check = check;
-    this.#theme = theme;
-    this.#defaults = defaults;
-    this.#input = input;
+  constructor(init: CallbackPropertiesInit) {
+    this.checkActive = init.check;
+    this.#theme = init.theme;
+    this.#defaults = init.defaults;
+    this.#input = init.input;
   }
 }
 
 class OutputProperties extends CallbackProperties {
-  #check: () => void;
   #patch: boolean;
   #capture: boolean;
 
   get canPatch() {
-    this.#check();
+    this.checkActive();
     return this.#patch;
   }
 
   get shouldCaptureArtifacts() {
-    this.#check();
+    this.checkActive();
     return this.#capture;
   }
 
-  constructor(
-    check: () => void,
-    theme: CompositeStructureContext['theme'],
-    defaults: CompositeStructureContext['defaults'],
-    input: CompositeRuntimeInputContext['runtimeInput'],
-    patch: boolean,
-    capture: boolean,
-  ) {
-    super(check, theme, defaults, input);
-    this.#check = check;
-    this.#patch = patch;
-    this.#capture = capture;
+  constructor(init: OutputPropertiesInit) {
+    super(init);
+    this.#patch = init.patch;
+    this.#capture = init.capture;
   }
 }
 
@@ -310,7 +310,8 @@ export const createCompositeCallbackContext = (
       return handle;
     };
     const input = sourceInputs.bindings.find(binding => binding.path.length === 0)?.input;
-    const properties = () => new CallbackProperties(check, inheritance.theme, inheritance.defaults, input);
+    const properties = () =>
+      new CallbackProperties({ check, theme: inheritance.theme, defaults: inheritance.defaults, input });
     type SharedKeys = keyof typeof common | keyof NonNullable<typeof queries>['read'];
     let view: View;
     if (phase === 'structure')
@@ -345,14 +346,14 @@ export const createCompositeCallbackContext = (
         },
       };
       view = Object.assign(
-        new OutputProperties(
+        new OutputProperties({
           check,
-          inheritance.theme,
-          inheritance.defaults,
+          theme: inheritance.theme,
+          defaults: inheritance.defaults,
           input,
-          canPatch,
-          runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
-        ),
+          patch: canPatch,
+          capture: runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
+        }),
         common,
         queries!.read,
         outputView,

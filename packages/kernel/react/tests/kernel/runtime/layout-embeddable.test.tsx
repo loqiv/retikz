@@ -93,7 +93,7 @@ describe('<Layout> 复合提供者图', () => {
       </Layout>,
     );
 
-    expect(makeDefinition).toHaveBeenCalledTimes(2);
+    expect(makeDefinition).toHaveBeenCalledTimes(1);
     expect(svg).toContain('data-retikz-id="demo-one"');
     expect(svg).toContain('data-retikz-id="demo-two"');
   });
@@ -124,7 +124,7 @@ describe('<Layout> 复合提供者图', () => {
       </Layout>,
     );
 
-    expect(calls).toEqual(['standard.frame', 'third.card', 'standard.frame', 'third.card']);
+    expect(calls).toEqual(['standard.frame', 'third.card']);
     expect(svg).toContain('data-retikz-id="third-one"');
   });
 
@@ -152,7 +152,7 @@ describe('<Layout> 复合提供者图', () => {
       </Layout>,
     );
 
-    expect(demoMaker).toHaveBeenCalledTimes(2);
+    expect(demoMaker).toHaveBeenCalledTimes(1);
     expect(svg).toContain('data-retikz-id="demo-embedded"');
     expect(svg).toContain('data-retikz-id="user-manual"');
   });

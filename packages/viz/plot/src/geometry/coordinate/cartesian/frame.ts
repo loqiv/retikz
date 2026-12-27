@@ -1,7 +1,7 @@
 import type { PathCommand } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
-import type { CellGeometry, CoordinateFrame, PositionScale } from '../../../contract';
+import type { CoordinateFrame, PositionScale } from '../../../contract';
 import { BuiltinPlotCoordinate } from '../../../schemas';
 import { calculateUnitDirection } from '../../../shared';
 import { requireCellInterval } from '../../projection';
@@ -77,13 +77,14 @@ export const createCartesianCoordinate = (
       const [px0, px1] = requireCellInterval(cell, 'x');
       const [sy0, sy1] = requireCellInterval(cell, 'y');
 
-      const geometry: CellGeometry = {
+      return {
         position: [(px0 + px1) / 2, (sy0 + sy1) / 2],
-        shape: 'rectangle',
+        shape:
+          cellOptions?.cornerRadius === undefined
+            ? 'rectangle'
+            : { type: 'rectangle', params: { cornerRadius: cellOptions.cornerRadius } },
         minimumSize: { width: Math.abs(px1 - px0), height: Math.abs(sy1 - sy0) },
       };
-      if (cellOptions?.cornerRadius !== undefined) geometry.cornerRadius = cellOptions.cornerRadius;
-      return geometry;
     },
   };
 };

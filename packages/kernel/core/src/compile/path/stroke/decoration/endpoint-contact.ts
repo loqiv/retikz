@@ -126,7 +126,8 @@ export const placeEndpointArrow = (
   const { angle, scale } = placement;
   const width = spec.markerWidth * scale;
   const height = spec.markerHeight * scale;
-  if (Math.abs(angle) < 1e-10) return { ...spec, markerWidth: width, markerHeight: height };
+  if (Math.abs(angle) < 1e-10 || width <= 0 || height <= 0 || spec.baseSize <= 0)
+    return { ...spec, markerWidth: width, markerHeight: height };
   // S^-1 R S 抵消 marker 的非等比宽高，旋转中心固定在线接触点
   const sx = width / spec.baseSize;
   const sy = height / spec.baseSize;

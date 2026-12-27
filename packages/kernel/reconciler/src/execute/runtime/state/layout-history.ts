@@ -241,18 +241,24 @@ const matchesLayoutEvent = (
   return current !== undefined && isJsonStructurallyEqual(current, read.expected);
 };
 
+const areFactInputsEqual = (left: ReadonlyArray<unknown>, right: ReadonlyArray<unknown>): boolean => {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index++) {
+    if (Object.hasOwn(left, index) !== Object.hasOwn(right, index) || !Object.is(left[index], right[index])) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const reproveFactEntry = (
   entry: LayoutFact,
   query: LayoutFactQuery,
   evidence: LayoutEvidence,
   lookup: LayoutFactLookup,
 ): LayoutFact | undefined => {
-  if (
-    (query.inputs !== entry.inputs &&
-      (query.inputs.length !== entry.inputs.length ||
-        !query.inputs.every((value, index) => Object.is(value, entry.inputs[index])))) ||
-    !isJsonStructurallyEqual(query.inheritance, entry.inheritance)
-  )
+  if (!areFactInputsEqual(query.inputs, entry.inputs) || !isJsonStructurallyEqual(query.inheritance, entry.inheritance))
     return;
   if (entry.pending) {
     if (query.strict) throw createContractViolationError('Recursive layout fact: ' + String(query.key));

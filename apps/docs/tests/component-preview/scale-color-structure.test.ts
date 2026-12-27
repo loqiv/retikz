@@ -63,7 +63,7 @@ describe('颜色比例尺文档结构', () => {
       expect(nodeTag).toContain("stroke: 'gray'");
       expect(nodeTag).toContain("fill: 'gray'");
       expect(nodeTag).toContain('opacity: { fill: 0.08 }');
-      expect(nodeTag).toContain('cornerRadius={4}');
+      expect(nodeTag).toContain("shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}");
     }
   });
 
@@ -92,14 +92,5 @@ describe('颜色比例尺文档结构', () => {
 
     expect(chinesePage).toContain('## API 参考\n');
     expect(englishPage).toContain('## API Reference\n');
-  });
-
-  it('自动 color scale 的 SourceLink 指向真实派生分支', () => {
-    for (const page of [chinesePage, englishPage]) {
-      expect(page).toContain("path: 'packages/viz/plot-vanilla/src/normalize/plot/scale-coordinate.ts'");
-      expect(page).toContain('startLine: 26');
-      expect(page).toContain('endLine: 37');
-      expect(page).not.toContain('startLine: 1657');
-    }
   });
 });

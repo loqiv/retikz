@@ -31,7 +31,7 @@ export const nodeResolveI18n: Record<
     shapeBody: [
       '展开形状预设，缺省走 rectangle',
       '查 shapeRegistry 并校验 paramsSchema',
-      '优先 def.scaleParams，否则数值叶子乘 √(scaleX·scaleY)',
+      '调用 def.scaleParams（未定义时保持 params 不变）',
     ],
     canonDesc: '尺寸已折入缩放的规范化节点',
   },
@@ -51,7 +51,7 @@ export const nodeResolveI18n: Record<
     shapeBody: [
       'Expand shape presets (default rectangle)',
       'Lookup shapeRegistry & validate paramsSchema',
-      'Prefer def.scaleParams, else scale numeric leaves by √(scaleX·scaleY)',
+      'Call def.scaleParams (keep params unchanged when omitted)',
     ],
     canonDesc: 'Normalized node with folded scale',
   },

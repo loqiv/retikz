@@ -14,8 +14,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '生成轴对齐 `rect` 内的视觉场景图元': 'Emits visual scene primitives within the axis-aligned rectangle',
   '缩放已解析的参数并返回相同输出类型，不再执行源字段转换':
     'Scales resolved parameters without repeating source conversion or changing the output type',
-  '适用于 `params` 含角度等非长度字段的形状；省略时按 `Math.sqrt(sx * sy)` 深度缩放 `params` 中的数值叶子':
-    'Use for shapes with non-length parameters such as angles. Otherwise numeric parameter leaves scale by `Math.sqrt(sx * sy)`',
+  '当 `params` 包含需要随节点缩放的长度类字段时由形状显式声明；省略时保持 `params` 原样不变':
+    'Declare explicitly when `params` contains length fields that should scale with the node; when omitted, `params` remain unchanged',
   '供注册表统一存储的形状定义（参数类型擦除为 `JsonObject`）':
     'Registry shape definition with parameters erased to JsonObject',
   '运行时参数由 `paramsSchema.parse` 保证类型一致；定义形状时请使用 `defineShape<TParams>` 获得静态类型检查':
@@ -80,8 +80,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   'children 内容：文本': 'Text supplied as children',
   '与 `text` 二选一、`text` 优先；支持字符串内嵌 `\\n` / 模板字面量 / 字符串数组 / 混 `<Text>` 带样式行。\n字符串里可写行内公式 `$...$`（inline）/ `$$...$$`（display），编译期在注入 `<Layout compile={{ lowerTex }}>` 时解析；未注入则字面渲染':
     'Choose children or `text`; `text` takes precedence. Supports embedded `\\n`, template literals, string arrays, and styled `<Text>` lines. Strings may contain `$...$` inline or `$$...$$` display formulas, parsed when `<Layout compile={{ lowerTex }}>` is supplied and rendered literally otherwise',
-  "圆角半径（用户单位）；只对 `rectangle` shape 生效。建议用形状 params 形式 `shape={{ type: 'rectangle', params: { cornerRadius } }}`":
-    "Corner radius in user units; affects only `rectangle`. Prefer shape parameters: `shape={{ type: 'rectangle', params: { cornerRadius } }}`",
   '节点 id；路径端点和其他节点通过它引用本节点':
     'Node ID used by path endpoints and other nodes to reference this node',
   '节点附加标签，支持单对象或数组': 'Additional node labels, as one object or an array',
@@ -124,7 +122,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Per-line font overrides; missing fields inherit the Node block font',
   '行级透明度 0~1；不填走 Node 块级默认': 'Per-line opacity from 0 to 1; inherits the Node block default when omitted',
   命名坐标点: 'Named coordinate',
-  '命名一个可引用的点，供后续 path 与其它 node 的 `at.of` 使用；自身不渲染、不参与 viewBox 扩展':
+  '命名一个可引用的点，供后续 path 与其它 node 的位置引用使用；自身不渲染、不参与 viewBox 扩展':
     'Names a referenceable point for paths and other node positions; emits no visible output and does not enlarge the viewBox',
   节点文本行: 'Node text line',
   '在节点内声明一行文字，可单独设置行样式': 'Declares a line of node text with optional line-specific styling',

@@ -1,0 +1,68 @@
+import type { HydrationHandlers } from '../_hydration';
+import type { RenderWarning } from '../_shared';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+
+/** 按注册序号叠加的交互事件处理器贡献项 */
+export type RenderHandlerContribution = Readonly<{
+  /** 视图内单调递增的非负整数注册序号，决定同事件回调的执行顺序 */
+  registration: number;
+  /** 本次贡献的图元事件处理器映射表 */
+  handlers: HydrationHandlers;
+}>;
+
+/** 动画运行与截帧配置 */
+export type RenderAnimationConfig = Readonly<{
+  /** 是否启用实时动画；省略时遵循渲染器默认行为 */
+  enabled?: boolean;
+  /** 静态截帧采样时刻（毫秒，非负有限数）；指定后优先按该时刻定格渲染 */
+  snapshotAt?: number;
+}>;
+
+/** 可随运行时提交原子更新的跨后端通用渲染配置 */
+export type InputRenderRuntimeConfig = Readonly<{
+  /** 显示宽度（CSS 像素，非负有限数）；省略时按最近提交场景的布局尺寸与宽高比推导 */
+  width?: number;
+  /** 显示高度（CSS 像素，非负有限数）；省略时按最近提交场景的布局尺寸与宽高比推导 */
+  height?: number;
+  /** 按注册序号升序合并的事件处理器贡献列表 */
+  handlerContributions?: ReadonlyArray<RenderHandlerContribution>;
+  /** 动画运行配置 */
+  animation?: RenderAnimationConfig;
+  /** 统一渲染降级告警回调（透传至 SVG / Canvas 后端） */
+  onWarn?: (warning: RenderWarning) => void;
+}>;
+
+const invalidRuntimeInput = (cause: unknown): never => {
+  throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeInputInvalid, cause });
+};
+
+/** 校验显示尺寸、动画截帧与事件注册序号合法性，仅在贡献项乱序时返回重新排序后的配置 */
+export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): InputRenderRuntimeConfig => {
+  const { width, height, animation, handlerContributions } = input;
+  for (const dimension of [width, height]) {
+    if (dimension !== undefined && (!Number.isFinite(dimension) || dimension < 0)) {
+      return invalidRuntimeInput(input);
+    }
+  }
+  if (animation?.snapshotAt !== undefined && (!Number.isFinite(animation.snapshotAt) || animation.snapshotAt < 0)) {
+    return invalidRuntimeInput(animation);
+  }
+  if (!handlerContributions) return input;
+  const registrations = new Set<number>();
+  let previous = -1;
+  let ordered = true;
+  for (const contribution of handlerContributions) {
+    const { registration } = contribution;
+    if (!Number.isSafeInteger(registration) || registration < 0 || registrations.has(registration)) {
+      return invalidRuntimeInput(contribution);
+    }
+    registrations.add(registration);
+    if (registration < previous) ordered = false;
+    previous = registration;
+  }
+  if (ordered) return input;
+  return {
+    ...input,
+    handlerContributions: [...handlerContributions].sort((left, right) => left.registration - right.registration),
+  };
+};

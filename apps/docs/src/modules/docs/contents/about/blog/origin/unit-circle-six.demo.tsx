@@ -160,8 +160,7 @@ const Demo: FC = () => (
 
     <Node
       position={[320, -70]}
-      shape="rectangle"
-      cornerRadius={6}
+      shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
       text={[
         { text: 'α = 30°', fill: 'green' },
         { text: 'sin α = 1/2', fill: 'red' },

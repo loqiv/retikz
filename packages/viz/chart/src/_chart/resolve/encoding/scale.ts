@@ -1,3 +1,4 @@
+import type { ScaleDefinition } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotScaleOperation } from '@retikz/plot';
@@ -13,11 +14,11 @@ type ScaleOperationResolution = Readonly<{
 }>;
 
 const resolveScaleSource = (
-  context: ChartEncodingResolveContext,
+  scales: ReadonlyMap<string, ScaleDefinition>,
   operation: IRPlotScaleOperation,
   path: ReadonlyArray<string | number>,
 ): ScaleOperationResolution => {
-  const definition = context.runtime.scales.get(operation.type);
+  const definition = scales.get(operation.type);
   if (definition === undefined) {
     throw invalidEncoding(`Chart scale type "${operation.type}" is not registered`, path);
   }
@@ -109,7 +110,7 @@ export const resolveChartEncodingScales = <
     const operation = scale === undefined ? undefined : objectValueOf(scale.operation);
     if (operation === undefined) continue;
 
-    const resolved = resolveScaleSource(context, operation as IRPlotScaleOperation, [
+    const resolved = resolveScaleSource(context.runtime.scales, operation as IRPlotScaleOperation, [
       ...mappingPathOf(consumer.slot),
       'scale',
     ]);
@@ -181,7 +182,7 @@ export const resolveChartEncodingScales = <
 
       let resolvedExtension: ScaleOperationResolution | undefined;
       if (extensionEntry !== undefined) {
-        resolvedExtension = resolveScaleSource(context, extensionEntry.operation, path);
+        resolvedExtension = resolveScaleSource(context.runtime.scales, extensionEntry.operation, path);
         extensionScales[extensionEntry.index] = resolvedExtension.operation;
         name = resolvedExtension.operation.name;
       }

@@ -34,8 +34,7 @@ export const renderFlowPresentationPreview = (
                 key: 'step',
                 sample: {
                   type: 'node',
-                  shape: 'rectangle',
-                  cornerRadius: 6,
+                  shape: { type: 'rectangle', params: { cornerRadius: 6 } },
                   layout: { minimumSize: { width: 24, height: 18 } },
                 },
                 label: { type: 'node', text: copy.step, style: { stroke: 'none', fill: 'none' } },

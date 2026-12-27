@@ -286,7 +286,7 @@ describe('ZodSchema 深度扩展', () => {
       </MemoryRouter>,
     );
 
-    expect(markup).toContain('Canonical JSON-safe Standard Legend composite.');
+    expect(markup).toContain('Use content.direction for item or ramp orientation.');
     expect(markup).toContain('Optional container-local stable identity for this continuous legend tick.');
     expect(markup).not.toContain('当前 Legend 容器内可选的稳定唯一刻度标识；省略时自动生成');
   });

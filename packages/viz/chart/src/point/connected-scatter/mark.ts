@@ -2,7 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark, IRPlotPathMark } from '@retikz/plot';
 import { PlotMark } from '@retikz/plot';
 
-import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
+import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
@@ -122,23 +122,18 @@ export const resolveConnectedScatterMarkGroup = (
 };
 
 const mergedPropertiesOf = (
-  context: ChartMarkResolveContext,
-  source: IRConnectedScatterMark,
-): IRConnectedScatterChartProperties => {
-  const inherited = context.inherited.properties as IRConnectedScatterChartProperties;
-  const explicit = source.properties ?? {};
-
-  return {
-    ...inherited,
-    ...explicit,
-    ...(inherited.point !== undefined || explicit.point !== undefined
-      ? { point: mergeMarkProperties(inherited.point, explicit.point) }
-      : {}),
-    ...(inherited.path !== undefined || explicit.path !== undefined
-      ? { path: mergeMarkProperties(inherited.path, explicit.path) }
-      : {}),
-  };
-};
+  inherited: IRConnectedScatterChartProperties,
+  explicit: IRConnectedScatterChartProperties = {},
+): IRConnectedScatterChartProperties => ({
+  ...inherited,
+  ...explicit,
+  ...(inherited.point !== undefined || explicit.point !== undefined
+    ? { point: mergeMarkProperties(inherited.point, explicit.point) }
+    : {}),
+  ...(inherited.path !== undefined || explicit.path !== undefined
+    ? { path: mergeMarkProperties(inherited.path, explicit.path) }
+    : {}),
+});
 
 /** 连接散点标记的作者定义 */
 export const connectedScatterMarkDefinition: ChartMarkDefinition = defineChartMark({
@@ -149,7 +144,7 @@ export const connectedScatterMarkDefinition: ChartMarkDefinition = defineChartMa
     return {
       marks: resolveConnectedScatterMarkGroup(
         { ...context.inherited.encodings, ...(source.encodings ?? {}) },
-        mergedPropertiesOf(context, source),
+        mergedPropertiesOf(context.inherited.properties, source.properties),
       ),
     };
   },

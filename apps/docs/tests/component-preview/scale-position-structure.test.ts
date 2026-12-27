@@ -92,7 +92,7 @@ describe('位置比例尺文档结构', () => {
       expect(nodeTag).toContain("stroke: 'gray'");
       expect(nodeTag).toContain("fill: 'gray'");
       expect(nodeTag).toContain('opacity: { fill: 0.08 }');
-      expect(nodeTag).toContain('cornerRadius={4}');
+      expect(nodeTag).toContain("shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}");
     }
   });
 

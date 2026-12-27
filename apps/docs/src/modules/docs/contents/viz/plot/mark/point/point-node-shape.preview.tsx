@@ -56,7 +56,6 @@ export const PointNodeShapePreview = (values: PointNodeShapePreviewValues) => (
                   role: values.orientation.startsWith('x') ? 'x' : 'y',
                   align: values.orientation.endsWith('tangent') ? 'tangent' : 'normal',
                 },
-          cornerRadius: values.cornerRadius,
           scale: values.scale,
           padding: values.padding,
           margin: values.margin,
@@ -64,6 +63,7 @@ export const PointNodeShapePreview = (values: PointNodeShapePreviewValues) => (
           shape: pointNodeShapeOf({
             shape: values.shape,
             size: values.size,
+            cornerRadius: values.cornerRadius,
             starPoints: values.starPoints,
             polygonSides: values.polygonSides,
           }),

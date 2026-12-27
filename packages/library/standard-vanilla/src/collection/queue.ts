@@ -63,7 +63,7 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, queueProviderContribution);
+    const normalized = createCellCollector(context.normalizeChildren, queueProviderContribution);
     const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
     normalized.flush();
 

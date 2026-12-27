@@ -9,7 +9,7 @@ import {
   isBuiltinGradientDataScale,
   resolveScale,
 } from '@retikz/data';
-import type { IRDataScaleOperation, IRDataScalarValue, ScaleResolution } from '@retikz/data';
+import type { IRDataScaleOperation, IRDataScalarValue, ScaleDefinition, ScaleResolution } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
@@ -21,12 +21,7 @@ import { DEFAULT_PLOT_COLORS } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
 import { LegendForm } from '../../shared';
 import { formatHexColor, sampleSchemeColors } from './color';
-import type {
-  ChannelScaleMappingContext,
-  ChannelScaleResolveContext,
-  DomainPaddingScale,
-  ScaleResolveContext,
-} from './types';
+import type { ChannelScaleMappingContext, ChannelScaleResolveContext, DomainPaddingScale } from './types';
 
 const positionScaleRebuilders = new WeakMap<PositionScale, (nextRange: NumericRange) => PositionScale>();
 
@@ -98,14 +93,14 @@ export const buildDataScaleOperation = (operation: IRPlotScaleOperation): IRData
 export const resolveAttributeMapping = (
   operation: IRPlotScaleOperation,
   context: ChannelScaleMappingContext,
-  scales: ScaleResolveContext,
+  registry: ReadonlyMap<string, ScaleDefinition>,
 ): ScaleResolution => {
-  const definition = scales.registry.get(operation.type);
+  const definition = registry.get(operation.type);
   if (definition === undefined) throw new RetikzPlotError(`unknown scale type "${operation.type}"`);
   if (!definition.isFieldCompatible(context.fieldType))
     throw new RetikzPlotError(`scale "${operation.name}" is incompatible with ${context.fieldType ?? 'untyped'} field`);
   try {
-    return resolveScale(buildDataScaleOperation(operation), context, scales.registry);
+    return resolveScale(buildDataScaleOperation(operation), context, registry);
   } catch (cause) {
     throw new RetikzPlotError(`scale "${operation.name}" failed to resolve`, { cause });
   }
@@ -178,7 +173,7 @@ export const resolvePositionMapping = (
   operation: IRPlotScaleOperation,
   values: ReadonlyArray<unknown>,
   range: NumericRange,
-  context: ScaleResolveContext,
+  registry: ReadonlyMap<string, ScaleDefinition>,
 ): ScaleResolution => {
   const mathematical = buildDataScaleOperation(operation);
   const builtin = isBuiltinDataScale(operation.type);
@@ -195,7 +190,7 @@ export const resolvePositionMapping = (
         values: mappedValues,
         defaultRange: [...range],
       },
-      context.registry,
+      registry,
     );
   } catch (cause) {
     throw new RetikzPlotError(`position scale "${operation.name}" failed to resolve`, { cause });
@@ -267,7 +262,7 @@ export const resolveColorMapping = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
   context: ChannelScaleResolveContext,
-  scaleContext: ScaleResolveContext,
+  registry: ReadonlyMap<string, ScaleDefinition>,
 ): ChannelScaleResolution => {
   const mathematical = buildDataScaleOperation(operation);
   const builtin = isScaleOperationOf(operation, isBuiltinDataScale);
@@ -320,7 +315,7 @@ export const resolveColorMapping = (
       values: builtin ? samples : values.map(parseScaleScalar),
       interpolators,
     },
-    scaleContext.registry,
+    registry,
   );
 
   const isContinuousCustomColorMapping = (): boolean => {

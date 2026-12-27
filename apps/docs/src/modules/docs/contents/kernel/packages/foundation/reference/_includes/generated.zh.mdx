@@ -91,7 +91,7 @@ export declare const resolveUniqueId: (baseId: string, occupied: ReadonlySet<str
 
 ## 错误契约
 
-#### <ApiSourceLink label={"RetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={27}>RetikzError</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={46}>RetikzError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -104,9 +104,9 @@ export declare const resolveUniqueId: (baseId: string, occupied: ReadonlySet<str
 | `TCode` (泛型)     | `extends string = string`                                                       | —      | 错误分类代码的字符串类型，默认为 `string`                                                           |
 | `TDetails` (泛型)  | `extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>` | —      | 与错误代码关联的结构化详情类型，默认为只读字符串键值记录                                            |
 | `constructor`      | `(options: RetikzErrorOptions<TCode, TDetails>)`                                | —      | 使用结构化参数创建错误实例，并保留原始 `cause`<br />`options`: 错误代码、消息、详情与可选的原始原因 |
-| `readonly cause?`  | `unknown`                                                                       | —      | 导致当前错误的原始异常或值                                                                          |
 | `readonly code`    | `TCode`                                                                         | —      | 错误分类代码                                                                                        |
 | `readonly details` | `TDetails`                                                                      | —      | 与错误代码关联的结构化详情                                                                          |
+| `readonly cause?`  | `unknown`                                                                       | —      | 导致当前错误的原始异常或值                                                                          |
 
 </ApiTable>
 
@@ -130,7 +130,7 @@ export class RetikzError<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzFoundationError"} path={"packages/kernel/foundation/src/error.ts"} startLine={77}>RetikzFoundationError</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzFoundationError"} path={"packages/kernel/foundation/src/error.ts"} startLine={78}>RetikzFoundationError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -171,7 +171,7 @@ export class RetikzFoundationError<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzErrorOptions"} path={"packages/kernel/foundation/src/error.ts"} startLine={8}>RetikzErrorOptions</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzErrorOptions"} path={"packages/kernel/foundation/src/error.ts"} startLine={27}>RetikzErrorOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -210,7 +210,7 @@ export type RetikzErrorOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RetikzFoundationErrorCode"} path={"packages/kernel/foundation/src/error.ts"} startLine={54}>RetikzFoundationErrorCode</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzFoundationErrorCode"} path={"packages/kernel/foundation/src/error.ts"} startLine={4}>RetikzFoundationErrorCode</ApiSourceLink>
 
 ```ts
 export const RetikzFoundationErrorCode = {
@@ -224,7 +224,7 @@ export const RetikzFoundationErrorCode = {
 export type RetikzFoundationErrorCode = ValueOf<typeof RetikzFoundationErrorCode>;
 ```
 
-#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={116}>isRetikzError</ApiSourceLink>
+#### <ApiSourceLink label={"isRetikzError"} path={"packages/kernel/foundation/src/error.ts"} startLine={117}>isRetikzError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -273,18 +273,15 @@ export declare const isRetikzError: (value: unknown) => value is RetikzError;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AssertEqual<TActual, TExpected> = [TActual] extends [TExpected]
-  ? [TExpected] extends [TActual]
-    ? true
-    : false
-  : false;
+export type AssertEqual<TActual, TExpected> =
+  (<T>() => T extends TActual ? 1 : 2) extends <T>() => T extends TExpected ? 1 : 2 ? true : false;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Awaitable"} path={"packages/kernel/foundation/src/types.ts"} startLine={69}>Awaitable</ApiSourceLink>
+#### <ApiSourceLink label={"Awaitable"} path={"packages/kernel/foundation/src/types.ts"} startLine={68}>Awaitable</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -310,7 +307,7 @@ export type Awaitable<T> = T | Promise<T>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NonEmptyReadonlyArray"} path={"packages/kernel/foundation/src/types.ts"} startLine={60}>NonEmptyReadonlyArray</ApiSourceLink>
+#### <ApiSourceLink label={"NonEmptyReadonlyArray"} path={"packages/kernel/foundation/src/types.ts"} startLine={59}>NonEmptyReadonlyArray</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -336,7 +333,7 @@ export type NonEmptyReadonlyArray<T> = readonly [T, ...Array<T>];
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OpenString"} path={"packages/kernel/foundation/src/types.ts"} startLine={32}>OpenString</ApiSourceLink>
+#### <ApiSourceLink label={"OpenString"} path={"packages/kernel/foundation/src/types.ts"} startLine={29}>OpenString</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -388,7 +385,7 @@ export type ValueOf<T extends object> = T[keyof T];
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RequireExactlyOne"} path={"packages/kernel/foundation/src/types.ts"} startLine={52}>RequireExactlyOne</ApiSourceLink>
+#### <ApiSourceLink label={"RequireExactlyOne"} path={"packages/kernel/foundation/src/types.ts"} startLine={51}>RequireExactlyOne</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -422,7 +419,7 @@ export type RequireExactlyOne<T extends object> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WithOptionalProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={46}>WithOptionalProperties</ApiSourceLink>
+#### <ApiSourceLink label={"WithOptionalProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={43}>WithOptionalProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -430,10 +427,10 @@ export type RequireExactlyOne<T extends object> = {
 
 <ApiTable>
 
-| 成员          | 类型              | 默认值 | 说明                 |
-| ------------- | ----------------- | ------ | -------------------- |
-| `T` (泛型)    | `—`               | —      | 待调整属性的对象类型 |
-| `TKey` (泛型) | `extends keyof T` | —      | 需要设为可选的属性键 |
+| 成员          | 类型              | 默认值 | 说明                       |
+| ------------- | ----------------- | ------ | -------------------------- |
+| `T` (泛型)    | `—`               | —      | 待调整属性的对象或联合类型 |
+| `TKey` (泛型) | `extends keyof T` | —      | 需要设为可选的属性键       |
 
 </ApiTable>
 
@@ -442,14 +439,16 @@ export type RequireExactlyOne<T extends object> = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type WithOptionalProperties<T, TKey extends keyof T> = Omit<T, TKey> & Partial<Pick<T, TKey>>;
+export type WithOptionalProperties<T, TKey extends keyof T> = T extends unknown
+  ? Omit<T, TKey> & Partial<Pick<T, TKey>>
+  : never;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WithRequiredProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={39}>WithRequiredProperties</ApiSourceLink>
+#### <ApiSourceLink label={"WithRequiredProperties"} path={"packages/kernel/foundation/src/types.ts"} startLine={36}>WithRequiredProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -554,7 +553,7 @@ export type JsonValue =
     };
 ```
 
-#### <ApiSourceLink label={"assertPlainDataContainers"} path={"packages/kernel/foundation/src/json.ts"} startLine={238}>assertPlainDataContainers</ApiSourceLink>
+#### <ApiSourceLink label={"assertPlainDataContainers"} path={"packages/kernel/foundation/src/json.ts"} startLine={247}>assertPlainDataContainers</ApiSourceLink>
 
 在读取属性前排除自定义原型、accessor、symbol 键、稀疏/扩展数组与循环引用；叶子标量值域交由调用方 schema 校验
 
@@ -585,7 +584,9 @@ export declare const assertPlainDataContainers: (value: unknown, path?: string) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cloneAndFreezeJson"} path={"packages/kernel/foundation/src/json.ts"} startLine={250}>cloneAndFreezeJson</ApiSourceLink>
+#### <ApiSourceLink label={"cloneAndFreezeJson"} path={"packages/kernel/foundation/src/json.ts"} startLine={260}>cloneAndFreezeJson</ApiSourceLink>
+
+克隆后的对象统一使用 `null` 原型且递归冻结，消费方应使用 `Object.hasOwn` 而非原型方法访问属性；静态返回类型保持 `T` 以兼容 Zod 与几何类型契约
 
 <DocTabs defaultValue="members">
 
@@ -615,7 +616,7 @@ export declare const cloneAndFreezeJson: <T>(value: T, path?: string) => T;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isJsonStructurallyEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={259}>isJsonStructurallyEqual</ApiSourceLink>
+#### <ApiSourceLink label={"isJsonStructurallyEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={269}>isJsonStructurallyEqual</ApiSourceLink>
 
 对象属性顺序不影响结果，数组按索引顺序比较，标量使用 `Object.is`（因此 `0` 与 `-0` 不相等），不修改输入。调用方需保证输入为合法 JSON 数据树；不执行合法性校验，不支持循环引用、`Date`、`Map` 或 class 实例
 
@@ -647,13 +648,13 @@ export declare const isJsonStructurallyEqual: (left: unknown, right: unknown) =>
 
 ## 属性路径
 
-#### <ApiSourceLink label={"PropertyPath"} path={"packages/kernel/foundation/src/types.ts"} startLine={63}>PropertyPath</ApiSourceLink>
+#### <ApiSourceLink label={"PropertyPath"} path={"packages/kernel/foundation/src/types.ts"} startLine={62}>PropertyPath</ApiSourceLink>
 
 ```ts
 export type PropertyPath = ReadonlyArray<string | number>;
 ```
 
-#### <ApiSourceLink label={"isPropertyPathEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={10}>isPropertyPathEqual</ApiSourceLink>
+#### <ApiSourceLink label={"isPropertyPathEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={165}>isPropertyPathEqual</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -681,7 +682,7 @@ export declare const isPropertyPathEqual: (left: PropertyPath, right: PropertyPa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"hasPropertyPathPrefix"} path={"packages/kernel/foundation/src/json.ts"} startLine={19}>hasPropertyPathPrefix</ApiSourceLink>
+#### <ApiSourceLink label={"hasPropertyPathPrefix"} path={"packages/kernel/foundation/src/json.ts"} startLine={174}>hasPropertyPathPrefix</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -709,7 +710,7 @@ export declare const hasPropertyPathPrefix: (path: PropertyPath, prefix: Propert
 
 </DocTabs>
 
-#### <ApiSourceLink label={"comparePropertyPaths"} path={"packages/kernel/foundation/src/json.ts"} startLine={29}>comparePropertyPaths</ApiSourceLink>
+#### <ApiSourceLink label={"comparePropertyPaths"} path={"packages/kernel/foundation/src/json.ts"} startLine={184}>comparePropertyPaths</ApiSourceLink>
 
 数字段按数值大小排序并排在字符串段之前，字符串段按 UTF-16 码元顺序比较；前缀相同时祖先路径排在后代之前
 
@@ -739,7 +740,9 @@ export declare const comparePropertyPaths: (left: PropertyPath, right: PropertyP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"encodePropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={46}>encodePropertyPath</ApiSourceLink>
+#### <ApiSourceLink label={"encodePropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={202}>encodePropertyPath</ApiSourceLink>
+
+按段顺序直接编码，不受数组容器自定义 `toJSON` 影响
 
 <DocTabs defaultValue="members">
 
@@ -747,10 +750,10 @@ export declare const comparePropertyPaths: (left: PropertyPath, right: PropertyP
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称   | 类型 / 签名    | 说明                      |
-| ------ | ------ | -------------- | ------------------------- |
-| 参数   | `path` | `PropertyPath` | 待编码的属性路径          |
-| 返回值 | —      | `string`       | JSON 编码后的路径键字符串 |
+| 类别   | 名称   | 类型 / 签名    | 说明                        |
+| ------ | ------ | -------------- | --------------------------- |
+| 参数   | `path` | `PropertyPath` | 待编码的属性路径            |
+| 返回值 | —      | `string`       | JSON 数组格式的路径键字符串 |
 
 </ApiTable>
 
@@ -766,7 +769,7 @@ export declare const encodePropertyPath: (path: PropertyPath) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"formatPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={63}>formatPropertyPath</ApiSourceLink>
+#### <ApiSourceLink label={"formatPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={218}>formatPropertyPath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -793,9 +796,9 @@ export declare const formatPropertyPath: (path: PropertyPath) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={72}>readPropertyPath</ApiSourceLink>
+#### <ApiSourceLink label={"readPropertyPath"} path={"packages/kernel/foundation/src/json.ts"} startLine={227}>readPropertyPath</ApiSourceLink>
 
-数组仅接受非负安全整数下标，普通对象仅接受字符串自身属性键；路径段不匹配或属性缺失时返回 `undefined`
+数组仅接受非负安全整数下标，非数组对象（不校验原型链）仅接受字符串自身属性键；路径段不匹配或属性缺失时返回 `undefined`；读取属性访问器时若 getter 抛错则原样传播
 
 <DocTabs defaultValue="members">
 
@@ -875,10 +878,10 @@ export type PerformanceTraceRecord = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名              | 说明                         |
-| ------ | -------- | ------------------------ | ---------------------------- |
-| 参数   | `record` | `PerformanceTraceRecord` | 单次执行阶段的工作量统计记录 |
-| 返回值 | —        | `void`                   | —                            |
+| 类别   | 名称     | 类型 / 签名              | 说明 |
+| ------ | -------- | ------------------------ | ---- |
+| 参数   | `record` | `PerformanceTraceRecord` | —    |
+| 返回值 | —        | `void`                   | —    |
 
 </ApiTable>
 
@@ -896,7 +899,7 @@ export type PerformanceTraceSink = (record: PerformanceTraceRecord) => void;
 
 ## 校验与集合工具
 
-#### <ApiSourceLink label={"MergePropertiesOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={16}>MergePropertiesOptions</ApiSourceLink>
+#### <ApiSourceLink label={"MergePropertiesOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={18}>MergePropertiesOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -904,10 +907,10 @@ export type PerformanceTraceSink = (record: PerformanceTraceRecord) => void;
 
 <ApiTable>
 
-| 成员                       | 类型                                               | 默认值 | 说明                                                                                                    |
-| -------------------------- | -------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
-| `T` (泛型)                 | `extends object`                                   | —      | 被合并的对象类型                                                                                        |
-| `readonly shouldOverride?` | `(value: T[keyof T], key: PropertyKey) => boolean` | —      | 决定源属性是否写入目标对象；首次写入时也会调用，返回 `false` 时跳过写入并保留已有值；省略时写入全部属性 |
+| 成员                       | 类型                                                            | 默认值 | 说明                                                                                                    |
+| -------------------------- | --------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `T` (泛型)                 | `extends object`                                                | —      | 被合并的对象类型                                                                                        |
+| `readonly shouldOverride?` | `(value: T[keyof T] \| undefined, key: PropertyKey) => boolean` | —      | 决定源属性是否写入目标对象；首次写入时也会调用，返回 `false` 时跳过写入并保留已有值；省略时写入全部属性 |
 
 </ApiTable>
 
@@ -917,7 +920,7 @@ export type PerformanceTraceSink = (record: PerformanceTraceRecord) => void;
 
 ```ts
 export type MergePropertiesOptions<T extends object> = Readonly<{
-  shouldOverride?: (value: T[keyof T], key: PropertyKey) => boolean;
+  shouldOverride?: (value: T[keyof T] | undefined, key: PropertyKey) => boolean;
 }>;
 ```
 
@@ -925,7 +928,7 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ObjectPropertiesEqualOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={4}>ObjectPropertiesEqualOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectPropertiesEqualOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={6}>ObjectPropertiesEqualOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -953,7 +956,7 @@ export type ObjectPropertiesEqualOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isObjectPropertiesEqual"} path={"packages/kernel/foundation/src/objects.ts"} startLine={93}>isObjectPropertiesEqual</ApiSourceLink>
+#### <ApiSourceLink label={"isObjectPropertiesEqual"} path={"packages/kernel/foundation/src/objects.ts"} startLine={98}>isObjectPropertiesEqual</ApiSourceLink>
 
 到达深度上限或遇到其他对象实例时回退为 `Object.is` 比较；包含字符串与 symbol 键，数组长度与空位参与比较，忽略 `Object.prototype` 与 `null` 原型差异，属性顺序不影响结果，不修改输入
 
@@ -991,7 +994,7 @@ export declare const isObjectPropertiesEqual: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"isRecord"} path={"packages/kernel/foundation/src/objects.ts"} startLine={80}>isRecord</ApiSourceLink>
+#### <ApiSourceLink label={"isRecord"} path={"packages/kernel/foundation/src/objects.ts"} startLine={85}>isRecord</ApiSourceLink>
 
 仅排除原始值、`null` 与数组，不校验原型链；`Date`、`Map` 等对象实例同样返回 `true`
 
@@ -1020,7 +1023,7 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 
 </DocTabs>
 
-#### <ApiSourceLink label={"assertNonEmptyString"} path={"packages/kernel/foundation/src/assert.ts"} startLine={13}>assertNonEmptyString</ApiSourceLink>
+#### <ApiSourceLink label={"assertNonEmptyString"} path={"packages/kernel/foundation/src/assert.ts"} startLine={12}>assertNonEmptyString</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1028,13 +1031,16 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                | 类型 / 签名         | 说明                                                                   |
-| ------ | ------------------- | ------------------- | ---------------------------------------------------------------------- |
-| 参数   | `value`             | `string`            | 待检查的字符串                                                         |
-|        | `label`             | `string`            | 错误消息中的字段名称                                                   |
-|        | `createOwnerError?` | `() => RetikzError` | 校验失败时调用的自定义错误工厂；省略时抛出 `RetikzFoundationError`     |
-| 返回值 | —                   | `void`              | —                                                                      |
-| 错误   | —                   | —                   | 校验失败时抛出 `createOwnerError` 返回的错误或 `RetikzFoundationError` |
+| 重载 | 类别   | 名称               | 类型 / 签名         | 说明                                               |
+| ---- | ------ | ------------------ | ------------------- | -------------------------------------------------- |
+| 1    | 参数   | `value`            | `string`            | 断言字符串非空且包含非空白字符<br />待检查的字符串 |
+|      |        | `label`            | `string`            | 错误消息中的字段名称                               |
+|      | 返回值 | —                  | `void`              | —                                                  |
+|      | 错误   | —                  | —                   | 校验失败时抛出 `RetikzFoundationError`             |
+| 2    | 参数   | `value`            | `string`            | 断言字符串非空且包含非空白字符<br />待检查的字符串 |
+|      |        | `createOwnerError` | `() => RetikzError` | 校验失败时调用的自定义错误工厂                     |
+|      | 返回值 | —                  | `void`              | —                                                  |
+|      | 错误   | —                  | —                   | 校验失败时抛出 `createOwnerError` 返回的错误       |
 
 </ApiTable>
 
@@ -1043,14 +1049,15 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const assertNonEmptyString: (value: string, label: string, createOwnerError?: () => RetikzError) => void;
+(value: string, label: string) => void
+(value: string, createOwnerError: () => RetikzError) => void
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"assertPositiveNumber"} path={"packages/kernel/foundation/src/assert.ts"} startLine={33}>assertPositiveNumber</ApiSourceLink>
+#### <ApiSourceLink label={"assertPositiveNumber"} path={"packages/kernel/foundation/src/assert.ts"} startLine={39}>assertPositiveNumber</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1058,13 +1065,16 @@ export declare const assertNonEmptyString: (value: string, label: string, create
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                | 类型 / 签名         | 说明                                                                   |
-| ------ | ------------------- | ------------------- | ---------------------------------------------------------------------- |
-| 参数   | `value`             | `number`            | 待检查的数值                                                           |
-|        | `label`             | `string`            | 错误消息中的字段名称                                                   |
-|        | `createOwnerError?` | `() => RetikzError` | 校验失败时调用的自定义错误工厂；省略时抛出 `RetikzFoundationError`     |
-| 返回值 | —                   | `void`              | —                                                                      |
-| 错误   | —                   | —                   | 校验失败时抛出 `createOwnerError` 返回的错误或 `RetikzFoundationError` |
+| 重载 | 类别   | 名称               | 类型 / 签名         | 说明                                            |
+| ---- | ------ | ------------------ | ------------------- | ----------------------------------------------- |
+| 1    | 参数   | `value`            | `number`            | 断言数值为严格大于 0 的有限数<br />待检查的数值 |
+|      |        | `label`            | `string`            | 错误消息中的字段名称                            |
+|      | 返回值 | —                  | `void`              | —                                               |
+|      | 错误   | —                  | —                   | 校验失败时抛出 `RetikzFoundationError`          |
+| 2    | 参数   | `value`            | `number`            | 断言数值为严格大于 0 的有限数<br />待检查的数值 |
+|      |        | `createOwnerError` | `() => RetikzError` | 校验失败时调用的自定义错误工厂                  |
+|      | 返回值 | —                  | `void`              | —                                               |
+|      | 错误   | —                  | —                   | 校验失败时抛出 `createOwnerError` 返回的错误    |
 
 </ApiTable>
 
@@ -1073,7 +1083,8 @@ export declare const assertNonEmptyString: (value: string, label: string, create
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const assertPositiveNumber: (value: number, label: string, createOwnerError?: () => RetikzError) => void;
+(value: number, label: string) => void
+(value: number, createOwnerError: () => RetikzError) => void
 ```
 
 </DocTab>
@@ -1113,7 +1124,7 @@ export declare const createReadonlyMap: <TKey, TValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"pickDefined"} path={"packages/kernel/foundation/src/objects.ts"} startLine={184}>pickDefined</ApiSourceLink>
+#### <ApiSourceLink label={"pickDefined"} path={"packages/kernel/foundation/src/objects.ts"} startLine={186}>pickDefined</ApiSourceLink>
 
 跳过值为 `undefined` 的字段，保留 `null`、`false`、`0` 和空字符串
 
@@ -1149,7 +1160,7 @@ export declare const pickDefined: <TSource extends object, TKey extends keyof TS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeDefinedProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={171}>mergeDefinedProperties</ApiSourceLink>
+#### <ApiSourceLink label={"mergeDefinedProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={172}>mergeDefinedProperties</ApiSourceLink>
 
 跳过 `undefined` 源与 `undefined` 属性值，保留 `null`、`false`、`0` 和空字符串；靠后的有效值优先，不递归合并，不修改输入
 
@@ -1159,12 +1170,12 @@ export declare const pickDefined: <TSource extends object, TKey extends keyof TS
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                               | 说明                                                               |
-| ------ | --------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| 泛型   | `T`       | `extends object`                          | 被浅合并的对象类型                                                 |
-| 参数   | `sources` | `ReadonlyArray<Readonly<T> \| undefined>` | 按优先级从低到高排列的源对象                                       |
-| 返回值 | —         | `Partial<T>`                              | 过滤 `undefined` 属性后的新对象                                    |
-| 错误   | —         | —                                         | 属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause` |
+| 类别   | 名称      | 类型 / 签名                                        | 说明                                                               |
+| ------ | --------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| 泛型   | `T`       | `extends object`                                   | 被浅合并的对象类型                                                 |
+| 参数   | `sources` | `ReadonlyArray<Partial<Readonly<T>> \| undefined>` | 按优先级从低到高排列的源对象                                       |
+| 返回值 | —         | `Partial<T>`                                       | 过滤 `undefined` 属性后的新对象                                    |
+| 错误   | —         | —                                                  | 属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause` |
 
 </ApiTable>
 
@@ -1174,7 +1185,7 @@ export declare const pickDefined: <TSource extends object, TKey extends keyof TS
 
 ```ts
 export declare const mergeDefinedProperties: <T extends object>(
-  sources: ReadonlyArray<Readonly<T> | undefined>,
+  sources: ReadonlyArray<Partial<Readonly<T>> | undefined>,
 ) => Partial<T>;
 ```
 
@@ -1182,7 +1193,7 @@ export declare const mergeDefinedProperties: <T extends object>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={131}>mergeProperties</ApiSourceLink>
+#### <ApiSourceLink label={"mergeProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={133}>mergeProperties</ApiSourceLink>
 
 包含字符串与 symbol 键，跳过 `undefined` 源；默认覆盖所有属性，不递归合并，不修改输入
 
@@ -1192,13 +1203,13 @@ export declare const mergeDefinedProperties: <T extends object>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                               | 说明                                                                         |
-| ------ | ---------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
-| 泛型   | `T`        | `extends object`                          | 被浅合并的对象类型                                                           |
-| 参数   | `sources`  | `ReadonlyArray<Readonly<T> \| undefined>` | 按优先级从低到高排列的源对象                                                 |
-|        | `options?` | `MergePropertiesOptions<NoInfer<T>>`      | 属性写入策略；默认 `{}`，不筛除源属性                                        |
-| 返回值 | —          | `Partial<T>`                              | 合并后的新对象                                                               |
-| 错误   | —          | —                                         | 属性读取或策略回调失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause` |
+| 类别   | 名称       | 类型 / 签名                                        | 说明                                                                         |
+| ------ | ---------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 泛型   | `T`        | `extends object`                                   | 被浅合并的对象类型                                                           |
+| 参数   | `sources`  | `ReadonlyArray<Partial<Readonly<T>> \| undefined>` | 按优先级从低到高排列的源对象                                                 |
+|        | `options?` | `MergePropertiesOptions<NoInfer<T>>`               | 属性写入策略；默认 `{}`，不筛除源属性                                        |
+| 返回值 | —          | `Partial<T>`                                       | 合并后的新对象                                                               |
+| 错误   | —          | —                                                  | 属性读取或策略回调失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause` |
 
 </ApiTable>
 
@@ -1208,7 +1219,7 @@ export declare const mergeDefinedProperties: <T extends object>(
 
 ```ts
 export declare const mergeProperties: <T extends object>(
-  sources: ReadonlyArray<Readonly<T> | undefined>,
+  sources: ReadonlyArray<Partial<Readonly<T>> | undefined>,
   options?: MergePropertiesOptions<NoInfer<T>>,
 ) => Partial<T>;
 ```
@@ -1219,7 +1230,7 @@ export declare const mergeProperties: <T extends object>(
 
 ## 颜色解析
 
-#### <ApiSourceLink label={"ParsedCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={4}>ParsedCssColor</ApiSourceLink>
+#### <ApiSourceLink label={"ParsedCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={176}>ParsedCssColor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1253,7 +1264,7 @@ export type ParsedCssColor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={376}>compositeOpaqueColor</ApiSourceLink>
+#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={395}>compositeOpaqueColor</ApiSourceLink>
 
 前景自身不透明度与 `weight` 相乘作为有效不透明度，再按 sRGB source-over 与 `backdrop` 混合，得到不含透明度的颜色
 
@@ -1285,7 +1296,7 @@ export declare const compositeOpaqueColor: (foreground: string, backdrop: string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={342}>parseStaticCssColor</ApiSourceLink>
+#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={359}>parseStaticCssColor</ApiSourceLink>
 
 支持命名颜色、`transparent`、十六进制，以及逗号或空格分隔的 `rgb`/`rgba`/`hsl`/`hsla`（按 CSS Color 4 互为别名）；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式
 

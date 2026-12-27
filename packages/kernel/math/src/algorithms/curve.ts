@@ -194,21 +194,22 @@ const normalizeIterationCount = (value: number | undefined, defaultCount: number
   return Number.isSafeInteger(count) ? Math.max(1, count) : defaultCount;
 };
 
-/**
- * 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式
- * // ⚡热路径纯几何标量辅助函数，免对象分配豁免 5 参上限
- */
-const evaluateArcPoint = (
-  center: Position,
-  radiusX: number,
-  radiusY: number,
-  angleRad: number,
-  cosRotation: number,
-  sinRotation: number,
-): Position => {
-  const x = radiusX * Math.cos(angleRad);
-  const y = radiusY * Math.sin(angleRad);
-  return [center[0] + x * cosRotation - y * sinRotation, center[1] + x * sinRotation + y * cosRotation];
+type ArcEvaluationFrame = Readonly<{
+  center: Position;
+  radiusX: number;
+  radiusY: number;
+  cosRotation: number;
+  sinRotation: number;
+}>;
+
+/** 根据预准备的椭圆弧局部坐标系与弧度角计算坐标点 */
+const evaluateArcFramePoint = (frame: ArcEvaluationFrame, angleRad: number): Position => {
+  const x = frame.radiusX * Math.cos(angleRad);
+  const y = frame.radiusY * Math.sin(angleRad);
+  return [
+    frame.center[0] + x * frame.cosRotation - y * frame.sinRotation,
+    frame.center[1] + x * frame.sinRotation + y * frame.cosRotation,
+  ];
 };
 
 const sampleArcAt = (segment: CurveArcSegment, parameter: number): CurveSegmentSample => {
@@ -275,7 +276,16 @@ const evaluateCurvePoint = (segment: CurveSegment, parameter: number): Position 
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
   const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
   const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
-  return evaluateArcPoint(segment.center, radiusX, radiusY, angleRad, Math.cos(rotationRad), Math.sin(rotationRad));
+  return evaluateArcFramePoint(
+    {
+      center: segment.center,
+      radiusX,
+      radiusY,
+      cosRotation: Math.cos(rotationRad),
+      sinRotation: Math.sin(rotationRad),
+    },
+    angleRad,
+  );
 };
 
 const sampleCurveSegmentAt = (segment: CurveSegment, parameter: number): CurveSegmentSample => {
@@ -322,7 +332,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
     const length = point.distance(segment.from, segment.to);
     return parameter => {
       const t = clampUnit(parameter);
-      return t <= DEFAULT_EPSILON ? 0 : length * t;
+      return t === 0 ? 0 : length * t;
     };
   }
   if (segment.kind === 'arc') {
@@ -330,7 +340,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
     const length = Math.abs(sweep.end - sweep.start) * DEG_TO_RAD * Math.abs(segment.radius);
     return parameter => {
       const t = clampUnit(parameter);
-      return t <= DEFAULT_EPSILON ? 0 : length * t;
+      return t === 0 ? 0 : length * t;
     };
   }
 
@@ -347,11 +357,11 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
       const startRad = sweep.start * DEG_TO_RAD;
       const sweepRad = (sweep.end - sweep.start) * DEG_TO_RAD;
       const rotationDeg = segment.rotationDeg ?? 0;
+      const cx = segment.center[0];
+      const cy = segment.center[1];
+      const rx = segment.radiusX;
+      const ry = segment.radiusY;
       if (rotationDeg === 0) {
-        const cx = segment.center[0];
-        const cy = segment.center[1];
-        const rx = segment.radiusX;
-        const ry = segment.radiusY;
         evaluatePoint = t => {
           const angle = startRad + sweepRad * t;
           return [cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)];
@@ -360,15 +370,12 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
         const rotationRad = rotationDeg * DEG_TO_RAD;
         const cosRotation = Math.cos(rotationRad);
         const sinRotation = Math.sin(rotationRad);
-        evaluatePoint = t =>
-          evaluateArcPoint(
-            segment.center,
-            segment.radiusX,
-            segment.radiusY,
-            startRad + sweepRad * t,
-            cosRotation,
-            sinRotation,
-          );
+        evaluatePoint = t => {
+          const angle = startRad + sweepRad * t;
+          const x = rx * Math.cos(angle);
+          const y = ry * Math.sin(angle);
+          return [cx + x * cosRotation - y * sinRotation, cy + x * sinRotation + y * cosRotation];
+        };
       }
       break;
     }
@@ -377,7 +384,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
   const start = evaluatePoint(0);
   return parameter => {
     const t = clampUnit(parameter);
-    if (t <= DEFAULT_EPSILON) return 0;
+    if (t === 0) return 0;
     const samples = Math.max(4, Math.ceil(sampleCount * t));
     let length = 0;
     let previousPoint = start;
@@ -446,9 +453,13 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
   }
 
   if (segment.kind === 'quadraticBezier') {
+    if (start === end) {
+      const p = evaluateCurvePoint(segment, start);
+      return { kind: 'quadraticBezier', from: p, control: copyPoint(p), to: copyPoint(p) };
+    }
     const untilEnd = end < 1 ? splitQuadraticBezier(segment, end).left : segment;
-    const localStart = end > DEFAULT_EPSILON ? start / end : 0;
-    const slice = start > DEFAULT_EPSILON ? splitQuadraticBezier(untilEnd, localStart).right : untilEnd;
+    const localStart = end > 0 ? start / end : 0;
+    const slice = start > 0 ? splitQuadraticBezier(untilEnd, localStart).right : untilEnd;
 
     return slice === segment
       ? {
@@ -461,9 +472,13 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
   }
 
   if (segment.kind === 'cubicBezier') {
+    if (start === end) {
+      const p = evaluateCurvePoint(segment, start);
+      return { kind: 'cubicBezier', from: p, control1: copyPoint(p), control2: copyPoint(p), to: copyPoint(p) };
+    }
     const untilEnd = end < 1 ? splitCubicBezier(segment, end).left : segment;
-    const localStart = end > DEFAULT_EPSILON ? start / end : 0;
-    const slice = start > DEFAULT_EPSILON ? splitCubicBezier(untilEnd, localStart).right : untilEnd;
+    const localStart = end > 0 ? start / end : 0;
+    const slice = start > 0 ? splitCubicBezier(untilEnd, localStart).right : untilEnd;
 
     return slice === segment
       ? {
@@ -510,16 +525,7 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
 const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: number; max: number } => {
   const dot = (p: Position): number => p[0] * axis[0] + p[1] * axis[1];
   let evaluatePoint = (t: number): Position => evaluateCurvePoint(segment, t);
-  let arcParameters:
-    | {
-        startDeg: number;
-        length: number;
-        radiusX: number;
-        radiusY: number;
-        cosRotation: number;
-        sinRotation: number;
-      }
-    | undefined;
+  let arcParameters: (ArcEvaluationFrame & Readonly<{ startDeg: number; length: number }>) | undefined;
   if (segment.kind === 'arc' || segment.kind === 'ellipseArc') {
     // 一次投影中的候选点共享扫角和半轴，避免每个极值点重复准备
     const { startAngleDeg, endAngleDeg, counterClockwise } = segment;
@@ -534,16 +540,9 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
     const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
     const cosRotation = Math.cos(rotationRad);
     const sinRotation = Math.sin(rotationRad);
-    arcParameters = { startDeg, length, radiusX, radiusY, cosRotation, sinRotation };
-    evaluatePoint = t =>
-      evaluateArcPoint(
-        segment.center,
-        radiusX,
-        radiusY,
-        (startDeg + length * t) * DEG_TO_RAD,
-        cosRotation,
-        sinRotation,
-      );
+    const frame = { center: segment.center, startDeg, length, radiusX, radiusY, cosRotation, sinRotation };
+    arcParameters = frame;
+    evaluatePoint = t => evaluateArcFramePoint(frame, (startDeg + length * t) * DEG_TO_RAD);
   }
   const start = dot(evaluatePoint(0));
   const end = dot(evaluatePoint(1));
@@ -688,7 +687,6 @@ export const curve = {
     if (!Number.isFinite(totalLength) || totalLength <= DEFAULT_EPSILON) return 0;
 
     const clampedDistance = Math.max(0, Math.min(totalLength, distance));
-    if (clampedDistance <= DEFAULT_EPSILON) return 0;
     if (totalLength - clampedDistance <= DEFAULT_EPSILON) return 1;
     if (segment.kind === 'line' || segment.kind === 'arc') return clampedDistance / totalLength;
 

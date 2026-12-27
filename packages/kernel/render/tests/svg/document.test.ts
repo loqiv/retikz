@@ -76,8 +76,10 @@ describe('buildSvgDocument', () => {
     const children = group?.children?.filter((child): child is SvgNode => typeof child !== 'string');
     expect(children).toHaveLength(3);
     expect(children?.[0].tag).toBe('path');
-    expect(children?.[1].attrs.transform).toContain('translate(0 0) rotate(180)');
-    expect(children?.[2].attrs.transform).toContain('translate(10 0) rotate(0)');
+    expect(children?.[1].attrs.transform).toContain('rotate(180)');
+    expect(children?.[1].attrs.transform).not.toContain('translate(0 0)');
+    expect(children?.[2].attrs.transform).toContain('translate(10 0)');
+    expect(children?.[2].attrs.transform).not.toContain('rotate(0)');
   });
 
   it('idPrefix 具有确定性与隔离性，不安全前缀在发射 ID 与 url() 前标准化', () => {

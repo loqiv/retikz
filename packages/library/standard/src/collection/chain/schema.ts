@@ -1,4 +1,4 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema, PathSchema, FoldStepSchema } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema, PathBaseSchema, FoldStepSchema } from '@retikz/core';
 import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { LayoutAlignment } from '@retikz/layout';
@@ -14,7 +14,7 @@ import { CollectionDirection, StandardCollectionType } from '../constants';
 const ChainAlignmentSchema = zodEnum([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End]);
 
 /** 链式自动连接路径外观 */
-const ChainPathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
+const ChainPathSchema = PathBaseSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
 /** 链式自动连接配置 */
 export const ChainConnectionSchema = union([

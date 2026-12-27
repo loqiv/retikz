@@ -13,7 +13,7 @@ const aaRect = (width = 120, height = 80): CenteredBox => ({ x: 0, y: 0, width, 
 describe('rectangle cornerRadius — emit 仍 RectPrimitive', () => {
   it('rect_emit_stays_rectprim：emit 出 RectPrimitive（含 cornerRadius），非 path', () => {
     const rect = aaRect();
-    const prims = [...rectangleShape.emit(rect, { cornerRadius: 10 }, round2, { cornerRadius: 8 })];
+    const prims = [...rectangleShape.emit(rect, {}, round2, { cornerRadius: 8 })];
 
     expect(prims.length).toBe(1);
 

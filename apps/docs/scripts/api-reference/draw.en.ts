@@ -53,10 +53,10 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   路径段标签: 'Path segment label',
   '以 Step 子元素声明标签；显式 label 优先':
     'Declares a segment label as a Step child; an explicit label takes precedence',
-  '以子文本声明路径段标签，并配置沿段位置、偏移、倾斜正立与描边中断':
-    'Text, placement, upright rotation and stroke interruption for a segment label',
+  '以子内容声明路径段标签，支持全部 `IRPathLabel` 外观、偏移、倾斜与断线选项':
+    'Declares a segment label with child content, supporting all `IRPathLabel` appearance, offset, slope, and stroke-interruption options',
   是否自动翻正倒置的倾斜标签: 'Whether to automatically flip upside-down sloped labels upright',
-  '标签文字内容；必须是字符串': 'Label text; must be a string',
+  '标签正文（纯文本、富文本行或 TeX 公式块）': 'Label content (plain text, rich inline lines, or TeX math block)',
   路径步骤属性: 'Path step props',
   '显式圆心目标，省略时沿用 Core 弧段的圆心推导语义': 'Explicit arc center; omit it to let Core infer the center',
   '仅决定指定轴分量的目标，可使用目标标识字符串简写':
@@ -731,6 +731,14 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Core composite definition for sectors (`standard:sector`), validating input against `SectorSchema` and lowering to a single path',
   '扇形复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:sector` 键延迟加载 `sectorDefinition`':
     'On-demand Core dependency provider that lazily supplies `sectorDefinition` under the `standard:sector` key',
+  '局部放置锚点；省略时使用基准正方形中心 `[baseSize / 2, baseSize / 2]`':
+    'Local placement anchor; defaults to the base square center `[baseSize / 2, baseSize / 2]` when omitted',
+  '声明后在 resolve 阶段执行解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象':
+    'When declared, parses and validates params during resolve and forwards them to `context.params`; when omitted, forwards the raw `params` object as-is',
+  '外轮廓补偿量；省略时空心定义使用已解析线宽的一半，实心定义使用 `0`':
+    'Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and `0` for solid definitions',
+  '尖端横坐标；省略时使用已解析的 `baseSize`，沿线放置时以尖端为锚点':
+    'Tip x coordinate; defaults to the resolved `baseSize`, with the tip as the anchor for placement along a line',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

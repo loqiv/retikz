@@ -1,5 +1,5 @@
 import { NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
@@ -7,7 +7,7 @@ import { NodeEncodingSchema, Position2DEncodingSchema, PositionBindingSchema } f
 import { CoordinateConnection, PlotCellProjectionSchema } from '../coordinate';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
-const { boundary, animations, rotate, cornerRadius, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
+const { boundary, animations, rotate, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
 
 /** 区间图元透传的 Core 节点外观与实例属性 */
 const IntervalHostPropertiesSchema = strictObject({
@@ -16,17 +16,19 @@ const IntervalHostPropertiesSchema = strictObject({
   boundary,
   animations,
   rotate,
-  cornerRadius,
   scale,
   zIndex,
   paintOnly,
   pointerEvents,
 });
 
-/** 区间图元特有的连接、投影与标签属性 */
+/** 区间图元特有的连接、投影、圆角与标签属性 */
 const IntervalPlotPropertiesSchema = strictObject({
   connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate),
   projection: PlotCellProjectionSchema.optional(),
+  cornerRadius: NonNegativeNumberSchema.optional().describe(
+    'Corner radius for interval bars, sectors, and projected cells in user units',
+  ),
   label: MarkNodeLabelListSchema.optional().describe(
     'Node-host label: lowered onto each datum Node.label (core border-relative placement)',
   ),

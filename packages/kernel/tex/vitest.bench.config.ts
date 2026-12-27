@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, mergeConfig } from 'vitest/config';
 
-import { createRetikzDevPlugin } from '../../../config/vite/dev-plugin';
+import { createNativeEsmBenchConfig } from '../../../scripts/benchmarks/native-esm';
 import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';
 import type { BenchmarkBudget, BenchmarkScenario } from '../../../scripts/benchmarks/types';
 
@@ -30,24 +30,29 @@ const budgets = ({ id }: BenchmarkScenario): BenchmarkBudget => {
   }
 };
 
-export default defineConfig({
-  plugins: [createRetikzDevPlugin()],
-  test: {
-    environment: 'node',
-    fileParallelism: false,
-    include: [],
-    benchmark: { include: ['benchmarks/**/*.bench.ts'], retainSamples: true },
-    reporters: [
-      'verbose',
-      new BenchmarkReporter({
-        title: 'TeX 引擎初始化、公式转换与字形降解（Node 源码）',
-        artifact: 'vite-source',
-        dimensionLabels: ['操作', '输入形态', '规模'],
-        sourceDirectory: 'src',
-        sourceDependencies: ['../foundation/src', '../math/src'],
-        configFiles: ['vitest.bench.config.ts', 'package.json', '../../../config/vite/dev-plugin.ts'],
-        budgets,
-      }),
-    ],
-  },
-});
+export default defineConfig(
+  mergeConfig(createNativeEsmBenchConfig(), {
+    test: {
+      environment: 'node',
+      fileParallelism: false,
+      include: [],
+      benchmark: { include: ['benchmarks/**/*.bench.ts'], retainSamples: true },
+      reporters: [
+        'verbose',
+        new BenchmarkReporter({
+          title: 'TeX 引擎初始化、公式转换与字形降解',
+          dimensionLabels: ['操作', '输入形态', '规模'],
+          sourceDirectory: 'src',
+          sourceDependencies: ['../foundation/src', '../math/src'],
+          configFiles: [
+            'vite.config.ts',
+            'vitest.bench.config.ts',
+            'package.json',
+            '../../../config/vite/library-config.ts',
+          ],
+          budgets,
+        }),
+      ],
+    },
+  }),
+);

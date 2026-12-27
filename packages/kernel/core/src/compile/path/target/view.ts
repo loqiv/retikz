@@ -38,7 +38,6 @@ export const bindPathTarget = (target: IRTarget, context: PositionTargetEvaluate
   return {
     target,
     point: resolution.point,
-    referencePoint: resolution.referencePoint,
     ...(resolution.reference === undefined || 'position' in resolution.reference.geometry
       ? {}
       : { geometry: resolution.reference.geometry, irPath: resolution.reference.irPath }),
@@ -69,11 +68,7 @@ export const createPathTargetView = (
   for (const binding of targets.values()) {
     // ⚡恒等纯坐标元组无需序列化和入表，查询时可直接原样返回
     if (Array.isArray(binding.target)) {
-      if (
-        binding.geometry === undefined &&
-        binding.point === binding.target &&
-        binding.referencePoint === binding.target
-      ) {
+      if (binding.geometry === undefined && binding.point === binding.target) {
         continue;
       }
       hasArrayTargets = true;
@@ -101,8 +96,6 @@ export const createPathTargetView = (
 
   return {
     pointOfTarget: target => pointOf(target),
-    referenceOfTarget: target =>
-      Array.isArray(target) && !hasArrayTargets ? target : (bindingOf(target)?.referencePoint ?? pointOf(target)),
     clipPolylineTarget: (target, points, scopeChain) => {
       if (!isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
       const binding = bindingOf(target);

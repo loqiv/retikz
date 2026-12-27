@@ -2,7 +2,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={49}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={16}>SurfaceProps</ApiSourceLink>
+#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={48}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={15}>SurfaceProps</ApiSourceLink>
 
 对应 `@retikz/standard/presentation` 的 `surface` 复合图元，要求 `children` 恰好解析为单个绘图子元素
 
@@ -16,9 +16,11 @@
 
 <ApiTable>
 
-| 成员       | 类型        | 默认值 | 说明                                                               |
-| ---------- | ----------- | ------ | ------------------------------------------------------------------ |
-| `children` | `ReactNode` | —      | 被承托面板包裹的单个绘图子元素，支持核心图元、语法糖或高层复合组件 |
+| 成员              | 类型        | 默认值 | 说明                                                               |
+| ----------------- | ----------- | ------ | ------------------------------------------------------------------ |
+| `children`        | `ReactNode` | —      | 被承托面板包裹的单个绘图子元素，支持核心图元、语法糖或高层复合组件 |
+| `props` (参数)    | `P`         | —      | —                                                                  |
+| `context?` (参数) | `any`       | —      | —                                                                  |
 
 </ApiTable>
 
@@ -82,7 +84,13 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 在 `normalizeScene` 阶段归一化唯一子内容，生成承托面板复合节点，并自动附带承托面板、路径裁剪及子内容所需的编译依赖提供器、重映射路径后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或子内容未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
 
 ```ts
-export declare const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface>;
+export declare const surfaceInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputSurface,
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 **执行与辅助契约**
@@ -116,7 +124,13 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={28}>createSurface</ApiSourceLink>
+#### <ApiSourceLink label={"InputSurfaceConfig"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={12}>InputSurfaceConfig</ApiSourceLink>
+
+```ts
+export type InputSurfaceConfig = Omit<IRSurface, 'namespace' | 'type'>;
+```
+
+#### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={29}>createSurface</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -124,10 +138,10 @@ export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名          | 说明                                          |
-| ------ | ------- | -------------------- | --------------------------------------------- |
-| 参数   | `input` | `InputSurfaceConfig` | 省略 `namespace` 与 `type` 的承托面板输入配置 |
-| 返回值 | —       | `IRSurface`          | 可用于文档树或序列化的承托面板 IR 对象        |
+| 类别   | 名称    | 类型 / 签名          | 说明                                   |
+| ------ | ------- | -------------------- | -------------------------------------- |
+| 参数   | `input` | `InputSurfaceConfig` | 除命名空间与节点类型外的承托面板配置   |
+| 返回值 | —       | `IRSurface`          | 可用于文档树或序列化的承托面板 IR 对象 |
 
 </ApiTable>
 
@@ -145,7 +159,7 @@ export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={66}>IRSurface</ApiSourceLink>
+#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={73}>IRSurface</ApiSourceLink>
 
 ```ts
 export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties> & IRScopeProperties;
@@ -167,7 +181,7 @@ export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'ba
 
 | 类别   | 名称       | 类型 / 签名         | 说明                                         |
 | ------ | ---------- | ------------------- | -------------------------------------------- |
-| 参数   | `frame`    | `InputSurfaceFrame` | 面板配置                                     |
+| 参数   | `frame`    | `InputSurfaceFrame` | 面板盒模型与装饰配置（仅读取内边距参与扣减） |
 |        | `proposal` | `LayoutProposal`    | 外框的双轴约束                               |
 | 返回值 | —          | `LayoutProposal`    | 扣除内边距后的双轴约束                       |
 | 错误   | —          | —                   | 当精确尺寸或上限不能容纳内边距时抛出面板错误 |
@@ -197,12 +211,13 @@ export declare const calculateSurfaceContentProposal: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                                                                                                                                                                                                                                                                                    | 说明                                         |
-| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 参数   | `frame`    | `InputSurfaceFrame`                                                                                                                                                                                                                                                                            | 面板盒模型与装饰                             |
-|        | `proposal` | `LayoutProposal`                                                                                                                                                                                                                                                                               | 外框提案，不是已扣除内边距的内容提案         |
-|        | `content`  | `Readonly<{`<br />`allocationBounds: Readonly<BoundsRect>;`<br />`slotSize: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>;`<br />`}>`                                                                                                                                      | 已选内容的实际占位及其槽尺寸                 |
-| 返回值 | —          | `Readonly<{ allocationBounds: Readonly<BoundsRect>; background?: IRPath; border?: IRPath; clip?: { kind: string; params: Record<string, JsonValue> } \| { kind: 'rect'; params: { height: number; width: number; x: number; y: number } }; translation: Readonly<{ x: number; y: number }> }>` | 原点在左上角的外框、内容平移以及可选装饰声明 |
+| 类别   | 名称       | 类型 / 签名                                                                                                                                               | 说明                                                                                         |
+| ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 参数   | `frame`    | `InputSurfaceFrame`                                                                                                                                       | 面板盒模型与装饰                                                                             |
+|        | `proposal` | `LayoutProposal`                                                                                                                                          | 外框提案，不是已扣除内边距的内容提案                                                         |
+|        | `content`  | `Readonly<{`<br />`allocationBounds: Readonly<BoundsRect>;`<br />`slotSize: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>;`<br />`}>` | 已选内容的实际占位及其槽尺寸                                                                 |
+| 返回值 | —          | `SurfaceFrame`                                                                                                                                            | 原点在左上角的外框、内容平移以及可选装饰声明                                                 |
+| 错误   | —          | —                                                                                                                                                         | 当精确提案或范围上限小于面板内边距时抛出 `RetikzStandardError`（错误码 `PipelineInvariant`） |
 
 </ApiTable>
 
@@ -214,29 +229,27 @@ export declare const calculateSurfaceContentProposal: (
 export declare const layoutSurfaceFrame: (
   frame: InputSurfaceFrame,
   proposal: LayoutProposal,
-  content: Readonly<{ allocationBounds: Readonly<BoundsRect>; slotSize: Readonly<{ height: number; width: number }> }>,
-) => Readonly<{
-  allocationBounds: Readonly<BoundsRect>;
-  background?: IRPath;
-  border?: IRPath;
-  clip?:
-    | { kind: string; params: Record<string, JsonValue> }
-    | { kind: 'rect'; params: { height: number; width: number; x: number; y: number } };
-  translation: Readonly<{ x: number; y: number }>;
-}>;
+  content: Readonly<{
+    allocationBounds: Readonly<BoundsRect>;
+    slotSize: Readonly<{
+      width: number;
+      height: number;
+    }>;
+  }>,
+) => SurfaceFrame;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={34}>SurfaceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={37}>SurfaceSchema</ApiSourceLink>
 
 <ZodSchema name="SurfaceSchema" />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={14}>surfaceDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={15}>surfaceDefinition</ApiSourceLink>
 
 ```ts
 export const surfaceDefinition = defineComposite({
@@ -249,7 +262,7 @@ export const surfaceDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"surfaceProvider"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={35}>surfaceProvider</ApiSourceLink>
+#### <ApiSourceLink label={"surfaceProvider"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={36}>surfaceProvider</ApiSourceLink>
 
 ```ts
 export const surfaceProvider: CoreDependencyProvider = Object.freeze({
@@ -259,10 +272,11 @@ export const surfaceProvider: CoreDependencyProvider = Object.freeze({
 });
 ```
 
-#### <ApiSourceLink label={"surfaceProviderContribution"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={42}>surfaceProviderContribution</ApiSourceLink>
-
-承托面板完整能力贡献，包含面板自身及其依赖的路径裁剪提供器。
+#### <ApiSourceLink label={"surfaceProviderContribution"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={43}>surfaceProviderContribution</ApiSourceLink>
 
 ```ts
-export declare const surfaceProviderContribution: CoreProviderContribution;
+export const surfaceProviderContribution: CoreProviderContribution = Object.freeze({
+  roots: Object.freeze([surfaceProvider.key]),
+  providers: Object.freeze([surfaceProvider, pathClipProvider]),
+});
 ```

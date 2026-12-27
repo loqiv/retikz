@@ -15,7 +15,6 @@ import type {
 import type { WeaveScopeExecutionResult } from '../element';
 import type { ReadScopeGroup } from '../output';
 import type {
-  InputWeavePending,
   WeaveContribution,
   WeaveContributionOutput,
   WeaveEntry,
@@ -33,10 +32,6 @@ export type WeaveAssembledOutput = SubtreeCompileState | WeaveContributionOutput
 export type WeaveUpdateRequest = {
   /** 自身输入未变时可以核对的旧贡献 */
   check?: WeaveContribution;
-  /** 本批声明变化 */
-  inputs: ReadonlyArray<InputWeavePending>;
-  /** 完成后清除输入通知 */
-  consume: () => void;
 };
 
 /** 仅在本批存在的独立执行环境，不从作者子树遍历捕获 */
@@ -91,6 +86,8 @@ export type WeaveExecutionContext = {
     contribution: WeaveContribution,
     referenceReads: ReadonlyArray<WeaveReferenceRead>,
   ) => void;
+  /** 通知输出提交器条目对应的绘制分组可能发生变化（如匿名 Scope 启停分组） */
+  markOutputChanged?: (entry: WeaveEntry) => void;
   /** 当前声明根 */
   root: WeaveRoot;
   /** 候选状态事务 */

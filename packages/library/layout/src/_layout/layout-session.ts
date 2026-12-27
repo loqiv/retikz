@@ -89,11 +89,14 @@ export const itemPlacements = (items: ReadonlyArray<PositionedItem>): ReadonlyAr
   }));
 
 /** 在输出阶段按顺序调用 `placeChild` 放置全部已选子项 */
-export const placeItems = (context: CompositeOutputContext, items: ReadonlyArray<PositionedItem>) =>
+export const placeItems = (context: Pick<CompositeOutputContext, 'placeChild'>, items: ReadonlyArray<PositionedItem>) =>
   items.map(({ result }) => context.placeChild(result.selected));
 
 /** 在产物捕获或辅助线渲染时为已选子项按需补齐视觉包络 */
-export const visualItems = <T extends PositionedItem>(context: CompositeOutputContext, items: ReadonlyArray<T>) =>
+export const visualItems = <T extends PositionedItem>(
+  context: Pick<CompositeOutputContext, 'measureVisualBounds'>,
+  items: ReadonlyArray<T>,
+) =>
   items.map(item => ({
     ...item,
     result: {
@@ -145,7 +148,7 @@ export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutPropos
 
 /** 为布局容器创建输出作用域并按需应用溢出裁剪。同时提供产物与辅助线时将辅助线置于 `zIndex: -1` 仅绘制层、内容置于 `zIndex: 0` 层，共用同一裁剪 */
 const createLayoutScope = (
-  context: CompositeOutputContext,
+  context: Pick<CompositeOutputContext, 'createScope' | 'theme'>,
   children: ReadonlyArray<CompositeCompileChild>,
   allocation: BoundsRect,
   overflow: LayoutOverflow,

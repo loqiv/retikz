@@ -51,7 +51,6 @@ const assertPositiveFiniteDimension = (name: 'width' | 'height', value: number |
   if (value === undefined) return;
   assertPositiveNumber(
     value,
-    name,
     () => new RetikzChartReactError(`chart react: ChartLayout ${name} must be a positive finite number`),
   );
 };

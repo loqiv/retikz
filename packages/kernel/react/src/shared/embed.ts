@@ -128,6 +128,7 @@ const asMaybeEmbeddable = (type: ReactElement['type']): MaybeEmbeddableType | nu
 export function mapReactItemKey<TProps extends ReactItemKeyMapInput>(props: TProps): MappedReactItemKey<TProps>;
 /**
  * 将动态键值记录中的 `itemKey` 转换为 `key` 字段（幂等，返回只读动态记录）
+ * @template TProps 动态键值属性对象类型
  * @param props 动态键值属性对象
  * @returns 剥离 `itemKey` 并在有值时写入 `key` 的只读记录
  * @throws {RetikzReactError} 显式传入了非字符串且非 `undefined` 的 `itemKey` 时抛出
@@ -148,20 +149,14 @@ export function mapReactItemKey(props: Readonly<Record<string, unknown>>): Reado
   return { ...rest, key: itemKey };
 }
 
-/**
- * 解析组件对应的 Vanilla 嵌入适配器
- * @description 组件声明可嵌入但缺少适配器时会抛出带组件名的错误；普通组件返回 `null`
- * @param type React 元素类型
- * @returns 嵌入适配器；普通组件返回 `null`
- * @throws {RetikzReactError} 组件标记了 `isTier2Embeddable` 但未提供 `inputEmbedAdapter` 时抛出
- */
+/** 解析组件对应的 Vanilla 嵌入适配器；标记了 `isTier2Embeddable` 但缺少适配器时抛错 */
 export const readInputEmbedAdapter = (type: ReactElement['type']): AnyInputEmbedAdapter | null => {
   const candidate = asMaybeEmbeddable(type);
   if (candidate?.isTier2Embeddable === true) {
     const adapter = candidate.inputEmbedAdapter;
     if (adapter !== undefined) return adapter;
 
-    const name = candidate.displayName ?? candidate.name ?? '匿名组件';
+    const name = candidate.displayName || candidate.name || '匿名组件';
     throw new RetikzReactError(
       RetikzReactErrorCode.Kernel,
       `[retikz] <${name}> 标记了 isTier2Embeddable 但未提供 inputEmbedAdapter`,
@@ -171,20 +166,15 @@ export const readInputEmbedAdapter = (type: ReactElement['type']): AnyInputEmbed
   return null;
 };
 
-/**
- * 将 React 组件属性转换为匹配 Vanilla 嵌入适配器的输入对象
- * @description 调用组件工厂或直通透传前，先通过 `mapReactItemKey` 将 React `itemKey` 映射为底层 IR `key`
- * @param type React 元素类型
- * @param props 原始 React 属性对象
- * @param context React 嵌入转换上下文
- * @returns 传递给嵌入适配器的输入属性
- */
+/** 映射 `itemKey` 并按组件静态工厂生成 Vanilla 嵌入适配器输入（保留工厂 `this` 绑定） */
 export const createInputEmbedProps = (
   type: ReactElement['type'],
   props: Readonly<Record<string, unknown>>,
   context: ReactInputEmbedContext,
 ): unknown => {
   const mappedProps = mapReactItemKey(props);
-  const factory = asMaybeEmbeddable(type)?.createInputEmbedProps;
-  return factory === undefined ? mappedProps : factory(mappedProps, context);
+  const candidate = asMaybeEmbeddable(type);
+  return candidate?.createInputEmbedProps === undefined
+    ? mappedProps
+    : candidate.createInputEmbedProps(mappedProps, context);
 };

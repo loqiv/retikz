@@ -101,7 +101,7 @@ const { scene: compiled } = compileToScene(input, { compile: { padding: 12 } });
 已编译的 `Scene` 可直接进入矢量或位图输出，无需再次编译：
 
 - **SVG 字符串**：使用 `@retikz/vanilla` 内置的 `renderToSvg` 零原生依赖序列化；同一页面内嵌入多张图时建议指定不同的 `output.idPrefix`。
-- **后端 Canvas 位图**：配合 `@retikz/render/canvas-node` 的 `renderSceneToImage` 输出 PNG / JPEG / WebP 缓冲区（独立入口不把原生绑定带入浏览器或 vanilla 根包，使用前需安装 `@retikz/render` 与可选依赖 `@napi-rs/canvas`）。
+- **后端 Canvas 位图**：配合 `@retikz/render/canvas-node` 的 `renderSceneToImage` 输出 PNG / JPEG / WebP 字节数组（`Uint8Array`；独立入口不把原生绑定带入浏览器或 vanilla 根包，使用前需安装 `@retikz/render` 与可选依赖 `@napi-rs/canvas`）。
 
 ```ts
 import { renderSceneToImage } from '@retikz/render/canvas-node';

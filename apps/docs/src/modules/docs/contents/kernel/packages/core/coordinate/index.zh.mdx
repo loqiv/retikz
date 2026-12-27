@@ -85,7 +85,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ## 编译求值：`localPoint` 与 `worldPoint`
 
-进入编译阶段，调用方通过 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink> 构造 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink>，向 Core 注入四个窄能力：
+进入编译阶段，调用方通过 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={33}>`createPositionEvaluateContext`</ApiSourceLink> 构造 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink>，向 Core 注入四个窄能力：
 
 - `lookupReference`：按当前命名空间可见范围查询已注册引用的几何与就绪态；
 - `toLocal` / `toWorld`：在当前 Scope 局部空间与世界空间之间双向投影；
@@ -107,7 +107,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ### `toLocal` 与 `toWorld`：局部与世界双空间互转
 
-工厂函数 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={53}>`createPositionEvaluateContext`</ApiSourceLink> 将当前 Scope 累积变换封装为互逆投影：`toLocal` 通过逆变换把世界点投回当前 Scope 局部空间，`toWorld` 将局部点投影到世界空间。
+工厂函数 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={33}>`createPositionEvaluateContext`</ApiSourceLink> 将当前 Scope 累积变换封装为互逆投影：`toLocal` 通过逆变换把世界点投回当前 Scope 局部空间，`toWorld` 将局部点投影到世界空间。
 
 - 坐标对、极坐标、方向定位与局部偏移均先在当前 Scope 局部空间内求得 `localPoint`，最后再调用 `toWorld` 补出 `worldPoint`；
 - 根级字符串引用（供复用 `evaluatePosition` 的 Node / Scope 位置声明使用，如 `position: 'A'`）与 `between` 直接保留世界点，再经 `toLocal` 得到 `localPoint`，避免局部往返带来额外误差。

@@ -44,14 +44,14 @@ const FlowBendCandidates: FC<FlowBendCandidatesProps> = props => {
       <Node
         position={[190, 140]}
         text={t.node}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ width: 52, minimumSize: { height: 100 }, padding: 0 }}
         style={{ fill: 'none', font: { size: 14 } }}
       />
       <Node
         position={[190, 66]}
         text={t.label}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ width: 88, minimumSize: { height: 24 }, padding: 0 }}
         style={{ fill: 'none', stroke: 'darkorange', textColor: 'currentColor', font: { size: 12 } }}
       />

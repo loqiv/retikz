@@ -18,12 +18,16 @@ const LayoutRootScope: FC<LayoutRootScopeProps> = props => {
   const i18n = layoutRootScopeI18n[lang ?? 'zh'];
   const children = (
     <>
-      <Node position={[0, 0]} cornerRadius={4} layout={{ minimumSize: { width: 46, height: 34 } }}>
+      <Node
+        position={[0, 0]}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
+        layout={{ minimumSize: { width: 46, height: 34 } }}
+      >
         A
       </Node>
       <Node
         position={[86, 0]}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: 46, height: 34 } }}
         style={{ fill: 'darkorange' }}
       >

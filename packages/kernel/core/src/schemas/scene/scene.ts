@@ -1,6 +1,6 @@
 import { PositiveNumberSchema } from '@retikz/foundation';
 import type { ZodType, infer as ZodInfer } from 'zod';
-import { lazy, union, discriminatedUnion, strictObject, number, literal, array } from 'zod';
+import { lazy, union, strictObject, number, literal, array } from 'zod';
 
 import { CoordinateSchema } from '../node/coordinate';
 import type { IRCoordinate } from '../node/coordinate';
@@ -11,7 +11,7 @@ import type { IRPathBase } from '../path/path';
 import { ScopeSchema } from '../scope/scope';
 import type { IRScope } from '../scope/scope';
 import { ThemeSchema } from '../scope/theme';
-import { AnimationTrackSchema } from './animation';
+import { SceneAnimationTrackSchema } from './animation';
 import { CompositeNodeSchema } from './composite';
 import type { IRComposite } from './composite';
 import { registerRecursiveChildSchema } from './recursive';
@@ -22,9 +22,7 @@ export const CURRENT_IR_VERSION = 1 as const;
 /** 场景与作用域子元素配置 */
 export const ChildSchema: ZodType<IRChild, IRChild> = lazy(() =>
   union([
-    discriminatedUnion('type', [NodeSchema, PathSchema, CoordinateSchema, ScopeSchema]).describe(
-      'Built-in scene primitive.',
-    ),
+    union([NodeSchema, PathSchema, CoordinateSchema, ScopeSchema]).describe('Built-in scene primitive.'),
     CompositeNodeSchema.describe('A registered domain definition validates additional fields at compile time.'),
   ]),
 );
@@ -48,7 +46,7 @@ export const SceneSchema = strictObject({
   viewBox: ViewBoxSchema.optional().describe(
     'Explicit framing; when omitted, bounds are computed from content plus padding.',
   ),
-  animations: array(AnimationTrackSchema).readonly().optional().describe('Root tracks can animate the viewBox.'),
+  animations: array(SceneAnimationTrackSchema).readonly().optional().describe('Root tracks animate the scene viewBox.'),
 }).describe('JSON-serializable scene data describing one drawing.');
 
 /**

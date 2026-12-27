@@ -83,18 +83,14 @@ const regularPolygonCommands = (
 };
 
 /** 解析空心默认标记的底色填充样式。未启用填充时返回 `'none'`，启用且上下文填充为 `'none'` 时回退描边色 */
-const getBackdropFill = <TParams extends Record<string, unknown>>(
-  context: MarkEmitContext<TParams>,
-  filled: boolean,
-): PathPrimitive['fill'] => {
+const getBackdropFill = (context: Pick<MarkEmitContext, 'fill' | 'stroke'>, filled: boolean): PathPrimitive['fill'] => {
   if (!filled) return 'none';
   return context.fill === 'none' ? context.stroke : context.fill;
 };
 
 /** 解析混合实心与描边标记的外环描边样式，未指定描边时回退使用填充色 */
-const getOutlineStroke = <TParams extends Record<string, unknown>>(
-  context: MarkEmitContext<TParams>,
-): PathPrimitive['stroke'] => (context.stroke === 'none' ? context.fill : context.stroke);
+const getOutlineStroke = (context: Pick<MarkEmitContext, 'fill' | 'stroke'>): PathPrimitive['stroke'] =>
+  context.stroke === 'none' ? context.fill : context.stroke;
 
 /** 圆内加号路径标记定义，默认仅描边，可通过 `filled` 参数启用圆形底色填充 */
 export const oplusMarkDefinition = defineMark({

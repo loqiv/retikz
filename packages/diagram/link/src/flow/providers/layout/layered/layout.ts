@@ -123,7 +123,7 @@ const rankEdgesForScope = (
 /** 将线性排列容器内关系标签的主轴尺寸均分累加到两端直接子项的外边距中，保留显式 `gap` 作为净空 */
 const withLayoutLabelMargins = (
   children: ReadonlyArray<SizedElement>,
-  layout: CanonicalFlowLayoutOptions,
+  direction: FlowDirection,
   edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   layoutId: string,
@@ -152,10 +152,8 @@ const withLayoutLabelMargins = (
     const first = sourceIndex < targetIndex ? source : target;
     const second = sourceIndex < targetIndex ? target : source;
     const halfExtent =
-      (layout.direction === 'right' || layout.direction === 'left'
-        ? relation.labelSize.width
-        : relation.labelSize.height) / 2;
-    switch (layout.direction) {
+      (direction === 'right' || direction === 'left' ? relation.labelSize.width : relation.labelSize.height) / 2;
+    switch (direction) {
       case 'right':
         reserveMargin(first, 'right', halfExtent);
         reserveMargin(second, 'left', halfExtent);
@@ -203,7 +201,7 @@ const sizeElement = (
     const sizedChildren = input.elements.map(element => sizeElement(element, edges, index, placeLayout));
     const childrenWithLabelMargins =
       input.placement.kind === 'linear'
-        ? withLayoutLabelMargins(sizedChildren, input.layout, edges, index, input.id)
+        ? withLayoutLabelMargins(sizedChildren, input.layout.direction, edges, index, input.id)
         : sizedChildren;
     const placement = placeLayout({
       layout: {

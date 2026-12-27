@@ -3,7 +3,7 @@ import { forwardRef, Fragment, memo } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Draw, Node, Path, Scope, Step } from '../../../src';
-import type { PathProps } from '../../../src';
+import type { NodeProps, PathProps } from '../../../src';
 import { convertReactToInputSceneWithHandlers } from '../../../src/container/convert';
 
 const collectHydrationHandlers = (children: ReactNode) => convertReactToInputSceneWithHandlers(children).handlers;
@@ -32,6 +32,41 @@ describe('collectHydrationHandlers', () => {
     const warn = vi.spyOn(console, 'warn');
     expect(collectHydrationHandlers(<Draw id="edge" way={['a', 'b']} onClick={click} />)).toEqual({ edge: { click } });
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('自定义 Sugar 使用 {...props} 透传事件不触发重复 id 告警，且仍收集内部其他子图元事件', () => {
+    const outerClick = vi.fn();
+    const badgeClick = vi.fn();
+    const warn = vi.spyOn(console, 'warn');
+    const CustomNodeSugar: FC<NodeProps> = props => (
+      <Fragment>
+        <Node {...props} />
+        <Node id="inner-badge" position={[20, 0]} onClick={badgeClick} />
+      </Fragment>
+    );
+    const NestedSugar: FC<NodeProps> = props => <CustomNodeSugar {...props} />;
+
+    const handlers = collectHydrationHandlers(<NestedSugar id="card" position={[0, 0]} onClick={outerClick} />);
+
+    expect(handlers).toEqual({
+      card: { click: outerClick },
+      'inner-badge': { click: badgeClick },
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('同级重复 id 即使传入相同 handler 引用仍触发重复 id 告警', () => {
+    const sharedClick = vi.fn();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const handlers = collectHydrationHandlers(
+      <Fragment>
+        <Node id="same" position={[0, 0]} onClick={sharedClick} />
+        <Node id="same" position={[10, 0]} onClick={sharedClick} />
+      </Fragment>,
+    );
+
+    expect(handlers.same.click).toBe(sharedClick);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('基本：<Node id onClick> 收成 { a: { click } }', () => {

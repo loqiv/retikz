@@ -5,7 +5,7 @@ import { mergePlotDefaults } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import type { ChartThemeDefinition, ChartThemeResolution, ChartThemeSource } from '../contract';
-import type { IRChartDefaults, IRChartSource } from '../schemas';
+import type { IRChartDefaults } from '../schemas';
 import { ChartThemeSourceSchema } from '../schemas';
 
 /** 构造 Core mode 对应的 Chart Neutral defaults */
@@ -90,7 +90,7 @@ const mergeChartDefaults = (
 
 /** 按中性基线、命名主题继承链与源内 `defaultChart` 顺序合并 Chart 外壳默认配置，并聚合透传给 Plot 的默认片段 */
 export const resolveChartTheme = (
-  source: IRChartSource,
+  defaultChart: IRChartDefaults | undefined,
   context: Readonly<{
     theme: CanonicalTheme;
     chartThemeDefinitions: ReadonlyArray<ChartThemeDefinition>;
@@ -117,7 +117,7 @@ export const resolveChartTheme = (
     defaultPlot = mergePlotDefaults(defaultPlot, resolvedSource.defaultPlot);
   }
 
-  defaults = mergeChartDefaults(defaults, source.defaultChart);
+  defaults = mergeChartDefaults(defaults, defaultChart);
 
   return {
     defaults,

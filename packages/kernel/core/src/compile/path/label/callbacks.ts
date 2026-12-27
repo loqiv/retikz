@@ -7,7 +7,12 @@ import type {
   PathDefinitionLayoutContext,
   ScenePrimitive,
 } from '../../../contract';
-import { mergePathLabel, resolvePathLabelColors, resolvePathLabelContent } from '../../../resolve';
+import {
+  createContractViolationError,
+  mergePathLabel,
+  resolvePathLabelColors,
+  resolvePathLabelContent,
+} from '../../../resolve';
 import type { IRPathLabel } from '../../../schemas';
 import type { BoundPathResolution, PathLayoutContext, PathCompileContext } from '../types';
 import { layoutBoundaryLabel, placeBoundaryLabel } from './boundary';
@@ -34,8 +39,8 @@ export const createPathLabelCallbacks = (
   const { scopeDefaults, theme, measureText, round, rootFontSize, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
   const sources = new WeakMap<object, IRPathLabel>();
-  const resolveHostLabel: PathDefinitionLayoutContext['resolveHostLabel'] = label => {
-    const resolved = resolvePathLabelContent(
+  const resolveHostLabelWithWarn = (label: IRPathLabel, warn?: (code: string, message: string) => void) =>
+    resolvePathLabelContent(
       resolvePathLabelColors(
         mergePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
         scopeDefaults.path?.label?.color ?? canonicalPath.color,
@@ -43,8 +48,10 @@ export const createPathLabelCallbacks = (
         [...irPath, 'label'],
       ),
       false,
-      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn: targetWarn },
+      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn },
     );
+  const resolveHostLabel: PathDefinitionLayoutContext['resolveHostLabel'] = label => {
+    const resolved = resolveHostLabelWithWarn(label, targetWarn);
     sources.set(resolved, label);
     return resolved;
   };
@@ -52,7 +59,7 @@ export const createPathLabelCallbacks = (
     lowerTex,
     warn: (code: string, message: string) => targetWarn(code, message, { irPath: [...irPath, ...path] }),
   });
-  const resolveBoundary = (request: InputPathBoundaryLabel) => {
+  const resolveBoundary = (request: InputPathBoundaryLabel, emitWarnings = true) => {
     const defaults = scopeDefaults.path?.label ?? {};
     const styled = resolvePathLabelColors(
       mergePathLabel(request.label, defaults, canonicalPath.color),
@@ -72,11 +79,20 @@ export const createPathLabelCallbacks = (
         gap: 0,
       },
       false,
-      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn: tex(request.sourcePath).warn },
+      {
+        rootFontSize,
+        isInlineMathEnabled: lowerTex !== undefined,
+        warn: emitWarnings ? tex(request.sourcePath).warn : undefined,
+      },
     );
   };
-  const layoutHostLabels = (input: InputPathLabel): Array<LabelPlacement> =>
-    input.labels.map((value, index) => {
+  const layoutHostLabels = (input: InputPathLabel): Array<LabelPlacement> => {
+    if (input.samples.length !== input.labels.length) {
+      throw createContractViolationError(
+        `Path host labels count (${input.labels.length}) must match samples count (${input.samples.length}).`,
+      );
+    }
+    return input.labels.map((value, index) => {
       const sample = input.samples[index];
       const label = { ...value, interrupt: false, gap: 0 };
       const hostIndex = canonicalPath.label?.findIndex(source => source === value);
@@ -92,6 +108,7 @@ export const createPathLabelCallbacks = (
         hostIndex,
       };
     });
+  };
   const layoutBoundaryLabels = (requests: ReadonlyArray<InputPathBoundaryLabel>): Array<LabelPlacement> =>
     requests.map(request => {
       const label = resolveBoundary(request);
@@ -104,9 +121,9 @@ export const createPathLabelCallbacks = (
   ): Array<ScenePrimitive> =>
     items.map(({ layout, label, boundary, source, request, hostIndex }) => {
       const current = request
-        ? resolveBoundary(request)
+        ? resolveBoundary(request, false)
         : source
-          ? resolveHostLabel(source)
+          ? resolveHostLabelWithWarn(source)
           : hostIndex !== undefined && hostIndex >= 0
             ? canonicalPath.label![hostIndex]
             : label;

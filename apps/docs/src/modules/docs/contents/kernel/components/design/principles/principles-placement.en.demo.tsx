@@ -48,7 +48,7 @@ const Demo: FC = () => (
         <Node
           id={`${id}-signal`}
           position={[-160, y]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dimgray', fill: 'lightgray', font: { size: 13 }, opacity: { fill: 0.16 } }}
           layout={{ minimumSize: { width: 220, height: 34 } }}
         >
@@ -57,7 +57,7 @@ const Demo: FC = () => (
         <Node
           id={`${id}-owner`}
           position={[155, y]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           text={[
             { text: owner, font: { size: 14, weight: 'bold' } },
             { text: anchor, fill: 'gray', font: { size: 12 } },

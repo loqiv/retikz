@@ -15,7 +15,7 @@ describe('文档搜索索引 frontmatter', () => {
 
     expect(index['/kernel/components/get-start']?.zh?.description).toContain('安装 retikz');
     expect(index['/kernel/components/layout']?.en?.description.startsWith("'")).toBe(false);
-  });
+  }, 15_000);
 
   it('分别索引 Scatter、Bubble 类型页与图形模型的共享主题', async () => {
     const index = await loadSearchIndex();

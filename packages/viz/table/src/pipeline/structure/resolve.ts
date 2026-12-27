@@ -75,7 +75,7 @@ export const resolveTableStructure = (
         kind: preciseOperation.kind,
         ...(manualRows === undefined ? {} : { manualRows }),
       },
-      context,
+      context.data,
     );
 
     return createSemanticTableModel(output, options.defaultCellLayout);

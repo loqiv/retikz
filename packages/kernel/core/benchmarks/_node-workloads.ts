@@ -1,15 +1,19 @@
-import { composeScopeTransform } from '../src/compile/_shared';
-import { createBoundaryStore } from '../src/compile/boundary';
+import {
+  compileNode,
+  composeScopeTransform,
+  createBoundaryStore,
+  createPaintRegistry,
+  createPositionEvaluateContext,
+  LayoutAxisProposalKind,
+  resolveBoundaryRegistry,
+  resolveNode,
+  resolvePatternRegistry,
+  resolveShapeRegistry,
+} from '@retikz/core';
+import type { CompiledNode, IRNode, IRNodeLabel, LayoutAxisProposal, NodeCompileContext } from '@retikz/core';
+
 import type { CompiledBoundaryGeometry } from '../src/compile/boundary';
-import { compileNode } from '../src/compile/node';
-import type { CompiledNode, NodeCompileContext, PreparedNodeCompilation } from '../src/compile/node';
-import { createPositionEvaluateContext } from '../src/compile/reference';
-import { createPaintRegistry } from '../src/compile/resource';
-import type { LayoutAxisProposal } from '../src/contract';
-import { LayoutAxisProposalKind } from '../src/contract';
-import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry } from '../src/providers';
-import { resolveNode } from '../src/resolve';
-import type { IRNode, IRNodeLabel } from '../src/schemas';
+import type { PreparedNodeCompilation } from '../src/compile/node';
 import { createSharedTransformWorkload } from './_shared-transform-workloads';
 import { textBenchmarkContext } from './_text-workloads';
 

@@ -1,5 +1,5 @@
 import type { ThemeMode } from '@retikz/core';
-import { renderToSvgString } from '@retikz/render/svg';
+import { renderToSvgString, SvgOutputMode } from '@retikz/render/svg';
 
 import type { Diagnostic } from './error.js';
 import { prepareDiagram } from './prepare.js';
@@ -18,16 +18,13 @@ export interface RenderedSvg {
 /** 渲染已准备的 Scene，不重新编译，也不决定输出路径 */
 export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
   const warnings: Array<Diagnostic> = [];
-  const raw = renderToSvgString(scene, {
+  const content = renderToSvgString(scene, {
     idPrefix: 'retikz',
-    reusePaths: true,
+    mode: SvgOutputMode.Static,
     onWarn: warning => {
       warnings.push({ code: 'SVG_ANIMATION_WARN', message: warning.message });
     },
   });
-  const content = /^<svg\b[^>]*\bxmlns=/.test(raw)
-    ? raw
-    : raw.replace(/^<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
   return { mediaType: 'image/svg+xml', content, warnings };
 };
 

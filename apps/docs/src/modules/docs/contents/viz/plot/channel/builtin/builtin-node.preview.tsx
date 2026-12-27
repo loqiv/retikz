@@ -54,12 +54,11 @@ export const BuiltinNodePreview = (
       <PointMark
         encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}
         properties={{
-          shape: BuiltinShape.Rectangle,
+          shape: { type: BuiltinShape.Rectangle, params: { cornerRadius: values.cornerRadius } },
           fill: '#dbeafe',
           stroke: '#1d4ed8',
           strokeWidth: 1.5,
           padding: values.padding,
-          cornerRadius: values.cornerRadius,
           rotate: values.rotate,
           minimumSize: values.minimumSize,
           scale: values.scale,

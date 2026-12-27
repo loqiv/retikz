@@ -1,3 +1,4 @@
+import type { AssertEqual } from '@retikz/foundation';
 import {
   assertNonEmptyString,
   assertPositiveNumber,
@@ -48,7 +49,17 @@ describe('assertNonEmptyString', () => {
       details: { field: 'name' },
     });
 
-    expect(() => assertNonEmptyString('', 'Owner name', () => ownerError)).toThrowError(ownerError);
+    expect(() => assertNonEmptyString('', () => ownerError)).toThrowError(ownerError);
+  });
+
+  it('在类型层面拒绝同时传入 label 与错误工厂', () => {
+    type ExpectedAssertNonEmptyString = {
+      (value: string, label: string): void;
+      (value: string, createOwnerError: () => RetikzError): void;
+    };
+    const isExactSignature: AssertEqual<typeof assertNonEmptyString, ExpectedAssertNonEmptyString> = true;
+    expect(isExactSignature).toBe(true);
+    expect(assertNonEmptyString.length).toBe(2);
   });
 });
 
@@ -94,7 +105,17 @@ describe('assertPositiveNumber', () => {
       details: { field: 'size' },
     });
 
-    expect(() => assertPositiveNumber(0, 'Owner size', () => ownerError)).toThrowError(ownerError);
+    expect(() => assertPositiveNumber(0, () => ownerError)).toThrowError(ownerError);
+  });
+
+  it('在类型层面拒绝同时传入 label 与错误工厂', () => {
+    type ExpectedAssertPositiveNumber = {
+      (value: number, label: string): void;
+      (value: number, createOwnerError: () => RetikzError): void;
+    };
+    const isExactSignature: AssertEqual<typeof assertPositiveNumber, ExpectedAssertPositiveNumber> = true;
+    expect(isExactSignature).toBe(true);
+    expect(assertPositiveNumber.length).toBe(2);
   });
 });
 
@@ -102,13 +123,13 @@ describe('领域错误工厂', () => {
   const cases = [
     {
       name: '字符串',
-      valid: (factory: () => RetikzError) => assertNonEmptyString('valid', 'name', factory),
-      invalid: (factory: () => RetikzError) => assertNonEmptyString(' ', 'name', factory),
+      valid: (factory: () => RetikzError) => assertNonEmptyString('valid', factory),
+      invalid: (factory: () => RetikzError) => assertNonEmptyString(' ', factory),
     },
     {
       name: '正数',
-      valid: (factory: () => RetikzError) => assertPositiveNumber(1, 'size', factory),
-      invalid: (factory: () => RetikzError) => assertPositiveNumber(0, 'size', factory),
+      valid: (factory: () => RetikzError) => assertPositiveNumber(1, factory),
+      invalid: (factory: () => RetikzError) => assertPositiveNumber(0, factory),
     },
   ];
 

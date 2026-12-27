@@ -1,11 +1,14 @@
-import { composeScopeTransform } from '../src/compile/_shared';
-import { createBoundaryStore } from '../src/compile/boundary';
-import { createPositionEvaluateContext } from '../src/compile/reference';
+import {
+  composeScopeTransform,
+  createBoundaryStore,
+  createPositionEvaluateContext,
+  resolveNodeBoundary,
+} from '@retikz/core';
+import type { IRAbsoluteTarget, IRPolarPosition, IRPosition } from '@retikz/core';
+
 import type { EvaluablePosition, PositionReferenceView } from '../src/compile/reference';
 import { BUILTIN_BOUNDARIES } from '../src/providers/boundary';
 import { BUILTIN_SHAPES } from '../src/providers/shape/shape';
-import { resolveNodeBoundary } from '../src/resolve';
-import type { IRAbsoluteTarget, IRPosition, IRPolarPosition } from '../src/schemas';
 import { createBoundaryGeometry } from './_boundary-workloads';
 import { createSharedTransformWorkload } from './_shared-transform-workloads';
 

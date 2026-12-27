@@ -20,7 +20,7 @@ export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base
   void type;
   const { direction, reverseArrows } = layout;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'stack-cell' }, scope, context);
-  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, context);
+  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, request);
   const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     // 从开放端一侧开始，连续经过封闭端两角，再到另一侧
@@ -84,5 +84,5 @@ export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base
         ],
       });
   }
-  return layoutCells(cells, { width, height, scope, extra, decoration: { label, style: defaultCell?.style } }, context);
+  return layoutCells(cells, { width, height, scope, extra, decoration: { label, style: defaultCell?.style } }, request);
 };

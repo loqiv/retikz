@@ -156,28 +156,28 @@ const TrackScopeFigure: FC<TrackScopeFigureProps> = props => {
       <Node
         position={[X0 + SHORT_W / 2, U_ROW0_Y + ROW_H / 2]}
         text={t.itemAKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: SHORT_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'rgba(30, 144, 255, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[U_C0_S1_START + VAL_W / 2, U_ROW0_Y + ROW_H / 2]}
         text={t.itemAVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'none', font: { size: 11 } }}
       />
       <Node
         position={[X0 + SHORT_W / 2, U_ROW1_Y + ROW_H / 2]}
         text={t.itemBKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: SHORT_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'rgba(30, 144, 255, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[U_C0_S1_START + VAL_W / 2, U_ROW1_Y + ROW_H / 2]}
         text={t.itemBVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'none', font: { size: 11 } }}
       />
@@ -200,28 +200,28 @@ const TrackScopeFigure: FC<TrackScopeFigureProps> = props => {
       <Node
         position={[U_C1_START + LONG_W / 2, U_ROW0_Y + ROW_H / 2]}
         text={t.itemCKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: LONG_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'rgba(255, 140, 0, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[U_C1_S1_START + VAL_W / 2, U_ROW0_Y + ROW_H / 2]}
         text={t.itemCVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'none', font: { size: 11 } }}
       />
       <Node
         position={[U_C1_START + SHORT_W / 2, U_ROW1_Y + ROW_H / 2]}
         text={t.itemDKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: SHORT_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'rgba(255, 140, 0, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[U_C1_S1_START + VAL_W / 2, U_ROW1_Y + ROW_H / 2]}
         text={t.itemDVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'none', font: { size: 11 } }}
       />
@@ -285,28 +285,28 @@ const TrackScopeFigure: FC<TrackScopeFigureProps> = props => {
       <Node
         position={[X0 + SHORT_W / 2, P_ROW0_Y + ROW_H / 2]}
         text={t.itemAKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: SHORT_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'rgba(30, 144, 255, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[P_C0_S1_START + VAL_W / 2, P_ROW0_Y + ROW_H / 2]}
         text={t.itemAVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'none', font: { size: 11 } }}
       />
       <Node
         position={[X0 + SHORT_W / 2, P_ROW1_Y + ROW_H / 2]}
         text={t.itemBKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: SHORT_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'rgba(30, 144, 255, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[P_C0_S1_START + VAL_W / 2, P_ROW1_Y + ROW_H / 2]}
         text={t.itemBVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'dodgerblue', fill: 'none', font: { size: 11 } }}
       />
@@ -329,28 +329,28 @@ const TrackScopeFigure: FC<TrackScopeFigureProps> = props => {
       <Node
         position={[P_C1_START + LONG_W / 2, P_ROW0_Y + ROW_H / 2]}
         text={t.itemCKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: LONG_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'rgba(255, 140, 0, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[P_C1_S1_START + VAL_W / 2, P_ROW0_Y + ROW_H / 2]}
         text={t.itemCVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'none', font: { size: 11 } }}
       />
       <Node
         position={[P_C1_START + SHORT_W / 2, P_ROW1_Y + ROW_H / 2]}
         text={t.itemDKey}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: SHORT_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'rgba(255, 140, 0, 0.14)', font: { size: 11 } }}
       />
       <Node
         position={[P_C1_S1_START + VAL_W / 2, P_ROW1_Y + ROW_H / 2]}
         text={t.itemDVal}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: VAL_W - 6, height: ROW_H } }}
         style={{ stroke: 'darkorange', fill: 'none', font: { size: 11 } }}
       />

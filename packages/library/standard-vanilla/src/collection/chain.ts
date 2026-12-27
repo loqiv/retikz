@@ -121,7 +121,7 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
             : chainProviderContribution,
       };
 
-    const normalized = createCellCollector(context, chainProviderContribution);
+    const normalized = createCellCollector(context.normalizeChildren, chainProviderContribution);
     const rebuild = (items: Array<InputChainItem>, path: ReadonlyArray<string | number>): Array<IRChainItem> =>
       items.map((item, index) => {
         if (typeof item === 'string') return item;

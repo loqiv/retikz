@@ -1,6 +1,5 @@
+import { Coordinate, Node, Path, Scope, Step, StepLabel } from '@retikz/react';
 import { Fragment } from 'react';
-
-import { Coordinate, Node, Path, Scope, Step, StepLabel } from '../src';
 
 export type Grouping = 'flat' | 'fragment' | 'scope';
 

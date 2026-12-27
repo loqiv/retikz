@@ -3,7 +3,7 @@ import { JsonObjectSchema, JsonValueSchema, NonBlankStringSchema, PositiveNumber
 import { LayoutGapSchema } from '@retikz/layout';
 import { PlotSchema } from '@retikz/plot';
 import { SurfaceBackgroundSchema } from '@retikz/standard/presentation';
-import type { infer as ZodInfer, ZodLiteral, ZodObject, ZodType } from 'zod';
+import type { infer as ZodInfer, ZodLiteral, ZodObject, ZodOptional, ZodType } from 'zod';
 import { array, literal, object, strictObject } from 'zod';
 
 import { CHART_NAMESPACE } from '../constants';
@@ -33,7 +33,20 @@ const ChartRecipeShellSchema = object({
 
 const plotCoordinateShape = PlotSchema.options[0].shape;
 
-const ChartSourceFieldsSchema = strictObject({
+type ChartSourceFieldsShape = {
+  namespace: ZodLiteral<typeof CHART_NAMESPACE>;
+  id: ZodOptional<typeof NonBlankStringSchema>;
+  background: ZodOptional<typeof SurfaceBackgroundSchema>;
+  presentation: ZodOptional<typeof ChartPresentationSchema>;
+  defaultChart: ZodOptional<typeof ChartDefaultsSchema>;
+  data: typeof plotCoordinateShape.data;
+  dataExecution: typeof plotCoordinateShape.dataExecution;
+  layout: ZodOptional<typeof ChartLayoutSchema>;
+  coordinate: ZodOptional<typeof plotCoordinateShape.coordinate>;
+  plotExtension: ZodOptional<typeof ChartPlotExtensionSchema>;
+};
+
+const ChartSourceFieldsSchema: ZodObject<ChartSourceFieldsShape> = strictObject({
   namespace: literal(CHART_NAMESPACE).describe('Chart namespace discriminator'),
   id: NonBlankStringSchema.optional().describe('Optional Chart identity'),
   background: SurfaceBackgroundSchema.optional().describe('Chart surface background'),
@@ -47,7 +60,12 @@ const ChartSourceFieldsSchema = strictObject({
 }).describe('Shared Chart Source fields composed with a family discriminator and an exact recipe.');
 
 /** 通用图表源配置外壳结构 */
-const ChartSourceShellSchema = strictObject({
+const ChartSourceShellSchema: ZodObject<
+  ChartSourceFieldsShape & {
+    type: typeof NonBlankStringSchema;
+    recipe: typeof ChartRecipeShellSchema;
+  }
+> = strictObject({
   ...ChartSourceFieldsSchema.shape,
   type: NonBlankStringSchema.describe('Registered Chart family discriminator'),
   recipe: ChartRecipeShellSchema,

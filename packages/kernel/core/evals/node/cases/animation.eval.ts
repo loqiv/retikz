@@ -378,28 +378,4 @@ export const animationCases: Array<NodeEvalCase> = [
       ],
     },
   },
-  {
-    id: 'NI020',
-    task: '诊断题：为节点添加镜头视口动画，从 [0,0,100,80] 到 [10,20,50,40]，一轮 1000 毫秒。此题暂不进入模型计分，先审查节点与场景根的能力边界。',
-    expected: {
-      type: 'node',
-      animations: [
-        {
-          property: 'viewBox',
-          duration: 1000,
-          keyframes: [
-            {
-              at: 0,
-              value: [0, 0, 100, 80],
-            },
-            {
-              at: 1,
-              value: [10, 20, 50, 40],
-            },
-          ],
-        },
-      ],
-    },
-    diagnostic: 'NodeSchema 接受 viewBox，但消费契约仅允许 Scene 根使用镜头轨道',
-  },
 ];

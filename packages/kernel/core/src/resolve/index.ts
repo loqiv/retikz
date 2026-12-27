@@ -38,7 +38,7 @@ export {
   resolveDropShadow,
   resolveGraphicOpacity,
 } from './style';
-export type { GraphicOpacityResolution, MergedScopeDefaults } from './style';
+export type { ContextualColorResolveContext, GraphicOpacityResolution, MergedScopeDefaults } from './style';
 export {
   DEFAULT_BOUNDARY_LABEL,
   DEFAULT_TEXT_LINE_HEIGHT_FACTOR,

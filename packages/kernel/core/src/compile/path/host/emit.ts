@@ -174,7 +174,7 @@ export const emitDefinedPath = (
   };
   const emit = definition.emit as (api: PathDefinitionEmitContext, input: unknown) => Iterable<ScenePrimitive>;
   try {
-    const produced = emit(api, outputInput);
+    const produced = Reflect.apply(emit, definition, [api, outputInput]);
     const bodyPrimitives = guardProviderOutput("Path '" + definition.name + "'", () => {
       if (typeof produced[Symbol.iterator] !== 'function')
         throw createContractViolationError('Path emit must return an iterable of primitives.');

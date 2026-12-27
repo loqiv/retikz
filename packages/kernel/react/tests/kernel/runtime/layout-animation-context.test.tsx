@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { AnimationModeProvider, Layout, Node } from '../../../src';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
-const FADE: Array<IRAnimationTrack> = [
+const FADE: Array<IRElementAnimationTrack> = [
   {
     property: 'opacity',
     keyframes: [

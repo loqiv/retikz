@@ -8,10 +8,10 @@ export const cases: Array<CoreEvalCase<input<typeof StrokePathSchema>>> = [
   {
     id: 'K001',
     mustOmit: ['kindOptions'],
-    task: '内置描边路径需要一个空步骤序列，省略提供者名。',
+    task: '内置描边路径画一个从 (0,0) 到 (10,5) 的独立矩形步骤，省略提供者名。',
     expected: {
       type: 'path',
-      children: [],
+      children: [{ type: 'step', kind: 'rectangle', from: [0, 0], to: [10, 5] }],
     },
   },
   {

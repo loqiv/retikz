@@ -6,14 +6,15 @@ import { selectDiagramPart, visualOf } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   CanonicalFlowLayoutOptions,
+  FlowLayoutDefaults,
   FlowLayoutDefinition,
   InputFlowLayoutElement,
   InputFlowLayoutLeaf,
   InputFlowLayoutEdge,
 } from '../contract';
 import type { CanonicalFlowDiagram, CanonicalFlowEdge, CanonicalFlowElement, CanonicalFlowNode } from '../resolve';
-import { mergeFlowLayoutIntent, resolveFlowLayout, resolveFlowPlacement } from '../resolve';
-import type { IRFlowLayout, IRFlowLayoutIntent } from '../schemas';
+import { resolveFlowLayout, resolveFlowPlacement } from '../resolve';
+import type { IRFlowLayout } from '../schemas';
 import { findCommonFlowScope } from '../shared';
 import { allocateFlowGroupHeights } from './container-height';
 import { allocateFlowContainerWidths } from './container-width';
@@ -51,13 +52,12 @@ const measureNode = (
 
 /** 对设置了 `itemWidth: 'match-largest'` 的固定排列容器，按最大自然可见宽度统一重测其直接节点子项 */
 const applyLayoutItemWidth = (
-  source: IRFlowLayout,
+  itemWidth: IRFlowLayout['itemWidth'],
   elements: ReadonlyArray<CanonicalFlowElement>,
   measuredElements: ReadonlyArray<InputFlowLayoutElement>,
   context: CompositeLayoutContext,
   state: MeasurementState,
 ): ReadonlyArray<InputFlowLayoutElement> => {
-  const itemWidth = source.itemWidth;
   if (itemWidth !== 'match-largest') return measuredElements;
 
   const leafMeasurements = elements.flatMap(element => {
@@ -147,9 +147,9 @@ const measureEdgeLabel = (
 const measureElements = (
   elements: ReadonlyArray<CanonicalFlowElement>,
   context: CompositeLayoutContext,
-  definition: FlowLayoutDefinition,
+  defaults: FlowLayoutDefaults,
   inheritedLayout: CanonicalFlowLayoutOptions,
-  inheritedLayoutIntent: IRFlowLayoutIntent,
+  inheritedNodeGap: number | undefined,
   ancestorScopeIds: ReadonlyArray<string>,
   state: MeasurementState,
   fixedWidth?: number,
@@ -158,9 +158,9 @@ const measureElements = (
     state.scopePaths.set(element.id, ancestorScopeIds);
     if (element.type !== 'node') {
       try {
-        const layoutIntent = mergeFlowLayoutIntent(inheritedLayoutIntent, element.layout);
+        const nextNodeGap = element.layout.nodeGap ?? inheritedNodeGap;
         const resolvedLayout = resolveFlowLayout(
-          definition,
+          defaults,
           element.layout,
           inheritedLayout,
           element.type === 'group' ? element.routing : undefined,
@@ -178,9 +178,9 @@ const measureElements = (
         const measuredElements = measureElements(
           element.elements,
           element.type === 'group' ? context.withScope(element.shell) : context,
-          definition,
+          defaults,
           resolvedLayout,
-          layoutIntent,
+          nextNodeGap,
           [...ancestorScopeIds, element.id],
           state,
           element.type === 'layout' && typeof element.source.itemWidth === 'number'
@@ -189,7 +189,7 @@ const measureElements = (
         );
         if (element.type === 'layout') {
           const finalElements = applyLayoutItemWidth(
-            element.source,
+            element.source.itemWidth,
             element.elements,
             measuredElements,
             context,
@@ -200,7 +200,7 @@ const measureElements = (
             id: element.id,
             ...(element.rank === undefined ? {} : { rank: element.rank }),
             layout: resolvedLayout,
-            placement: resolveFlowPlacement(element.source, layoutIntent, definition),
+            placement: resolveFlowPlacement(element.source, nextNodeGap, defaults.placementGap),
             elements: finalElements,
           };
         }
@@ -234,18 +234,18 @@ const measureElements = (
   });
 
 const edgeInputs = (
-  diagram: CanonicalFlowDiagram,
+  edges: ReadonlyArray<CanonicalFlowEdge>,
   context: CompositeLayoutContext,
-  definition: FlowLayoutDefinition,
+  defaults: FlowLayoutDefaults,
   rootLayout: CanonicalFlowLayoutOptions,
   state: MeasurementState,
 ): ReadonlyArray<InputFlowLayoutEdge> =>
-  diagram.edges.map(edge => {
+  edges.map(edge => {
     const sourceScopes = state.scopePaths.get(edge.source.source.id) ?? [];
     const targetScopes = state.scopePaths.get(edge.source.target.id) ?? [];
     const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
     const scopeLayout = scopeId === undefined ? rootLayout : (state.resolvedLayoutMap.get(scopeId) ?? rootLayout);
-    const routing = resolveFlowLayout(definition, {}, scopeLayout, edge.routing).routing;
+    const routing = resolveFlowLayout(defaults, {}, scopeLayout, edge.routing).routing;
     const labelSize = measureEdgeLabel(edge, context);
     const label = edge.source.label;
     const labelPlacement =
@@ -269,25 +269,33 @@ export const measureFlowDiagram = (
   context: CompositeLayoutContext,
   definition: FlowLayoutDefinition,
 ): FlowMeasurement => {
-  const rootLayout = resolveFlowLayout(definition, diagram.layout, undefined, diagram.routing);
+  const rootLayout = resolveFlowLayout(definition.defaults, diagram.layout, undefined, diagram.routing);
   const state: MeasurementState = {
     elementMeasurements: new Map(),
     resolvedLayoutMap: new Map(),
     scopePaths: new Map(),
     nodeContexts: new Map(),
   };
-  const elements = measureElements(diagram.elements, context, definition, rootLayout, diagram.layout, [], state);
+  const elements = measureElements(
+    diagram.elements,
+    context,
+    definition.defaults,
+    rootLayout,
+    diagram.layout.nodeGap,
+    [],
+    state,
+  );
 
   return {
     diagram,
     input: allocateFlowGroupHeights(
-      diagram,
+      diagram.elements,
       allocateFlowContainerWidths(
-        diagram,
+        diagram.elements,
         {
           layout: rootLayout,
           elements,
-          edges: edgeInputs(diagram, context, definition, rootLayout, state),
+          edges: edgeInputs(diagram.edges, context, definition.defaults, rootLayout, state),
         },
         context,
         (element, width) => {

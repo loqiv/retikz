@@ -3,11 +3,7 @@ import type { Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { HydrationContext, HydrationHandlers } from '../../src/_hydration';
-import {
-  collectVisibleAnimationIds,
-  isAnimationIdVisible,
-  mergeAnimationEventHandlers,
-} from '../../src/_hydration/triggers';
+import { mergeAnimationEventHandlers } from '../../src/_hydration/triggers';
 import { visitSceneAnimations } from '../../src/_shared';
 
 const withAnimationEventHandlers = (sceneValue: Scene, handlers: HydrationHandlers | undefined): HydrationHandlers =>
@@ -71,10 +67,6 @@ const context = (restart: (id?: string) => void): HydrationContext => ({
 });
 
 describe('帧驱动画布动画触发助手', () => {
-  it('从 Scene 原语收集可见触发器 id', () => {
-    expect(collectVisibleAnimationIds(scene).has('box')).toBe(true);
-  });
-
   it('合成 onEvent 处理程序，在用户处理程序之前重新启动命中 ID', () => {
     const order: Array<string> = [];
     const restart = vi.fn(() => order.push('restart'));
@@ -121,24 +113,5 @@ describe('帧驱动画布动画触发助手', () => {
     } finally {
       delete (Object.prototype as { click?: unknown }).click;
     }
-  });
-
-  it('通过 meet-fit 映射一个 id bbox 并检测视口相交', () => {
-    const canvas = document.createElement('canvas');
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      left: 0,
-      top: 0,
-      right: 100,
-      bottom: 100,
-      width: 100,
-      height: 100,
-      toJSON: () => ({}),
-    });
-    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(80);
-    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(80);
-
-    expect(isAnimationIdVisible(canvas, scene, 'box')).toBe(true);
   });
 });

@@ -5,7 +5,7 @@ type Notification<TSnapshot> = {
   subscribers: Array<[Listener<TSnapshot>, () => boolean]>;
 };
 
-/** 同步嵌套提交只排队，当前版本通知完毕后再分发下一版本。 */
+/** 同步嵌套提交只排队，当前版本通知完毕后再分发下一版本 */
 export class RuntimeSubscriptions<TSnapshot> {
   private readonly listeners = new Map<Listener<TSnapshot>, () => boolean>();
   private readonly pending = new Set<Notification<TSnapshot>>();

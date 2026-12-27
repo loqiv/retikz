@@ -140,10 +140,10 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     label: expandNodeLabels(mergedNode.label, mergedLabelDefault, context.labelDistance),
   };
   const primaryColorsResolved = resolveNodePrimaryColors(labelsMaterialized, context);
-  const contrastResolved = resolveNodeTextColor(primaryColorsResolved, mergedLabelDefault, context.warn);
+  const contrastResolved = resolveNodeTextColor(primaryColorsResolved, mergedLabelDefault.textColor, context.warn);
   const dependentColorsResolved = resolveNodeDependentColors(
     contrastResolved,
-    mergedLabelDefault,
+    mergedLabelDefault.color,
     context,
     labelWasArray,
   );
@@ -222,7 +222,6 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
       dashOffset: node.dashOffset ?? 0,
       lineCap: node.lineCap ?? 'butt',
       lineJoin: node.lineJoin ?? 'miter',
-      cornerRadius: node.cornerRadius ?? 0,
       shadow: node.shadow,
       blendMode: node.blendMode ?? 'normal',
     },

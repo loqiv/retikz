@@ -41,8 +41,8 @@ retikz schema core node --path style.font --path layout
 retikz schema core node path
 retikz schema core node --path style --depth 2
 
-# 5. Request the full self-contained contract (with $defs) only when needed
-retikz schema core scene --depth 0 > scene-schema.json
+# 5. Use --depth 0 on narrow paths for a self-contained sub-contract (CLI output is capped at 32,000 chars; use the Node API for full schemas)
+retikz schema core node --path style.font --depth 0
 ```
 
 `--path` takes dot-separated author property names and traverses local `$ref` aliases, union branches, and array items automatically. `--depth` counts visible object property levels only. Bounded views are for discovery and do not replace `validate`.

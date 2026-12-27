@@ -27,7 +27,7 @@ export type SurfaceStructure = { surface: Box; child: CompositeChildHandle };
 
 /** 外观的真实 Scope 层级由 Surface 和具名字段共用 */
 export const buildSurfaceLayers = (
-  nextContext: CompositeOutputContext,
+  nextContext: Pick<CompositeOutputContext, 'createScope'>,
   surface: Box,
   frame: SurfaceFrame,
   children: ReadonlyArray<CompositeOutputChild>,
@@ -94,7 +94,7 @@ export const surfaceContribution = (
   axis: LayoutContribution['axis'],
   measure: (proposal: LayoutProposal, axis: LayoutContribution['axis']) => LayoutContribution,
 ): Contribution => {
-  const proposal = childProposal(surface, outer);
+  const proposal = childProposal(surface.padding, outer);
   const exactX = outer.x.kind === LayoutAxisProposalKind.Exact;
   const exactY = outer.y.kind === LayoutAxisProposalKind.Exact;
   // ⚡父级精确提案已完全决定所查轴尺寸，校验内边距契约后直接返回，跳过子项测量
@@ -117,7 +117,7 @@ export const surfaceContribution = (
       kind: 'contribution',
       contribution: {
         axis: 'x',
-        width: surfaceAxisSize(outer.x, result.axis === 'x' ? result.width : 0, axisPadding(surface, 'x')),
+        width: surfaceAxisSize(outer.x, result.axis === 'x' ? result.width : 0, axisPadding(surface.padding, 'x')),
       },
     };
   }
@@ -126,7 +126,7 @@ export const surfaceContribution = (
       kind: 'contribution',
       contribution: {
         axis: 'y',
-        height: surfaceAxisSize(outer.y, result.axis === 'y' ? result.height : 0, axisPadding(surface, 'y')),
+        height: surfaceAxisSize(outer.y, result.axis === 'y' ? result.height : 0, axisPadding(surface.padding, 'y')),
       },
     };
   }
@@ -137,11 +137,11 @@ export const surfaceContribution = (
       width:
         outer.x.kind === LayoutAxisProposalKind.Exact
           ? outer.x.value
-          : (result.axis === 'y' ? 0 : result.width) + axisPadding(surface, 'x'),
+          : (result.axis === 'y' ? 0 : result.width) + axisPadding(surface.padding, 'x'),
       height:
         outer.y.kind === LayoutAxisProposalKind.Exact
           ? outer.y.value
-          : (result.axis === 'x' ? 0 : result.height) + axisPadding(surface, 'y'),
+          : (result.axis === 'x' ? 0 : result.height) + axisPadding(surface.padding, 'y'),
     },
   };
 };
@@ -163,7 +163,7 @@ export const layoutSurface: SurfaceComposite['layout'] = ({ surface, child }, re
       const probe = context.tryMeasureChild(child, inner, axis);
       return probe.kind === 'failed' ? context.raise(probe.failure) : probe.result;
     });
-  const result = context.tryLayoutChild(child, childProposal(surface, proposal));
+  const result = context.tryLayoutChild(child, childProposal(surface.padding, proposal));
   if (result.kind === 'failed') return context.raise(result.failure);
   const content = result.result;
   const frame = positionSurfaceContent(

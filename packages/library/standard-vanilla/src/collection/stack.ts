@@ -63,7 +63,7 @@ export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, stackProviderContribution);
+    const normalized = createCellCollector(context.normalizeChildren, stackProviderContribution);
     const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
     normalized.flush();
 

@@ -11,7 +11,7 @@ const Demo: FC = () => (
       <Node
         id="compile"
         position={[0, -145]}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
         layout={{ minimumSize: { width: 260, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
       >
@@ -23,7 +23,7 @@ const Demo: FC = () => (
       <Node
         id="contribution"
         position={[0, -70]}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
         layout={{ minimumSize: { width: 260, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
       >
@@ -35,7 +35,7 @@ const Demo: FC = () => (
       <Node
         id="solve"
         position={[0, 5]}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
         layout={{ minimumSize: { width: 260, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
       >
@@ -47,7 +47,7 @@ const Demo: FC = () => (
       <Node
         id="allocation"
         position={[0, 80]}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
         layout={{ minimumSize: { width: 260, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
       >
@@ -59,7 +59,7 @@ const Demo: FC = () => (
       <Node
         id="commit"
         position={[0, 155]}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
         layout={{ minimumSize: { width: 260, height: 54 }, textAlign: 'middle', lineHeight: 16 }}
       >

@@ -1,15 +1,6 @@
-/**
- * TeX 公式转换诊断信息
- * @description 描述引擎执行、MathJax 解析或 SVG 路径展开失败的原因；调用方可通过 `TexLoweringOptions.onDiagnostic` 记录或提示用户
- */
-export type TexLoweringDiagnostic = {
-  /** 失败分类：引擎异常、MathJax 解析错误、不支持的 SVG 结构或无效 SVG 结构 */
-  kind: 'engine-error' | 'mathjax-error' | 'unsupported-svg' | 'malformed-svg';
-  /** 失败的 TeX 源文本；引擎初始化失败时为空字符串 */
-  source: string;
-  /** 可供记录或展示的失败原因 */
-  message: string;
-};
+import type { TexLoweringDiagnostic } from '../svg';
+
+export type { TexLoweringDiagnostic };
 
 /**
  * TeX 公式转换器配置
@@ -19,24 +10,3 @@ export type TexLoweringOptions = {
   /** 每次引擎初始化或公式转换失败时接收一次诊断，供应用记录、提示或上报 */
   onDiagnostic?: (diagnostic: TexLoweringDiagnostic) => void;
 };
-
-/** 内部 lowering 成功结果，`value` 承载成功转换的产物 */
-type TexLoweringSuccess<T> = {
-  /** 标识已成功产出转换结果 */
-  ok: true;
-  /** 当前转换阶段产出的有效载荷 */
-  value: T;
-};
-
-/** 内部 lowering 失败结果 */
-type TexLoweringFailure = {
-  /** 标识转换失败，应读取诊断而非产物 */
-  ok: false;
-  /** 可向调用方报告的失败类别、源码与原因 */
-  diagnostic: TexLoweringDiagnostic;
-  /** 是否允许缓存此次失败，避免重复执行确定性失败的转换 */
-  isCacheable: boolean;
-};
-
-/** 保留失败分类与缓存策略的内部 lowering 判别结果联合类型 */
-export type TexLoweringResult<T> = TexLoweringSuccess<T> | TexLoweringFailure;

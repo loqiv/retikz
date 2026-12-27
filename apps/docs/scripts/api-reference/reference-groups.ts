@@ -663,14 +663,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: {
-        zh: '执行与辅助契约',
-        en: 'Execution and supporting contracts',
-      },
-      members: ['ScopeStyleProps'],
-      schemas: [],
-    },
-    {
-      title: {
         zh: '直接调用',
         en: 'Direct calls',
       },
@@ -992,7 +984,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '错误契约',
         en: 'Error contracts',
       },
-      members: ['RetikzTexError', 'RetikzTexErrorCode'],
+      members: ['RetikzTexError', 'RetikzTexErrorCode', 'RetikzTexErrorOptions'],
       schemas: [],
     },
   ],
@@ -1106,7 +1098,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Configuration and validation',
       },
       members: [],
-      schemas: ['AnimationTrackSchema'],
+      schemas: ['ElementAnimationTrackSchema', 'SceneAnimationTrackSchema', 'AnimationTrackSchema'],
     },
   ],
   'kernel/visual/style': [
@@ -1151,7 +1143,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [],
       schemas: [
         'PatternPaintSchema',
-        'PatternShapeNameSchema',
         'PatternLineStyleSchema',
         'PatternLineStyleOverrideSchema',
         'PatternLineStyleCycleSchema',

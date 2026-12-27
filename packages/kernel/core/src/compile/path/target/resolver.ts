@@ -19,16 +19,8 @@ export const createPathTargetResolver = (
     return context;
   };
   const getOrCreateTargetBinding = (target: IRTarget, chain: ReadonlyArray<Transform>): TargetResolution | null => {
-    // ⚡纯坐标元组无需序列化为字符串键并写入 Map，直接经当前作用域上下文求值
-    if (Array.isArray(target)) {
-      const context = getOrCreateContext(chain);
-      const referencePoint = context.toWorld(target);
-      return {
-        target,
-        point: context.toLocal(referencePoint),
-        referencePoint,
-      };
-    }
+    // ⚡纯坐标元组已在当前局部坐标系中，无需变换往返或序列化缓存
+    if (Array.isArray(target)) return { target, point: target };
     let bindings = bindingsByScope.get(chain);
     if (bindings === undefined) {
       bindings = new Map();
@@ -44,7 +36,6 @@ export const createPathTargetResolver = (
   };
   return {
     pointOfTarget: (target, chain) => getOrCreateTargetBinding(target, chain)?.point ?? null,
-    referencePointOfTarget: (target, chain) => getOrCreateTargetBinding(target, chain)?.referencePoint ?? null,
     bindTarget: getOrCreateTargetBinding,
   };
 };

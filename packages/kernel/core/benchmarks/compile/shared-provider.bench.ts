@@ -1,13 +1,8 @@
+import type { IRPosition, ScenePrimitive } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import {
-  materializeScenePrimitives,
-  snapshotProviderPosition,
-  snapshotScenePrimitives,
-} from '../../src/compile/_shared';
-import type { ScenePrimitive } from '../../src/contract';
-import type { IRPosition } from '../../src/schemas';
+import { snapshotProviderPosition, snapshotScenePrimitives } from '../../src/compile/_shared/provider';
 import { createSharedProviderPathWorkload, createSharedProviderTreeWorkload } from '../_shared-provider-workloads';
 import type { SharedProviderWorkload } from '../_shared-provider-workloads';
 
@@ -52,26 +47,18 @@ const createSnapshotBenchmark = (workload: SharedProviderWorkload, run: () => Ar
 };
 
 for (const count of [8, 128] as const) {
-  for (const materialize of [false, true]) {
-    defineBenchmark(
-      {
-        id: `compile/shared-provider/${materialize ? 'materialize-tree' : 'snapshot-tree'}/${count}`,
-        dimensions: [
-          materialize ? '图元物化快照' : '图元快照与领域校验',
-          '混合图元 · 合法资源与meta · 可选undefined',
-          `${count}叶图元 · 3层组`,
-        ],
-      },
-      () => {
-        const workload = createSharedProviderTreeWorkload(count);
-        return createSnapshotBenchmark(workload, () =>
-          materialize
-            ? materializeScenePrimitives('benchmark mark', workload.primitives, workload.allowedResourceIds)
-            : snapshotScenePrimitives('benchmark shape', workload.emitted, workload.allowedResourceIds),
-        );
-      },
-    );
-  }
+  defineBenchmark(
+    {
+      id: `compile/shared-provider/snapshot-tree/${count}`,
+      dimensions: ['图元快照与领域校验', '混合图元 · 合法资源与meta · 可选undefined', `${count}叶图元 · 3层组`],
+    },
+    () => {
+      const workload = createSharedProviderTreeWorkload(count);
+      return createSnapshotBenchmark(workload, () =>
+        snapshotScenePrimitives('benchmark shape', workload.emitted, workload.allowedResourceIds),
+      );
+    },
+  );
 }
 
 for (const count of [16, 1024] as const) {

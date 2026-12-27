@@ -3,7 +3,7 @@ import { BendOutAngleSchema, BendInAngleSchema, BendLoosenessSchema, SmoothTensi
 import type {
   CanonicalFlowLayoutOptions,
   CanonicalFlowPlacement,
-  FlowLayoutDefinition,
+  FlowLayoutDefaults,
   FlowLayoutRouting,
 } from '../../contract';
 import type { IRFlowLayout, IRFlowLayoutIntent, IRFlowRouting } from '../../schemas';
@@ -16,8 +16,8 @@ const DEFAULT_BEND_LOOSENESS = BendLoosenessSchema.parse(undefined);
 /** 解析固定排列容器的完整有效配置（间距优先级：容器显式 `gap` > 作用域 `nodeGap` > 布局定义物理轴默认间距） */
 export const resolveFlowPlacement = (
   source: IRFlowLayout,
-  layout: IRFlowLayoutIntent,
-  definition: FlowLayoutDefinition,
+  inheritedNodeGap: number | undefined,
+  placementGap: FlowLayoutDefaults['placementGap'],
 ): CanonicalFlowPlacement =>
   source.kind === 'linear'
     ? {
@@ -25,10 +25,10 @@ export const resolveFlowPlacement = (
         direction: source.direction,
         gap:
           source.gap ??
-          layout.nodeGap ??
+          inheritedNodeGap ??
           (source.direction === 'left' || source.direction === 'right'
-            ? definition.defaults.placementGap.horizontal
-            : definition.defaults.placementGap.vertical),
+            ? placementGap.horizontal
+            : placementGap.vertical),
         align: source.align ?? 'center',
         ...(source.excludeFromBounds === undefined ? {} : { excludeFromBounds: source.excludeFromBounds }),
       }
@@ -37,12 +37,12 @@ export const resolveFlowPlacement = (
         gap: {
           row:
             (typeof source.gap === 'number' ? source.gap : source.gap?.row) ??
-            layout.nodeGap ??
-            definition.defaults.placementGap.vertical,
+            inheritedNodeGap ??
+            placementGap.vertical,
           column:
             (typeof source.gap === 'number' ? source.gap : source.gap?.column) ??
-            layout.nodeGap ??
-            definition.defaults.placementGap.horizontal,
+            inheritedNodeGap ??
+            placementGap.horizontal,
         },
         reserveLabelSpace: source.reserveLabelSpace ?? true,
         placements: source.placements,
@@ -50,11 +50,11 @@ export const resolveFlowPlacement = (
       };
 
 const resolveFlowLayoutRouting = (
-  definition: FlowLayoutDefinition,
+  defaultRouting: FlowLayoutDefaults['routing'],
   intent: IRFlowRouting | undefined,
   inheritedRouting: FlowLayoutRouting | undefined,
 ): FlowLayoutRouting => {
-  const routing = intent ?? inheritedRouting ?? definition.defaults.routing;
+  const routing = intent ?? inheritedRouting ?? defaultRouting;
   if (routing.kind === 'smooth') return { ...routing, tension: routing.tension ?? DEFAULT_SMOOTH_TENSION };
   if (routing.kind === 'curve' || routing.kind === 'cubic') return routing;
   if (routing.kind === 'straight') return { kind: routing.kind };
@@ -104,20 +104,20 @@ const resolveFlowLayoutRouting = (
       (inheritedRouting !== undefined && 'cornerRadius' in inheritedRouting
         ? inheritedRouting.cornerRadius
         : undefined) ??
-      definition.defaults.routing.orthogonalCornerRadius ??
+      defaultRouting.orthogonalCornerRadius ??
       0,
   };
 };
 
 /** 按当前作用域显式意图、祖先作用域继承值与布局定义默认值的优先级，解析单个作用域的完整布局配置 */
 export const resolveFlowLayout = (
-  definition: FlowLayoutDefinition,
+  defaults: FlowLayoutDefaults,
   intent: IRFlowLayoutIntent,
   inheritedLayout?: CanonicalFlowLayoutOptions,
   routing?: IRFlowRouting,
 ): CanonicalFlowLayoutOptions => ({
-  direction: intent.direction ?? inheritedLayout?.direction ?? definition.defaults.direction,
-  nodeGap: intent.nodeGap ?? inheritedLayout?.nodeGap ?? definition.defaults.nodeGap,
-  rankGap: intent.rankGap ?? inheritedLayout?.rankGap ?? definition.defaults.rankGap,
-  routing: resolveFlowLayoutRouting(definition, routing, inheritedLayout?.routing),
+  direction: intent.direction ?? inheritedLayout?.direction ?? defaults.direction,
+  nodeGap: intent.nodeGap ?? inheritedLayout?.nodeGap ?? defaults.nodeGap,
+  rankGap: intent.rankGap ?? inheritedLayout?.rankGap ?? defaults.rankGap,
+  routing: resolveFlowLayoutRouting(defaults.routing, routing, inheritedLayout?.routing),
 });

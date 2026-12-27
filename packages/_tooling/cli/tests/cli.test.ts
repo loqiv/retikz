@@ -70,15 +70,21 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
   for (const { name, description } of catalog.schemas) {
     const detail = (await cli(['schema', 'core', name])).data;
     expect(detail.description).toBe(description);
-    const type = detail.schema.properties.type;
-    const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
-    expect(definition.const ?? definition.enum?.[0]).toBe(name);
+    const branches = detail.schema.anyOf ?? [detail.schema];
+    for (const branch of branches) {
+      const resolved = branch.$ref ? detail.schema.$defs[branch.$ref.split('/').at(-1)] : branch;
+      const type = resolved.properties.type;
+      const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
+      expect(definition.const ?? definition.enum?.[0]).toBe(name);
+    }
   }
   expect(doctor.packages).toEqual(['core', 'extension', 'layout', 'standard']);
 
-  const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0', '--no-limit'])).data;
-  assert.ok(schema.properties.children);
-  assert.ok(Object.keys(schema.$defs).length);
+  const { schema } = await describeSchema('core', 'scene', { depth: 0 });
+  const sceneProperties = schema.properties as Record<string, unknown>;
+  const sceneDefs = schema.$defs as Record<string, unknown>;
+  assert.ok(sceneProperties.children);
+  assert.ok(Object.keys(sceneDefs).length);
   const refs = [...JSON.stringify(schema).matchAll(/"\$ref":"([^"]+)"/g)];
   assert.ok(refs.length > 0);
   for (const [, ref] of refs) {
@@ -88,9 +94,13 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
         .slice(1)
         .split('/')
         .slice(1)
-        .reduce((obj, key) => obj[key], schema),
+        .reduce<unknown>((obj, key) => (obj as Record<string, unknown>)[key], schema),
     );
   }
+  expect((await cli(['schema', 'core', 'scene', '--depth', '0'], 2)).errors[0]).toMatchObject({
+    code: 'ARGUMENT',
+    message: expect.stringContaining('32,000'),
+  });
 
   expect((await cli(['schema', 'flow'], 2)).errors[0].code).toBe('UNKNOWN_PACKAGE');
   for (const name of ['nodes', 'Node', 'toString', '../node']) {
@@ -260,7 +270,7 @@ test('default output is the receipt data as one compact JSON line', async () => 
   }
 });
 
-test('oversized schemas are guarded on both TTY and non-TTY unless --no-limit is passed', async () => {
+test('oversized schemas are always blocked at the 32,000-char ceiling on both TTY and non-TTY', async () => {
   for (const flags of [[], ['--json']]) {
     const args = ['schema', 'layout', 'grid', '--depth', '0', ...flags];
     let output = '';
@@ -274,27 +284,51 @@ test('oversized schemas are guarded on both TTY and non-TTY unless --no-limit is
         error += text;
       },
     };
-    // Both non-TTY pipes (agent hosts) and interactive TTYs enforce the 32,000-char guard by default.
+    // Both non-TTY pipes (agent hosts) and interactive TTYs enforce the hard 32,000-char ceiling.
     for (const stdoutIsTTY of [false, true]) {
       output = '';
       error = '';
       expect(await run(args, { ...io, stdoutIsTTY })).toBe(2);
       if (flags.length) {
-        expect(JSON.parse(output)).toMatchObject({ ok: false, errors: [{ code: 'ARGUMENT' }] });
+        expect(JSON.parse(output)).toMatchObject({
+          ok: false,
+          errors: [{ code: 'ARGUMENT', message: expect.stringContaining('32,000') }],
+        });
         expect(JSON.parse(output)).not.toHaveProperty('data');
       } else {
         expect(output).toBe('');
-        expect(error).toContain('--no-limit');
+        expect(error).toContain('32,000');
+        expect(error).not.toContain('--no-limit');
       }
     }
-    // Explicit --no-limit unlocks the full response.
+    // --no-limit is no longer accepted as an escape hatch.
     output = '';
     error = '';
-    expect(await run([...args, '--no-limit'], io)).toBe(0);
-    const full = JSON.parse(output);
-    expect((full.data ?? full).schema.properties.columns).toBeDefined();
+    expect(await run([...args, '--no-limit'], io)).toBe(2);
   }
   await cli(['validate', '-', '--no-limit'], 2, '{}');
+  // Programmatic Node API still returns the complete schema object without the CLI stdout ceiling.
+  const fullGrid = await describeSchema('layout', 'grid', { depth: 0 });
+  expect((fullGrid.schema.properties as Record<string, unknown>).columns).toBeDefined();
+});
+
+test('all core component default queries and narrow author paths stay within budget', async () => {
+  const catalog = (await cli(['schema', 'core'])).data;
+  for (const { name } of catalog.schemas) {
+    const receipt = await cli(['schema', 'core', name]);
+    expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(16_000);
+  }
+  for (const [name, path] of [
+    ['node', 'style.font'],
+    ['node', 'layout'],
+    ['node', 'shape'],
+    ['path', 'arrow'],
+    ['path', 'children.kind'],
+    ['scope', 'children.type'],
+  ]) {
+    const receipt = await cli(['schema', 'core', name, '--path', path]);
+    expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(16_000);
+  }
 });
 
 test('schema path selects author fields and depth counts visible property levels', async () => {
@@ -339,7 +373,7 @@ test('bounded schema receipts share animation items without merging branches or 
   const view = data.schema;
   const ref = view.anyOf[0].items.$ref;
   expect(ref).toMatch(/^#\/\$defs\//);
-  expect(view.$defs[ref.slice('#/$defs/'.length)].oneOf).toHaveLength(6);
+  expect(view.$defs[ref.slice('#/$defs/'.length)].oneOf).toHaveLength(5);
   const branches = [];
   for (const name of ['node', 'path', 'scope']) {
     const { schema } = (await cli(['schema', 'core', name, '--path', 'animations'])).data;
@@ -372,7 +406,7 @@ test('label variants share the field structure but retain their own descriptions
   }
 });
 
-test('repeated path targets retain a recursive polar origin inside the shared definition', async () => {
+test('deduplicated path targets retain a recursive polar origin without repeating identical target branches', async () => {
   for (const [name, path] of [
     ['path', 'children.to'],
     ['scene', 'children.children.to'],
@@ -381,12 +415,14 @@ test('repeated path targets retain a recursive polar origin inside the shared de
     const { data } = await cli(['schema', 'core', name, '--path', path]);
     expect(JSON.stringify(data).length + 1).toBeLessThanOrEqual(16_000);
     const view = data.schema;
-    const ref = view.anyOf[0].$ref;
-    expect(view.anyOf[1]).toEqual({ $ref: ref });
-    const target = view.$defs[ref.slice('#/$defs/'.length)];
-    const polarRef = target.anyOf[1].$ref;
-    const polar = view.$defs[polarRef.slice('#/$defs/'.length)];
-    expect(polar.properties.origin.anyOf).toContainEqual({ $ref: polarRef });
+    expect(view.anyOf).toHaveLength(3);
+    const resolveRef = (node: { $ref?: string; [key: string]: unknown }) =>
+      node.$ref ? view.$defs[node.$ref.slice('#/$defs/'.length)] : node;
+    const target = resolveRef(view.anyOf[0]);
+    const polarNode = target.anyOf[1];
+    const polarPointer = polarNode.$ref ?? '#/anyOf/0/anyOf/1';
+    const polar = resolveRef(polarNode);
+    expect(polar.properties.origin.anyOf).toContainEqual({ $ref: polarPointer });
   }
 });
 
@@ -1171,9 +1207,9 @@ test('schema supports batch property paths and batch component queries via CLI a
   const apiPaths = await describeSchema('core', 'node', { paths: ['style.font', 'layout'], depth: 1 });
   expect(apiPaths).toEqual(commaPaths);
 
-  const singleNode = (await cli(['schema', 'core', 'node', '--depth', '2'])).data;
-  const singlePath = (await cli(['schema', 'core', 'path', '--depth', '2'])).data;
-  const batchComponents = (await cli(['schema', 'core', 'node', 'path', '--depth', '2', '--no-limit'])).data;
+  const singleNode = (await cli(['schema', 'core', 'node'])).data;
+  const singlePath = (await cli(['schema', 'core', 'path'])).data;
+  const batchComponents = (await cli(['schema', 'core', 'node', 'path'])).data;
   expect(batchComponents).toEqual({
     packageName: singleNode.packageName,
     version: singleNode.version,
@@ -1183,8 +1219,13 @@ test('schema supports batch property paths and batch component queries via CLI a
     ],
   });
 
-  const apiBatch = await describeSchema('core', ['node', 'path'], { depth: 2 });
+  const apiBatch = await describeSchema('core', ['node', 'path'], { depth: 1 });
   expect(apiBatch).toEqual(batchComponents);
+
+  // Oversized batch query at --depth 2 is blocked by the 32,000-char CLI ceiling; Node API still returns it.
+  await cli(['schema', 'core', 'node', 'path', '--depth', '2'], 2);
+  const fullApiBatch = await describeSchema('core', ['node', 'path'], { depth: 2 });
+  expect(fullApiBatch.schemas.map(item => item.name)).toEqual(['node', 'path']);
 
   // Invalid batch path / component usages return exit code 2.
   for (const args of [
@@ -1337,4 +1378,84 @@ test('validate/render receipts include layout bounds, Node API accepts custom de
   );
   expect(deepReceipt.errors[0]?.code).toBe('RECONCILER_COMPILE_ERROR');
   expect(deepReceipt.errors[0]?.message).toContain('COMPOSITE_NEST_TOO_DEEP');
+});
+
+test('CLI 静态 SVG 导出走 Static 模式：含唯一 xmlns、无 data-retikz-id、正净收益重复箭头复用且交互轨道产出 SVG_ANIMATION_WARN', () => {
+  const longArrow = {
+    shape: 'customLongArrow',
+    baseSize: 10,
+    refX: 8,
+    markerWidth: 6,
+    markerHeight: 6,
+    marker: [
+      {
+        type: 'path' as const,
+        commands: [
+          { kind: 'move' as const, to: [0, 0] as [number, number] },
+          ...Array.from({ length: 18 }, (_, i) => ({
+            kind: 'line' as const,
+            to: [i + 1, (i % 3) + 1] as [number, number],
+          })),
+          { kind: 'close' as const },
+        ],
+        fill: { kind: 'contextStroke' as const },
+        stroke: { kind: 'contextStroke' as const },
+        strokeWidth: 1,
+      },
+    ],
+  };
+  const prepared = prepareDiagram({
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'node',
+        id: 'named-box',
+        position: [40, 40],
+        text: 'Hello',
+        animations: [
+          {
+            property: 'opacity',
+            duration: 200,
+            trigger: { onEvent: 'click' },
+            keyframes: [
+              { at: 0, value: 0.2 },
+              { at: 1, value: 1 },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  prepared.scene.primitives.push(
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [40, 0] },
+      ],
+      stroke: '#111',
+      arrowEnd: longArrow,
+    },
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 20] },
+        { kind: 'line', to: [40, 20] },
+      ],
+      stroke: '#00f',
+      arrowEnd: longArrow,
+    },
+  );
+
+  const rendered = renderPrepared(prepared);
+  expect(rendered.mediaType).toBe('image/svg+xml');
+  expect(rendered.content).toContain('xmlns="http://www.w3.org/2000/svg"');
+  expect((rendered.content.match(/xmlns=/g) ?? []).length).toBe(1);
+  expect(rendered.content).not.toContain('data-retikz-id=');
+  expect(rendered.content).not.toContain('data-retikz-anim=');
+  expect(rendered.content.match(/<use /g)).toHaveLength(2);
+  expect(rendered.warnings).toEqual([
+    expect.objectContaining({ code: 'SVG_ANIMATION_WARN', message: expect.any(String) }),
+  ]);
 });

@@ -47,6 +47,7 @@ export const resolveTheme = (
   try {
     return Object.freeze({ name, mode, colors: resolveCoreThemeColors(mode, definition.resolve({ mode })) });
   } catch (cause) {
+    if (cause instanceof RetikzCoreError) throw cause;
     throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `Theme name '${name}' resolution failed at ${path}.`, {
       cause,
     });

@@ -1,7 +1,7 @@
 import type { IRScene } from '@retikz/core';
+import { Scope } from '@retikz/react';
 
 import type { SceneCase } from '../../_benchmarks/scenes';
-import { Scope } from '../src';
 import { createSceneJsx } from './_scene-inputs';
 
 export const elementEdits = {

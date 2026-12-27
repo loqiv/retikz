@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BuiltinCompileWarningCode } from '../../../../core/src';
+import { RetikzCoreErrorCode } from '../../../../core/src';
 import type { PathPrimitive, ScenePrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -188,28 +188,40 @@ describe('pen 语义（逐模式，后接 line 验起点）', () => {
   });
 });
 
-describe('错误 / 回退（sugar+compile 而非 safeParse）', () => {
-  it('单给 startAngle → 视整圆 + warn', () => {
-    const warnings: Array<string> = [];
-    const ir = path(
+describe('非法部分弧组合（resolve 期显式拒绝）', () => {
+  it('仅指定 startAngle 或 endAngle 时抛出 Resolve 错误', () => {
+    const onlyStart = path(
       { type: 'step', kind: 'move', to: [0, 0] },
       { type: 'step', kind: 'circlePath', radius: 10, startAngle: 0 },
     );
-    const cmds = findPathPrim(compileTestResult(ir, { onWarn: w => warnings.push(w.code) }).scene.primitives).commands;
+    const onlyEnd = path(
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'ellipsePath', radius: { x: 15, y: 10 }, endAngle: 90 },
+    );
 
-    expect(cmds).toEqual([move([10, 0]), ellipseArc([0, 0], 10, 10, 0, 360)]);
-    expect(warnings).toContain(BuiltinCompileWarningCode.PartialArcNeedsBothAngles);
+    expect(() => compileTestResult(onlyStart, silent)).toThrow(
+      expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
+    );
+    expect(() => compileTestResult(onlyEnd, silent)).toThrow(
+      expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
+    );
   });
 
-  it("有角度 + closed:'closed' → warn 回退 chord", () => {
-    const warnings: Array<string> = [];
-    const ir = path(
+  it("部分弧搭配 closed:'closed' 或整圆搭配非 'closed' 闭合模式时抛出 Resolve 错误", () => {
+    const partialClosed = path(
       { type: 'step', kind: 'move', to: [0, 0] },
       { type: 'step', kind: 'circlePath', radius: 10, startAngle: 0, endAngle: 180, closed: 'closed' },
     );
-    const cmds = findPathPrim(compileTestResult(ir, { onWarn: w => warnings.push(w.code) }).scene.primitives).commands;
+    const fullOpen = path(
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'circlePath', radius: 10, closed: 'open' },
+    );
 
-    expect(cmds).toEqual([move([10, 0]), ellipseArc([0, 0], 10, 10, 0, 180), close()]);
-    expect(warnings).toContain(BuiltinCompileWarningCode.PartialArcClosedInvalid);
+    expect(() => compileTestResult(partialClosed, silent)).toThrow(
+      expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
+    );
+    expect(() => compileTestResult(fullOpen, silent)).toThrow(
+      expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
+    );
   });
 });

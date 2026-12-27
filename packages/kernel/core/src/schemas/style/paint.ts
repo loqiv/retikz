@@ -1,6 +1,5 @@
 import type { JsonObject, ValueOf } from '@retikz/foundation';
 import {
-  createOpenStringSchema,
   JsonObjectSchema,
   NormalizedFractionSchema,
   PositiveNumberSchema,
@@ -11,18 +10,19 @@ import {
 import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
-import type { IRPaintValue } from './graphic';
+import { createExcludedNameSchema } from '../_shared';
+import { CssColorSchema, OpacitySchema, PathFillRuleSchema } from './primitives';
+import type { IRContextualColor } from './stroke';
 import {
-  PaintValueSchema,
+  ContextualColorSchema,
   GraphicEffectsSchema,
   GraphicOpacityValueSchema,
-  StrokeWidthSchema,
-  StrokeDashPatternSchema,
-  StrokeDashOffsetSchema,
   PathLineCapSchema,
   PathLineJoinSchema,
-} from './graphic';
-import { CssColorSchema, OpacitySchema, PathFillRuleSchema } from './primitives';
+  StrokeDashOffsetSchema,
+  StrokeDashPatternSchema,
+  StrokeWidthSchema,
+} from './stroke';
 
 /** 单个 Pattern tile 允许展开的最大线型周期，限制 motif 数量与编译期内存 */
 const MAX_PATTERN_LINE_STYLE_PERIOD = 512;
@@ -49,11 +49,6 @@ export const ImageFit = {
 
 /** 图片填充适配方式取值 */
 export type ImageFit = ValueOf<typeof ImageFit>;
-
-/** 内置或自定义图案名称 */
-export const PatternShapeNameSchema = createOpenStringSchema(BuiltinPatternShape).describe(
-  'Pattern motif provider name: a Core built-in or a custom name registered via CompileOptions.patterns.',
-);
 
 /** 渐变色标配置 */
 export const GradientStopSchema = strictObject({
@@ -94,32 +89,24 @@ export const ConicGradientPaintSchema = strictObject({
 /** 图案线条基础样式字段 */
 const PatternLineFieldsSchema = strictObject({
   opacity: OpacitySchema.optional(),
-  shadow: lazy(() => GraphicEffectsSchema.shape.shadow),
-  blendMode: lazy(() => GraphicEffectsSchema.shape.blendMode),
+  shadow: GraphicEffectsSchema.shape.shadow,
+  blendMode: GraphicEffectsSchema.shape.blendMode,
   color: CssColorSchema.optional().describe('Line motif color override.'),
-  strokeWidth: lazy(() => StrokeWidthSchema)
-    .optional()
-    .describe('Line motif stroke width override in user units.'),
+  strokeWidth: StrokeWidthSchema.optional().describe('Line motif stroke width override in user units.'),
   dashed: boolean().optional().describe('Dashed preset override. Explicit `dashPattern` takes precedence.'),
   dotted: boolean().optional().describe('Dotted preset override. Explicit `dashPattern` and `dashed` take precedence.'),
-  dashPattern: lazy(() => StrokeDashPatternSchema)
-    .optional()
-    .describe('Explicit line motif dash pattern override; takes precedence over presets.'),
-  dashOffset: lazy(() => StrokeDashOffsetSchema)
-    .optional()
-    .describe('Line motif dash offset override in user units.'),
-  lineCap: lazy(() => PathLineCapSchema)
-    .optional()
-    .describe('Line motif endpoint cap override.'),
-  lineJoin: lazy(() => PathLineJoinSchema)
-    .optional()
-    .describe('Line motif corner join override.'),
+  dashPattern: StrokeDashPatternSchema.optional().describe(
+    'Explicit line motif dash pattern override; takes precedence over presets.',
+  ),
+  dashOffset: StrokeDashOffsetSchema.optional().describe('Line motif dash offset override in user units.'),
+  lineCap: PathLineCapSchema.optional().describe('Line motif endpoint cap override.'),
+  lineJoin: PathLineJoinSchema.optional().describe('Line motif corner join override.'),
 });
 
 /** 图案填充共享基础字段（适用于内置与自定义图案） */
 const PatternFieldsSchema = strictObject({
   fillRule: PathFillRuleSchema.optional(),
-  opacity: lazy(() => GraphicOpacityValueSchema).optional(),
+  opacity: GraphicOpacityValueSchema.optional(),
   shadow: PatternLineFieldsSchema.shape.shadow,
   blendMode: PatternLineFieldsSchema.shape.blendMode,
   kind: literal('pattern'),
@@ -237,20 +224,16 @@ export const GridPatternPaintSchema = PatternCommonSchema.extend({
   params: GridPatternParamsSchema.optional(),
 }).describe('Built-in `grid` pattern paint.');
 
-const BUILTIN_PATTERN_SHAPES: ReadonlySet<string> = new Set(Object.values(BuiltinPatternShape));
-
 /** 自定义图案填充配置 */
 export const CustomPatternPaintSchema = PatternCommonSchema.extend({
-  shape: NonBlankStringSchema.describe('Custom pattern motif provider name registered via CompileOptions.patterns.'),
+  shape: createExcludedNameSchema(
+    Object.values(BuiltinPatternShape),
+    "Builtin pattern shapes ('lines', 'dots', 'grid') must match their builtin params schema.",
+  ).describe('Custom pattern motif provider name registered via CompileOptions.patterns.'),
   params: JsonObjectSchema.optional().describe(
     'JSON parameters validated at compile time by the registered pattern definition.',
   ),
-})
-  .refine(value => !BUILTIN_PATTERN_SHAPES.has(value.shape), {
-    path: ['shape'],
-    error: "Builtin pattern shapes ('lines', 'dots', 'grid') must match their builtin params schema.",
-  })
-  .describe('Custom pattern paint selected by its registered shape name.');
+}).describe('Custom pattern paint selected by its registered shape name.');
 
 /** 图案填充配置 */
 export const PatternPaintSchema = union([
@@ -277,6 +260,15 @@ export const PaintSchema = union([
   PatternPaintSchema,
   ImagePaintSchema,
 ]).describe('Use a plain color on fill or stroke for solid paint.');
+
+/** 上下文颜色或结构化绘制资源 */
+export const PaintValueSchema: ZodType<IRPaintValue, IRPaintValue> = union([
+  ContextualColorSchema,
+  lazy(() => PaintSchema),
+]);
+
+/** 用于填充或描边的上下文颜色或结构化绘制资源 */
+export type IRPaintValue = IRContextualColor | IRPaint;
 
 /** 渐变 stop 类型 */
 export type IRGradientStop = ZodInfer<typeof GradientStopSchema>;

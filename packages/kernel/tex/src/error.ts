@@ -17,7 +17,7 @@ export const RetikzTexErrorCode = {
 export type RetikzTexErrorCode = ValueOf<typeof RetikzTexErrorCode>;
 
 /** TeX 包错误的结构化构造参数 */
-type RetikzTexErrorOptions = Readonly<{
+export type RetikzTexErrorOptions = Readonly<{
   /** 稳定错误码 */
   code: RetikzTexErrorCode;
   /** 面向调用方的原始错误消息 */
@@ -29,6 +29,8 @@ type RetikzTexErrorOptions = Readonly<{
 }>;
 
 type RetikzTexErrorCauseOptions = Readonly<Pick<RetikzTexErrorOptions, 'details' | 'cause'>>;
+
+const EMPTY_DETAILS = Object.freeze({});
 
 /** TeX 包统一的结构化错误 */
 export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
@@ -59,11 +61,11 @@ export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzTexErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzTexErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzTexErrorCode, message };
     super({
       code: options.code,
       message: options.message,
-      details: options.details ?? Object.freeze({ code: options.code }),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

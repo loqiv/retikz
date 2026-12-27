@@ -18,7 +18,6 @@ export {
   PatternLineStyleOverrideSchema,
   PatternLineStyleSchema,
   PatternPaintSchema,
-  PatternShapeNameSchema,
   RadialGradientPaintSchema,
 } from './paint';
 export type {

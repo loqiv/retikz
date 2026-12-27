@@ -89,5 +89,5 @@ export const previewControlContract = {
     },
     { id: 'numeric-anchor', label: 'Numeric anchor', values: { anchor: 'angle', anchorAngle: 135 } },
   ],
-  relatedApis: ['Node.cornerRadius', 'Node.position', 'Draw.way', 'IRNodeTarget.anchor'],
+  relatedApis: ['Node.shape', 'Node.position', 'Draw.way', 'IRNodeTarget.anchor'],
 } satisfies PreviewControlContract;

@@ -1,14 +1,14 @@
-import type { IRPosition, PathCommand, PathPrimitive, CompiledPathAppearance } from '@retikz/core';
+import type { PathCommand, PathPrimitive, CompiledPathAppearance } from '@retikz/core';
 
 /** 将闭合带状轮廓命令与已编译外观合成为 `PathPrimitive`。填充默认依次回退 `color` 与 `'currentColor'`，描边字段仅在启用描边时附加 */
 export const styledPrimitiveFromOutline = (
-  outline: { commands: Array<PathCommand>; points: Array<IRPosition> },
+  commands: Array<PathCommand>,
   appearance: CompiledPathAppearance,
 ): PathPrimitive => {
   const strokeRequested = appearance.isStrokeEnabled;
   const primitive: PathPrimitive = {
     type: 'path',
-    commands: outline.commands,
+    commands,
     fill: appearance.fill ?? appearance.color ?? 'currentColor',
     fillRule: appearance.fillRule,
     fillOpacity: appearance.fillOpacity,

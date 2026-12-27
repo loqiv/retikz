@@ -58,7 +58,7 @@ export const ellipse = {
   contains: (e: Ellipse, p: Position): boolean => {
     if (e.rx === 0 || e.ry === 0) return false;
     const [lx, ly] = worldToLocal(e, p);
-    return (lx * lx) / (e.rx * e.rx) + (ly * ly) / (e.ry * e.ry) <= 1;
+    return Math.hypot(lx / e.rx, ly / e.ry) <= 1;
   },
   /**
    * 计算从椭圆中心射向目标点的射线与椭圆边界的交点
@@ -72,12 +72,13 @@ export const ellipse = {
 
     const [lx, ly] = worldToLocal(e, toward);
     if (lx === 0 && ly === 0) return [e.x, e.y];
+    if (ly === 0) return localToWorld(e, [lx > 0 ? Math.abs(e.rx) : -Math.abs(e.rx), 0]);
+    if (lx === 0) return localToWorld(e, [0, ly > 0 ? Math.abs(e.ry) : -Math.abs(e.ry)]);
 
-    const a = lx / e.rx;
-    const b = ly / e.ry;
-    const t = 1 / Math.sqrt(a * a + b * b);
+    const norm = Math.hypot(lx / e.rx, ly / e.ry);
+    if (!Number.isFinite(norm) || norm === 0) return [e.x, e.y];
 
-    return localToWorld(e, [lx * t, ly * t]);
+    return localToWorld(e, [lx / norm, ly / norm]);
   },
   /**
    * 计算椭圆（支持可选旋转弧度）的轴对齐外接矩形

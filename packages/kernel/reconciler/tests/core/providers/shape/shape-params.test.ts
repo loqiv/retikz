@@ -187,17 +187,44 @@ describe('shape × Node 变换 / bbox 交互', () => {
     expect(findByType(compiled.primitives, 'rect') ?? findByType(compiled.primitives, 'group')).toBeDefined();
   });
 
-  it('nested_shape_with_scale：带 scale 的 Node × nested shape → 尺寸协同（与无 scale 不同）', () => {
+  it('nested_shape_with_scale：未实现 scaleParams 时不隐式递归缩放 params，显式实现 scaleParams 时协同缩放', () => {
     const base = compileTestResult(
       scene([{ type: 'node', id: 'A', position: [0, 0], shape: { type: 'ring', params: { r: 30 } } }]),
-      { shapes: [{ ...ringShape(), name: 'ring' }] },
+      { shapes: [ringShape()] },
     ).scene;
-    const scaled = compileTestResult(
+    const unscaledWithoutHook = compileTestResult(
       scene([{ type: 'node', id: 'A', position: [0, 0], shape: { type: 'ring', params: { r: 30 } }, scale: 2 }]),
-      { shapes: [{ ...ringShape(), name: 'ring' }] },
+      { shapes: [ringShape()] },
     ).scene;
 
-    expect(findByType(scaled.primitives, 'ellipse')).not.toEqual(findByType(base.primitives, 'ellipse'));
+    expect(findByType(unscaledWithoutHook.primitives, 'ellipse')).toEqual(findByType(base.primitives, 'ellipse'));
+
+    const scalableRing = defineShape({
+      name: 'ring',
+      paramsSchema: strictObject({ r: number() }),
+      computeCircumscribedGeometry: (_hw, _hh, params) => ({ halfWidth: params.r, halfHeight: params.r }),
+      computeBoundaryPoint: (rect: CenteredBox, _toward: Position, params): Position => [rect.x + params.r, rect.y],
+      resolveAnchor: (rect: CenteredBox, name) => (name === 'center' ? [rect.x, rect.y] : undefined),
+      scaleParams: (params, sx, sy) => ({ r: params.r * Math.sqrt(sx * sy) }),
+      *emit(rect: CenteredBox, _style, _round, params): Iterable<ScenePrimitive> {
+        yield {
+          type: 'ellipse',
+          cx: rect.x,
+          cy: rect.y,
+          rx: params.r,
+          ry: params.r,
+          fill: 'transparent',
+          stroke: 'currentColor',
+          strokeWidth: 1,
+        };
+      },
+    });
+    const scaled = compileTestResult(
+      scene([{ type: 'node', id: 'A', position: [0, 0], shape: { type: 'ring', params: { r: 30 } }, scale: 2 }]),
+      { shapes: [scalableRing] },
+    ).scene;
+
+    expect(findByType(scaled.primitives, 'ellipse')).toMatchObject({ rx: 60, ry: 60 });
   });
 
   it('circumscribe_aabb_drives_bbox：参数化形状 circumscribe 返回的 AABB 驱动 layout bbox', () => {

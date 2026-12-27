@@ -1,20 +1,29 @@
-import { createBoundaryStore } from '../src/compile/boundary';
-import type { CompiledBoundaryGeometry } from '../src/compile/boundary';
-import { createPositionEvaluateContext } from '../src/compile/reference';
-import type { CompiledReferenceGeometry } from '../src/compile/reference';
-import { createClipRegistry } from '../src/compile/resource';
-import type { CompileBounds } from '../src/compile/scene';
-import { compileScope } from '../src/compile/scope';
+import {
+  compileScope,
+  createBoundaryStore,
+  createClipRegistry,
+  createPositionEvaluateContext,
+  resolveClipRegistry,
+  resolveScope,
+  resolveScopeInheritance,
+  resolveShapeRegistry,
+  resolveThemeRegistry,
+} from '@retikz/core';
 import type {
+  CompiledReferenceGeometry,
   CompiledScope,
-  InputScopeCompile,
-  PreparedScopeCompilation,
+  GroupPrimitive,
+  IRAnimationTrack,
+  IRPosition,
+  IRTransform,
+  PathCommand,
+  SceneClipPath,
   ScopeCompileContext,
-} from '../src/compile/scope';
-import type { GroupPrimitive, PathCommand, SceneClipPath } from '../src/contract';
-import { resolveClipRegistry, resolveShapeRegistry, resolveThemeRegistry } from '../src/providers';
-import { resolveScope, resolveScopeInheritance } from '../src/resolve/scope';
-import type { IRAnimationTrack, IRPosition, IRTransform } from '../src/schemas';
+} from '@retikz/core';
+
+import type { CompiledBoundaryGeometry } from '../src/compile/boundary';
+import type { CompileBounds } from '../src/compile/scene';
+import type { InputScopeCompile, PreparedScopeCompilation } from '../src/compile/scope';
 
 /** 同输入的Core阶段产物复用；有效性和跨次资源恢复由调用方负责 */
 export type ScopeBenchmarkReuse =

@@ -50,12 +50,12 @@ export const layoutChain: CellLayout<ChainStructure> = (structure, request, base
         : { ...item, branches: item.branches.map(measureItems) },
     );
   const measured = measureItems(resolved.items);
-  const block = layoutChainItems(measured, resolved.layout, resolved.connection, down);
+  const block = layoutChainItems(measured, resolved.layout.gap, resolved.connection, down);
   if (context.request.kind === 'contribution')
     return layoutCells(
       [],
       { width: down ? block.height : block.width, height: down ? block.width : block.height, scope },
-      context,
+      request,
     );
 
   // 布局完成后将主轴坐标映射回画布坐标，并为每个单元格生成共享同一分配边界的引用节点供连线寻址
@@ -94,6 +94,6 @@ export const layoutChain: CellLayout<ChainStructure> = (structure, request, base
         { type: 'scope', localNamespace: true, defaults: { reset: ['node'] }, children: [...referenceNodes, ...paths] },
       ],
     },
-    context,
+    request,
   );
 };

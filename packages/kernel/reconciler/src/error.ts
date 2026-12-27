@@ -9,18 +9,13 @@ export const RetikzReconcilerErrorCode = {
   Compile: 'RECONCILER_COMPILE_ERROR',
   /** 输入契约无效 */
   Contract: 'RECONCILER_CONTRACT_ERROR',
-  /** JSON 捕获失败 */
-  Json: 'RECONCILER_JSON_ERROR',
 } as const;
 
 /** Reconciler 包稳定错误码取值 */
 export type RetikzReconcilerErrorCode = ValueOf<typeof RetikzReconcilerErrorCode>;
 
-type RetikzReconcilerErrorDetailsField<
-  TCode extends RetikzReconcilerErrorCode,
-  TDetails extends Readonly<Record<string, unknown>>,
-> =
-  Readonly<{ code: TCode }> extends TDetails
+type RetikzReconcilerErrorDetailsField<TDetails extends Readonly<Record<string, unknown>>> =
+  Readonly<Record<string, never>> extends TDetails
     ? {
         /** 失败上下文的结构化详情 */
         readonly details?: TDetails;
@@ -33,7 +28,7 @@ type RetikzReconcilerErrorDetailsField<
 /**
  * Reconciler 包错误的结构化构造参数
  * @template TCode 错误码的字面量类型，默认为 `RetikzReconcilerErrorCode`
- * @template TDetails 随错误携带的结构化详情类型，默认为只读字符串键值记录；默认详情 `{ code }` 不满足该类型时必须提供 `details`
+ * @template TDetails 随错误携带的结构化详情类型，默认为只读字符串键值记录；空详情不满足该类型时必须提供 `details`
  */
 export type RetikzReconcilerErrorOptions<
   TCode extends RetikzReconcilerErrorCode = RetikzReconcilerErrorCode,
@@ -46,16 +41,15 @@ export type RetikzReconcilerErrorOptions<
   /** 导致当前失败的原始异常或值 */
   cause?: unknown;
 }> &
-  RetikzReconcilerErrorDetailsField<TCode, TDetails>;
+  RetikzReconcilerErrorDetailsField<TDetails>;
 
-type RetikzReconcilerErrorCauseOptions<
-  TCode extends RetikzReconcilerErrorCode,
-  TDetails extends Readonly<Record<string, unknown>>,
-> = Readonly<{
+type RetikzReconcilerErrorCauseOptions<TDetails extends Readonly<Record<string, unknown>>> = Readonly<{
   /** 导致当前失败的原始异常或值 */
   cause?: unknown;
 }> &
-  RetikzReconcilerErrorDetailsField<TCode, TDetails>;
+  RetikzReconcilerErrorDetailsField<TDetails>;
+
+const EMPTY_DETAILS = Object.freeze({});
 
 /**
  * Reconciler 包统一的结构化错误
@@ -67,13 +61,13 @@ export class RetikzReconcilerError<
   TDetails extends Readonly<Record<string, unknown>> = Readonly<Record<string, unknown>>,
 > extends RetikzError<TCode, TDetails> {
   /**
-   * 使用默认错误码与默认详情创建 Reconciler 错误
-   * @description 仅当 `TCode` 接受默认错误码且 `TDetails` 接受默认详情 `{ code }` 时可用；否则必须传入完整结构化参数
+   * 使用默认错误码与默认空详情创建 Reconciler 错误
+   * @description 仅当 `TCode` 接受默认错误码且 `TDetails` 接受空详情 `{}` 时可用；否则必须传入完整结构化参数
    * @param args 面向调用方的错误消息，或完整结构化构造参数
    */
   constructor(
     ...args: typeof RetikzReconcilerErrorCode.Default extends TCode
-      ? Readonly<{ code: typeof RetikzReconcilerErrorCode.Default }> extends TDetails
+      ? Readonly<Record<string, never>> extends TDetails
         ? [message: string]
         : [options: RetikzReconcilerErrorOptions<TCode, TDetails>]
       : [options: RetikzReconcilerErrorOptions<TCode, TDetails>]
@@ -85,18 +79,18 @@ export class RetikzReconcilerError<
   constructor(options: RetikzReconcilerErrorOptions<TCode, TDetails>);
   /**
    * 使用显式错误码与消息创建 Reconciler 错误
-   * @description 当默认详情 `{ code }` 不满足 `TDetails` 时，必须通过第三个参数传入 `details`
+   * @description 当默认空详情 `{}` 不满足 `TDetails` 时，必须通过第三个参数传入 `details`
    * @param args 错误码、消息以及可选或必填的详情与原始原因
    */
   constructor(
-    ...args: Readonly<{ code: TCode }> extends TDetails
-      ? [code: TCode, message: string, options?: RetikzReconcilerErrorCauseOptions<TCode, TDetails>]
-      : [code: TCode, message: string, options: RetikzReconcilerErrorCauseOptions<TCode, TDetails>]
+    ...args: Readonly<Record<string, never>> extends TDetails
+      ? [code: TCode, message: string, options?: RetikzReconcilerErrorCauseOptions<TDetails>]
+      : [code: TCode, message: string, options: RetikzReconcilerErrorCauseOptions<TDetails>]
   );
   constructor(
     optionsOrMessageOrCode: RetikzReconcilerErrorOptions<TCode, TDetails> | string,
     message?: string,
-    causeOptions?: RetikzReconcilerErrorCauseOptions<TCode, TDetails>,
+    causeOptions?: RetikzReconcilerErrorCauseOptions<TDetails>,
   ) {
     const resolvedCauseOptions = causeOptions;
     const options =
@@ -113,7 +107,7 @@ export class RetikzReconcilerError<
     super({
       code: options.code,
       message: options.message,
-      details: options.details ?? (Object.freeze({ code: options.code }) as unknown as TDetails),
+      details: options.details ?? (EMPTY_DETAILS as TDetails),
       cause: options.cause,
     });
   }

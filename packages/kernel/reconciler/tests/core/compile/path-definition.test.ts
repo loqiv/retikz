@@ -11,7 +11,12 @@ import type {
   PathPrimitive,
   ScenePrimitive,
 } from '../../../../core/src';
-import { createContractViolationError, BuiltinCompileWarningCode, definePath, PathSchema } from '../../../../core/src';
+import {
+  createContractViolationError,
+  BuiltinCompileWarningCode,
+  definePath,
+  PathBaseSchema,
+} from '../../../../core/src';
 import { compileTestResult } from '../../helpers/compilation';
 
 const steps = [
@@ -41,7 +46,7 @@ const pathPrims = (ir: IRScene, options?: Parameters<typeof compileTestResult>[1
     (primitive): primitive is PathPrimitive => primitive.type === 'path',
   );
 
-const customPathSchema = <TKind extends string>(kind: TKind) => PathSchema.extend({ kind: literal(kind) });
+const customPathSchema = <TKind extends string>(kind: TKind) => PathBaseSchema.extend({ kind: literal(kind) });
 
 describe('Path 注册表', () => {
   it('将省略的种类编译为内置描边路径', () => {
@@ -86,7 +91,7 @@ describe('Path 注册表', () => {
   it('让自定义路径定义重用内置描边发射器', () => {
     const highlight = definePath({
       name: 'highlight',
-      schema: PathSchema.extend({
+      schema: PathBaseSchema.extend({
         kind: literal('highlight'),
         kindOptions: strictObject({ stroke: NonBlankStringSchema }),
       }),
@@ -328,7 +333,7 @@ describe('Path 注册表', () => {
   it('自定义路径类型选项错误包含提供者和 ir 路径', () => {
     const highlight = definePath({
       name: 'highlight',
-      schema: PathSchema.extend({
+      schema: PathBaseSchema.extend({
         kind: literal('highlight'),
         kindOptions: strictObject({ stroke: NonBlankStringSchema }),
       }),
