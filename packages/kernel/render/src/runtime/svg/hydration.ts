@@ -29,96 +29,6 @@ const escapeCssAttributeValue = (value: string): string => {
   return escaped;
 };
 
-/** SVG per-id 动画控制：查公共 `data-retikz-id` 索引与 `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
-const createSvgAnimationControls = (
-  root: Element,
-  idIndex: SvgIdIndex,
-  defaultId: string,
-  stoppedByElement: WeakMap<Element, Set<Animation>>,
-  resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
-): HydrationAnimationControls => {
-  const animationsFor = (id: string, includeStopped: boolean): Array<readonly [Element, Animation]> => {
-    const escaped = escapeCssAttributeValue(id);
-    const elements = new Set<Element>(idIndex.getAll(id));
-    for (const owner of root.querySelectorAll(`[data-retikz-animation-owner="${escaped}"]`)) {
-      elements.add(owner);
-    }
-
-    for (const element of resolveAdditionalElements?.(id) ?? []) elements.add(element);
-    const seen = new Set<Animation>();
-    const out: Array<readonly [Element, Animation]> = [];
-    const append = (element: Element, animation: Animation): void => {
-      if (seen.has(animation)) return;
-      seen.add(animation);
-      out.push([element, animation]);
-    };
-
-    elements.forEach(element => {
-      const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
-      if (typeof getAnimations === 'function') {
-        for (const animation of getAnimations.call(element)) append(element, animation);
-      }
-      if (includeStopped) {
-        for (const animation of stoppedByElement.get(element) ?? []) append(element, animation);
-      }
-    });
-
-    return out;
-  };
-
-  const rememberStopped = (element: Element, animation: Animation): void => {
-    const remembered = stoppedByElement.get(element) ?? new Set<Animation>();
-    remembered.add(animation);
-    stoppedByElement.set(element, remembered);
-  };
-
-  const forgetStopped = (element: Element, animation: Animation): void => {
-    const remembered = stoppedByElement.get(element);
-    if (remembered === undefined) return;
-    remembered.delete(animation);
-    if (remembered.size === 0) stoppedByElement.delete(element);
-  };
-
-  const forEach = (
-    id: string | undefined,
-    includeStopped: boolean,
-    fn: (animation: Animation, element: Element) => void,
-  ): void => {
-    for (const [element, animation] of animationsFor(id ?? defaultId, includeStopped)) {
-      try {
-        fn(animation, element);
-      } catch {
-        // 隔离单个动画异常，避免影响其余命中动画
-      }
-    }
-  };
-
-  return {
-    play: id =>
-      forEach(id, true, (animation, element) => {
-        animation.play();
-        forgetStopped(element, animation);
-      }),
-    pause: id => forEach(id, false, animation => animation.pause()),
-    restart: id =>
-      forEach(id, true, (animation, element) => {
-        animation.cancel();
-        animation.play();
-        forgetStopped(element, animation);
-      }),
-    stop: id =>
-      forEach(id, true, (animation, element) => {
-        rememberStopped(element, animation);
-        animation.cancel();
-      }),
-    seek: (timeMs, id) =>
-      forEach(id, true, (animation, element) => {
-        animation.currentTime = timeMs;
-        forgetStopped(element, animation);
-      }),
-  };
-};
-
 /** 构造 SVG 水合绑定所需的输入配置 */
 export type SvgHydrationBindingInput = Readonly<{
   host: SVGSVGElement;
@@ -181,11 +91,7 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
       resolvePrimitivePaths: id => this.getPrimitivePathsByPublicId().get(id),
       resolveElement: (event, id) => this.resolveElement(event, id),
       resolvePoint: createLayoutPointProjector(this.host, scene.layout),
-      makeAnimation: id =>
-        createSvgAnimationControls(this.host, this.idIndex, id, this.stoppedByElement, publicId => {
-          this.ensurePublicIdDerivedMaps();
-          return [...(this.animationElementsByPublicIdCache?.get(publicId) ?? [])];
-        }),
+      makeAnimation: id => this.createAnimationControls(id),
     });
   }
 
@@ -310,5 +216,90 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
 
     this.firstElementByPublicIdCache = firstByPublicId;
     this.animationElementsByPublicIdCache = animByPublicId;
+  }
+
+  /** 为事件上下文构造按 `id` 控制 SVG 动画（含 WAAPI 与 CSS 动画）的句柄 */
+  private createAnimationControls(defaultId: string): HydrationAnimationControls {
+    return {
+      play: id =>
+        this.forEachAnimation(id ?? defaultId, true, (animation, element) => {
+          animation.play();
+          this.forgetStoppedAnimation(element, animation);
+        }),
+      pause: id => this.forEachAnimation(id ?? defaultId, false, animation => animation.pause()),
+      restart: id =>
+        this.forEachAnimation(id ?? defaultId, true, (animation, element) => {
+          animation.cancel();
+          animation.play();
+          this.forgetStoppedAnimation(element, animation);
+        }),
+      stop: id =>
+        this.forEachAnimation(id ?? defaultId, true, (animation, element) => {
+          this.rememberStoppedAnimation(element, animation);
+          animation.cancel();
+        }),
+      seek: (timeMs, id) =>
+        this.forEachAnimation(id ?? defaultId, true, (animation, element) => {
+          animation.currentTime = timeMs;
+          this.forgetStoppedAnimation(element, animation);
+        }),
+    };
+  }
+
+  private animationsFor(id: string, includeStopped: boolean): Array<readonly [Element, Animation]> {
+    this.ensurePublicIdDerivedMaps();
+    const escaped = escapeCssAttributeValue(id);
+    const elements = new Set<Element>(this.idIndex.getAll(id));
+    for (const owner of this.host.querySelectorAll(`[data-retikz-animation-owner="${escaped}"]`)) {
+      elements.add(owner);
+    }
+    for (const element of this.animationElementsByPublicIdCache?.get(id) ?? []) elements.add(element);
+
+    const seen = new Set<Animation>();
+    const out: Array<readonly [Element, Animation]> = [];
+    const append = (element: Element, animation: Animation): void => {
+      if (seen.has(animation)) return;
+      seen.add(animation);
+      out.push([element, animation]);
+    };
+
+    elements.forEach(element => {
+      const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
+      if (typeof getAnimations === 'function') {
+        for (const animation of getAnimations.call(element)) append(element, animation);
+      }
+      if (includeStopped) {
+        for (const animation of this.stoppedByElement.get(element) ?? []) append(element, animation);
+      }
+    });
+
+    return out;
+  }
+
+  private rememberStoppedAnimation(element: Element, animation: Animation): void {
+    const remembered = this.stoppedByElement.get(element) ?? new Set<Animation>();
+    remembered.add(animation);
+    this.stoppedByElement.set(element, remembered);
+  }
+
+  private forgetStoppedAnimation(element: Element, animation: Animation): void {
+    const remembered = this.stoppedByElement.get(element);
+    if (remembered === undefined) return;
+    remembered.delete(animation);
+    if (remembered.size === 0) this.stoppedByElement.delete(element);
+  }
+
+  private forEachAnimation(
+    id: string,
+    includeStopped: boolean,
+    fn: (animation: Animation, element: Element) => void,
+  ): void {
+    for (const [element, animation] of this.animationsFor(id, includeStopped)) {
+      try {
+        fn(animation, element);
+      } catch {
+        // 隔离单个动画异常，避免影响其余命中动画
+      }
+    }
   }
 }
