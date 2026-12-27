@@ -11,7 +11,7 @@ const bindWaapiDescriptors = (root: Element): AnimationControls =>
   bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
-    { idIndex: SvgIdIndex.collect(root) },
+    SvgIdIndex.collect(root),
   ).controls;
 import { compileTestResult } from '../helpers/compilation';
 

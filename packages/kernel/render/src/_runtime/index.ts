@@ -1,5 +1,4 @@
 export * from './animation';
-export * from './cleanup';
 export * from './config';
 export type { PreparedSceneFrame, SceneRuntimeSnapshot } from './frame';
 export * from './handlers';

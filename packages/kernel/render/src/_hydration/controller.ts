@@ -7,7 +7,6 @@ import type { HydrationContextBuilder, HydrationContext } from './context';
 import { noopAnimationControls } from './context';
 import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from './events';
 import { EVENT_DOM_TYPE, RetikzEvent } from './events';
-import { createHydrationSetupError } from './setup';
 
 /** `HydrationController.update` 接受的增量更新输入 */
 export type HydrationUpdateInput = Readonly<{
@@ -64,26 +63,15 @@ const classifyUsedEvents = (
   return { direct, hasMove, needsHover };
 };
 
-/** 尽力执行一组 teardown；成功项移除，失败项保留，并抛出首个错误 */
-const flushTeardowns = (teardowns: Array<() => void>, reverse = false): void => {
-  const pending = reverse ? [...teardowns].reverse() : [...teardowns];
-  let failed = false;
-  let firstCause: unknown;
-
-  for (const teardown of pending) {
+/** 尽力逆序撤销本次失败前刚挂载的监听器，避免回滚异常掩盖原始注册失败 */
+const rollbackAttached = (teardowns: ReadonlyArray<() => void>): void => {
+  for (let index = teardowns.length - 1; index >= 0; index -= 1) {
     try {
-      teardown();
-      const index = teardowns.indexOf(teardown);
-      if (index !== -1) teardowns.splice(index, 1);
-    } catch (cause) {
-      if (!failed) {
-        failed = true;
-        firstCause = cause;
-      }
+      teardowns[index]();
+    } catch {
+      // 忽略回滚清理异常，保持原始注册失败为主错误
     }
   }
-
-  if (failed) throw firstCause;
 };
 
 /**
@@ -105,7 +93,6 @@ export class HydrationController {
   private readonly renderer: RenderMode;
   private readonly directListeners = new Map<RetikzEvent, () => void>();
   private readonly hoverListeners = new Map<'pointermove' | 'pointerleave' | 'pointerout', () => void>();
-  private readonly failedTeardowns: Array<() => void> = [];
 
   private handlers: HydrationHandlers;
   private locate: Locate;
@@ -148,10 +135,7 @@ export class HydrationController {
       needsHover: nextNeedsHover,
     } = classifyUsedEvents(collectUsedEvents(nextHandlers));
 
-    // 1. 先清理历史遗留失败项；若仍失败则中止本次更新，避免同事件重复分发
-    flushTeardowns(this.failedTeardowns);
-
-    // 2. 先增量挂载新增的直接事件与悬停监听（失败时仅回滚本次新增项，完好保留既有绑定）
+    // 1. 增量挂载新增的直接事件与悬停监听（失败时尽力回滚本次新增项，完好保留既有绑定）
     const addedDirect: Array<RetikzEvent> = [];
     const addedHover: Array<'pointermove' | 'pointerleave' | 'pointerout'> = [];
     const addedTeardowns: Array<() => void> = [];
@@ -171,14 +155,7 @@ export class HydrationController {
       for (const name of addedDirect) this.directListeners.delete(name);
       for (const domType of addedHover) this.hoverListeners.delete(domType);
       if (this.hoverListeners.size === 0) this.lastTarget = null;
-
-      try {
-        flushTeardowns(addedTeardowns, true);
-      } catch (cleanupCause) {
-        this.failedTeardowns.push(...addedTeardowns);
-        throw createHydrationSetupError(cause, cleanupCause, this);
-      }
-
+      rollbackAttached(addedTeardowns);
       throw cause;
     }
 
@@ -187,11 +164,11 @@ export class HydrationController {
       for (const name of addedDirect) this.directListeners.delete(name);
       for (const domType of addedHover) this.hoverListeners.delete(domType);
       if (this.hoverListeners.size === 0) this.lastTarget = null;
-      flushTeardowns(addedTeardowns, true);
+      rollbackAttached(addedTeardowns);
       return;
     }
 
-    // 3. 移除不再需要的直接事件与悬停监听（卸载失败的项保留在表内，避免重复注册）
+    // 2. 移除不再需要的直接事件与悬停监听（卸载失败的项保留在表内，避免重复注册）
     let removalFailed = false;
     let firstRemovalError: unknown;
 
@@ -261,15 +238,6 @@ export class HydrationController {
           failed = true;
           firstCause = cause;
         }
-      }
-    }
-
-    try {
-      flushTeardowns(this.failedTeardowns);
-    } catch (cause) {
-      if (!failed) {
-        failed = true;
-        firstCause = cause;
       }
     }
 
@@ -394,14 +362,7 @@ export class HydrationController {
       this.directListeners.clear();
       this.hoverListeners.clear();
       this.isDisposed = true;
-
-      try {
-        flushTeardowns(attachedLog, true);
-      } catch (cleanupCause) {
-        this.failedTeardowns.push(...attachedLog);
-        throw createHydrationSetupError(cause, cleanupCause, this);
-      }
-
+      rollbackAttached(attachedLog);
       throw cause;
     }
   }

@@ -608,7 +608,6 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
       expect(cancel).toHaveBeenCalledTimes(1);
       expect(() => executor.dispose()).not.toThrow();
-      expect(cancel).toHaveBeenCalledTimes(2);
     } finally {
       if (previousAnimate === undefined) delete (SVGElement.prototype as { animate?: unknown }).animate;
       else Object.defineProperty(SVGElement.prototype, 'animate', previousAnimate);

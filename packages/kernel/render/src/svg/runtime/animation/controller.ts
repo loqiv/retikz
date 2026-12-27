@@ -2,7 +2,7 @@ import type { SceneIdentity } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../../_animation';
 import { runBestEffortCleanup, SceneIdentityMap } from '../../../_runtime';
-import type { AnimationDiff, DisposableCleanupQueue } from '../../../_runtime';
+import type { AnimationDiff } from '../../../_runtime';
 import { getElementAnimations } from '../dom';
 import type { SvgDomRegistry, SvgIdIndex } from '../state';
 import { bindWaapiDescriptorHandle, resolveWaapiTriggerElement } from './waapi';
@@ -57,7 +57,6 @@ type InputSvgAnimationState = {
   diff: AnimationDiff;
   previous: SvgAnimationState | undefined;
   preserve: boolean;
-  cleanupQueue: DisposableCleanupQueue<AnimationControls>;
 };
 
 /** 读取单趟收集的 CSS 动画元素上活跃的 CSS `@keyframes` 动画实例（零 `querySelectorAll`） */
@@ -189,13 +188,9 @@ class SvgAnimationGroup {
 }
 
 /** 创建受内部门控保护、支持回滚恢复的 WAAPI 动画控制句柄 */
-const createSvgAnimationControl = (
-  elements: ReadonlyArray<Element>,
-  cleanupQueue: DisposableCleanupQueue<AnimationControls>,
-  idIndex: SvgIdIndex,
-): SvgAnimationControl => {
+const createSvgAnimationControl = (elements: ReadonlyArray<Element>, idIndex: SvgIdIndex): SvgAnimationControl => {
   const gate = { enabled: true };
-  const bound = bindWaapiDescriptorHandle(elements, () => gate.enabled, { cleanupQueue, idIndex });
+  const bound = bindWaapiDescriptorHandle(elements, () => gate.enabled, idIndex);
 
   const raw = bound.controls;
   const controls: AnimationControls = Object.freeze({
@@ -210,7 +205,7 @@ const createSvgAnimationControl = (
     },
     dispose: () => {
       gate.enabled = false;
-      cleanupQueue.dispose(raw);
+      raw.dispose();
     },
     get time() {
       return raw.time;
@@ -230,9 +225,9 @@ const createSvgAnimationControl = (
   } catch (cause) {
     gate.enabled = false;
     try {
-      cleanupQueue.dispose(raw);
+      raw.dispose();
     } catch {
-      // 失败 controls 已进入 renderer 级队列；原始异常保持 primary
+      // 忽略清理异常，保持原始异常为主错误
     }
     throw cause;
   }
@@ -268,7 +263,7 @@ export const createSvgAnimationState = (
   created: ReadonlyArray<SvgAnimationControl>;
   retired: ReadonlyArray<SvgAnimationControl>;
 }> => {
-  const { registry, diff, previous, preserve, cleanupQueue } = input;
+  const { registry, diff, previous, preserve } = input;
   const { idIndex, waapi: grouped, cssAnimatedElements } = registry;
   const previousByIdentity = new SceneIdentityMap(previous?.bindings.map(binding => [binding.identity, binding]) ?? []);
   const changedIdentities = new SceneIdentityMap(diff.changes.map(change => [change.identity, true] as const));
@@ -288,7 +283,7 @@ export const createSvgAnimationState = (
         return existing;
       }
 
-      const control = createSvgAnimationControl(group.elements, cleanupQueue, idIndex);
+      const control = createSvgAnimationControl(group.elements, idIndex);
       created.push(control);
 
       return { identity: group.identity, ...control };
@@ -302,7 +297,7 @@ export const createSvgAnimationState = (
         ? previous.root
         : grouped.root.length === 0
           ? undefined
-          : createSvgAnimationControl(grouped.root, cleanupQueue, idIndex);
+          : createSvgAnimationControl(grouped.root, idIndex);
     if (root !== undefined) {
       if (root === previous?.root) reusedControls.add(root);
       else created.push(root);

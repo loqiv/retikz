@@ -2,10 +2,7 @@ import type { IdClockStore } from '../../../_animation';
 import { runBestEffortCleanup } from '../../../_runtime';
 import { calculateMeetFit, getOwnerWindow } from '../../../_shared';
 import type { CanvasSceneIndex } from '../state';
-import { createCanvasVisibilitySetupError } from './recovery';
 import { SCENE_ROOT_CAMERA_TOKEN } from './timeline';
-
-type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
 
 type InputCanvasVisibilityBinding = {
   host: HTMLCanvasElement;
@@ -16,18 +13,16 @@ type InputCanvasVisibilityBinding = {
   isActive: () => boolean;
   onActivated: () => void;
   onComplete: (binding: CanvasVisibilityBinding) => void;
-  onCleanupInterrupted: (binding: CanvasVisibilityBinding) => void;
 };
 
-/** 协调 Canvas 滚动/尺寸监听注册状态机与 `requestAnimationFrame` 节流激活循环（每帧单次 `getBoundingClientRect` 投影，零全树扫描） */
+/** 协调 Canvas 滚动/尺寸监听与 `requestAnimationFrame` 节流激活循环（每帧单次 `getBoundingClientRect` 投影，零全树扫描） */
 export class CanvasVisibilityBinding {
   private readonly activated: Set<string>;
   private readonly totalVisibleCount: number;
-  private readonly scrollRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
-  private readonly resizeRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
   private readonly boundSchedule: () => void;
+  private scrollAttached = false;
+  private resizeAttached = false;
   private scheduled: number | undefined;
-  private scheduleInProgress = false;
 
   /** 当场景存在 `visible` 动画触发器且宿主处于有效窗口时创建可见性绑定实例，否则返回 `undefined` */
   static create(input: InputCanvasVisibilityBinding): CanvasVisibilityBinding | undefined {
@@ -61,49 +56,56 @@ export class CanvasVisibilityBinding {
     this.boundSchedule = () => this.schedule();
   }
 
-  /** 注册滚动与窗口缩放监听并触发首轮可见性检测；注册期间若发生同步重入清理则原子回收 */
+  /** 注册滚动与窗口缩放监听并触发首轮可见性检测；初始化失败时尽力回滚已挂资源并保留主错误 */
   initialize(): void {
     try {
-      if (
-        !this.registerListener(this.scrollRegistration, () =>
-          this.view.addEventListener('scroll', this.boundSchedule, true),
-        )
-      ) {
+      this.view.addEventListener('scroll', this.boundSchedule, true);
+      this.scrollAttached = true;
+      if (!this.context.isActive()) {
+        this.dispose();
+        this.context.onComplete(this);
         return;
       }
-      if (
-        !this.registerListener(this.resizeRegistration, () => this.view.addEventListener('resize', this.boundSchedule))
-      ) {
+
+      this.view.addEventListener('resize', this.boundSchedule);
+      this.resizeAttached = true;
+      if (!this.context.isActive()) {
+        this.dispose();
+        this.context.onComplete(this);
         return;
       }
+
       this.schedule();
     } catch (cause) {
       try {
         this.dispose();
         this.context.onComplete(this);
-      } catch (cleanupCause) {
-        throw createCanvasVisibilitySetupError(cause, cleanupCause);
+      } catch {
+        // 忽略回滚清理异常，保持原始初始化失败为主错误
       }
 
       throw cause;
     }
   }
 
-  /** 释放滚动/尺寸监听与待执行帧回调；若监听尚在注册中则标记延迟清理 */
+  /** 尽力释放滚动/尺寸监听与待执行帧回调 */
   dispose(): void {
-    runBestEffortCleanup([
-      () =>
-        this.removeListener(this.scrollRegistration, () =>
-          this.view.removeEventListener('scroll', this.boundSchedule, true),
-        ),
-      () =>
-        this.removeListener(this.resizeRegistration, () => this.view.removeEventListener('resize', this.boundSchedule)),
-      () => {
-        const frame = this.scheduled;
-        if (frame === undefined) return;
+    const scrollAttached = this.scrollAttached;
+    const resizeAttached = this.resizeAttached;
+    const frame = this.scheduled;
+    this.scrollAttached = false;
+    this.resizeAttached = false;
+    this.scheduled = undefined;
 
-        this.view.cancelAnimationFrame(frame);
-        if (this.scheduled === frame) this.scheduled = undefined;
+    runBestEffortCleanup([
+      () => {
+        if (scrollAttached) this.view.removeEventListener('scroll', this.boundSchedule, true);
+      },
+      () => {
+        if (resizeAttached) this.view.removeEventListener('resize', this.boundSchedule);
+      },
+      () => {
+        if (frame !== undefined) this.view.cancelAnimationFrame(frame);
       },
     ]);
   }
@@ -166,76 +168,21 @@ export class CanvasVisibilityBinding {
     }
   }
 
-  /** 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理 */
-  private removeListener(registration: ListenerRegistration, remove: () => void): void {
-    if (registration.state === 'idle') return;
-    if (registration.state === 'registering') {
-      registration.cleanupRequested = true;
+  private schedule(): void {
+    if (!this.context.isActive() || this.scheduled !== undefined) return;
+
+    const registration: { consumed: boolean } = { consumed: false };
+    const frame = this.view.requestAnimationFrame(() => {
+      registration.consumed = true;
+      this.scheduled = undefined;
+      this.activate();
+    });
+    if (registration.consumed) return;
+
+    if (!this.context.isActive()) {
+      this.view.cancelAnimationFrame(frame);
       return;
     }
-
-    remove();
-    registration.state = 'idle';
-    registration.cleanupRequested = false;
-  }
-
-  /** 外部 listener 注册返回后重新读取 registration 与 visibility gate */
-  private canPublishListener(registration: ListenerRegistration): boolean {
-    return !registration.cleanupRequested && this.context.isActive();
-  }
-
-  private registerListener(registration: ListenerRegistration, register: () => void): boolean {
-    registration.state = 'registering';
-    registration.cleanupRequested = false;
-
-    try {
-      register();
-    } catch (cause) {
-      registration.state = 'registered';
-      throw cause;
-    }
-
-    registration.state = 'registered';
-    if (this.canPublishListener(registration)) return true;
-
-    try {
-      this.dispose();
-      this.context.onComplete(this);
-    } catch (cause) {
-      this.context.onCleanupInterrupted(this);
-      throw cause;
-    }
-
-    return false;
-  }
-
-  private schedule(): void {
-    if (!this.context.isActive() || this.scheduled !== undefined || this.scheduleInProgress) return;
-
-    this.scheduleInProgress = true;
-
-    try {
-      const registration: { consumed: boolean; frame: number | undefined } = { consumed: false, frame: undefined };
-      const frame = this.view.requestAnimationFrame(() => {
-        registration.consumed = true;
-        if (this.scheduled === registration.frame) this.scheduled = undefined;
-        this.activate();
-      });
-      registration.frame = frame;
-      if (registration.consumed) return;
-
-      this.scheduled = frame;
-      if (this.context.isActive()) return;
-
-      try {
-        this.view.cancelAnimationFrame(frame);
-        if (this.scheduled === frame) this.scheduled = undefined;
-      } catch (cause) {
-        this.context.onCleanupInterrupted(this);
-        throw cause;
-      }
-    } finally {
-      this.scheduleInProgress = false;
-    }
+    this.scheduled = frame;
   }
 }

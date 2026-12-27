@@ -2,11 +2,9 @@ import type { Scene } from '@retikz/core';
 import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
-import type { AnimationControls } from '../../_animation';
 import type { HydrationController } from '../../_hydration';
 import {
   diffCommitAnimations,
-  DisposableCleanupQueue,
   RendererExecutor,
   RenderMode,
   runBestEffortCleanup,
@@ -28,16 +26,12 @@ import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
 import { descriptorOwnedAttributes, descriptorOwnedStyles, MutationJournal } from './dom';
 import { SvgHydrationBinding } from './hydration';
-import type { MountedSvgDocumentPlan, PreparedAttributeUpdate, PreparedEntityPatchPlan, ScenePatch } from './reconcile';
+import type { MountedSvgDocumentPlan, PreparedEntityPatchPlan, ScenePatch } from './reconcile';
 import {
   applyEntityPatchPlan,
-  applyPureAttributeUpdates,
   canApplyEntityPatch,
-  canUseEntityPatch,
-  markSimpleScene,
   mountDocumentPlan,
   prepareEntityPatchPlan,
-  preparePureAttributeUpdates,
   reconcileDocumentPlan,
 } from './reconcile';
 import { SvgDomRegistry } from './state';
@@ -98,8 +92,6 @@ class SvgRenderer {
     ownedStyles: new Set<string>(),
     config: undefined,
   };
-  private readonly candidateHydrationCleanup = new DisposableCleanupQueue<HydrationController>();
-  private readonly candidateAnimationCleanup = new DisposableCleanupQueue<AnimationControls>();
   private stoppedAnimations = new WeakMap<Element, Set<Animation>>();
 
   constructor(
@@ -107,7 +99,7 @@ class SvgRenderer {
     private readonly options: SvgRendererOptions,
   ) {}
 
-  /** 准备一次提交事务，按变更复杂度选择空补丁短路、纯水合更新、纯属性快路径、实体补丁或单趟全量对账 */
+  /** 准备一次提交事务，按变更复杂度选择空补丁短路、纯水合更新、实体级增量补丁或单趟全量对账 */
   prepare(
     patch: ScenePatch | undefined,
     snapshot: SceneRuntimeSnapshot,
@@ -145,27 +137,7 @@ class SvgRenderer {
       }
     }
 
-    // 2. 纯属性更新快路径（支持带回调场景，零 DOM 监听变更、零全树扫描）
-    if (
-      patch &&
-      patch.patches.length &&
-      !patch.root &&
-      this.committed.snapshot &&
-      !this.committed.animation &&
-      configUnchanged &&
-      canUseEntityPatch(this.committed.snapshot.scene)
-    ) {
-      const updates = preparePureAttributeUpdates({
-        host: this.host,
-        patch,
-        currentElements: this.committed.registry.elements,
-      });
-      if (updates !== undefined) {
-        return this.preparePureAttributeCommit(updates, snapshot, config);
-      }
-    }
-
-    // 3. 实体级增量补丁 vs 全量单趟物化/对账
+    // 2. 实体级增量补丁 vs 全量单趟物化/对账
     const entityPatch =
       visualConfigUnchanged && canApplyEntityPatch(this.committed.snapshot?.scene, patch, snapshot.scene)
         ? patch
@@ -209,7 +181,7 @@ class SvgRenderer {
     });
   }
 
-  /** 释放水合、动画、待重试队列并重置已提交保留态 */
+  /** 释放水合与动画并重置已提交保留态 */
   dispose(): void {
     const { hydration, animation } = this.committed;
     runBestEffortCleanup([
@@ -220,8 +192,6 @@ class SvgRenderer {
           this.committed.hydrationBinding = undefined;
         }
       },
-      () => this.candidateHydrationCleanup.disposePending(),
-      () => this.candidateAnimationCleanup.disposePending(),
       () => {
         animation?.controls.dispose();
         if (this.committed.animation === animation) this.committed.animation = undefined;
@@ -255,11 +225,9 @@ class SvgRenderer {
       renderer: RenderMode.Svg,
       existing: previousHydration,
       previousBinding,
-      cleanupQueue: this.candidateHydrationCleanup,
     });
 
     let committed = false;
-    let rolledBack = false;
 
     return {
       commit: () => {
@@ -279,7 +247,6 @@ class SvgRenderer {
         committed = true;
       },
       rollback: () => {
-        rolledBack = true;
         runBestEffortCleanup([
           () => hydrationTx.disposeCandidate(),
           () => {
@@ -288,61 +255,6 @@ class SvgRenderer {
             this.committed.hydration = previousHydration;
             this.committed.hydrationBinding = previousBinding;
             this.committed.config = previousConfig;
-          },
-          () => hydrationTx.restorePrevious(),
-        ]);
-      },
-      dispose: () => {
-        if (rolledBack) hydrationTx.disposeCandidate();
-      },
-    };
-  }
-
-  private preparePureAttributeCommit(
-    updates: ReadonlyArray<PreparedAttributeUpdate>,
-    snapshot: SceneRuntimeSnapshot,
-    config: InputRenderRuntimeConfig,
-  ): ReconcilerPreparedCommit {
-    const before = this.committed.snapshot;
-    const beforeBinding = this.committed.hydrationBinding;
-    const beforeHydration = this.committed.hydration;
-    const journal = new MutationJournal();
-    const hydrationTx = new RuntimeHydrationTransaction({
-      host: this.host,
-      renderer: RenderMode.Svg,
-      existing: beforeHydration,
-      previousBinding: beforeBinding,
-      cleanupQueue: this.candidateHydrationCleanup,
-    });
-    let committed = false;
-
-    return {
-      commit: () => {
-        applyPureAttributeUpdates(updates, journal, this.committed.registry);
-        let nextBinding = beforeBinding;
-        if (beforeBinding !== undefined) {
-          nextBinding = SvgHydrationBinding.create({
-            host: this.host,
-            snapshot,
-            config,
-            registry: this.committed.registry,
-            reusableHandlers: beforeBinding.handlers,
-            stoppedByElement: this.stoppedAnimations,
-          });
-          hydrationTx.apply(nextBinding);
-        }
-        this.committed.snapshot = snapshot;
-        this.committed.hydrationBinding = nextBinding;
-        committed = true;
-        markSimpleScene(snapshot.scene);
-      },
-      rollback: () => {
-        runBestEffortCleanup([
-          () => journal.rollback(),
-          () => {
-            if (!committed) return;
-            this.committed.snapshot = before;
-            this.committed.hydrationBinding = beforeBinding;
           },
           () => hydrationTx.restorePrevious(),
         ]);
@@ -370,7 +282,6 @@ class SvgRenderer {
       renderer: RenderMode.Svg,
       existing: previous.hydration,
       previousBinding: previous.hydrationBinding,
-      cleanupQueue: this.candidateHydrationCleanup,
     });
 
     let journal: MutationJournal | undefined;
@@ -425,7 +336,6 @@ class SvgRenderer {
             diff: animationDiff,
             previous: previous.animation,
             preserve: preserveAnimation,
-            cleanupQueue: this.candidateAnimationCleanup,
           });
           animation = transition.state;
           animationTransition = transition;
@@ -501,12 +411,8 @@ class SvgRenderer {
         ]);
       },
       dispose: () => {
-        runBestEffortCleanup([
-          ...(rolledBack ? [() => hydrationTx.disposeCandidate()] : []),
-          ...(committed && !rolledBack
-            ? (animationTransition?.retired.map(control => () => control.controls.dispose()) ?? [])
-            : []),
-        ]);
+        if (!committed || rolledBack) return;
+        runBestEffortCleanup(animationTransition?.retired.map(control => () => control.controls.dispose()) ?? []);
       },
     };
   }

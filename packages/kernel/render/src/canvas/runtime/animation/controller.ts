@@ -14,11 +14,6 @@ import { renderCanvasElement } from '../../emit';
 import type { InternalHitTestOptions } from '../../emit';
 import { CanvasSceneIndex } from '../state';
 import type { CanvasAnimationFrame, CanvasImageResolver } from '../surface';
-import {
-  createCanvasAnimationCommitRecoveryError,
-  createCanvasAnimationSetupError,
-  unwrapCanvasVisibilitySetupCause,
-} from './recovery';
 import type { CanvasAnimationCandidate, CanvasAnimationState } from './timeline';
 import {
   buildInitialTimelineEnds,
@@ -272,15 +267,11 @@ class CanvasAnimationController implements CanvasAnimationState {
           this.bindCameraEvents();
         } catch (cause) {
           restoreCommitted();
-          const retryRollback = (): void => {
+          try {
             this.replaceClock(previousTime, previousRunning);
             this.bindCameraEvents();
-          };
-
-          try {
-            retryRollback();
-          } catch (rollbackCause) {
-            throw createCanvasAnimationCommitRecoveryError(cause, rollbackCause, retryRollback);
+          } catch {
+            // 忽略回滚恢复异常，保持主错误
           }
 
           throw cause;
@@ -471,10 +462,6 @@ class CanvasAnimationController implements CanvasAnimationState {
       onComplete: completed => {
         if (this.visibility === completed) this.visibility = undefined;
       },
-      onCleanupInterrupted: interrupted => {
-        this.visibility = interrupted;
-        this.disposed = false;
-      },
     });
     if (binding === undefined) return;
 
@@ -582,15 +569,13 @@ export const createCanvasAnimation = (input: InputCreateCanvasAnimation): Canvas
   try {
     controller.initialize();
   } catch (cause) {
-    const setupCause = unwrapCanvasVisibilitySetupCause(cause);
-
     try {
       controller.dispose();
-    } catch (cleanupCause) {
-      throw createCanvasAnimationSetupError(setupCause, cleanupCause, controller);
+    } catch {
+      // 忽略初始化回滚清理异常，保持原始异常为主错误
     }
 
-    throw setupCause;
+    throw cause;
   }
 
   return controller;

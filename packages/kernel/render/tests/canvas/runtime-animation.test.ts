@@ -199,58 +199,6 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     }
   });
 
-  it('Canvas candidate animation cleanup 跨 rollback/token 连续失败后由 renderer dispose 重试', () => {
-    const pair = createCorePair(canvasLifecycleScene(300), canvasLifecycleScene(600));
-    let frameSequence = 0;
-    const candidateFrameRef: { current?: number } = {};
-    const requestFrame = vi.fn(() => ++frameSequence);
-    const cancelFrame = vi.fn((frame: number) => {
-      if (
-        frame === candidateFrameRef.current &&
-        cancelFrame.mock.calls.filter(([value]) => value === frame).length <= 2
-      ) {
-        throw new Error(`candidate clock cleanup rejected ${String(cancelFrame.mock.calls.length)}`);
-      }
-    });
-    vi.stubGlobal('requestAnimationFrame', requestFrame);
-    vi.stubGlobal('cancelAnimationFrame', cancelFrame);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
-      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
-        get: (target, key) => (key === 'measureText' ? () => ({ width: 0 }) : (Reflect.get(target, key) ?? vi.fn())),
-        set: (target, key, value) => Reflect.set(target, key, value),
-      });
-    });
-    const host = document.createElement('canvas');
-    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
-
-    const mount = executor.prepare(snapshotMessage(pair.current), {});
-    mount.commit();
-    mount.dispose();
-    const originalAdd = host.addEventListener.bind(host);
-    vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'click') throw new Error('candidate hydration rejected');
-      originalAdd(type, listener, options);
-    });
-    const prepared = executor.prepare(pair.patch, {
-      animation: { enabled: true },
-      handlerContributions: [{ registration: 1, handlers: { visible: { click: vi.fn() } } }],
-    });
-
-    expect(() => prepared.commit()).toThrow('candidate hydration rejected');
-
-    const candidateFrame = requestFrame.mock.results.at(-1)?.value;
-    if (candidateFrame === undefined) throw new Error('expected candidate Canvas clock frame');
-
-    candidateFrameRef.current = candidateFrame;
-
-    expect(() => prepared.rollback()).toThrow();
-    expect(() => prepared.dispose()).toThrow();
-    expect(() => executor.dispose()).not.toThrow();
-    expect(cancelFrame.mock.calls.filter(([frame]) => frame === candidateFrame)).toHaveLength(3);
-
-    vi.unstubAllGlobals();
-  });
-
   it('Canvas previous animation suspend 失败后 rollback 恢复 committed running state', () => {
     const pair = createCorePair(canvasLifecycleScene(300), canvasLifecycleScene(600));
     vi.stubGlobal(
@@ -491,72 +439,6 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it('Canvas clock replacement 恢复也失败时保留 trigger primary 并由 rollback 重试', () => {
-    const current = createCorePair(scene('#ef4444'), canvasLifecycleScene(300)).next;
-    const next: SceneRuntimeSnapshot = {
-      ...current,
-      revision: current.revision + 1,
-    };
-    const patch: Extract<SceneCommit, { kind: 'patch' }> = {
-      kind: 'patch' as const,
-      baseRevision: current.revision,
-      revision: next.revision,
-      patches: [],
-      root: { layout: { ...current.scene.layout, x: current.scene.layout.x + 1 } },
-    };
-    let frameSequence = 0;
-    const visibilityFrameRef: { current?: number } = {};
-    let clockCleanupRejects = 2;
-    const requestFrame = vi.fn(() => ++frameSequence);
-    const cancelFrame = vi.fn((frame: number) => {
-      if (frame === visibilityFrameRef.current && clockCleanupRejects > 0) {
-        const attempt = 3 - clockCleanupRejects;
-        clockCleanupRejects -= 1;
-        throw new Error(`clock replacement cleanup rejected ${String(attempt)}`);
-      }
-    });
-    vi.stubGlobal('requestAnimationFrame', requestFrame);
-    vi.stubGlobal('cancelAnimationFrame', cancelFrame);
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
-      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
-        get: (target, key) => (key === 'measureText' ? () => ({ width: 0 }) : (Reflect.get(target, key) ?? vi.fn())),
-        set: (target, key, value) => Reflect.set(target, key, value),
-      });
-    });
-    const host = document.createElement('canvas');
-    const executor = createCanvasRenderer(host, { devicePixelRatio: 1 });
-
-    const mount = executor.prepare(snapshotMessage(current), {});
-    mount.commit();
-    mount.dispose();
-    const previousControls = executor.read().animation;
-    const visibilityFrame = requestFrame.mock.results[0]?.value;
-    if (visibilityFrame === undefined) throw new Error('expected committed Canvas visibility frame');
-
-    visibilityFrameRef.current = visibilityFrame;
-    const prepared = executor.prepare(patch, {});
-
-    expect(() => prepared.commit()).toThrow('clock replacement cleanup rejected 1');
-
-    let rollbackFailure: unknown;
-
-    try {
-      prepared.rollback();
-    } catch (cause) {
-      rollbackFailure = cause;
-    }
-
-    expect(rollbackFailure).toBeUndefined();
-    expect(cancelFrame.mock.calls.filter(([frame]) => frame === visibilityFrame)).toHaveLength(3);
-
-    prepared.dispose();
-
-    expect(executor.read().animation).toBe(previousControls);
-
-    executor.dispose();
-    vi.unstubAllGlobals();
   });
 
   it('Canvas root animation descriptor 变化只重启 root timeline，并保留未变 occurrence clock', () => {

@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { AnimationControls } from '../../src/_animation';
-import { DisposableCleanupQueue } from '../../src/_runtime';
 import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
 import { MutationJournal } from '../../src/svg/runtime/dom';
 import { SvgIdIndex } from '../../src/svg/runtime/state';
@@ -15,7 +13,7 @@ afterEach(() => {
 });
 
 describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
-  it('SVG WAAPI binding 的 cancel 失败时仍清理 listener 并只重试失败 animation', () => {
+  it('SVG WAAPI binding 的 cancel 失败时仍尽力清理 listener 且后续 dispose 幂等', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const target = document.createElementNS(SVG_NAMESPACE, 'g');
     target.setAttribute(
@@ -29,13 +27,9 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
         },
       ]),
     );
-    let rejectCancel = true;
     const play = vi.fn();
     const cancel = vi.fn(() => {
-      if (rejectCancel) {
-        rejectCancel = false;
-        throw new Error('animation cancel rejected');
-      }
+      throw new Error('animation cancel rejected');
     });
     Object.defineProperty(target, 'animate', {
       value: () => ({ pause: vi.fn(), play, cancel, currentTime: 0, playState: 'running' }),
@@ -52,8 +46,7 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     expect(play).not.toHaveBeenCalled();
 
     expect(() => controls.dispose()).not.toThrow();
-    expect(() => controls.dispose()).not.toThrow();
-    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledTimes(1);
     expect(remove.mock.calls.filter(([type]) => type === 'click')).toHaveLength(1);
   });
 
@@ -191,7 +184,7 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
 
         return true;
       },
-      { idIndex: new SvgIdIndex() },
+      new SvgIdIndex(),
     ).controls;
     controlsRef.current = controls;
     reenterOnGateRead = true;
@@ -432,7 +425,7 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     }
   });
 
-  it('SVG WAAPI binding 构建与 cleanup 同时失败时保留 setup primary 与重试 controls', () => {
+  it('SVG WAAPI binding 构建与 cleanup 同时失败时保留 setup primary', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const descriptor = JSON.stringify([
       {
@@ -446,12 +439,8 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     const second = document.createElementNS(SVG_NAMESPACE, 'g');
     first.setAttribute('data-retikz-anim', descriptor);
     second.setAttribute('data-retikz-anim', descriptor);
-    let rejectCancel = true;
     const cancel = vi.fn(() => {
-      if (rejectCancel) {
-        rejectCancel = false;
-        throw new Error('setup cleanup rejected');
-      }
+      throw new Error('setup cleanup rejected');
     });
     Object.defineProperty(first, 'animate', {
       value: () => ({ pause: vi.fn(), play: vi.fn(), cancel, currentTime: 0, playState: 'paused' }),
@@ -463,16 +452,11 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     });
     host.append(first, second);
 
-    const cleanupQueue = new DisposableCleanupQueue<AnimationControls>();
-
-    expect(() => bindWaapiDescriptors(host, cleanupQueue)).toThrow('binding setup rejected');
+    expect(() => bindWaapiDescriptors(host)).toThrow('binding setup rejected');
     expect(cancel).toHaveBeenCalledTimes(1);
-
-    expect(() => cleanupQueue.disposePending()).not.toThrow();
-    expect(cancel).toHaveBeenCalledTimes(2);
   });
 
-  it('SVG manual animation 在 pause 前进入 pending 并支持 setup cleanup 重试', () => {
+  it('SVG manual animation 在 pause 失败时回滚取消并保留 pause primary', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const target = document.createElementNS(SVG_NAMESPACE, 'g');
     target.setAttribute(
@@ -486,12 +470,8 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
         },
       ]),
     );
-    let rejectCancel = true;
     const cancel = vi.fn(() => {
-      if (rejectCancel) {
-        rejectCancel = false;
-        throw new Error('pause cleanup rejected');
-      }
+      throw new Error('pause cleanup rejected');
     });
     Object.defineProperty(target, 'animate', {
       value: () => ({
@@ -506,13 +486,8 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     });
     host.appendChild(target);
 
-    const cleanupQueue = new DisposableCleanupQueue<AnimationControls>();
-
-    expect(() => bindWaapiDescriptors(host, cleanupQueue)).toThrow('manual pause rejected');
+    expect(() => bindWaapiDescriptors(host)).toThrow('manual pause rejected');
     expect(cancel).toHaveBeenCalledTimes(1);
-
-    expect(() => cleanupQueue.disposePending()).not.toThrow();
-    expect(cancel).toHaveBeenCalledTimes(2);
   });
 
   it('SVG raw binding dispose 同步重入时不重复 cancel', () => {

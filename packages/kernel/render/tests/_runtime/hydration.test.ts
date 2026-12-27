@@ -669,7 +669,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     executor.dispose();
   });
 
-  it('candidate hydration 增量注册与回滚清理同时失败时保留注册 primary 并在 rollback 清除残留 listener', () => {
+  it('candidate hydration 增量注册与回滚清理同时失败时保留注册 primary 且既有回调不受影响', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const previous = vi.fn();
     const candidateClick = vi.fn();
@@ -721,108 +721,6 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     expect(candidateClick).not.toHaveBeenCalled();
 
     session.dispose();
-  });
-
-  it('candidate hydration cleanup 连续失败时仍完成旧 DOM/router 恢复，并把清理失败报告为 rollback failure', () => {
-    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const previous = vi.fn();
-    const candidateClick = vi.fn();
-    const { session } = createSession('svg', host, {
-      config: { handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: previous } } }] },
-    });
-    const committedMarkup = host.innerHTML;
-    const originalAdd = host.addEventListener.bind(host);
-    const originalRemove = host.removeEventListener.bind(host);
-    let candidateSetupFailed = false;
-    let rejectedCandidateCleanups = 0;
-    vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'contextmenu' && !candidateSetupFailed) {
-        candidateSetupFailed = true;
-        throw new Error('candidate contextmenu registration rejected');
-      }
-
-      originalAdd(type, listener, options);
-    });
-    vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'dblclick' && candidateSetupFailed && rejectedCandidateCleanups < 2) {
-        rejectedCandidateCleanups += 1;
-        throw new Error(`candidate dblclick cleanup rejected ${rejectedCandidateCleanups.toString()}`);
-      }
-
-      originalRemove(type, listener, options);
-    });
-
-    expect(() =>
-      session.updateConfig({
-        handlerContributions: [
-          {
-            registration: 2,
-            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn(), rightClick: vi.fn() } },
-          },
-        ],
-      }),
-    ).toThrowError(
-      expect.objectContaining({
-        code: RetikzReconcilerErrorCode.Contract,
-        cause: expect.objectContaining({ message: 'candidate contextmenu registration rejected' }),
-        details: { recoveryErrors: [expect.objectContaining({ message: 'candidate dblclick cleanup rejected 2' })] },
-      }),
-    );
-    expect(host.innerHTML).toBe(committedMarkup);
-
-    host.querySelector('[data-retikz-id="node-a"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    expect(previous).toHaveBeenCalledTimes(1);
-    expect(candidateClick).not.toHaveBeenCalled();
-    expect(() => session.dispose()).not.toThrow();
-  });
-
-  it('candidate hydration cleanup 三次失败后由公开 Session dispose 重试残留 listener', () => {
-    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const previous = vi.fn();
-    const candidateClick = vi.fn();
-    const { session } = createSession('svg', host, {
-      config: { handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: previous } } }] },
-    });
-    const originalAdd = host.addEventListener.bind(host);
-    const originalRemove = host.removeEventListener.bind(host);
-    let candidateSetupFailed = false;
-    let rejectedCandidateCleanups = 0;
-    vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'contextmenu' && !candidateSetupFailed) {
-        candidateSetupFailed = true;
-        throw new Error('candidate contextmenu registration rejected');
-      }
-
-      originalAdd(type, listener, options);
-    });
-    vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'dblclick' && candidateSetupFailed && rejectedCandidateCleanups < 3) {
-        rejectedCandidateCleanups += 1;
-        throw new Error(`candidate dblclick cleanup rejected ${rejectedCandidateCleanups.toString()}`);
-      }
-
-      originalRemove(type, listener, options);
-    });
-
-    expect(() =>
-      session.updateConfig({
-        handlerContributions: [
-          {
-            registration: 2,
-            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn(), rightClick: vi.fn() } },
-          },
-        ],
-      }),
-    ).toThrowError(expect.objectContaining({ code: RetikzReconcilerErrorCode.Contract }));
-
-    expect(() => session.dispose()).not.toThrow();
-
-    host.querySelector('[data-retikz-id="node-a"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    expect(previous).not.toHaveBeenCalled();
-    expect(candidateClick).not.toHaveBeenCalled();
-    expect(rejectedCandidateCleanups).toBe(3);
   });
 
   it('SVG 与 Canvas 纯更新同事件集回调不重绑 DOM 监听，且保留悬停态不重复触发 pointerEnter', () => {

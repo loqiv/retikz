@@ -6,21 +6,17 @@ import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPa
 import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src';
 import { createRenderTarget } from '../../src';
 import type { AnimationControls } from '../../src/_animation';
-import type { DisposableCleanupQueue } from '../../src/_runtime';
 import { RenderSceneFrame } from '../../src/_runtime/frame';
 import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
 import { SvgIdIndex } from '../../src/svg/runtime/state';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-export const bindWaapiDescriptors = (
-  root: Element,
-  cleanupQueue?: DisposableCleanupQueue<AnimationControls>,
-): AnimationControls =>
+export const bindWaapiDescriptors = (root: Element): AnimationControls =>
   bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
-    { idIndex: SvgIdIndex.collect(root), cleanupQueue },
+    SvgIdIndex.collect(root),
   ).controls;
 
 export const snapshotMessage = (snapshot: SceneRuntimeSnapshot): Extract<SceneCommit, { kind: 'snapshot' }> => ({

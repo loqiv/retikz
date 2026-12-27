@@ -5,7 +5,6 @@ import { hasSceneAnimations } from '../../_animation';
 import type { HydrationController } from '../../_hydration';
 import {
   diffCommitAnimations,
-  DisposableCleanupQueue,
   RendererExecutor,
   RenderMode,
   runBestEffortCleanup,
@@ -21,11 +20,7 @@ import type {
 import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { CanvasAnimationCandidate, CanvasAnimationState } from './animation';
-import {
-  createCanvasAnimation,
-  recoverCanvasAnimationCommitFailure,
-  recoverCanvasAnimationSetupFailure,
-} from './animation';
+import { createCanvasAnimation } from './animation';
 import type { CanvasHitCache } from './hydration';
 import { CanvasHydrationBinding } from './hydration';
 import type { CanvasDisplayItem, PreparedCanvasBitmapStage } from './state';
@@ -80,8 +75,6 @@ class CanvasRenderer {
     config: undefined,
     hostStyle: undefined,
   };
-  private readonly candidateHydrationCleanup = new DisposableCleanupQueue<HydrationController>();
-  private readonly candidateAnimationCleanup = new DisposableCleanupQueue<CanvasAnimationState>();
   private readonly imageLoader: CanvasImageLoader;
   private readonly getImage: CanvasImageResolver;
   private readonly themeObserver: MutationObserver | undefined;
@@ -219,7 +212,7 @@ class CanvasRenderer {
     });
   }
 
-  /** 释放水合、动画、主题监听、图片缓存与待重试队列 */
+  /** 释放水合、动画、主题监听与图片缓存 */
   dispose(): void {
     const { hydration, animation } = this.committed;
     runBestEffortCleanup([
@@ -231,10 +224,8 @@ class CanvasRenderer {
           this.committed.hitCache = undefined;
         }
       },
-      () => this.candidateHydrationCleanup.disposePending(),
-      () => this.candidateAnimationCleanup.disposePending(),
       () => {
-        if (animation !== undefined) this.candidateAnimationCleanup.dispose(animation);
+        animation?.dispose();
         if (this.committed.animation === animation) this.committed.animation = undefined;
       },
       () => this.themeObserver?.disconnect(),
@@ -268,11 +259,9 @@ class CanvasRenderer {
       renderer: RenderMode.Canvas,
       existing: previousHydration,
       previousBinding,
-      cleanupQueue: this.candidateHydrationCleanup,
     });
 
     let committed = false;
-    let rolledBack = false;
 
     return {
       commit: () => {
@@ -294,7 +283,6 @@ class CanvasRenderer {
         committed = true;
       },
       rollback: () => {
-        rolledBack = true;
         runBestEffortCleanup([
           () => hydrationTx.disposeCandidate(),
           () => {
@@ -308,9 +296,7 @@ class CanvasRenderer {
           () => hydrationTx.restorePrevious(),
         ]);
       },
-      dispose: () => {
-        if (rolledBack) hydrationTx.disposeCandidate();
-      },
+      dispose: () => undefined,
     };
   }
 
@@ -338,12 +324,10 @@ class CanvasRenderer {
       renderer: RenderMode.Canvas,
       existing: previous.hydration,
       previousBinding: previous.hydrationBinding,
-      cleanupQueue: this.candidateHydrationCleanup,
     });
 
     let animation: CanvasAnimationState | undefined;
     let rollbackAnimationRebind: (() => void) | undefined;
-    let retryAnimationCommitRollback: (() => void) | undefined;
     let previousAnimationRunning: boolean | undefined;
     let committed = false;
     let rolledBack = false;
@@ -353,22 +337,15 @@ class CanvasRenderer {
     const disposeCandidateAnimation = (): void => {
       if (shouldReuseAnimation || animation === undefined) return;
       const candidate = animation;
-      this.candidateAnimationCleanup.dispose(candidate);
-      if (animation === candidate) animation = undefined;
-    };
-
-    const retryPendingAnimationRollback = (): void => {
-      const retry = retryAnimationCommitRollback;
-      if (retry === undefined) return;
-      retry();
-      if (retryAnimationCommitRollback === retry) retryAnimationCommitRollback = undefined;
+      animation = undefined;
+      candidate.dispose();
     };
 
     const rollbackPendingAnimationRebind = (): void => {
       const rollback = rollbackAnimationRebind;
       if (rollback === undefined) return;
+      rollbackAnimationRebind = undefined;
       rollback();
-      if (rollbackAnimationRebind === rollback) rollbackAnimationRebind = undefined;
     };
 
     return {
@@ -396,36 +373,17 @@ class CanvasRenderer {
         if (shouldReuseAnimation) {
           animation = previous.animation;
         } else if (incrementalBitmap === undefined) {
-          try {
-            animation = createCanvasAnimation({
-              host: this.host,
-              snapshot,
-              animation: config.animation,
-              getImage: this.getImage,
-              onWarn: config.onWarn,
-            });
-          } catch (cause) {
-            const setupFailure = recoverCanvasAnimationSetupFailure(cause);
-            if (setupFailure !== undefined) {
-              animation = setupFailure.state;
-              this.candidateAnimationCleanup.retain(setupFailure.state);
-              throw setupFailure.cause;
-            }
-            throw cause;
-          }
+          animation = createCanvasAnimation({
+            host: this.host,
+            snapshot,
+            animation: config.animation,
+            getImage: this.getImage,
+            onWarn: config.onWarn,
+          });
         }
 
         if (shouldReuseAnimation && animation !== undefined) {
-          try {
-            rollbackAnimationRebind = animationCandidate?.commit();
-          } catch (cause) {
-            const recovery = recoverCanvasAnimationCommitFailure(cause);
-            if (recovery !== undefined) {
-              retryAnimationCommitRollback = recovery.retryRollback;
-              throw recovery.cause;
-            }
-            throw cause;
-          }
+          rollbackAnimationRebind = animationCandidate?.commit();
         }
 
         if (!shouldReuseAnimation && previous.animation !== undefined) {
@@ -462,7 +420,6 @@ class CanvasRenderer {
       rollback: () => {
         rolledBack = true;
         runBestEffortCleanup([
-          retryPendingAnimationRollback,
           rollbackPendingAnimationRebind,
           () => hydrationTx.disposeCandidate(),
           ...(!shouldReuseAnimation ? [disposeCandidateAnimation] : []),
@@ -499,15 +456,7 @@ class CanvasRenderer {
       dispose: () => {
         const retiredAnimation = committed && !rolledBack && !shouldReuseAnimation ? previous.animation : undefined;
         runBestEffortCleanup([
-          ...(rolledBack
-            ? [
-                retryPendingAnimationRollback,
-                rollbackPendingAnimationRebind,
-                () => hydrationTx.disposeCandidate(),
-                ...(!shouldReuseAnimation ? [disposeCandidateAnimation] : []),
-              ]
-            : []),
-          ...(retiredAnimation !== undefined ? [() => this.candidateAnimationCleanup.dispose(retiredAnimation)] : []),
+          ...(retiredAnimation !== undefined ? [() => retiredAnimation.dispose()] : []),
           () => imageStage.dispose(),
         ]);
       },

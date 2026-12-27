@@ -100,6 +100,25 @@ export const isHostElement = (value: unknown, backend: unknown): boolean => {
   return Reflect.get(value, 'tagName')?.toString().toLowerCase() === backend;
 };
 
+/** 依次执行全部清理任务，全部尝试完成后重抛首个捕获的异常 */
+export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void => {
+  let failed = false;
+  let firstCause: unknown;
+
+  for (const cleanup of cleanups) {
+    try {
+      cleanup();
+    } catch (cause) {
+      if (!failed) {
+        failed = true;
+        firstCause = cause;
+      }
+    }
+  }
+
+  if (failed) throw firstCause;
+};
+
 /** 维护内置渲染器的存活状态机、候选帧一致性与回执校验 */
 export class RendererExecutor {
   private readonly frame = new RenderSceneFrame();

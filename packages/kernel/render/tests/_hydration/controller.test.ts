@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { isRetikzError } from '@retikz/foundation';
 import { createSceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { HydrationHandlers, HydrationTarget, Locate } from '../../src/_hydration';
 import { HydrationController } from '../../src/_hydration';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
+import { RetikzRenderErrorCode } from '../../src/error';
 
 const locateSvg: Locate = event => {
   const target = event.target;
@@ -248,9 +247,8 @@ describe('Hydration 控制器', () => {
     expect(attached.size).toBe(0);
   });
 
-  it('listener 注册与反向解绑连续失败时暴露可重试的 controller，且保留注册失败为 primary cause', () => {
+  it('listener 注册与反向解绑同时失败时保留注册失败为 primary cause', () => {
     const listeners = new Map<string, EventListener>();
-    let rejectClickRemoval = true;
     const setupCause = new Error('listener rejected');
     const cleanupCause = new Error('listener removal rejected');
     const root = {
@@ -259,41 +257,14 @@ describe('Hydration 控制器', () => {
         listeners.set(type, listener as EventListener);
       },
       removeEventListener: (type: string) => {
-        if (type === 'click' && rejectClickRemoval) {
-          rejectClickRemoval = false;
-          throw cleanupCause;
-        }
-
+        if (type === 'click') throw cleanupCause;
         listeners.delete(type);
       },
     } as unknown as EventTarget;
 
-    let failure: unknown;
-
-    try {
-      new HydrationController(root, { node: { click: vi.fn(), doubleClick: vi.fn() } }, () => null);
-    } catch (cause) {
-      failure = cause;
-    }
-
-    expect(failure).toBeInstanceOf(RetikzRenderError);
-    expect(isRetikzError(failure)).toBe(true);
-    expect(failure).toEqual(
-      expect.objectContaining({
-        name: 'RetikzRenderError',
-        code: RetikzRenderErrorCode.Runtime,
-        cause: setupCause,
-        details: expect.objectContaining({ cleanupCause }),
-      }),
+    expect(() => new HydrationController(root, { node: { click: vi.fn(), doubleClick: vi.fn() } }, () => null)).toThrow(
+      setupCause,
     );
-    expect(listeners.has('click')).toBe(true);
-
-    if (!(failure instanceof RetikzRenderError)) throw new Error('expected hydration setup error');
-
-    const controller = failure.details.controller as HydrationController;
-
-    expect(() => controller.dispose()).not.toThrow();
-    expect(listeners.size).toBe(0);
   });
 
   it('update 生命周期：同事件集更新零 DOM 重绑并保留悬停态，事件增删按差量同步，已释放后拒绝更新', () => {
