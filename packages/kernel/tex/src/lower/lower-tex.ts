@@ -2,8 +2,13 @@ import { safeThrownDetail } from '@retikz/core';
 import type { LoweredTex, TexLowerer } from '@retikz/core';
 
 import type { MathJaxSvgEngine } from '../mathjax';
+import type { SvgLoweringResult, TexLoweringDiagnostic } from '../svg';
 import { lowerMathJaxSvg } from '../svg';
-import type { TexLoweringOptions, TexLoweringResult } from './types';
+import type { TexLoweringOptions } from './types';
+
+type CachedLoweringEntry =
+  | { readonly ok: true; readonly value: LoweredTex }
+  | { readonly ok: false; readonly diagnostic: Readonly<TexLoweringDiagnostic> };
 
 /**
  * 将同步 SVG 引擎适配为 Core `TexLowerer`，并按公式参数缓存确定性结果
@@ -22,39 +27,36 @@ import type { TexLoweringOptions, TexLoweringResult } from './types';
  * ```
  */
 export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOptions): TexLowerer => {
-  const cache = new Map<string, TexLoweringResult<LoweredTex>>();
+  const cache = new Map<string, CachedLoweringEntry>();
   return (content, style) => {
     const key = `${style.fontSize}:${content.displayMode ? 1 : 0}:${content.tex}`;
     const cached = cache.get(key);
     if (cached !== undefined) {
-      if (!cached.ok) options?.onDiagnostic?.(cached.diagnostic);
+      if (!cached.ok) options?.onDiagnostic?.({ ...cached.diagnostic });
       return cached.ok ? cached.value : null;
     }
 
-    let result: TexLoweringResult<LoweredTex>;
-
+    let result: SvgLoweringResult;
     try {
       const svg = engine.convert(content.tex, { display: content.displayMode ?? false });
       result = lowerMathJaxSvg(svg, style.fontSize, content.tex);
     } catch (error) {
-      result = {
-        ok: false,
-        diagnostic: {
-          kind: 'engine-error',
-          source: content.tex,
-          message: safeThrownDetail(error),
-        },
-        isCacheable: false,
-      };
-    }
-
-    if (!result.ok) {
-      options?.onDiagnostic?.(result.diagnostic);
-      if (result.isCacheable) cache.set(key, result);
+      options?.onDiagnostic?.({
+        kind: 'engine-error',
+        source: content.tex,
+        message: safeThrownDetail(error),
+      });
       return null;
     }
 
-    cache.set(key, result);
+    if (!result.ok) {
+      const diagnostic = Object.freeze({ ...result.diagnostic });
+      cache.set(key, { ok: false, diagnostic });
+      options?.onDiagnostic?.({ ...diagnostic });
+      return null;
+    }
+
+    cache.set(key, { ok: true, value: result.value });
 
     return result.value;
   };

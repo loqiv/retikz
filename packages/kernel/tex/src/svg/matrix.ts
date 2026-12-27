@@ -36,27 +36,34 @@ export const parseSvgTransform = (value: string | undefined): AffineMatrix => {
     }
 
     let localMatrix: AffineMatrix;
-    if (functionName === 'translate') {
-      if (transformArguments.length < 1 || transformArguments.length > 2)
-        throwMalformedTransformError(`Invalid translate transform: ${match[0]}`);
-      localMatrix = [1, 0, 0, 1, transformArguments[0] ?? 0, transformArguments[1] ?? 0];
-    } else if (functionName === 'scale') {
-      if (transformArguments.length < 1 || transformArguments.length > 2)
-        throwMalformedTransformError(`Invalid scale transform: ${match[0]}`);
-      const scaleX = transformArguments[0] ?? 1;
-      localMatrix = [scaleX, 0, 0, transformArguments[1] ?? scaleX, 0, 0];
-    } else if (functionName === 'matrix') {
-      if (transformArguments.length !== 6) throwMalformedTransformError(`Invalid matrix transform: ${match[0]}`);
-      localMatrix = [
-        transformArguments[0],
-        transformArguments[1],
-        transformArguments[2],
-        transformArguments[3],
-        transformArguments[4],
-        transformArguments[5],
-      ];
-    } else {
-      throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, `Unsupported SVG transform: ${functionName}`);
+    switch (functionName) {
+      case 'translate': {
+        if (transformArguments.length < 1 || transformArguments.length > 2)
+          throwMalformedTransformError(`Invalid translate transform: ${match[0]}`);
+        localMatrix = [1, 0, 0, 1, transformArguments[0], transformArguments[1] ?? 0];
+        break;
+      }
+      case 'scale': {
+        if (transformArguments.length < 1 || transformArguments.length > 2)
+          throwMalformedTransformError(`Invalid scale transform: ${match[0]}`);
+        const scaleX = transformArguments[0];
+        localMatrix = [scaleX, 0, 0, transformArguments[1] ?? scaleX, 0, 0];
+        break;
+      }
+      case 'matrix': {
+        if (transformArguments.length !== 6) throwMalformedTransformError(`Invalid matrix transform: ${match[0]}`);
+        localMatrix = [
+          transformArguments[0],
+          transformArguments[1],
+          transformArguments[2],
+          transformArguments[3],
+          transformArguments[4],
+          transformArguments[5],
+        ];
+        break;
+      }
+      default:
+        throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, `Unsupported SVG transform: ${functionName}`);
     }
 
     matrix = hasMatrix ? multiplyAffine(matrix, localMatrix) : localMatrix;

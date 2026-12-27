@@ -30,6 +30,8 @@ type RetikzTexErrorOptions = Readonly<{
 
 type RetikzTexErrorCauseOptions = Readonly<Pick<RetikzTexErrorOptions, 'details' | 'cause'>>;
 
+const EMPTY_DETAILS = Object.freeze({});
+
 /** TeX 包统一的结构化错误 */
 export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
   /**
@@ -59,11 +61,11 @@ export class RetikzTexError extends RetikzError<RetikzTexErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzTexErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzTexErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzTexErrorCode, message };
     super({
       code: options.code,
       message: options.message,
-      details: options.details ?? Object.freeze({ code: options.code }),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }
