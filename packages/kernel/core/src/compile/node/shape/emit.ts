@@ -24,7 +24,6 @@ type NodeShapeProperties = Pick<
   | 'dashOffset'
   | 'lineCap'
   | 'lineJoin'
-  | 'cornerRadius'
   | 'opacity'
   | 'shadow'
   | 'blendMode'
@@ -44,7 +43,6 @@ const toShapeStyle = (properties: NodeShapeProperties, registerPaint: RegisterPa
   dashOffset: properties.dashOffset === 0 ? undefined : properties.dashOffset,
   lineCap: properties.lineCap,
   lineJoin: properties.lineJoin,
-  cornerRadius: properties.cornerRadius,
   opacity: properties.opacity,
   shadow: properties.shadow,
   blendMode: properties.blendMode === 'normal' ? undefined : properties.blendMode,

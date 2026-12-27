@@ -319,4 +319,40 @@ describe('扩展可选形状定义', () => {
     ]);
     expect(link.commands[0]).toEqual({ kind: 'move', to: [52, 40] });
   });
+
+  it('十字形状显式实现 scaleParams，在等轴与非等轴缩放下按对应坐标轴协同缩放臂宽与臂长', () => {
+    expect(crossShapeDefinition.scaleParams?.({ width: 6, height: 10 }, 2, 2)).toEqual({ width: 12, height: 20 });
+    expect(crossShapeDefinition.scaleParams?.({ width: 6, height: { default: 10, top: 20 } }, 2, 4)).toEqual({
+      width: { default: 6 * Math.sqrt(8), horizontal: 24, vertical: 12 },
+      height: { default: 10 * Math.sqrt(8), horizontal: 20, vertical: 40, top: 80 },
+    });
+
+    const compiled = compileTestResult(
+      scene([
+        {
+          type: 'node',
+          position: [0, 0],
+          shape: { type: 'cross', params: { width: 6, height: 10 } },
+          scale: { x: 2, y: 4 },
+        },
+      ]),
+      { padding: 0, shapes: [crossShapeDefinition] },
+    ).scene;
+
+    expect(firstPath(compiled.primitives)?.commands).toEqual([
+      { kind: 'move', to: [-6, -40] },
+      { kind: 'line', to: [6, -40] },
+      { kind: 'line', to: [6, -12] },
+      { kind: 'line', to: [20, -12] },
+      { kind: 'line', to: [20, 12] },
+      { kind: 'line', to: [6, 12] },
+      { kind: 'line', to: [6, 40] },
+      { kind: 'line', to: [-6, 40] },
+      { kind: 'line', to: [-6, 12] },
+      { kind: 'line', to: [-20, 12] },
+      { kind: 'line', to: [-20, -12] },
+      { kind: 'line', to: [-6, -12] },
+      { kind: 'close' },
+    ]);
+  });
 });

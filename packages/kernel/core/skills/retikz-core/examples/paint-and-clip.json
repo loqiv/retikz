@@ -11,7 +11,12 @@
     {
       "type": "node",
       "position": [120, 80],
-      "shape": "rectangle",
+      "shape": {
+        "type": "rectangle",
+        "params": {
+          "cornerRadius": 12
+        }
+      },
       "layout": {
         "padding": 0,
         "minimumSize": {
@@ -36,8 +41,7 @@
           ]
         },
         "shadow": "md"
-      },
-      "cornerRadius": 12
+      }
     },
     {
       "type": "scope",

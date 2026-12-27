@@ -73,8 +73,6 @@ export const lowerCompiledIntervalMark = (
         staticCellApplier?.applyBase(cellNode);
         staticCellApplier?.applyDeferredShape?.(cellNode);
       }
-      if (geometry.cornerRadius !== undefined) cellNode.cornerRadius = geometry.cornerRadius;
-      else if (cellNode.cornerRadius !== undefined) delete cellNode.cornerRadius;
 
       const candidateShape = cellNode.shape !== undefined ? null : (deferredStringShape ?? null);
       if (sharedShape === undefined) sharedShape = candidateShape;

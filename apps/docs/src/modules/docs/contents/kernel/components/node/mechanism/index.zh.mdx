@@ -155,7 +155,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 ### 矩形的圆角与连接边界
 
-当显式选择 <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangleShape`</ApiSourceLink>，或未配置形状且没有继承值时，Node 使用矩形。文字测量结果与 `padding` 先组成内框，再交给矩形 shape 同时生成可见轮廓和连接几何：
+当显式选择 <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={28}>`rectangleShape`</ApiSourceLink>，或未配置形状且没有继承值时，Node 使用矩形。文字测量结果与 `padding` 先组成内框，再交给矩形 shape 同时生成可见轮廓和连接几何：
 
 <ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
@@ -177,7 +177,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 ### 自定义形状的解析
 
-主链由可序列化的 `node.shape` 出发，在编译期通过统一 `ShapeRegistry` 汇入内置与 <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> 注册的定义，经校验后由同一份 definition 生成 Scene 图元与连接几何：
+主链由可序列化的 `node.shape` 出发，在编译期通过统一 `ShapeRegistry` 汇入内置与 <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={168}>`defineShape`</ApiSourceLink> 注册的定义，经校验后由同一份 definition 生成 Scene 图元与连接几何：
 
 <ComponentPreview files="custom-shape-flow" mode="simple" type="flow" />
 

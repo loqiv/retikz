@@ -56,7 +56,7 @@ A definition answers at least four questions: how large the content's outer box 
 
 To generate multiple variants from one registry name, put data in `{ type, params }` instead of closing it over in a factory. `paramsSchema` validates the input at compile time and passes the parsed result to every geometry function.
 
-The `ngon` example uses one definition for any regular polygon. Adjusting `sides` changes the count persisted in `shape.params`, while Node `scale` changes layout size only. Because `sides` is a count rather than a length, `scaleParams` returns the params unchanged.
+The `ngon` example uses one definition for any regular polygon. Adjusting `sides` changes the count persisted in `shape.params`, while Node `scale` changes layout size only. Because `sides` is a count rather than a length, `scaleParams` does not scale it.
 
 <ComponentPreview files={['ngon', 'ngon.preview.tsx']} size="md" defaultSourceFile="ngon.preview.tsx" />
 
@@ -120,17 +120,17 @@ The IR stores only the registry name or parametric reference; the host must prov
 
 Output must not carry `resources` or `clipRef`. Paint references may only pass through this invocation's `style.fill` / `style.stroke`. Select gradients or registered Patterns through input properties so the compiler creates the resources. Other handwritten resource IDs fail at the provider output boundary; nested primitives follow the same rules.
 
-| Case                                             | Result and diagnostic                                                               |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Empty `name`                                     | Registration rejects a provider key that is not a non-empty string                  |
-| Same name as a built-in or custom item           | Registration throws `duplicate shape registration`; built-ins cannot be overridden  |
-| IR references an unregistered name               | Compile throws `Unknown provider` with the requested name and available names       |
-| params are not a JSON object                     | Compile reports JSON validation at the `node.shape.params` path                     |
-| params fail `paramsSchema`                       | Compile reports the shape name, IR path, and zod details                            |
-| `resolveAnchor` does not recognize a custom name | Returning `undefined` lets compile throw `Unknown anchor`                           |
-| `computeEdgePoint` is omitted                    | Using `{ side, fraction }` reports that the shape does not support side anchors     |
-| `computeConnectionEnvelope` is omitted           | A built-in boundary with `fit: 'tight'` falls back to bounds and emits one warning  |
-| Invalid connection envelope                      | Compile fails; axes must be finite and positive, and a circle's two axes must match |
+| Case                                                                 | Result and diagnostic                                                                               |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Empty `name`                                                         | Registration rejects a provider key that is not a non-empty string                                  |
+| Same name as a built-in, preset (`circle`/`diamond`), or custom item | Registration throws `RetikzCoreErrorCode.Provider`; built-ins and preset names cannot be overridden |
+| IR references an unregistered name                                   | Compile throws `Unknown provider` with the requested name and available names                       |
+| params are not a JSON object                                         | Compile reports JSON validation at the `node.shape.params` path                                     |
+| params fail `paramsSchema`                                           | Compile reports the shape name, IR path, and zod details                                            |
+| `resolveAnchor` does not recognize a custom name                     | Returning `undefined` lets compile throw `Unknown anchor`                                           |
+| `computeEdgePoint` is omitted                                        | Using `{ side, fraction }` reports that the shape does not support side anchors                     |
+| `computeConnectionEnvelope` is omitted                               | A built-in boundary with `fit: 'tight'` falls back to bounds and emits one warning                  |
+| Invalid connection envelope                                          | Compile fails; axes must be finite and positive, and a circle's two axes must match                 |
 
 <ComponentAlert
   type="warn"
@@ -138,7 +138,7 @@ Output must not carry `resources` or `clipRef`. Paint references may only pass t
   description="emit receives an axis-aligned rect; the compiler applies the Node rotation through an outer group. computeBoundaryPoint / resolveAnchor answer world-space connection points and may receive a rotated rect. When rotation matters, enter local space with worldToLocal, calculate there, then return through localToWorld."
 />
 
-By default, `scaleParams` deep-scales every numeric leaf by `Math.sqrt(sx * sy)`. That default suits lengths. Shapes with angles, counts, or numeric enum values must implement `scaleParams` and scale only actual lengths.
+When `scaleParams` is omitted, `params` remain unchanged under node scaling (no implicit recursive numeric scaling). Shapes with user-unit length parameters (such as radii, corner radii, or shoulder depths) should implement `scaleParams` explicitly to scale only those length fields.
 
 `scaleParams` receives parameters already transformed by the shape schema and returns the same output type. Do not repeat the Source conversion in the callback.
 

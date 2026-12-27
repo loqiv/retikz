@@ -54,7 +54,7 @@ const Demo: FC<FlowBezierObstaclesProps> = props => {
                 position={[x, y + offset]}
                 text={copy.nodes[index]}
                 layout={{ width: 40, minimumSize: { height: 24 }, padding: 0 }}
-                cornerRadius={4}
+                shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
                 style={{ fill: 'none', font: { size: 14 } }}
               />
             ))}
@@ -64,7 +64,7 @@ const Demo: FC<FlowBezierObstaclesProps> = props => {
                 position={[x, y + 85]}
                 text={index === 0 ? copy.source : copy.target}
                 layout={{ padding: 5 }}
-                cornerRadius={4}
+                shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
                 style={{ font: { size: 12 } }}
               />
             ))}

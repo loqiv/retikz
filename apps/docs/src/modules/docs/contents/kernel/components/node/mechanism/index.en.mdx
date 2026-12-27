@@ -155,7 +155,7 @@ The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/p
 
 ### Rectangle corners and connection boundaries
 
-Node uses a rectangle when <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangleShape`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
+Node uses a rectangle when <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={28}>`rectangleShape`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
 
 <ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
@@ -177,7 +177,7 @@ Text and `padding` first form the inner frame. The <ApiSourceLink label="polygon
 
 ### Resolving custom shapes
 
-The main chain starts from the serializable `node.shape` reference, pulls built-in and <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> definitions from one unified `ShapeRegistry`, validates params, and uses that single definition to produce both Scene primitives and connection geometry:
+The main chain starts from the serializable `node.shape` reference, pulls built-in and <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={168}>`defineShape`</ApiSourceLink> definitions from one unified `ShapeRegistry`, validates params, and uses that single definition to produce both Scene primitives and connection geometry:
 
 <ComponentPreview files="custom-shape-flow" mode="simple" type="flow" />
 

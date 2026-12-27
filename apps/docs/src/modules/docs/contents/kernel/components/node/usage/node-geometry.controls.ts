@@ -126,7 +126,7 @@ export const previewControlContract = {
     'Node.layout.padding',
     'Node.layout.margin',
     'Node.layout.minimumSize',
-    'Node.cornerRadius',
+    'Node.shape',
     'Node.scale',
     'Node.rotate',
   ],

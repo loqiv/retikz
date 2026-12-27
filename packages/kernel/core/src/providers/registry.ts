@@ -13,6 +13,11 @@ type ProviderRegistryOptions<TDefinition> = {
    */
   builtins?: ProviderRegistry<TDefinition>;
   /**
+   * 保留的名称集合，不允许自定义定义覆盖
+   * @default undefined
+   */
+  reservedKeys?: ReadonlySet<string>;
+  /**
    * 运行时注入的 provider definitions
    * @default []
    */
@@ -21,10 +26,11 @@ type ProviderRegistryOptions<TDefinition> = {
   keyOf: (definition: TDefinition) => string;
 };
 
-/** 按内置项、自定义项顺序创建能力注册表；注册键重复或覆盖内置项时抛出 `RetikzCoreError` */
+/** 按内置项、自定义项顺序创建能力注册表；注册键重复、覆盖内置项或命中保留名时抛出 `RetikzCoreError` */
 export const buildProviderRegistry = <TDefinition>({
   capability,
   builtins = new Map(),
+  reservedKeys,
   custom = [],
   keyOf,
 }: ProviderRegistryOptions<TDefinition>): ProviderRegistry<TDefinition> => {
@@ -32,6 +38,9 @@ export const buildProviderRegistry = <TDefinition>({
 
   for (const definition of custom) {
     const key = keyOf(definition);
+    if (reservedKeys?.has(key)) {
+      throw new RetikzCoreError(RetikzCoreErrorCode.Provider, `reserved ${capability} name: "${key}"`);
+    }
     if (registry.has(key)) {
       throw new RetikzCoreError(RetikzCoreErrorCode.Provider, `duplicate ${capability} registration: "${key}"`);
     }

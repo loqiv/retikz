@@ -212,8 +212,28 @@ const canonicalizeStep = (
   }
 
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
-    if ('startAngle' in step) return { ...step, label, closed: step.closed ?? 'chord' };
-    return { ...step, label, closed: step.closed ?? 'closed' };
+    const raw = step as { startAngle?: number; endAngle?: number; closed?: string };
+    const hasStart = raw.startAngle !== undefined;
+    const hasEnd = raw.endAngle !== undefined;
+    if (hasStart !== hasEnd) {
+      throw new RetikzCoreError(
+        RetikzCoreErrorCode.Resolve,
+        `${step.kind} requires both startAngle and endAngle for a partial arc.`,
+      );
+    }
+    if ('startAngle' in step && hasStart) {
+      if (raw.closed === 'closed') {
+        throw new RetikzCoreError(
+          RetikzCoreErrorCode.Resolve,
+          `Partial ${step.kind} cannot use closed: 'closed'; use 'chord', 'open', or 'sector'.`,
+        );
+      }
+      return { ...step, label, closed: step.closed ?? 'chord' };
+    }
+    if (raw.closed !== undefined && raw.closed !== 'closed') {
+      throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `Full ${step.kind} only supports closed: 'closed'.`);
+    }
+    return { ...step, label, closed: 'closed' };
   }
 
   return { ...step, label };

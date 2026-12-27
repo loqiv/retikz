@@ -94,5 +94,5 @@ export const previewControlContract = {
     { id: 'square-auto', label: '直角自动贴边', values: { cornerRadius: 0, sourceAngle: 45, anchor: 'auto' } },
     { id: 'numeric-anchor', label: '数字锚点', values: { anchor: 'angle', anchorAngle: 135 } },
   ],
-  relatedApis: ['Node.cornerRadius', 'Node.position', 'Draw.way', 'IRNodeTarget.anchor'],
+  relatedApis: ['Node.shape', 'Node.position', 'Draw.way', 'IRNodeTarget.anchor'],
 } satisfies PreviewControlContract;

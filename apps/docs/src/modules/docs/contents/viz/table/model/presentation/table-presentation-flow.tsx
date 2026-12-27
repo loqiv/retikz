@@ -64,7 +64,7 @@ const Stage: FC<StageProps> = props => {
     <Node
       id={id}
       position={[x, y]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: color, fill: color, opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width, height: 48 }, textAlign: 'middle', lineHeight: 16 }}
     >

@@ -67,9 +67,6 @@ export const buildCellGeometryNode = (
       minimumSize: typeof geometry.minimumSize === 'number' ? geometry.minimumSize : { ...geometry.minimumSize },
     };
   }
-  if (geometry.cornerRadius !== undefined) {
-    node.cornerRadius = geometry.cornerRadius;
-  }
   return node;
 };
 

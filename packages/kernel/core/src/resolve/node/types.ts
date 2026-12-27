@@ -196,8 +196,6 @@ export type CanonicalNodeStyle = {
   lineCap: PathLineCap;
   /** 描边连接样式 */
   lineJoin: PathLineJoin;
-  /** 节点圆角半径 */
-  cornerRadius: number;
   /** 绘制混合模式 */
   blendMode: BlendMode;
   /** 已展开预设并补齐颜色的阴影 */

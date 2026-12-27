@@ -14,7 +14,7 @@ const pointOfTarget = (
   scopeChain: ReadonlyArray<Transform>,
 ): IRPosition | null => resolver?.pointOfTarget(target, scopeChain) ?? null;
 
-/** 优先获取目标的完整绑定；未提供绑定时读取坐标，参考点缺省时沿用局部点 */
+/** 优先获取目标的完整绑定；未提供绑定时读取坐标 */
 const bindTarget = (
   target: IRTarget,
   resolver: PathTargetResolver | undefined,
@@ -23,10 +23,7 @@ const bindTarget = (
   const bound = resolver?.bindTarget?.(target, scopeChain);
   if (bound !== null && bound !== undefined) return bound;
 
-  const point = pointOfTarget(target, resolver, scopeChain);
-  const referencePoint = resolver?.referencePointOfTarget?.(target, scopeChain) ?? point;
-
-  return { target, point, referencePoint };
+  return { target, point: pointOfTarget(target, resolver, scopeChain) };
 };
 
 /** 叠加相对目标偏移并拦截非有限结果 */

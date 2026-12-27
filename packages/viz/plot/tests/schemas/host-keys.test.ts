@@ -31,7 +31,7 @@ describe('Mark 宿主键集合同源派生契约', () => {
         pointerEvents: true,
       }).shape,
     );
-    const expectedNodeHostKeys = ['cornerRadius', 'scale', 'boundary', 'rotate', ...expectedDrawableKeys];
+    const expectedNodeHostKeys = ['scale', 'boundary', 'rotate', ...expectedDrawableKeys];
     const expectedNodeStaticStyleKeys = Object.keys(NodeStyleSchema.shape).filter(key => !PAINT_KEYS.has(key));
     const expectedNodeStaticLayoutKeys = Object.keys(NodeLayoutSchema.shape);
     const expectedPathRibbonHostKeys = [...Object.keys(PathTransformSchema.shape), ...expectedDrawableKeys];
@@ -42,7 +42,7 @@ describe('Mark 宿主键集合同源派生契约', () => {
     expect(DRAWABLE_HOST_PROPERTY_KEYS).toEqual(expectedDrawableKeys);
     expect(DRAWABLE_HOST_PROPERTY_KEYS).toHaveLength(4);
     expect(NODE_HOST_PROPERTY_KEYS).toEqual(expectedNodeHostKeys);
-    expect(NODE_HOST_PROPERTY_KEYS).toHaveLength(8);
+    expect(NODE_HOST_PROPERTY_KEYS).toHaveLength(7);
     expect(NODE_STATIC_STYLE_KEYS).toEqual(expectedNodeStaticStyleKeys);
     expect(NODE_STATIC_STYLE_KEYS).toHaveLength(13);
     expect(NODE_STATIC_LAYOUT_KEYS).toEqual(expectedNodeStaticLayoutKeys);

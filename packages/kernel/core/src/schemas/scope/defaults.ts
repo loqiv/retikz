@@ -35,7 +35,6 @@ export const NodeDefaultSchema = strictObject(NodeSchema.shape)
   .pick({
     shape: true,
     boundary: true,
-    cornerRadius: true,
     rotate: true,
     scale: true,
     style: true,

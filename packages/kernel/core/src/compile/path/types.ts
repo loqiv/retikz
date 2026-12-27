@@ -60,8 +60,6 @@ export type TargetResolution = {
   target: IRTarget;
   /** 当前作用域中的局部坐标，无法定位时为 null */
   point: IRPosition | null;
-  /** 绑定器提供的世界参考点；未提供时可能沿用局部坐标，无法定位时为 null */
-  referencePoint: IRPosition | null;
   /** 直接引用的节点或作用域边界查询上下文，坐标目标不设置 */
   geometry?: CompiledBoundaryGeometry;
   /** 目标引用的声明来源 */
@@ -74,8 +72,6 @@ export type TargetResolution = {
 export type PathTargetResolver = {
   /** 查询目标在当前作用域中的局部坐标，无法定位时返回 null */
   pointOfTarget: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
-  /** 查询目标的世界参考点；未提供或返回空值时，解析器沿用局部坐标 */
-  referencePointOfTarget?: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
   /** 查询目标坐标及所引用的节点与连接面，返回空值时改用坐标查询 */
   bindTarget?: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => TargetResolution | null;
 };

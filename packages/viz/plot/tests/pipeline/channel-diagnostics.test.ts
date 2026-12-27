@@ -809,7 +809,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         },
         deliver: {
           node: (node, value) => {
-            node.cornerRadius = value;
+            node.shape = { type: 'rectangle', params: { cornerRadius: value } };
           },
         },
       });
@@ -817,7 +817,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         {
           type: 'point',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { customRadius: 'r' } },
-          properties: { cornerRadius: 3 },
+          properties: { shape: { type: 'rectangle', params: { cornerRadius: 3 } } },
         },
       ]);
       const nodeRes = lowerOf(
@@ -1539,7 +1539,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         }),
         deliver: {
           node: (node, value) => {
-            node.cornerRadius = value;
+            node.shape = { type: 'rectangle', params: { cornerRadius: value } };
           },
         },
       });

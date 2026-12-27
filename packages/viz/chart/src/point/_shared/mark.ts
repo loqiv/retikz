@@ -37,7 +37,6 @@ const pointConstantPropertySlots: ReadonlyArray<keyof IRChartPointProperties> = 
   'textAlign',
   'lineHeight',
   'maxTextWidth',
-  'cornerRadius',
   'scale',
   'padding',
   'margin',

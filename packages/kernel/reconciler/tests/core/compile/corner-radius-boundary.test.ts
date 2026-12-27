@@ -52,13 +52,13 @@ const square40Segments = (): Array<ContourSegment> => [
   { kind: 'line', from: [-20, 20], to: [-20, -20] },
 ];
 
-describe('顶层 Node.cornerRadius 连接边界感知（P1）', () => {
-  it('顶层 cornerRadius 的 boundary 端点落在 fillet 弧上（≠ 直角顶点）', () => {
+describe('rectangle shape.params.cornerRadius 连接边界感知', () => {
+  it('设置 shape.params.cornerRadius 时 boundary 端点落在 fillet 弧上（≠ 直角顶点）', () => {
     const node: IRNode = {
       type: 'node',
       id: 'a',
       position: [0, 0],
-      cornerRadius: 8,
+      shape: { type: 'rectangle', params: { cornerRadius: 8 } },
       layout: { minimumSize: { width: 40, height: 40 } },
     };
     const layout = layoutSquare(node);
@@ -80,50 +80,17 @@ describe('顶层 Node.cornerRadius 连接边界感知（P1）', () => {
     expect(onArc).toBe(true);
   });
 
-  it('顶层 cornerRadius 与等价 shape params 形式端点一致', () => {
-    const top: IRNode = {
-      type: 'node',
-      id: 'a',
-      position: [0, 0],
-      cornerRadius: 8,
-      layout: { minimumSize: { width: 40, height: 40 } },
-    };
-    const viaParams: IRNode = {
+  it('cornerRadius=0 时 boundary 端点回到直角顶点', () => {
+    const sharp: IRNode = {
       type: 'node',
       id: 'b',
       position: [0, 0],
-      shape: { type: 'rectangle', params: { cornerRadius: 8 } },
+      shape: { type: 'rectangle', params: { cornerRadius: 0 } },
       layout: { minimumSize: { width: 40, height: 40 } },
     };
-    const toward = [100, -100] as [number, number];
-    const hitTop = evaluateBoundaryPoint(layoutSquare(top), toward);
-    const hitParams = evaluateBoundaryPoint(layoutSquare(viaParams), toward);
+    const hit = evaluateBoundaryPoint(layoutSquare(sharp), [100, -100]);
 
-    expect(hitTop[0]).toBeCloseTo(hitParams[0]);
-    expect(hitTop[1]).toBeCloseTo(hitParams[1]);
-  });
-
-  it('params 显式给 cornerRadius 时不被顶层覆盖（params 优先）', () => {
-    const both: IRNode = {
-      type: 'node',
-      id: 'a',
-      position: [0, 0],
-      cornerRadius: 8,
-      shape: { type: 'rectangle', params: { cornerRadius: 2 } },
-      layout: { minimumSize: { width: 40, height: 40 } },
-    };
-    const onlyParams: IRNode = {
-      type: 'node',
-      id: 'b',
-      position: [0, 0],
-      shape: { type: 'rectangle', params: { cornerRadius: 2 } },
-      layout: { minimumSize: { width: 40, height: 40 } },
-    };
-    const toward = [100, -100] as [number, number];
-    const hitBoth = evaluateBoundaryPoint(layoutSquare(both), toward);
-    const hitOnly = evaluateBoundaryPoint(layoutSquare(onlyParams), toward);
-
-    expect(hitBoth[0]).toBeCloseTo(hitOnly[0]);
-    expect(hitBoth[1]).toBeCloseTo(hitOnly[1]);
+    expect(hit[0]).toBeCloseTo(20);
+    expect(hit[1]).toBeCloseTo(-20);
   });
 });

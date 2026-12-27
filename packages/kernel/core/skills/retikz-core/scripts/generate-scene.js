@@ -40,8 +40,8 @@ const group = {
   type: 'scope',
   defaults: {
     node: {
+      shape: { type: 'rectangle', params: { cornerRadius: 8 } },
       layout: { minimumSize: { width: 128, height: 44 } },
-      cornerRadius: 8,
       style: { fill: '#e5f2f1', stroke: '#20565c', textColor: '#183b39', font: { size: 16 } },
     },
     path: { style: { stroke: '#486476', strokeWidth: 2 } },

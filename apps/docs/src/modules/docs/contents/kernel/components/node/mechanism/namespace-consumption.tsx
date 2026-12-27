@@ -105,7 +105,7 @@ const NamespaceConsumption: FC<NamespaceConsumptionProps> = props => {
       <Node
         id="point"
         position={[585, 285]}
-        cornerRadius={8}
+        shape={{ type: 'rectangle', params: { cornerRadius: 8 } }}
         text="[70, 0]"
         style={{ fill: 'dodgerblue', stroke: 'none', font: { size: 13 }, opacity: { fill: 0.14 } }}
       />

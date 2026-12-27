@@ -16,10 +16,9 @@ import { createDuplicateWarning, NamespaceStack } from '../../../src/execute';
 import { orderCompileWarnings } from '../../../src/execute/shared/diagnostics';
 import { readWeaveCurrent, WeaveManager } from '../../../src/weave';
 import { compileTestResult } from '../../helpers/compilation';
-import { flattenPrims } from '../../helpers/flatten';
 
 describe('W01–W19 生产警告与边界加固回归测试', () => {
-  describe('W01：无参 circle 对象预设解析与自定义同名覆盖', () => {
+  describe('W01：无参 circle 对象预设解析与内置预设保留名保护', () => {
     it('无参 { type: "circle" } 与 { type: "circle", params: {} } 与字符串 "circle" 及 ellipse equal 等价', () => {
       const make = (shape: IRNode['shape']): IRScene => ({
         version: 1,
@@ -45,51 +44,35 @@ describe('W01–W19 生产警告与边界加固回归测试', () => {
       );
     });
 
-    it.each(['circle', 'diamond'] as const)(
-      '显式注册自定义 %s 形状时，字符串与带参数对象形式均优先命中自定义定义与 schema',
-      shapeName => {
-        const receivedTags: Array<string> = [];
-        const baseRect = resolveShapeRegistry().get('rectangle')!;
-        const customShape = defineShape({
-          ...baseRect,
-          name: shapeName,
-          paramsSchema: object({ tag: string().default('default-tag') }),
-          *emit(rect, style, round, params) {
-            receivedTags.push(String(params.tag));
-            yield {
-              type: 'rect',
-              x: round(rect.x),
-              y: round(rect.y),
-              width: 77,
-              height: 33,
-              fill: '#123456',
-              stroke: style.stroke ?? 'none',
-            };
-          },
-        });
+    it.each(['circle', 'diamond'] as const)('尝试注册内置保留预设名 %s 时抛出 Provider 错误', shapeName => {
+      const baseRect = resolveShapeRegistry().get('rectangle')!;
+      const customShape = defineShape({
+        ...baseRect,
+        name: shapeName,
+        paramsSchema: object({ tag: string().default('default-tag') }),
+      });
 
-        for (const [shape, expectedTag] of [
-          [shapeName, 'default-tag'],
-          [{ type: shapeName }, 'default-tag'],
-          [{ type: shapeName, params: { tag: 'custom-param' } }, 'custom-param'],
-        ] as const) {
-          const compiled = compileTestResult(
-            {
-              version: 1,
-              type: 'scene',
-              children: [{ type: 'node', position: [0, 0], shape, text: 'X' }],
-            },
-            { shapes: [customShape] },
-          ).scene;
-          expect(
-            flattenPrims(compiled.primitives).some(
-              p => p.type === 'rect' && p.width === 77 && p.height === 33 && p.fill === '#123456',
-            ),
-          ).toBe(true);
-          expect(receivedTags.at(-1)).toBe(expectedTag);
-        }
-      },
-    );
+      expect(() => resolveShapeRegistry([customShape])).toThrow(
+        expect.objectContaining({
+          code: RetikzCoreErrorCode.Provider,
+          message: expect.stringMatching(new RegExp(`reserved shape name.*"${shapeName}"`, 'i')),
+        }),
+      );
+      expect(() =>
+        compileTestResult(
+          {
+            version: 1,
+            type: 'scene',
+            children: [{ type: 'node', position: [0, 0], shape: shapeName, text: 'X' }],
+          },
+          { shapes: [customShape] },
+        ),
+      ).toThrow(
+        expect.objectContaining({
+          message: expect.stringMatching(new RegExp(`reserved shape name.*"${shapeName}"`, 'i')),
+        }),
+      );
+    });
   });
 
   describe('W10：路径宿主与步骤标签公式告警路径精确区分对象、数组与步骤下标', () => {

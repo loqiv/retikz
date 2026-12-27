@@ -48,8 +48,8 @@
                 "child": {
                   "type": "node",
                   "position": [0, 0],
+                  "shape": { "type": "rectangle", "params": { "cornerRadius": 12 } },
                   "layout": { "minimumSize": { "width": 104, "height": 42 } },
-                  "cornerRadius": 12,
                   "style": { "fill": "#D1FAE5", "stroke": "#047857" }
                 }
               },

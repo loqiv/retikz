@@ -28,7 +28,7 @@ const Demo: FC<FlowBezierControlsProps> = props => {
         position={[180, 140]}
         text={copy.obstacle}
         layout={{ width: 90, minimumSize: { height: 55 }, padding: 0 }}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         style={{ fill: 'none', font: { size: 14 } }}
       />
       {(

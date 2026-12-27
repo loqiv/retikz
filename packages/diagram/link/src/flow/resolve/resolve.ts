@@ -1,4 +1,4 @@
-import type { CanonicalTheme, IRNode, IRScopeDefaults, IRTarget } from '@retikz/core';
+import type { CanonicalTheme, IRNode, IRScopeDefaults, IRShapeValue, IRTarget } from '@retikz/core';
 import { resolveTheme, resolveThemeRegistry } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { mergeProperties } from '@retikz/foundation';
@@ -203,6 +203,21 @@ const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolve
   }
 };
 
+const applyFlowNodeCornerRadius = (shape: IRShapeValue, cornerRadius: number | undefined): IRShapeValue => {
+  if (cornerRadius === undefined) return shape;
+  if (shape === 'rectangle' || shape === 'diamond' || shape === 'polygon') {
+    return { type: shape, params: { cornerRadius } };
+  }
+  if (
+    typeof shape === 'object' &&
+    (shape.type === 'rectangle' || shape.type === 'diamond' || shape.type === 'polygon')
+  ) {
+    if (shape.params?.cornerRadius !== undefined) return shape;
+    return { ...shape, params: { ...shape.params, cornerRadius } };
+  }
+  return shape;
+};
+
 const resolveNodeRecord = (
   source: IRFlowNode,
   path: PropertyPath,
@@ -214,8 +229,9 @@ const resolveNodeRecord = (
     ...(source.style === undefined ? {} : { style: source.style }),
     ...(source.layout === undefined ? {} : { layout: source.layout }),
   });
-  const shape = merged?.shape ?? DEFAULT_NODE_SHAPE;
-  const cornerRadius = merged?.cornerRadius ?? (shape === 'rectangle' ? DEFAULT_NODE_CORNER_RADIUS : undefined);
+  const baseShape = merged?.shape ?? DEFAULT_NODE_SHAPE;
+  const cornerRadius = merged?.cornerRadius ?? (baseShape === 'rectangle' ? DEFAULT_NODE_CORNER_RADIUS : undefined);
+  const shape = applyFlowNodeCornerRadius(baseShape, cornerRadius);
   const style = merged?.style ?? {};
   const layout = merged?.layout ?? {};
   const nodeLayout = {
@@ -228,7 +244,6 @@ const resolveNodeRecord = (
     position: [0, 0],
     shape,
     ...(source.boundary === undefined ? {} : { boundary: source.boundary }),
-    ...(cornerRadius === undefined ? {} : { cornerRadius }),
     scale: 1,
     rotate: 0,
     text: source.text,
@@ -294,7 +309,6 @@ const scopeNodeDefaultsOverride = (defaults: IRScopeDefaults): IRFlowDefaultsNod
   const style = sharedStyle === undefined && node?.style === undefined ? undefined : { ...sharedStyle, ...node?.style };
   const result: IRFlowDefaultsNode = {
     ...(node?.shape === undefined ? {} : { shape: node.shape }),
-    ...(node?.cornerRadius === undefined ? {} : { cornerRadius: node.cornerRadius }),
     ...(style === undefined ? {} : { style }),
     ...(node?.layout === undefined ? {} : { layout: node.layout }),
   };

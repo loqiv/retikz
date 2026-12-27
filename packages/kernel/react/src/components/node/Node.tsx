@@ -168,7 +168,6 @@ export const convertNodeProps = (props: NodeProps): InputNode => {
       'meta',
       'animations',
       'rotate',
-      'cornerRadius',
       'scale',
       'zIndex',
       'style',

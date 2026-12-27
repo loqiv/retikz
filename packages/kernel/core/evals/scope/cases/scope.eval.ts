@@ -243,7 +243,7 @@ export const cases: Array<CoreEvalCase<input<typeof ScopeSchema>>> = [
   },
   {
     id: 'G014',
-    task: '作用域内放一个未设样式的节点和一条从原点连到 (1,1) 的路径，后代共享描边宽 2；仅路径默认宽 4，节点默认圆角 3。不要把默认值抄到子项。',
+    task: '作用域内放一个未设样式的节点和一条从原点连到 (1,1) 的路径，后代共享描边宽 2；仅路径默认宽 4，节点默认采用圆角半径 3 的矩形。不要把默认值抄到子项。',
     expected: {
       type: 'scope',
       children: [
@@ -268,7 +268,10 @@ export const cases: Array<CoreEvalCase<input<typeof ScopeSchema>>> = [
           },
         },
         node: {
-          cornerRadius: 3,
+          shape: {
+            type: 'rectangle',
+            params: { cornerRadius: 3 },
+          },
         },
       },
     },

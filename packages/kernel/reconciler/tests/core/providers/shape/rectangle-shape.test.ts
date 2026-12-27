@@ -64,29 +64,6 @@ describe('rectangle — 错误路径（strictObject）', () => {
   });
 });
 
-// ─────────────────────────── 迁移期兼容（顶层 ↔ params 优先级）───────────────────────────
-
-describe('rectangle — 顶层 cornerRadius 迁移期兼容', () => {
-  it('rectangle_rounded_toplevel_compat：顶层 cornerRadius 无 params 时仍生效', () => {
-    // 迁移期：未给 params.cornerRadius 时，顶层 Node.cornerRadius 仍画圆角（回退）。
-    const compiled = compileTestResult(scene([rectNode({ cornerRadius: 5 })])).scene;
-    const r = findByType(compiled.primitives, 'rect');
-
-    expect(r).toBeDefined();
-    expect(r!.cornerRadius).toBe(5);
-  });
-
-  it('rectangle_params_over_toplevel：params.cornerRadius 与顶层并存 → params 优先', () => {
-    const compiled = compileTestResult(
-      scene([rectNode({ cornerRadius: 5, shape: { type: 'rectangle', params: { cornerRadius: 9 } } })]),
-    ).scene;
-    const r = findByType(compiled.primitives, 'rect');
-
-    expect(r).toBeDefined();
-    expect(r!.cornerRadius).toBe(9);
-  });
-});
-
 // ─────────────────────────── round-trip + scaleParams ───────────────────────────
 
 describe('矩形 — 往返/scaleParams', () => {

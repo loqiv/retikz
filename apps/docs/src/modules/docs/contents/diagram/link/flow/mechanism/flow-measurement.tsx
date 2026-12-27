@@ -17,7 +17,7 @@ const FlowMeasurement: FC<FlowMeasurementProps> = props => {
   return (
     <Layout style={{ maxWidth: '100%', height: 'auto' }}>
       <Node
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         id="group"
         position={[190, 65]}
         layout={{ width: 304, minimumSize: { height: 104 }, padding: 0 }}
@@ -25,7 +25,7 @@ const FlowMeasurement: FC<FlowMeasurementProps> = props => {
         label={{ text: t.group, position: 'right', font: { size: 12 }, opacity: 0.8 }}
       />
       <Node
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         id="receive"
         position={[94, 65]}
         text={t.receive}
@@ -33,7 +33,7 @@ const FlowMeasurement: FC<FlowMeasurementProps> = props => {
         style={{ font: { size: 14 } }}
       />
       <Node
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         id="verify"
         position={[286, 65]}
         text={t.verify}
@@ -46,7 +46,7 @@ const FlowMeasurement: FC<FlowMeasurementProps> = props => {
         label={{ text: t.next, font: { size: 12 }, sloped: false }}
       />
       <Node
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         position={[190, 31]}
         text={t.labelSize}
         style={{ stroke: 'none', textColor: 'gray', font: { size: 12 } }}

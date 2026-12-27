@@ -76,7 +76,6 @@ export const rectangleShape = defineShape<RectangleShapeParams>({
     const halfW = r.width / 2;
     const halfH = r.height / 2;
 
-    // 节点解析阶段已将顶层 cornerRadius 合并到 params 中，这里直接读取以保持与边界求交一致
     const cornerRadius = params.cornerRadius === undefined ? undefined : Math.min(params.cornerRadius, halfW, halfH);
     yield {
       type: 'rect',

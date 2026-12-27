@@ -222,7 +222,6 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
       dashOffset: node.dashOffset ?? 0,
       lineCap: node.lineCap ?? 'butt',
       lineJoin: node.lineJoin ?? 'miter',
-      cornerRadius: node.cornerRadius ?? 0,
       shadow: node.shadow,
       blendMode: node.blendMode ?? 'normal',
     },
