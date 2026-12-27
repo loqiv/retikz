@@ -1809,8 +1809,9 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
   });
 
   it('F-09：移除静态图元时候选状态同步裁剪已退役 token，不在 timelineEndByToken 或 clockStore 中残留', async () => {
-    const { createCanvasAnimationOccurrenceIndex, prepareCandidateOccurrenceState, refreshOccurrenceTimelineEnds } =
-      await import('../../src/runtime/canvas/animation-index');
+    const { CanvasSceneIndex } = await import('../../src/runtime/canvas/state/scene-index');
+    const { prepareCandidateOccurrenceState, refreshOccurrenceTimelineEnds } =
+      await import('../../src/runtime/canvas/animation/timeline');
     const { IdClockStore } = await import('../../src/_animation');
 
     const root = createSceneIdentity(['root']);
@@ -1864,7 +1865,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
 
     let seq = 0;
     const alloc = () => `t-${seq++}`;
-    const index0 = createCanvasAnimationOccurrenceIndex(snap0, undefined, alloc);
+    const index0 = CanvasSceneIndex.build({ snapshot: snap0, allocateToken: alloc, trackAnimations: true });
     const clockStore = new IdClockStore();
     const staticToken = index0.tokenByIdentity.get(staticId)!;
     const animToken = index0.tokenByIdentity.get(animId)!;
@@ -1872,8 +1873,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
 
     const timelineEnds = new Map<string, number | null>();
     refreshOccurrenceTimelineEnds({
-      snapshot: snap0,
-      occurrenceIndex: index0,
+      sceneIndex: index0,
       clockStore,
       timelineEndByToken: timelineEnds,
       currentTime: 0,

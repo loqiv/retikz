@@ -1,10 +1,18 @@
 import type { PaintResource } from '@retikz/core';
 
+const EMPTY_IMAGE_HREFS: ReadonlySet<string> = new Set();
+const EMPTY_IMAGE_STAGE: CanvasImageStage = {
+  getImage: () => null,
+  commit: () => undefined,
+  rollback: () => undefined,
+  dispose: () => undefined,
+};
+
 /** 按资源地址从渲染器生命周期图片缓存中读取已就绪图像 */
 export type CanvasImageResolver = (href: string) => CanvasImageSource | null;
 
 /** 候选提交阶段的图片资源事务句柄 */
-type CanvasImageStage = Readonly<{
+export type CanvasImageStage = {
   /** 仅读取当前候选提交声明的图片资源 */
   getImage: CanvasImageResolver;
   /** 提交候选图片引用集合并在已就绪时触发重绘 */
@@ -13,13 +21,18 @@ type CanvasImageStage = Readonly<{
   rollback: () => void;
   /** 提交成功后释放不再被引用的旧图片 */
   dispose: () => void;
-}>;
+};
+
+type ImageCacheEntry = {
+  image: HTMLImageElement;
+  loaded: () => boolean;
+};
 
 /** 渲染器生命周期图片资源缓存器，负责事务式引用管理并在已引用图片就绪时请求重绘 */
 export class CanvasImageLoader {
-  private readonly entries = new Map<string, Readonly<{ image: HTMLImageElement; loaded: () => boolean }>>();
+  private readonly entries = new Map<string, ImageCacheEntry>();
   private isActive = true;
-  private committed: ReadonlySet<string> = new Set();
+  private committed: ReadonlySet<string> = EMPTY_IMAGE_HREFS;
 
   constructor(private readonly onReady: () => void) {}
 
@@ -35,8 +48,10 @@ export class CanvasImageLoader {
     return this.getImage(href);
   }
 
-  /** 为候选图片地址集合建立事务式资源引用 */
+  /** 为候选图片地址集合建立事务式资源引用；前后均无图片资源时零分配复用静态空阶段 */
   stage(hrefs: ReadonlySet<string>): CanvasImageStage {
+    if (hrefs.size === 0 && this.committed.size === 0) return EMPTY_IMAGE_STAGE;
+
     const created = new Set<string>();
     const requestedBeforeReady = new Set<string>();
     const previous = this.committed;
@@ -68,12 +83,14 @@ export class CanvasImageLoader {
 
         didCommit = true;
         this.committed = hrefs;
-        if (
-          this.isActive &&
-          [...requestedBeforeReady].some(href => this.committed.has(href) && this.entries.get(href)?.loaded() === true)
-        ) {
-          const { onReady } = this;
-          onReady();
+        if (this.isActive) {
+          for (const href of requestedBeforeReady) {
+            if (this.committed.has(href) && this.entries.get(href)?.loaded() === true) {
+              const { onReady } = this;
+              onReady();
+              break;
+            }
+          }
         }
       },
       rollback: () => {
@@ -103,7 +120,7 @@ export class CanvasImageLoader {
     }
 
     this.entries.clear();
-    this.committed = new Set();
+    this.committed = EMPTY_IMAGE_HREFS;
   }
 
   private loadImageIfAbsent(href: string): void {
@@ -134,5 +151,15 @@ export class CanvasImageLoader {
 }
 
 /** 收集当前场景引用的全部图片填充资源地址 */
-export const collectCanvasImageHrefs = (paints: ReadonlyArray<PaintResource>): ReadonlySet<string> =>
-  new Set(paints.flatMap(resource => (resource.spec.kind === 'image' ? [resource.spec.href] : [])));
+export const collectCanvasImageHrefs = (paints: ReadonlyArray<PaintResource>): ReadonlySet<string> => {
+  if (paints.length === 0) return EMPTY_IMAGE_HREFS;
+
+  let hrefs: Set<string> | undefined;
+  for (const resource of paints) {
+    if (resource.spec.kind === 'image') {
+      hrefs ??= new Set();
+      hrefs.add(resource.spec.href);
+    }
+  }
+  return hrefs ?? EMPTY_IMAGE_HREFS;
+};

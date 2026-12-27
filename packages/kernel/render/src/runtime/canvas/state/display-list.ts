@@ -1,14 +1,14 @@
-import type { ScenePrimitive } from '@retikz/core';
+import type { PaintValue, ScenePrimitive } from '@retikz/core';
 import { calculatePathBounds, calculateSceneEllipseBounds, calculateSceneTextBounds } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
-import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
+import type { SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
-import { SceneIdentityMap } from '../_shared';
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
+import { SceneIdentityMap } from '../../_shared';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../../_shared';
 
-/** Canvas 局部重绘使用的 Scene 坐标包围盒 */
-export type CanvasBounds = Readonly<BoundsRect>;
+/** 纯 update patch 不改变顶层项身份与顺序，按 display list 数组复用身份索引避免每次 O(N) 重建 */
+const displayListIndexCache = new WeakMap<ReadonlyArray<CanvasDisplayItem>, SceneIdentityMap<number>>();
 
 /** 顶层稳定图元及其保守绘制范围 */
 export type CanvasDisplayItem = Readonly<{
@@ -16,14 +16,24 @@ export type CanvasDisplayItem = Readonly<{
   identity: SceneIdentity;
   /** 当前修订中的顶层图元 */
   primitive: ScenePrimitive;
-  /** 覆盖描边与文本余量的保守脏区边界（含阴影、裁剪、箭头、变换或动画的图元会回退全量重绘） */
-  bounds: CanvasBounds;
+  /** 覆盖描边与文本余量的保守脏区边界（含阴影、资源引用、裁剪、箭头、变换或动画的图元会回退全量重绘） */
+  bounds: BoundsRect;
 }>;
 
-/** 纯 update patch 不改变顶层项身份与顺序，按 display list 数组复用身份索引避免每次 O(N) 重建 */
-const displayListIndexCache = new WeakMap<ReadonlyArray<CanvasDisplayItem>, SceneIdentityMap<number>>();
+type CanvasDisplayListUpdate = {
+  items: ReadonlyArray<CanvasDisplayItem>;
+  dirty: BoundsRect;
+};
 
-const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
+type UpdatedRootEntry = {
+  identity: SceneIdentity;
+  primitive: ScenePrimitive;
+};
+
+const isPaintResourceRef = (paint: PaintValue | undefined): boolean =>
+  typeof paint === 'object' && paint.kind === 'resourceRef';
+
+const expandBounds = (bounds: BoundsRect, amount: number): BoundsRect => ({
   x: bounds.x - amount,
   y: bounds.y - amount,
   width: bounds.width + amount * 2,
@@ -31,16 +41,16 @@ const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
 });
 
 /** 计算可安全局部重绘的保守墨水边界，无法安全证明时返回 `undefined` 以回退全量重绘 */
-const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined => {
+const calculatePrimitiveBounds = (primitive: ScenePrimitive): BoundsRect | undefined => {
   if ((primitive.animations?.length ?? 0) > 0) return undefined;
 
   if (primitive.type === 'group') {
     if (primitive.clipRef !== undefined || (primitive.transforms?.length ?? 0) > 0) return undefined;
 
-    let bounds: CanvasBounds | undefined;
+    let bounds: BoundsRect | undefined;
 
     for (const child of primitive.children) {
-      const childBounds = primitiveBounds(child);
+      const childBounds = calculatePrimitiveBounds(child);
       if (childBounds === undefined) return undefined;
       bounds = mergeBoundsRects(bounds, childBounds);
     }
@@ -48,12 +58,17 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
     return bounds;
   }
 
-  if (primitive.type !== 'text' && primitive.shadow !== undefined) return undefined;
+  if (
+    primitive.type !== 'text' &&
+    (primitive.shadow !== undefined || isPaintResourceRef(primitive.fill) || isPaintResourceRef(primitive.stroke))
+  ) {
+    return undefined;
+  }
   if (primitive.type === 'path' && (primitive.arrowStart !== undefined || primitive.arrowEnd !== undefined)) {
     return undefined;
   }
 
-  let bounds: CanvasBounds;
+  let bounds: BoundsRect;
 
   switch (primitive.type) {
     case 'rect':
@@ -92,31 +107,37 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
   return expandBounds(bounds, strokeExpansion);
 };
 
-/** 按属性路径顺序建立顶层显示列表，不依赖拓扑数组排列 */
+/** 按属性路径顺序建立顶层显示列表，先校验图元边界再按需展开拓扑，不依赖拓扑数组排列 */
 export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<CanvasDisplayItem> | undefined => {
   if (
     snapshot.scene.resources.paints.length > 0 ||
     snapshot.scene.resources.clips.length > 0 ||
     snapshot.scene.animations.length > 0
-  )
+  ) {
     return undefined;
+  }
 
-  const topologyByIndex = new Map(
-    snapshot.topology.flatMap(node =>
-      node.primitivePath.length === 2 ? ([[node.primitivePath[1], node]] as const) : [],
-    ),
-  );
-  if (topologyByIndex.size !== snapshot.scene.primitives.length) return undefined;
+  const primitives = snapshot.scene.primitives;
+  const boundsList = new Array<BoundsRect>(primitives.length);
+  for (let index = 0; index < primitives.length; index += 1) {
+    const bounds = calculatePrimitiveBounds(primitives[index]);
+    if (bounds === undefined) return undefined;
+    boundsList[index] = bounds;
+  }
 
-  const items: Array<CanvasDisplayItem> = [];
+  const topologyByIndex = new Map<number, SceneOccurrence>();
+  for (const node of snapshot.topology) {
+    if (node.primitivePath.length === 2 && typeof node.primitivePath[1] === 'number') {
+      topologyByIndex.set(node.primitivePath[1], node);
+    }
+  }
+  if (topologyByIndex.size !== primitives.length) return undefined;
 
-  for (let index = 0; index < snapshot.scene.primitives.length; index += 1) {
-    const primitive = snapshot.scene.primitives[index];
+  const items = new Array<CanvasDisplayItem>(primitives.length);
+  for (let index = 0; index < primitives.length; index += 1) {
     const node = topologyByIndex.get(index);
-    const bounds = primitiveBounds(primitive);
-    if (node === undefined || bounds === undefined) return undefined;
-
-    items.push({ identity: node.identity, primitive, bounds });
+    if (node === undefined) return undefined;
+    items[index] = { identity: node.identity, primitive: primitives[index], bounds: boundsList[index] };
   }
 
   return items;
@@ -127,9 +148,10 @@ export const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
   rootOf: PreparedSceneFrame['rootOf'],
-): Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }> | undefined => {
-  if (current === undefined || patch === undefined || patch.root !== undefined || patch.patches.length === 0)
+): CanvasDisplayListUpdate | undefined => {
+  if (current === undefined || patch === undefined || patch.root !== undefined || patch.patches.length === 0) {
     return undefined;
+  }
   if (!patch.patches.every(outputPatch => outputPatch.kind === 'update')) return undefined;
 
   let byIdentity = displayListIndexCache.get(current);
@@ -139,7 +161,7 @@ export const prepareDisplayListUpdate = (
   }
 
   // 多个子补丁命中同一顶层图元时先按顶层下标去重，避免重复计算同一棵子树的保守边界
-  const updatedRoots = new Map<number, Readonly<{ identity: SceneIdentity; primitive: ScenePrimitive }>>();
+  const updatedRoots = new Map<number, UpdatedRootEntry>();
   for (const outputPatch of patch.patches) {
     const { binding, primitive } = rootOf(outputPatch.identity);
     const index = byIdentity.get(binding.identity);
@@ -148,10 +170,10 @@ export const prepareDisplayListUpdate = (
   }
 
   const candidate = [...current];
-  let dirty: CanvasBounds | undefined;
+  let dirty: BoundsRect | undefined;
 
   for (const [index, { identity, primitive }] of updatedRoots) {
-    const bounds = primitiveBounds(primitive);
+    const bounds = calculatePrimitiveBounds(primitive);
     if (bounds === undefined) return undefined;
 
     const previous = candidate[index];

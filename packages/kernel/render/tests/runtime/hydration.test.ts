@@ -1248,7 +1248,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('F-14：Canvas 空补丁纯回调更新直接复用既有 CanvasHitCache，不重复克隆命中场景', async () => {
-    const { buildCanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const { CanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     const sharedScene: SceneRuntimeSnapshot['scene'] = {
@@ -1267,7 +1267,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
     const host = document.createElement('canvas');
 
-    const first = buildCanvasHydrationBinding({
+    const first = CanvasHydrationBinding.create({
       host,
       snapshot: makeSnap(0),
       config: { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
@@ -1278,7 +1278,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     expect(first.hitCache).toBeDefined();
 
     // 新 revision 的空补丁 snapshot 对象不同，但 canReuseHitCache=true 时必须复用同一 hitCache 实例
-    const second = buildCanvasHydrationBinding({
+    const second = CanvasHydrationBinding.create({
       host,
       snapshot: makeSnap(1),
       config: { handlerContributions: [{ registration: 1, handlers: { box: { click: vi.fn() } } }] },
@@ -1498,7 +1498,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('Canvas 水合绑定提交期惰性构建 hitCache，首次 locate 前不遍历 topology 也不克隆 hitScene', async () => {
-    const { buildCanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const { CanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     let topologyReads = 0;
@@ -1550,7 +1550,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       toJSON: () => ({}),
     });
 
-    const { binding, hitCache } = buildCanvasHydrationBinding({
+    const { binding, hitCache } = CanvasHydrationBinding.create({
       host,
       snapshot,
       config: { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
@@ -1580,5 +1580,108 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const readsAfterGeometry = topologyReads;
     expect(binding!.buildContext(clickEvent, 'box').geometry?.bounds).toEqual({ x: 0, y: 0, width: 40, height: 40 });
     expect(topologyReads).toBe(readsAfterGeometry);
+  });
+
+  it('动画 Canvas 场景的水合直接共享动画单趟 CanvasSceneIndex，命中测试零二次场景克隆与拓扑遍历', async () => {
+    const { createCanvasAnimation } = await import('../../src/runtime/canvas/animation');
+    const { CanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    let topologyReads = 0;
+    const rawTopology: SceneRuntimeSnapshot['topology'] = [
+      { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+    ];
+    const trackedTopology = new Proxy(rawTopology, {
+      get(target, prop, receiver) {
+        if (prop === Symbol.iterator || prop === 'map' || prop === 'forEach') topologyReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const snapshot: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 40, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 40,
+            height: 40,
+            fill: '#ef4444',
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: { onEvent: 'click' },
+                keyframes: [
+                  { at: 0, value: 0.2 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: trackedTopology,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 40;
+    host.height = 40;
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 40,
+      height: 40,
+      right: 40,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    const animation = createCanvasAnimation({
+      host,
+      snapshot,
+      animation: undefined,
+      getImage: () => null,
+    });
+    expect(animation).toBeDefined();
+    const readsAfterAnimationBuild = topologyReads;
+
+    // 构造水合绑定（含 onEvent 轨道合并）与首次 locate 均直接复用 animation.sceneIndex，零额外拓扑遍历
+    const { binding, hitCache } = CanvasHydrationBinding.create({
+      host,
+      snapshot,
+      config: { handlerContributions: [] },
+      animation,
+      previousHitCache: undefined,
+    });
+    expect(binding).toBeDefined();
+    expect(hitCache?.getOrCreateSceneIndex()).toBe(animation!.sceneIndex);
+    expect(topologyReads).toBe(readsAfterAnimationBuild);
+
+    const clickEvent = new MouseEvent('click', { clientX: 20, clientY: 20 });
+    expect(binding!.locate(clickEvent)).toMatchObject({ publicId: 'box' });
+    expect(topologyReads).toBe(readsAfterAnimationBuild);
+
+    animation!.dispose();
   });
 });

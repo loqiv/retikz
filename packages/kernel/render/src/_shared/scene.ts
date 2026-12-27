@@ -15,6 +15,8 @@ type PreparedSceneContent = {
 
 /** 仅保存显式接收的 Runtime 快照或私有副本；普通可变 Scene 不进入此缓存 */
 const runtimeContentCache = new WeakMap<Scene, PreparedSceneContent>();
+/** 仅共享已校验资源索引的衍生副本（如令牌化 Scene），避免重跑慢路径 `visitSceneContent` */
+const sharedResourceMapCache = new WeakMap<Scene, ReadonlyMap<string, SceneResource>>();
 
 /** 取得 Core 遍历时建立的资源索引，将内容错误归属到渲染器 */
 const readSceneResources = (
@@ -80,6 +82,12 @@ export const visitSceneAnimations = (
   for (const entry of content.animationOccurrences) visit(entry.primitive, entry.context);
 };
 
+/** 让仅替换图元 `id` 的衍生场景复用源场景已校验的 `resourceMap`，避免重复执行慢路径 `visitSceneContent` */
+export const sharePreparedSceneResources = (source: Scene, derived: Scene): Scene => {
+  sharedResourceMapCache.set(derived, getSceneResourceMap(source));
+  return derived;
+};
+
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */
 export const getSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> =>
-  runtimeContentCache.get(scene)?.resourceMap ?? readSceneResources(scene);
+  runtimeContentCache.get(scene)?.resourceMap ?? sharedResourceMapCache.get(scene) ?? readSceneResources(scene);

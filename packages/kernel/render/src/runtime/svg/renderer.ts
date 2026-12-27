@@ -3,17 +3,16 @@ import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/founda
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../_animation';
-import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
 import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgDocumentPlan } from '../../svg/document';
 import { buildSvgDocumentPlan } from '../../svg/document';
 import {
-  applyRuntimeHydration,
+  applyRuntimeHydrationWithRecovery,
   diffCommitAnimations,
   DisposableCleanupQueue,
-  EMPTY_HYDRATION_UPDATE,
+  restoreRuntimeHydration,
   runBestEffortCleanup,
 } from '../_shared';
 import type {
@@ -268,8 +267,15 @@ class SvgRenderer {
           reusableHandlers,
         });
         hydrationApplied = true;
-        hydration = this.applyHydrationWithRecovery(previousHydration, nextBinding, controller => {
-          hydration = controller;
+        hydration = applyRuntimeHydrationWithRecovery({
+          existing: previousHydration,
+          host: this.host,
+          binding: nextBinding,
+          renderer: RenderMode.Svg,
+          onSetupFailure: controller => {
+            hydration = controller;
+            this.candidateHydrationCleanup.retain(controller);
+          },
         });
         this.committed.snapshot = snapshot;
         this.committed.hydration = hydration;
@@ -288,7 +294,7 @@ class SvgRenderer {
           },
           () => {
             if (!hydrationApplied || previousHydration === undefined) return;
-            this.restoreHydrationOrThrow(previousHydration, previousBinding);
+            restoreRuntimeHydration(previousHydration, previousBinding);
           },
         ]);
       },
@@ -322,7 +328,12 @@ class SvgRenderer {
             reusableHandlers: beforeBinding.handlers,
           });
           hydrationApplied = true;
-          this.applyHydrationWithRecovery(beforeHydration, nextBinding);
+          applyRuntimeHydrationWithRecovery({
+            existing: beforeHydration,
+            host: this.host,
+            binding: nextBinding,
+            renderer: RenderMode.Svg,
+          });
         }
         this.committed.snapshot = snapshot;
         this.committed.hydrationBinding = nextBinding;
@@ -337,7 +348,7 @@ class SvgRenderer {
           },
           () => {
             if (!hydrationApplied || beforeHydration === undefined) return;
-            this.restoreHydrationOrThrow(beforeHydration, beforeBinding);
+            restoreRuntimeHydration(beforeHydration, beforeBinding);
           },
         ]);
       },
@@ -444,8 +455,15 @@ class SvgRenderer {
           reusableHandlers,
         });
         hydrationApplied = true;
-        hydration = this.applyHydrationWithRecovery(previous.hydration, hydrationBinding, controller => {
-          hydration = controller;
+        hydration = applyRuntimeHydrationWithRecovery({
+          existing: previous.hydration,
+          host: this.host,
+          binding: hydrationBinding,
+          renderer: RenderMode.Svg,
+          onSetupFailure: controller => {
+            hydration = controller;
+            this.candidateHydrationCleanup.retain(controller);
+          },
         });
 
         for (const control of animationTransition?.retired ?? []) {
@@ -498,7 +516,7 @@ class SvgRenderer {
           },
           () => {
             if (!hydrationApplied || previous.hydration === undefined) return;
-            this.restoreHydrationOrThrow(previous.hydration, previous.hydrationBinding);
+            restoreRuntimeHydration(previous.hydration, previous.hydrationBinding);
           },
         ]);
       },
@@ -511,33 +529,6 @@ class SvgRenderer {
         ]);
       },
     };
-  }
-
-  private applyHydrationWithRecovery(
-    existing: HydrationController | undefined,
-    binding: RuntimeHydrationBinding | undefined,
-    onSetupFailure?: (controller: HydrationController) => void,
-  ): HydrationController | undefined {
-    try {
-      return applyRuntimeHydration(existing, this.host, binding, RenderMode.Svg);
-    } catch (cause) {
-      const setupFailure = recoverHydrationSetupFailure(cause);
-      if (setupFailure !== undefined) {
-        onSetupFailure?.(setupFailure.controller);
-        throw setupFailure.cause;
-      }
-      throw cause;
-    }
-  }
-
-  private restoreHydrationOrThrow(controller: HydrationController, binding: RuntimeHydrationBinding | undefined): void {
-    try {
-      controller.update(binding ?? EMPTY_HYDRATION_UPDATE);
-    } catch (cause) {
-      const setupFailure = recoverHydrationSetupFailure(cause);
-      if (setupFailure !== undefined) throw setupFailure.cause;
-      throw cause;
-    }
   }
 }
 
