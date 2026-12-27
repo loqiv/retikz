@@ -14,7 +14,6 @@ export {
   hasSceneAnimations,
   hasSceneAutoplayTrigger,
   prefersReducedMotion,
-  sceneAnimationDurationMs,
   shouldEnableAnimation,
   subscribeReducedMotion,
   tracksDurationMs,

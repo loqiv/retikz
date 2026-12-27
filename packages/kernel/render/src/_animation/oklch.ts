@@ -15,7 +15,8 @@ const linearToGamma = (c: number): number => (c <= 0.0031308 ? 12.92 * c : 1.055
 
 const clamp01 = (n: number): number => clamp(n, 0, 1);
 
-const CSS_DECIMAL_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+const CSS_DECIMAL_PATTERN = /^[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:e[+-]?\d+)?$/i;
+const ACHROMATIC_CHROMA_EPSILON = 1e-6;
 
 const parseDecimal = (raw: string): number | null => {
   if (!CSS_DECIMAL_PATTERN.test(raw)) return null;
@@ -65,10 +66,11 @@ const parseOklchLiteral = (color: string): Oklch | null => {
   const lPart = channelParts[0];
   const lIsPercent = lPart.endsWith('%');
   const parsedL = parseDecimal(lIsPercent ? lPart.slice(0, -1) : lPart);
-  const C = parseDecimal(channelParts[1]);
+  const parsedC = parseDecimal(channelParts[1]);
   const H = channelParts.length >= 3 ? parseDecimal(channelParts[2]) : 0;
-  if (parsedL === null || C === null || H === null) return null;
-  const L = lIsPercent ? parsedL / 100 : parsedL;
+  if (parsedL === null || parsedC === null || H === null) return null;
+  const L = clamp01(lIsPercent ? parsedL / 100 : parsedL);
+  const C = Math.max(0, parsedC);
 
   const alpha = parseAlpha(alphaRaw);
   if (alpha === null) return null;
@@ -132,11 +134,21 @@ export const createColorOklchInterpolator = (from: string, to: string): ((t: num
   const b = colorToOklch(to);
   if (!a || !b) return t => (t < 0.5 ? from : to);
 
+  const aAchromatic = a.C <= ACHROMATIC_CHROMA_EPSILON;
+  const bAchromatic = b.C <= ACHROMATIC_CHROMA_EPSILON;
+  const startH = aAchromatic ? b.H : a.H;
+  const endH = bAchromatic ? a.H : b.H;
   const dL = b.L - a.L;
   const dC = b.C - a.C;
-  const dH = hueDelta(a.H, b.H);
+  const dH = aAchromatic || bAchromatic ? 0 : hueDelta(startH, endH);
   const dAlpha = b.alpha - a.alpha;
-  return t => oklchToHex({ L: a.L + dL * t, C: a.C + dC * t, H: a.H + dH * t, alpha: a.alpha + dAlpha * t });
+  return t =>
+    oklchToHex({
+      L: clamp01(a.L + dL * t),
+      C: Math.max(0, a.C + dC * t),
+      H: startH + dH * t,
+      alpha: clamp01(a.alpha + dAlpha * t),
+    });
 };
 
 /** 在 OKLCH 空间内插值两个颜色并输出十六进制 sRGB 字符串；任一端点无法静态解析时在中点离散切换 */

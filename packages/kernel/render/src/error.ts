@@ -9,7 +9,7 @@ export const RetikzRenderErrorCode = {
   AnimationWaapiBindingSetupFailed: 'RENDER_ANIMATION_WAAPI_BINDING_SETUP_FAILED',
   /** Canvas 渲染失败 */
   Canvas: 'RENDER_CANVAS_ERROR',
-  /** Canvas 节点渲染失败 */
+  /** Node 环境 Canvas 渲染失败 */
   CanvasNode: 'RENDER_CANVAS_NODE_ERROR',
   /** Canvas visibility 初始化失败 */
   CanvasVisibilitySetupFailed: 'RENDER_CANVAS_VISIBILITY_SETUP_FAILED',
@@ -90,7 +90,7 @@ export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzRenderErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzRenderErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzRenderErrorCode, message };
     super({
       code: options.code,
       message: options.message ?? options.code,

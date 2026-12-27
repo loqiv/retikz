@@ -1,4 +1,4 @@
-import type { Scene, ScenePrimitive } from '@retikz/core';
+import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
@@ -46,23 +46,35 @@ export const applyPrimitiveAnimations = (
   time: number,
   context: AnimateContext,
 ): ScenePrimitive => {
+  const rawTracks = primitive.animations;
+  if (rawTracks === undefined || rawTracks.length === 0) return primitive;
+
+  const activeEntries: Array<{ track: IRAnimationTrack; trackTime: number }> = [];
+  for (const track of rawTracks) {
+    const triggerKey = animationTriggerKey(track.trigger);
+    if (triggerKey === undefined) {
+      activeEntries.push({ track, trackTime: time });
+    } else if (context.resolveTriggerTime !== undefined) {
+      const resolved = context.resolveTriggerTime(triggerKey);
+      if (resolved !== undefined) activeEntries.push({ track, trackTime: resolved });
+    } else if (context.includeNonAutoplay) {
+      activeEntries.push({ track, trackTime: time });
+    }
+  }
+
+  if (activeEntries.length === 0) return primitive;
+
+  const effectivePrimitive: ScenePrimitive =
+    activeEntries.length === rawTracks.length
+      ? primitive
+      : { ...primitive, animations: activeEntries.map(entry => entry.track) };
+
   const overrides: Record<string, unknown> = {};
+  let hasOverrides = false;
   let groupOpacity: number | undefined;
 
-  for (const track of primitive.animations ?? []) {
-    const triggerKey = animationTriggerKey(track.trigger);
-    let trackTime = time;
-    if (triggerKey !== undefined) {
-      if (context.resolveTriggerTime !== undefined) {
-        const resolved = context.resolveTriggerTime(triggerKey);
-        if (resolved === undefined) continue;
-        trackTime = resolved;
-      } else if (!context.includeNonAutoplay) {
-        continue;
-      }
-    }
-
-    const reason = animationSkipReason(primitive, track);
+  for (const { track, trackTime } of activeEntries) {
+    const reason = animationSkipReason(effectivePrimitive, track);
     if (reason !== undefined) {
       context.warn(`Canvas animation: ${reason}; skipping (rendering base).`);
       continue;
@@ -77,26 +89,43 @@ export const applyPrimitiveAnimations = (
       case AnimationProperty.Opacity:
         if (!context.geometryOnly) {
           if (primitive.type === 'group') groupOpacity = Number(value);
-          else overrides.opacity = Number(value);
+          else {
+            overrides.opacity = Number(value);
+            hasOverrides = true;
+          }
         }
         break;
       case AnimationProperty.Fill:
-        if (!context.geometryOnly) overrides.fill = value;
+        if (!context.geometryOnly) {
+          overrides.fill = value;
+          hasOverrides = true;
+        }
         break;
       case AnimationProperty.Stroke:
-        if (!context.geometryOnly) overrides.stroke = value;
+        if (!context.geometryOnly) {
+          overrides.stroke = value;
+          hasOverrides = true;
+        }
         break;
       case AnimationProperty.FillOpacity:
-        if (!context.geometryOnly) overrides.fillOpacity = Number(value);
+        if (!context.geometryOnly) {
+          overrides.fillOpacity = Number(value);
+          hasOverrides = true;
+        }
         break;
       case AnimationProperty.StrokeOpacity:
-        if (!context.geometryOnly) overrides.strokeOpacity = Number(value);
+        if (!context.geometryOnly) {
+          overrides.strokeOpacity = Number(value);
+          hasOverrides = true;
+        }
         break;
       case AnimationProperty.DashOffset:
         overrides.dashOffset = Number(value);
+        hasOverrides = true;
         break;
       case AnimationProperty.StrokeWidth:
         overrides.strokeWidth = Number(value);
+        hasOverrides = true;
         break;
       case AnimationProperty.TranslateX:
         context2d.translate(Number(value), 0);
@@ -137,14 +166,14 @@ export const applyPrimitiveAnimations = (
         const length = cachedPrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
-        context2d.lineDashOffset = length * (1 - v);
+        hasOverrides = true;
         break;
       }
     }
   }
 
   if (groupOpacity !== undefined) context2d.globalAlpha *= groupOpacity;
-  return Object.keys(overrides).length > 0 ? { ...primitive, ...overrides } : primitive;
+  return hasOverrides ? { ...primitive, ...overrides } : primitive;
 };
 
 /** 在绘制全部图元前按数组序叠加场景根的 `viewBox` 镜头变换（须处于调用方 `save` / `restore` 内） */

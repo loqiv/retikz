@@ -8,6 +8,8 @@ type IdEntry = {
   isActive: boolean;
   /** 按触发器键独立激活的非自动播轨道偏移表（如 `'visible'`、`'event:click'`） */
   activeTriggers?: Map<string, number>;
+  /** 暂停时按触发器键定格的有效时刻表，避免按触发器激活的轨道在暂停与恢复时发生时间跳变 */
+  pausedTriggers?: Map<string, number>;
   /** true 时该 id 渲染 base 静止态，跳过全部 track */
   isStopped: boolean;
 };
@@ -18,6 +20,7 @@ type IdClockSnapshotEntry = Readonly<{
   pausedAt: number | null;
   isActive: boolean;
   activeTriggers?: ReadonlyArray<readonly [string, number]>;
+  pausedTriggers?: ReadonlyArray<readonly [string, number]>;
   isStopped: boolean;
 }>;
 type IdClockSnapshot = ReadonlyArray<readonly [string, IdClockSnapshotEntry]>;
@@ -54,7 +57,7 @@ export class IdClockStore {
     if (id === undefined) return globalTime;
     const entry = this.clockEntries.get(id);
     if (entry === undefined) return globalTime;
-    if (entry.pausedAt !== null) return entry.pausedAt;
+    if (entry.pausedAt !== null) return entry.pausedTriggers?.get(triggerKey) ?? entry.pausedAt;
     const triggerOffset = entry.activeTriggers?.get(triggerKey);
     return triggerOffset !== undefined ? globalTime - triggerOffset : globalTime - entry.offset;
   }
@@ -88,16 +91,31 @@ export class IdClockStore {
       entry.pausedAt = null;
     }
 
+    if (entry.pausedTriggers !== undefined) {
+      entry.activeTriggers ??= new Map();
+      for (const [key, pausedTime] of entry.pausedTriggers) {
+        entry.activeTriggers.set(key, globalTime - pausedTime);
+      }
+      entry.pausedTriggers = undefined;
+    }
+
     entry.isActive = true;
-    entry.activeTriggers = undefined;
     entry.isStopped = false;
   }
 
-  /** 暂停播放：定格在当前有效时刻 */
+  /** 暂停播放：定格在当前有效时刻；已处于停止态的 ID 保持静止态不解除停止 */
   pause(id: string, globalTime: number): void {
     const entry = this.getOrCreateClockEntry(id);
-    if (entry.pausedAt === null) entry.pausedAt = globalTime - entry.offset;
-    entry.isStopped = false;
+    if (entry.isStopped) return;
+    if (entry.pausedAt === null) {
+      entry.pausedAt = globalTime - entry.offset;
+      if (entry.activeTriggers !== undefined && entry.activeTriggers.size > 0) {
+        entry.pausedTriggers = new Map();
+        for (const [key, triggerOffset] of entry.activeTriggers) {
+          entry.pausedTriggers.set(key, globalTime - triggerOffset);
+        }
+      }
+    }
   }
 
   /** 从头重播：有效时刻归零并激活全部非自动播轨道 */
@@ -107,13 +125,24 @@ export class IdClockStore {
     entry.pausedAt = null;
     entry.isActive = true;
     entry.activeTriggers = undefined;
+    entry.pausedTriggers = undefined;
     entry.isStopped = false;
   }
 
   /** 仅激活并重播指定触发器键对应的非自动播轨道，不连带激活同 ID 下的其他触发器轨道 */
   activateTrigger(id: string, triggerKey: string, globalTime: number): void {
     const entry = this.getOrCreateClockEntry(id);
-    entry.pausedAt = null;
+    if (entry.pausedAt !== null) {
+      entry.offset = globalTime - entry.pausedAt;
+      entry.pausedAt = null;
+    }
+    if (entry.pausedTriggers !== undefined) {
+      entry.activeTriggers ??= new Map();
+      for (const [key, pausedTime] of entry.pausedTriggers) {
+        entry.activeTriggers.set(key, globalTime - pausedTime);
+      }
+      entry.pausedTriggers = undefined;
+    }
     entry.isStopped = false;
     entry.activeTriggers ??= new Map();
     entry.activeTriggers.set(triggerKey, globalTime);
@@ -125,6 +154,7 @@ export class IdClockStore {
     entry.isStopped = true;
     entry.isActive = false;
     entry.activeTriggers = undefined;
+    entry.pausedTriggers = undefined;
     entry.pausedAt = null;
   }
 
@@ -134,6 +164,7 @@ export class IdClockStore {
     entry.isStopped = false;
     entry.isActive = true;
     entry.activeTriggers = undefined;
+    entry.pausedTriggers = undefined;
     if (entry.pausedAt !== null) entry.pausedAt = timeMs;
     else entry.offset = globalTime - timeMs;
   }
@@ -144,6 +175,9 @@ export class IdClockStore {
     entry.offset = globalTime;
     if (entry.activeTriggers !== undefined) {
       for (const triggerKey of entry.activeTriggers.keys()) entry.activeTriggers.set(triggerKey, globalTime);
+    }
+    if (entry.pausedTriggers !== undefined) {
+      for (const triggerKey of entry.pausedTriggers.keys()) entry.pausedTriggers.set(triggerKey, 0);
     }
     if (entry.pausedAt !== null) entry.pausedAt = 0;
     entry.isStopped = false;
@@ -163,6 +197,7 @@ export class IdClockStore {
         pausedAt: entry.pausedAt,
         isActive: entry.isActive,
         ...(entry.activeTriggers === undefined ? {} : { activeTriggers: [...entry.activeTriggers] }),
+        ...(entry.pausedTriggers === undefined ? {} : { pausedTriggers: [...entry.pausedTriggers] }),
         isStopped: entry.isStopped,
       },
     ]);
@@ -177,6 +212,7 @@ export class IdClockStore {
         pausedAt: entry.pausedAt,
         isActive: entry.isActive,
         ...(entry.activeTriggers === undefined ? {} : { activeTriggers: new Map(entry.activeTriggers) }),
+        ...(entry.pausedTriggers === undefined ? {} : { pausedTriggers: new Map(entry.pausedTriggers) }),
         isStopped: entry.isStopped,
       });
     }

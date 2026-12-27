@@ -1,7 +1,7 @@
 import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 
-import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 内部 Runtime 持有的稳定场景内容，生命周期内不允许修改 */
 type PreparedSceneContent = {
@@ -24,6 +24,7 @@ const readSceneResources = (
   try {
     return visitSceneContent(scene, visit);
   } catch (cause) {
+    if (isRetikzRenderError(cause)) throw cause;
     throw new RetikzRenderError(
       RetikzRenderErrorCode.SceneTopologyInvalid,
       `Invalid Scene resource content: ${cause instanceof Error ? cause.message : String(cause)}`,
@@ -71,7 +72,7 @@ export const visitSceneAnimations = (
 ): void => {
   const content = runtimeContentCache.get(scene);
   if (content === undefined) {
-    visitSceneContent(scene, (primitive, context) => {
+    readSceneResources(scene, (primitive, context) => {
       if (primitive.animations !== undefined) visit(primitive, context);
     });
     return;

@@ -6,7 +6,7 @@ import type { Awaitable } from '@retikz/foundation';
 import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
 import { drawScene } from '../canvas';
 import type { DrawOptions } from '../canvas';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** Node Canvas 支持的图片编码格式 */
 export type CanvasNodeImageFormat = 'png' | 'jpeg' | 'webp';
@@ -74,12 +74,21 @@ const encodeCanvas = async (
   format: CanvasNodeImageFormat,
   quality: number | undefined,
 ): Promise<Buffer> => {
-  if (typeof canvas.encode === 'function') {
-    return await canvas.encode(format, quality);
-  }
+  try {
+    if (typeof canvas.encode === 'function') {
+      return await canvas.encode(format, quality);
+    }
 
-  if (typeof canvas.toBuffer === 'function') {
-    return canvas.toBuffer(MIME_BY_FORMAT[format], quality);
+    if (typeof canvas.toBuffer === 'function') {
+      return canvas.toBuffer(MIME_BY_FORMAT[format], quality);
+    }
+  } catch (error) {
+    if (isRetikzRenderError(error)) throw error;
+    throw new RetikzRenderError(
+      RetikzRenderErrorCode.CanvasNode,
+      `renderSceneToImage: failed to encode canvas as ${format}.`,
+      { cause: error },
+    );
   }
 
   throw new RetikzRenderError(
@@ -101,12 +110,27 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   assertCanvasPositiveNumber('height', options.height, VALIDATION_TARGET);
   assertCanvasSceneLayout(scene, VALIDATION_TARGET);
   const devicePixelRatio = getCanvasPixelRatio(options.devicePixelRatio);
+  const scaledWidth = options.width * devicePixelRatio;
+  const scaledHeight = options.height * devicePixelRatio;
+  assertCanvasPositiveNumber('width * devicePixelRatio', scaledWidth, VALIDATION_TARGET);
+  assertCanvasPositiveNumber('height * devicePixelRatio', scaledHeight, VALIDATION_TARGET);
   const format = options.format ?? 'png';
   const canvasApi = await loadCanvas();
-  const bitmapWidth = Math.max(1, Math.ceil(options.width * devicePixelRatio));
-  const bitmapHeight = Math.max(1, Math.ceil(options.height * devicePixelRatio));
-  const canvas = canvasApi.createCanvas(bitmapWidth, bitmapHeight);
-  const context2d = canvas.getContext('2d');
+  const bitmapWidth = Math.max(1, Math.ceil(scaledWidth));
+  const bitmapHeight = Math.max(1, Math.ceil(scaledHeight));
+  let canvas: NapiCanvas;
+  let context2d: CanvasRenderingContext2D | null;
+  try {
+    canvas = canvasApi.createCanvas(bitmapWidth, bitmapHeight);
+    context2d = canvas.getContext('2d');
+  } catch (error) {
+    if (isRetikzRenderError(error)) throw error;
+    throw new RetikzRenderError(
+      RetikzRenderErrorCode.CanvasNode,
+      'renderSceneToImage: failed to create @napi-rs/canvas surface.',
+      { cause: error },
+    );
+  }
   if (!context2d)
     throw new RetikzRenderError(
       RetikzRenderErrorCode.CanvasNode,

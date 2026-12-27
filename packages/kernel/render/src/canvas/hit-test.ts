@@ -1,5 +1,5 @@
 import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
-import type { Scene, ScenePrimitive } from '@retikz/core';
+import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 
 import { getSceneResourceMap } from '../_shared';
 import type { PrimitiveAnimationResolution } from './_shared';
@@ -69,7 +69,7 @@ const hitPrim = (
     prim.type === 'group'
       ? false
       : prim.type === 'text'
-        ? prim.fill !== 'none' || prim.lines.some(line => line.fill !== undefined && line.fill !== 'none')
+        ? prim.lines.some(line => (line.fill ?? prim.fill) !== 'none')
         : prim.fill !== undefined && prim.fill !== 'none';
   if (hasFill && context2d.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined))
     return true;
@@ -79,7 +79,7 @@ const hitPrim = (
     prim.stroke !== undefined && prim.stroke !== 'none' && (prim.strokeWidth === undefined || prim.strokeWidth > 0);
   if (!hasStroke) return false;
 
-  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? context2d.lineWidth) / 2;
+  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? 1) / 2;
   if (!(halfWidth > 0)) return false;
 
   context2d.save();
@@ -116,18 +116,35 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     inputPrim: ScenePrimitive,
     nearestId: string | undefined,
     isResourceContent = false,
+    contextStroke?: PaintValue,
   ): string | null => {
     if (inputPrim.pointerEvents === 'none') return null;
 
-    const selfId = isResourceContent ? nearestId : (inputPrim.id ?? nearestId);
+    let resolvedInputPrim = inputPrim;
+    if (resolvedInputPrim.type !== 'group' && resolvedInputPrim.type !== 'text') {
+      const fillIsContext =
+        typeof resolvedInputPrim.fill === 'object' && resolvedInputPrim.fill.kind === 'contextStroke';
+      const strokeIsContext =
+        typeof resolvedInputPrim.stroke === 'object' && resolvedInputPrim.stroke.kind === 'contextStroke';
+      if (fillIsContext || strokeIsContext) {
+        const inherited = contextStroke ?? 'none';
+        resolvedInputPrim = {
+          ...resolvedInputPrim,
+          ...(fillIsContext ? { fill: inherited } : {}),
+          ...(strokeIsContext ? { stroke: inherited } : {}),
+        };
+      }
+    }
+
+    const selfId = isResourceContent ? nearestId : (resolvedInputPrim.id ?? nearestId);
     const resolution =
-      inputPrim.animations !== undefined && inputPrim.animations.length > 0
+      resolvedInputPrim.animations !== undefined && resolvedInputPrim.animations.length > 0
         ? resolvePrimitiveAnimation?.(selfId)
         : undefined;
     const primTime = resolution?.mode === 'at' ? resolution.time : time;
     const shouldAnimate =
-      inputPrim.animations !== undefined &&
-      inputPrim.animations.length > 0 &&
+      resolvedInputPrim.animations !== undefined &&
+      resolvedInputPrim.animations.length > 0 &&
       resolution?.mode !== 'skip' &&
       primTime !== undefined;
 
@@ -143,7 +160,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           }
 
           for (let i = prim.children.length - 1; i >= 0; i--) {
-            const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
+            const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent, contextStroke);
             if (result !== null) return result;
           }
 
@@ -166,7 +183,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
             try {
               applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
               for (let index = spec.marker.length - 1; index >= 0; index--) {
-                const result = hitTestPrimitive(spec.marker[index], selfId, true);
+                const result = hitTestPrimitive(spec.marker[index], selfId, true, prim.stroke);
                 if (result !== null) return result;
               }
               return null;
@@ -184,11 +201,11 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
       return hitPrim(context2d, prim, point, strokeTolerance) ? selfId : null;
     };
 
-    if (!shouldAnimate) return testBody(inputPrim);
+    if (!shouldAnimate) return testBody(resolvedInputPrim);
 
     context2d.save();
     try {
-      const animated = applyPrimitiveAnimations(context2d, inputPrim, primTime, {
+      const animated = applyPrimitiveAnimations(context2d, resolvedInputPrim, primTime, {
         warn: noopWarn,
         includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
         resolveTriggerTime: resolution?.mode === 'at' ? resolution.resolveTriggerTime : undefined,
@@ -201,24 +218,20 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
   };
 
   const hasCamera = rootAnimationTime !== undefined && scene.animations.some(track => track.property === 'viewBox');
-  if (hasCamera) {
-    context2d.save();
-    try {
-      applySceneCamera(context2d, scene, rootAnimationTime, includeManualCamera);
-      for (let i = scene.primitives.length - 1; i >= 0; i--) {
-        const result = hitTestPrimitive(scene.primitives[i], undefined);
-        if (result !== null) return result;
-      }
-      return null;
-    } finally {
-      context2d.restore();
+  context2d.save();
+  try {
+    // 复位宿主已有变换矩阵，确保在场景坐标系内执行点测且不污染调用方状态
+    const setTransform = (
+      context2d as { setTransform?: (a: number, b: number, c: number, d: number, e: number, f: number) => void }
+    ).setTransform;
+    if (typeof setTransform === 'function') setTransform.call(context2d, 1, 0, 0, 1, 0, 0);
+    if (hasCamera) applySceneCamera(context2d, scene, rootAnimationTime, includeManualCamera);
+    for (let i = scene.primitives.length - 1; i >= 0; i--) {
+      const result = hitTestPrimitive(scene.primitives[i], undefined);
+      if (result !== null) return result;
     }
+    return null;
+  } finally {
+    context2d.restore();
   }
-
-  for (let i = scene.primitives.length - 1; i >= 0; i--) {
-    const result = hitTestPrimitive(scene.primitives[i], undefined);
-    if (result !== null) return result;
-  }
-
-  return null;
 };

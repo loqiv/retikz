@@ -5,17 +5,6 @@ import { isAutoplayTrigger } from './channels';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/** 遍历 scene 全部动画轨道（元素级 + 根镜头） */
-const forEachSceneTrack = (scene: Scene, visit: (track: IRAnimationTrack) => void): void => {
-  for (const track of scene.animations) visit(track);
-
-  visitSceneAnimations(scene, primitive => {
-    if (primitive.animations) {
-      for (const track of primitive.animations) visit(track);
-    }
-  });
-};
-
 /** 计算单条动画轨道的结束时刻（毫秒）；无限循环返回 `Infinity` */
 const trackEndMs = (track: IRAnimationTrack): number => {
   const iterations = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);
@@ -84,23 +73,6 @@ export const tracksDurationMs = (tracks: ReadonlyArray<IRAnimationTrack>, autopl
     if (!Number.isFinite(end)) return null;
     if (end > max) max = end;
   }
-
-  return max;
-};
-
-/** 计算场景动画的总时长（毫秒）；`autoplayOnly` 为 `true` 时仅统计自动播放轨道 */
-export const sceneAnimationDurationMs = (scene: Scene, autoplayOnly = false): number | null => {
-  let max: number | null = 0;
-
-  forEachSceneTrack(scene, track => {
-    if (max === null || (autoplayOnly && !isAutoplayTrigger(track))) return;
-    const end = trackEndMs(track);
-    if (!Number.isFinite(end)) {
-      max = null;
-      return;
-    }
-    if (end > max) max = end;
-  });
 
   return max;
 };

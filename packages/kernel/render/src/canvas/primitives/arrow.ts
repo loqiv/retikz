@@ -23,9 +23,10 @@ export const drawPathArrows = (runtime: CanvasDrawRuntime, primitive: PathPrimit
     context2d.save();
     try {
       if (spec.opacity !== undefined) context2d.globalAlpha *= spec.opacity;
-      // marker 在独立坐标系渲染（如 SVG defs marker），描边样式不继承 path 的 lineCap / lineJoin
+      // marker 在独立坐标系渲染（如 SVG defs marker），描边样式不继承 path 的 lineCap / lineJoin / lineWidth
       context2d.lineCap = 'butt';
       context2d.lineJoin = 'miter';
+      context2d.lineWidth = 1;
       applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, strokeWidth));
 
       const markerRuntime: CanvasDrawRuntime = {

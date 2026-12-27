@@ -27,7 +27,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
     const fillIsContext = typeof primitive.fill === 'object' && primitive.fill.kind === 'contextStroke';
     const strokeIsContext = typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke';
     if (fillIsContext || strokeIsContext) {
-      const resolvedContextStroke = runtime.contextStroke ?? options.currentColor ?? '#000';
+      const resolvedContextStroke = runtime.contextStroke ?? 'none';
       primitive = {
         ...primitive,
         ...(fillIsContext ? { fill: resolvedContextStroke } : {}),
@@ -56,7 +56,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
       case 'rect': {
         context2d.lineCap = prim.lineCap ?? 'butt';
         context2d.lineJoin = prim.lineJoin ?? 'miter';
-        withPaintEffects(context2d, prim, () => {
+        withPaintEffects(runtime, prim, () => {
           buildRectPath(context2d, prim);
           fillCurrentPath(runtime, prim, prim);
           strokeCurrentPath(runtime, prim, prim);
@@ -70,7 +70,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
           typeof prim.fill === 'object' || typeof prim.stroke === 'object'
             ? calculateSceneEllipseBounds(prim, { ignoreRotate: true })
             : ZERO_BBOX;
-        withPaintEffects(context2d, prim, () => {
+        withPaintEffects(runtime, prim, () => {
           const rotate = prim.rotate;
           const drawEllipse = (): void => {
             buildEllipsePath(context2d, prim);
@@ -94,7 +94,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
         break;
       }
       case 'path':
-        withPaintEffects(context2d, prim, () => {
+        withPaintEffects(runtime, prim, () => {
           buildCommandPath(context2d, prim.commands);
           context2d.lineCap = prim.lineCap ?? 'butt';
           context2d.lineJoin = prim.lineJoin ?? 'miter';

@@ -5,7 +5,6 @@ import {
   AnimationClock,
   prefersReducedMotion,
   shouldEnableAnimation,
-  sceneAnimationDurationMs,
   hasSceneAnimations,
   hasSceneAutoplayTrigger,
 } from '../../src/_animation';
@@ -125,32 +124,6 @@ describe('hasSceneAutoplayTrigger', () => {
 
   it('根镜头自动播放 track → true', () => {
     expect(hasSceneAutoplayTrigger(scene([rect()], [cameraTrack()]))).toBe(true);
-  });
-});
-
-describe('sceneAnimationDurationMs', () => {
-  it('无 track → 0', () => {
-    expect(sceneAnimationDurationMs(scene([rect()]))).toBe(0);
-  });
-
-  it('单 track → delay + duration × iterations', () => {
-    expect(sceneAnimationDurationMs(scene([rect({ animations: [track({ duration: 400 })] })]))).toBe(400);
-  });
-
-  it('delay + 多次迭代叠加', () => {
-    expect(
-      sceneAnimationDurationMs(scene([rect({ animations: [track({ duration: 200, delay: 100, iterations: 3 })] })])),
-    ).toBe(700);
-  });
-
-  it('多 track 取最大结束时刻（元素级 + 根镜头）', () => {
-    const s = scene([rect({ animations: [track({ duration: 300 })] })], [cameraTrack({ duration: 100, delay: 800 })]);
-
-    expect(sceneAnimationDurationMs(s)).toBe(900);
-  });
-
-  it('任一 infinite iterations → null（持续播放）', () => {
-    expect(sceneAnimationDurationMs(scene([rect({ animations: [track({ iterations: 'infinite' })] })]))).toBeNull();
   });
 });
 
@@ -421,5 +394,45 @@ describe('AnimationClock rAF 生命周期', () => {
     expect(cancelFrame).toHaveBeenNthCalledWith(1, 1);
     expect(cancelFrame).toHaveBeenNthCalledWith(2, 1);
     expect(onFrame).not.toHaveBeenCalled();
+  });
+
+  it('有限时长到终点时先置非运行态并同步 baseTime，再次 play 不倒跳且回调内 pause/play 不重复排帧', () => {
+    let now = 0;
+    let frameSequence = 0;
+    const pending = new Map<number, () => void>();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const requestFrame = vi.fn((cb: () => void) => {
+      const id = ++frameSequence;
+      pending.set(id, cb);
+      return id;
+    });
+    vi.stubGlobal('requestAnimationFrame', requestFrame);
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => pending.delete(id));
+
+    let runningAtEnd: boolean | undefined;
+    const clock = new AnimationClock({
+      durationMs: 100,
+      onFrame: t => {
+        if (t === 50) {
+          clock.pause();
+          clock.play();
+        }
+        if (t === 100) runningAtEnd = clock.isRunning;
+      },
+    });
+    clock.play();
+    now = 50;
+    const cb1 = pending.get(1)!;
+    pending.delete(1);
+    cb1();
+    expect(pending.size).toBe(1);
+
+    now = 150;
+    const cb2 = pending.get(2)!;
+    pending.delete(2);
+    cb2();
+    expect(runningAtEnd).toBe(false);
+    expect(clock.time).toBe(100);
+    expect(clock.isRunning).toBe(false);
   });
 });
