@@ -4,7 +4,9 @@ import type {
   CompileOccurrenceLocator,
   CompileWarning,
   CompositeInputScope,
+  CompositeLayoutResult,
   IRChild,
+  IRComposite,
   IRTarget,
   IRTransform,
   IRAnchorPosition,
@@ -36,13 +38,20 @@ import type {
   ContextEnvironment,
   NamespaceStack,
 } from '../../runtime';
-import { createCompileEnvironment, createExecutionInvariantError, createWorkspaceCompileState } from '../../runtime';
+import { createCompileEnvironment, createWorkspaceCompileState } from '../../runtime';
 import {
   createDuplicateWarning,
+  createExecutionInvariantError,
   formatCompileOccurrence,
   freezeOccurrence,
   withCompileWarningOccurrence,
 } from '../../shared';
+import type { CompositeElementDispatcher } from '../_shared';
+import { createTreePositionContext, createLayoutTargetResolver } from '../_shared';
+import { createPathResolveContext } from '../leaf';
+import type { SubtreeCompileHost } from '../subtree';
+import { snapshotAllocationBounds, snapshotAlignmentGuides, boundsRectOf, contributionOfBounds } from './layout';
+import { opaqueDescendantIds } from './output-list';
 
 const PROBE_UNRESOLVED_WARNING_CODES: ReadonlySet<string> = new Set([
   BuiltinCompileWarningCode.UnresolvedNodeReference,
@@ -50,13 +59,15 @@ const PROBE_UNRESOLVED_WARNING_CODES: ReadonlySet<string> = new Set([
   BuiltinCompileWarningCode.PolarOriginUnresolved,
   BuiltinCompileWarningCode.AtTargetUnresolved,
 ]);
-import type { CompositeElementDispatcher } from '../_shared';
-import { createTreePositionContext, createLayoutTargetResolver } from '../_shared';
-import { createPathResolveContext } from '../leaf';
-import type { SubtreeCompileHost, SubtreeCompileOptions } from '../subtree';
-import { prepareCompositeMeasurement } from './evaluate';
-import { snapshotAllocationBounds, snapshotAlignmentGuides, boundsRectOf, contributionOfBounds } from './layout';
-import { opaqueDescendantIds } from './output-list';
+
+/** 嵌套复合组件隔离测量回调，由 evaluate 注入以避免模块间运行时循环依赖 */
+export type CompositeMeasurementPreparer = (
+  parent: CompositeProbeContext,
+  target: CompositeProbeTarget & { child: IRComposite },
+  environment: CompositeProbeEnvironment,
+  axis: LayoutMeasurementAxis | undefined,
+  checkWarning: NonNullable<CompositeProbeContext['checkWarning']>,
+) => CompositeLayoutResult<unknown>;
 
 /** 每次调用绑定当时的可见名称，不保存上一轮的名称环境 */
 const createProbeTargetResolver = (
@@ -99,6 +110,8 @@ export type CompositeProbeContext = {
   compositeDepth: number;
   /** 在同一会话内以独占执行状态编译隔离子树 */
   host: SubtreeCompileHost;
+  /** 准备嵌套复合组件的隔离测量，由 evaluate 入口注入 */
+  prepareMeasurement: CompositeMeasurementPreparer;
 };
 
 /** 单次隔离试算的目标子项、布局提案与出现位置 */
@@ -131,7 +144,6 @@ export type CompositeEvaluateOptions = {
   committing?: boolean;
   /** 仅求单轴尺寸贡献时指定的测量轴 */
   measurementAxis?: LayoutMeasurementAxis;
-  assembleLayout?: SubtreeCompileOptions['assembleLayout'];
   /** 增量试算复用阶段分发器 */
   compositeDispatcher?: CompositeElementDispatcher;
   /** 是否观察名称引用读取以判断试算结果可缓存性 */
@@ -157,7 +169,7 @@ const needsPublishedTargets = (child: IRChild): boolean => {
       readsName(child.position) || !!child.transforms?.some(readsName) || child.children.some(needsPublishedTargets)
     );
   if (child.type === 'path') {
-    // 自定义布局可在回调中生成指向兄弟名称的新步骤。
+    // 自定义布局可在回调中生成指向兄弟名称的新步骤
     if (child.kind !== undefined && child.kind !== BuiltinPath.Stroke) return true;
     return (
       child.children?.some(
@@ -172,7 +184,7 @@ const needsPublishedTargets = (child: IRChild): boolean => {
   return readsName(child.position);
 };
 
-/** 仅查询态可以保留名称环境；正式交付的借用帧不得逃逸。 */
+/** 仅查询态可以保留名称环境；正式交付的借用帧不得逃逸 */
 const unavailablePathTargets = (): never => {
   throw createExecutionInvariantError('Path target queries require an isolated layout snapshot');
 };
@@ -298,12 +310,12 @@ export const evaluateCompositeLayout = (
       shouldSkipAllocation: false,
       skipBounds: isMeasurement,
       proposal: clonedProposal,
-      ...(isMeasurement ? { measurementAxis, assembleLayout: options.assembleLayout } : {}),
-      ...(isMeasurement
+      ...(isMeasurement ? { measurementAxis } : {}),
+      ...(isMeasurement || options.committing || 'namespace' in child || child.type !== 'scope'
         ? {}
         : {
             captureScopeTargets: (scope, namespace, chain) => {
-              if (options.committing || scope !== child) return;
+              if (scope !== child) return;
               targetNamespace = namespace.fork();
               // 查询者位于子项外部，但可读取其根局部名称；真正祖先仍不可引用
               targetNamespace.leaveScope();
@@ -368,7 +380,7 @@ export const layoutCompositeChild = (
   const { child, occurrence } = target;
   const dispatcher = parent.host.compositeDispatcher?.probe(occurrence, false).begin();
   if ('namespace' in child)
-    return prepareCompositeMeasurement(
+    return parent.prepareMeasurement(
       dispatcher ? { ...parent, host: { ...parent.host, compositeDispatcher: dispatcher } } : parent,
       { ...target, child },
       environment,
@@ -445,7 +457,6 @@ export const probeCompositeLayout = (
         layoutIdentity: previous.contribution,
         owner,
         originOccurrence: probeOccurrence,
-        used: false,
       },
       resolvePathTargets: query => {
         cachedResolver ??= createProbeTargetResolver(
@@ -532,7 +543,6 @@ export const probeCompositeLayout = (
     ...contribution,
     owner,
     originOccurrence: probeOccurrence,
-    used: false,
   };
   // 显式局部点定位的 Node 与纯分组不消费祖先变换；名称读写和诊断另在实际执行时核对
   const hasLocalPlacement = (element: IRChild): boolean => {

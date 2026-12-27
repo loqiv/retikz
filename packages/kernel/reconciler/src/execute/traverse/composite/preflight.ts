@@ -105,7 +105,7 @@ export const preflightCompositeOutputs = (
     }
 
     const wrapperClipPath =
-      entry.child.wrapper?.clip === undefined
+      entry.child.wrapper?.clip === undefined || runtime.context.layoutOnly !== undefined
         ? undefined
         : runtime.state.workspace.clipRegistry.lower(
             resolveClip(entry.child.wrapper.clip, {

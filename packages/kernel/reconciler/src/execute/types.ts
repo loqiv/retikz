@@ -17,8 +17,7 @@ import type { CompileSceneProvenance } from './provenance';
 export type CompileHostOptions = {
   /**
    * 注入文字度量函数
-   * @description 每次编译执行统一缓存相同文本与字体的度量；测量调用传入 disableCache=true 时绕过缓存
-   * @default fallbackMeasurer
+   * @description 每次编译执行统一缓存相同文本与字体的度量；测量调用传入 `shouldBypassCache = true` 时绕过缓存，省略时使用内置估算度量器
    */
   measureText?: TextMeasurer;
   /**
@@ -27,9 +26,8 @@ export type CompileHostOptions = {
    */
   lowerTex?: TexLowerer;
   /**
-   * 编译期警告收集器
-   * @description path / position 解析失败时按 IR locator + code + message 同步触发
-   * @default defaultWarnDispatcher
+   * 编译期警告回调
+   * @description 编译成功发布时按最终确定顺序触发已收集的诊断告警；省略时仅在开发环境输出到控制台
    */
   onWarn?: (warning: CompileWarning) => void;
 };
@@ -37,15 +35,15 @@ export type CompileHostOptions = {
 /** 自动布局与 Scene 输出口径 */
 export type CompileLayoutOptions = {
   /**
-   * layout 周围的留白
-   * @description 必须是非负有限数值
-   * @default DEFAULT_LAYOUT_PADDING (10)
+   * 自动计算的 `viewBox` 外围留白
+   * @description 必须是非负有限数值；未显式提供 `viewBox` 时生效
+   * @default 10
    */
   padding?: number;
   /**
    * 输出坐标的小数位精度
    * @description 仅作用于 Scene 输出；内部几何保持 double 精度。必须是非负整数，且 10 的对应次幂为有限数值
-   * @default DEFAULT_PRECISION (2)
+   * @default 2
    */
   precision?: number;
   /**
@@ -63,7 +61,7 @@ export type CompileLayoutOptions = {
   /**
    * 默认字号
    * @description `font.size` 缺省时使用此值；同时作为字号 preset 与 `rem` 的根字号。不改变显式数字字号
-   * @default DEFAULT_FONT_SIZE (16)
+   * @default 16
    */
   fontSize?: number;
 };
@@ -90,7 +88,7 @@ export type CompileCompositeOptions<TComposite extends AnyCompositeDefinition = 
   /**
    * composite 嵌套展开的最大深度
    * @description 必须是非负安全整数；零禁止展开 composite，超限或环会 throw
-   * @default DEFAULT_MAX_COMPOSITE_DEPTH
+   * @default 32
    */
   maxCompositeDepth?: number;
 };

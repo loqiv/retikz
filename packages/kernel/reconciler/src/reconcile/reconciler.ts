@@ -86,49 +86,50 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
       let traceUnit: ReconcilerTraceUnit;
       let visited: number;
       let message: SceneCommit | undefined;
-      const execution = this.execution.target ? { ...this.execution, shouldCaptureProvenance: true } : this.execution;
-      if (this.mode === ReconcilerMode.Full) {
-        compilation = compileScene<TComposite>(source, createCompileRuntime(source, options, execution));
-        if (this.execution.target) {
-          const { provenance, ...result } = compilation;
-          if (!provenance) throw this.contractError('Missing scene bindings for the output target');
-          message = {
-            kind: 'snapshot',
-            revision: this.nextRevision(),
-            scene: result.result.scene,
-            identities: provenance.occurrences.map(createSceneBindingResolver('snapshot-' + ++nextOutputBaseline)),
-          };
-          if (!this.execution.shouldCaptureProvenance) compilation = result;
+      try {
+        const execution = this.execution.target ? { ...this.execution, shouldCaptureProvenance: true } : this.execution;
+        if (this.mode === ReconcilerMode.Full) {
+          compilation = compileScene<TComposite>(source, createCompileRuntime(source, options, execution));
+          if (this.execution.target) {
+            const { provenance, ...result } = compilation;
+            if (!provenance) throw this.contractError('Missing scene bindings for the output target');
+            message = {
+              kind: 'snapshot',
+              revision: this.nextRevision(),
+              scene: result.result.scene,
+              identities: provenance.occurrences.map(createSceneBindingResolver('snapshot-' + ++nextOutputBaseline)),
+            };
+            if (!this.execution.shouldCaptureProvenance) compilation = result;
+          }
+          traceUnit = ReconcilerTraceUnit.SceneCompile;
+          visited = 1;
+        } else {
+          weave = new WeaveManager(source, options, this.execution);
+          deferred = new DeferredPreparation();
+          const prepared = weave.mount(
+            this.execution.target ? this.nextRevision() : undefined,
+            deferred.enqueue.bind(deferred),
+          );
+          compilation = prepared.compilation;
+          message = prepared.message;
+          traceUnit = ReconcilerTraceUnit.ElementCompile;
+          visited = prepared.visited;
         }
-        traceUnit = ReconcilerTraceUnit.SceneCompile;
-        visited = 1;
-      } else {
-        weave = new WeaveManager(source, options, this.execution);
-        deferred = new DeferredPreparation();
-        const prepared = weave.mount(
-          this.execution.target ? this.nextRevision() : undefined,
-          deferred.enqueue.bind(deferred),
-        );
-        compilation = prepared.compilation;
-        message = prepared.message;
-        traceUnit = ReconcilerTraceUnit.ElementCompile;
-        visited = prepared.visited;
+      } catch (cause) {
+        if (cause instanceof RetikzError) throw cause;
+        throw new RetikzReconcilerError({
+          code: RetikzReconcilerErrorCode.Compile,
+          message: 'Failed to prepare the compilation',
+          cause,
+        });
       }
       const candidate: ReconcilerResult<TComposite> = {
         revision: this.nextRevision(),
         compilation,
       };
       const published = this.publish(candidate, weave, { options, output: message, deferred });
-      this.options = options;
       this.reportTrace(phase, 'full', traceUnit, visited);
       return published;
-    } catch (cause) {
-      if (cause instanceof RetikzError) throw cause;
-      throw new RetikzReconcilerError({
-        code: RetikzReconcilerErrorCode.Compile,
-        message: 'Failed to prepare the compilation',
-        cause,
-      });
     } finally {
       this.endUpdate();
     }
@@ -148,11 +149,21 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     if (batch.patched.length === 0 && this.execution.updateStrategy !== ReconcilerUpdateStrategy.Full) return expected;
     this.status = ReconcilerStatus.Preparing;
     try {
-      const prepared = this.weave.prepareUpdate(
-        batch,
-        this.execution.updateStrategy === ReconcilerUpdateStrategy.Full,
-        this.execution.target ? this.nextRevision() : undefined,
-      );
+      let prepared: WeavePreparedUpdate<TComposite>;
+      try {
+        prepared = this.weave.prepareUpdate(
+          batch,
+          this.execution.updateStrategy === ReconcilerUpdateStrategy.Full,
+          this.execution.target ? this.nextRevision() : undefined,
+        );
+      } catch (cause) {
+        if (cause instanceof RetikzError) throw cause;
+        throw new RetikzReconcilerError({
+          code: RetikzReconcilerErrorCode.Compile,
+          message: 'Failed to prepare the compilation',
+          cause,
+        });
+      }
       const published = this.publish({ revision: this.nextRevision(), compilation: prepared.compilation }, this.weave, {
         prepared,
       });
@@ -319,10 +330,12 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     const previous = this.current;
     this.current = candidate;
     this.weave = weave;
+    this.options = options;
     this.deferred?.cancel();
     this.deferred = deferred;
     deferred?.start();
     this.releaseCommit(target);
+    this.status = ReconcilerStatus.Idle;
     if (previous?.compilation !== candidate.compilation) {
       for (const warning of candidate.compilation.diagnostics) {
         try {

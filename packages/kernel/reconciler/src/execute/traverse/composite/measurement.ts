@@ -33,7 +33,7 @@ import type {
 import { enterContext, LayoutInstance, sameProposal } from '../../runtime';
 import { doReferencesMatch, freezeOccurrence, wrapLayoutProbeError } from '../../shared';
 import { createTreePositionContext } from '../_shared';
-import { measureLocalNode, layoutLocalNode, findNodeMeasurement } from '../leaf/measurement';
+import { measureLocalNode, layoutLocalNode, findNodeMeasurement } from '../leaf';
 import { createLayoutChildFailure } from './failure';
 import { createCompositeReplayChild } from './handle';
 import { contributionOfBounds, projectContribution } from './layout';
@@ -139,10 +139,21 @@ export const createChildQueries = (
     }
   };
 
+  const resolveProbeOccurrence = (item: ChildVariant) => {
+    if (item.slot.origin === occurrence && item.slot.locator !== undefined) return item.slot.locator;
+    const locator = freezeOccurrence({
+      sourcePath: occurrence.sourcePath,
+      expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Probe, index: item.slot.index }],
+    });
+    item.slot.origin = occurrence;
+    item.slot.locator = locator;
+    return locator;
+  };
+
   const prepare = (item: ChildVariant) => {
     const {
       inputs,
-      slot: { inheritance, index },
+      slot: { inheritance },
     } = item;
     let chain = transformChains;
     const composer = runtime.state.execution.scopeTransformComposer;
@@ -166,16 +177,8 @@ export const createChildQueries = (
     const target = {
       child: item.slot.child,
       proposal: item.proposal,
-      occurrence:
-        item.slot.origin === occurrence
-          ? item.slot.locator!
-          : freezeOccurrence({
-              sourcePath: occurrence.sourcePath,
-              expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Probe, index }],
-            }),
+      occurrence: resolveProbeOccurrence(item),
     };
-    item.slot.origin = occurrence;
-    item.slot.locator = target.occurrence;
     const childContext = { ...context, subtreeContext: enterContext(bindings, inputs.provided) };
     const environment = {
       scopeChain: chain,
@@ -194,8 +197,7 @@ export const createChildQueries = (
     } catch (error) {
       instance.markTransient();
       if (isFatalProbeError(error)) throw error;
-      const { target } = prepare(item);
-      const { child } = target;
+      const { child } = item.slot;
       return Object.freeze({
         kind: 'failed' as const,
         failure: createLayoutChildFailure(
@@ -203,7 +205,7 @@ export const createChildQueries = (
           owner,
           wrapLayoutProbeError(error),
           'namespace' in child ? child.namespace + '.' + child.type : child.type,
-          target.occurrence,
+          resolveProbeOccurrence(item),
         ),
       });
     } finally {
@@ -213,6 +215,7 @@ export const createChildQueries = (
   const observeWorld = <T>(item: ChildVariant, run: () => T) => {
     const namespace = runtime.state.execution.namespaceStack;
     // localNamespace 为本层声明遮蔽同名目标，仍向外查找未命中的名称
+    const previousRefCount = item.references?.length ?? 0;
     let pushed = 0;
     try {
       for (const scope of item.environment?.scopes ?? [])
@@ -223,6 +226,12 @@ export const createChildQueries = (
       return namespace.observeReferences((name, entry, kind) => {
         if (namespace.isExternalRead(name, entry)) (item.references ??= []).push({ name, entry, kind });
       }, run);
+    } catch (error) {
+      if (item.references !== undefined) {
+        if (previousRefCount === 0) item.references = undefined;
+        else item.references.length = previousRefCount;
+      }
+      throw error;
     } finally {
       while (pushed-- > 0) namespace.popFrame();
     }
@@ -464,7 +473,7 @@ export const createChildQueries = (
     if (slot.transaction) return throwLayoutContractViolation('placed the same child twice');
     const {
       inputs,
-      slot: { scopes, index, child, inheritance },
+      slot: { scopes, child, inheritance },
     } = item;
     const history = session.layoutInstances.get(inputs)?.currentHistory;
     if (instance.currentHistory && history)
@@ -477,10 +486,8 @@ export const createChildQueries = (
       declaration: {
         childKey: item.slot.key,
         child,
-        inputs,
         proposal: item.proposal,
         scopes,
-        index,
         environment: placement.environment ?? item.environment,
       },
       originOccurrence: occurrence,

@@ -34,10 +34,6 @@ type NamespaceRegistration = {
   id: string;
   /** 当前 frame 深度 */
   frameDepth: number;
-  /** register 调用方提供的 IR locator */
-  irPath: PropertyPath;
-  /** 是否覆盖同 frame 既有注册 */
-  isOverwrite: boolean;
 };
 
 /** NamespaceStack 构造选项 */
@@ -119,7 +115,15 @@ const snapshotFrame = (frame: NamespaceFrame): NamespaceFrame => {
   return result;
 };
 
-const visibleEntries = (frame: NamespaceFrame) => (frame.base ? snapshotFrame(frame).entryMap : frame.entryMap);
+/** 仅收集当前帧及基底帧中的可见绑定，不复制声明历史表 */
+const collectVisibleEntries = (frame: NamespaceFrame): Map<string, NamespaceEntry> => {
+  if (!frame.base) return new Map(frame.entryMap);
+  const result = collectVisibleEntries(frame.base);
+  for (const [id, entry] of frame.entryMap) result.set(id, entry);
+  return result;
+};
+
+const visibleEntries = (frame: NamespaceFrame) => (frame.base ? collectVisibleEntries(frame) : frame.entryMap);
 
 /** 新名称按首次发布追加，多个覆盖项才需要恢复原声明顺序 */
 const orderChanges = (
@@ -168,11 +172,6 @@ export class NamespaceStack {
 
   /** 当前阶段；registering 允许写入，resolving 只允许 lookup */
   private currentPhase: NamespacePhase = 'registering';
-
-  /** 供同次编译尺寸查询区分可见引用状态 */
-  get measurementIdentity(): object {
-    return this.snapshotIdentity;
-  }
 
   /** 当前是否已经进入路径查询阶段 */
   get isResolving(): boolean {
@@ -422,8 +421,6 @@ export class NamespaceStack {
     this.onRegister?.({
       id,
       frameDepth: this.frameStack.length - 1,
-      irPath,
-      isOverwrite,
     });
 
     return isOverwrite;

@@ -7,8 +7,9 @@ import type {
 import { CompileExpansionKind, guardProviderOutput } from '@retikz/core';
 
 import { sceneOutputCapture } from '../../provenance';
-import { createExecutionInvariantError, enterContext } from '../../runtime';
+import { enterContext } from '../../runtime';
 import type { CompositeRuntimeOutputChild } from '../../runtime';
+import { createExecutionInvariantError } from '../../shared';
 import { isCompositeOutputHandle } from './handle';
 import { commitCompositeReplay } from './replay';
 import type {

@@ -61,8 +61,6 @@ export type CompositeReplayDeclaration = {
   child: IRChild;
   proposal: LayoutProposal;
   scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>;
-  inputs?: ProvidedInputs;
-  index: number;
 };
 
 /** 单个 layout-aware composite callback 的 context owner */
@@ -75,19 +73,14 @@ export type CompositeCompileOwner = {
 
 /** 保存布局探测的完整副作用快照，使成功结果可在最终位置仅重放一次 */
 export type CompositeReplayTransaction = {
-  placement?: { used: boolean };
   // 只有被选中重放时才参与补丁 id 的所有权判断
   nestedIds?: ReadonlyMap<string, number>;
-  /** 可跨提交保存的重放声明；不含句柄、事务或运行时闭包 */
-  declaration?: CompositeReplayDeclaration;
   /** 已验证的独立布局快照身份；输出块不持有回调凭证 */
   layoutIdentity?: object;
   /** 创建 transaction 的 layout-aware composite callback owner */
   owner: CompositeCompileOwner;
   /** probe 根 occurrence，用于 replay 时保留 probe 内部路径后缀 */
   originOccurrence: CompileOccurrenceLocator;
-  /** 防止同一个 token 重复 placement */
-  used: boolean;
   /** probe 完成的 primitive tree */
   primitives: Array<ScenePrimitive>;
   /** 与 primitives 对齐的父层 zIndex */
@@ -177,7 +170,6 @@ type CachedMeasurement = {
   result: LayoutContribution;
   /** 直接节点的正文和外框，与贡献共享本轮淘汰上限 */
   layout?: PreparedNodeLayout;
-  reads?: ReadonlyMap<object, unknown>;
 };
 
 /** 单次顶层编译共享的组件句柄和有界测量缓存，隔离试编译复用同一会话 */
