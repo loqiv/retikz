@@ -9,7 +9,7 @@
 - TODO-三维投影归属评估: 与 Viz 核对二维投影是否应由 Plot 或独立坐标域负责，仅评估点投影与按深度派生样式；不让 Core IR 或后端解释三维相机。
 - TODO-跨后端图元重评: 位图、mesh、SDF 或效果图出现跨后端共同需求时，再评估 Scene 契约的可序列化表示和降级行为。
 - TODO-路径求交与装饰: 据至少两个独立领域场景评估 Math 求交原语、motif 与现有沿线标记能力的缺口和归属；先验证扩展或语法糖，不为单个成品增加 Core 契约。
-- TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
+- TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制，一并重设计 SVG 交互动画 `data-retikz-anim` 的存储载体与载荷体积（避免将完整关键帧与时序 JSON 直接内联在 DOM 属性上），并将 SVG `onEvent` 动画触发器与统一事件路由收口（不再与 `HydrationController` 分裂为两套监听机制）
 - TODO-自定义Scope包络: 评估是否将 ScopeBoundingShape 从闭合枚举扩展为支持自定义包络计算契约
 - TODO-模板字面量类型与Schema收窄: 下版本协作 Viz（Table / Plot）与 Schematic（Diagram）评估用 TS 模板字面量类型与 Zod `templateLiteral` 收窄结构化字符串契约，包括 Table / Plot 主题默认层来源路径（按 `kind` 判别绑定 `path` 格式并精简 `superRefine`）、`PlotLocator['resolve']` 地址类型，以及 Table 边框图内部键与 Flow 布局能力证据名；避开 Zod v4 `templateLiteral` 忽略 `number().positive()` 与拼接非锚定正则（如 `NonBlankStringSchema`）的限制，保持 `RelativeFontSizeSchema` 与开放语法校验不变。
 - TODO-主题语义色与跨包字体样式合并统一: 下版本协作 Library（Standard）、Diagram（Link / Lane）与 Viz（Plot / Chart / Table）统一设计主题与样式文本契约，明确 Core 原子 IR 是否及如何消费 `CanonicalTheme` 语义色 / 分类色与明暗底色，并统一全仓字体与文本样式覆盖合并语义（消除同包及跨包逐字段合并与整对象替换分裂）。
