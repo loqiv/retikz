@@ -157,9 +157,9 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 全图默认值通过包住所有图元的根 [Scope](/kernel/components/scope/usage) 设置，React、Vanilla 和 IR 都可以使用。Layout 为 JSX 提供了 `rootScope` 便捷属性，自动创建这层 Scope，并将 `defaults` 传给它；Vanilla 使用 `scope(...)`，IR 则在场景的 `children` 中声明 `type: 'scope'`，同样包住全部图元。
 
-| 属性        | 类型              | 描述                                                                                      |
-| ----------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| `rootScope` | `ScopeStyleProps` | 通过 `defaults` 设置共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`） |
+| 属性        | 类型                             | 描述                                                                                      |
+| ----------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `rootScope` | `Pick<ScopeOptions, 'defaults'>` | 通过 `defaults` 设置共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`） |
 
 下面三个 Node 和三条 Path（通过 Draw 声明）都没有局部样式。调整 `rootScope.defaults.style` 的描边与不透明度，观察所有图元一起变化；`rootScope.defaults.node` 的填充和内边距只作用于节点。示例的蓝色、线宽与内边距为演示设置，不是库的默认值。
 
@@ -253,7 +253,7 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
     {
       name: 'rootScope',
       kind: 'property',
-      type: 'ScopeStyleProps',
+      type: "Pick<ScopeOptions, 'defaults'>",
       description: 'JSX 子图的隐式根 Scope；为全图设置级联样式和各类图元的默认值。',
     },
     {

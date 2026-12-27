@@ -17,3 +17,4 @@
 - TODO-主题语义色与跨包字体样式合并统一: 下版本协作 Library（Standard）、Diagram（Link / Lane）与 Viz（Plot / Chart / Table）统一设计主题与样式文本契约，明确 Core 原子 IR 是否及如何消费 `CanonicalTheme` 语义色 / 分类色与明暗底色，并统一全仓字体与文本样式覆盖合并语义（消除同包及跨包逐字段合并与整对象替换分裂）。
 - TODO-Canvas单图元脏矩形绘制: 评估将 Canvas 运行时增量重绘从当前顶层图元（display-list）保守脏区细化为单个图元（含嵌套子树）的脏矩形绘制，并明确图元级局部缓存与事务回滚边界。
 - TODO-Label支持完整Node形态: 评估让 Node / Path 的 label 支持完整的 Node 视觉与布局能力（形状、填充、描边、内边距、阴影、文本排版等），但在命名空间与连接关系上保持附属语义——不对外发布名称与锚点，不允许被其他元素或路径引用关联。
+- TODO-Foundation支持oklch颜色解析: 评估将 `@retikz/render` 动画层中的 `oklch(...)` 解析与 sRGB 转换下沉到 `@retikz/foundation` 的 `parseStaticCssColor`，使 `compositeOpaqueColor`、颜色数值混合与渲染层共用单一 CSS Color 4 解析实现。

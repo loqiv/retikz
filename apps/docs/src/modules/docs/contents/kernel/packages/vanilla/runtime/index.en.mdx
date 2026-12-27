@@ -187,10 +187,10 @@ Submission order defines display order; cancelling stale requests or ignoring la
 
 ## Errors and limitations
 
-- **Structured error codes**: Explicit failures throw `RetikzVanillaError` with one of five stable codes on `error.code`:
+- **Structured error codes**: Explicit failures throw `RetikzVanillaError` with one of three stable codes on `error.code`:
   - `VANILLA_NORMALIZE_ERROR`: shorthand syntax errors, duplicate layer names, or `InputEmbedAdapter.lower()` failures;
   - `VANILLA_PROCESSING_ERROR`: writing to a disposed `SceneRuntime` or `LayerStack`, unknown layer names, or reentrant stack edits;
-  - `VANILLA_RUNTIME_ERROR`, `VANILLA_DOM_ERROR`, and `VANILLA_ERROR`: stable error categories reserved for runtime, DOM host, and uncategorized failures (lower-level render/reconcile faults generally surface via `@retikz/reconciler` / `@retikz/render` or the two codes above).
+  - `VANILLA_ERROR`: fallback package-level error outside the categories above (lower-level reconcile/render faults surface via `@retikz/reconciler` / `@retikz/render`).
 - **No reentrant stack edits**: Do not call `replace()`, `replaceLayer()`, `setLayerOrder()`, or `removeLayer()` synchronously inside a `stack.subscribe()` callback or another active `LayerStack` edit; doing so throws `VANILLA_PROCESSING_ERROR`.
 - **Input stability**: Callers must keep passed `compile` options, Composite definitions, and nested objects immutable while a session is active.
 

@@ -18,13 +18,13 @@ import type {
   ProcessOptions,
   SceneOptions,
   SceneViewOptions,
+  ScopeOptions,
 } from '@retikz/vanilla';
 import { bindInputCompileOptions, normalizeScene, SceneRuntime } from '@retikz/vanilla';
 import { createDomRenderTarget, toRenderWarningDiagnostic } from '@retikz/vanilla/dom';
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import type { ScopeStyleProps } from '../components';
 import { Scope } from '../components';
 import { RetikzReactErrorCode } from '../error';
 import { KernelDisplayName } from '../shared';
@@ -103,7 +103,7 @@ type LayoutAdapterProps = (
       /** 通过 JSX 声明的图形内容 */
       children: ReactNode;
       /** JSX 子图的隐式根 Scope 覆盖 */
-      rootScope?: ScopeStyleProps;
+      rootScope?: Pick<ScopeOptions, 'defaults'>;
     }
 ) & {
   /** 宿主 className */

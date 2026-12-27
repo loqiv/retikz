@@ -187,10 +187,10 @@ runtime.replace(
 
 ## 错误与限制
 
-- **结构化错误码**：包内所有主动失败均抛出 `RetikzVanillaError`，可通过 `error.code` 区分五个稳定错误码：
+- **结构化错误码**：包内所有主动失败均抛出 `RetikzVanillaError`，可通过 `error.code` 区分三个稳定错误码：
   - `VANILLA_NORMALIZE_ERROR`：路径语法糖非法、图层重名或 `InputEmbedAdapter.lower()` 失败；
   - `VANILLA_PROCESSING_ERROR`：向已释放的 `SceneRuntime` / `LayerStack` 写入、访问未知图层名，或重入层栈写操作；
-  - `VANILLA_RUNTIME_ERROR`、`VANILLA_DOM_ERROR`、`VANILLA_ERROR`：分别为运行时、DOM 宿主与未细分类别的稳定错误分类（当前运行与 DOM 底层错误多由 `@retikz/reconciler` / `@retikz/render` 或上述两码报告）。
+  - `VANILLA_ERROR`：未归入上述两类的默认包级错误（底层协调与渲染故障由 `@retikz/reconciler` / `@retikz/render` 报告）。
 - **禁止重入层栈编辑**：不要在 `stack.subscribe()` 回调或任一 `LayerStack` 写方法执行期间同步重入 `replace()`、`replaceLayer()`、`setLayerOrder()` 或 `removeLayer()`，否则抛出 `VANILLA_PROCESSING_ERROR`。
 - **保持输入对象稳定**：在会话存活期间，调用方负责保持传入的 `compile` 配置、Composite 定义及对象成员稳定，不要原地修改。
 

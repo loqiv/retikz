@@ -19,7 +19,6 @@ export type {
   PathProps,
   RectangleStepProps,
   ScopeProps,
-  ScopeStyleProps,
   SmoothStepProps,
   StepLabelProps,
   StepProps,

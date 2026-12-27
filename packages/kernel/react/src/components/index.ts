@@ -24,4 +24,4 @@ export type {
   StepProps,
 } from './path';
 export { Scope, convertScopeProps } from './Scope';
-export type { ScopeProps, ScopeStyleProps } from './Scope';
+export type { ScopeProps } from './Scope';

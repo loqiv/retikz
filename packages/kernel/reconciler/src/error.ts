@@ -9,8 +9,6 @@ export const RetikzReconcilerErrorCode = {
   Compile: 'RECONCILER_COMPILE_ERROR',
   /** 输入契约无效 */
   Contract: 'RECONCILER_CONTRACT_ERROR',
-  /** JSON 捕获失败 */
-  Json: 'RECONCILER_JSON_ERROR',
 } as const;
 
 /** Reconciler 包稳定错误码取值 */

@@ -5,14 +5,10 @@ import { RetikzError } from '@retikz/foundation';
 export const RetikzVanillaErrorCode = {
   /** 未被更精确分类覆盖的 Vanilla 错误 */
   Default: 'VANILLA_ERROR',
-  /** DOM host 操作失败 */
-  Dom: 'VANILLA_DOM_ERROR',
   /** Authoring normalize 失败 */
   Normalize: 'VANILLA_NORMALIZE_ERROR',
   /** Processing controller 失败 */
   Processing: 'VANILLA_PROCESSING_ERROR',
-  /** Vanilla runtime 失败 */
-  Runtime: 'VANILLA_RUNTIME_ERROR',
 } as const;
 
 /** Vanilla 包稳定错误码取值 */

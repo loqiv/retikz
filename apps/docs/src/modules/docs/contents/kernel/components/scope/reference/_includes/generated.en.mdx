@@ -8,7 +8,7 @@ This page selects Scope-owned and directly clipping-related schemas from `@retik
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Scope"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={25}>Scope</ApiSourceLink> / <ApiSourceLink label={"ScopeProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={14}>ScopeProps</ApiSourceLink>
+#### <ApiSourceLink label={"Scope"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={22}>Scope</ApiSourceLink> / <ApiSourceLink label={"ScopeProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={11}>ScopeProps</ApiSourceLink>
 
 Groups child elements under shared styles, transforms, and clipping
 
@@ -62,34 +62,6 @@ export type ScopeProps = Omit<ScopeOptions, 'key'> &
   HydrationEventProps & {
     children?: ReactNode;
   };
-```
-
-</DocTab>
-
-</DocTabs>
-
-## Execution and supporting contracts
-
-#### <ApiSourceLink label={"ScopeStyleProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={9}>ScopeStyleProps</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member      | Type                       | Default | Description |
-| ----------- | -------------------------- | ------- | ----------- |
-| `defaults?` | `ScopeOptions['defaults']` | —       | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 ```
 
 </DocTab>
@@ -314,10 +286,10 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
 
 <ZodSchema shallow name="ScopeSelfPointSchema" />
 
-#### <ApiSourceLink label={"ClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={45}>ClipSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={43}>ClipSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ClipSchema" />
 
-#### <ApiSourceLink label={"RectClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={23}>RectClipSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={24}>RectClipSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RectClipSchema" />

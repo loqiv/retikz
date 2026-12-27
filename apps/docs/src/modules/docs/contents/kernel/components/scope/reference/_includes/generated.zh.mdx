@@ -8,7 +8,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"Scope"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={25}>Scope</ApiSourceLink> / <ApiSourceLink label={"ScopeProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={14}>ScopeProps</ApiSourceLink>
+#### <ApiSourceLink label={"Scope"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={22}>Scope</ApiSourceLink> / <ApiSourceLink label={"ScopeProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={11}>ScopeProps</ApiSourceLink>
 
 为一组子图元设置共同的样式、变换和裁剪
 
@@ -62,34 +62,6 @@ export type ScopeProps = Omit<ScopeOptions, 'key'> &
   HydrationEventProps & {
     children?: ReactNode;
   };
-```
-
-</DocTab>
-
-</DocTabs>
-
-## 执行与辅助契约
-
-#### <ApiSourceLink label={"ScopeStyleProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={9}>ScopeStyleProps</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员        | 类型                       | 默认值 | 说明 |
-| ----------- | -------------------------- | ------ | ---- |
-| `defaults?` | `ScopeOptions['defaults']` | —      | —    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 ```
 
 </DocTab>
@@ -373,7 +345,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
   description="Scope 固有包络上的锚点、局部原点 origin，或显式局部坐标。"
 />
 
-#### <ApiSourceLink label={"ClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={45}>ClipSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={43}>ClipSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -381,7 +353,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
   description="Scope.clip 的输入：内置矩形或按 kind 注册、可 JSON 序列化的自定义裁剪对象。"
 />
 
-#### <ApiSourceLink label={"RectClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={23}>RectClipSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={24}>RectClipSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

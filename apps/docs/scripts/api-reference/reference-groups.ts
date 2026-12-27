@@ -663,14 +663,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: {
-        zh: '执行与辅助契约',
-        en: 'Execution and supporting contracts',
-      },
-      members: ['ScopeStyleProps'],
-      schemas: [],
-    },
-    {
-      title: {
         zh: '直接调用',
         en: 'Direct calls',
       },

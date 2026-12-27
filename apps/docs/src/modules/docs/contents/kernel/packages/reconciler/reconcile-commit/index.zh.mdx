@@ -54,13 +54,12 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 
 ## 结构化错误契约
 
-与事后隔离的 `ReconcilerDiagnostic` 相对，所有阻止当前操作完成的同步故障均通过 <ApiSourceLink label="RetikzReconcilerError" path="packages/kernel/reconciler/src/error.ts" startLine={65}>`RetikzReconcilerError`</ApiSourceLink>（继承自 `@retikz/foundation` 的 `RetikzError`）抛出，并按 <ApiSourceLink label="RetikzReconcilerErrorCode" path="packages/kernel/reconciler/src/error.ts" startLine={5}>`RetikzReconcilerErrorCode`</ApiSourceLink> 划分为四类稳定错误码：
+与事后隔离的 `ReconcilerDiagnostic` 相对，所有阻止当前操作完成的同步故障均通过 <ApiSourceLink label="RetikzReconcilerError" path="packages/kernel/reconciler/src/error.ts" startLine={59}>`RetikzReconcilerError`</ApiSourceLink>（继承自 `@retikz/foundation` 的 `RetikzError`）抛出，并按 <ApiSourceLink label="RetikzReconcilerErrorCode" path="packages/kernel/reconciler/src/error.ts" startLine={5}>`RetikzReconcilerErrorCode`</ApiSourceLink> 划分为三类稳定错误码：
 
 | 错误码常量                           | 字符串值                      | 典型触发场景                                                                                                                                                                     |
 | ------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RetikzReconcilerErrorCode.Contract` | `'RECONCILER_CONTRACT_ERROR'` | 状态非法（如 `Committing` / `Broken` / `Disposed` 期间读写更新）、重复 `mount`、`expected` 过期、非增量模式调 `update`、`CompileOptions` 参数非法，以及双边回滚失败进入 `Broken` |
 | `RetikzReconcilerErrorCode.Compile`  | `'RECONCILER_COMPILE_ERROR'`  | 复合组件超最大嵌套深度、后代引用未闭合祖先 Scope、Weave 依赖环（`cycle`）、运行中阶段被再次失效，或编译/发布阶段捕获到的未知非 `RetikzError` 异常                                |
-| `RetikzReconcilerErrorCode.Json`     | `'RECONCILER_JSON_ERROR'`     | 导出或捕获结构化 JSON 载荷失败                                                                                                                                                   |
 | `RetikzReconcilerErrorCode.Default`  | `'RECONCILER_ERROR'`          | 未归入上述类别的默认包级错误                                                                                                                                                     |
 
 至此，`@retikz/reconciler` 从单次全量执行、Weave 增量复用到会话原子提交的完整机制已全部闭环。当 `SceneCommit` 经 `target.prepare()` 与准备句柄的 `commit()` 交付出去，控制权便正式交接给下一层渲染包 **`@retikz/render`**。

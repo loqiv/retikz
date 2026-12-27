@@ -9,17 +9,17 @@ Authoring diagrams in `@retikz/react` describes a `@retikz/vanilla` `InputScene`
 
 Every Kernel primitive component is a side-effect-free function component that returns `null` and carries an internal static `displayName` marker so the collector can recognize it synchronously. Component props are derived from the matching `@retikz/vanilla` option types rather than defining a parallel contract:
 
-| Group      | Component      | Props type                      | Purpose                                                                                                                               |
-| ---------- | -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Coordinate | `<Coordinate>` | `CoordinateProps`               | Named anchor point derived from `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`; emits no visual geometry and has no event props |
-| Scope      | `<Scope>`      | `ScopeProps`, `ScopeStyleProps` | Local scope supporting cascading `defaults`, local `theme`, transforms, clipping, and hydration events                                |
-| Node       | `<Node>`       | `NodeProps`                     | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                                                |
-|            | `<Text>`       | `TextProps`                     | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                                                 |
-|            | `<NodeLabel>`  | `NodeLabelProps`                | Declarative label attached to `<Node>` with content passed as `children`                                                              |
-| Path       | `<Path>`       | `PathProps`                     | Explicit step-based path composing `<Step>` and `<PathLabel>`; custom `kind` may omit steps                                           |
-|            | `<Step>`       | `StepProps` (13-branch union)   | Path step; supports `<StepLabel>`, defaulting omitted `kind` to `move` on step 0 and `line` afterward                                 |
-|            | `<PathLabel>`  | `PathLabelProps`                | Label attached to an entire `<Path>` or `<Draw>`                                                                                      |
-|            | `<StepLabel>`  | `StepLabelProps`                | Segment label inside a `<Step>`; `children` must be a `string`                                                                        |
+| Group      | Component      | Props type                    | Purpose                                                                                                                               |
+| ---------- | -------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Coordinate | `<Coordinate>` | `CoordinateProps`             | Named anchor point derived from `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`; emits no visual geometry and has no event props |
+| Scope      | `<Scope>`      | `ScopeProps`                  | Local scope supporting cascading `defaults`, local `theme`, transforms, clipping, and hydration events                                |
+| Node       | `<Node>`       | `NodeProps`                   | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                                                |
+|            | `<Text>`       | `TextProps`                   | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                                                 |
+|            | `<NodeLabel>`  | `NodeLabelProps`              | Declarative label attached to `<Node>` with content passed as `children`                                                              |
+| Path       | `<Path>`       | `PathProps`                   | Explicit step-based path composing `<Step>` and `<PathLabel>`; custom `kind` may omit steps                                           |
+|            | `<Step>`       | `StepProps` (13-branch union) | Path step; supports `<StepLabel>`, defaulting omitted `kind` to `move` on step 0 and `line` afterward                                 |
+|            | `<PathLabel>`  | `PathLabelProps`              | Label attached to an entire `<Path>` or `<Draw>`                                                                                      |
+|            | `<StepLabel>`  | `StepLabelProps`              | Segment label inside a `<Step>`; `children` must be a `string`                                                                        |
 
 When wrapping Kernel primitives in custom helpers, import these prop types directly from `@retikz/react`. `<Step>` also exports individual branch prop types by `kind` (such as `LineStepProps`, `CurveStepProps`, and `ArcStepProps`; see [Step](/kernel/components/path/step) for the full list).
 
