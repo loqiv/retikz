@@ -30,7 +30,13 @@ export const drawScene = (context2d: CanvasRenderingContext2D, scene: Scene, opt
   if (hasCamera) {
     context2d.save();
     try {
-      applySceneCamera(context2d, scene, rootAnimationTime, options.includeManualCamera);
+      applySceneCamera(
+        context2d,
+        scene,
+        rootAnimationTime,
+        options.includeManualCamera,
+        options.resolveCameraTriggerTime,
+      );
       for (const primitive of scene.primitives) visited += drawPrimitive(runtime, primitive);
     } finally {
       context2d.restore();

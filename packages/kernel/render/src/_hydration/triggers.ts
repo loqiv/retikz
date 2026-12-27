@@ -68,6 +68,21 @@ export const collectVisibleAnimationIds = (scene: Scene): Set<string> => {
   return ids;
 };
 
+/** 判断整个宿主渲染表面（如 `<canvas>`）当前 client rect 是否与视口相交 */
+export const isSurfaceVisible = (surface: Element): boolean => {
+  const view = getOwnerWindow(surface);
+  if (view === undefined) return false;
+
+  const rect = surface.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+
+  const docEl = surface.ownerDocument.documentElement;
+  const viewportWidth = view.innerWidth || docEl.clientWidth;
+  const viewportHeight = view.innerHeight || docEl.clientHeight;
+
+  return rect.right >= 0 && rect.bottom >= 0 && rect.left <= viewportWidth && rect.top <= viewportHeight;
+};
+
 /** 判断某 id 的 Scene 聚合 bbox 投到宿主画布 client rect 后是否与 viewport 相交 */
 export const isAnimationIdVisible = (surface: Element, scene: Scene, id: string): boolean => {
   const view = getOwnerWindow(surface);

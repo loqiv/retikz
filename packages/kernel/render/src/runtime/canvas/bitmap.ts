@@ -144,6 +144,7 @@ const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasInc
       time,
       defaultFontFamily: hostStyle.defaultFontFamily,
       currentColor: hostStyle.currentColor,
+      resolveCssVar: createHostCssVarResolver(host),
       getImage,
       ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
     },
@@ -186,6 +187,18 @@ const captureBitmap = (host: HTMLCanvasElement): HTMLCanvasElement => {
   context.drawImage(host, 0, 0);
 
   return bitmap;
+};
+
+/** 创建基于真实宿主 `<canvas>` 计算样式的惰性 CSS 自定义属性读取器（离屏位图无法直接继承宿主 DOM 变量） */
+const createHostCssVarResolver = (host: HTMLCanvasElement): ((name: string) => string | undefined) => {
+  let computedStyle: CSSStyleDeclaration | null | undefined;
+  return name => {
+    if (computedStyle === undefined) {
+      computedStyle = typeof getComputedStyle === 'undefined' ? null : getComputedStyle(host);
+    }
+    const value = computedStyle?.getPropertyValue(name).trim();
+    return value && value.length > 0 ? value : undefined;
+  };
 };
 
 /** 读取宿主当前的计算字体族与 `currentColor`，保持离屏位图与宿主绘制一致 */
@@ -234,11 +247,14 @@ export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
       : {
           rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0),
           includeManualCamera: animationFrame.includeManualCamera,
+          resolveCameraTriggerTime: (triggerKey: string) =>
+            animationFrame.resolveCameraTriggerTime(triggerKey, time ?? 0),
           resolvePrimitiveAnimation: (id: string | undefined) =>
             animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
         }),
     defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
+    resolveCssVar: createHostCssVarResolver(host),
     getImage,
     ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
   });

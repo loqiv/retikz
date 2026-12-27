@@ -29,6 +29,8 @@ export type HitTestOptions = {
   rootAnimationTime?: number;
   /** 是否允许场景根镜头采样 `manual` 触发轨道 */
   includeManualCamera?: boolean;
+  /** 按场景根镜头非自动播放触发器键解析有效采样时刻 */
+  resolveCameraTriggerTime?: (triggerKey: string) => number | undefined;
   /** 按图元 ID 解析独立动画采样模式与时刻 */
   resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
 };
@@ -107,7 +109,8 @@ const hitPrim = (
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);
-  const { context2d, strokeTolerance, time, includeManualCamera, resolvePrimitiveAnimation } = options;
+  const { context2d, strokeTolerance, time, includeManualCamera, resolveCameraTriggerTime, resolvePrimitiveAnimation } =
+    options;
   const rootAnimationTime = options.rootAnimationTime ?? time;
   const noopWarn = () => undefined;
 
@@ -225,7 +228,9 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
       context2d as { setTransform?: (a: number, b: number, c: number, d: number, e: number, f: number) => void }
     ).setTransform;
     if (typeof setTransform === 'function') setTransform.call(context2d, 1, 0, 0, 1, 0, 0);
-    if (hasCamera) applySceneCamera(context2d, scene, rootAnimationTime, includeManualCamera);
+    if (hasCamera) {
+      applySceneCamera(context2d, scene, rootAnimationTime, includeManualCamera, resolveCameraTriggerTime);
+    }
     for (let i = scene.primitives.length - 1; i >= 0; i--) {
       const result = hitTestPrimitive(scene.primitives[i], undefined);
       if (result !== null) return result;

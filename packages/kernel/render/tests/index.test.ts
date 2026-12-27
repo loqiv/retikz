@@ -525,4 +525,59 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
     expect(off.calls.filter(call => call.name === 'fill')).toHaveLength(0);
     expect(off.calls.filter(call => call.name === 'stroke')).toHaveLength(1);
   });
+
+  it('带文本与旋转节点的绘制通道动画下沉至形状图元：SVG 与 Canvas 均正常播放且零告警', () => {
+    const compiled = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'badge',
+          position: [0, 0],
+          text: 'OK',
+          rotate: 15,
+          style: { fill: '#ff0000', stroke: '#111111' },
+          animations: [
+            {
+              property: 'fill',
+              duration: 400,
+              keyframes: [
+                { at: 0, value: '#ff0000' },
+                { at: 1, value: '#0000ff' },
+              ],
+            },
+            {
+              property: 'opacity',
+              duration: 400,
+              trigger: 'manual',
+              keyframes: [
+                { at: 0, value: 0 },
+                { at: 1, value: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+    }).scene;
+
+    const svgWarnings: Array<unknown> = [];
+    const svgOut = renderToSvgString(compiled, {
+      idPrefix: 'labeled-anim',
+      onWarn: warning => svgWarnings.push(warning),
+    });
+    expect(svgWarnings).toEqual([]);
+    expect(svgOut).toContain('@keyframes');
+    expect(svgOut).toContain('fill:#0000ff');
+    expect(svgOut).toContain('data-retikz-animation-owner="badge"');
+
+    const canvasWarnings: Array<unknown> = [];
+    const ctx = createSpyCanvasContext();
+    drawScene(ctx as unknown as CanvasRenderingContext2D, compiled, {
+      time: 400,
+      onWarn: warning => canvasWarnings.push(warning),
+    });
+    expect(canvasWarnings).toEqual([]);
+    expect(ctx.calls.find(call => call.name === 'fill')?.fillStyle).toBe('#0000ff');
+  });
 });

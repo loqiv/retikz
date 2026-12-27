@@ -12,6 +12,9 @@ import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../_shared';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 
+/** Canvas 场景根镜头非自动播放触发器使用的内部保留令牌 */
+export const SCENE_ROOT_CAMERA_TOKEN = '__retikz_scene_camera__';
+
 /** Canvas 动画帧使用的私有标识化场景与逐图元时间解析器 */
 export type CanvasAnimationFrame = Readonly<{
   /** 图元 ID 已替换为渲染器私有令牌的场景对象 */
@@ -20,6 +23,8 @@ export type CanvasAnimationFrame = Readonly<{
   resolveRootAnimationTime: (time: number) => number;
   /** 是否允许根镜头动画采样 `manual` 触发轨道 */
   includeManualCamera: boolean;
+  /** 按场景根镜头触发器键解析有效采样时刻 */
+  resolveCameraTriggerTime: (triggerKey: string, time: number) => number | undefined;
   /** 按图元私有令牌解析当前帧的动画求值方式 */
   resolvePrimitiveAnimation: (id: string | undefined, time: number) => PrimitiveAnimationResolution;
 }>;
@@ -112,6 +117,21 @@ export const resolveWithClockStore = (
           return undefined;
         },
       };
+
+/** 按场景根镜头触发器键从虚拟时钟存储解析有效采样时刻 */
+export const resolveCameraTriggerWithClockStore = (
+  clockStore: IdClockStore,
+  rootTimelineStart: number,
+  triggerKey: string,
+  time: number,
+  includeManual = false,
+): number | undefined => {
+  if (clockStore.isTriggerActive(SCENE_ROOT_CAMERA_TOKEN, triggerKey)) {
+    return clockStore.timeForTrigger(SCENE_ROOT_CAMERA_TOKEN, triggerKey, time);
+  }
+  if (includeManual && triggerKey === 'manual') return Math.max(0, time - rootTimelineStart);
+  return undefined;
+};
 
 /** 创建 Canvas 动画初始化与清理双重失败错误，并附加可重试状态 */
 export const createCanvasAnimationSetupError = (
@@ -229,19 +249,39 @@ export const createCanvasAnimationOccurrenceIndex = (
 };
 
 /** 计算当前场景根镜头轨道与活跃图元时间线的全局包络终点 */
-export const calculateAnimationEnvelopeEnd = (
-  scene: Scene,
-  rootTimelineStart: number,
-  timelineEndByToken: ReadonlyMap<string, number | null>,
-  includeManualCamera = false,
-): number | null => {
-  const rootTracks = includeManualCamera
-    ? scene.animations.filter(track => isAutoplayTrigger(track) || track.trigger === 'manual')
-    : scene.animations.filter(isAutoplayTrigger);
-  const rootDuration = tracksDurationMs(rootTracks, false);
-  if (rootDuration === null) return null;
+export const calculateAnimationEnvelopeEnd = (input: {
+  scene: Scene;
+  rootTimelineStart: number;
+  timelineEndByToken: ReadonlyMap<string, number | null>;
+  clockStore: IdClockStore;
+  currentTime: number;
+  includeManualCamera?: boolean;
+}): number | null => {
+  const { scene, rootTimelineStart, timelineEndByToken, clockStore, currentTime, includeManualCamera = false } = input;
+  let max = 0;
 
-  let max = rootDuration > 0 ? rootTimelineStart + rootDuration : 0;
+  for (const track of scene.animations) {
+    if (track.property !== 'viewBox') continue;
+    const triggerKey = animationTriggerKey(track.trigger);
+    let effectiveTime: number;
+    if (triggerKey === undefined) {
+      effectiveTime = Math.max(0, currentTime - rootTimelineStart);
+    } else if (clockStore.isTriggerActive(SCENE_ROOT_CAMERA_TOKEN, triggerKey)) {
+      effectiveTime = clockStore.timeForTrigger(SCENE_ROOT_CAMERA_TOKEN, triggerKey, currentTime);
+    } else if (includeManualCamera && triggerKey === 'manual') {
+      effectiveTime = Math.max(0, currentTime - rootTimelineStart);
+    } else {
+      continue;
+    }
+
+    const duration = tracksDurationMs([track], false);
+    if (duration === null) return null;
+    if (duration <= 0) continue;
+
+    const end = Math.max(0, currentTime + (duration - effectiveTime));
+    if (end > max) max = end;
+  }
+
   for (const end of timelineEndByToken.values()) {
     if (end === null) return null;
     if (end > max) max = end;
@@ -318,8 +358,10 @@ export const prepareCandidateOccurrenceState = (input: {
     input.allocateToken,
   );
   const { liveTokens } = occurrenceIndex;
+  const keepToken = (token: string): boolean =>
+    liveTokens.has(token) || (!input.diff.rootChanged && token === SCENE_ROOT_CAMERA_TOKEN);
   const clockStore = new IdClockStore();
-  clockStore.restore(input.committedClockStore.capture().filter(([token]) => liveTokens.has(token)));
+  clockStore.restore(input.committedClockStore.capture().filter(([token]) => keepToken(token)));
 
   const timelineEndByToken = new Map<string, number | null>();
   for (const [token, end] of input.committedTimelineEnds) {
@@ -328,7 +370,7 @@ export const prepareCandidateOccurrenceState = (input: {
 
   const consumedVisibleTokens = new Set<string>();
   for (const token of input.committedConsumedVisibleTokens) {
-    if (liveTokens.has(token)) consumedVisibleTokens.add(token);
+    if (keepToken(token)) consumedVisibleTokens.add(token);
   }
 
   const rootTimelineStart = input.diff.rootChanged ? input.candidateTime : input.committedRootStart;

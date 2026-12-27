@@ -68,29 +68,39 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
       devicePixelRatio,
     ),
   );
-  const computedStyle =
-    (options.defaultFontFamily === undefined || options.currentColor === undefined) &&
-    typeof getComputedStyle !== 'undefined' &&
-    typeof Element !== 'undefined' &&
-    canvas instanceof Element
-      ? getComputedStyle(canvas)
-      : undefined;
+  let cachedComputedStyle: CSSStyleDeclaration | null | undefined;
+  const readComputedStyle = (): CSSStyleDeclaration | undefined => {
+    if (cachedComputedStyle === undefined) {
+      cachedComputedStyle =
+        typeof getComputedStyle !== 'undefined' && typeof Element !== 'undefined' && canvas instanceof Element
+          ? getComputedStyle(canvas)
+          : null;
+    }
+    return cachedComputedStyle ?? undefined;
+  };
   const resolvedFontFamily =
     options.defaultFontFamily ??
     (() => {
-      const value = computedStyle?.fontFamily.trim();
+      const value = readComputedStyle()?.fontFamily.trim();
       return value && value.length > 0 ? value : undefined;
     })();
   const resolvedCurrentColor =
     options.currentColor ??
     (() => {
-      const value = computedStyle?.color.trim();
+      const value = readComputedStyle()?.color.trim();
       return value && value.length > 0 ? value : undefined;
     })();
+  const resolvedCssVar =
+    options.resolveCssVar ??
+    ((name: string) => {
+      const value = readComputedStyle()?.getPropertyValue(name).trim();
+      return value && value.length > 0 ? value : undefined;
+    });
   const drawOptions = {
     ...options,
     defaultFontFamily: resolvedFontFamily,
     currentColor: resolvedCurrentColor,
+    resolveCssVar: resolvedCssVar,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
   };
   drawScene(context2d, scene, drawOptions);

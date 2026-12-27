@@ -2255,4 +2255,87 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
 
     executor.dispose();
   });
+
+  it('Canvas 根镜头 viewBox 支持 visible 与 onEvent（含内置 RetikzEvent 与原生 DOM 事件透传）并在 dispose 清理监听', () => {
+    const rafCallbacks: Array<(ts: number) => void> = [];
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((callback: (ts: number) => void) => {
+        rafCallbacks.push(callback);
+        return rafCallbacks.length;
+      }),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+
+    const observedScales: Array<Array<unknown>> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'scale') {
+            return (...args: Array<unknown>) => observedScales.push(args);
+          }
+          if (key === 'measureText') return () => ({ width: 0 });
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 100;
+    host.height = 100;
+    host.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }) as DOMRect;
+    document.body.appendChild(host);
+
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const makeCameraSnap = (trigger: 'visible' | { onEvent: string }): SceneRuntimeSnapshot => ({
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 100 },
+        resources: { paints: [], clips: [] },
+        animations: [
+          {
+            property: 'viewBox',
+            trigger,
+            duration: 200,
+            keyframes: [
+              { at: 0, value: [0, 0, 50, 50] },
+              { at: 1, value: [0, 0, 50, 50] },
+            ],
+          },
+        ],
+        primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' }],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    });
+
+    // 1. visible 根镜头触发
+    const visibleExecutor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const visibleMount = visibleExecutor.prepare(snapshotMessage(makeCameraSnap('visible')), {});
+    visibleMount.commit();
+    visibleMount.dispose();
+    observedScales.length = 0;
+    while (rafCallbacks.length > 0) rafCallbacks.shift()?.(0);
+    expect(observedScales).toContainEqual([2, 2]);
+    visibleExecutor.dispose();
+
+    // 2. onEvent 根镜头触发（含原生 DOM 自定义事件透传）与 dispose 清理
+    const eventExecutor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const eventMount = eventExecutor.prepare(snapshotMessage(makeCameraSnap({ onEvent: 'custom-camera-ping' })), {});
+    eventMount.commit();
+    eventMount.dispose();
+    observedScales.length = 0;
+    host.dispatchEvent(new Event('custom-camera-ping'));
+    expect(observedScales).toContainEqual([2, 2]);
+
+    eventExecutor.dispose();
+    observedScales.length = 0;
+    host.dispatchEvent(new Event('custom-camera-ping'));
+    expect(observedScales).toEqual([]);
+  });
 });

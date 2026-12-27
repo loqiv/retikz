@@ -1,10 +1,11 @@
 import type { Scene } from '@retikz/core';
 
 import type { IdClockStore } from '../../_animation';
-import { collectVisibleAnimationIds, isAnimationIdVisible } from '../../_hydration';
+import { collectVisibleAnimationIds, isAnimationIdVisible, isSurfaceVisible } from '../../_hydration';
 import { getOwnerWindow } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { runBestEffortCleanup } from '../_shared';
+import { SCENE_ROOT_CAMERA_TOKEN } from './animation-index';
 
 type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
 
@@ -97,7 +98,12 @@ class CanvasVisibilityBinding {
 
     let changed = false;
     for (const id of this.visibleIds) {
-      if (this.activated.has(id) || !isAnimationIdVisible(this.context.host, this.context.scene, id)) continue;
+      if (this.activated.has(id)) continue;
+      const visible =
+        id === SCENE_ROOT_CAMERA_TOKEN
+          ? isSurfaceVisible(this.context.host)
+          : isAnimationIdVisible(this.context.host, this.context.scene, id);
+      if (!visible) continue;
 
       this.context.clockStore.activateTrigger(id, 'visible', this.context.getClockTime());
       this.activated.add(id);
@@ -214,6 +220,9 @@ export const unwrapCanvasVisibilitySetupCause = (cause: unknown): unknown =>
 /** 绑定可见性监听与 `requestAnimationFrame` 节流激活循环，支持注册期间同步重入清理的原子回收 */
 export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
   const visibleIds = collectVisibleAnimationIds(context.scene);
+  if (context.scene.animations.some(track => track.property === 'viewBox' && track.trigger === 'visible')) {
+    visibleIds.add(SCENE_ROOT_CAMERA_TOKEN);
+  }
   const view = getOwnerWindow(context.host);
   if (!context.canSchedule() || visibleIds.size === 0 || view === undefined) return;
 

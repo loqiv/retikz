@@ -37,13 +37,18 @@ export type DrawOptions = {
    */
   currentColor?: string;
   /**
-   * 按图片地址同步读取已解码图片的回调，用于绘制图片填充
-   * @description 返回 `null` 时本帧跳过该图片填充，待图片加载完成后由宿主触发重绘；省略时跳过绘制并报告 `'paint'` 告警
+   * 解析 CSS 自定义属性（如 `'--primary'`）的回调，供 Canvas 统一解析 `var(...)` 颜色表达式
+   * @description 浏览器 `renderToCanvas` 默认读取宿主计算样式；省略时仍会展开 `var(--name, fallback)` 中的回退值，无法解析的变量经 `onWarn` 告警并跳过
+   */
+  resolveCssVar?: (name: string) => string | undefined;
+  /**
+   * 按图片地址同步读取已解码图片的回调，用于绘制图片填充与描边
+   * @description 返回 `null` 时本帧跳过该图片绘制，待图片加载完成后由宿主触发重绘；省略时跳过绘制并报告 `'paint'` 告警
    */
   getImage?: (href: string) => CanvasImageSource | null;
   /**
-   * 创建指定尺寸离屏 2D 绘图上下文的工厂，用于绘制图案填充和非均匀渐变描边
-   * @description 省略或返回 `null` 时，图案填充会跳过并告警，非均匀渐变描边会告警并退回原生近似
+   * 创建指定尺寸离屏 2D 绘图上下文的工厂，用于绘制图案填充、图片描边和非均匀渐变描边
+   * @description 省略或返回 `null` 时，图案填充与图片描边会跳过并告警，非均匀渐变描边会告警并退回原生近似
    */
   createOffscreen?: (width: number, height: number) => CanvasRenderingContext2D | null;
   /**
@@ -55,6 +60,8 @@ export type DrawOptions = {
   rootAnimationTime?: number;
   /** 是否允许场景根镜头动画采样 `manual` 触发轨道（全局 `play()` / `seek()` 激活后为 `true`） */
   includeManualCamera?: boolean;
+  /** 按场景根镜头非自动播放触发器键（`'manual'` / `'visible'` / `'event:<name>'`）解析有效采样时刻；返回 `undefined` 表示该触发器当前未激活 */
+  resolveCameraTriggerTime?: (triggerKey: string) => number | undefined;
   /**
    * 按元素 ID 解析单个图元的动画模式与时刻，用于支持按元素独立控制的播放时钟
    * @description 省略时统一使用 `time` 且仅播放自动触发轨道

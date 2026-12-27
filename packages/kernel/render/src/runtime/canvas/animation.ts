@@ -3,7 +3,7 @@ import { readPropertyPath } from '@retikz/foundation';
 
 import { AnimationClock, IdClockStore, hasSceneAnimations, hasSceneAutoplayTrigger } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
-import { noopAnimationControls } from '../../_hydration';
+import { noopAnimationControls, toDomEventType } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import type { HitTestOptions } from '../../canvas';
@@ -26,7 +26,9 @@ import {
   prepareCandidateOccurrenceState,
   primitiveAnimationDurationMs,
   refreshOccurrenceTimelineEnds,
+  resolveCameraTriggerWithClockStore,
   resolveWithClockStore,
+  SCENE_ROOT_CAMERA_TOKEN,
 } from './animation-index';
 import type { CanvasImageResolver } from './images';
 import { bindCanvasVisibilityListeners, unwrapCanvasVisibilitySetupCause } from './visibility';
@@ -62,6 +64,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   private clock: AnimationClock;
   private clockEnd: number | null;
   private visibleTeardown: (() => void) | undefined;
+  private readonly cameraEventTeardowns = new Set<() => void>();
   private coarsePlayback: 'auto' | 'playing' | 'paused' = 'auto';
   private manualEnabled = false;
   private enabled = true;
@@ -103,7 +106,7 @@ class CanvasAnimationController implements CanvasAnimationState {
         );
     }
 
-    this.clockEnd = this.animationEnvelopeEnd();
+    this.clockEnd = this.animationEnvelopeEnd(0);
     this.clock = new AnimationClock({ durationMs: this.clockEnd, onFrame: time => this.renderFrameAt(time) });
 
     // 对外暴露冻结箭头对象，确保调用方解构 controls 方法时不丢失 this
@@ -146,6 +149,7 @@ class CanvasAnimationController implements CanvasAnimationState {
 
   initialize(): void {
     this.bindVisibility();
+    this.bindCameraEvents();
     if (hasSceneAutoplayTrigger(this.committed.occurrenceIndex.scene)) this.clock.play();
   }
 
@@ -198,6 +202,8 @@ class CanvasAnimationController implements CanvasAnimationState {
       time,
       rootAnimationTime: Math.max(0, time - rootTimelineStart),
       includeManualCamera: includeManual,
+      resolveCameraTriggerTime: triggerKey =>
+        resolveCameraTriggerWithClockStore(clockStore, rootTimelineStart, triggerKey, time, includeManual),
       resolvePrimitiveAnimation: pathToken =>
         resolveWithClockStore(
           clockStore,
@@ -231,6 +237,14 @@ class CanvasAnimationController implements CanvasAnimationState {
       scene: candidate.occurrenceIndex.scene,
       resolveRootAnimationTime: time => Math.max(0, time - candidate.rootTimelineStart),
       includeManualCamera: includeManual,
+      resolveCameraTriggerTime: (triggerKey, time) =>
+        resolveCameraTriggerWithClockStore(
+          candidate.clockStore,
+          candidate.rootTimelineStart,
+          triggerKey,
+          time,
+          includeManual,
+        ),
       resolvePrimitiveAnimation: (id, time) => resolveWithClockStore(candidate.clockStore, id, time, includeManual),
     };
 
@@ -253,7 +267,7 @@ class CanvasAnimationController implements CanvasAnimationState {
         });
 
         const nextAutoplay = hasSceneAutoplayTrigger(this.committed.occurrenceIndex.scene);
-        const requiredEnd = this.animationEnvelopeEnd();
+        const requiredEnd = this.animationEnvelopeEnd(previousTime);
         const hasUnfinishedEnvelope = requiredEnd === null || previousTime < requiredEnd;
         const shouldPlay =
           this.coarsePlayback === 'paused'
@@ -270,9 +284,13 @@ class CanvasAnimationController implements CanvasAnimationState {
 
         try {
           this.replaceClock(previousTime, shouldPlay);
+          this.bindCameraEvents();
         } catch (cause) {
           restoreCommitted();
-          const retryRollback = (): void => this.replaceClock(previousTime, previousRunning);
+          const retryRollback = (): void => {
+            this.replaceClock(previousTime, previousRunning);
+            this.bindCameraEvents();
+          };
 
           try {
             retryRollback();
@@ -286,6 +304,7 @@ class CanvasAnimationController implements CanvasAnimationState {
         return () => {
           restoreCommitted();
           this.replaceClock(previousTime, previousRunning);
+          this.bindCameraEvents();
         };
       },
     };
@@ -308,6 +327,7 @@ class CanvasAnimationController implements CanvasAnimationState {
         teardown();
         if (this.visibleTeardown === teardown) this.visibleTeardown = undefined;
       },
+      () => this.clearCameraEvents(),
       () => this.clock.pause(),
     ]);
 
@@ -319,6 +339,7 @@ class CanvasAnimationController implements CanvasAnimationState {
     this.enabled = true;
     runBestEffortCleanup([
       () => this.bindVisibility(),
+      () => this.bindCameraEvents(),
       () => (running && this.isActive() ? this.clock.play() : undefined),
     ]);
   }
@@ -339,6 +360,7 @@ class CanvasAnimationController implements CanvasAnimationState {
           teardown();
           if (this.visibleTeardown === teardown) this.visibleTeardown = undefined;
         },
+        () => this.clearCameraEvents(),
         () => {
           if (this.clockDisposed) return;
           this.clock.dispose();
@@ -371,19 +393,73 @@ class CanvasAnimationController implements CanvasAnimationState {
       time,
       rootAnimationTime: Math.max(0, time - this.committed.rootTimelineStart),
       includeManualCamera: this.manualEnabled,
+      resolveCameraTriggerTime: triggerKey =>
+        resolveCameraTriggerWithClockStore(
+          this.committed.clockStore,
+          this.committed.rootTimelineStart,
+          triggerKey,
+          time,
+          this.manualEnabled,
+        ),
       resolvePrimitiveAnimation: id => resolveWithClockStore(this.committed.clockStore, id, time, this.manualEnabled),
       getImage: this.getImage,
       ...(this.committed.onWarn === undefined ? {} : { onWarn: this.committed.onWarn }),
     });
   }
 
-  private animationEnvelopeEnd(): number | null {
-    return calculateAnimationEnvelopeEnd(
-      this.committed.occurrenceIndex.scene,
-      this.committed.rootTimelineStart,
-      this.committed.timelineEndByToken,
-      this.manualEnabled,
+  private animationEnvelopeEnd(currentTime: number): number | null {
+    return calculateAnimationEnvelopeEnd({
+      scene: this.committed.occurrenceIndex.scene,
+      rootTimelineStart: this.committed.rootTimelineStart,
+      timelineEndByToken: this.committed.timelineEndByToken,
+      clockStore: this.committed.clockStore,
+      currentTime,
+      includeManualCamera: this.manualEnabled,
+    });
+  }
+
+  private clearCameraEvents(): void {
+    runBestEffortCleanup(
+      Array.from(this.cameraEventTeardowns, teardown => () => {
+        teardown();
+        this.cameraEventTeardowns.delete(teardown);
+      }),
     );
+  }
+
+  /** 在宿主 `<canvas>` 上绑定场景根 `viewBox` 的 `{ onEvent }` 触发器（内置 `RetikzEvent` 按规范映射，原生 DOM 事件名原样透传） */
+  private bindCameraEvents(): void {
+    this.clearCameraEvents();
+    if (!this.isActive()) return;
+
+    const events = new Set<string>();
+    for (const track of this.committed.occurrenceIndex.scene.animations) {
+      if (track.property === 'viewBox' && typeof track.trigger === 'object') events.add(track.trigger.onEvent);
+    }
+    if (events.size === 0) return;
+
+    try {
+      for (const eventName of events) {
+        if (!this.isActive()) break;
+        const domType = toDomEventType(eventName);
+        const listener = (): void => {
+          if (!this.isActive()) return;
+          this.committed.clockStore.activateTrigger(SCENE_ROOT_CAMERA_TOKEN, `event:${eventName}`, this.clock.time);
+          this.startActiveTimelines();
+          this.renderFrame();
+        };
+        const teardown = () => this.host.removeEventListener(domType, listener);
+        this.cameraEventTeardowns.add(teardown);
+        this.host.addEventListener(domType, listener);
+      }
+    } catch (cause) {
+      try {
+        this.clearCameraEvents();
+      } catch {
+        // 残留 listener 留待 dispose 重试；原始绑定失败保持主异常
+      }
+      throw cause;
+    }
   }
 
   private syncManualEnvelope(shouldPlay: boolean, targetTime = this.clock.time): boolean {
@@ -395,7 +471,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       currentTime: targetTime,
       includeManual: this.manualEnabled,
     });
-    const requiredEnd = this.animationEnvelopeEnd();
+    const requiredEnd = this.animationEnvelopeEnd(targetTime);
     const requiresReplacement =
       requiredEnd === null ? this.clockEnd !== null : this.clockEnd === null || requiredEnd > this.clockEnd;
     if (requiresReplacement) {
@@ -446,7 +522,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       this.clock.dispose();
       if (!this.canContinueClockReplacement()) return;
 
-      this.clockEnd = this.animationEnvelopeEnd();
+      this.clockEnd = this.animationEnvelopeEnd(time);
       this.clock = new AnimationClock({
         durationMs: this.clockEnd,
         onFrame: frameTime => this.renderFrameAt(frameTime),
@@ -476,7 +552,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       includeManual: this.manualEnabled,
     });
 
-    const requiredEnd = this.animationEnvelopeEnd();
+    const requiredEnd = this.animationEnvelopeEnd(currentTime);
     const requiresReplacement =
       requiredEnd === null ? this.clockEnd !== null : this.clockEnd === null || requiredEnd > this.clockEnd;
     if (requiresReplacement) this.replaceClock(currentTime, true);
@@ -497,7 +573,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       includeManual: this.manualEnabled,
     });
 
-    const requiredEnd = this.animationEnvelopeEnd();
+    const requiredEnd = this.animationEnvelopeEnd(currentTime);
     const hasUnfinishedEnvelope = requiredEnd === null || currentTime < requiredEnd;
     const shouldRun =
       this.coarsePlayback !== 'paused' &&

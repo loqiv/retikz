@@ -2,13 +2,7 @@ import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import {
-  animationSkipReason,
-  animationTriggerKey,
-  calculateTransformOrigin,
-  evaluateTrack,
-  isAutoplayTrigger,
-} from '../_animation';
+import { animationSkipReason, animationTriggerKey, calculateTransformOrigin, evaluateTrack } from '../_animation';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {
@@ -161,8 +155,13 @@ export const applyPrimitiveAnimations = (
         if (context.geometryOnly) break;
         const v = Number(value);
 
-        // 进度达到 1 时直接按完整静态描边绘制，避免浮点误差导致尾部出现缺口
-        if (v >= 1) break;
+        // 进度达到 1 时显式清空虚线（与 SVG pathLength=1 / stroke-dasharray=1 的实线完成态对齐，避免带原虚线的路径在末帧跳变或尾部缺口）
+        if (v >= 1) {
+          overrides.dashPattern = [];
+          overrides.dashOffset = 0;
+          hasOverrides = true;
+          break;
+        }
         const length = cachedPrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
@@ -182,14 +181,24 @@ export const applySceneCamera = (
   scene: Scene,
   time: number,
   includeManual = false,
+  resolveCameraTriggerTime?: (triggerKey: string) => number | undefined,
 ): void => {
   const { x: lx, y: ly, width: lw, height: lh } = scene.layout;
 
   for (const track of scene.animations) {
     if (track.property !== 'viewBox') continue;
-    if (!isAutoplayTrigger(track) && !(includeManual && track.trigger === 'manual')) continue;
+    const triggerKey = animationTriggerKey(track.trigger);
+    let trackTime: number | undefined;
+    if (triggerKey === undefined) {
+      trackTime = time;
+    } else if (resolveCameraTriggerTime !== undefined) {
+      trackTime = resolveCameraTriggerTime(triggerKey);
+    } else if (includeManual && triggerKey === 'manual') {
+      trackTime = time;
+    }
+    if (trackTime === undefined) continue;
 
-    const result = evaluateTrack(track, time);
+    const result = evaluateTrack(track, trackTime);
     if (!result || !Array.isArray(result.value)) continue;
 
     const [vx, vy, vw, vh] = result.value as Array<number>;

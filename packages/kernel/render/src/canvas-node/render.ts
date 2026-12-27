@@ -6,6 +6,7 @@ import type { Awaitable } from '@retikz/foundation';
 import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
 import { drawScene } from '../canvas';
 import type { DrawOptions } from '../canvas';
+import { resolveColor } from '../canvas/paint';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** Node Canvas 支持的图片编码格式 */
@@ -137,17 +138,25 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
       'renderSceneToImage: unable to acquire 2d canvas context.',
     );
 
+  const currentColor = options.currentColor ?? '#000000';
   if (options.background !== undefined) {
-    context2d.setTransform(1, 0, 0, 1, 0, 0);
-    context2d.fillStyle = options.background;
-    context2d.fillRect(0, 0, bitmapWidth, bitmapHeight);
+    const resolvedBackground = resolveColor(options.background, {
+      currentColor,
+      resolveCssVar: options.resolveCssVar,
+      onWarn: options.onWarn,
+    });
+    if (resolvedBackground !== undefined && resolvedBackground !== 'none') {
+      context2d.setTransform(1, 0, 0, 1, 0, 0);
+      context2d.fillStyle = resolvedBackground;
+      context2d.fillRect(0, 0, bitmapWidth, bitmapHeight);
+    }
   }
 
   context2d.setTransform(...sceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
   drawScene(context2d, scene, {
     ...options,
     defaultFontFamily: options.defaultFontFamily ?? 'sans-serif',
-    currentColor: options.currentColor ?? '#000000',
+    currentColor,
     createOffscreen:
       options.createOffscreen ??
       ((width: number, height: number) =>

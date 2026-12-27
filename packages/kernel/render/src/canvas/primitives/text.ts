@@ -31,10 +31,16 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
   context2d.textBaseline = primitive.baseline;
 
   // 确定 fill 基线：缺省 #000（与 SVG 文本省略 fill 时的默认黑一致），避免继承上一个图元残留的脏 fillStyle
-  context2d.fillStyle = '#000000';
-  if (primitive.fill !== undefined && primitive.fill !== 'none') {
-    context2d.fillStyle = resolveColor(primitive.fill, options.currentColor) ?? primitive.fill;
+  let baseFill: string | undefined = '#000000';
+  if (primitive.fill !== undefined) {
+    if (primitive.fill === 'none') {
+      baseFill = undefined;
+    } else {
+      const resolved = resolveColor(primitive.fill, options);
+      baseFill = resolved === undefined || resolved === 'none' ? undefined : resolved;
+    }
   }
+  if (baseFill !== undefined) context2d.fillStyle = baseFill;
 
   const offset = firstLineDy(primitive);
   primitive.lines.forEach((line, index) => {
@@ -64,10 +70,17 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
         );
       }
 
-      if (line.fill !== undefined && line.fill !== 'none') {
-        context2d.fillStyle = resolveColor(line.fill, options.currentColor) ?? line.fill;
+      let effectiveFill = baseFill;
+      if (line.fill !== undefined) {
+        if (line.fill === 'none') {
+          effectiveFill = undefined;
+        } else {
+          const resolved = resolveColor(line.fill, options);
+          effectiveFill = resolved === undefined || resolved === 'none' ? undefined : resolved;
+        }
+        if (effectiveFill !== undefined) context2d.fillStyle = effectiveFill;
       }
-      if ((line.fill ?? primitive.fill) !== 'none') {
+      if (effectiveFill !== undefined) {
         context2d.fillText(
           line.text,
           primitive.x,
