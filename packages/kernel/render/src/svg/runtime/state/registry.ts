@@ -20,7 +20,7 @@ export type GroupedSvgWaapiElements = Readonly<{
 }>;
 
 /** 构造 `SvgDomRegistry` 的可选保留态分片集合 */
-export type InputSvgDomRegistry = {
+type InputSvgDomRegistry = {
   elements?: SceneIdentityMap<SVGElement>;
   idIndex?: SvgIdIndex;
   targetIndex?: SvgTargetIndex;
@@ -30,7 +30,7 @@ export type InputSvgDomRegistry = {
 };
 
 /** 增量同步单个已更新图元在 `SvgDomRegistry` 中索引条目所需的输入 */
-export type InputSyncUpdatedElement = {
+type InputSyncUpdatedElement = {
   previousElement: Element;
   previousId: string | null;
   nextElement: Element;

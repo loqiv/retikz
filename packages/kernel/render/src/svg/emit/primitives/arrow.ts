@@ -12,7 +12,7 @@ type ColorAnimationTrack = Extract<
 >;
 
 /** 路径端头箭头构建配置 */
-export type PathArrowBuildOptions = {
+type PathArrowBuildOptions = {
   /** 外层资源上下文继承的描边值 */
   contextStroke?: PaintValue;
   /** 是否启用实时动画投影 */

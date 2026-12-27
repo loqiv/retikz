@@ -2,11 +2,11 @@ import type { IRAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from
 import { AnimationProperty } from '@retikz/core';
 import { parseStaticCssColor } from '@retikz/foundation';
 
-import { compactSvgAttrs, SvgOutputMode } from '../_shared';
+import { compactSvgAttrs, hasCssVar, SvgOutputMode, withStyle } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import { buildPathD } from './path';
 import type { ShapePrimitive, SvgPrimitiveBuildContext } from './shared';
-import { collectActiveAnimationState, hasCssVar, STROKE_ANIMATION_PROPERTIES, withStyle } from './shared';
+import { collectActiveAnimationState, STROKE_ANIMATION_PROPERTIES } from './shared';
 import { buildTextNode } from './text';
 import { buildTransform } from './transform';
 

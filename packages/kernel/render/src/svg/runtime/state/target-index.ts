@@ -13,7 +13,7 @@ export type SvgElementMeta = Readonly<{
 }>;
 
 /** 更新单个 SVG 元素水合元数据索引所需的输入 */
-export type InputUpdateSvgTargetElement = {
+type InputUpdateSvgTargetElement = {
   previousElement: Element;
   nextElement: Element;
   nextMeta: SvgElementMeta;

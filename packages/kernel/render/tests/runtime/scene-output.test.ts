@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { createRenderTarget } from '../../src';
-import { RenderSceneFrame } from '../../src/_runtime';
+import { RenderSceneFrame } from '../../src/_runtime/frame';
 import { createSvgRenderer } from '../../src/svg/runtime';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 

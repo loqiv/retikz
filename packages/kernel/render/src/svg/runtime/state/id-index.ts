@@ -5,7 +5,7 @@ const DOCUMENT_POSITION_FOLLOWING = 4;
 const EMPTY_ELEMENTS: ReadonlyArray<Element> = Object.freeze([]);
 
 /** 更新单个 SVG 元素的 `data-retikz-id` 索引条目所需的输入 */
-export type InputUpdateSvgIdElement = {
+type InputUpdateSvgIdElement = {
   previousElement: Element;
   previousId: string | null;
   nextElement: Element;

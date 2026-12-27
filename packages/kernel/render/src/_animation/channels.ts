@@ -8,7 +8,7 @@ import { calculatePrimitiveGeometryBounds } from '../_shared';
 const TRANSFORM_PROPERTIES = new Set<string>(Object.values(AnimationTransformProperty));
 
 /** 仅包含变换通道的动画轨道 */
-export type TransformAnimationTrack = Extract<IRAnimationTrack, { property: AnimationTransformProperty }>;
+type TransformAnimationTrack = Extract<IRAnimationTrack, { property: AnimationTransformProperty }>;
 
 /** 收窄轨道为变换通道，使关键帧数值与属性名保持精确类型 */
 export const isTransformTrack = (track: IRAnimationTrack): track is TransformAnimationTrack =>

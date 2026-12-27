@@ -1,4 +1,3 @@
-import type { HitTestOptions } from '../..';
 import { AnimationClock, IdClockStore, hasSceneAnimations } from '../../../_animation';
 import type { AnimationControls } from '../../../_animation';
 import { noopAnimationControls, toDomEventType } from '../../../_hydration';
@@ -11,7 +10,8 @@ import type {
   SceneRuntimeSnapshot,
 } from '../../../_runtime';
 import { prepareRuntimeSceneContent } from '../../../_shared';
-import { renderToCanvas } from '../../dom';
+import { renderCanvasElement } from '../../emit';
+import type { InternalHitTestOptions } from '../../emit';
 import { CanvasSceneIndex } from '../state';
 import type { CanvasAnimationFrame, CanvasImageResolver } from '../surface';
 import {
@@ -185,7 +185,7 @@ class CanvasAnimationController implements CanvasAnimationState {
     if (!this.startActiveTimelines()) this.renderFrame();
   }
 
-  resolveHitTestOptions(): Omit<HitTestOptions, 'context2d' | 'strokeTolerance'> {
+  resolveHitTestOptions(): Omit<InternalHitTestOptions, 'context2d' | 'strokeTolerance'> {
     const time = this.clock.time;
     const { clockStore, rootTimelineStart } = this.committed;
     const includeManual = this.manualEnabled;
@@ -357,7 +357,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   private renderFrameAt(time: number): void {
     if (!this.isActive()) return;
 
-    renderToCanvas(this.host, this.committed.sceneIndex.scene, {
+    renderCanvasElement(this.host, this.committed.sceneIndex.scene, {
       time,
       rootAnimationTime: Math.max(0, time - this.committed.rootTimelineStart),
       includeManualCamera: this.manualEnabled,

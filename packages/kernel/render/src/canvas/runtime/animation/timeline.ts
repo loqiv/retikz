@@ -1,10 +1,10 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
-import type { HitTestOptions, PrimitiveAnimationResolution } from '../..';
 import { animationTriggerKey, IdClockStore, isAutoplayTrigger, tracksDurationMs } from '../../../_animation';
 import type { AnimationControls } from '../../../_animation';
 import type { HydrationAnimationControls } from '../../../_hydration';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../../_runtime';
+import type { InternalHitTestOptions, PrimitiveAnimationResolution } from '../../emit';
 import { CanvasSceneIndex } from '../state';
 import type { CanvasAnimationFrame } from '../surface';
 
@@ -28,7 +28,7 @@ export type CanvasAnimationState = {
   /** 按触发器键仅激活目标公开 ID 对应的单类非自动播放轨道（如 `'event:click'`） */
   readonly triggerPublicId: (publicId: string, triggerKey: string) => void;
   /** 构造当前动画帧对应的 Canvas 命中测试时间与解析器选项 */
-  readonly resolveHitTestOptions: () => Omit<HitTestOptions, 'context2d' | 'strokeTolerance'>;
+  readonly resolveHitTestOptions: () => Omit<InternalHitTestOptions, 'context2d' | 'strokeTolerance'>;
   /** 构造不触碰已提交状态的候选场景索引与时钟存储 */
   readonly stage: (
     snapshot: SceneRuntimeSnapshot,

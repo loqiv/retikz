@@ -1,16 +1,17 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import type { PrimitiveAnimationResolution } from '../..';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../../_runtime';
 import {
   calculateDisplaySize,
   calculateMeetFit,
   getCanvasPixelRatio,
   prepareRuntimeSceneContent,
+  sharePreparedSceneResources,
 } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import { renderToCanvas } from '../../dom';
+import { renderCanvasElement } from '../../emit';
+import type { PrimitiveAnimationResolution } from '../../emit';
 import type { CanvasImageResolver } from './images';
 
 /** 全量与增量离屏位图需继承的宿主 CSS 绘制样式 */
@@ -146,7 +147,7 @@ export const createBitmap = (input: InputCreateBitmap): HTMLCanvasElement => {
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = size.width;
   bitmap.height = size.height;
-  renderToCanvas(bitmap, animationFrame?.scene ?? prepareRuntimeSceneContent(snapshot.scene), {
+  renderCanvasElement(bitmap, animationFrame?.scene ?? prepareRuntimeSceneContent(snapshot.scene), {
     time,
     ...(animationFrame === undefined
       ? {}
@@ -217,19 +218,15 @@ export const createDirtyBitmap = (input: InputCreateDirtyBitmap): CanvasIncremen
     height: region.height / (ratio * scale),
   };
   const primitives = selectPrimitives(repaintBounds);
-  renderToCanvas(
-    bitmap,
-    { ...snapshot.scene, primitives },
-    {
-      clear: false,
-      time,
-      defaultFontFamily: hostStyle.defaultFontFamily,
-      currentColor: hostStyle.currentColor,
-      resolveCssVar: createHostCssVarResolver(host),
-      getImage,
-      ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
-    },
-  );
+  renderCanvasElement(bitmap, sharePreparedSceneResources(snapshot.scene, { ...snapshot.scene, primitives }), {
+    clear: false,
+    time,
+    defaultFontFamily: hostStyle.defaultFontFamily,
+    currentColor: hostStyle.currentColor,
+    resolveCssVar: createHostCssVarResolver(host),
+    getImage,
+    ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
+  });
 
   const rollback = host.ownerDocument.createElement('canvas');
   rollback.width = region.width;

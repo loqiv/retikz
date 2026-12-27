@@ -2,7 +2,7 @@ import type { Transform } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 /** 在当前 Canvas 变换上叠加平移、旋转或缩放，不保存或恢复上下文 */
-export const applyTransform = (context2d: CanvasRenderingContext2D, transform: Transform): void => {
+const applyTransform = (context2d: CanvasRenderingContext2D, transform: Transform): void => {
   switch (transform.kind) {
     case 'translate':
       context2d.translate(transform.x, transform.y);

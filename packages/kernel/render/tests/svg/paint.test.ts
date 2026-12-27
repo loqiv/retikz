@@ -2,7 +2,7 @@ import type { PaintResource, PathPrimitive, RectPrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../src/svg';
-import { buildPaintDefinition } from '../../src/svg/emit/defs';
+import { buildPaintDefinition } from '../../src/svg/emit/defs/paint';
 import { buildPrimitive } from '../../src/svg/emit/primitives';
 
 const rect = (fill: RectPrimitive['fill']): RectPrimitive => ({

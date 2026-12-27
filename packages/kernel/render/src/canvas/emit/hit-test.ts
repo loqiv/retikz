@@ -2,7 +2,7 @@ import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowP
 import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 
 import { getSceneResourceMap } from '../../_shared';
-import type { PrimitiveAnimationResolution } from './_shared';
+import type { CanvasVirtualClockOptions } from './_shared';
 import { applyPrimitiveAnimations, applySceneCamera } from './animate';
 import { applyTransforms, buildCommandPath, buildEllipsePath, buildRectPath } from './primitives';
 
@@ -25,15 +25,10 @@ export type HitTestOptions = {
   context2d: CanvasRenderingContext2D;
   /** 可选动画采样时刻（毫秒）；传入时按该时刻的变换后几何执行点测 */
   time?: number;
-  /** 场景根镜头动画的独立采样时刻（毫秒）；省略时复用 `time` */
-  rootAnimationTime?: number;
-  /** 是否允许场景根镜头采样 `manual` 触发轨道 */
-  includeManualCamera?: boolean;
-  /** 按场景根镜头非自动播放触发器键解析有效采样时刻 */
-  resolveCameraTriggerTime?: (triggerKey: string) => number | undefined;
-  /** 按图元 ID 解析独立动画采样模式与时刻 */
-  resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
 };
+
+/** 包含内部虚拟时钟解析钩子的完整 Canvas 命中测试配置 */
+export type InternalHitTestOptions = HitTestOptions & CanvasVirtualClockOptions;
 
 /** 在当前变换下构建图元点测路径；文本使用基础契约的已度量矩形 */
 const buildPrimPath = (context2d: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
@@ -98,16 +93,8 @@ const hitPrim = (
   }
 };
 
-/**
- * 在场景坐标系中执行 Canvas 命中测试，返回最上层带有 `id` 的图元或其祖先 ID
- * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区，跳过 `pointerEvents: 'none'` 及其子树
- * @param scene 待测试的场景对象
- * @param point 场景坐标系中的目标点
- * @param options 2D 绘图上下文与可选描边容差配置
- * @returns 命中的元素 ID；空白区域返回 `null`
- * @throws 场景引用了无效的资源内容时抛出 `RetikzRenderError`
- */
-export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
+/** 带内部虚拟时钟覆盖能力的 Canvas 坐标命中测试（包内供 Canvas 运行时消费） */
+export const hitTestWithClock = (scene: Scene, point: HitPoint, options: InternalHitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);
   const { context2d, strokeTolerance, time, includeManualCamera, resolveCameraTriggerTime, resolvePrimitiveAnimation } =
     options;
@@ -240,3 +227,15 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     context2d.restore();
   }
 };
+
+/**
+ * 在场景坐标系中执行 Canvas 命中测试，返回最上层带有 `id` 的图元或其祖先 ID
+ * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区，跳过 `pointerEvents: 'none'` 及其子树
+ * @param scene 待测试的场景对象
+ * @param point 场景坐标系中的目标点
+ * @param options 2D 绘图上下文与可选描边容差配置
+ * @returns 命中的元素 ID；空白区域返回 `null`
+ * @throws 场景引用了无效的资源内容时抛出 `RetikzRenderError`
+ */
+export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null =>
+  hitTestWithClock(scene, point, options);

@@ -2,6 +2,7 @@ import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimit
 import { describe, expect, it, vi } from 'vitest';
 
 import { drawScene } from '../../src/canvas';
+import { drawSceneWithClock } from '../../src/canvas/emit';
 
 /**
  * Canvas 动画播放：drawScene({time}) 逐帧应用 opacity/transform/pathDraw/自定义；无 time = 静态帧；
@@ -536,7 +537,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
       duration: 400,
     };
     const ctx = createCtx();
-    drawScene(ctx, scene([rect({ id: 'a', animations: [t] })]), {
+    drawSceneWithClock(ctx, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'skip' }),
     });
@@ -555,7 +556,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
       trigger: 'manual',
     };
     const off = createCtx();
-    drawScene(off, scene([rect({ id: 'a', animations: [t] })]), {
+    drawSceneWithClock(off, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: false }),
     });
@@ -563,7 +564,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
     expect(argsOf(off, 'translate')).not.toContainEqual([50, 0]);
 
     const on = createCtx();
-    drawScene(on, scene([rect({ id: 'a', animations: [t] })]), {
+    drawSceneWithClock(on, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: true }),
     });
@@ -600,7 +601,7 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
     time: id === 'A' ? 25 : 75,
     includeNonAutoplay: true,
   }));
-  drawScene(
+  drawSceneWithClock(
     ctx,
     scene(
       ['A', 'B'].map(id => ({
@@ -666,14 +667,14 @@ it('camera viewBox 通过 resolveCameraTriggerTime 响应 visible 与 onEvent �
     duration: 400,
   };
   const idleCtx = createCtx();
-  drawScene(idleCtx, scene([rect()], [camera]), {
+  drawSceneWithClock(idleCtx, scene([rect()], [camera]), {
     time: 400,
     resolveCameraTriggerTime: () => undefined,
   });
   expect(argsOf(idleCtx, 'scale')).not.toContainEqual([2, 2]);
 
   const activeCtx = createCtx();
-  drawScene(activeCtx, scene([rect()], [camera]), {
+  drawSceneWithClock(activeCtx, scene([rect()], [camera]), {
     time: 400,
     resolveCameraTriggerTime: key => (key === 'visible' ? 400 : undefined),
   });

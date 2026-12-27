@@ -2,10 +2,8 @@ import type { CanonicalDropShadow, IRAnimationTrack, PaintValue, PathPrimitive, 
 import { AnimationProperty } from '@retikz/core';
 
 import { isAutoplayTrigger } from '../../../_animation';
-import { hasCssVar, SvgOutputMode, withStyle } from '../_shared';
+import { hasCssVar, SvgOutputMode } from '../_shared';
 import type { SvgNode } from '../_shared';
-
-export { hasCssVar, withStyle };
 
 /** 几何形状图元联合（`rect` / `ellipse` / `path`） */
 export type ShapePrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
@@ -43,7 +41,7 @@ export type SvgPrimitiveBuildContext = {
 };
 
 /** 单个图元在当前输出模式、动画开关与截帧设置下的有效动画状态快照 */
-export type ActiveAnimationState = Readonly<{
+type ActiveAnimationState = Readonly<{
   /** 是否存在任意活跃或截帧描边类轨道 */
   hasStroke: boolean;
   /** 是否存在任意活跃或截帧 `fill` 轨道 */
@@ -62,13 +60,7 @@ export const STROKE_ANIMATION_PROPERTIES: ReadonlySet<AnimationProperty> = new S
 ]);
 
 /** CSS 级联关键字集合，出现于字体/样式声明时依赖祖先上下文，不能视为独立常量值 */
-export const CSS_WIDE_KEYWORDS: ReadonlySet<string> = new Set([
-  'inherit',
-  'initial',
-  'unset',
-  'revert',
-  'revert-layer',
-]);
+const CSS_WIDE_KEYWORDS: ReadonlySet<string> = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
 const EMPTY_ANIMATION_SET: ReadonlySet<AnimationProperty> = new Set();
 

@@ -3,7 +3,8 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
 import type { SceneRuntimeSnapshot } from '../../src';
-import { diffCommitAnimations, RenderSceneFrame } from '../../src/_runtime';
+import { diffCommitAnimations } from '../../src/_runtime';
+import { RenderSceneFrame } from '../../src/_runtime/frame';
 import { prepareSceneContent } from '../../src/_shared';
 
 it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用快照', () => {

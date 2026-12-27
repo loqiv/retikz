@@ -3,12 +3,11 @@ import type { Awaitable } from '@retikz/foundation';
 
 import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import { resolveColor } from './emit/paint';
-import { drawScene } from './index';
-import type { DrawOptions } from './index';
+import { drawScene, resolveColor } from './emit';
+import type { DrawOptions } from './emit';
 
 /** Node Canvas 支持的图片编码格式 */
-export type CanvasNodeImageFormat = 'png' | 'jpeg' | 'webp';
+type CanvasNodeImageFormat = 'png' | 'jpeg' | 'webp';
 
 /** Node Canvas 图片渲染的共享基础选项 */
 type SceneImageBaseOptions = DrawOptions & {

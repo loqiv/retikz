@@ -56,6 +56,10 @@ export type DrawOptions = {
    * @description 传入时绘制该时刻的动画帧；省略时绘制静态外观
    */
   time?: number;
+};
+
+/** Canvas 运行时专用的按图元与根镜头虚拟时钟覆盖选项（不对外暴露） */
+export type CanvasVirtualClockOptions = {
   /** 场景根镜头动画的独立绘制时刻（毫秒）；省略时复用 `time` */
   rootAnimationTime?: number;
   /** 是否允许场景根镜头动画采样 `manual` 触发轨道（全局 `play()` / `seek()` 激活后为 `true`） */
@@ -69,12 +73,15 @@ export type DrawOptions = {
   resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
 };
 
+/** 包含内部虚拟时钟解析钩子的完整 Canvas 绘制选项 */
+export type InternalDrawOptions = DrawOptions & CanvasVirtualClockOptions;
+
 /** 单次 Canvas 绘制的共享运行时，组合只读选项、递归宿主状态、绘制能力与可变 pattern 缓存 */
 export type CanvasDrawRuntime = {
   /** 当前绘制目标的 Canvas 2D 绘图上下文 */
   context2d: CanvasRenderingContext2D;
-  /** 本次绘制生效的公开绘制选项 */
-  options: DrawOptions;
+  /** 本次绘制生效的内部绘制选项 */
+  options: InternalDrawOptions;
   /** 当前场景的资源只读索引表，按资源 ID 查找填充与裁剪定义 */
   resources: ReadonlyMap<string, SceneResource>;
   /** 本次绘制内按纹理参数缓存的非均匀渐变描边 `CanvasPattern` 映射表 */

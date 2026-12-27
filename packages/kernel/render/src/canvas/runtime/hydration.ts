@@ -1,6 +1,5 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { HitPoint } from '..';
 import {
   createContextBuilder,
   createLayoutPointProjector,
@@ -15,8 +14,8 @@ import type {
   SceneIdentityMap,
   SceneRuntimeSnapshot,
 } from '../../_runtime';
-import { hitTest } from '../dom';
-import { warnUnsupported } from '../emit';
+import { hitTestCanvasElement, warnUnsupported } from '../emit';
+import type { HitPoint } from '../emit';
 import type { CanvasAnimationState } from './animation';
 import { CanvasSceneIndex } from './state';
 
@@ -99,7 +98,6 @@ export class CanvasHydrationBinding implements RuntimeHydrationBinding {
   readonly userHandlers: HydrationHandlers;
   readonly locate: Locate;
   readonly buildContext: RuntimeHydrationBinding['buildContext'];
-  readonly hitCache: CanvasHitCache;
 
   /** 构造与当前 snapshot、handlers、per-id animation 对应的水合绑定与可复用命中缓存 */
   static create(input: InputCanvasHydrationBinding): CreatedCanvasHydration {
@@ -160,7 +158,6 @@ export class CanvasHydrationBinding implements RuntimeHydrationBinding {
     const { host, snapshot, config, animation, hitCache, handlers, userHandlers } = input;
     this.handlers = handlers;
     this.userHandlers = userHandlers;
-    this.hitCache = hitCache;
 
     const staticHitTime = config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0);
     this.locate = event => {
@@ -175,7 +172,7 @@ export class CanvasHydrationBinding implements RuntimeHydrationBinding {
             ? undefined
             : { time: staticHitTime };
       const sceneIndex = hitCache.getOrCreateSceneIndex();
-      const token = hitTest(sceneIndex.scene, point, { context2d, ...animOptions });
+      const token = hitTestCanvasElement(sceneIndex.scene, point, { context2d, ...animOptions });
       return token === null ? null : (sceneIndex.hitTargets.get(token) ?? null);
     };
 

@@ -2,10 +2,10 @@ import type { TextPrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
 import { firstLineDy } from '../../../_shared';
-import { compactSvgAttrs, SvgOutputMode } from '../_shared';
+import { compactSvgAttrs, hasCssVar, SvgOutputMode, withStyle } from '../_shared';
 import type { SvgNode, SvgStyle } from '../_shared';
 import type { SvgPrimitiveBuildContext } from './shared';
-import { collectActiveAnimationState, hasCssVar, isContextDependentFont, isCssWideKeyword, withStyle } from './shared';
+import { collectActiveAnimationState, isContextDependentFont, isCssWideKeyword } from './shared';
 
 /** 文本垂直对齐到 SVG `dominant-baseline` 的映射表 */
 const DOMINANT_BASELINES = {
@@ -19,7 +19,7 @@ const DOMINANT_BASELINES = {
 const RELATIVE_FONT_WEIGHTS: ReadonlySet<string | number> = new Set(['bolder', 'lighter']);
 
 /** 文本节点构建结果，附带供文档级静态字体提升消费的有效字体元信息 */
-export type BuiltTextNode = Readonly<{
+type BuiltTextNode = Readonly<{
   /** 生成的 `<text>` 描述节点 */
   node: SvgNode;
   /** 可参与文档级自动提升的有效字体族（缺省或依赖祖先时为 `undefined`） */

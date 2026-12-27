@@ -5,7 +5,6 @@ export {
   isAutoplayTrigger,
   isTransformTrack,
 } from './channels';
-export type { TransformAnimationTrack } from './channels';
 export { AnimationClock } from './clock';
 export type { AnimationControls } from './clock';
 export { evaluateTrack, sampleAnimationTrack } from './evaluate';
