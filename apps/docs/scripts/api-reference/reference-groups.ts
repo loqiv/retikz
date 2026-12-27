@@ -1151,7 +1151,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [],
       schemas: [
         'PatternPaintSchema',
-        'PatternShapeNameSchema',
         'PatternLineStyleSchema',
         'PatternLineStyleOverrideSchema',
         'PatternLineStyleCycleSchema',

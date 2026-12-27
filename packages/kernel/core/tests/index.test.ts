@@ -2,18 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import { toJSONSchema } from 'zod';
 
-import {
-  BoundarySchema,
-  BuiltinArrowShape,
-  BuiltinMarkShape,
-  BuiltinPatternShape,
-  BuiltinShape,
-  MarkShapeSchema,
-  ShapeNameSchema,
-  ShapeRefSchema,
-} from '../src';
+import * as core from '../src';
+import { BoundarySchema, BuiltinArrowShape, BuiltinMarkShape, BuiltinShape } from '../src';
+import { MarkShapeSchema, ShapeNameSchema, ShapeRefSchema } from '../src/schemas';
 import { ArrowShapeSchema } from '../src/schemas/path/arrow';
-import { PatternShapeNameSchema } from '../src/schemas/style/paint';
 
 const expectOpenStringSchema = (schema: ZodType, values: ReadonlyArray<string>): void => {
   expect(toJSONSchema(schema)).toMatchObject({
@@ -26,7 +18,24 @@ describe('Core 注册表支持的开放字符串 schema', () => {
     expectOpenStringSchema(ShapeNameSchema, Object.values(BuiltinShape));
     expectOpenStringSchema(ArrowShapeSchema, Object.values(BuiltinArrowShape));
     expectOpenStringSchema(MarkShapeSchema, [...Object.values(BuiltinMarkShape), ...Object.values(BuiltinArrowShape)]);
-    expectOpenStringSchema(PatternShapeNameSchema, Object.values(BuiltinPatternShape));
+  });
+
+  it('根入口不暴露已删除的 PatternShapeNameSchema 及内部装配子 Schema', () => {
+    for (const removed of [
+      'PatternShapeNameSchema',
+      'ShapeRefSchema',
+      'ShapeNameSchema',
+      'BoundaryRefSchema',
+      'LinesPatternPaintSchema',
+      'MarkShapeSchema',
+      'MarkStyleSchema',
+      'StrokeDashPatternSchema',
+      'NodeStrokeSchema',
+      'PathLineCapSchema',
+      'PathLineJoinSchema',
+    ]) {
+      expect(core).not.toHaveProperty(removed);
+    }
   });
 
   it('ShapeRefSchema 与 BoundarySchema 对内置名称暴露强类型 params 且保留自定义形状开放回退', () => {

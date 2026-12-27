@@ -7,7 +7,7 @@ import type {
 } from './base';
 
 /** 矩形图元的位置、尺寸与圆角 */
-export type RectPrimitiveGeometry = {
+type RectPrimitiveGeometry = {
   /** 左上角横坐标 */
   x: number;
   /** 左上角纵坐标 */

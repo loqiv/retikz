@@ -8,7 +8,7 @@ blendMode uses the string values of the public `BlendMode` constant and has no s
 
 ## Patterns
 
-#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={285}>IRPatternLineStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={277}>IRPatternLineStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -47,7 +47,7 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={334}>IRPatternPaint</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={326}>IRPatternPaint</ApiSourceLink>
 
 **Common members**
 
@@ -316,7 +316,7 @@ export declare const definePattern: <TParams extends Record<string, unknown> = J
 
 ## Shadows
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={95}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={90}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={104}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={99}>DropShadowSchema</ApiSourceLink>
 
 **Common members**
 
@@ -338,11 +338,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                                              | Default | Description |
-| ---------- | ------------------------------------------------- | ------- | ----------- |
-| `offsetX?` | `number`                                          | —       | —           |
-| `offsetY?` | `number`                                          | —       | —           |
-| `preset`   | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —       | —           |
+| Member     | Type                                    | Default | Description |
+| ---------- | --------------------------------------- | ------- | ----------- |
+| `offsetX?` | `number`                                | —       | —           |
+| `offsetY?` | `number`                                | —       | —           |
+| `preset`   | `"2xl" \| "lg" \| "md" \| "sm" \| "xl"` | —       | —           |
 
 </ApiTable>
 
@@ -421,22 +421,18 @@ export type BlendMode = ValueOf<typeof BlendMode>;
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={256}>PatternPaintSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={239}>PatternPaintSchema</ApiSourceLink>
 
 <ZodSchema name="PatternPaintSchema" />
 
-#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={54}>PatternShapeNameSchema</ApiSourceLink>
-
-<ZodSchema name="PatternShapeNameSchema" />
-
-#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={152}>PatternLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={139}>PatternLineStyleSchema</ApiSourceLink>
 
 <ZodSchema name="PatternLineStyleSchema" />
 
-#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={155}>PatternLineStyleOverrideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={142}>PatternLineStyleOverrideSchema</ApiSourceLink>
 
 <ZodSchema name="PatternLineStyleOverrideSchema" />
 
-#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={161}>PatternLineStyleCycleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={148}>PatternLineStyleCycleSchema</ApiSourceLink>
 
 <ZodSchema name="PatternLineStyleCycleSchema" />

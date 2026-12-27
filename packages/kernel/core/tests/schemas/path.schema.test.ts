@@ -4,16 +4,18 @@ import { toJSONSchema } from 'zod';
 import {
   BendStepSchema,
   ClipSchema,
-  CustomBoundaryRefSchema,
   CustomPathSchema,
-  CustomPatternPaintSchema,
-  CustomShapeRefSchema,
   PathLabelSchema,
   PathSchema,
-  PolygonShapeParamsSchema,
   SceneSchema,
   StrokePathSchema,
 } from '../../src';
+import {
+  CustomBoundaryRefSchema,
+  CustomPatternPaintSchema,
+  CustomShapeRefSchema,
+  PolygonShapeParamsSchema,
+} from '../../src/schemas';
 import { PathGeometrySchema } from '../../src/schemas/path/path';
 
 describe('路径能力输入边界', () => {

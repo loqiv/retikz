@@ -228,7 +228,6 @@ const RadialGradientPaintSchema = IR.PaintSchema.options[1];
 const ConicGradientPaintSchema = IR.PaintSchema.options[2];
 const PatternPaintSchema = IR.PatternPaintSchema;
 const ImagePaintSchema = IR.PaintSchema.options[4];
-const PatternShapeNameSchema = IR.PatternShapeNameSchema;
 const PatternLineStyleSchema = IR.PatternLineStyleSchema;
 const PatternLineStyleCycleSchema = IR.PatternLineStyleCycleSchema;
 const PatternLineStyleOverrideSchema = IR.PatternLineStyleOverrideSchema;
@@ -1130,11 +1129,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   ConicGradientPaintSchema: {
     schema: ConicGradientPaintSchema,
     label: 'ConicGradientPaint',
-  },
-  PatternShapeNameSchema: {
-    schema: PatternShapeNameSchema,
-    label: 'PatternShapeNameSchema',
-    url: '/kernel/visual/style/reference#patternshapenameschema',
   },
   PatternLineStyleSchema: {
     schema: PatternLineStyleSchema,

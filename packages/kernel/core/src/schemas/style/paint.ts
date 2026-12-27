@@ -1,6 +1,5 @@
 import type { JsonObject, ValueOf } from '@retikz/foundation';
 import {
-  createOpenStringSchema,
   JsonObjectSchema,
   NormalizedFractionSchema,
   PositiveNumberSchema,
@@ -50,11 +49,6 @@ export const ImageFit = {
 
 /** 图片填充适配方式取值 */
 export type ImageFit = ValueOf<typeof ImageFit>;
-
-/** 内置或自定义图案名称 */
-export const PatternShapeNameSchema = createOpenStringSchema(BuiltinPatternShape).describe(
-  'Pattern motif provider name: a Core built-in or a custom name registered via CompileOptions.patterns.',
-);
 
 /** 渐变色标配置 */
 export const GradientStopSchema = strictObject({
