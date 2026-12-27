@@ -1,10 +1,9 @@
 import type { Position } from '@retikz/math';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { RetikzCoreError, RetikzCoreErrorCode } from '../../../error';
 import type { CanonicalNodeLabel, CanonicalNodeLabelSidePosition } from '../../../resolve';
 import { anchorUnitVectorByAnchor } from '../../../shared';
-import { evaluateNamedBoundaryAnchor, evaluateAngleBoundaryPoint } from '../../boundary';
+import { evaluateAnchorReference, evaluateNamedBoundaryAnchor, evaluateAngleBoundaryPoint } from '../../boundary';
 import type { BoundaryState, CompiledBoundaryGeometry } from '../../boundary';
 import { placeLabelBox, calculateLabelRotation, layoutTextBlock } from '../../text';
 import type {
@@ -25,33 +24,6 @@ const LABEL_BOUNDARY_DIRECTION = {
 
 const isLabelSidePosition = (position: CanonicalNodeLabel['position']): position is CanonicalNodeLabelSidePosition =>
   typeof position === 'object';
-
-const calculateLabelBoundaryPoint = (
-  layout: CompiledBoundaryGeometry,
-  canon: CanonicalNodeLabelSidePosition,
-): Position => {
-  if (layout.shape.name !== 'rectangle') {
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Compile,
-      `Node label boundary position requires a box-like boundary; shape '${layout.shape.name}' is not supported.`,
-    );
-  }
-  const fraction = canon.fraction;
-  const left = layout.geometry.rect.x - layout.geometry.rect.width / 2;
-  const right = layout.geometry.rect.x + layout.geometry.rect.width / 2;
-  const top = layout.geometry.rect.y - layout.geometry.rect.height / 2;
-  const bottom = layout.geometry.rect.y + layout.geometry.rect.height / 2;
-  switch (canon.side) {
-    case 'top':
-      return [left + layout.geometry.rect.width * fraction, top];
-    case 'right':
-      return [right, top + layout.geometry.rect.height * fraction];
-    case 'bottom':
-      return [left + layout.geometry.rect.width * fraction, bottom];
-    default:
-      return [left, top + layout.geometry.rect.height * fraction];
-  }
-};
 
 /** 从 attachment 直接解析 label 放置单位向量 */
 const calculateLabelPlacementVector = (position: CanonicalNodeLabel['position']): Position => {
@@ -96,7 +68,7 @@ export const calculateNodeLabelBorderPoint = (
         geometry: { ...layout.geometry, rect: { ...layout.geometry.rect, rotate: 0 } },
       };
   if (isLabelSidePosition(position)) {
-    return calculateLabelBoundaryPoint(aaLayout, position);
+    return evaluateAnchorReference(aaLayout, position);
   }
 
   const options = boundaryState === undefined ? undefined : { state: boundaryState };

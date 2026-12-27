@@ -178,7 +178,7 @@ Attached labels split into two per-label slices in <ApiSourceLink label="Prepare
 <ComponentPreview files="node-label-flow" mode="simple" type="flow" />
 
 - **Zero-copy unrotated fast path**: Attachment points are always sampled in an unrotated local frame; when the node is not rotated, Core reuses the layout object directly without copying.
-- **Unified boundary sampling**: Edge fractions (`{ side, fraction }` on box-like shapes), numeric angles, and named anchors all resolve onto the node's contour along with outward normal and tangent directions.
+- **Unified boundary sampling**: Edge fractions (`{ side, fraction }` on shapes implementing `computeEdgePoint`), numeric angles, and named anchors all resolve onto the node's contour along with outward normal and tangent directions.
 - **Relative offsets over absolute positions**: Distance, normal, tangent, and upright orientation rules yield a center offset relative to the node's frame. Storing **relative offsets** means translating the node during `placeNode` anchor alignment moves every label automatically without recomputation.
 
 ### `placeNode`: decoupled centers and dual-space anchor alignment
