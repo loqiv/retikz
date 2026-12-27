@@ -66,6 +66,6 @@ describe('Layout 箭头样式输出', () => {
       </Layout>,
     );
 
-    expect(svg).toContain('scale(1.6 1.6)');
+    expect(svg).toContain('scale(1.6)');
   });
 });

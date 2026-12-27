@@ -55,15 +55,15 @@ export const getMarkOutputModel = (
 
 /** 校验预准备数据与当前 Plot 作用域、分面面板及应执行图元槽位的一致性 */
 export const assertPreparedPlotDataMatchesScopes = (
-  node: IRPlot,
+  marks: ReadonlyArray<IRPlotMark>,
   preparedData: PreparedPlotData,
   panels: ReadonlyArray<FacetPanel> | undefined,
 ): void => {
-  if (preparedData.marks.length !== node.marks.length) {
+  if (preparedData.marks.length !== marks.length) {
     throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
   }
   if (panels === undefined) {
-    for (const [markIndex, mark] of node.marks.entries()) {
+    for (const [markIndex, mark] of marks.entries()) {
       if (isSingleMark(mark)) continue;
       if (preparedData.marks[markIndex] === undefined) {
         throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
@@ -76,10 +76,10 @@ export const assertPreparedPlotDataMatchesScopes = (
   }
   for (const [panelIndex, panel] of panels.entries()) {
     const preparedPanel = preparedData.panels[panelIndex];
-    if (preparedPanel.length !== node.marks.length) {
+    if (preparedPanel.length !== marks.length) {
       throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
     }
-    for (const [markIndex, mark] of node.marks.entries()) {
+    for (const [markIndex, mark] of marks.entries()) {
       if (isSingleMark(mark) || !doesItemMatchFacet(mark, panel.facet)) continue;
       if (preparedPanel[markIndex] === undefined) {
         throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
@@ -157,7 +157,7 @@ export const preparePlotDataScopes = (
 
   assertFieldOrders(node.data.model, fieldOrderRegistry);
   if (preparedData !== undefined && !skipRootMarks) {
-    assertPreparedPlotDataMatchesScopes(node, preparedData, undefined);
+    assertPreparedPlotDataMatchesScopes(node.marks, preparedData, undefined);
   }
 
   if (fieldTypeMap !== undefined && options.validateData) {

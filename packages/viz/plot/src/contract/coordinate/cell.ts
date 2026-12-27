@@ -22,8 +22,6 @@ export type CellGeometry = {
   shape?: IRShapeValue;
   /** 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量） */
   minimumSize?: number | IRBoxSize;
-  /** 透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略） */
-  cornerRadius?: number;
 };
 
 /** `densifyCellContour` 的采样选项，控制两轴边界是否按曲线细分、逻辑角点圆角与角色顺序 */

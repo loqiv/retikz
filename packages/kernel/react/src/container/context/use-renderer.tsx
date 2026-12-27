@@ -2,12 +2,6 @@ import type { RenderMode } from '@retikz/render';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext } from 'react';
 
-/** <Layout> 渲染目标的 context 回退；无 Provider 时为 undefined */
-export const RendererModeContext: Context<RenderMode | undefined> = createContext<RenderMode | undefined>(undefined);
-
-/** 读取祖先注入的渲染目标（无则 undefined）；<Layout> 在 `renderer` prop 缺省时回退用它 */
-export const useRendererMode = (): RenderMode | undefined => useContext(RendererModeContext);
-
 /** 为子树中未显式指定渲染目标的 Layout 提供默认模式 */
 export type RendererModeProviderProps = {
   /** 注入给子树 <Layout>（未显式写 `renderer` 时生效）的渲染目标 */
@@ -15,6 +9,15 @@ export type RendererModeProviderProps = {
   /** 子树 */
   children: ReactNode;
 };
+
+/** `<Layout>` 渲染目标的 context 回退；无 Provider 时为 `undefined` */
+const RendererModeContext: Context<RenderMode | undefined> = createContext<RenderMode | undefined>(undefined);
+
+/**
+ * 读取祖先注入的渲染目标
+ * @returns 最近 `<RendererModeProvider>` 提供的渲染后端；无 Provider 时返回 `undefined`
+ */
+export const useRendererMode = (): RenderMode | undefined => useContext(RendererModeContext);
 
 /**
  * 渲染模式提供器

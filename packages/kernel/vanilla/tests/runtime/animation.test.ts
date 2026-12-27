@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import type { IRScene } from '@retikz/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,6 +157,25 @@ describe('mount 动画', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
 
     expect(renderToSvg(compileToScene(loadIr).scene, { animation: { enabled: true } })).toContain('@keyframes');
+  });
+
+  it('renderToSvg static 模式缺省动画忽略 prefers-reduced-motion，显式 enabled:false 与 snapshotAt 仍优先', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const compiled = compileToScene(loadIr).scene;
+
+    const staticDefault = renderToSvg(compiled, { output: { mode: 'static' } });
+    expect(staticDefault).toContain('@keyframes');
+    expect(staticDefault).toContain('xmlns="http://www.w3.org/2000/svg"');
+
+    const staticDisabled = renderToSvg(compiled, { output: { mode: 'static' }, animation: { enabled: false } });
+    expect(staticDisabled).not.toContain('@keyframes');
+
+    const staticSnapshot = renderToSvg(compiled, {
+      output: { mode: 'static' },
+      animation: { enabled: false, snapshotAt: 0 },
+    });
+    expect(staticSnapshot).not.toContain('@keyframes');
+    expect(staticSnapshot).toContain('opacity="0"');
   });
 });
 

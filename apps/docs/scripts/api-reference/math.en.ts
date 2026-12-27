@@ -397,6 +397,8 @@ const translations: Readonly<Record<string, string>> = {
   '圆弧段：由圆心、半径、起止角（度）与扫描方向定义':
     'Circular arc segment defined by its center, radius, start/end angles in degrees, and sweep direction',
   '圆心坐标 `[x, y]`': 'Center coordinate `[x, y]`',
+  '是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针）':
+    'Whether to sweep counterclockwise in screen coordinates; when omitted, determined by the ordering of start and end angles (`endAngleDeg < startAngleDeg` sweeps counterclockwise)',
   '是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增）':
     'Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise (increasing angles)',
   '终止角（度）': 'End angle in degrees',
@@ -762,6 +764,9 @@ const translations: Readonly<Record<string, string>> = {
   新建的轴对齐外接矩形: 'A new axis-aligned bounding rectangle',
   '一维数值范围，格式为 `[start, end]`（端点不要求有序，支持递增或倒序区间）':
     'One-dimensional numeric range as `[start, end]` (endpoints need not be ordered; supports ascending or descending spans)',
+  外接范围的中心坐标: 'Center coordinates of the bounding bounds',
+  外扩后的新外接范围: 'New expanded bounding bounds',
+  半宽与半高对象: 'Half-width and half-height object',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */

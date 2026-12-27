@@ -1,6 +1,4 @@
 import { layoutGuides } from '@retikz/layout';
-import { Node } from '@retikz/react';
-
 import {
   FlexLayout,
   FlexLayoutItem,
@@ -11,7 +9,8 @@ import {
   TrackLayout,
   TrackLayoutItem,
   TrackLayoutSlot,
-} from '../src';
+} from '@retikz/layout-react';
+import { Node } from '@retikz/react';
 
 export function fixture(ids: Array<string>, nested: boolean) {
   if (!nested)

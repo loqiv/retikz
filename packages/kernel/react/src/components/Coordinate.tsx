@@ -10,7 +10,7 @@ export type CoordinateProps = Omit<CoordinateOptions, 'key'> & ReactItemKeyProps
 
 /**
  * 命名坐标点
- * @description 命名一个可引用的点，供后续 path 与其它 node 的 `at.of` 使用；自身不渲染、不参与 viewBox 扩展
+ * @description 命名一个可引用的点，供后续 path 与其它 node 的位置引用使用；自身不渲染、不参与 viewBox 扩展
  */
 export const Coordinate: FC<CoordinateProps> = () => null;
 Coordinate.displayName = KernelDisplayName.Coordinate;

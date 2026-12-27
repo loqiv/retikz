@@ -371,6 +371,22 @@ const translations: Readonly<Record<string, string>> = {
     'Arrays accept only non-negative safe integer indices and plain objects accept only own string keys; returns `undefined` on segment mismatch or missing properties',
   '目标位置的值；路径无效或属性不存在时返回 `undefined`':
     'Value at the target location, or `undefined` when the path is invalid or absent',
+  '校验失败时抛出 `RetikzFoundationError`': 'Throws `RetikzFoundationError` on validation failure',
+  校验失败时调用的自定义错误工厂: 'Custom error factory invoked on validation failure',
+  '校验失败时抛出 `createOwnerError` 返回的错误':
+    'Throws the error returned by `createOwnerError` on validation failure',
+  '严格双向检查两个类型是否完全等价（区分 `any`、`readonly` 与可选修饰符）':
+    'Strictly checks bi-directional exact type equivalence (distinguishing `any`, `readonly`, and optional modifiers)',
+  '将指定属性扩展为可选，同时保留其余属性（对判别联合逐分支分配）':
+    'Makes selected properties optional while preserving the remaining properties (distributes over discriminated unions)',
+  待调整属性的对象或联合类型: 'Object or union type whose properties are adjusted',
+  '克隆后的对象统一使用 `null` 原型且递归冻结，消费方应使用 `Object.hasOwn` 而非原型方法访问属性；静态返回类型保持 `T` 以兼容 Zod 与几何类型契约':
+    'Cloned objects use a `null` prototype and are recursively frozen; callers should inspect keys with `Object.hasOwn` rather than prototype methods. The static return type remains `T` for compatibility with Zod and geometry contracts',
+  '按段顺序直接编码，不受数组容器自定义 `toJSON` 影响':
+    'Encodes segments in order without being affected by custom `toJSON` methods on array containers',
+  'JSON 数组格式的路径键字符串': 'Path key string in JSON array format',
+  '数组仅接受非负安全整数下标，非数组对象（不校验原型链）仅接受字符串自身属性键；路径段不匹配或属性缺失时返回 `undefined`；读取属性访问器时若 getter 抛错则原样传播':
+    'Arrays accept only non-negative safe integer indices and non-array objects (without checking the prototype chain) accept only own string keys; returns `undefined` on segment mismatch or missing properties, and propagates getter exceptions verbatim',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */

@@ -1,3 +1,4 @@
+import { convertReactToInputScene } from '@retikz/react';
 import type { WeaveBatch } from '@retikz/reconciler';
 import { compileToScene, normalizeScene, SceneRuntime } from '@retikz/vanilla';
 import { expect } from 'vitest';
@@ -6,7 +7,6 @@ import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import { benchmarkCompileOptions } from '../../_benchmarks/scene-options';
 import { sharedSceneCases } from '../../_benchmarks/scenes';
 import type { SceneCase } from '../../_benchmarks/scenes';
-import { convertReactToInputScene } from '../src';
 import { buildElementBatch } from '../src/container/element-batch';
 import { createElementEdit, elementEdits } from './_element-edits';
 

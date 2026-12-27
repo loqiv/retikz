@@ -150,8 +150,7 @@ const Demo: FC = () => {
       {/* right-hand info box: light dashed frame + mixed text/formula, one `{ segments }` per line */}
       <Node
         position={[400, 0]}
-        shape="rectangle"
-        cornerRadius={6}
+        shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
         text={LEGEND}
         style={{ stroke: 'lightgray', dashed: true }}
         layout={{ padding: { x: 12, y: 8 }, textAlign: 'start' }}

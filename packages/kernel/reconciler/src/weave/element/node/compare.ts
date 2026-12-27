@@ -56,8 +56,10 @@ export const isCanonicalNodeEqual = (previous: CanonicalNode, current: Canonical
 /** 只比较影响节点正文测量与放置的输入，颜色和透明度不触发布局 */
 export const isNodeLayoutInputEqual = (previous: CanonicalNode, current: CanonicalNode): boolean => {
   if (previous === current) return true;
-  // 标签是独立阶段；本比较只决定主体布局是否仍有效
+  // 标签是独立阶段；本比较只决定主体布局是否仍有效，id / aliasIds 参与锚点自引用检查
   return (
+    previous.id === current.id &&
+    isObjectPropertiesEqual(previous.aliasIds, current.aliasIds) &&
     previous.shape.definition === current.shape.definition &&
     previous.boundary.definition === current.boundary.definition &&
     isJsonStructurallyEqual(previous.shape.params, current.shape.params) &&

@@ -3,7 +3,6 @@ import type { IRScene } from '@retikz/core';
 import { createCompositeInputBindings, CompositeBaseSchema, defineComposite, RetikzCoreErrorCode } from '@retikz/core';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, string } from 'zod';
 
@@ -94,7 +93,7 @@ describe('<Layout composites> Tier 2 透传', () => {
     const viewBox = { x: 0, y: 0, width: 120, height: 100 };
     const compositeInputs = createCompositeInputBindings({ ...ir, viewBox }, [{ path: ['children', 0], input: 1 }]);
     expect(() =>
-      renderToString(
+      mountedMarkup(
         <Layout
           width={100}
           height={100}

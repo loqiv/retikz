@@ -296,8 +296,9 @@ export const executeWeavePath = (
       current?.prepared ?? (deferred ? { targetMap: new Map() } : selected?.prepared),
     ),
   );
-  // 局部复用可能跳过原有读取，保留仍有效的依赖事实
-  if (!current && referencesValid && selected !== undefined) retainWeaveReads(observation.reads, previousReads);
+  // 仅当复用了旧 targetMap 跳过目标求值时，保留仍有效的依赖事实
+  if (!current && referencesValid && selected?.prepared.targetMap !== undefined)
+    retainWeaveReads(observation.reads, previousReads);
   return {
     resolve: {
       input: pending.path,

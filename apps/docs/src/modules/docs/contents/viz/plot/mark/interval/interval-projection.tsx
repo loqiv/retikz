@@ -89,9 +89,8 @@ const IntervalProjection: FC<IntervalProjectionProps> = props => {
               <>
                 <Node
                   position={[left + 102.5, 140]}
-                  shape="rectangle"
                   layout={{ minimumSize: { width: 75, height: 60 }, padding: 0 }}
-                  cornerRadius={stage === 2 ? 10 : 0}
+                  shape={{ type: 'rectangle', params: { cornerRadius: stage === 2 ? 10 : 0 } }}
                   style={{
                     fill: 'dodgerblue',
                     opacity: { fill: stage === 2 ? 0.3 : 0.12 },

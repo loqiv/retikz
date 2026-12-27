@@ -1,11 +1,10 @@
-import { resolveSceneTopology } from '@retikz/reconciler';
-import type { ReconcilerResult } from '@retikz/reconciler';
-import { createRenderTarget, createBuiltinRenderer } from '@retikz/render';
+import { createRenderTarget } from '@retikz/render';
 import type { RenderTarget, RenderMode } from '@retikz/render';
 import { renderToCanvas } from '@retikz/render/canvas-dom';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
+import type { CompiledBenchmarkFrame } from './_frames';
 import { compileFrame, freshFrame, frameCounts } from './_frames';
 import { makeSceneInput, families } from './_workloads';
 import type { Change, Family } from './_workloads';
@@ -15,16 +14,15 @@ const createHost = (backend: RenderMode) =>
 const targetFor = (host: ReturnType<typeof createHost>) =>
   createRenderTarget({
     ...(host instanceof SVGSVGElement
-      ? ({ backend: 'svg', host, immutableOptions: { backend: 'svg', idPrefix: 'bench' } } as const)
+      ? ({ backend: 'svg', host, options: { idPrefix: 'bench' } } as const)
       : ({
           backend: 'canvas',
           host,
-          immutableOptions: { backend: 'canvas', idPrefix: 'bench', devicePixelRatio: 1 },
+          options: { devicePixelRatio: 1 },
         } as const)),
-    rendererFactory: createBuiltinRenderer,
-    configuration: () => ({ animation: { snapshotAt: 100 }, canvas: { width: 900, height: 450 } }),
+    configuration: () => ({ animation: { snapshotAt: 100 }, width: 900, height: 450 }),
   });
-const submit = (target: RenderTarget, frame: ReconcilerResult, previous?: ReconcilerResult) => {
+const submit = (target: RenderTarget, frame: CompiledBenchmarkFrame, previous?: CompiledBenchmarkFrame) => {
   const prepared = target.target.prepare(
     previous && frame.compilation === previous.compilation
       ? { kind: 'patch', revision: frame.revision, baseRevision: previous.revision, patches: [] }
@@ -32,9 +30,7 @@ const submit = (target: RenderTarget, frame: ReconcilerResult, previous?: Reconc
           kind: 'snapshot',
           revision: frame.revision,
           scene: frame.compilation.result.scene,
-          identities: resolveSceneTopology(frame.compilation.provenance!, frame.revision).topology.map(
-            ({ identity, semanticOwner }) => ({ identity, semanticOwner }),
-          ),
+          identities: frame.identities,
         },
   );
   try {
@@ -73,8 +69,8 @@ const scenario = (backend: RenderMode, family: Family, count: number, change?: C
       const b = change && !empty ? compileFrame(makeSceneInput(family, count, change)) : a;
       let host = createHost(backend);
       let target: RenderTarget | undefined;
-      let previous: ReconcilerResult | undefined;
-      let next: ReconcilerResult;
+      let previous: CompiledBenchmarkFrame | undefined;
+      let next: CompiledBenchmarkFrame;
       let before: ReturnType<typeof picture> | undefined;
       let expected: ReturnType<typeof picture> | undefined;
       const cleanup = () => {
@@ -110,7 +106,7 @@ const scenario = (backend: RenderMode, family: Family, count: number, change?: C
           canvas.height = 450;
           document.body.append(canvas);
           try {
-            renderToCanvas(canvas, a.compilation.result.scene, { devicePixelRatio: 1, time: 100 });
+            renderToCanvas(canvas, a.compilation.result.scene, { time: 100 });
             expected = picture(canvas);
           } finally {
             canvas.remove();
@@ -134,7 +130,11 @@ const scenario = (backend: RenderMode, family: Family, count: number, change?: C
             if (previous!.revision === 1 && expected !== undefined)
               expect(samePicture(picture(host), expected)).toBe(true);
             next = empty
-              ? { revision: previous!.revision + 1, compilation: previous!.compilation }
+              ? {
+                  revision: previous!.revision + 1,
+                  identities: previous!.identities,
+                  compilation: previous!.compilation,
+                }
               : freshFrame(previous!.revision % 2 === 0 ? b : a, previous!.revision + 1);
           },
           run: () => {

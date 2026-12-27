@@ -47,10 +47,10 @@ export const triangle = {
     const sideLengthB = vector2.length([c[0] - a[0], c[1] - a[1]]);
     const sideLengthC = vector2.length([a[0] - b[0], a[1] - b[1]]);
     const perimeter = sideLengthA + sideLengthB + sideLengthC;
-    if (perimeter === 0) return null;
+    if (!Number.isFinite(perimeter) || perimeter === 0) return null;
 
     const area = Math.abs(vector2.cross([b[0] - a[0], b[1] - a[1]], [c[0] - a[0], c[1] - a[1]])) / 2;
-    if (area <= DEFAULT_EPSILON * perimeter * perimeter) return null;
+    if (!Number.isFinite(area) || area <= DEFAULT_EPSILON * perimeter * perimeter) return null;
 
     const center: Position = [
       (sideLengthA * a[0] + sideLengthB * b[0] + sideLengthC * c[0]) / perimeter,

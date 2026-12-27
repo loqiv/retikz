@@ -62,7 +62,7 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
       deliver: {
         node: (node, value) => {
           customWriter(node, value);
-          node.cornerRadius = value;
+          node.shape = { type: 'rectangle', params: { cornerRadius: value } };
         },
       },
     });
@@ -266,7 +266,7 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
       }),
       deliver: {
         node: (node, value) => {
-          node.cornerRadius = value;
+          node.shape = { type: 'rectangle', params: { cornerRadius: value } };
         },
       },
     });
@@ -287,7 +287,7 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             channels: { probeWidth: 'w' },
           },
-          properties: { autoPadding: false, cornerRadius: 2 },
+          properties: { autoPadding: false, shape: { type: 'rectangle', params: { cornerRadius: 2 } } },
         },
       ],
     });

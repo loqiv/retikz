@@ -73,7 +73,7 @@ export const createCompositeElementDispatcher = (
     block:
       placement === 'probe'
         ? undefined
-        : ({ runtime, output, frame, occurrence, input, layouts, compile, page }) => {
+        : ({ runtime, output, frame, occurrence, input, compile, page }) => {
             const pageKey = page ? formatCompileOccurrence(occurrence) : undefined;
             const slot = pageKey === undefined ? getOrCreateSlot(occurrence) : undefined;
             const scopeBlock = slot?.current?.scopeBlock;
@@ -103,8 +103,6 @@ export const createCompositeElementDispatcher = (
             let reusable = false;
             if (
               prior &&
-              prior.layouts.length === layouts.length &&
-              layouts.every((layout, i) => layout === prior.layouts[i]) &&
               (page ? prior.input[0] === page : isJsonStructurallyEqual(prior.input, input)) &&
               isJsonStructurallyEqual(prior.context, context) &&
               !prior.contribution.bindings.some(binding => namespaceStack.hasLocalName(binding.id))
@@ -157,7 +155,7 @@ export const createCompositeElementDispatcher = (
                   { runtime, output, state },
                   { bindings, resources, occurrence, isLeaf: false },
                 );
-                store({ input, layouts, context, contribution });
+                store({ input, context, contribution });
                 reusable = true;
               }
               frame.state.paths.push(...state.paths);

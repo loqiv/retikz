@@ -1,7 +1,7 @@
-import { PathSchema } from '@retikz/core';
+import { PathBaseSchema } from '@retikz/core';
 
 /** 线性集合开口边框路径外观 */
-export const OpenBorderSchema = PathSchema.omit({
+export const OpenBorderSchema = PathBaseSchema.omit({
   type: true,
   id: true,
   children: true,
@@ -9,18 +9,21 @@ export const OpenBorderSchema = PathSchema.omit({
   kindOptions: true,
 })
   .extend({
-    style: PathSchema.shape.style
+    style: PathBaseSchema.shape.style
       .unwrap()
       .extend({
-        stroke: PathSchema.shape.style
+        stroke: PathBaseSchema.shape.style
           .unwrap()
           .shape.stroke.default('currentColor')
           .describe('Border stroke color; defaults to currentColor.'),
-        strokeWidth: PathSchema.shape.style
+        strokeWidth: PathBaseSchema.shape.style
           .unwrap()
           .shape.strokeWidth.default(1)
           .describe('Border stroke width in drawing units.'),
-        fill: PathSchema.shape.style.unwrap().shape.fill.default('none').describe('Optional fill; defaults to none.'),
+        fill: PathBaseSchema.shape.style
+          .unwrap()
+          .shape.fill.default('none')
+          .describe('Optional fill; defaults to none.'),
       })
       .optional(),
   })

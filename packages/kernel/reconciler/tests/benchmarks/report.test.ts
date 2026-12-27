@@ -42,7 +42,7 @@ describe('性能报告消费口径', () => {
         vitest: 'test',
         lockHash: 'lock',
         fixtureHash: 'fixture',
-        artifact: 'vite-source',
+        artifact: 'native-esm',
         pool: 'threads',
         maxWorkers: 1,
         isolate: true,

@@ -47,11 +47,11 @@ function getWorkspaceDependencies(manifest) {
   );
 }
 
-function expectedTargetsForEntry(relativePath) {
+function expectedTargetsForEntry(relativeEntry) {
   return {
-    types: `./dist/types/${relativePath}index.d.ts`,
-    import: `./dist/${relativePath}index.js`,
-    default: `./dist/${relativePath}index.js`,
+    types: `./dist/types/${relativeEntry}.d.ts`,
+    import: `./dist/${relativeEntry}.js`,
+    default: `./dist/${relativeEntry}.js`,
   };
 }
 
@@ -160,9 +160,9 @@ export function validateEsmPublishContract(manifest) {
 
     const sourceEntry = sourceExports?.[subpath];
     const sourcePath = typeof sourceEntry === 'string' ? sourceEntry : sourceEntry?.default;
-    const match = /^\.\/src\/((?:[\w-]+\/)*)index\.ts$/.exec(sourcePath ?? '');
+    const match = /^\.\/src\/((?:[\w-]+\/)*[\w-]+)\.ts$/.exec(sourcePath ?? '');
     if (!match) {
-      diagnostics.push(`${packageName} exports[${subpath}] must reference a source index.ts under ./src/`);
+      diagnostics.push(`${packageName} exports[${subpath}] must reference a source .ts file under ./src/`);
       continue;
     }
     const expectedTargets = expectedTargetsForEntry(match[1]);

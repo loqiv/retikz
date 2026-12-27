@@ -1,9 +1,8 @@
+import { block, blockContent, blockField } from '@retikz/standard-vanilla/block';
+import { queue } from '@retikz/standard-vanilla/collection';
+import { legend } from '@retikz/standard-vanilla/presentation';
+import { circle } from '@retikz/standard-vanilla/shape';
 import { scene } from '@retikz/vanilla';
-
-import { block, blockContent, blockField } from '../src/block';
-import { queue } from '../src/collection';
-import { legend } from '../src/presentation';
-import { circle } from '../src/shape';
 
 export const fixtures = {
   circle: (ids: Array<string>) => scene(ids.map((id, i) => circle({ id, center: [i, 0], radius: 5, arrow: '->' }))),

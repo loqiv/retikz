@@ -1,8 +1,8 @@
+import type { IRScope } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { mergeScopeDefaults } from '../../src/resolve/style';
-import type { IRScope } from '../../src/schemas';
+import { mergeScopeDefaults } from '../../src/resolve/style/defaults';
 
 for (const kind of ['inherit', 'merge', 'reset'] as const) {
   defineBenchmark(

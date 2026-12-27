@@ -1,4 +1,4 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ export type AnimationTriggerPreviewProps = {
   lang: Lang;
 };
 
-const triggers: Record<AnimationTriggerPreviewProps['trigger'], IRAnimationTrack['trigger']> = {
+const triggers: Record<AnimationTriggerPreviewProps['trigger'], IRElementAnimationTrack['trigger']> = {
   load: 'load',
   visible: 'visible',
   manual: 'manual',
@@ -25,7 +25,7 @@ export const AnimationTriggerPreview: FC<AnimationTriggerPreviewProps> = props =
   const { trigger, lang } = props;
   const text = animationTriggerI18n[lang];
   const [generation, setGeneration] = useState(0);
-  const track: IRAnimationTrack = {
+  const track: IRElementAnimationTrack = {
     property: 'scale',
     keyframes: [
       { at: 0, value: 1 },

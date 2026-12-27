@@ -39,7 +39,6 @@ export const BranchNodeSchema = strictObject({
   id: NonBlankStringSchema.describe('Unique authored node identity.'),
   shape: NodeSchema.shape.shape.default('circle'),
   boundary: NodeSchema.shape.boundary,
-  cornerRadius: NodeSchema.shape.cornerRadius,
   style: NodeSchema.shape.style,
   meta: NodeSchema.shape.meta,
   labels: array(NodeLabelSchema).optional().describe('Outside labels using Core Node label semantics.'),

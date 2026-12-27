@@ -1,16 +1,16 @@
 import { BuiltinCompileWarningCode, projectScopeCompileLayouts } from '@retikz/core';
 import { isObjectPropertiesEqual } from '@retikz/foundation';
 
-import { recordPrimitiveZIndex } from '../../execute';
-import type { SubtreeCompileState, TreeOutputState } from '../../execute';
 import {
   bindScopeOutputAnimations,
   createDuplicateWarning,
-  visitDuplicateSiblingKeys,
   createTreePositionContext,
   importSceneResources,
   NamespaceStack,
+  recordPrimitiveZIndex,
+  visitDuplicateSiblingKeys,
 } from '../../execute';
+import type { SubtreeCompileState, TreeOutputState } from '../../execute';
 import { materializeWeaveOutput } from '../contribution';
 import { assembleWeaveScopeOutput } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
@@ -224,6 +224,7 @@ export const collectWeaveEntryLayout = (
       ),
     );
   result.primitives.push(...children.primitives);
+  result.artifacts.push(...children.artifacts);
   return result;
 };
 

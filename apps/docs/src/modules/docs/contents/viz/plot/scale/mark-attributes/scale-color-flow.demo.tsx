@@ -9,7 +9,7 @@ const Demo: FC = () => (
         <Node
           id="desktop-field"
           position={[-300, -35]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 140, height: 46 }, textAlign: 'middle', lineHeight: 15 }}
         >
@@ -21,7 +21,7 @@ const Demo: FC = () => (
         <Node
           id="desktop-explicit"
           position={[-300, 35]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 140, height: 46 }, textAlign: 'middle', lineHeight: 15 }}
         >
@@ -33,7 +33,7 @@ const Demo: FC = () => (
         <Node
           id="desktop-definition"
           position={[-90, 0]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 165, height: 56 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -45,7 +45,7 @@ const Demo: FC = () => (
         <Node
           id="desktop-resolved"
           position={[130, 0]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 175, height: 56 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -57,7 +57,7 @@ const Demo: FC = () => (
         <Node
           id="desktop-consumers"
           position={[330, 0]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 145, height: 56 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -143,7 +143,7 @@ const Demo: FC = () => (
         <Node
           id="mobile-field"
           position={[-100, -38]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 140, height: 30 }, textAlign: 'middle', lineHeight: 12 }}
         >
@@ -155,7 +155,7 @@ const Demo: FC = () => (
         <Node
           id="mobile-explicit"
           position={[100, -38]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 140, height: 30 }, textAlign: 'middle', lineHeight: 12 }}
         >
@@ -167,7 +167,7 @@ const Demo: FC = () => (
         <Node
           id="mobile-definition"
           position={[0, 0]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 150, height: 30 }, textAlign: 'middle', lineHeight: 12 }}
         >
@@ -179,7 +179,7 @@ const Demo: FC = () => (
         <Node
           id="mobile-resolved"
           position={[-100, 38]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 150, height: 30 }, textAlign: 'middle', lineHeight: 12 }}
         >
@@ -191,7 +191,7 @@ const Demo: FC = () => (
         <Node
           id="mobile-consumers"
           position={[100, 38]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'gray', fill: 'gray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 140, height: 30 }, textAlign: 'middle', lineHeight: 12 }}
         >

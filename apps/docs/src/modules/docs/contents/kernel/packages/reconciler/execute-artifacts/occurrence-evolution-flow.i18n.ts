@@ -7,8 +7,8 @@ export const occurrenceEvolutionFlowI18n = {
     capture: ['captureScene', '前序扫终图 · 算 ownerPath'],
     trackerIn: ['追踪器三表', 'ownerMap · primitiveRecordMap'],
     compileOcc: ['CompileSceneOccurrence', 'ownerPath(含 null) · emission'],
-    resolveTopo: ['resolveSceneTopology', 'null → revision · 拼 identity'],
-    revIn: ['提交版本号', 'revision'],
+    resolveTopo: ['createSceneBindingResolver', 'null → 基线/版本 · 拼 identity'],
+    revIn: ['提交基线 / 版本', 'baseline / revision'],
     sceneOcc: ['SceneOccurrence', 'identity · semanticOwner · parent'],
   },
   en: {
@@ -16,8 +16,8 @@ export const occurrenceEvolutionFlowI18n = {
     capture: ['captureScene', 'Pre-order walk · ownerPath'],
     trackerIn: ['Tracker Maps', 'ownerMap · primitiveRecordMap'],
     compileOcc: ['CompileSceneOccurrence', 'ownerPath(null) · emission'],
-    resolveTopo: ['resolveSceneTopology', 'null → revision · identity'],
-    revIn: ['Commit Version', 'revision'],
+    resolveTopo: ['createSceneBindingResolver', 'null → tag · identity'],
+    revIn: ['Commit Tag', 'baseline / revision'],
     sceneOcc: ['SceneOccurrence', 'identity · semanticOwner · parent'],
   },
 } as const satisfies Record<Lang, Record<string, readonly [string, string]>>;

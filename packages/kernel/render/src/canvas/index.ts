@@ -1,5 +1,3 @@
-export { RenderTracePhase, RenderTraceUnit } from '../_shared';
-export type { RenderWarning, RenderWarningBackend, RenderWarningFeature } from '../_shared';
-export * from './draw-scene';
-export * from './hit-test';
-export * from './types';
+export type { DrawOptions } from './emit';
+export { drawScene, hitTest } from './emit';
+export type { HitPoint, HitTestOptions } from './emit';

@@ -55,7 +55,15 @@ export const vector2 = {
    */
   normalize: (a: Vector2, fallback: Vector2 = [1, 0], epsilon = DEFAULT_EPSILON): Vector2 => {
     const length = Math.hypot(a[0], a[1]);
-    return length < epsilon ? fallback : [a[0] / length, a[1] / length];
+    if (Number.isFinite(length)) {
+      return length <= epsilon ? fallback : [a[0] / length, a[1] / length];
+    }
+    if (!Number.isFinite(a[0]) || !Number.isFinite(a[1])) return fallback;
+    const scale = Math.max(Math.abs(a[0]), Math.abs(a[1]));
+    const sx = a[0] / scale;
+    const sy = a[1] / scale;
+    const scaledLength = Math.hypot(sx, sy);
+    return [sx / scaledLength, sy / scaledLength];
   },
   /**
    * 将向量单位化；长度为非有限数或不大于容差时返回 `null`
@@ -115,7 +123,8 @@ export const point = {
  * @param t 插值参数；不限制在 `[0, 1]` 内，超出范围时执行线性外插
  * @returns 插值得到的坐标点
  */
-export const lerp = (a: Position, b: Position, t: number): Position => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-];
+export const lerp = (a: Position, b: Position, t: number): Position => {
+  if (t === 0) return [a[0], a[1]];
+  if (t === 1) return [b[0], b[1]];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+};

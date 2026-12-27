@@ -405,19 +405,19 @@ describe('Flow 单弯头铣削', () => {
   });
 
   it('继承跨轴对齐模式的圆角并保留显式零', () => {
-    const parent = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
+    const parent = resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, undefined, {
       kind: '-|',
       cornerRadius: 11,
     });
 
-    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: '|-' }).routing).toEqual({
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, parent, { kind: '|-' }).routing).toEqual({
       kind: '|-',
       cornerRadius: 11,
     });
-    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: '|-', cornerRadius: 0 }).routing).toEqual(
-      { kind: '|-', cornerRadius: 0 },
-    );
-    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: '-|' }).routing).toEqual({
+    expect(
+      resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, parent, { kind: '|-', cornerRadius: 0 }).routing,
+    ).toEqual({ kind: '|-', cornerRadius: 0 });
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, undefined, { kind: '-|' }).routing).toEqual({
       kind: '-|',
       cornerRadius: 8,
     });

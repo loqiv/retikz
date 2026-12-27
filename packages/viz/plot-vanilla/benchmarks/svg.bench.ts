@@ -1,7 +1,7 @@
+import { plot, renderPlot } from '@retikz/plot-vanilla';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { plot, renderPlot } from '../src';
 
 for (const count of [100, 1000]) {
   defineBenchmark(

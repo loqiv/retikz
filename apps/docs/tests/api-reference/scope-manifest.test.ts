@@ -11,7 +11,6 @@ describe('Scope API 公开范围', () => {
 
     expect(headings).toEqual([
       'Scope / ScopeProps',
-      'ScopeStyleProps',
       'scope / InputScope',
       'ScopeOptions',
       'IRScope',

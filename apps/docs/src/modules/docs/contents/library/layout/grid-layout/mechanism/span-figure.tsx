@@ -123,7 +123,7 @@ const SpanFigure: FC<SpanFigureProps> = props => {
       <Node
         position={[X0 + TOTAL_W / 2, ROW0_Y + 42]}
         text={t.spanChild}
-        cornerRadius={4}
+        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
         layout={{ minimumSize: { width: 176, height: 28 } }}
         style={{ stroke: 'dodgerblue', fill: 'rgba(30, 144, 255, 0.16)', font: { size: 13 } }}
       />

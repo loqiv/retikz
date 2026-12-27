@@ -74,7 +74,7 @@ pnpm --filter @retikz/reconciler exec vitest bench --run --config vitest.bench.c
 - auto更新按消费预算验收；update/full仍执行并校验，但只报告，不用预算重分类冒充速度变化。首次full/mount和replace仍有独立消费预算
 - 既有预算数值不因指标变化自动调整。新范围传播1000主体采用25/50ms假设；replace按100节点8/16.6ms、1000节点50/100ms规划。参考档仅报告，这些均不是已验证业务分布
 - 单项执行时限600秒与单次操作预算分离。失败样本、超时、源码漂移均保留，不将执行通过称为性能达标
-- 当前是Vite源码加载探索数据，不是原生ESM或浏览器基线。保留JIT、GC、顺序和本机负载的可比性限制
+- 当前配置加载构建后的原生 ESM `dist/` 产物（`artifact: 'native-esm'`）；运行前须先构建 `foundation`/`math`/`core`/`reconciler` 最新 `dist/`，仍保留 JIT、GC、顺序和本机负载的可比性限制
 - 采样前后核对Reconciler/Core/Foundation/Math源码、fixture、配置与lockfile身份；漂移使本轮不能成为基线
 - 报告保存在ignored `_notes/reports/benchmarks/`，历史和基线不自动覆盖。模式/策略对比从同一轮配对，不跨轮拼接或把总成本差当某阶段独占耗时
 

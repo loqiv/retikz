@@ -54,7 +54,7 @@ export type InputLayer = {
  * @param config 分层名称、排序、计算配置与场景
  * @returns 带 layer 类别的输入，不编译或复制场景
  */
-export const layer = (config: Omit<InputLayer, 'type'>): InputLayer => ({ type: 'layer', ...config });
+export const layer = (config: Omit<InputLayer, 'type'>): InputLayer => ({ ...config, type: 'layer' });
 
 /** 创建图层时将作者输入一次转换为 IR，并保留其嵌入绑定 */
 export const layerFromInput = (
@@ -63,8 +63,6 @@ export const layerFromInput = (
   const { ir, contributions, runtimeInputs } = normalizeScene(config.scene);
   return layer({ ...config, scene: ir, bindings: { contributions, runtimeInputs } });
 };
-
-export type { LayerReconcilerOptions };
 
 /** 读取显式层级或内置图层的默认层级 */
 const layerZIndex = (inputLayer: InputLayer): number =>
@@ -124,7 +122,8 @@ export const compileLayers = (
   );
 };
 
-type LayerSnapshot = NamedLayerResult<ReconcilerResult>;
+/** 单层最近一次成功提交的具名结果快照 */
+export type LayerSnapshot = NamedLayerResult<ReconcilerResult>;
 
 /** 层栈拥有会话与生效的默认配置；未变图层复用上次发布的具名结果 */
 type LayerEntry = {
@@ -184,7 +183,7 @@ export class LayerStack {
     this.edit(() => {
       const previous = this.entries.get(input.name);
       const options = mergeLayerOptions(this.options, input);
-      if (previous && isObjectPropertiesEqual(previous.options, options, { depth: 2 })) {
+      if (previous && isObjectPropertiesEqual(previous.options, options, { depth: 4 })) {
         previous.runtime.replace(input.scene, bindInputCompileOptions(input.scene, input.bindings, options.compile));
         const zIndex = layerZIndex(input);
         const result = previous.runtime.current;
@@ -271,7 +270,7 @@ export class LayerStack {
         snapshot: Object.freeze({ name: input.name, zIndex: layerZIndex(input), result: runtime.current }),
       };
       runtime.subscribe(result => {
-        // 同层重入替换可能已将此版本和层序一起发布。
+        // 同层重入替换可能已将此版本和层序一起发布
         if (result.revision <= entry.snapshot.result.revision) return;
         entry.snapshot = Object.freeze({ ...entry.snapshot, result });
         if (!this.editing && !this.disposed) this.publish();

@@ -34,14 +34,14 @@ const FlowMaterialization: FC<FlowMaterializationProps> = props => {
         <Node
           id="receive"
           position={[280, 140]}
-          cornerRadius={6}
+          shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
           text={t.receive}
           layout={{ width: 80, minimumSize: { height: 40 }, padding: 8 }}
         />
         <Node
           id="verify"
           position={[392, 140]}
-          cornerRadius={6}
+          shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
           text={t.verify}
           layout={{ width: 80, minimumSize: { height: 40 }, padding: 8 }}
         />

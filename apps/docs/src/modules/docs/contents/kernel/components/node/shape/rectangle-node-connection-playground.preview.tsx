@@ -38,7 +38,7 @@ export const RectangleNodeConnectionPlaygroundPreview = (values: RectangleNodeCo
       <Node
         id="target"
         position={[0, 0]}
-        cornerRadius={values.cornerRadius}
+        shape={{ type: 'rectangle', params: { cornerRadius: values.cornerRadius } }}
         style={{ fill: '#bfdbfe', stroke: '#2563eb' }}
         layout={{ minimumSize: { width: 96, height: 56 } }}
       />

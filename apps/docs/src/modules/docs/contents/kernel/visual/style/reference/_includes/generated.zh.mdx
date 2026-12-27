@@ -8,7 +8,7 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 ## 图案
 
-#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={285}>IRPatternLineStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={277}>IRPatternLineStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -47,7 +47,7 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={334}>IRPatternPaint</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={326}>IRPatternPaint</ApiSourceLink>
 
 **公共属性**
 
@@ -316,7 +316,7 @@ export declare const definePattern: <TParams extends Record<string, unknown> = J
 
 ## 投影
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={95}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={90}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={104}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={99}>DropShadowSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -338,11 +338,11 @@ export declare const definePattern: <TParams extends Record<string, unknown> = J
 
 <ApiTable>
 
-| 成员       | 类型                                              | 默认值 | 说明 |
-| ---------- | ------------------------------------------------- | ------ | ---- |
-| `offsetX?` | `number`                                          | —      | —    |
-| `offsetY?` | `number`                                          | —      | —    |
-| `preset`   | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —      | —    |
+| 成员       | 类型                                    | 默认值 | 说明 |
+| ---------- | --------------------------------------- | ------ | ---- |
+| `offsetX?` | `number`                                | —      | —    |
+| `offsetY?` | `number`                                | —      | —    |
+| `preset`   | `"2xl" \| "lg" \| "md" \| "sm" \| "xl"` | —      | —    |
 
 </ApiTable>
 
@@ -375,7 +375,7 @@ export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
   name="DropShadowSchema"
   description="主几何的外投影配置"
   descriptions={{
-    preset: '预设档位，为偏移、模糊和颜色提供初值；显式字段优先',
+    preset: '有效预设档位（sm / md / lg / xl / 2xl，不含 none），为偏移、模糊和颜色提供初值；显式字段优先',
     offsetX: '水平偏移；无预设时必填',
     offsetY: '垂直偏移；屏幕坐标中正数向下，无预设时必填',
     blur: '非负模糊半径；0 表示硬边',
@@ -432,7 +432,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={256}>PatternPaintSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={239}>PatternPaintSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternPaintSchema"
@@ -493,11 +493,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={54}>PatternShapeNameSchema</ApiSourceLink>
-
-<ZodSchema name="PatternShapeNameSchema" description="内置或已注册的图案名称" />
-
-#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={152}>PatternLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={139}>PatternLineStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleSchema"
@@ -514,7 +510,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={155}>PatternLineStyleOverrideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={142}>PatternLineStyleOverrideSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleOverrideSchema"
@@ -533,7 +529,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={161}>PatternLineStyleCycleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={148}>PatternLineStyleCycleSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleCycleSchema"

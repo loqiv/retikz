@@ -13,11 +13,10 @@ import type {
   LoweredStrokePathGeometry,
   PreparedStrokeMarkLayout,
   PreparedStrokePathEmit,
-  StrokePathCompileContext,
   StrokePathLayout,
 } from '../types';
 import { placeEndpointArrow } from './endpoint-contact';
-import type { EndpointArrowSpecs } from './endpoint-contact';
+import type { EndpointArrowSpecs, StrokeEndpointPlacements } from './endpoint-contact';
 import { emitMarkPrimitives, emitLocalMarkVisual, bindMarkVisual, placeMarkPrimitives, placeStrokeMark } from './marks';
 import { calculateEndpointArrowContact, emitEndpointArrowMark } from './shrink';
 
@@ -55,7 +54,7 @@ export const calculateStrokeEndpointContact = (
 export const layoutStrokeMarks = (
   resolution: StrokePathResolution,
   positions: StrokePositionModel | undefined,
-  context: StrokePathCompileContext,
+  round: (value: number) => number,
   prepared?: Array<PreparedStrokeMarkLayout>,
 ): StrokePathLayout['marks'] =>
   (resolution.canonicalPath.marks ?? []).map((mark, index) => {
@@ -80,7 +79,7 @@ export const layoutStrokeMarks = (
       placement: {
         point: sample.point,
         transforms: placeStrokeMark(binding, sample, {
-          round: context.round,
+          round,
           rotate: mark.rotate,
           strokeWidth: resolution.canonicalPath.strokeWidth,
         }),
@@ -91,8 +90,8 @@ export const layoutStrokeMarks = (
 /** 复用局部箭头内容，将当前端点接触补偿应用于独立输出 */
 export const emitStrokeArrows = (
   resolution: StrokePathResolution,
-  layout: StrokePathLayout,
-  context: StrokePathCompileContext,
+  contacts: StrokeEndpointPlacements,
+  round: (value: number) => number,
   registerPaint: RegisterPaint,
   prepared?: PreparedStrokePathEmit['arrows'],
 ) => {
@@ -103,14 +102,14 @@ export const emitStrokeArrows = (
     if (bound === undefined) continue;
     const content =
       prepared?.[endpoint]?.content ??
-      emitMarkPrimitives(bound.binding, context.round, registerPaint, {
+      emitMarkPrimitives(bound.binding, round, registerPaint, {
         label: `Arrow '${bound.binding.mark.shape}'`,
         providerKey: `arrow:${bound.binding.mark.shape}`,
       });
     slots[endpoint] = { content };
     const spec = placeEndpointArrow(
       emitEndpointArrowMark(bound.binding, bound.arrow.endpointOverlap ?? 0, content),
-      layout.body.contacts[endpoint],
+      contacts[endpoint],
     );
     if (spec !== undefined) {
       if (endpoint === 'start') specs.arrowStart = spec;
@@ -123,8 +122,8 @@ export const emitStrokeArrows = (
 /** 复用标记内容或整体输出，补齐宿主外观与放置 */
 export const emitStrokeMarks = (
   resolution: StrokePathResolution,
-  layout: StrokePathLayout,
-  context: StrokePathCompileContext,
+  marks: StrokePathLayout['marks'],
+  round: (value: number) => number,
   options: {
     appearanceOf: () => CompiledStrokeAppearance;
     registerPaint: RegisterPaint;
@@ -147,11 +146,11 @@ export const emitStrokeMarks = (
       throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `Missing mark binding at ${location}`);
     const content =
       cached?.content ??
-      bindMarkVisual(layout.marks[index].visual!, binding, context.round, registerPaint, {
+      bindMarkVisual(marks[index].visual!, binding, round, registerPaint, {
         label: `Mark '${binding.definition.name}' at ${location}`,
       });
     const appearance = appearanceOf();
-    const overall = placeMarkPrimitives(content, binding, layout.marks[index].placement.transforms, {
+    const overall = placeMarkPrimitives(content, binding, marks[index].placement.transforms, {
       contextStroke: appearance.stroke ?? 'currentColor',
       hostOpacity: appearance.opacity,
     });
@@ -165,7 +164,7 @@ export const emitStrokeMarks = (
 export const measureStrokeMarkBounds = (
   resolution: StrokePathResolution,
   marks: StrokePathLayout['marks'],
-  context: StrokePathCompileContext,
+  round: (value: number) => number,
   prepared?: Array<PreparedStrokeMarkLayout>,
 ) => {
   let local: PaintRegistry | undefined;
@@ -175,11 +174,11 @@ export const measureStrokeMarkBounds = (
     const binding = resolution.stroke.markMap.get(mark)!;
     const cached = prepared?.[index]?.visual;
     if (!cached && (typeof binding.mark.stroke === 'object' || typeof binding.mark.fill === 'object'))
-      local ??= createPaintRegistry(context.round);
+      local ??= createPaintRegistry(round);
     const location = formatPropertyPath([...resolution.irPath, 'marks', index]);
     slot.visual =
       cached ??
-      emitLocalMarkVisual(binding, context.round, local, {
+      emitLocalMarkVisual(binding, round, local, {
         label: "Mark '" + binding.definition.name + "' at " + location,
         providerKey: 'mark:' + binding.definition.name,
       });

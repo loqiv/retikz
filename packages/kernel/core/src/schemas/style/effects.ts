@@ -71,9 +71,18 @@ const dropShadowCommonShape = {
   opacity: OpacitySchema.optional().describe('Shadow opacity multiplier applied to the resolved shadow color.'),
 };
 
+/** 可用于预设对象分支的有效阴影档位（排除仅用于顶层简写的 `none`） */
+const ActiveShadowPreset = {
+  Sm: ShadowPreset.Sm,
+  Md: ShadowPreset.Md,
+  Lg: ShadowPreset.Lg,
+  Xl: ShadowPreset.Xl,
+  Xxl: ShadowPreset.Xxl,
+} as const;
+
 /** 基于预设档位的投影配置（可叠加显式字段覆盖） */
 const PresetDropShadowSchema = strictObject({
-  preset: zodEnum(ShadowPreset).describe('Seeds offsets, blur and color.'),
+  preset: zodEnum(ActiveShadowPreset).describe('Seeds offsets, blur and color.'),
   offsetX: number().optional().describe('Horizontal offset in user units.'),
   offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
   ...dropShadowCommonShape,

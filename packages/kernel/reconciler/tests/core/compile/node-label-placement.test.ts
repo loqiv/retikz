@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { defineShape } from '../../../../core/src/contract';
 import type { ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
+import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import type { IRNode, IRNodeLabel, IRScene } from '../../../../core/src/schemas';
 import { NodeLabelSchema, SceneSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -188,7 +190,40 @@ describe('Node 标签放置', () => {
       expect(fallbackLineCenterY(endLabel)).toBeCloseTo(39.6);
     });
 
-    it('非 box-like shape 使用 boundary position 时抛出诊断', () => {
+    it('实现 computeEdgePoint 的内置椭圆形状支持 boundary position', () => {
+      const scene = compileTestResult(
+        sceneWithLabel({ text: 'E', position: { side: 'top', fraction: 0.25 }, distance: 0 }, 'ellipse'),
+        silent,
+      ).scene;
+      const label = labelText(scene.primitives, 'E')!;
+      const rad = ((225 + 90 * 0.25) * Math.PI) / 180;
+
+      expect(label.x).toBeCloseTo(50 * Math.cos(rad));
+      expect(fallbackLineCenterY(label)).toBeCloseTo(30 * Math.sin(rad) - label.measuredHeight / 2);
+    });
+
+    it('实现 computeEdgePoint 的自定义形状支持 boundary position', () => {
+      const rect = BUILTIN_SHAPES.get('rectangle')!;
+      const customShape = defineShape({
+        name: 'custom-edge-label',
+        paramsSchema: rect.paramsSchema,
+        computeCircumscribedGeometry: rect.computeCircumscribedGeometry,
+        computeBoundaryPoint: rect.computeBoundaryPoint,
+        resolveAnchor: rect.resolveAnchor,
+        computeEdgePoint: (r, _side, t) => [r.x + (t - 0.5) * 40, r.y - r.height / 2 - 5],
+        emit: rect.emit,
+      });
+      const scene = compileTestResult(
+        sceneWithLabel({ text: 'C', position: { side: 'top', fraction: 0.75 }, distance: 0 }, 'custom-edge-label'),
+        { ...silent, shapes: [customShape] },
+      ).scene;
+      const label = labelText(scene.primitives, 'C')!;
+
+      expect(label.x).toBeCloseTo(10);
+      expect(fallbackLineCenterY(label)).toBeCloseTo(-35 - label.measuredHeight / 2);
+    });
+
+    it('未实现 computeEdgePoint 的形状使用 boundary position 时抛出诊断', () => {
       expect(
         () =>
           compileTestResult(
@@ -198,11 +233,11 @@ describe('Node 标签放置', () => {
                 position: { side: 'top', fraction: 0.5 },
                 placement: 'inside',
               },
-              'circle',
+              'polygon',
             ),
             silent,
           ).scene,
-      ).toThrow(/boundary.*box-like|box-like.*boundary/i);
+      ).toThrow(/does not support side anchors/i);
     });
 
     it('bottom boundary 的 start / end 沿切线贴合视觉盒边缘', () => {

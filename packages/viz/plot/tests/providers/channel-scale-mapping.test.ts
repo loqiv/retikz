@@ -38,7 +38,7 @@ const resolveChannelOf = (
     registries: { channels: registry, marks: MARK_REGISTRY },
     defaultColor: '#000000',
     resolveScaleMapping: (operation, context = {}) =>
-      resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry(definitions) }),
+      resolveAttributeMapping(operation, context, resolvePlotScaleRegistry(definitions)),
     resolveChannelScale: () => {
       throw new Error('unused color consumer');
     },
@@ -106,7 +106,7 @@ describe('通道消费数学比例尺', () => {
       scale: undefined,
       dataView: createDataView(rows, model),
       resolveScaleMapping: (operation, context = {}) =>
-        resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
+        resolveAttributeMapping(operation, context, resolvePlotScaleRegistry()),
       resolveChannelScale: () => {
         throw new Error('unused');
       },

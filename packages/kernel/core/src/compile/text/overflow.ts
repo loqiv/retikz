@@ -1,4 +1,4 @@
-import type { TextContentLine, TextFont } from '../../contract';
+import type { TextContentLine, TextFont, TextMeasurer } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
 import { ASCENT_FACTOR, DESCENT_FACTOR, getOrCreateGraphemeSegmenter } from './metrics';
 import type {
@@ -13,7 +13,7 @@ import type {
 const measureVisiblePieces = (
   pieces: Array<InlinePiece>,
   width: number,
-  context: TextLayoutContext,
+  measureText: TextMeasurer,
 ): CompiledTextLineLayout => {
   let ascent = 0;
   let descent = 0;
@@ -23,7 +23,7 @@ const measureVisiblePieces = (
       descent = Math.max(descent, piece.depth);
       return piece;
     }
-    const metrics = resolveTextMetrics(context.measureText(piece.text, piece.font));
+    const metrics = resolveTextMetrics(measureText(piece.text, piece.font));
     ascent = Math.max(ascent, metrics.ascent);
     descent = Math.max(descent, metrics.descent);
     return { ...piece, measuredHeight: metrics.height };
@@ -101,7 +101,7 @@ const fitPrefix = (
         x: piece.x + tailWidth,
         measuredHeight: 0,
       });
-    return measureVisiblePieces(pieces, width, context);
+    return measureVisiblePieces(pieces, width, context.measureText);
   }
   if (marker && markerWidth <= budget)
     return measureVisiblePieces(
@@ -117,7 +117,7 @@ const fitPrefix = (
         },
       ],
       markerWidth,
-      context,
+      context.measureText,
     );
   return { width: 0, ascent: font.size * ASCENT_FACTOR, descent: font.size * DESCENT_FACTOR, pieces: [] };
 };

@@ -72,13 +72,11 @@ export class WeaveTracker {
     entry: WeaveEntry,
     compileReads: ReadonlyArray<WeaveCompileRead>,
     diagnostics: ReadonlyArray<CompileWarning>,
-    append = false,
   ): void {
     const oldRecord = this.transaction.readState(this.root).records.get(entry);
     // ⚡新条目没有读取和诊断时，不创建空记录或改写依赖图
     if (oldRecord === undefined && compileReads.length === 0 && diagnostics.length === 0) return;
-    const previous = append ? oldRecord : undefined;
-    const reads = [...(previous?.reads ?? []), ...compileReads];
+    const reads = [...compileReads];
     const sameReads =
       oldRecord !== undefined &&
       oldRecord.reads.length === reads.length &&
@@ -101,7 +99,7 @@ export class WeaveTracker {
     }
     this.transaction.editStateAttribute(this.root, 'records').set(entry, {
       reads,
-      diagnostics: [...(previous?.diagnostics ?? []), ...diagnostics],
+      diagnostics: [...diagnostics],
     });
 
     if (sameReads) return;

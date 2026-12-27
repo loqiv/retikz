@@ -26,8 +26,6 @@ const coreInputErrorCodes = new Set<RetikzCoreErrorCode>([
   RetikzCoreErrorCode.Resolve,
   RetikzCoreErrorCode.Color,
   RetikzCoreErrorCode.Geometry,
-  RetikzCoreErrorCode.Json,
-  RetikzCoreErrorCode.Parse,
   RetikzCoreErrorCode.Provider,
   RetikzCoreErrorCode.Schema,
 ]);
@@ -50,10 +48,7 @@ const standardInputErrorCodes = new Set<RetikzStandardErrorCode>([
   RetikzStandardErrorCode.ResolveInvalid,
 ]);
 
-const reconcilerInputErrorCodes = new Set<RetikzReconcilerErrorCode>([
-  RetikzReconcilerErrorCode.Compile,
-  RetikzReconcilerErrorCode.Json,
-]);
+const reconcilerInputErrorCodes = new Set<RetikzReconcilerErrorCode>([RetikzReconcilerErrorCode.Compile]);
 
 /** CLI 默认接入的领域包清单（`doctor`、`schema` 目录、命名空间定位与错误分类共用单一真源） */
 export const CLI_PACKAGES: ReadonlyArray<CliPackageDescriptor> = [

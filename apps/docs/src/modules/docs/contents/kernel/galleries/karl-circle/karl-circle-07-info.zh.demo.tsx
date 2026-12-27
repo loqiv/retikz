@@ -144,8 +144,7 @@ const Demo: FC = () => {
       {/* 右侧说明框：浅灰虚线框 + 文字与公式混排，每行一个 `{ segments }` */}
       <Node
         position={[400, 0]}
-        shape="rectangle"
-        cornerRadius={6}
+        shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
         text={LEGEND}
         style={{ stroke: 'lightgray', dashed: true }}
         layout={{ padding: { x: 12, y: 8 }, textAlign: 'start' }}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack } from '@retikz/core';
 import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Layout, Node } from '../../../src';
 
-const FADE: Array<IRAnimationTrack> = [
+const FADE: Array<IRElementAnimationTrack> = [
   {
     property: 'opacity',
     keyframes: [
@@ -18,7 +18,7 @@ const FADE: Array<IRAnimationTrack> = [
   },
 ];
 
-const MANUAL: Array<IRAnimationTrack> = [
+const MANUAL: Array<IRElementAnimationTrack> = [
   {
     property: 'strokeWidth',
     keyframes: [

@@ -53,7 +53,7 @@ description: 解释节点尺寸、连接面、文字处理与引用时序
 
 ### 命名表保存布局记录
 
-编译器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={142}>`NamespaceStack`</ApiSourceLink> 管理命名引用。它把命名表按从外到内的层级组织起来，每一层称为一个 **frame**（命名帧），用 `Map<string, NamespaceEntry>` 保存这一层的 `id → 布局记录`。
+编译器通过 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={146}>`NamespaceStack`</ApiSourceLink> 管理命名引用。它把命名表按从外到内的层级组织起来，每一层称为一个 **frame**（命名帧），用 `Map<string, NamespaceEntry>` 保存这一层的 `id → 布局记录`。
 
 这些 frame 存在内部数组 `frames` 中：首项是始终保留的根 frame，末项是当前栈顶。初始时只有根 frame；进入独立命名空间时在末尾压入新 frame，离开时弹出。`register` 只写入栈顶的 Map，查询则从栈顶向外逐层查找。
 
@@ -67,7 +67,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 ### 定位即时查询，路径延迟消费
 
-查询 `a` 时，<ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={553}>`lookupEntry`</ApiSourceLink> 从栈顶 Map 向栈底依次查找，命中后立即返回条目。定位解析器读取这份布局的几何视图：取中心可以得到 `[40, 0]`，取无旋转矩形的 `right` 锚点则得到 `[70, 0]`。自动贴边连接还需要另一端的方向，才能求出连接面上的交点；不是查到 id 就总返回同一个点。
+查询 `a` 时，<ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={550}>`lookupEntry`</ApiSourceLink> 从栈顶 Map 向栈底依次查找，命中后立即返回条目。定位解析器读取这份布局的几何视图：取中心可以得到 `[40, 0]`，取无旋转矩形的 `right` 锚点则得到 `[70, 0]`。自动贴边连接还需要另一端的方向，才能求出连接面上的交点；不是查到 id 就总返回同一个点。
 
 下图使用同一作用域内的声明数组 `[Path(a, b), Node a, Node b]`。路径写在两个节点之前，但遍历到它时只入队，不立刻查询端点。
 
@@ -114,7 +114,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 <ComponentPreview files="text-contrast-flow" mode="simple" type="flow" />
 
-当 Node 使用 `NodeTextColor.Contrast` 时，Core 在样式级联后读取最终 `fill`。只有静态且有效不透明度为 1 的颜色参与黑白文字与背景的对比度计算（WCAG 相对明度），并解析成 `#000000` 或 `#ffffff`；缺省、半透明、gradient、`var()` 等无法闭合求值的背景使用固定 `currentColor`，同时发出 <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={65}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>。Node 的整体 `opacity` 不参与背景判断。
+当 Node 使用 `NodeTextColor.Contrast` 时，Core 在样式级联后读取最终 `fill`。只有静态且有效不透明度为 1 的颜色参与黑白文字与背景的对比度计算（WCAG 相对明度），并解析成 `#000000` 或 `#ffffff`；缺省、半透明、gradient、`var()` 等无法闭合求值的背景使用固定 `currentColor`，同时发出 <ApiSourceLink label="TEXT_AUTO_CONTRAST_UNRESOLVED" path="packages/kernel/core/src/resolve/node/text.ts" startLine={63}>`TEXT_AUTO_CONTRAST_UNRESOLVED`</ApiSourceLink>。Node 的整体 `opacity` 不参与背景判断。
 
 行级 `font` 仍参与当前行的宽度测量；换行、`textAlign` 与 `lineHeight` 继续由 Node 的块级配置负责。同一行需要多段样式时，使用 `text` prop 的 `{ segments }` IRLine。
 
@@ -151,11 +151,11 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 <ComponentPreview files="circle-ellipse-circumscription" mode="simple" type="illustration" />
 
-默认 <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={25}>`ellipseShape`</ApiSourceLink> 把两个半轴分别乘以 √2；`circle` 则在编译时解析成 `ellipse + circumscribe: 'equal'`，把内框半对角线作为统一半径。解析后的同一份几何既产出可见的 ellipse 图元，也提供 anchor 与连接边界，所以 `<Draw>` / `<Path>` 的端点会贴到外轮廓。
+默认 <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/providers/shape/ellipse.ts" startLine={11}>`ellipseShape`</ApiSourceLink> 把两个半轴分别乘以 √2；`circle` 则在编译时解析成 `ellipse + circumscribe: 'equal'`，把内框半对角线作为统一半径。解析后的同一份几何既产出可见的 ellipse 图元，也提供 anchor 与连接边界，所以 `<Draw>` / `<Path>` 的端点会贴到外轮廓。
 
 ### 矩形的圆角与连接边界
 
-当显式选择 <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangleShape`</ApiSourceLink>，或未配置形状且没有继承值时，Node 使用矩形。文字测量结果与 `padding` 先组成内框，再交给矩形 shape 同时生成可见轮廓和连接几何：
+当显式选择 <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={28}>`rectangleShape`</ApiSourceLink>，或未配置形状且没有继承值时，Node 使用矩形。文字测量结果与 `padding` 先组成内框，再交给矩形 shape 同时生成可见轮廓和连接几何：
 
 <ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
@@ -169,7 +169,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 <ComponentPreview files="polygon-node-flow" mode="simple" type="flow" />
 
-文字与 `padding` 先形成内框；<ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygonShape`</ApiSourceLink> 形状实现再根据 `sides` 与 `rotate` 求出能完整外接这个内框的最小外接圆半径。所有顶点仍落在同一个圆上，所以长文本只会把正多边形整体放大，不会把它拉伸成不规则多边形。
+文字与 `padding` 先形成内框；<ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={88}>`polygonShape`</ApiSourceLink> 形状实现再根据 `sides` 与 `rotate` 求出能完整外接这个内框的最小外接圆半径。所有顶点仍落在同一个圆上，所以长文本只会把正多边形整体放大，不会把它拉伸成不规则多边形。
 
 `cornerRadius` 不改变外接尺寸，而是在顶点环生成后应用倒角。同一套顶点与倒角规则既输出 Scene path，也用于从节点中心朝目标方向求边界交点，因此自动连接会落在圆角弧上。标准方位 anchor（`top`、`bottom` 等）仍取外接矩形；它们不等同于任意方向上的真实轮廓交点。
 
@@ -177,7 +177,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 ### 自定义形状的解析
 
-主链由可序列化的 `node.shape` 出发，在编译期通过统一 `ShapeRegistry` 汇入内置与 <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={174}>`defineShape`</ApiSourceLink> 注册的定义，经校验后由同一份 definition 生成 Scene 图元与连接几何：
+主链由可序列化的 `node.shape` 出发，在编译期通过统一 `ShapeRegistry` 汇入内置与 <ApiSourceLink label="defineShape" path="packages/kernel/core/src/contract/node/shape.ts" startLine={168}>`defineShape`</ApiSourceLink> 注册的定义，经校验后由同一份 definition 生成 Scene 图元与连接几何：
 
 <ComponentPreview files="custom-shape-flow" mode="simple" type="flow" />
 

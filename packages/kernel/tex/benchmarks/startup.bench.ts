@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 
 import { expect, inject, test } from 'vitest';
 
+import { DIST_LOADER_NODE_ARGS } from '../../../../scripts/benchmarks/native-esm';
 import { sampling } from '../../../../scripts/benchmarks/sampling';
 
 const execute = promisify(execFile);
@@ -32,7 +33,7 @@ for (const mode of ['cold', 'warm'] as const) {
     const durations: Array<number> = [];
     const result = await bench(id, { async: true }, async () => {
       if (++measurement.calls > expected) throw new Error('初始化采样次数超限');
-      const { stdout } = await execute(process.execPath, ['benchmarks/_startup.js', mode], {
+      const { stdout } = await execute(process.execPath, [...DIST_LOADER_NODE_ARGS, 'benchmarks/_startup.js', mode], {
         cwd: root,
         windowsHide: true,
         timeout: 20_000,

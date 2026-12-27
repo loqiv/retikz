@@ -87,10 +87,10 @@ export const buildSeriesPathMeta = (markType: string, markIndex: number, series:
 });
 
 /** 构造单个数据项节点的来源元数据 */
-export const buildDatumMeta = (context: ProvenanceContext, input: InputDatumMeta): JsonObject => {
+export const buildDatumMeta = (dataReference: string, input: InputDatumMeta): JsonObject => {
   const meta: JsonObject = {
     source: PLOT_NAMESPACE,
-    dataReference: context.dataReference,
+    dataReference,
     mark: input.markType,
     markIndex: input.markIndex,
     transformedIndex: input.transformedIndex,

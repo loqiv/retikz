@@ -101,6 +101,10 @@ const translations: Readonly<Record<string, string>> = {
     'The initialization state of the MathJax lowerer for the current component configuration.',
   'TeX 包稳定错误码': 'Stable error codes for the TeX package',
   'TeX 包稳定错误码取值': 'Stable error code values for the TeX package',
+  'TeX 包错误的结构化构造参数': 'Structured constructor options for TeX package errors',
+  面向调用方的原始错误消息: 'Raw error message for callers',
+  失败上下文的结构化详情: 'Structured details describing the failure context',
+  导致当前失败的原始异常或值: 'Underlying error or value that caused this failure',
   'TeX 包统一的结构化错误': 'Structured error thrown by the TeX package',
   '使用默认错误码创建 TeX 错误': 'Creates a TeX error with the default error code',
   面向调用方的错误消息: 'Error message for callers',
@@ -123,10 +127,10 @@ const translations: Readonly<Record<string, string>> = {
     'Controls how `createLowerTex` and `createMathJaxLowerTex` report diagnostics on initialization or lowering failure without altering parsing or caching behavior.',
   '每次引擎初始化或公式转换失败时接收一次诊断，供应用记录、提示或上报':
     'Receives one diagnostic for each engine initialization or formula lowering failure so the application can log, display, or report it.',
-  '将同步 SVG 引擎适配为 Core `TexLowerer`，并按公式参数缓存确定性结果':
-    'Adapts a synchronous SVG engine to Core `TexLowerer` and caches deterministic results by formula parameters',
-  '负责将 TeX 公式经引擎转为 SVG 后展开为字形路径并缓存结果，不负责引擎初始化或最终渲染':
-    'Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches results; does not initialize the engine or perform final rendering.',
+  '将同步 SVG 引擎适配为 Core `TexLowerer`，并按公式参数以有界 LRU 缓存确定性结果':
+    'Adapts a synchronous SVG engine to Core `TexLowerer` and caches deterministic results with a bounded LRU cache by formula parameters',
+  '负责将 TeX 公式经引擎转为 SVG 后展开为字形路径并缓存最近结果（上限 512 条），不负责引擎初始化或最终渲染':
+    'Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches recent results (up to 512 entries); does not initialize the engine or perform final rendering.',
   '提供同步 TeX 转 SVG 能力的引擎实例': 'Engine instance providing synchronous TeX-to-SVG conversion.',
   控制转换失败诊断的可选配置: 'Optional configuration controlling conversion-failure diagnostics.',
   '可注入编译配置的同步 `TexLowerer`；转换失败时返回 `null` 并触发 `onDiagnostic`（命中缓存的确定性失败也会再次触发诊断）':

@@ -209,7 +209,7 @@ const sampleCurve = (
 };
 
 const sampleMappedSegment = (
-  frame: CoordinateFrame,
+  frame: Pick<CoordinateFrame, 'projectMappedRoles'>,
   from: ProjectedMappedVertex,
   to: ProjectedMappedVertex,
   scratch: Array<number>,
@@ -488,8 +488,8 @@ export const projectCoordinateSegment = (
   if (!isFiniteRoleVector(from, roleCount) || !isFiniteRoleVector(to, roleCount)) return null;
 
   return runCoordinateCallback(frame.type, 'projectMappedRoles', () => {
-    const startPoint = frame.projectMappedRoles?.(from) ?? null;
-    const endPoint = frame.projectMappedRoles?.(to) ?? null;
+    const startPoint = frame.projectMappedRoles!(from);
+    const endPoint = frame.projectMappedRoles!(to);
     if (!isFinitePoint(startPoint) || !isFinitePoint(endPoint)) return null;
     return sampleMappedSegment(
       frame,
@@ -565,14 +565,14 @@ export const projectCoordinatePolyline = (
     const projectVertexAt = (index: number): Position | null => {
       if (index === 0) {
         if (!hasFirstPoint) {
-          const projected = frame.projectMappedRoles?.(vertices[0]) ?? null;
+          const projected = frame.projectMappedRoles!(vertices[0]);
           firstPoint = isFinitePoint(projected) ? projected : null;
           hasFirstPoint = true;
         }
         return firstPoint;
       }
       if (index === cachedIndex) return cachedPoint;
-      const projected = frame.projectMappedRoles?.(vertices[index]) ?? null;
+      const projected = frame.projectMappedRoles!(vertices[index]);
       cachedIndex = index;
       cachedPoint = isFinitePoint(projected) ? projected : null;
       return cachedPoint;

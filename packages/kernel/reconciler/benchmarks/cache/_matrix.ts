@@ -4,8 +4,9 @@ import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
-import { readWeaveCurrent, WeaveManager } from '../../src/weave';
-import type { WeaveEntry } from '../../src/weave';
+import { WeaveManager } from '../../src/weave/manager';
+import type { WeaveEntry } from '../../src/weave/shared';
+import { readWeaveCurrent } from '../../src/weave/state/read';
 import { createReconcilerBenchmark } from '../reconcile/_execution';
 import { compileBenchmarkSnapshot } from '../reconcile/_snapshot';
 import { createUpdateBenchmark } from '../reconcile/_update';

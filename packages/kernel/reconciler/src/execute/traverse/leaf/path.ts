@@ -16,10 +16,9 @@ import { layoutPath, compilePath, createPathTargetResolver, resolvePathAnimation
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
-import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime } from '../../runtime';
 import type { ReferenceRead } from '../../shared';
-import { doReferencesMatch, createCompileChildPath } from '../../shared';
+import { createExecutionInvariantError, doReferencesMatch, createCompileChildPath } from '../../shared';
 import type {
   ChildCompileContext,
   CompositeElementDispatcher,
@@ -79,7 +78,7 @@ export const queuePathChild = (
   } = frame;
   const irPath = createCompileChildPath(pathPrefix, index);
   const placeholder = { type: PATH_PLACEHOLDER } as const;
-  primitives.push(placeholder);
+  if (runtime.context.layoutOnly === undefined) primitives.push(placeholder);
   const pending: PendingPathEmission = {
     path: resolvePathAnimations(ir, irPath, runtime.state.workspace.diagnosticCollector.collect),
     irPath,

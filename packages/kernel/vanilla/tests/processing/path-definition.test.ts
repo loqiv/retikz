@@ -1,5 +1,5 @@
 import type { AnyPathDefinition, IRScene } from '@retikz/core';
-import { PathSchema } from '@retikz/core';
+import { PathBaseSchema } from '@retikz/core';
 import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -9,7 +9,7 @@ import { compileTestResult } from '../helpers/compilation';
 it('保留完整 Path definition，并在 static 与 session processing 中执行相同 compile 分支', () => {
   const definition: AnyPathDefinition = {
     name: 'session-fixture',
-    schema: PathSchema.extend({ kind: literal('session-fixture') }),
+    schema: PathBaseSchema.extend({ kind: literal('session-fixture') }),
     layout: () => ({
       boundsPoints: [
         [1, 1],

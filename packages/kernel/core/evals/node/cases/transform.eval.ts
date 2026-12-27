@@ -16,8 +16,10 @@ export const transformCases: Array<NodeEvalCase> = [
     task: '创建圆角矩形节点，边角半径 6 个用户单位，节点自身不旋转。',
     expected: {
       type: 'node',
-      shape: 'rectangle',
-      cornerRadius: 6,
+      shape: {
+        type: 'rectangle',
+        params: { cornerRadius: 6 },
+      },
     },
   },
   {

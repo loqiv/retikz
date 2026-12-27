@@ -67,11 +67,6 @@ export type CompiledShapeStyle = {
    */
   dashOffset?: number;
   /**
-   * 圆角半径
-   * @default 0
-   */
-  cornerRadius?: number;
-  /**
    * 整体不透明度
    * @default 1
    */
@@ -152,8 +147,7 @@ export type InputShapeDefinition<TParams extends JsonObject> = {
   ) => Iterable<ScenePrimitive>;
   /**
    * 缩放已解析的参数并返回相同输出类型，不再执行源字段转换
-   * @description 适用于 `params` 含角度等非长度字段的形状；省略时按 `Math.sqrt(sx * sy)` 深度缩放 `params` 中的数值叶子
-   * @default scaleJsonObjectNumbers
+   * @description 当 `params` 包含需要随节点缩放的长度类字段时由形状显式声明；省略时保持 `params` 原样不变
    */
   scaleParams?: (params: TParams, sx: number, sy: number) => TParams;
 };

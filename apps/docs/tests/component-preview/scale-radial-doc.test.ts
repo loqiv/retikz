@@ -48,12 +48,13 @@ describe('径向位置比例尺文档 playground', () => {
 
     expect(chineseControls).toEqual([
       { id: 'dataPreset', kind: 'select' },
+      { id: 'reverse', kind: 'switch' },
       { id: 'squareSteps', kind: 'table' },
       { id: 'evenSteps', kind: 'table' },
       { id: 'rainfall', kind: 'table' },
     ]);
     expect(englishControls).toEqual(chineseControls);
-    expect(previewControlContract.canonicalValues).toEqual({ dataPreset: 'square' });
+    expect(previewControlContract.canonicalValues).toEqual({ dataPreset: 'square', reverse: false });
     expect(englishPreviewControlContract.canonicalValues).toEqual(previewControlContract.canonicalValues);
   });
 

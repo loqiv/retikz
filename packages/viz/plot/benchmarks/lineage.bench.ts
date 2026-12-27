@@ -1,9 +1,9 @@
 import type { IRChild } from '@retikz/core';
+import { lowerPlotWithLineage } from '@retikz/plot';
+import type { IRPlot } from '@retikz/plot';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { lowerPlotWithLineage } from '../src';
-import type { IRPlot } from '../src';
 
 const countNodes = (children: ReadonlyArray<IRChild>): number => {
   let total = 0;

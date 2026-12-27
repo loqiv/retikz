@@ -24,8 +24,8 @@ const rows = [
 <ComponentPreview files={['operator-compile-once', 'operator-compile-once.i18n.ts']} mode="simple" type="code" />
 
 - **归约与选择器外提**：入口 <ApiSourceLink label="resolveReducerComputation" path="packages/viz/data/src/operators/reducer/registry.ts" startLine={77}>resolveReducerComputation</ApiSourceLink> 与 <ApiSourceLink label="resolveSelectorComputation" path="packages/viz/data/src/operators/selector/registry.ts" startLine={78}>resolveSelectorComputation</ApiSourceLink> 在循环外部完成一次定义查找、参数 Schema 收窄与同步实现绑定，返回一个闭包 `(rows) => ...`（其中单个归约器返回结果记录对象 `DataRecord`，以便像 `quantile-band` 这样一次产出多个字段）。循环内各分组直接调用该闭包，在异常边界把未知报错收口为 `RetikzDataError`，并在开启血缘追踪时按需上报算子事件。
-- **回归算子外提**：入口 <ApiSourceLink label="resolveDataRegression" path="packages/viz/data/src/operators/regression/registry.ts" startLine={102}>resolveDataRegression</ApiSourceLink> 额外校验 `implementation.definition === operator.definition` 的引用身份一致，返回可供所有分组复用的 `{ fit, assertExtent }` 入口。
-- **层级分组与缺失键折叠**：多字段分组由 <ApiSourceLink label="groupRowsByFields" path="packages/viz/data/src/transform/shared.ts" startLine={103}>groupRowsByFields</ApiSourceLink> 承担——外层先为每个分组字段预编译路径读取器，再逐层按首次出现顺序拆分；其中 `undefined`、`null`、`NaN` 与 `±Infinity` 会被统一折叠到私有缺失哨兵键（同属一个缺失组），对象键按 `JSON.stringify` 结果分配独立标记，与同内容的字符串区分。`normalize` 使用相同的键规则。对于密度与回归采样这类一组产出多行的变换，还通过 <ApiSourceLink label="prepareSampleProvenance" path="packages/viz/data/src/transform/shared.ts" startLine={152}>prepareSampleProvenance</ApiSourceLink> 为内置来源处理预收集一次组级索引。自定义 `groupProvenance` 会逐点执行，因此每个采样点可以记录不同的来源。
+- **回归算子外提**：入口 <ApiSourceLink label="resolveDataRegression" path="packages/viz/data/src/operators/regression/registry.ts" startLine={94}>resolveDataRegression</ApiSourceLink> 额外校验 `implementation.definition === operator.definition` 的引用身份一致，返回可供所有分组复用的 `{ fit, assertExtent }` 入口。
+- **层级分组与缺失键折叠**：多字段分组由 <ApiSourceLink label="groupRowsByFields" path="packages/viz/data/src/transform/shared.ts" startLine={104}>groupRowsByFields</ApiSourceLink> 承担——外层先为每个分组字段预编译路径读取器，再逐层按首次出现顺序拆分；其中 `undefined`、`null`、`NaN` 与 `±Infinity` 会被统一折叠到私有缺失哨兵键（同属一个缺失组），对象键按 `JSON.stringify` 结果分配独立标记，与同内容的字符串区分。`normalize` 使用相同的键规则。对于密度与回归采样这类一组产出多行的变换，还通过 <ApiSourceLink label="prepareSampleProvenance" path="packages/viz/data/src/transform/shared.ts" startLine={153}>prepareSampleProvenance</ApiSourceLink> 为内置来源处理预收集一次组级索引。自定义 `groupProvenance` 会逐点执行，因此每个采样点可以记录不同的来源。
 
 ## 线性时间分位统计与 Top-K 截取
 
@@ -71,7 +71,7 @@ const rows = [
 <ComponentPreview files={['auto-regression-flow', 'auto-regression-flow.i18n.ts']} mode="simple" type="flow" />
 
 - **默认候选与禁止嵌套**：省略 `candidates` 时默认按顺序比较 `linear`、`quadratic`、`logarithmic`、`exponential`、`power` 五种原子方法（不含 `polynomial` 与自定义方法），并显式禁止在 `candidates` 中嵌套 `auto`。
-- **单候选边界区分**：每个候选通过 <ApiSourceLink label="fitRegressionOperator" path="packages/viz/data/src/operators/regression/registry.ts" startLine={82}>fitRegressionOperator</ApiSourceLink> 拟合。**只有 `RetikzDataErrorCode.RegressionNotApplicable` 会被视为“该候选不适用本组数据”而跳过**（如示例分组 `'A'` 自动跳过 `logarithmic` 与 `power`）；其他异常（如自定义实现崩溃或预测返回 `NaN`）立刻中断，绝不静默吞错。
+- **单候选边界区分**：每个候选通过 <ApiSourceLink label="fitRegressionOperator" path="packages/viz/data/src/operators/regression/registry.ts" startLine={67}>fitRegressionOperator</ApiSourceLink> 拟合。**只有 `RetikzDataErrorCode.RegressionNotApplicable` 会被视为“该候选不适用本组数据”而跳过**（如示例分组 `'A'` 自动跳过 `logarithmic` 与 `power`）；其他异常（如自定义实现崩溃或预测返回 `NaN`）立刻中断，绝不静默吞错。
 - **原始空间缩放 Kahan 评分**：所有通过拟合的候选统一交给 <ApiSourceLink label="evaluateDataRegression" path="packages/viz/data/src/operators/regression/evaluate.ts" startLine={19}>evaluateDataRegression</ApiSourceLink>，在原始 $y$ 空间按 `max(|y|, |pred|)` 缩放并做单遍 Kahan 补偿求和，同时算出 `meanSquaredError` 与 `rSquared`。
 - **按最小 MSE 择优**：`fitAutoRegression` 比较 `score.meanSquaredError < minimumError`——当响应变量 $y$ 非恒定时，最小 MSE 与最大 $R^2$ 严格等价；而当一组数据所有 $y$ 完全相等（此时 $R^2$ 为 `null`）时，MSE 仍可正常比较。严格小于号 `<` 同时保证分数并列时保留候选列表的声明顺序；若全部候选都被排除，则聚合每条排除原因统一抛出 `RegressionNotApplicable`。
 

@@ -1,18 +1,18 @@
-import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
-
-import { createRound } from '../src/compile/scene';
-import type { MarkerPlacementContext } from '../src/compile/scene';
+import { createRound } from '@retikz/core';
 import type {
   CanonicalDropShadow,
-  PathArrowPlacement,
   CompiledArrowEnd,
   GroupPrimitive,
+  IRPosition,
+  PathArrowPlacement,
   PathCommand,
   PathPrimitive,
   ScenePrimitive,
   SceneResources,
-} from '../src/contract';
-import type { IRPosition } from '../src/schemas';
+} from '@retikz/core';
+import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
+
+import type { MarkerPlacementContext } from '../src/compile/scene';
 
 /** 可见边界基准的六类代表负载 */
 export type SceneBoundsMode = 'polyline' | 'bezier' | 'ellipse' | 'arrows' | 'hidden-arrows' | 'clipped-group';

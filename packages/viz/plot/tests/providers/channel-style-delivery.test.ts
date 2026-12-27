@@ -67,19 +67,19 @@ const collectScopes = (scope: IRScope): Array<IRScope> => {
 };
 
 describe('通道核心样式与属性投递', () => {
-  it('将固定 cornerRadius 独立下发到节点和路径标记，未注册字段编码报错', () => {
+  it('将固定 cornerRadius 独立下发到区间和路径标记，未注册字段编码报错', () => {
     const staticSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
       scales: [
-        { type: 'linear', name: 'x' },
+        { type: 'band', name: 'x' },
         { type: 'linear', name: 'y' },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
         {
-          type: 'point',
+          type: 'interval',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
           properties: { cornerRadius: 4 },
         },
@@ -91,11 +91,16 @@ describe('通道核心样式与属性投递', () => {
       ],
     });
     const rows = [
-      { x: 0, y: 0, radius: 6 },
-      { x: 1, y: 1, radius: 6 },
+      { x: 'a', y: 1, radius: 6 },
+      { x: 'b', y: 2, radius: 6 },
     ];
     const output = expandOf(staticSpec, { d: rows });
-    expect(collectNodes(output).some(node => node.cornerRadius === 4)).toBe(true);
+    expect(
+      collectNodes(output).some(
+        node =>
+          typeof node.shape === 'object' && node.shape.type === 'rectangle' && node.shape.params?.cornerRadius === 4,
+      ),
+    ).toBe(true);
     expect(collectPaths(output).some(path => path.cornerRadius === 4)).toBe(true);
 
     const encodedSpec = PlotSchema.parse({
@@ -103,7 +108,7 @@ describe('通道核心样式与属性投递', () => {
       type: 'plot',
       data: { reference: 'd' },
       scales: [
-        { type: 'linear', name: 'x' },
+        { type: 'band', name: 'x' },
         { type: 'linear', name: 'y' },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
@@ -282,7 +287,6 @@ describe('通道核心样式与属性投递', () => {
             textOverflow: { mode: 'trim' },
             width: 96,
             fillRule: 'evenodd',
-            cornerRadius: 4,
             scale: { default: 1.1, x: 1.2, y: 0.9 },
             minimumSize: { default: 14, width: 16 },
             padding: { x: 3, y: 5 },
@@ -308,7 +312,6 @@ describe('通道核心样式与属性投递', () => {
     const [node] = collectNodes(firstLayer(spec, { d: [{ x: 0, y: 0, label: 'A' }] }));
 
     expect(node).toMatchObject({
-      cornerRadius: 4,
       scale: { default: 1.1, x: 1.2, y: 0.9 },
       animations: [
         {

@@ -59,20 +59,21 @@ const handle = view.hydrate({
 
 <ComponentAlert
   title="底层绘制 / 命中（自定义集成用）"
-  description="已有 2D context 时，从 @retikz/render/canvas 调用 drawScene(ctx, scene) 或 hitTest(scene, point, { context2d: ctx })。要直接绘制到 HTML 画布，或让浏览器准备点测 context，从 @retikz/render/canvas-dom 调用 renderToCanvas(canvas, scene) 或 hitTest(scene, point)。"
+  description="已有 2D context 时，从 @retikz/render/canvas 调用 drawScene(ctx, scene) 或 hitTest(scene, point, { context2d: ctx })。要直接绘制到 HTML 画布，或让浏览器准备点测 context，从 @retikz/render/canvas-dom 调用 renderToCanvas(canvas, scene) 或 hitTest(scene, point)；renderToCanvas 直接适配 canvas.width × canvas.height 物理像素，高分屏倍率由调用方预先设置到画布宽高。"
 />
 
 要统计一次完整绘制处理的图元数，在 `drawScene` 的选项中传入 `trace: record => …`。回调接收 Foundation 的 `PerformanceTraceRecord`；其中 `owner` 为 `kernel/render/canvas`，`visited` 包含分组及其子图元。
 
 ## 已知边界
 
-Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。告警的 `feature` 字段使用 `@retikz/render/canvas` 导出的 `CanvasFeature` 类型，取值为 `'paint'` 或 `'animation'`。
+Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `onWarn` 接收诊断；未提供时，仅在开发环境写入 `console.warn`（生产环境静默）。告警对象使用统一的 `RenderWarning` 类型，其 `feature` 字段使用 `RenderWarningFeature` 类型（取值为 `'paint'`、`'clip'` 或 `'animation'`）。
 
 - 宿主没有 `createConicGradient` 时，圆锥渐变会跳过绘制并告警。
-- image paint 需要 `getImage` 返回已解码图片。React `<Layout renderer="canvas">` 与 Vanilla `mountSceneView` 均复用内置 Canvas renderer，自带渲染器生命周期内的图片 loader，并在图片就绪后重绘；直接调用底层 `renderToCanvas` / `drawScene` 的自定义宿主需自行提供 `getImage` 并在图片就绪后重绘。
-- 直接调用 `drawScene` 时，pattern 和精确的非均匀 gradient stroke 依赖 `createOffscreen`；浏览器 `renderToCanvas` 会提供默认离屏 context，其他宿主需要自行注入。
+- image paint（填充与描边）需要 `getImage` 返回已解码图片，其中图片描边还依赖 `createOffscreen` 生成离屏 `CanvasPattern`。React `<Layout renderer="canvas">` 与 Vanilla `mountSceneView` 均复用内置 Canvas renderer，自带渲染器生命周期内的图片 loader 并在图片就绪后重绘；直接调用底层 `renderToCanvas` / `drawScene` 的自定义宿主需自行提供 `getImage`（及必要时的 `createOffscreen`）并在图片就绪后重绘。
+- 直接调用 `drawScene` 时，pattern、图片描边和精确的非均匀 gradient stroke 依赖 `createOffscreen`；浏览器 `renderToCanvas` 与 Node `renderSceneToImage` 会提供默认离屏 context，其他宿主需要自行注入。
+- CSS `var(--name, fallback)` 颜色表达式由底层 `drawScene` 统一解析，浏览器 `canvas-dom` 与 Node `canvas-node` 消费同一套展开逻辑：可通过 `DrawOptions.resolveCssVar` 提供变量查询（浏览器 `renderToCanvas` 默认读取宿主 `getComputedStyle(canvas)`，配合主题监听支持动态切换），未提供解析器时仍可展开表达式中的静态 `fallback`；循环引用或无法解析的变量会经 `onWarn` 告警并跳过该次绘制，不再静默失效。
 - Scene 引用了缺失的 paint / clip 资源时会抛出拓扑错误（`SceneTopologyInvalid`）；引用了当前不支持的 paint 能力时会跳过并告警。
-- 动画的 `{ onEvent }` 触发器在 Canvas 下仅响应内置 `RetikzEvent` 坐标命中事件；同一 `id` 下的非自动播放轨道共享局部时钟。
+- 动画方面：图元级 `{ onEvent }` 触发器在 Canvas 下仅响应内置 `RetikzEvent` 坐标命中事件，同一 `id` 下的非自动播放轨道共享局部时钟；场景根 `viewBox` 镜头轨道支持 `load`、`manual`、`visible` 与 `{ onEvent }`（挂在 `<canvas>` 宿主上，内置 `RetikzEvent` 按规范映射，原生 DOM 事件名原样透传——Retikz 仅承诺内置 `RetikzEvent` 的跨后端一致性，原生 DOM 事件的兼容性与冒泡问题由调用方自负）；`pathDraw` 进度到达 `1` 时统一按无虚线的完整实线绘制以对齐 SVG 完成态。
 
 ## Node 图片导出
 
@@ -97,7 +98,7 @@ const png = await renderSceneToImage(scene, {
 });
 ```
 
-`renderSceneToImage` 消费已编译的 `Scene`，与浏览器 Canvas 一样走 `drawScene`。`width` / `height` 是 CSS 尺寸，实际位图尺寸为它们乘以 `devicePixelRatio`；具体效果仍受所用 native canvas 宿主能力约束。
+`renderSceneToImage` 消费已编译的 `Scene`，与浏览器 Canvas 一样走 `drawScene`，返回编码后的 `Promise<Uint8Array>`。`width` / `height` 是 CSS 尺寸，实际位图尺寸为它们乘以 `devicePixelRatio`；`quality` 仅在 `format: 'jpeg' | 'webp'` 时可用（默认或显式 `'png'` 为无损格式，不支持 `quality`）；具体效果仍受所用 native canvas 宿主能力约束。
 
 ## Canvas 还是 SVG
 

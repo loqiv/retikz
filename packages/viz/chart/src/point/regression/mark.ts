@@ -4,7 +4,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
 import { PlotMark } from '@retikz/plot';
 
-import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
+import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
@@ -41,11 +41,9 @@ const seriesMappingOf = (encodings: JsonObject): RegressionSeriesMapping | undef
 };
 
 const regressionPropertiesOf = (
-  context: ChartMarkResolveContext,
-  source: IRRegressionMark,
+  inherited: IRRegressionChartProperties,
+  explicit: IRRegressionChartProperties = {},
 ): IRRegressionChartProperties => {
-  const inherited = context.inherited.properties as IRRegressionChartProperties;
-  const explicit = source.properties ?? {};
   const properties: IRRegressionChartProperties = { ...inherited, ...explicit };
   if (inherited.point !== undefined || explicit.point !== undefined) {
     properties.point = mergeMarkProperties(inherited.point, explicit.point);
@@ -58,8 +56,7 @@ const regressionPropertiesOf = (
   return properties;
 };
 
-const constantPathPropertiesOf = (properties: IRRegressionChartProperties): JsonObject => {
-  const trend = properties.trend ?? {};
+const constantPathPropertiesOf = (trend: NonNullable<IRRegressionChartProperties['trend']>): JsonObject => {
   const result: JsonObject = {};
 
   for (const name of [
@@ -128,7 +125,7 @@ export const resolveRegressionMarkGroup = (
       properties: {
         closed: false,
         curve: trend.curve ?? DEFAULT_TREND_CURVE,
-        ...constantPathPropertiesOf(settings),
+        ...constantPathPropertiesOf(trend),
         ...(trend.stroke === undefined ? {} : { stroke: trend.stroke }),
       },
     };
@@ -166,7 +163,7 @@ export const regressionMarkDefinition: ChartMarkDefinition = defineChartMark({
     return {
       marks: resolveRegressionMarkGroup(
         encodings,
-        regressionPropertiesOf(context, source),
+        regressionPropertiesOf(context.inherited.properties, source.properties),
         source.showPoints ?? DEFAULT_SHOW_POINTS,
       ),
     };

@@ -1,6 +1,6 @@
 import type { IRScene, IRNode } from '@retikz/core';
 import type { WeaveBatch } from '@retikz/reconciler';
-import { createBuiltinRenderer, createRenderTarget } from '@retikz/render';
+import { createRenderTarget } from '@retikz/render';
 import type { RenderMode } from '@retikz/render';
 import { SceneRuntime } from '@retikz/vanilla';
 import { expect } from 'vitest';
@@ -16,19 +16,18 @@ const attach = (ir: IRScene, backend: RenderMode, canvas?: typeof largeCanvasVie
       ? ({
           backend,
           host: document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
-          immutableOptions: { backend, idPrefix: 'chain' },
+          options: { idPrefix: 'chain' },
         } as const)
       : ({
           backend,
           host: document.createElement('canvas'),
-          immutableOptions: { backend, idPrefix: 'chain', devicePixelRatio: 1 },
+          options: { idPrefix: 'chain', devicePixelRatio: 1 },
         } as const);
   const runtime = new SceneRuntime(ir, {
     reconciler: { mode: 'incremental' },
     createTarget: () =>
       createRenderTarget({
         ...renderer,
-        rendererFactory: createBuiltinRenderer,
         configuration: () => ({ animation: { enabled: false }, canvas }),
       }).target,
   });

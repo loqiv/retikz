@@ -20,9 +20,8 @@ export const DRAWABLE_HOST_PROPERTY_KEYS: ReadonlyArray<string> = Object.freeze(
   ),
 );
 
-/** Core Node 顶层静态宿主属性键集合（8 项：Drawable + `cornerRadius`/`scale`/`boundary`/`rotate`） */
+/** Core Node 顶层静态宿主属性键集合（7 项：Drawable + `scale`/`boundary`/`rotate`） */
 export const NODE_HOST_PROPERTY_KEYS: ReadonlyArray<string> = Object.freeze([
-  'cornerRadius',
   'scale',
   'boundary',
   'rotate',

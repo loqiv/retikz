@@ -1,10 +1,13 @@
 import type { Position } from '@retikz/math';
+import { strictObject } from 'zod';
 
 import type { ArrowDefinition, MarkEmitContext, ScenePrimitive } from '../contract';
 import { defineArrow } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BuiltinArrowShape } from '../schemas';
 import { buildProviderRegistry } from './registry';
+
+const EMPTY_ARROW_PARAMS_SCHEMA = strictObject({}).describe('Built-in arrow accepts no parameters.');
 
 /** 构造实心闭合箭头路径，填充色取自 `context.fill` */
 const filledPath = (context: MarkEmitContext, points: ReadonlyArray<Position>): ScenePrimitive => ({
@@ -33,6 +36,7 @@ const normalArrow = defineArrow({
   name: BuiltinArrowShape.Normal,
   backX: 0,
   lineContactX: 0,
+  paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
     filledPath(context, [
       [0, 0],
@@ -71,6 +75,7 @@ const openArrow = defineArrow({
   backX: 1,
   lineContactX: 1,
   tipX: 9,
+  paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
     hollowPath(context, [
       [1, 1],
@@ -85,6 +90,7 @@ const stealthArrow = defineArrow({
   name: BuiltinArrowShape.Stealth,
   backX: 0,
   lineContactX: 3,
+  paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
     filledPath(context, [
       [0, 0],
@@ -102,6 +108,7 @@ const openStealthArrow = defineArrow({
   backX: 1,
   lineContactX: 3,
   tipX: 9,
+  paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
     hollowPath(context, [
       [1, 1],
@@ -117,6 +124,7 @@ const circleArrow = defineArrow({
   name: BuiltinArrowShape.Circle,
   backX: 0,
   lineContactX: 0,
+  paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
     {
       type: 'ellipse',
@@ -145,6 +153,7 @@ const openCircleArrow = defineArrow({
   isHollow: true,
   backX: 0.75,
   lineContactX: 0.75,
+  paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
     {
       type: 'ellipse',

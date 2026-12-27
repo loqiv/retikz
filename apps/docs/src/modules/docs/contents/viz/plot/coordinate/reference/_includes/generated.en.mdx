@@ -1873,13 +1873,12 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 
 <ApiTable>
 
-| Member          | Type                  | Default | Description                                                                                           |
-| --------------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `anchor?`       | `Position`            | —       | Semantic anchor used by datum anchors and locators; defaults to `position` when omitted               |
-| `cornerRadius?` | `number`              | —       | Corner radius forwarded to the top-level Core node (omitted when already encoded in `shape.params`)   |
-| `minimumSize?`  | `number \| IRBoxSize` | —       | Optional minimum node size layout (such as closed-form rectangle width/height or uniform scalar size) |
-| `position`      | `Position`            | —       | Base position written to Core `IRNode.position`                                                       |
-| `shape?`        | `IRShapeValue`        | —       | Target Core node shape; defaults to Core’s default rectangle when omitted                             |
+| Member         | Type                  | Default | Description                                                                                           |
+| -------------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `anchor?`      | `Position`            | —       | Semantic anchor used by datum anchors and locators; defaults to `position` when omitted               |
+| `minimumSize?` | `number \| IRBoxSize` | —       | Optional minimum node size layout (such as closed-form rectangle width/height or uniform scalar size) |
+| `position`     | `Position`            | —       | Base position written to Core `IRNode.position`                                                       |
+| `shape?`       | `IRShapeValue`        | —       | Target Core node shape; defaults to Core’s default rectangle when omitted                             |
 
 </ApiTable>
 
@@ -1893,7 +1892,6 @@ export type CellGeometry = {
   anchor?: Position;
   shape?: IRShapeValue;
   minimumSize?: number | IRBoxSize;
-  cornerRadius?: number;
 };
 ```
 
@@ -1933,7 +1931,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={273}>canProjectCell</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={267}>canProjectCell</ApiSourceLink>
 
 Returns `true` when `projectCell` is provided, or when `supportsCellProjection` is not `false` and the frame is 2D with `projectMappedRoles` (enabling the default sampled-polygon fallback)
 
@@ -1962,7 +1960,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={286}>projectCoordinateCell</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={280}>projectCoordinateCell</ApiSourceLink>
 
 Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)
 

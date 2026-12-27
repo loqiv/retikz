@@ -31,13 +31,13 @@ description: 定义并注册整条 Path 的输出方式，复用公开的描边�
 
 ```tsx
 import type { PathLayoutPart, ScenePrimitive } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { z } from 'zod';
 
 const HighlightOptionsSchema = z.strictObject({
   strokeWidth: z.number().positive(),
 });
-const HighlightPathSchema = PathSchema.extend({
+const HighlightPathSchema = PathBaseSchema.extend({
   kind: z.literal('highlight'),
   kindOptions: HighlightOptionsSchema,
 });

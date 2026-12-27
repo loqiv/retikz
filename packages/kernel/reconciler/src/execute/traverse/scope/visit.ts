@@ -39,7 +39,7 @@ const unusedEnvelope = calculateScopeRectangleEnvelope(undefined);
 export const needsScopeEnvelope = (
   ir: Omit<IRScope, 'children'>,
   preparation: ScopePlacementPreparation,
-  parent: SubtreeCompileContext,
+  parent: Pick<SubtreeCompileContext, 'paintOnly' | 'collectPaintGeometry'>,
 ): boolean =>
   preparation.preliminaryTransforms === undefined ||
   preparation.positionTarget !== undefined ||
@@ -49,7 +49,7 @@ export const needsScopeEnvelope = (
 /** 有 scope.id 时注册占位布局，返回后续替换所需的父 namespace frame 深度 */
 const registerScopeLayoutPlaceholder = (
   runtime: CompileRuntime,
-  ir: IRScope,
+  id: string | undefined,
   input: ScopeLayoutPlaceholderContext,
 ): number => {
   const { index, frame, scopeId } = input;
@@ -57,14 +57,14 @@ const registerScopeLayoutPlaceholder = (
     context: { pathPrefix: locatorPrefix, transformChains },
   } = frame;
   const parentFrameDepth = runtime.state.execution.namespaceStack.depth - 1;
-  if (ir.id === undefined) {
+  if (id === undefined) {
     return parentFrameDepth;
   }
 
   const placeholderLayout = {
     position: runtime.state.execution.scopeTransformComposer.apply([0, 0], transformChains),
   };
-  runtime.state.execution.namespaceStack.register(ir.id, {
+  runtime.state.execution.namespaceStack.register(id, {
     geometry: placeholderLayout,
     irPath: [...createCompileChildPath(locatorPrefix, index), 'id'],
     state: 'scope-placeholder',
@@ -148,7 +148,7 @@ export const prepareScopeExecution = (
       ? transformChains
       : runtime.state.execution.scopeTransformComposer.append(transformChains, preliminaryTransforms);
   const scopeId = runtime.state.execution.namespaceStack.enterScope(paintOnly ? undefined : ir.id);
-  const parentFrameDepth = paintOnly ? -1 : registerScopeLayoutPlaceholder(runtime, ir, { index, frame, scopeId });
+  const parentFrameDepth = paintOnly ? -1 : registerScopeLayoutPlaceholder(runtime, ir.id, { index, frame, scopeId });
 
   const didPushNamespaceFrame = ir.localNamespace === true;
   if (didPushNamespaceFrame) {
@@ -428,12 +428,12 @@ export const visitScope = (
     compileScopeTree(env, target, frame, options);
     return;
   }
-  const blockStage =
-    options.blockStage ??
+  const blockInput =
+    options.blockInput ??
     (!options.compileNested && ir.children.every(child => !('namespace' in child) && child.type !== 'scope')
-      ? { input: [ir], layouts: [] }
+      ? [ir]
       : undefined);
-  if (!blockStage) {
+  if (!blockInput) {
     compileScopeTree(env, target, frame, options);
     return;
   }
@@ -442,8 +442,7 @@ export const visitScope = (
     output,
     frame,
     occurrence,
-    input: blockStage.input,
-    layouts: blockStage.layouts,
+    input: blockInput,
     compile: local => compileScopeTree(env, target, local, options),
   });
 };

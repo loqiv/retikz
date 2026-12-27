@@ -57,8 +57,10 @@ export const bendControlPoints = (
   const apexOffset = (chord / 2) * Math.tan((bendAngle * DEG_TO_RAD) / 2);
   const controlOffset = (4 / 3) * apexOffset;
 
-  const c1: Position = [from[0] + dx / 3 + controlOffset * nx, from[1] + dy / 3 + controlOffset * ny];
-  const c2: Position = [from[0] + (2 * dx) / 3 + controlOffset * nx, from[1] + (2 * dy) / 3 + controlOffset * ny];
+  const thirdDx = dx / 3;
+  const thirdDy = dy / 3;
+  const c1: Position = [from[0] + thirdDx + controlOffset * nx, from[1] + thirdDy + controlOffset * ny];
+  const c2: Position = [from[0] + 2 * thirdDx + controlOffset * nx, from[1] + 2 * thirdDy + controlOffset * ny];
   assertFiniteBendControls(c1, c2);
 
   return [c1, c2];

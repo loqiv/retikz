@@ -102,7 +102,7 @@ describe('箭头端点重叠控制演示', () => {
 
   const arrowsOf = (markup: string) =>
     [...new DOMParser().parseFromString(markup, 'text/html').querySelectorAll('g[transform]')].filter(group =>
-      /rotate\([^)]*\) scale\([^)]*\) translate\(/.test(group.getAttribute('transform') ?? ''),
+      /(?:rotate\([^)]*\) )?scale\([^)]*\) translate\(/.test(group.getAttribute('transform') ?? ''),
     );
 
   it('滑块改变箭头进入深度，同时保持固定取景和 pattern 矩形', () => {

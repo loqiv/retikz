@@ -38,6 +38,33 @@ describe('[lower-tex] createLowerTex，带有假引擎', () => {
     expect(calls).toBe(3);
   });
 
+  it('有界 LRU 缓存达到 512 上限后淘汰最久未使用条目并保留近期命中条目', () => {
+    const converted: Array<string> = [];
+    const engine: MathJaxSvgEngine = {
+      convert: tex => {
+        converted.push(tex);
+        return fakeSvg(tex);
+      },
+    };
+    const lower = createLowerTex(engine);
+
+    for (let i = 0; i < 512; i += 1) lower({ tex: `f_${i}` }, { fontSize: 14 });
+    expect(converted).toHaveLength(512);
+
+    // 命中 f_0 刷新其 LRU 顺序，随后写入第 513 条应淘汰 f_1 而保留 f_0
+    lower({ tex: 'f_0' }, { fontSize: 14 });
+    expect(converted).toHaveLength(512);
+
+    lower({ tex: 'f_512' }, { fontSize: 14 });
+    expect(converted).toHaveLength(513);
+
+    lower({ tex: 'f_0' }, { fontSize: 14 });
+    expect(converted).toHaveLength(513);
+
+    lower({ tex: 'f_1' }, { fontSize: 14 });
+    expect(converted).toHaveLength(514);
+  });
+
   it('引擎抛出时返回 null', () => {
     const lower = createLowerTex({
       convert: () => {

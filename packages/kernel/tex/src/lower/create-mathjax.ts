@@ -34,7 +34,7 @@ export const createMathJaxLowerTex = async (options?: MathJaxLowerTexOptions): P
       profile: options?.profile,
       extensions: options?.extensions,
     });
-    return createLowerTex(engine, { onDiagnostic: options?.onDiagnostic });
+    return createLowerTex(engine, options);
   } catch (error) {
     options?.onDiagnostic?.({
       kind: 'engine-error',

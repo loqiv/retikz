@@ -68,20 +68,26 @@ export type AnyInputEmbedAdapter = InputEmbedAdapter<never>;
  * 作者侧 Tier 2 嵌入输入
  * @template TProps 交给领域 adapter 的已类型化属性，默认使用字符串键记录
  */
-export type InputEmbed<TProps = Record<string, unknown>> = Readonly<{
-  type: 'embed';
-  adapter: AnyInputEmbedAdapter;
-  id?: string;
-  props: TProps;
-  authoring?: unknown;
-}> &
-  IRElementParticipation &
+export type InputEmbed<TProps = Record<string, unknown>> = Readonly<
+  {
+    type: 'embed';
+    adapter: AnyInputEmbedAdapter;
+    id?: string;
+    props: TProps;
+    authoring?: unknown;
+  } & IRElementParticipation
+> &
   BoundEmbed;
 
 /** 已在构造边界完成配对的异构嵌入输入 */
 export type AnyInputEmbed = InputEmbed<unknown>;
 
-/** 绑定当前作者位置的 adapter 与 props，不执行领域逻辑 */
+/**
+ * 绑定当前作者位置的 adapter 与 props，不执行领域逻辑
+ * @template TProps 领域属性对象类型
+ * @param config 嵌入适配器、领域属性及可选身份与参与配置
+ * @returns 已冻结且带名义保护的作者嵌入输入
+ */
 export const embed = <TProps>(
   config: Readonly<{
     adapter: InputEmbedAdapter<NoInfer<TProps>>;
@@ -95,8 +101,13 @@ export const embed = <TProps>(
     InputEmbed<TProps>,
     'type' | 'id' | 'authoring' | 'adapter' | 'props' | 'paintOnly' | 'pointerEvents'
   > = {
-    ...config,
     type: 'embed',
+    adapter: config.adapter,
+    props: config.props,
+    ...(config.id === undefined ? {} : { id: config.id }),
+    ...(config.authoring === undefined ? {} : { authoring: config.authoring }),
+    ...(config.paintOnly === undefined ? {} : { paintOnly: config.paintOnly }),
+    ...(config.pointerEvents === undefined ? {} : { pointerEvents: config.pointerEvents }),
   };
   // 名义标记只在类型层封闭构造入口
   return Object.freeze(node) as InputEmbed<TProps>;

@@ -1,4 +1,4 @@
-import type { IRScene, IRPath } from '@retikz/core';
+import type { IRScene, IRPath, IRTextBlock } from '@retikz/core';
 import { SceneSchema } from '@retikz/core';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { normalizeScene } from '@retikz/vanilla';
@@ -373,6 +373,60 @@ describe('React JSX Input 场景', () => {
 
     expect(vanillaScene).toEqual(jsonScene);
     expect(reactScene).toEqual(jsonScene);
+  });
+
+  it('StepLabel 透传完整 IRPathLabel 字段与富文本/公式 IRTextBlock', () => {
+    const richText: IRTextBlock = [{ segments: [{ text: 'x', font: { weight: 'bold' } }, { tex: 'y^2' }] }];
+    const input = convertReactToInputScene(
+      <Path>
+        <Step kind="move" to={[0, 0]} />
+        <Step kind="line" to={[100, 0]}>
+          <StepLabel
+            position={0.35}
+            positionMode="length"
+            positionGeometry="rounded"
+            side="bottom"
+            distance={12}
+            gap={6}
+            textColor="#2563eb"
+            opacity={0.8}
+            font={{ size: 11, weight: 'bold' }}
+            sloped
+            keepUpright={false}
+            interrupt
+          >
+            {richText}
+          </StepLabel>
+        </Step>
+      </Path>,
+    );
+
+    expect(SceneSchema.parse(normalizeScene(input).ir).children).toMatchObject([
+      {
+        type: 'path',
+        children: [
+          { kind: 'move' },
+          {
+            kind: 'line',
+            label: {
+              text: richText,
+              position: 0.35,
+              positionMode: 'length',
+              positionGeometry: 'rounded',
+              side: 'bottom',
+              distance: 12,
+              gap: 6,
+              textColor: '#2563eb',
+              opacity: 0.8,
+              font: { size: 11, weight: 'bold' },
+              sloped: true,
+              keepUpright: false,
+              interrupt: true,
+            },
+          },
+        ],
+      },
+    ]);
   });
 });
 

@@ -28,6 +28,7 @@ const expandStroke = (rect: BoundsRect, strokeWidth: number | undefined, hasMite
 const calculateMarkerBounds = (
   path: PathPrimitive,
   resolveClipBounds: (clipRef: string) => BoundsRect,
+  measurement: boolean,
 ): BoundsRect | undefined => {
   // 没有可见箭头时无需遍历路径计算端点与切线
   if (
@@ -55,6 +56,7 @@ const calculateMarkerBounds = (
             contextStroke,
           }),
           resolveClipBounds,
+          measurement,
         ),
       );
   }
@@ -68,8 +70,12 @@ const calculateStyledGeometryBounds = (
 ): BoundsRect | undefined => {
   if (primitive.opacity === 0) return undefined;
 
-  const isFillVisible = primitive.fill !== undefined && primitive.fillOpacity !== 0;
-  const isStrokeVisible = primitive.stroke !== undefined && primitive.strokeOpacity !== 0;
+  const isFillVisible = primitive.fill !== undefined && primitive.fill !== 'none' && primitive.fillOpacity !== 0;
+  const isStrokeVisible =
+    primitive.stroke !== undefined &&
+    primitive.stroke !== 'none' &&
+    primitive.strokeWidth !== 0 &&
+    primitive.strokeOpacity !== 0;
   if (!isFillVisible && !isStrokeVisible) return undefined;
 
   const geometry =
@@ -124,7 +130,7 @@ const calculatePrimitiveBounds = (
   const geometry = calculateStyledGeometryBounds(primitive);
 
   return primitive.type === 'path'
-    ? mergeBoundsRects(geometry, calculateMarkerBounds(primitive, resolveClipBounds))
+    ? mergeBoundsRects(geometry, calculateMarkerBounds(primitive, resolveClipBounds, measurement))
     : geometry;
 };
 

@@ -11,7 +11,7 @@ import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import { intersectRayWithArc } from '../src/algorithms/arc-intersection';
-import { isAngleWithinArcSweep } from '../src/primitives';
+import { isAngleWithinArcSweep } from '../src/primitives/arc';
 
 const centers: Array<Position> = [[2, 1]];
 const arcs = centers.map(center => ({ center, radius: 5, startAngleDeg: 0, endAngleDeg: 180 }));

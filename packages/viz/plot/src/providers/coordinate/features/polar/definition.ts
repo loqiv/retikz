@@ -137,7 +137,6 @@ const polar2DGuideFrameOf = (
   startAngle: number,
   endAngle: number,
   polarFrame: PolarCoordinateFrame,
-  layout: Polar2DLayout,
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>,
   roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined,
 ): PolarCoordinateFrame => {
@@ -162,7 +161,7 @@ const polar2DGuideFrameOf = (
   }
 
   return createPolarCoordinate({
-    center: layout.center,
+    center: polarFrame.center,
     innerRadius: Math.min(guideRadiusRange[0], guideRadiusRange[1]),
     outerRadius: Math.max(guideRadiusRange[0], guideRadiusRange[1]),
     startAngle: guideStartAngle,
@@ -339,14 +338,13 @@ const polar2DCoordinateDefinition = defineCoordinate({
     layoutAxes: (
       source,
       frame,
-      layout,
+      _layout,
       { axes, logicalRanges, fontSize, labelGap, textMeasurer, roleRanges }: CoordinateAxisLayoutContext,
     ): Array<CoordinateAxisLayout | null> => {
       const guideFrame = polar2DGuideFrameOf(
         source.startAngle,
         source.endAngle,
         frame as PolarCoordinateFrame,
-        layout,
         logicalRanges,
         roleRanges,
       );
@@ -366,7 +364,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
     projectGridLine: (
       source,
       frame,
-      layout,
+      _layout,
       { role, coordinate: projected, logicalRanges, roleRanges }: CoordinateGridProjectionContext,
     ): ReadonlyArray<PathCommand> | null => {
       if (!isFiniteNumber(projected)) return null;
@@ -374,7 +372,6 @@ const polar2DCoordinateDefinition = defineCoordinate({
         source.startAngle,
         source.endAngle,
         frame as PolarCoordinateFrame,
-        layout,
         logicalRanges,
         roleRanges,
       );

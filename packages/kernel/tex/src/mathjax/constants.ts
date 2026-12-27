@@ -31,7 +31,7 @@ export const MathJaxExtension = {
 } as const;
 
 /** MathJax 扩展的稳定规范顺序，供 profile 解析去重并生成确定性的扩展与 package 列表 */
-export const MATHJAX_EXTENSION_ORDER = Object.values(MathJaxExtension);
+export const MATHJAX_EXTENSION_ORDER: ReadonlyArray<MathJaxExtension> = Object.freeze(Object.values(MathJaxExtension));
 
 /**
  * MathJax 配置档取值

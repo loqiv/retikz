@@ -177,11 +177,11 @@ const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
 
 const buildScaleLineage = (
   spec: IRPlot,
-  definitions: PlotLineageLowerOptions['definitions'],
+  coordinates: NonNullable<PlotLineageLowerOptions['definitions']>['coordinates'],
   viewResolution?: ViewResolution,
 ): Array<PlotScaleLineage> => {
   const { coordinateScopes, facets } = viewResolution ?? resolveView(spec);
-  const registry = resolveCoordinateRegistry(definitions?.coordinates);
+  const registry = resolveCoordinateRegistry(coordinates);
   const byName = new Map<string, NonNullable<PlotScaleLineage['channels']>>();
   const facet = facets.at(0);
   const facetViewId = facet !== undefined ? formatFacetViewId(facet) : undefined;
@@ -311,7 +311,7 @@ const buildPlotLineage = (
     data: { root: rootLineage, marks: markData },
     marks,
     ...(lineageOptions.scaleMappings
-      ? { scales: buildScaleLineage(spec, options.definitions, plan.viewResolution) }
+      ? { scales: buildScaleLineage(spec, options.definitions?.coordinates, plan.viewResolution) }
       : {}),
     ...(lineageOptions.viewContext ? { view: buildViewLineage(spec) } : {}),
   };
@@ -334,7 +334,7 @@ export const readPreparedPlotLineage = (
   const isFaceted = view.facets.length > 0;
   const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
   const panels = isFaceted ? view.facets.flatMap(facet => resolveFacetPanels(facet, prepared.root.rows, scopeIds)) : [];
-  assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined);
+  assertPreparedPlotDataMatchesScopes(spec.marks, prepared, isFaceted ? panels : undefined);
   const rootDataView = prepared.root;
   const matchingPanelResultsFor = (mark: IRPlotMark, markIndex: number) =>
     prepared.panels.flatMap((panel, panelIndex) => {
@@ -414,7 +414,7 @@ export const createPlotLineageLocator = (
   options: PlotLineageLowerOptions,
   preparedData?: PreparedPlotData,
 ): PlotLineageLocator => {
-  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options, preparedData);
+  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options.layout, preparedData);
   if (!valid) {
     return {
       datum: () => null,
@@ -431,7 +431,7 @@ export const createPlotLineageLocator = (
     preparedData,
     { collectFacts: true },
   );
-  const locator = createPlotLocatorFromCandidate(spec, options, lowered);
+  const locator = createPlotLocatorFromCandidate(spec, lowered.loweredFacts);
   const lineage = buildPlotLineage(spec, options, lowered.plan);
 
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(

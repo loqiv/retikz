@@ -29,63 +29,58 @@ export type FlowLayoutRegistryResolution = Readonly<{
   defaultLayout: FlowLayoutDefinition;
 }>;
 
-const invalidDefinition = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
+const invalidDefinition = (definitionName: string, reason: string, cause?: unknown): never => {
   throw new RetikzLinkError({
     code: RetikzLinkErrorCode.ProviderDefinitionInvalid,
-    message: `Flow Layout Definition '${definition.name}' is invalid: ${reason}`,
-    details: { capability: 'flow-layout', key: definition.name, reason },
+    message: `Flow Layout Definition '${definitionName}' is invalid: ${reason}`,
+    details: { capability: 'flow-layout', key: definitionName, reason },
     cause,
   });
 };
 
 /** 断言单个 Flow 布局定义的能力矩阵依赖关系与默认配置合法 */
 const assertFlowLayoutDefinition = (definition: FlowLayoutDefinition): void => {
-  const assertUniqueValues = <T>(
-    values: ReadonlyArray<T>,
-    label: string,
-    layoutDefinition: FlowLayoutDefinition,
-  ): void => {
-    if (values.length === 0) invalidDefinition(layoutDefinition, `${label} must not be empty.`);
+  const assertUniqueValues = <T>(values: ReadonlyArray<T>, label: string): void => {
+    if (values.length === 0) invalidDefinition(definition.name, `${label} must not be empty.`);
     const unique = new Set(values);
-    if (unique.size !== values.length) invalidDefinition(layoutDefinition, `${label} must not contain duplicates.`);
+    if (unique.size !== values.length) invalidDefinition(definition.name, `${label} must not contain duplicates.`);
   };
 
-  const assertFiniteNonNegative = (value: number, label: string, layoutDefinition: FlowLayoutDefinition): void => {
+  const assertFiniteNonNegative = (value: number, label: string): void => {
     if (!Number.isFinite(value) || value < 0)
-      invalidDefinition(layoutDefinition, `${label} must be finite and non-negative.`);
+      invalidDefinition(definition.name, `${label} must be finite and non-negative.`);
   };
 
   const capabilities = definition.capabilities;
   const defaults = definition.defaults;
 
   if (capabilities.groupEndpoints && !capabilities.compoundScopes) {
-    invalidDefinition(definition, 'groupEndpoints requires compoundScopes.');
+    invalidDefinition(definition.name, 'groupEndpoints requires compoundScopes.');
   }
 
   if (capabilities.crossScopeRelations && !capabilities.compoundScopes) {
-    invalidDefinition(definition, 'crossScopeRelations requires compoundScopes.');
+    invalidDefinition(definition.name, 'crossScopeRelations requires compoundScopes.');
   }
 
-  assertUniqueValues(capabilities.relationDirections, 'relationDirections', definition);
+  assertUniqueValues(capabilities.relationDirections, 'relationDirections');
   assertUniqueValues(
     capabilities.routing.map(item => item.kind),
     'routing',
-    definition,
   );
 
   for (const item of capabilities.routing) {
     if (item.kind === 'curve' || item.kind === 'cubic') {
-      assertUniqueValues(item.modes, 'routing modes', definition);
+      assertUniqueValues(item.modes, 'routing modes');
     }
   }
 
-  assertUniqueValues(capabilities.placementKinds, 'placementKinds', definition);
-  assertFiniteNonNegative(defaults.nodeGap, 'defaults.nodeGap', definition);
-  assertFiniteNonNegative(defaults.rankGap, 'defaults.rankGap', definition);
-  assertFiniteNonNegative(defaults.placementGap.horizontal, 'defaults.placementGap.horizontal', definition);
-  assertFiniteNonNegative(defaults.placementGap.vertical, 'defaults.placementGap.vertical', definition);
+  assertUniqueValues(capabilities.placementKinds, 'placementKinds');
+  assertFiniteNonNegative(defaults.nodeGap, 'defaults.nodeGap');
+  assertFiniteNonNegative(defaults.rankGap, 'defaults.rankGap');
+  assertFiniteNonNegative(defaults.placementGap.horizontal, 'defaults.placementGap.horizontal');
+  assertFiniteNonNegative(defaults.placementGap.vertical, 'defaults.placementGap.vertical');
   if (!capabilities.routing.some(item => item.kind === defaults.routing.kind)) {
-    invalidDefinition(definition, 'defaults.routing.kind is not declared by routing.');
+    invalidDefinition(definition.name, 'defaults.routing.kind is not declared by routing.');
   }
 
   const supportsOrthogonal = capabilities.routing.some(
@@ -94,12 +89,12 @@ const assertFlowLayoutDefinition = (definition: FlowLayoutDefinition): void => {
   const radius = defaults.routing.orthogonalCornerRadius;
   if (supportsOrthogonal !== (radius !== undefined)) {
     invalidDefinition(
-      definition,
+      definition.name,
       'orthogonalCornerRadius must exist exactly when an axis-aligned routing kind is supported.',
     );
   }
 
-  if (radius !== undefined) assertFiniteNonNegative(radius, 'defaults.routing.orthogonalCornerRadius', definition);
+  if (radius !== undefined) assertFiniteNonNegative(radius, 'defaults.routing.orthogonalCornerRadius');
 };
 
 /** 合并内置与自定义 Flow 布局定义并校验完整性，按对象引用去重后选定默认布局（默认仅内置并选用 `layered`）。定义无效、同名冲突或默认布局未注册时抛出 `RetikzLinkError` */

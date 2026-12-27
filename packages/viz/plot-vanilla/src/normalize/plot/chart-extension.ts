@@ -123,8 +123,8 @@ export const assertChartExtensionCollection = (
 };
 
 const chartExtensionScalesAndCoordinateOf = (
-  collected: PlotDeclarationNormalizationState,
-  context: PlotAuthoringContext,
+  declaredScales: Array<InputPlotScale>,
+  context: Pick<PlotAuthoringContext, 'coordinate' | 'scales'>,
 ): { scales: Array<IRPlotScaleOperation>; coordinate: IRPlotCoordinateOperation | undefined } => {
   const coordinateKind = coordinateTypeOf(context.coordinate?.value);
   if (context.scales !== undefined) {
@@ -134,7 +134,7 @@ const chartExtensionScalesAndCoordinateOf = (
     };
   }
 
-  const explicitScales = collectExplicitScales(collected.scales, coordinateKind);
+  const explicitScales = collectExplicitScales(declaredScales, coordinateKind);
   if (coordinateKind === 'custom' && context.coordinate !== undefined) {
     return bindCustomCoordinateScales(context.coordinate.value, explicitScales);
   }
@@ -168,7 +168,7 @@ export const normalizeChartExtension = (
   collected: PlotDeclarationNormalizationState,
 ): PlotMemberFragment => {
   const transforms = assembledTransformsOf(collected, context);
-  const { scales, coordinate } = chartExtensionScalesAndCoordinateOf(collected, context);
+  const { scales, coordinate } = chartExtensionScalesAndCoordinateOf(collected.scales, context);
   const declaredGuides: Array<InputPlotGuide> =
     context.guides === undefined
       ? [

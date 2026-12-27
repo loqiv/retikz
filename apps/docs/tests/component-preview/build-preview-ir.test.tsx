@@ -4,7 +4,7 @@ import type { CoreProviderContribution } from '@retikz/core';
 import { FlowDiagram, FlowNode } from '@retikz/link-react/flow';
 import { Plot, PointMark } from '@retikz/plot-react';
 import { Draw, Layout, Node } from '@retikz/react';
-import type { ScopeStyleProps } from '@retikz/react';
+import type { ScopeProps } from '@retikz/react';
 import { Circle, Ellipse, Rectangle, Polygon, Star, Arc, Sector } from '@retikz/standard-react/shape';
 import { block } from '@retikz/standard-vanilla/block';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -174,7 +174,7 @@ describe('buildPreviewIR', () => {
     expect(vanilla.svg).toContain('stroke="#123456"');
   });
 
-  it.each<ScopeStyleProps | undefined>([undefined, {}, { defaults: undefined }])(
+  it.each<Pick<ScopeProps, 'defaults'> | undefined>([undefined, {}, { defaults: undefined }])(
     'rootScope %j 没有 defaults 时不添加 Scope',
     rootScope => {
       const preview = buildPreviewIR(() => (

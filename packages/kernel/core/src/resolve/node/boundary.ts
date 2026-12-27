@@ -42,7 +42,7 @@ export const resolveNodeBoundary = (
     };
   }
 
-  const resolvedShape = resolveNodeShapePreset(boundary, context.shapeRegistry);
+  const resolvedShape = resolveNodeShapePreset(boundary);
   const shapeDef = context.shapeRegistry.get(resolvedShape.type);
   if (shapeDef !== undefined) {
     return {

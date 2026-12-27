@@ -84,8 +84,11 @@ export type {
   InputLayer,
   LayerName,
   LayerReconcilerOptions,
+  LayerSnapshot,
   NamedLayerResult,
   ProcessOptions,
   RenderToSvgOptions,
+  SceneInputBindings,
+  SceneRuntimeOptions,
   SceneViewOptions,
 } from './runtime';

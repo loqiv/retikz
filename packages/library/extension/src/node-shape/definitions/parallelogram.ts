@@ -37,8 +37,7 @@ const ParallelogramShapeParamsSchema = strictObject({
 export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsSchema>;
 
 /** 根据高度与斜边倾角计算上下边水平错位距离。倾角为 `90` 度时返回 `0`，结果接近整数时吸附以消除浮点误差 */
-const slantOffset = (halfHeight: number, params: ParallelogramShapeParams): number => {
-  const angle = params.slantAngle;
+const slantOffset = (halfHeight: number, angle: number): number => {
   if (angle === 90) return 0;
 
   const offset = (2 * halfHeight) / Math.tan(angle * DEG_TO_RAD);
@@ -51,7 +50,7 @@ const slantOffset = (halfHeight: number, params: ParallelogramShapeParams): numb
 const parallelogramVertices =
   (params: ParallelogramShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {
-    const offset = slantOffset(halfHeight, params);
+    const offset = slantOffset(halfHeight, params.slantAngle);
     if (params.slantDirection === 'right') {
       return [
         [-halfWidth + offset, -halfHeight],
@@ -79,7 +78,7 @@ export const parallelogramShapeDefinition = defineShape<ParallelogramShapeParams
   paramsSchema: ParallelogramShapeParamsSchema,
   computeCircumscribedGeometry: (innerHalfWidth, innerHalfHeight, params) => {
     const sharp = {
-      halfWidth: innerHalfWidth + Math.abs(slantOffset(innerHalfHeight, params)),
+      halfWidth: innerHalfWidth + Math.abs(slantOffset(innerHalfHeight, params.slantAngle)),
       halfHeight: innerHalfHeight,
     };
     return circumscribeRoundedPolygon(

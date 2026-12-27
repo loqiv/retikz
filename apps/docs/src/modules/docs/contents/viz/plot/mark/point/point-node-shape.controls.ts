@@ -29,6 +29,7 @@ export const POINT_NODE_SHAPE_CONTROL_IDS = {
 export type PointNodeShapeValues = {
   shape: string;
   size: number;
+  cornerRadius?: number;
   starPoints: number;
   polygonSides: number;
 };
@@ -40,7 +41,9 @@ export const pointNodeShapeOf = (
   switch (values.shape) {
     case 'rectangle':
     case 'wide-rectangle':
-      return 'rectangle';
+      return values.cornerRadius && values.cornerRadius > 0
+        ? { type: 'rectangle', params: { cornerRadius: values.cornerRadius } }
+        : 'rectangle';
     case 'diamond':
       return 'diamond';
     case 'star':
@@ -307,7 +310,6 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
     ],
     relatedApis: [
       'PointMark.orientation',
-      'PointMark.cornerRadius',
       'PointMark.scale',
       'PointMark.padding',
       'PointMark.margin',

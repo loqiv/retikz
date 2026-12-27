@@ -82,7 +82,7 @@ const gridTrackCount = (
 const projectPlacementBounds = (
   input: InputFlowLayoutPlacement,
   output: FlowLayoutPlacementOutput,
-  flow: InputFlowLayoutComputation,
+  flowElements: ReadonlyArray<InputFlowLayoutElement>,
 ): FlowLayoutPlacementOutput => {
   const excluded = input.layout.excludeFromBounds;
   if (excluded === undefined || excluded.length === 0) return output;
@@ -99,7 +99,7 @@ const projectPlacementBounds = (
     return undefined;
   };
 
-  const owner = findLayout(flow.elements)!;
+  const owner = findLayout(flowElements)!;
   const children = owner.kind === 'leaf' ? [] : owner.elements;
   let contribution: BoundsRect | undefined;
 
@@ -228,7 +228,7 @@ export const createFlowLayoutExecutionContext = (
             bounds: context.getAllocationBounds(handle),
             elements: placements.map(item => ({ id: item.key, bounds: item.allocationBounds })),
           },
-          flow,
+          flow.elements,
         );
       }
 
@@ -254,7 +254,7 @@ export const createFlowLayoutExecutionContext = (
           bounds: context.getAllocationBounds(handle),
           elements: placements.map(item => ({ id: item.key, bounds: item.allocationBounds })),
         },
-        flow,
+        flow.elements,
       );
     } catch (cause) {
       if (cause instanceof RetikzLinkError) throw cause;

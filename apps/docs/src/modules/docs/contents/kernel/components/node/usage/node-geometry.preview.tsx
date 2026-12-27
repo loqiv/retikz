@@ -23,7 +23,7 @@ export const NodeGeometryPreview = (values: NodeGeometryPreviewValues) => (
     <Node
       id="Q"
       position={[...nodeGeometryFrame.subjectPosition]}
-      cornerRadius={values.cornerRadius}
+      shape={{ type: 'rectangle', params: { cornerRadius: values.cornerRadius } }}
       scale={values.scale}
       rotate={values.rotate}
       style={{ fill: '#f97316', stroke: '#c2410c', textColor: 'white' }}

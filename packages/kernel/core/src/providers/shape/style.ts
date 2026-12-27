@@ -33,9 +33,9 @@ type RectPrimitiveStyle = Pick<
   | 'blendMode'
 >;
 
-/** 将 shape style 落到 ellipse primitive；过滤 cornerRadius 并补默认 fill / stroke / strokeWidth */
+/** 将 shape style 落到 ellipse primitive 并补默认 fill / stroke / strokeWidth */
 export const ellipsePrimitiveStyle = (style: CompiledShapeStyle): EllipsePrimitiveStyle => {
-  const { fill, stroke, strokeWidth, fillRule: _fillRule, cornerRadius: _cornerRadius, ...passthroughStyle } = style;
+  const { fill, stroke, strokeWidth, fillRule: _fillRule, ...passthroughStyle } = style;
   return {
     ...passthroughStyle,
     fill: fill ?? 'transparent',
@@ -44,7 +44,7 @@ export const ellipsePrimitiveStyle = (style: CompiledShapeStyle): EllipsePrimiti
   };
 };
 
-/** 将 shape style 落到 rect primitive；用调用方圆角覆盖 style.cornerRadius */
+/** 将 shape style 落到 rect primitive 并附加圆角半径 */
 export const rectPrimitiveStyle = (style: CompiledShapeStyle, cornerRadius: number | undefined): RectPrimitiveStyle => {
   const { fill, stroke, strokeWidth, fillRule: _fillRule, ...passthroughStyle } = style;
   return {

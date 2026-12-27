@@ -32,14 +32,14 @@ describe('Layout 测量接线', () => {
       await act(() => root.unmount());
     }
   });
-  it('SSR 保留显示字体，不将宿主 CSS 字体注入测量', () => {
+  it('SSR 仅输出宿主壳并保留显示字体，不提前编译或调用测量器', () => {
     const measureText = vi.fn(() => ({ width: 80, height: 16 }));
     const html = renderToStaticMarkup(
       <Layout compile={{ measureText }} style={{ fontFamily: 'serif' }}>
         <Node position={[0, 0]}>Alpha</Node>
       </Layout>,
     );
-    expect(measureText).toHaveBeenCalledWith('Alpha', expect.not.objectContaining({ family: 'serif' }), false);
+    expect(measureText).not.toHaveBeenCalled();
     expect(html).toContain('font-family:serif');
   });
 });

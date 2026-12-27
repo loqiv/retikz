@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack } from '@retikz/core';
 import type { AnimationMode } from '@retikz/react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -11,7 +11,7 @@ import { PreviewPanel, usePreviewPanelState } from '../../src/modules/docs/compo
 import type { PreviewControlState } from '../../src/modules/docs/components/component-preview/types';
 import { useComponentPreviewStore } from '../../src/modules/docs/store/useComponentPreviewStore';
 
-const FADE: Array<IRAnimationTrack> = [
+const FADE: Array<IRElementAnimationTrack> = [
   {
     property: 'opacity',
     keyframes: [

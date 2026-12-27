@@ -15,15 +15,12 @@ export type JsonValue = string | number | boolean | null | ReadonlyArray<JsonVal
 export type JsonObject = ZodInfer<typeof JsonObjectSchema>;
 
 /**
- * 双向检查两个类型是否等价
+ * 严格双向检查两个类型是否完全等价（区分 `any`、`readonly` 与可选修饰符）
  * @template TActual 待比较的实际类型
  * @template TExpected 作为比较基准的预期类型
  */
-export type AssertEqual<TActual, TExpected> = [TActual] extends [TExpected]
-  ? [TExpected] extends [TActual]
-    ? true
-    : false
-  : false;
+export type AssertEqual<TActual, TExpected> =
+  (<T>() => T extends TActual ? 1 : 2) extends <T>() => T extends TExpected ? 1 : 2 ? true : false;
 
 /**
  * 保留已知字符串提示，同时接受任意字符串
@@ -39,11 +36,13 @@ export type OpenString<T extends string> = T | (string & {});
 export type WithRequiredProperties<T, TKey extends keyof T> = T & Required<Pick<T, TKey>>;
 
 /**
- * 将指定属性扩展为可选，同时保留其余属性
- * @template T 待调整属性的对象类型
+ * 将指定属性扩展为可选，同时保留其余属性（对判别联合逐分支分配）
+ * @template T 待调整属性的对象或联合类型
  * @template TKey 需要设为可选的属性键
  */
-export type WithOptionalProperties<T, TKey extends keyof T> = Omit<T, TKey> & Partial<Pick<T, TKey>>;
+export type WithOptionalProperties<T, TKey extends keyof T> = T extends unknown
+  ? Omit<T, TKey> & Partial<Pick<T, TKey>>
+  : never;
 
 /**
  * 从候选属性中恰好选择一个，其余属性不能同时提供

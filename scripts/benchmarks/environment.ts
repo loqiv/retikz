@@ -52,7 +52,7 @@ export const captureBenchmarkContext = (
         ...options.configFiles.map(path => resolve(root, path)),
         ...listSourceFiles(join(repository, 'scripts', 'benchmarks')),
       ]),
-      artifact: options.artifact ?? 'native-esm',
+      artifact: 'native-esm',
       ...execution,
       sampling,
     },

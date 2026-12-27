@@ -19,7 +19,7 @@ export const layoutQueue: CellLayout<CanonicalQueue> = (structure, request, base
   void namespace;
   void type;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'queue-cell' }, scope, context);
-  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, context);
+  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, request);
   const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     const horizontal = layout.direction === 'left' || layout.direction === 'right';
@@ -51,5 +51,5 @@ export const layoutQueue: CellLayout<CanonicalQueue> = (structure, request, base
     if (output)
       extra.push({ type: 'scope', children: [createOperationArrow(output, [point(-half - 8), point(-half - 32)])] });
   }
-  return layoutCells(cells, { width, height, scope, extra, decoration: { label, style: defaultCell?.style } }, context);
+  return layoutCells(cells, { width, height, scope, extra, decoration: { label, style: defaultCell?.style } }, request);
 };

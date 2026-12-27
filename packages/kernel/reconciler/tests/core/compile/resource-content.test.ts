@@ -5,7 +5,7 @@ import {
   defineMark,
   definePath,
   definePattern,
-  PathSchema,
+  PathBaseSchema,
   PatternLineStyleCycleSchema,
   PatternLineStyleSchema,
   visitSceneContent,
@@ -319,7 +319,7 @@ describe('Scene 资源依赖关闭', () => {
     const patterns = [definePattern({ name: 'first', emit: () => [rectangle] })];
     const path = definePath({
       name: 'custom',
-      schema: PathSchema.extend({ kind: literal('custom') }),
+      schema: PathBaseSchema.extend({ kind: literal('custom') }),
       layout: context => {
         const part = context.layoutStroke({
           type: 'path',

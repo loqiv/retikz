@@ -146,8 +146,7 @@ const Demo: FC<UnitCircleProps> = props => {
       {/* Use colored formula rows and default-color hints for grouping. */}
       <Node
         position={[320, 10]}
-        shape="rectangle"
-        cornerRadius={6}
+        shape={{ type: 'rectangle', params: { cornerRadius: 6 } }}
         text={[
           { text: i18n.angle, fill: 'green' },
           i18n.radians,

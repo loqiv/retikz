@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRNode, IRScope, IRTextBlock } from '@retikz/core';
 import { Side } from '@retikz/core';
 import type { IRFlexLayoutItem } from '@retikz/layout';
 import { createFlexLayout, FlexLayoutDirection, LayoutAlignment } from '@retikz/layout';
@@ -8,7 +8,6 @@ import { createSurface } from '@retikz/standard/presentation';
 import type { CanonicalLinkTextAppearance } from '../theme';
 import { mergeLinkPresentationTextAppearance } from '../theme';
 import type { LinkFoundationResolution } from './resolve';
-import type { IRLinkPresentationText } from './schema';
 
 const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRFlexLayoutItem => ({
   kind: 'flex',
@@ -22,16 +21,13 @@ const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRF
 });
 
 /** 创建仅绘制文本的无边框 Core Node，用于渲染图示标题或说明 */
-const createLinkPresentationTextNode = (
-  text: IRLinkPresentationText,
-  appearance: CanonicalLinkTextAppearance,
-): IRNode => ({
+const createLinkPresentationTextNode = (text: IRTextBlock, appearance: CanonicalLinkTextAppearance): IRNode => ({
   type: 'node',
   position: [0, 0],
   shape: 'rectangle',
   scale: 1,
   rotate: 0,
-  text: text.text,
+  text,
   style: {
     fill: 'none',
     stroke: 'none',
@@ -60,21 +56,21 @@ const headingContent = (resolution: LinkFoundationResolution): IRScope | undefin
     if (description === undefined) return undefined;
 
     child = createLinkPresentationTextNode(
-      description,
+      description.text,
       mergeLinkPresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
   } else if (description === undefined) {
     child = createLinkPresentationTextNode(
-      title,
+      title.text,
       mergeLinkPresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
   } else {
     const titleNode = createLinkPresentationTextNode(
-      title,
+      title.text,
       mergeLinkPresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
     const descriptionNode = createLinkPresentationTextNode(
-      description,
+      description.text,
       mergeLinkPresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
     child = createFlexLayout({

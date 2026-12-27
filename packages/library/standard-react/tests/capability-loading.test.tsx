@@ -70,19 +70,12 @@ describe('Standard React 定义加载', () => {
   });
 
   it('对相同显式定义对象进行去重，并拒绝同一键上的不同对象', () => {
+    const grid = <Grid bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />;
     expect(() =>
-      renderToStaticMarkup(
-        <Layout compile={{ composites: [gridDefinition] }} width={120} height={80}>
-          <Grid bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
-        </Layout>,
-      ),
+      compileToScene(convertReactToInputScene(grid), { compile: { composites: [gridDefinition] } }),
     ).not.toThrow();
     expect(() =>
-      renderToStaticMarkup(
-        <Layout compile={{ composites: [{ ...gridDefinition }] }} width={120} height={80}>
-          <Grid bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
-        </Layout>,
-      ),
+      compileToScene(convertReactToInputScene(grid), { compile: { composites: [{ ...gridDefinition }] } }),
     ).toThrow(/definition conflict.*standard\.grid/i);
   });
 });

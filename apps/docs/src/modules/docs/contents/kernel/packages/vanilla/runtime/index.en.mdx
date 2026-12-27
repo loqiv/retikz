@@ -41,10 +41,11 @@ const svg = renderToSvg(compiled, {
 });
 ```
 
-Two details matter when calling `renderToSvg(scene, options?)`:
+Three details matter when calling `renderToSvg(scene, options?)`:
 
 - **Default resource prefix**: `output.idPrefix` defaults to `'r'`. Pass distinct prefixes when embedding multiple SVGs with `<defs>` resources in one HTML page, and keep the same `idPrefix` across SSR and client mounting.
-- **Animation and snapshots**: In browsers, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference; in Node, SSR, or other environments without `matchMedia`, omitting it resolves to `enabled: true` (pass `animation.enabled: false` or `animation.snapshotAt` in milliseconds to export a static frame). Extract nested option types via `NonNullable<RenderToSvgOptions['output']>` or `NonNullable<RenderToSvgOptions['animation']>`.
+- **Output mode (`output.mode`)**: Defaults to `'hydratable'` (preserving 1:1 DOM topology and `data-retikz-id` hooks for client hydration and incremental reconciliation). Pass `output: { mode: 'static' }` (matching `SvgOutputMode` exported by `@retikz/render/svg`; `@retikz/vanilla` does not re-export the enum) when exporting standalone `.svg` files to include `xmlns` and enable offline size optimizations.
+- **Animation and snapshots**: In the default `'hydratable'` mode, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference in browsers and resolves to `enabled: true` in Node/SSR without `matchMedia`. In `output.mode: 'static'`, omitting `animation.enabled` deterministically enables CSS autoplay by default regardless of host `prefers-reduced-motion`, while interactive/manual tracks degrade to base state. In both modes, `animation.enabled: false` disables animations and `animation.snapshotAt` (in milliseconds) always takes precedence to bake a static frame. Extract nested option types via `NonNullable<RenderToSvgOptions['output']>` or `NonNullable<RenderToSvgOptions['animation']>`.
 
 To emit PNG, JPEG, or WebP bitmaps in Node or build scripts, pass the same compiled `Scene` from `compileToScene()` (or `runtime.current.compilation.result.scene`) to `renderSceneToImage(scene, { width, height, format })` from `@retikz/render/canvas-node` (requires installing `@retikz/render` and optional peer `@napi-rs/canvas`; see [Canvas · Node image export](/kernel/packages/render/canvas)).
 
@@ -186,10 +187,10 @@ Submission order defines display order; cancelling stale requests or ignoring la
 
 ## Errors and limitations
 
-- **Structured error codes**: Explicit failures throw `RetikzVanillaError` with one of five stable codes on `error.code`:
+- **Structured error codes**: Explicit failures throw `RetikzVanillaError` with one of three stable codes on `error.code`:
   - `VANILLA_NORMALIZE_ERROR`: shorthand syntax errors, duplicate layer names, or `InputEmbedAdapter.lower()` failures;
   - `VANILLA_PROCESSING_ERROR`: writing to a disposed `SceneRuntime` or `LayerStack`, unknown layer names, or reentrant stack edits;
-  - `VANILLA_RUNTIME_ERROR`, `VANILLA_DOM_ERROR`, and `VANILLA_ERROR`: stable error categories reserved for runtime, DOM host, and uncategorized failures (lower-level render/reconcile faults generally surface via `@retikz/reconciler` / `@retikz/render` or the two codes above).
+  - `VANILLA_ERROR`: fallback package-level error outside the categories above (lower-level reconcile/render faults surface via `@retikz/reconciler` / `@retikz/render`).
 - **No reentrant stack edits**: Do not call `replace()`, `replaceLayer()`, `setLayerOrder()`, or `removeLayer()` synchronously inside a `stack.subscribe()` callback or another active `LayerStack` edit; doing so throws `VANILLA_PROCESSING_ERROR`.
 - **Input stability**: Callers must keep passed `compile` options, Composite definitions, and nested objects immutable while a session is active.
 

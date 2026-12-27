@@ -90,7 +90,7 @@ For a specific projection, pass an object to `style.shadow`. It starts from an o
 
 ### Override a preset or specify a projection
 
-The left example modifies the colour and opacity of `md`; the right example supplies a projection without a preset. Use `shadow: 'none'` to disable an inherited shadow. An object with `{ preset: 'none', ... }` can still create a projection through explicit fields.
+The left example modifies the colour and opacity of `md`; the right example supplies a projection without a preset. Use the string shorthand `shadow: 'none'` to disable an inherited shadow; object `preset` values accept only active presets (`sm` through `2xl`) and reject `'none'`.
 
 <ComponentPreview files="shadow-object" size="sm" />
 

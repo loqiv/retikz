@@ -59,4 +59,24 @@ describe('相交', () => {
     expect(hitSeg![0]).toBeCloseTo(5e-6, 12);
     expect(hitSeg![1]).toBeCloseTo(5e-6, 12);
   });
+
+  it('lineCircle 与 circleCircle 拒绝负半径且斜角相切不因浮点消减漏交', () => {
+    expect(intersect.lineCircle({ origin: [0, 0], direction: [1, 0], center: [0, 0], radius: -10 })).toEqual([]);
+    expect(intersect.circleCircle({ centerA: [0, 0], radiusA: -5, centerB: [5, 0], radiusB: 5 })).toEqual([]);
+
+    for (let deg = 1; deg <= 89; deg += 1) {
+      const rad = (deg * Math.PI) / 180;
+      const touchX = 10 * Math.cos(rad);
+      const touchY = 10 * Math.sin(rad);
+      const dirX = -Math.sin(rad);
+      const dirY = Math.cos(rad);
+      const hits = intersect.lineCircle({
+        origin: [touchX - 100 * dirX, touchY - 100 * dirY],
+        direction: [dirX, dirY],
+        center: [0, 0],
+        radius: 10,
+      });
+      expect(hits).toHaveLength(2);
+    }
+  });
 });

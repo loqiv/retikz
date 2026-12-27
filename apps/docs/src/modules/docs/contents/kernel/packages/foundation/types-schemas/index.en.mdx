@@ -9,19 +9,19 @@ Across a multi-package codebase, the same generic constraints appear everywhere:
 
 The <ApiSourceLink label="src/types.ts" path="packages/kernel/foundation/src/types.ts" startLine={1}>`types.ts`</ApiSourceLink> module contains zero runtime code and exports 11 pure TypeScript helpers:
 
-| Type                                                                                                                                                          | Problem it solves                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <ApiSourceLink label="ValueOf" path="packages/kernel/foundation/src/types.ts" startLine={9}>`ValueOf<T>`</ApiSourceLink>                                      | Extracts the union of all property values from an `as const` object                                                                                         |
-| <ApiSourceLink label="JsonValue" path="packages/kernel/foundation/src/types.ts" startLine={12}>`JsonValue`</ApiSourceLink>                                    | Recursive JSON value (uses `ReadonlyArray` for arrays so `as const` readonly data is directly assignable)                                                   |
-| <ApiSourceLink label="JsonObject" path="packages/kernel/foundation/src/types.ts" startLine={15}>`JsonObject`</ApiSourceLink>                                  | String-keyed JSON object inferred from `JsonObjectSchema`                                                                                                   |
-| <ApiSourceLink label="AssertEqual" path="packages/kernel/foundation/src/types.ts" startLine={22}>`AssertEqual<TActual, TExpected>`</ApiSourceLink>            | Bi-directionally checks exact type equivalence, resolving to `true` or `false`                                                                              |
-| <ApiSourceLink label="OpenString" path="packages/kernel/foundation/src/types.ts" startLine={32}>`OpenString<T>`</ApiSourceLink>                               | Expands to `T \| (string & {})`, preserving literal autocomplete while accepting arbitrary strings                                                          |
-| <ApiSourceLink label="WithRequiredProperties" path="packages/kernel/foundation/src/types.ts" startLine={39}>`WithRequiredProperties<T, TKey>`</ApiSourceLink> | Narrows only selected keys to required while preserving the rest of `T`                                                                                     |
-| <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={46}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | Relaxes only selected keys to optional without turning the whole object into `Partial<T>`                                                                   |
-| <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={52}>`RequireExactlyOne<T>`</ApiSourceLink>                 | Requires exactly one candidate key and sets the others to `never` (combine shared fields via `&`)                                                           |
-| <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={60}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | Readonly tuple guaranteed to contain at least one element: `readonly [T, ...Array<T>]`                                                                      |
-| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={63}>`PropertyPath`</ApiSourceLink>                              | Root-relative path `ReadonlyArray<string \| number>` (paired with [Property path utilities](/kernel/packages/foundation/utilities#property-path-utilities)) |
-| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={69}>`Awaitable<T>`</ApiSourceLink>                                 | Represents a direct value or a Promise resolving to it: `T \| Promise<T>`                                                                                   |
+| Type                                                                                                                                                          | Problem it solves                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <ApiSourceLink label="ValueOf" path="packages/kernel/foundation/src/types.ts" startLine={9}>`ValueOf<T>`</ApiSourceLink>                                      | Extracts the union of all property values from an `as const` object                                                                                          |
+| <ApiSourceLink label="JsonValue" path="packages/kernel/foundation/src/types.ts" startLine={12}>`JsonValue`</ApiSourceLink>                                    | Recursive JSON value (uses `ReadonlyArray` for arrays so `as const` readonly data is directly assignable)                                                    |
+| <ApiSourceLink label="JsonObject" path="packages/kernel/foundation/src/types.ts" startLine={15}>`JsonObject`</ApiSourceLink>                                  | String-keyed JSON object inferred from `JsonObjectSchema`                                                                                                    |
+| <ApiSourceLink label="AssertEqual" path="packages/kernel/foundation/src/types.ts" startLine={22}>`AssertEqual<TActual, TExpected>`</ApiSourceLink>            | Strictly checks exact type equivalence (distinguishing `any`, `readonly`, and optional modifiers), resolving to `true` or `false`                            |
+| <ApiSourceLink label="OpenString" path="packages/kernel/foundation/src/types.ts" startLine={29}>`OpenString<T>`</ApiSourceLink>                               | Expands to `T \| (string & {})`, preserving literal autocomplete while accepting arbitrary strings                                                           |
+| <ApiSourceLink label="WithRequiredProperties" path="packages/kernel/foundation/src/types.ts" startLine={36}>`WithRequiredProperties<T, TKey>`</ApiSourceLink> | Narrows only selected keys to required while preserving the rest of `T`                                                                                      |
+| <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={43}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | Relaxes only selected keys to optional (distributing over discriminated unions to preserve branch fields) without turning the whole object into `Partial<T>` |
+| <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={51}>`RequireExactlyOne<T>`</ApiSourceLink>                 | Requires exactly one candidate key and sets the others to `never` (combine shared fields via `&`)                                                            |
+| <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={59}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | Readonly tuple guaranteed to contain at least one element: `readonly [T, ...Array<T>]`                                                                       |
+| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={62}>`PropertyPath`</ApiSourceLink>                              | Root-relative path `ReadonlyArray<string \| number>` (paired with [Property path utilities](/kernel/packages/foundation/utilities#property-path-utilities))  |
+| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={68}>`Awaitable<T>`</ApiSourceLink>                                 | Represents a direct value or a Promise resolving to it: `T \| Promise<T>`                                                                                    |
 
 ### Common patterns
 
@@ -155,7 +155,8 @@ This section summarizes the public type and schema contracts covered on this pag
       name: 'AssertEqual',
       kind: 'type',
       type: 'AssertEqual<TActual, TExpected>',
-      description: 'Bi-directionally checks exact type equivalence, evaluating to `true` or `false`.',
+      description:
+        'Strictly checks exact type equivalence (distinguishing `any`, `readonly`, and optional modifiers), evaluating to `true` or `false`.',
     },
     {
       name: 'OpenString',
@@ -172,8 +173,9 @@ This section summarizes the public type and schema contracts covered on this pag
     {
       name: 'WithOptionalProperties',
       kind: 'type',
-      type: 'Omit<T, TKey> & Partial<Pick<T, TKey>>',
-      description: 'Makes selected keys of `T` optional.',
+      type: 'T extends unknown ? Omit<T, TKey> & Partial<Pick<T, TKey>> : never',
+      description:
+        'Makes selected keys optional and distributes over discriminated unions to preserve branch-specific fields.',
     },
     {
       name: 'RequireExactlyOne',

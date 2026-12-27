@@ -81,4 +81,20 @@ describe('IdClockStore（逐 ID 虚拟时钟状态存储）', () => {
     expect(store.timeFor('stable', 50)).toBe(40);
     expect(store.isStopped('removed')).toBe(true);
   });
+
+  it('pause 保持已停止 ID 的静止态，并按触发器保留局部暂停时间', () => {
+    const store = new IdClockStore();
+    store.stop('stopped');
+    store.pause('stopped', 500);
+    expect(store.isStopped('stopped')).toBe(true);
+
+    store.activateTrigger('evt', 'event:click', 500);
+    expect(store.timeForTrigger('evt', 'event:click', 620)).toBe(120);
+
+    store.pause('evt', 620);
+    expect(store.timeForTrigger('evt', 'event:click', 900)).toBe(120);
+
+    store.play('evt', 900);
+    expect(store.timeForTrigger('evt', 'event:click', 950)).toBe(170);
+  });
 });

@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import type { InputCell } from '@retikz/standard-vanilla/collection';
@@ -116,7 +116,7 @@ export const markerCell = <TLayout extends CellLayoutSource>(
 export const convertDrawableCell = <TLayout extends CellLayoutSource>(
   cell: DrawableCell<TLayout>,
   index: number,
-  context: ReactInputEmbedContext,
+  embedId: string,
 ): InputCell<CellWithLayout<TLayout>> => {
   if (cell.content === undefined) {
     if (!('content' in cell)) return cell as InputCell<CellWithLayout<TLayout>>;
@@ -127,7 +127,7 @@ export const convertDrawableCell = <TLayout extends CellLayoutSource>(
 
   if (typeof cell.content === 'string') return cell as InputCell<CellWithLayout<TLayout>>;
 
-  const collected = convertReactToInputScene(cell.content, { embedIdPrefix: `${context.id}:cell:${index}` });
+  const collected = convertReactToInputScene(cell.content, { embedIdPrefix: `${embedId}:cell:${index}` });
   const children = collected.children;
   if (children.length !== 1) {
     return invalidCellAuthoring('Each collection cell requires exactly one authoring child.');
@@ -139,9 +139,9 @@ export const convertDrawableCell = <TLayout extends CellLayoutSource>(
 /** 将中间单元格列表转换为 Vanilla `InputCell` 列表（空单元格移除 `content`，纯文本透传，JSX 编译并校验恰好生成一个图形节点）；数量非法时抛出 `AuthoringInvalid` 错误 */
 export const createCellsInput = <TLayout extends CellLayoutSource>(
   cells: Array<DrawableCell<TLayout>>,
-  context: ReactInputEmbedContext,
+  embedId: string,
 ) => ({
-  cells: cells.map((cell, index) => convertDrawableCell(cell, index, context)),
+  cells: cells.map((cell, index) => convertDrawableCell(cell, index, embedId)),
 });
 
 /** 收集一维集合的单元格输入（优先读取 `items` 且保留纯字符串简写，否则从直属标记组件 `children` 收集）；遇到非法子节点或图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
@@ -150,15 +150,15 @@ export const createLinearCellsInput = <TLayout extends CellLayoutSource>(
   children: ReactNode,
   marker: FC<CellMarkerProps<TLayout>>,
   label: string,
-  context: ReactInputEmbedContext,
+  embedId: string,
 ) => {
   if (items !== undefined) {
     return {
-      cells: items.map((cell, index) => (typeof cell === 'string' ? cell : convertDrawableCell(cell, index, context))),
+      cells: items.map((cell, index) => (typeof cell === 'string' ? cell : convertDrawableCell(cell, index, embedId))),
     };
   }
   const markers = collectCellMarkers(children, marker, label);
   return {
-    cells: markers.map((props, index) => convertDrawableCell(markerCell<TLayout>(props), index, context)),
+    cells: markers.map((props, index) => convertDrawableCell(markerCell<TLayout>(props), index, embedId)),
   };
 };

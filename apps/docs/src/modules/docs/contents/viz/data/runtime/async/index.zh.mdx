@@ -83,7 +83,7 @@ description: 解析异步执行器为何拆分为 prepare、bind、execute 三�
 
 ## 计划绑定、延迟物化与一次性执行权
 
-预检全部通过后，`prepare` 返回只读的 <ApiSourceLink label="PreparedTransformPlan" path="packages/viz/data/src/execution/plan.ts" startLine={146}>PreparedTransformPlan</ApiSourceLink>；调用其 `bind(input)` 则产出实现公开 `DataTransformExecution` 句柄的 <ApiSourceLink label="TransformExecution" path="packages/viz/data/src/execution/run.ts" startLine={47}>TransformExecution</ApiSourceLink> 实例：
+预检全部通过后，`prepare` 返回只读的 <ApiSourceLink label="PreparedTransformPlan" path="packages/viz/data/src/execution/plan.ts" startLine={146}>PreparedTransformPlan</ApiSourceLink>；调用其 `bind(input)` 则产出实现公开 `DataTransformExecution` 句柄的 <ApiSourceLink label="TransformExecution" path="packages/viz/data/src/execution/run.ts" startLine={43}>TransformExecution</ApiSourceLink> 实例：
 
 <ComponentPreview files={['executor-plan-class', 'executor-plan-class.i18n.ts']} mode="simple" type="code" />
 

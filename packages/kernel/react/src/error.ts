@@ -15,7 +15,7 @@ export const RetikzReactErrorCode = {
 export type RetikzReactErrorCode = ValueOf<typeof RetikzReactErrorCode>;
 
 /** React 包错误的结构化构造参数 */
-type RetikzReactErrorOptions = Readonly<{
+export type RetikzReactErrorOptions = Readonly<{
   /** 稳定错误码 */
   code: RetikzReactErrorCode;
   /** 面向调用方的原始错误消息 */
@@ -59,7 +59,7 @@ export class RetikzReactError extends RetikzError<RetikzReactErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzReactErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzReactErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzReactErrorCode, message };
     super({
       code: options.code,
       message: options.message,

@@ -43,7 +43,7 @@ export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
 /** 将离散条目形态的 `Legend` 属性与子标记组件转换为标准 `InputLegend` 输入 */
 const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, wrap, gap, sampleGap, sampleAlign, ...legend } = mapReactItemKey(props);
-  const converted = convertLegendItemsChildren(children, context);
+  const converted = convertLegendItemsChildren(children, context.id);
 
   return {
     ...legend,
@@ -63,7 +63,7 @@ const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbed
 /** 将连续色带形态的 `Legend` 属性与子标记组件转换为标准 `InputLegend` 输入 */
 const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, sampleGap, ...legend } = mapReactItemKey(props);
-  const converted = convertLegendRampChildren(children, context);
+  const converted = convertLegendRampChildren(children, context.id);
 
   return {
     ...legend,

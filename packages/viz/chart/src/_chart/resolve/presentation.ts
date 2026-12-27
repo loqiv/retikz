@@ -24,7 +24,7 @@ type TextSlot = 'title' | 'subtitle' | 'note' | 'source';
 
 /** 按给定坐标系类型补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
 const resolveLayoutForCoordinateType = (
-  source: IRChartSource,
+  authoredLayout: IRChartSource['layout'],
   coordinateType: string | undefined,
 ): CanonicalChartLayout => {
   const defaults =
@@ -32,45 +32,41 @@ const resolveLayoutForCoordinateType = (
       ? DEFAULT_POLAR_CHART_LAYOUT
       : DEFAULT_CARTESIAN_CHART_LAYOUT;
 
-  return { ...defaults, ...source.layout };
+  return { ...defaults, ...authoredLayout };
 };
 
 /** 对已存在的 presentation 区域应用生成 defaults 与显式 Source */
 const textNodeOf = (
-  slot: TextSlot,
   region: NonNullable<IRChartPresentation[TextSlot]>,
-  defaults: IRChartDefaults,
+  regionDefaults: NonNullable<IRChartDefaults['presentation']>[TextSlot],
   id: string | undefined,
-): IRNode => {
-  const regionDefaults = defaults.presentation?.[slot];
-  return {
-    type: 'node',
-    ...(id === undefined ? {} : { id }),
-    position: [0, 0],
-    text: region.text,
-    style: {
-      fill: 'none',
-      stroke: 'none',
-      strokeWidth: 0,
-      ...(regionDefaults?.style ?? {}),
-      ...(region.style ?? {}),
-    },
-    layout: {
-      padding: 0,
-      margin: 0,
-      ...(regionDefaults?.layout ?? {}),
-      ...(region.layout ?? {}),
-    },
-  };
-};
+): IRNode => ({
+  type: 'node',
+  ...(id === undefined ? {} : { id }),
+  position: [0, 0],
+  text: region.text,
+  style: {
+    fill: 'none',
+    stroke: 'none',
+    strokeWidth: 0,
+    ...(regionDefaults?.style ?? {}),
+    ...(region.style ?? {}),
+  },
+  layout: {
+    padding: 0,
+    margin: 0,
+    ...(regionDefaults?.layout ?? {}),
+    ...(region.layout ?? {}),
+  },
+});
 
 const flexOf = (
-  source: IRChartSource,
+  id: string | undefined,
+  layoutGap: number | undefined,
   presentation: IRChartPresentation,
   plot: IRPlot,
   defaults: IRChartDefaults,
 ): Readonly<{ content: IRFlexLayout; slots: ReadonlyArray<'title' | 'subtitle' | 'plot' | 'note' | 'source'> }> => {
-  const id = source.id;
   const children: Array<IRFlexLayoutItem> = [];
   const slots: Array<'title' | 'subtitle' | 'plot' | 'note' | 'source'> = [];
 
@@ -82,7 +78,11 @@ const flexOf = (
     children.push({
       kind: LayoutItemKind.Flex,
       key: `chart.presentation.${slot}`,
-      child: textNodeOf(slot, region, defaults, id === undefined ? undefined : `${id}/presentation/${slot}`),
+      child: textNodeOf(
+        region,
+        defaults.presentation?.[slot],
+        id === undefined ? undefined : `${id}/presentation/${slot}`,
+      ),
     });
   };
 
@@ -97,7 +97,7 @@ const flexOf = (
     content: createFlexLayout({
       direction: FlexLayoutDirection.Column,
       wrap: FlexLayoutWrap.NoWrap,
-      gap: { column: 0, row: source.layout?.gap ?? defaults.layout?.gap ?? 0 },
+      gap: { column: 0, row: layoutGap ?? defaults.layout?.gap ?? 0 },
       justifyContent: LayoutDistribution.Start,
       alignContent: LayoutDistribution.Start,
       children,
@@ -116,7 +116,7 @@ export const resolveChartPresentation = (
   const resolved =
     source.presentation === undefined
       ? { content: plot, slots: [ChartPresentationSlot.Plot] as const }
-      : flexOf(source, source.presentation, plot, defaults);
+      : flexOf(id, source.layout?.gap, source.presentation, plot, defaults);
   const surface: IRSurface = createSurface({
     ...(id === undefined ? {} : { id }),
     child: resolved.content,
@@ -135,7 +135,7 @@ export const resolveChartPresentation = (
 
   return {
     surface,
-    layout: resolveLayoutForCoordinateType(source, coordinateType),
+    layout: resolveLayoutForCoordinateType(source.layout, coordinateType),
     slots: resolved.slots,
   };
 };

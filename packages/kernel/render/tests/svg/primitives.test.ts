@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../src/svg';
 import { buildSvgDocument, renderToSvgString } from '../../src/svg';
-import { buildPrimitive } from '../../src/svg/primitives';
+import { buildPrimitive } from '../../src/svg/emit/primitives';
 
 describe('buildPrimitive：基础几何图元', () => {
   const baseRect: RectPrimitive = {
@@ -19,7 +19,7 @@ describe('buildPrimitive：基础几何图元', () => {
     dashOffset: 4,
   };
 
-  it('rect 映射为 kebab/SVG 真名属性，圆角双向写入 rx/ry，不泄露 React camelCase', () => {
+  it('rect 映射为 kebab/SVG 真名属性，等圆角简写为 rx，不泄露 React camelCase', () => {
     const el = buildPrimitive(baseRect);
 
     expect(el.tag).toBe('rect');
@@ -29,24 +29,27 @@ describe('buildPrimitive：基础几何图元', () => {
       width: 30,
       height: 20,
       rx: 6,
-      ry: 6,
       fill: '#fff',
       stroke: '#000',
       'stroke-width': 1.5,
       'stroke-dashoffset': 4,
     });
+    expect(el.attrs.ry).toBeUndefined();
     expect('strokeWidth' in el.attrs).toBe(false);
     expect(el.style).toBeUndefined();
   });
 
-  it('ellipse 缺省 rotate 时不写 transform，显式 rotate 围绕中心旋转', () => {
+  it('ellipse 缺省或零角度 rotate 时不写 transform，显式非零 rotate 按精度围绕中心旋转', () => {
     const plain = buildPrimitive({ type: 'ellipse', cx: 0, cy: 0, rx: 10, ry: 5 });
     expect(plain.tag).toBe('ellipse');
     expect(plain.attrs.transform).toBeUndefined();
     expect(plain.attrs.fill).toBe('none');
 
-    const rotated = buildPrimitive({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 45 });
-    expect(rotated.attrs.transform).toBe('rotate(45 50 30)');
+    const zero = buildPrimitive({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 0.001 });
+    expect(zero.attrs.transform).toBeUndefined();
+
+    const rotated = buildPrimitive({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 45.126 });
+    expect(rotated.attrs.transform).toBe('rotate(45.13 50 30)');
   });
 
   it('path 生成 d 字符串并透传 stroke；省略 fill 时输出 fill="none"', () => {
@@ -91,19 +94,18 @@ describe('buildPrimitive：文本基线与行级样式', () => {
     const top = buildPrimitive({ ...baseText, align: 'start', baseline: 'top' });
     expect(top.attrs['text-anchor']).toBe('start');
     expect(top.attrs['dominant-baseline']).toBe('text-before-edge');
-    expect((top.children as Array<SvgNode>)[0].attrs.dy).toBe(0);
+    expect((top.children as Array<SvgNode>)[0].attrs.dy).toBeUndefined();
 
     const bottom = buildPrimitive({ ...baseText, baseline: 'bottom' });
     expect((bottom.children as Array<SvgNode>)[0].attrs.dy).toBe(-32);
 
     const singleMiddle = buildPrimitive({ ...baseText, lines: [{ text: 'only' }] });
-    expect(singleMiddle.children).toHaveLength(1);
-    expect(Math.abs((singleMiddle.children as Array<SvgNode>)[0].attrs.dy as number)).toBe(0);
+    expect(singleMiddle.children).toEqual(['only']);
 
     const alphabetic = buildPrimitive({ ...baseText, align: 'end', baseline: 'alphabetic', lines: [{ text: 'only' }] });
     expect(alphabetic.attrs['text-anchor']).toBe('end');
     expect(alphabetic.attrs['dominant-baseline']).toBe('alphabetic');
-    expect(Math.abs((alphabetic.children as Array<SvgNode>)[0].attrs.dy as number)).toBe(0);
+    expect(alphabetic.children).toEqual(['only']);
   });
 
   it('行级 opacity 落到 tspan 的 fill-opacity，显式文本颜色原样透传', () => {
@@ -139,6 +141,7 @@ describe('buildPrimitive：组递归、变换与裁剪', () => {
                 { kind: 'move', to: [0, 0] },
                 { kind: 'line', to: [1, 0] },
               ],
+              stroke: '#000',
               dashOffset: 2,
             },
           ],

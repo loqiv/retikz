@@ -215,20 +215,17 @@ Declares a segment label as a Step child; an explicit label takes precedence
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="Members">
+<DocTab value="members" label="Direct members">
+
+The remaining members are inherited from `IRPathLabel`, with `'text'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
-| Member                 | Type                                                                                                                 | Default | Description                                                                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`             | `string`                                                                                                             | —       | Label text; must be a string                                                                                                                      |
-| `interrupt?`           | `false \| true`                                                                                                      | —       | Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.                                                |
-| `keepUpright?`         | `false \| true`                                                                                                      | —       | Flip upside-down sloped labels by 180° before applying side offset. Defaults to true.                                                             |
-| `position?`            | `number \| "at-end" \| "at-start" \| "midway" \| "near-end" \| "near-start" \| "very-near-end" \| "very-near-start"` | —       | Normalized position within the host path or step: keyword or number. Interpreted using positionMode and positionGeometry.                         |
-| `side?`                | `"bottom" \| "center" \| "left" \| "right" \| "top"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
-| `sloped?`              | `false \| true`                                                                                                      | —       | Rotate along the sampled tangent.                                                                                                                 |
-| `props` (Parameter)    | `P`                                                                                                                  | —       | —                                                                                                                                                 |
-| `context?` (Parameter) | `any`                                                                                                                | —       | —                                                                                                                                                 |
+| Member                 | Type          | Default | Description                                                      |
+| ---------------------- | ------------- | ------- | ---------------------------------------------------------------- |
+| `children`             | `IRTextBlock` | —       | Label content (plain text, rich inline lines, or TeX math block) |
+| `props` (Parameter)    | `P`           | —       | —                                                                |
+| `context?` (Parameter) | `any`         | —       | —                                                                |
 
 </ApiTable>
 
@@ -239,8 +236,8 @@ Declares a segment label as a Step child; an explicit label takes precedence
 ```ts
 export declare const StepLabel: FC<StepLabelProps>;
 
-export type StepLabelProps = Pick<IRPathLabel, 'position' | 'side' | 'sloped' | 'keepUpright' | 'interrupt'> & {
-  children: string;
+export type StepLabelProps = Omit<IRPathLabel, 'text'> & {
+  children: IRTextBlock;
 };
 ```
 

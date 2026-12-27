@@ -46,8 +46,8 @@ const renderedBandGeometry = (): { barBottoms: Array<number>; xAxisBaseline: num
 };
 
 describe('分类位置比例尺文档 playground', () => {
-  it('controls 只保留 band / point scale 及其 padding', () => {
-    const expectedIds = ['segments', 'scaleType', 'paddingInner', 'paddingOuter', 'padding'];
+  it('controls 只保留 band / point scale 及其 padding 与方向反转', () => {
+    const expectedIds = ['segments', 'scaleType', 'paddingInner', 'paddingOuter', 'padding', 'reverse'];
 
     expect(fieldIdsOf(scaleBandControls)).toEqual(expectedIds);
     expect(fieldIdsOf(englishScaleBandControls)).toEqual(expectedIds);
@@ -56,6 +56,7 @@ describe('分类位置比例尺文档 playground', () => {
       paddingInner: 0,
       paddingOuter: 0,
       padding: 0.5,
+      reverse: false,
     });
     expect(englishPreviewControlContract.canonicalValues).toEqual(previewControlContract.canonicalValues);
     expect('presets' in previewControlContract).toBe(false);

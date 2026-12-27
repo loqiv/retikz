@@ -1,4 +1,5 @@
 import type { PathCommand } from '@retikz/core';
+import { applyAffine } from '@retikz/math';
 import type { AffineMatrix, Position } from '@retikz/math';
 
 import { RetikzTexError, RetikzTexErrorCode } from '../error';
@@ -239,10 +240,8 @@ export const transformSvgPathCommands = (
   matrix: AffineMatrix,
   pointMapper: PointMapper,
 ): Array<SvgPathCommand> => {
-  const [m0, m1, m2, m3, m4, m5] = matrix;
-  const mapPoint = (x: number, y: number): Position => {
-    const tx = m0 * x + m2 * y + m4;
-    const ty = m1 * x + m3 * y + m5;
+  const mapPoint = (point: Position): Position => {
+    const [tx, ty] = applyAffine(matrix, point);
     if (!Number.isFinite(tx) || !Number.isFinite(ty))
       throwMalformedPathError('SVG path transform produced non-finite coordinates');
     const [mappedX, mappedY] = pointMapper(tx, ty);
@@ -254,21 +253,21 @@ export const transformSvgPathCommands = (
   return commands.map(command => {
     switch (command.kind) {
       case 'move':
-        return { kind: 'move', to: mapPoint(command.to[0], command.to[1]) };
+        return { kind: 'move', to: mapPoint(command.to) };
       case 'line':
-        return { kind: 'line', to: mapPoint(command.to[0], command.to[1]) };
+        return { kind: 'line', to: mapPoint(command.to) };
       case 'quad':
         return {
           kind: 'quad',
-          control: mapPoint(command.control[0], command.control[1]),
-          to: mapPoint(command.to[0], command.to[1]),
+          control: mapPoint(command.control),
+          to: mapPoint(command.to),
         };
       case 'cubic':
         return {
           kind: 'cubic',
-          control1: mapPoint(command.control1[0], command.control1[1]),
-          control2: mapPoint(command.control2[0], command.control2[1]),
-          to: mapPoint(command.to[0], command.to[1]),
+          control1: mapPoint(command.control1),
+          control2: mapPoint(command.control2),
+          to: mapPoint(command.to),
         };
       case 'close':
         return { kind: 'close' };

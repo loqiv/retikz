@@ -1,3 +1,5 @@
+import { mergeDefinedProperties } from '@retikz/foundation';
+
 import type { CanonicalDropShadow } from '../../contract';
 import type { IRDropShadow, ShadowPreset, StrokeDashPattern } from '../../schemas';
 
@@ -25,10 +27,11 @@ export const resolveDropShadow = (shadow: ShadowPreset | IRDropShadow | undefine
   if (shadow === undefined) return undefined;
 
   if (typeof shadow === 'string') {
-    return SHADOW_PRESETS[shadow] ?? undefined;
+    const preset = SHADOW_PRESETS[shadow];
+    return preset ? { ...preset } : undefined;
   }
 
-  const base = 'preset' in shadow ? SHADOW_PRESETS[shadow.preset] : undefined;
+  const base = 'preset' in shadow ? (SHADOW_PRESETS[shadow.preset] ?? undefined) : undefined;
   const explicit: Partial<CanonicalDropShadow> =
     'preset' in shadow
       ? (({ preset: _preset, ...rest }) => {
@@ -36,7 +39,7 @@ export const resolveDropShadow = (shadow: ShadowPreset | IRDropShadow | undefine
           return rest;
         })(shadow)
       : shadow;
-  const merged: Partial<CanonicalDropShadow> = { ...(base ?? {}), ...explicit };
+  const merged = mergeDefinedProperties<Partial<CanonicalDropShadow>>([base, explicit]);
 
   if (merged.offsetX === undefined || merged.offsetY === undefined) return undefined;
 
@@ -55,8 +58,8 @@ export const resolveDashPattern = (
   dotted: boolean | undefined,
 ): StrokeDashPattern | undefined => {
   if (dashPattern !== undefined) return dashPattern;
-  if (dashed) return DASHED_PATTERN;
-  if (dotted) return DOTTED_PATTERN;
+  if (dashed) return [...DASHED_PATTERN];
+  if (dotted) return [...DOTTED_PATTERN];
 
   return undefined;
 };

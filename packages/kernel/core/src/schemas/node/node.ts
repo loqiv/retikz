@@ -10,7 +10,7 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema, PositionSchema } from '../position/position';
 import { AnchorPositionSchema, BetweenPositionSchema } from '../position/target';
-import { AnimationTrackSchema } from '../scene/animation';
+import { ElementAnimationTrackSchema } from '../scene/animation';
 import { ElementParticipationSchema } from '../scene/participation';
 import {
   GraphicStrokeSchema,
@@ -126,7 +126,7 @@ export const NodeSchema = strictObject({
     'Default connection surface; individual path endpoints can override it.',
   ),
   meta: JsonObjectSchema.optional().describe('Copied unchanged to Scene primitives; does not affect compilation.'),
-  animations: array(AnimationTrackSchema)
+  animations: array(ElementAnimationTrackSchema)
     .optional()
     .describe('Carried into Scene primitives without affecting layout. Not inherited across scopes.'),
   position: NodePositionSchema.default([0, 0]).describe(
@@ -134,9 +134,6 @@ export const NodeSchema = strictObject({
   ),
   rotate: number().optional().describe('Rotation in degrees around the node center; positive is visually clockwise.'),
   text: TextBlockSchema.optional().describe('Text inside the node.'),
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence.',
-  ),
   scale: union([PositiveNumberSchema.describe('Scales both axes equally.'), AxisScaleSchema])
     .optional()
     .describe('Scales the node and its path attachment positions.'),

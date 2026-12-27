@@ -1,5 +1,6 @@
 import type { IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, naturalLayoutProposal, LayoutChildProbeKind } from '@retikz/core';
+import { RetikzError } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -181,6 +182,95 @@ describe('统一编译模式', () => {
       expect(next.compilation).toEqual(
         compileTestSnapshot({ ...source, children: [replacement, source.children[1]] }, options, {
           shouldCaptureProvenance: true,
+        }),
+      );
+      session.dispose();
+    }
+  });
+
+  it('常规编译中的 Composite 异常在 Full 与 Incremental 模式下均原样透传，仅 layout 试算包装为可恢复失败', () => {
+    const domainError = new RetikzError({
+      code: 'TEST_DOMAIN_FAILURE',
+      message: 'domain compile error',
+      details: {},
+    });
+    const failingComposite = defineComposite({
+      namespace: 'mode-test',
+      type: 'failing',
+      schema: CompositeBaseSchema.extend({ namespace: literal('mode-test'), type: literal('failing') }),
+      artifactSchema: literal('failing'),
+      prepare: () => {
+        throw domainError;
+      },
+      layout: emptyFixtureLayout,
+      compose: () => ({ children: [], artifact: 'failing' }),
+    });
+    const probeComposite = defineComposite({
+      namespace: 'mode-test',
+      type: 'probe-catch',
+      schema: CompositeBaseSchema.extend({ namespace: literal('mode-test'), type: literal('probe-catch') }),
+      artifactSchema: literal('probe-catch'),
+      prepare: source => source,
+      layout: (_input, _request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'mode-test', type: 'failing' })),
+          naturalLayoutProposal,
+        );
+        expect(probe.kind).toBe(LayoutChildProbeKind.Failed);
+        return emptyFixtureLayout();
+      },
+      compose: () => ({ children: [], artifact: 'probe-catch' }),
+    });
+    const probeRaiseComposite = defineComposite({
+      namespace: 'mode-test',
+      type: 'probe-raise',
+      schema: CompositeBaseSchema.extend({ namespace: literal('mode-test'), type: literal('probe-raise') }),
+      artifactSchema: literal('probe-raise'),
+      prepare: source => source,
+      layout: (_input, _request, context) => {
+        const probe = context.tryLayoutChild(
+          context.getOrCreateChild('child:0', () => ({ namespace: 'mode-test', type: 'failing' })),
+          naturalLayoutProposal,
+        );
+        if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+        return emptyFixtureLayout();
+      },
+      compose: () => ({ children: [], artifact: 'probe-raise' }),
+    });
+
+    const regularSource: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'mode-test', type: 'failing' }],
+    };
+    for (const mode of [ReconcilerMode.Full, ReconcilerMode.Incremental]) {
+      const session = new SceneReconciler({ composites: [failingComposite] }, { mode });
+      expect(() => session.mount(regularSource)).toThrowError(domainError);
+      session.dispose();
+    }
+
+    const probeSource: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'mode-test', type: 'probe-catch' }],
+    };
+    for (const mode of [ReconcilerMode.Full, ReconcilerMode.Incremental]) {
+      const session = new SceneReconciler({ composites: [failingComposite, probeComposite] }, { mode });
+      expect(() => session.mount(probeSource)).not.toThrow();
+      session.dispose();
+    }
+
+    const probeRaiseSource: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'mode-test', type: 'probe-raise' }],
+    };
+    for (const mode of [ReconcilerMode.Full, ReconcilerMode.Incremental]) {
+      const session = new SceneReconciler({ composites: [failingComposite, probeRaiseComposite] }, { mode });
+      expect(() => session.mount(probeRaiseSource)).toThrowError(
+        expect.objectContaining({
+          code: 'CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE',
+          cause: domainError,
         }),
       );
       session.dispose();

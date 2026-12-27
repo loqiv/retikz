@@ -1,5 +1,5 @@
 import type { IRNode, IRPath, IRPathLabel, IRScene, IRTextBlock, TextPrimitive } from '@retikz/core';
-import { definePath, PathSchema, TextLayoutSchema } from '@retikz/core';
+import { definePath, PathBaseSchema, TextLayoutSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -56,7 +56,7 @@ describe('正文和标签共享文本能力', () => {
     const source = { text: 'abcd', font, ...layout, opacity: 0.5 };
     const definition = definePath({
       name: 'shared-labels',
-      schema: PathSchema.extend({ kind: literal('shared-labels') }),
+      schema: PathBaseSchema.extend({ kind: literal('shared-labels') }),
       layout: context => {
         const canon = context.resolveHostLabel(source);
         expect(canon.text.lines[0].segments).toMatchObject([{ text: 'abcd' }]);
@@ -238,7 +238,7 @@ describe('文本裁绘与限行', () => {
   it.each(['forward', 'copy', 'edit'] as const)('自定义 Path 转交宿主文本组：%s', mode => {
     const definition = definePath({
       name: 'host-clip',
-      schema: PathSchema.extend({ kind: literal('host-clip') }),
+      schema: PathBaseSchema.extend({ kind: literal('host-clip') }),
       layout: context => {
         const host = context.layoutHostLabels({
           labels: [context.resolveHostLabel(source)],
@@ -307,7 +307,7 @@ it('标准描边允许转交本次宿主裁绘组，不接受上一次 Definitio
   let previous: ReturnType<typeof flattenPrims> | undefined;
   const definition = definePath({
     name: 'forward-stroke',
-    schema: PathSchema.extend({ kind: literal('forward-stroke') }),
+    schema: PathBaseSchema.extend({ kind: literal('forward-stroke') }),
     layout: context => {
       const part = context.layoutStroke();
       return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;

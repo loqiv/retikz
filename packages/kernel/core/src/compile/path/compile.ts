@@ -53,7 +53,7 @@ export const layoutPath = (
   let stroke: PreparedPathCompilation['stroke'];
   try {
     const layout = definition.layout as (context: PathDefinitionLayoutContext) => PathDefinitionLayout<unknown> | null;
-    result = layout(host.definitionContext);
+    result = Reflect.apply(layout, definition, [host.definitionContext]);
   } finally {
     stroke = host.finish();
   }
@@ -85,11 +85,7 @@ export const compilePath = (
   const style = { shadow: resolution.canonicalPath.shadow };
   if (prepared?.emit !== undefined) return { ...selected, emit: prepared.emit, style };
   if (layout === null) return { ...selected, emit: null, style };
-  const { primitives, stroke } = emitDefinedPath(
-    { ...resolution, targetMap },
-    context,
-    selectionOf(layout, resolution),
-    selected.stroke,
-  );
+  const bound = bindPathTargets(resolution, context, targetMap);
+  const { primitives, stroke } = emitDefinedPath(bound, context, selectionOf(layout, resolution), selected.stroke);
   return { targetMap, layout, emit: { primitives, boundsPoints: [...layout.boundsPoints] }, stroke, style };
 };

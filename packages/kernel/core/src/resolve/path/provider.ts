@@ -1,7 +1,9 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
+import type { AnyPathDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
+import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
 import type { IRArrowStyle, IRPathBase } from '../../schemas';
 import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
@@ -25,11 +27,11 @@ const ARROW_PATH_CONTACT_OVERLAP = 0.5;
 /** 查找路径定义，并用其完整 schema 解析路径输入 */
 export const resolvePathDefinition = (
   path: PathColorSource,
-  context: PathResolveContext,
+  pathRegistry: ProviderRegistry<AnyPathDefinition>,
   irPath: PropertyPath,
 ): PathDefinitionResolution => {
   const kind = path.kind ?? 'stroke';
-  const definition = requireProviderDefinition(context.pathRegistry, kind);
+  const definition = requireProviderDefinition(pathRegistry, kind);
   if (definition.schema === StrokePathSchema && path.children !== undefined && path.kindOptions === undefined) {
     return { kind, definition, path };
   }

@@ -1,8 +1,9 @@
 import type { ValueOf } from '@retikz/foundation';
-import { NonNegativeNumberSchema, NonBlankStringSchema, JsonObjectSchema } from '@retikz/foundation';
+import { NonNegativeNumberSchema, JsonObjectSchema } from '@retikz/foundation';
 import { enum as zodEnum, strictObject, literal, number, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { createExcludedNameSchema } from '../_shared';
 import { PathFillRule } from '../style';
 
 /** 裁切路径填充规则 */
@@ -32,14 +33,11 @@ export const RectClipSchema = strictObject({
 
 /** 自定义裁剪区域配置 */
 const CustomClipSchema = strictObject({
-  kind: NonBlankStringSchema.describe('Custom clip discriminator registered through CompileOptions.clips.'),
+  kind: createExcludedNameSchema(['rect'], "Builtin clip kind 'rect' must match its builtin schema.").describe(
+    'Custom clip discriminator registered through CompileOptions.clips.',
+  ),
   params: JsonObjectSchema.describe('JSON parameters owned by the selected clip definition.'),
-})
-  .refine(value => value.kind !== 'rect', {
-    path: ['kind'],
-    error: "Builtin clip kind 'rect' must match its builtin schema.",
-  })
-  .describe('Custom clip selected by its registered kind.');
+}).describe('Custom clip selected by its registered kind.');
 
 /** 作用域裁剪区域配置 */
 export const ClipSchema = union([RectClipSchema, CustomClipSchema]);

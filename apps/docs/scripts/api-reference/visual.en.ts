@@ -329,6 +329,8 @@ const translations: Partial<Record<string, string>> = {
   设置好延迟的新动画轨道数组: 'New array of animation tracks with staggered delays applied',
   'IR shadow 对象分支（预设投影或显式双轴偏移投影）':
     'IR shadow object branch (preset shadow or explicit dual-axis offsets)',
+  '缓动函数，支持内置具名预设或 `cubic-bezier` 四元组；省略时使用各预设默认值':
+    'Easing function supporting built-in named presets or a `cubic-bezier` quadruple; uses each preset default when omitted',
 };
 
 /** 缺少审阅后的中文说明翻译时阻止生成 */

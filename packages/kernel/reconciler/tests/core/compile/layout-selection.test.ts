@@ -7,7 +7,7 @@ import {
   createCompositeContextKey,
   defineComposite,
   definePath,
-  PathSchema,
+  PathBaseSchema,
   naturalLayoutProposal,
 } from '../../../../core/src';
 import type {
@@ -473,7 +473,7 @@ it('带名称读取的选中 Path 在同一坐标系只布局一次', () => {
   let runs = 0;
   const path = definePath({
     name: 'named',
-    schema: PathSchema.extend({ kind: literal('named') }),
+    schema: PathBaseSchema.extend({ kind: literal('named') }),
     layout: ctx => {
       runs++;
       const part = ctx.layoutStroke();

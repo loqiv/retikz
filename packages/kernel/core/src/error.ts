@@ -19,10 +19,6 @@ export const RetikzCoreErrorCode = {
   CompileLayoutProbeRecoverable: 'CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE',
   /** 几何计算失败 */
   Geometry: 'CORE_GEOMETRY_ERROR',
-  /** JSON 数据无效 */
-  Json: 'CORE_JSON_ERROR',
-  /** 解析输入失败 */
-  Parse: 'CORE_PARSE_ERROR',
   /** Provider 注册或解析失败 */
   Provider: 'CORE_PROVIDER_ERROR',
   /** 领域解析失败 */

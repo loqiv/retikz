@@ -24,12 +24,12 @@ type CompiledRibbonLabel = { label: HostPathLabel } & Pick<IRRibbonLabel, 'place
 /** 归一化带状路径标签列表并补全宿主默认值。未指定 `side` 时斜向或内置标签默认 `'center'`，其余默认 `'top'` */
 const resolveRibbonLabels = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
-  context: RibbonLayoutOptions,
+  resolveHostLabel: RibbonLayoutOptions['resolveHostLabel'],
 ): Array<CompiledRibbonLabel> => {
   if (label === undefined) return [];
   const labels = Array.isArray(label) ? label : [label];
   return labels.map(({ placement, ...source }) => ({
-    label: context.resolveHostLabel({
+    label: resolveHostLabel({
       ...source,
       side: source.side ?? (source.sloped === true || placement === 'inside' ? 'center' : 'top'),
     }),
@@ -133,7 +133,7 @@ export const layoutRibbonPath = (
     round: context.round,
   });
 
-  const labels = ribbon.label === undefined ? [] : resolveRibbonLabels(ribbon.label, context);
+  const labels = ribbon.label === undefined ? [] : resolveRibbonLabels(ribbon.label, context.resolveHostLabel);
   const samples =
     labels.length === 0
       ? []
@@ -150,8 +150,8 @@ export const layoutRibbonPath = (
   if (ribbon.start.label !== undefined || ribbon.end.label !== undefined)
     parts.push(
       context.layoutBoundaryLabels([
-        ...(ribbon.start.label === undefined ? [] : endpointLabelInput('start', ribbon.start, outline.start)),
-        ...(ribbon.end.label === undefined ? [] : endpointLabelInput('end', ribbon.end, outline.end)),
+        ...(ribbon.start.label === undefined ? [] : endpointLabelInput('start', ribbon.start.label, outline.start)),
+        ...(ribbon.end.label === undefined ? [] : endpointLabelInput('end', ribbon.end.label, outline.end)),
       ]),
     );
   return {

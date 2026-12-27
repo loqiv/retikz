@@ -1,11 +1,11 @@
 import type { IRScene } from '@retikz/core';
+import { ReconcilerMode, SceneReconciler } from '@retikz/reconciler';
+import type { CompileOptions, CompileResult, ReconcilerResult } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import type { BenchmarkExecution } from '../../../../../scripts/benchmarks/scenario';
 import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
-import { ReconcilerMode, SceneReconciler } from '../../src';
-import type { CompileOptions, CompileResult, ReconcilerResult } from '../../src';
 import type { InputWeaveOwn, WeaveBatch } from '../../src/weave';
 
 /** 单次更新及独立的完整 Scene 参照，不声明内部阶段命中预期 */
