@@ -1,3 +1,4 @@
+import type { AssertEqual } from '@retikz/foundation';
 import {
   assertNonEmptyString,
   assertPositiveNumber,
@@ -52,9 +53,13 @@ describe('assertNonEmptyString', () => {
   });
 
   it('在类型层面拒绝同时传入 label 与错误工厂', () => {
-    const ownerError = new RetikzError({ code: 'OWNER_INVALID', message: 'Invalid', details: {} });
-    // @ts-expect-error 自定义错误工厂重载不接受无用的 label 参数
-    expect(() => assertNonEmptyString('', 'Owner name', () => ownerError)).toThrowError(RetikzFoundationError);
+    type ExpectedAssertNonEmptyString = {
+      (value: string, label: string): void;
+      (value: string, createOwnerError: () => RetikzError): void;
+    };
+    const isExactSignature: AssertEqual<typeof assertNonEmptyString, ExpectedAssertNonEmptyString> = true;
+    expect(isExactSignature).toBe(true);
+    expect(assertNonEmptyString.length).toBe(2);
   });
 });
 
@@ -104,9 +109,13 @@ describe('assertPositiveNumber', () => {
   });
 
   it('在类型层面拒绝同时传入 label 与错误工厂', () => {
-    const ownerError = new RetikzError({ code: 'OWNER_INVALID', message: 'Invalid', details: {} });
-    // @ts-expect-error 自定义错误工厂重载不接受无用的 label 参数
-    expect(() => assertPositiveNumber(0, 'Owner size', () => ownerError)).toThrowError(RetikzFoundationError);
+    type ExpectedAssertPositiveNumber = {
+      (value: number, label: string): void;
+      (value: number, createOwnerError: () => RetikzError): void;
+    };
+    const isExactSignature: AssertEqual<typeof assertPositiveNumber, ExpectedAssertPositiveNumber> = true;
+    expect(isExactSignature).toBe(true);
+    expect(assertPositiveNumber.length).toBe(2);
   });
 });
 
