@@ -397,6 +397,8 @@ const translations: Readonly<Record<string, string>> = {
   '圆弧段：由圆心、半径、起止角（度）与扫描方向定义':
     'Circular arc segment defined by its center, radius, start/end angles in degrees, and sweep direction',
   '圆心坐标 `[x, y]`': 'Center coordinate `[x, y]`',
+  '是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针）':
+    'Whether to sweep counterclockwise in screen coordinates; when omitted, determined by the ordering of start and end angles (`endAngleDeg < startAngleDeg` sweeps counterclockwise)',
   '是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增）':
     'Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise (increasing angles)',
   '终止角（度）': 'End angle in degrees',

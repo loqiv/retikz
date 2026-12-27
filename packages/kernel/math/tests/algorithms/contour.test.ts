@@ -488,4 +488,24 @@ describe('intersectContourRay', () => {
     expect(hitWithFillets![0]).toBeCloseTo(hitWithoutFillets![0], 6);
     expect(hitWithFillets![1]).toBeCloseTo(hitWithoutFillets![1], 6);
   });
+
+  it('ArcSegment 省略 counterClockwise 时按 endAngleDeg < startAngleDeg 统一推导方向，与 calculateArcSweep 一致', () => {
+    // 90° -> 0° 省略 counterClockwise 时按逆时针 -90° 扫描（经过第一象限 45°，不经过第三象限 225°）
+    const ccwInferred: Array<ContourSegment> = [
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 90, endAngleDeg: 0 },
+    ];
+    const hitQ1 = intersectContourRay(ccwInferred, [0, 0], [10, 10], []);
+    const hitQ3 = intersectContourRay(ccwInferred, [0, 0], [-10, -10], []);
+    expect(hitQ1).toBeDefined();
+    expect(hitQ1![0]).toBeCloseTo(Math.SQRT1_2 * 10, 5);
+    expect(hitQ1![1]).toBeCloseTo(Math.SQRT1_2 * 10, 5);
+    expect(hitQ3).toBeUndefined();
+
+    // 显式 counterClockwise: false 时仍按顺时针 +270° 扫描（经过第三象限 225°）
+    const cwExplicit: Array<ContourSegment> = [
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 90, endAngleDeg: 0, counterClockwise: false },
+    ];
+    expect(intersectContourRay(cwExplicit, [0, 0], [-10, -10], [])).toBeDefined();
+    expect(intersectContourRay(cwExplicit, [0, 0], [10, 10], [])).toBeUndefined();
+  });
 });

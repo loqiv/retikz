@@ -10,8 +10,14 @@ import {
   vector2,
 } from '../primitives';
 import { intersectRayWithArc } from './arc-intersection';
+import { calculateArcSweep } from './curve';
 import type { LineCurveSegment } from './curve';
 import { intersect } from './intersect';
+
+/** 统一解析圆弧扫描方向：省略时与 `calculateArcSweep` 一致，按 `endAngleDeg < startAngleDeg` 判定为逆时针 */
+const resolveArcCounterClockwise = (
+  seg: Pick<ArcSegment, 'startAngleDeg' | 'endAngleDeg' | 'counterClockwise'>,
+): boolean => seg.counterClockwise ?? seg.endAngleDeg < seg.startAngleDeg;
 
 /** 圆弧段：由圆心、半径、起止角（度）与扫描方向定义 */
 export type ArcSegment = {
@@ -25,10 +31,7 @@ export type ArcSegment = {
   startAngleDeg: number;
   /** 终止角（度） */
   endAngleDeg: number;
-  /**
-   * 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增）
-   * @default false
-   */
+  /** 是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针） */
   counterClockwise?: boolean;
 };
 
@@ -60,10 +63,7 @@ export type ContourCommand =
       startAngleDeg: number;
       /** 圆弧终止角（度） */
       endAngleDeg: number;
-      /**
-       * 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针
-       * @default false
-       */
+      /** 是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针） */
       counterClockwise?: boolean;
     }
   | {
@@ -110,7 +110,7 @@ const tangentAt = (seg: ContourSegment, atStart: boolean): Position => {
 
   const angleDeg = atStart ? seg.startAngleDeg : seg.endAngleDeg;
   const rad = angleDeg * DEG_TO_RAD;
-  const sign = seg.counterClockwise ? -1 : 1;
+  const sign = resolveArcCounterClockwise(seg) ? -1 : 1;
 
   return [-Math.sin(rad) * sign, Math.cos(rad) * sign];
 };
@@ -133,8 +133,8 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
 
   // arc：p 相对圆心的角，按有向规约跨度量 |从端点到 p 的扫描角| / |总跨度|
   const angle = Math.atan2(p[1] - seg.center[1], p[0] - seg.center[0]) * RAD_TO_DEG;
-  const ccw = seg.counterClockwise ?? false;
-  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, ccw);
+  const ccw = resolveArcCounterClockwise(seg);
+  const aligned = calculateArcSweep(seg);
   const span = Math.abs(aligned.end - aligned.start);
   if (span < DEFAULT_EPSILON) return Infinity;
 
@@ -246,7 +246,7 @@ const tangentPointOn = (
   let best: Position | undefined;
   let bestError = Infinity;
 
-  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
+  const aligned = calculateArcSweep(seg);
   for (const candidate of candidates) {
     const angle = Math.atan2(candidate[1] - seg.center[1], candidate[0] - seg.center[0]) * RAD_TO_DEG;
     if (
@@ -290,7 +290,7 @@ const createClampedFillet = (corner: Position): FilletSolution => ({
 const segmentScale = (seg: ContourSegment): number => {
   if (seg.kind === 'line') return Math.hypot(seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]);
   if (!(seg.radius > DEFAULT_EPSILON)) return 0;
-  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
+  const aligned = calculateArcSweep(seg);
   const span = Math.abs(aligned.end - aligned.start);
   return span <= DEFAULT_EPSILON ? 0 : seg.radius * span * DEG_TO_RAD;
 };
@@ -301,8 +301,7 @@ const resolveTrimmedArcSweep = (
   prevFillet: FilletSolution | undefined,
   thisFillet: FilletSolution | undefined,
 ): { startAngleDeg: number; endAngleDeg: number } => {
-  const ccw = seg.counterClockwise ?? false;
-  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, ccw);
+  const aligned = calculateArcSweep(seg);
   const prevTrimmed = prevFillet !== undefined && !prevFillet.isClampedToZero;
   const nextTrimmed = thisFillet !== undefined && !thisFillet.isClampedToZero;
   if (!prevTrimmed && !nextTrimmed) {
@@ -691,7 +690,7 @@ export const intersectContourRay = (
     for (let i = 0; i < n; i++) {
       const seg = segments[i];
       if (seg.kind === 'line') considerLine(seg.from, seg.to);
-      else considerArc(seg.center, seg.radius, seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
+      else considerArc(seg.center, seg.radius, seg.startAngleDeg, seg.endAngleDeg, resolveArcCounterClockwise(seg));
     }
   } else {
     for (let i = 0; i < n; i++) {
@@ -710,7 +709,7 @@ export const intersectContourRay = (
             seg.radius,
             trimmed.startAngleDeg,
             trimmed.endAngleDeg,
-            seg.counterClockwise ?? false,
+            resolveArcCounterClockwise(seg),
           );
         }
       }
