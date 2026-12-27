@@ -613,7 +613,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     const oracle = document.createElement('canvas');
     oracle.width = 120;
     oracle.height = 80;
-    renderToCanvas(oracle, next.scene, { devicePixelRatio: 1 });
+    renderToCanvas(oracle, next.scene);
     const actual = backingOf(host).getContext('2d').getImageData(0, 0, 120, 80).data;
     const expected = backingOf(oracle).getContext('2d').getImageData(0, 0, 120, 80).data;
 

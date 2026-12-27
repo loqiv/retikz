@@ -59,7 +59,7 @@ The same `handlers` table works under SVG and Canvas; the locating implementatio
 
 <ComponentAlert
   title="Low-level drawing / hit-testing (for custom integrations)"
-  description="Use @retikz/render/canvas to draw or hit-test with an existing 2D context: drawScene(ctx, scene) or hitTest(scene, point, { context2d: ctx }). Use @retikz/render/canvas-dom for renderToCanvas(canvas, scene) or hitTest(scene, point) with an automatically created context."
+  description="Use @retikz/render/canvas to draw or hit-test with an existing 2D context: drawScene(ctx, scene) or hitTest(scene, point, { context2d: ctx }). Use @retikz/render/canvas-dom for renderToCanvas(canvas, scene) or hitTest(scene, point) with an automatically created context; renderToCanvas fits directly into canvas.width × canvas.height physical pixels (callers size the backing buffer for devicePixelRatio)."
 />
 
 To count primitives in a full draw, pass a `trace: record => …` callback in the options for `drawScene`. It receives a Foundation `PerformanceTraceRecord` with `owner` set to `kernel/render/canvas`; `visited` counts groups as well as their children.
@@ -98,7 +98,7 @@ const png = await renderSceneToImage(scene, {
 });
 ```
 
-`renderSceneToImage` consumes a compiled `Scene` and reuses `drawScene`. `width` / `height` are CSS-sized dimensions, and the encoded bitmap is multiplied by `devicePixelRatio`; exact effects still depend on the selected native canvas host.
+`renderSceneToImage` consumes a compiled `Scene`, reuses `drawScene`, and resolves to a `Uint8Array`. `width` / `height` are CSS-sized dimensions, and the encoded bitmap is multiplied by `devicePixelRatio`; `quality` is accepted only when `format` is `'jpeg'` or `'webp'` (omitted / `'png'` is lossless); exact effects still depend on the selected native canvas host.
 
 ## Canvas or SVG
 

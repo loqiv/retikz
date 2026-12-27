@@ -119,11 +119,11 @@ const frameScene: Scene = {
 };
 
 describe('renderToCanvas 规格', () => {
-  it('render-to-canvas-frame：获取 2d context，按 DPR 和 viewBox 设置帧，再 clear 后绘制', () => {
+  it('render-to-canvas-frame：获取 2d context，按画布像素尺寸和 viewBox 设置帧，再 clear 后绘制', () => {
     const context = createSpyCanvasContext();
     const { canvas, getContext } = createCanvas(context as unknown as CanvasRenderingContext2D);
 
-    renderToCanvas(canvas, frameScene, { devicePixelRatio: 2 });
+    renderToCanvas(canvas, frameScene);
 
     expect(getContext).toHaveBeenCalledWith('2d');
     expect(context.calls.map(call => call.name).filter(name => name !== 'save' && name !== 'restore')).toEqual([
@@ -150,7 +150,7 @@ describe('renderToCanvas 规格', () => {
       primitives: [],
     };
 
-    renderToCanvas(canvas, wideScene, { devicePixelRatio: 1 });
+    renderToCanvas(canvas, wideScene);
 
     expect(context.calls.filter(call => call.name === 'setTransform')[1].args).toEqual([3, 0, 0, 3, 0, 25]);
   });
@@ -176,7 +176,7 @@ describe('renderToCanvas 规格', () => {
     expect(() => renderToCanvas(canvas, frameScene)).toThrow(/2d context|CanvasRenderingContext2D|canvas/i);
   });
 
-  it('non-finite-frame-transform：非法 DPR 或布局尺寸不会把 NaN / Infinity 写入 transform', () => {
+  it('non-finite-frame-transform：非法布局尺寸不会把 NaN / Infinity 写入 transform', () => {
     const context = createSpyCanvasContext();
     const { canvas } = createCanvas(context as unknown as CanvasRenderingContext2D);
     const badFrameScene: Scene = {
@@ -186,9 +186,7 @@ describe('renderToCanvas 规格', () => {
       primitives: [],
     };
 
-    expect(() => renderToCanvas(canvas, badFrameScene, { devicePixelRatio: Number.NaN })).toThrow(
-      /layout|width|height|finite|positive/i,
-    );
+    expect(() => renderToCanvas(canvas, badFrameScene)).toThrow(/layout|width|height|finite|positive/i);
     expect(context.calls.flatMap(call => call.args).every(arg => typeof arg !== 'number' || Number.isFinite(arg))).toBe(
       true,
     );

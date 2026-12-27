@@ -1,6 +1,6 @@
 import type { Scene } from '@retikz/core';
 
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../_shared';
 import { drawScene, hitTest as canvasHitTest } from '../canvas';
 import type { DrawOptions, HitPoint, HitTestOptions } from '../canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
@@ -12,11 +12,6 @@ export type RenderOptions = DrawOptions & {
    * @default true
    */
   clear?: boolean;
-  /**
-   * 位图像素与 CSS 像素的缩放比
-   * @description 省略时读取 `globalThis.devicePixelRatio`，无效值回退为 `1`
-   */
-  devicePixelRatio?: number;
 };
 
 const VALIDATION_TARGET = { owner: 'renderToCanvas', code: RetikzRenderErrorCode.Canvas } as const;
@@ -36,10 +31,10 @@ const createOffscreenContext = (width: number, height: number): CanvasRenderingC
 
 /**
  * 将已编译的场景渲染到浏览器 `<canvas>` 元素
- * @description 自动按画布尺寸与设备像素比居中适配场景布局，并默认从宿主计算样式继承 `color` 与 `font-family`
+ * @description 自动按目标画布的物理像素尺寸（`canvas.width × canvas.height`）居中适配场景布局，并默认从宿主计算样式继承 `color` 与 `font-family`；若需高分屏倍率缩放，由调用方先按 `devicePixelRatio` 设置画布缓冲宽高
  * @param canvas 目标 HTML 画布元素，宽高须为正有限数
  * @param scene 已编译的场景对象
- * @param options 清空画布、像素比、动画时刻及底层绘制选项
+ * @param options 清空画布、动画时刻及底层绘制选项
  * @throws 无法获取 2D 上下文、画布或场景布局尺寸非法，或场景资源无效时抛出 `RetikzRenderError`
  */
 export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options: RenderOptions = {}): void => {
@@ -47,9 +42,6 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
   if (!context2d)
     throw new RetikzRenderError(RetikzRenderErrorCode.Canvas, 'renderToCanvas: unable to acquire 2d canvas context.');
 
-  const devicePixelRatio = getCanvasPixelRatio(
-    options.devicePixelRatio === undefined ? globalThis.devicePixelRatio : options.devicePixelRatio,
-  );
   assertCanvasPositiveNumber('canvas.width', canvas.width, VALIDATION_TARGET);
   assertCanvasPositiveNumber('canvas.height', canvas.height, VALIDATION_TARGET);
   assertCanvasSceneLayout(scene, VALIDATION_TARGET);
@@ -60,14 +52,7 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
     context2d.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  context2d.setTransform(
-    ...sceneFitMatrix(
-      scene.layout,
-      canvas.width / devicePixelRatio,
-      canvas.height / devicePixelRatio,
-      devicePixelRatio,
-    ),
-  );
+  context2d.setTransform(...sceneFitMatrix(scene.layout, canvas.width, canvas.height, 1));
   let cachedComputedStyle: CSSStyleDeclaration | null | undefined;
   const readComputedStyle = (): CSSStyleDeclaration | undefined => {
     if (cachedComputedStyle === undefined) {

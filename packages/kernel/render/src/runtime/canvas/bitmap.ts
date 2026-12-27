@@ -33,7 +33,6 @@ type CreateBitmapInput = Readonly<{
   size: CanvasBitmapSize;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
-  options: CanvasRendererOptions;
   hostStyle: CanvasHostStyle;
   time: number | undefined;
   animationFrame: CanvasAnimationFrame | undefined;
@@ -145,7 +144,6 @@ const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasInc
     { ...snapshot.scene, primitives },
     {
       clear: false,
-      devicePixelRatio: options.devicePixelRatio,
       time,
       defaultFontFamily: hostStyle.defaultFontFamily,
       currentColor: hostStyle.currentColor,
@@ -240,12 +238,11 @@ export const calculateCanvasBitmapSize = (
 
 /** 将完整场景快照绘制到目标尺寸的候选离屏位图 */
 export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
-  const { host, size, snapshot, config, options, hostStyle, time, animationFrame, getImage } = input;
+  const { host, size, snapshot, config, hostStyle, time, animationFrame, getImage } = input;
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = size.width;
   bitmap.height = size.height;
   renderToCanvas(bitmap, animationFrame?.scene ?? prepareRuntimeSceneContent(snapshot.scene), {
-    devicePixelRatio: options.devicePixelRatio,
     time,
     ...(animationFrame === undefined
       ? {}
@@ -373,7 +370,6 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
             size: targetSize,
             snapshot,
             config,
-            options,
             hostStyle,
             time: candidateTime,
             animationFrame,

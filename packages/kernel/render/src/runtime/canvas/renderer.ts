@@ -228,7 +228,6 @@ class CanvasRenderer {
                 host: this.host,
                 snapshot,
                 animation: config.animation,
-                options: this.options,
                 getImage: this.getImage,
                 onWarn: config.onWarn,
               });
@@ -446,7 +445,6 @@ class CanvasRenderer {
       ),
       snapshot: this.committed.snapshot,
       config: this.committed.config,
-      options: this.options,
       hostStyle,
       time,
       animationFrame: undefined,

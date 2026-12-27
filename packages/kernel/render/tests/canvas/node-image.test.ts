@@ -1,6 +1,5 @@
-import { Buffer } from 'node:buffer';
-
 import type { Scene } from '@retikz/core';
+import type { SceneImageRenderOptions } from '@retikz/render/canvas-node';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 type CanvasCall = {
@@ -38,7 +37,7 @@ type SpyCanvasContext = Pick<
 
 const contexts: Array<SpyCanvasContext> = [];
 
-const encodes: Array<{ width: number; height: number; format: string; quality?: number }> = [];
+const encodes: Array<{ width: number; height: number; format: string; argsLength: number; quality?: number }> = [];
 
 const createContext = (): SpyCanvasContext => {
   const calls: Array<CanvasCall> = [];
@@ -76,9 +75,9 @@ vi.mock('@napi-rs/canvas', () => ({
       width,
       height,
       getContext: (contextId: string) => (contextId === '2d' ? context : null),
-      encode: (format: string, quality?: number) => {
-        encodes.push({ width, height, format, quality });
-        return Buffer.from(`retikz:${format}:${width}x${height}`);
+      encode: (format: string, ...rest: Array<number | undefined>) => {
+        encodes.push({ width, height, format, argsLength: 1 + rest.length, quality: rest[0] });
+        return new TextEncoder().encode(`retikz:${format}:${width}x${height}`);
       },
     };
   },
@@ -95,7 +94,7 @@ describe('renderSceneToImage', () => {
   it('将 Scene 渲染到编码的 Node 画布图像缓冲区中', { timeout: 15_000 }, async () => {
     const { renderSceneToImage } = await import('@retikz/render/canvas-node');
 
-    const buffer = await renderSceneToImage(scene, {
+    const bytes = await renderSceneToImage(scene, {
       width: 200,
       height: 100,
       devicePixelRatio: 2,
@@ -104,13 +103,41 @@ describe('renderSceneToImage', () => {
       background: '#fff',
     });
 
-    expect(buffer.toString()).toBe('retikz:webp:400x200');
-    expect(encodes.at(-1)).toEqual({ width: 400, height: 200, format: 'webp', quality: 80 });
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect(new TextDecoder().decode(bytes)).toBe('retikz:webp:400x200');
+    expect(encodes.at(-1)).toEqual({ width: 400, height: 200, format: 'webp', argsLength: 2, quality: 80 });
     expect(contexts[0].calls[0]).toEqual({ name: 'setTransform', args: [1, 0, 0, 1, 0, 0] });
     expect(contexts[0].calls[1]).toEqual({ name: 'fillRect', args: [0, 0, 400, 200] });
     expect(contexts[0].calls[2]).toEqual({ name: 'setTransform', args: [4, 0, 0, 4, -40, -80] });
     expect(contexts[0].calls.map(call => call.name)).toContain('rect');
     expect(contexts[0].calls.map(call => call.name)).toContain('fill');
+  });
+
+  it('PNG 无损编码不传递 quality，且类型层互斥 png 与 quality', async () => {
+    const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+
+    const bytes = await renderSceneToImage(scene, { width: 100, height: 50 });
+
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect(new TextDecoder().decode(bytes)).toBe('retikz:png:100x50');
+    expect(encodes.at(-1)).toEqual({ width: 100, height: 50, format: 'png', argsLength: 1, quality: undefined });
+
+    // 静态契约：省略 format（默认 png）或显式 format: 'png' 均不允许传 quality
+    // @ts-expect-error PNG 格式不支持 quality
+    const invalidDefaultPng: SceneImageRenderOptions = {
+      width: 100,
+      height: 50,
+      quality: 80,
+    };
+    // @ts-expect-error PNG 格式不支持 quality
+    const invalidExplicitPng: SceneImageRenderOptions = {
+      width: 100,
+      height: 50,
+      format: 'png',
+      quality: 80,
+    };
+    void invalidDefaultPng;
+    void invalidExplicitPng;
   });
 
   it('在加载可选对等点之前验证输出尺寸', async () => {

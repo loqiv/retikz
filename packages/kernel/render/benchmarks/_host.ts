@@ -106,7 +106,7 @@ const scenario = (backend: RenderMode, family: Family, count: number, change?: C
           canvas.height = 450;
           document.body.append(canvas);
           try {
-            renderToCanvas(canvas, a.compilation.result.scene, { devicePixelRatio: 1, time: 100 });
+            renderToCanvas(canvas, a.compilation.result.scene, { time: 100 });
             expected = picture(canvas);
           } finally {
             canvas.remove();

@@ -1,5 +1,3 @@
-import type { Buffer } from 'node:buffer';
-
 import type { Scene } from '@retikz/core';
 import type { Awaitable } from '@retikz/foundation';
 
@@ -12,8 +10,8 @@ import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '.
 /** Node Canvas 支持的图片编码格式 */
 export type CanvasNodeImageFormat = 'png' | 'jpeg' | 'webp';
 
-/** 将场景渲染为 Node 图片缓冲区时的配置选项 */
-export type SceneImageRenderOptions = DrawOptions & {
+/** Node Canvas 图片渲染的共享基础选项 */
+type SceneImageBaseOptions = DrawOptions & {
   /** 输出图片的 CSS 像素宽度，须为正有限数 */
   width: number;
   /** 输出图片的 CSS 像素高度，须为正有限数 */
@@ -23,16 +21,29 @@ export type SceneImageRenderOptions = DrawOptions & {
    * @default 1
    */
   devicePixelRatio?: number;
-  /**
-   * 输出图片的编码格式
-   * @default 'png'
-   */
-  format?: CanvasNodeImageFormat;
-  /** JPEG / WebP 编码质量，具体取值范围由 `@napi-rs/canvas` 决定 */
-  quality?: number;
   /** 绘制前填充整张位图的背景色；省略时保持透明背景 */
   background?: string;
 };
+
+/** Node Canvas 按格式区分的编码选项（PNG 无损不支持 `quality`） */
+type SceneImageFormatOptions =
+  | {
+      /**
+       * 输出图片的编码格式（PNG 无损不支持 `quality`）
+       * @default 'png'
+       */
+      format?: 'png';
+      quality?: never;
+    }
+  | {
+      /** 输出图片的有损编码格式 */
+      format: 'jpeg' | 'webp';
+      /** JPEG / WebP 编码质量，具体取值范围由 `@napi-rs/canvas` 决定 */
+      quality?: number;
+    };
+
+/** 将场景渲染为 Node 图片字节序列时的配置选项 */
+export type SceneImageRenderOptions = SceneImageBaseOptions & SceneImageFormatOptions;
 
 const VALIDATION_TARGET = { owner: 'renderSceneToImage', code: RetikzRenderErrorCode.CanvasNode } as const;
 
@@ -46,8 +57,8 @@ type NapiCanvas = {
   width: number;
   height: number;
   getContext: (contextId: '2d') => CanvasRenderingContext2D | null;
-  encode?: (format: CanvasNodeImageFormat, quality?: number) => Awaitable<Buffer>;
-  toBuffer?: (mimeType: string, quality?: number) => Buffer;
+  encode?: (format: CanvasNodeImageFormat, quality?: number) => Awaitable<Uint8Array>;
+  toBuffer?: (mimeType: string, quality?: number) => Uint8Array;
 };
 
 type NapiCanvasModule = {
@@ -74,14 +85,16 @@ const encodeCanvas = async (
   canvas: NapiCanvas,
   format: CanvasNodeImageFormat,
   quality: number | undefined,
-): Promise<Buffer> => {
+): Promise<Uint8Array> => {
   try {
     if (typeof canvas.encode === 'function') {
-      return await canvas.encode(format, quality);
+      return format === 'png' ? await canvas.encode(format) : await canvas.encode(format, quality);
     }
 
     if (typeof canvas.toBuffer === 'function') {
-      return canvas.toBuffer(MIME_BY_FORMAT[format], quality);
+      return format === 'png'
+        ? canvas.toBuffer(MIME_BY_FORMAT[format])
+        : canvas.toBuffer(MIME_BY_FORMAT[format], quality);
     }
   } catch (error) {
     if (isRetikzRenderError(error)) throw error;
@@ -99,14 +112,14 @@ const encodeCanvas = async (
 };
 
 /**
- * 在 Node 环境中将已编译的场景绘制并编码为图片二进制缓冲区
+ * 在 Node 环境中将已编译的场景绘制并编码为图片字节序列
  * @description 依赖可选对等依赖 `@napi-rs/canvas`；输出尺寸与场景布局会在动态加载该依赖之前完成校验
  * @param scene 已编译的场景对象
  * @param options 输出尺寸、像素比、图片格式、背景色及底层绘制选项
- * @returns 编码后的图片 `Buffer`
+ * @returns 编码后的图片 `Uint8Array`（在 Node 下即底层返回的 `Buffer` 视图）
  * @throws 尺寸或布局非法、未安装 `@napi-rs/canvas`、无法获取 2D 上下文或编码接口缺失时拒绝并抛出 `RetikzRenderError`
  */
-export const renderSceneToImage = async (scene: Scene, options: SceneImageRenderOptions): Promise<Buffer> => {
+export const renderSceneToImage = async (scene: Scene, options: SceneImageRenderOptions): Promise<Uint8Array> => {
   assertCanvasPositiveNumber('width', options.width, VALIDATION_TARGET);
   assertCanvasPositiveNumber('height', options.height, VALIDATION_TARGET);
   assertCanvasSceneLayout(scene, VALIDATION_TARGET);
@@ -163,5 +176,5 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
         canvasApi.createCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height))).getContext('2d')),
   });
 
-  return encodeCanvas(canvas, format, options.quality);
+  return encodeCanvas(canvas, format, format === 'png' ? undefined : options.quality);
 };

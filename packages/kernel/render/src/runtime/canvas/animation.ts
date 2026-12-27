@@ -10,7 +10,6 @@ import type { HitTestOptions } from '../../canvas';
 import { renderToCanvas } from '../../canvas-dom';
 import { runBestEffortCleanup } from '../_shared';
 import type { AnimationDiff, InputRenderRuntimeConfig, RenderAnimationConfig, SceneRuntimeSnapshot } from '../_shared';
-import type { CanvasRendererOptions } from '../renderer';
 import type {
   CanvasAnimationCandidate,
   CanvasAnimationFrame,
@@ -46,7 +45,6 @@ type CommittedAnimationSnapshot = {
 type CanvasAnimationControllerOptions = Readonly<{
   host: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
-  options: CanvasRendererOptions;
   getImage: CanvasImageResolver;
   onWarn?: InputRenderRuntimeConfig['onWarn'];
 }>;
@@ -56,7 +54,6 @@ class CanvasAnimationController implements CanvasAnimationState {
   readonly controls: AnimationControls;
 
   private readonly host: HTMLCanvasElement;
-  private readonly options: CanvasRendererOptions;
   private readonly getImage: CanvasImageResolver;
   private readonly committed: CommittedAnimationSnapshot;
 
@@ -76,7 +73,6 @@ class CanvasAnimationController implements CanvasAnimationState {
 
   constructor(input: CanvasAnimationControllerOptions) {
     this.host = input.host;
-    this.options = input.options;
     this.getImage = input.getImage;
 
     const initialOccurrenceIndex = createCanvasAnimationOccurrenceIndex(input.snapshot, undefined, () =>
@@ -389,7 +385,6 @@ class CanvasAnimationController implements CanvasAnimationState {
     if (!this.isActive()) return;
 
     renderToCanvas(this.host, this.committed.occurrenceIndex.scene, {
-      devicePixelRatio: this.options.devicePixelRatio,
       time,
       rootAnimationTime: Math.max(0, time - this.committed.rootTimelineStart),
       includeManualCamera: this.manualEnabled,
@@ -596,14 +591,13 @@ type CreateCanvasAnimationInput = Readonly<{
   host: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
   animation: RenderAnimationConfig | undefined;
-  options: CanvasRendererOptions;
   getImage: CanvasImageResolver;
   onWarn?: InputRenderRuntimeConfig['onWarn'];
 }>;
 
 /** 创建由共享主时钟与按图元虚拟时钟存储驱动的 Canvas 动画控制器 */
 export const createCanvasAnimation = (input: CreateCanvasAnimationInput): CanvasAnimationState | undefined => {
-  const { host, snapshot, animation, options, getImage, onWarn } = input;
+  const { host, snapshot, animation, getImage, onWarn } = input;
   if (
     animation?.enabled === false ||
     animation?.snapshotAt !== undefined ||
@@ -612,7 +606,7 @@ export const createCanvasAnimation = (input: CreateCanvasAnimationInput): Canvas
     return undefined;
   }
 
-  const controller = new CanvasAnimationController({ host, snapshot, options, getImage, onWarn });
+  const controller = new CanvasAnimationController({ host, snapshot, getImage, onWarn });
 
   try {
     controller.initialize();
