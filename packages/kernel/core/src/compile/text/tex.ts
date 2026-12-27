@@ -82,6 +82,7 @@ const snapshotLoweredTex = (value: LoweredTex): LoweredTex =>
     snapshot.paths.forEach((path, index) => {
       const pathName = `paths[${index}]`;
       assertProviderOutputNonNegative('lowerTex', path.strokeWidth, `${pathName}.strokeWidth`);
+      assertProviderOutputNonNegative('lowerTex', path.shadow?.blur, `${pathName}.shadow.blur`);
     });
     return snapshot;
   });

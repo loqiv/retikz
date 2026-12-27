@@ -70,7 +70,7 @@ const emitNodeOutput = (
 export const emitNode = (
   canon: CanonicalNode,
   layout: CompiledNode['layout'],
-  context: Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>,
+  context: Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath' | 'boundaryState'>,
   prepared?: PreparedNodeEmit,
 ): WithRequiredProperties<PreparedNodeEmit, 'overall'> => {
   if (hasPreparedOverall(prepared)) return prepared;

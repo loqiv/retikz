@@ -5,7 +5,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../../error';
 import type { CanonicalNodeLabel, CanonicalNodeLabelSidePosition } from '../../../resolve';
 import { anchorUnitVectorByAnchor } from '../../../shared';
 import { evaluateNamedBoundaryAnchor, evaluateAngleBoundaryPoint } from '../../boundary';
-import type { CompiledBoundaryGeometry } from '../../boundary';
+import type { BoundaryState, CompiledBoundaryGeometry } from '../../boundary';
 import { placeLabelBox, calculateLabelRotation, layoutTextBlock } from '../../text';
 import type {
   CompiledNodeLayout,
@@ -84,6 +84,7 @@ const calculateLabelTangentVector = (position: CanonicalNodeLabel['position']): 
 export const calculateNodeLabelBorderPoint = (
   layout: CompiledBoundaryGeometry,
   position: CanonicalNodeLabel['position'],
+  boundaryState?: BoundaryState,
 ): Position => {
   if (position === 'center') return [layout.geometry.rect.x, layout.geometry.rect.y];
 
@@ -98,11 +99,12 @@ export const calculateNodeLabelBorderPoint = (
     return calculateLabelBoundaryPoint(aaLayout, position);
   }
 
+  const options = boundaryState === undefined ? undefined : { state: boundaryState };
   if (typeof position === 'number') {
-    return evaluateAngleBoundaryPoint(aaLayout, position);
+    return evaluateAngleBoundaryPoint(aaLayout, position, options);
   }
 
-  return evaluateNamedBoundaryAnchor(aaLayout, position);
+  return evaluateNamedBoundaryAnchor(aaLayout, position, options);
 };
 
 /** 将标签相对节点中心的偏移换算为当前布局坐标中的中心点 */
@@ -116,6 +118,7 @@ export const placeNodeLabel = (
   layout: CompiledBoundaryGeometry,
   label: MeasuredNodeLabel,
   canon: CanonicalNodeLabel,
+  boundaryState?: BoundaryState,
 ): CompiledNodeLabelPlacement => {
   if (canon.position === 'center') {
     return {
@@ -131,7 +134,7 @@ export const placeNodeLabel = (
       placement: canon.placement,
       align: canon.align,
     },
-    point: calculateNodeLabelBorderPoint(layout, canon.position),
+    point: calculateNodeLabelBorderPoint(layout, canon.position, boundaryState),
     outward: calculateLabelPlacementVector(canon.position),
     tangent: calculateLabelTangentVector(canon.position),
     width: label.lineLayout.width,

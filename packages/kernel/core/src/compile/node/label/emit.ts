@@ -8,8 +8,8 @@ import type { CompiledTextBlockLayout, TextEmitContext } from '../../text';
 import type { CompiledNodeLayout, NodeCompileContext, NodeLabelLayout } from '../types';
 import { calculateNodeLabelBorderPoint, calculateNodeLabelCenter } from './layout';
 
-/** 节点附属 label 输出所需的舍入与资源登记能力 */
-type NodeLabelEmitContext = Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>;
+/** 节点附属 label 输出所需的舍入、资源登记与边界诊断能力 */
+type NodeLabelEmitContext = Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath' | 'boundaryState'>;
 
 /** 从 label 中心朝 border 方向，求 label 框边界交点 */
 type InputLabelBoxIntersection = {
@@ -61,7 +61,7 @@ const emitNodeLabelPinPrimitive = (
     properties: CanonicalNode;
     labelCenterPosition: Position;
   },
-  { round, registerPaint }: Pick<NodeLabelEmitContext, 'round' | 'registerPaint'>,
+  { round, registerPaint, boundaryState }: Pick<NodeLabelEmitContext, 'round' | 'registerPaint' | 'boundaryState'>,
 ): ScenePrimitive | undefined => {
   const { labelProperties, properties, labelCenterPosition } = target;
   if (!labelProperties.pin) return undefined;
@@ -71,6 +71,7 @@ const emitNodeLabelPinPrimitive = (
   const [bx, by] = calculateNodeLabelBorderPoint(
     { shape: properties.shape, boundary: properties.boundary, geometry: layout.geometry },
     labelProperties.position,
+    boundaryState,
   );
   const [nx, ny] = calculateLabelBoxIntersection({
     center: [lx, ly],

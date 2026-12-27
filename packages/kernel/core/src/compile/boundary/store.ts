@@ -42,7 +42,15 @@ export const createBoundaryStore = (): BoundaryStore => {
     if (cached !== undefined) return cached;
 
     const state = getOrCreateState(layout.shape);
-    const position = evaluateAnchorReference(layout, anchor, boundary, canonicalBoundary, { ...state, ...context });
+    const mergedState: BoundaryState =
+      context === undefined
+        ? state
+        : {
+            ...state,
+            ...(context.warn === undefined ? {} : { warn: context.warn }),
+            ...(context.irPath === undefined ? {} : { irPath: context.irPath }),
+          };
+    const position = evaluateAnchorReference(layout, anchor, boundary, canonicalBoundary, mergedState);
     geometryCache.set(key, position);
     return position;
   };
