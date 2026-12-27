@@ -691,7 +691,6 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
   try {
     assertPositiveNumber(
       fontSize,
-      'SVG font size',
       () => new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG font size must be a positive finite number.'),
     );
     const { root: document, definitions, mathJaxError } = parseXml(svg);

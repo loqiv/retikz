@@ -250,7 +250,7 @@ export const assertPlainDataContainers = (value: unknown, path = 'value'): void 
 
 /**
  * 校验 JSON 安全的普通数据，并创建脱离原输入的深冻结副本
- * @description 克隆后的对象统一使用 `null` 原型且递归冻结，消费方应使用 `Object.hasOwn` 而非原型方法访问属性
+ * @description 克隆后的对象统一使用 `null` 原型且递归冻结，消费方应使用 `Object.hasOwn` 而非原型方法访问属性；静态返回类型保持 `T` 以兼容 Zod 与几何类型契约
  * @template T 输入值的静态类型
  * @param value 待校验并复制的 JSON 数据
  * @param path 错误消息中用于定位根值的路径，默认 `'value'`

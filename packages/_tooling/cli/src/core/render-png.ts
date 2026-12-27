@@ -33,7 +33,6 @@ export const renderPng = async (
 ): Promise<RenderedPng> => {
   assertPositiveNumber(
     dpr,
-    'dpr',
     () =>
       new RetikzCliError({
         code: RetikzCliErrorCode.PngOption,

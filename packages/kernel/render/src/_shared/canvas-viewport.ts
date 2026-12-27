@@ -17,7 +17,6 @@ type CanvasValidationErrorTarget = {
 export const assertCanvasPositiveNumber = (name: string, value: number, target: CanvasValidationErrorTarget): void =>
   assertPositiveNumber(
     value,
-    name,
     () => new RetikzRenderError(target.code, `${target.owner}: ${name} must be a positive finite number.`),
   );
 

@@ -7,7 +7,7 @@ Throwing a bare `Error('invalid input')` across a multi-package pipeline makes i
 
 ## Structured error base
 
-The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={27}>`RetikzError<TCode, TDetails>`</ApiSourceLink> extends native `Error`, takes <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={8}>`RetikzErrorOptions`</ApiSourceLink>, automatically sets `this.name` to the concrete subclass name, and exposes these fields:
+The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundation/src/error.ts" startLine={46}>`RetikzError<TCode, TDetails>`</ApiSourceLink> extends native `Error`, takes <ApiSourceLink label="RetikzErrorOptions" path="packages/kernel/foundation/src/error.ts" startLine={27}>`RetikzErrorOptions`</ApiSourceLink>, automatically sets `this.name` to the concrete subclass name, and exposes these fields:
 
 | Member                                                                                                                              | Type                                       | Semantics                                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ The base class <ApiSourceLink label="RetikzError" path="packages/kernel/foundati
 | `message`                                                                                                                           | `string`                                   | Human-readable message for callers                                                           |
 | `details`                                                                                                                           | `TDetails`                                 | Structured context bound to `code`; preserves object identity without cloning or freezing    |
 | `cause`                                                                                                                             | `unknown` (optional, default `undefined`)  | Original error or trigger value; still created as an own property (`undefined`) when omitted |
-| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={116}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
+| <ApiSourceLink label="isRetikzError" path="packages/kernel/foundation/src/error.ts" startLine={117}>`isRetikzError`</ApiSourceLink> | `(value: unknown) => value is RetikzError` | Runtime type guard checking whether a value inherits from `RetikzError`                      |
 
 ### Deriving package-level error classes
 
@@ -54,12 +54,12 @@ try {
 
 ## Foundation error class and codes
 
-The <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={77}>`RetikzFoundationError`</ApiSourceLink> class represents failures owned by Foundation itself and supports two constructor overloads:
+The <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundation/src/error.ts" startLine={78}>`RetikzFoundationError`</ApiSourceLink> class represents failures owned by Foundation itself and supports two constructor overloads:
 
 - `new RetikzFoundationError(message)`: Shorthand that automatically uses `RetikzFoundationErrorCode.Default` and a frozen empty `{}` for `details`.
 - `new RetikzFoundationError(options)`: Full structured `{ code, message, details, cause? }` options.
 
-The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={68}>`RetikzFoundationErrorCode`</ApiSourceLink> constant map defines all 5 stable Foundation codes. Match against the exported constants rather than raw strings:
+The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={4}>`RetikzFoundationErrorCode`</ApiSourceLink> constant map defines all 5 stable Foundation codes. Match against the exported constants rather than raw strings:
 
 | Constant                 | String value                             | Emitted by                                                                                                                                       |
 | ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -73,20 +73,23 @@ The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/found
 
 The <ApiSourceLink label="src/assert.ts" path="packages/kernel/foundation/src/assert.ts" startLine={1}>`assert.ts`</ApiSourceLink> module provides two focused runtime assertions backed directly by `NonBlankStringSchema` and `PositiveNumberSchema`, guaranteeing identical whitespace and finiteness rules:
 
-- **Non-empty string assertion** (<ApiSourceLink label="assertNonEmptyString" path="packages/kernel/foundation/src/assert.ts" startLine={13}>`assertNonEmptyString(value, label, createOwnerError?)`</ApiSourceLink>): Requires at least one non-whitespace character (no trimming).
-- **Positive number assertion** (<ApiSourceLink label="assertPositiveNumber" path="packages/kernel/foundation/src/assert.ts" startLine={33}>`assertPositiveNumber(value, label, createOwnerError?)`</ApiSourceLink>): Requires a finite number strictly greater than `0` (rejects `0`, negatives, `NaN`, and `Infinity`).
+- **Non-empty string assertion** (<ApiSourceLink label="assertNonEmptyString" path="packages/kernel/foundation/src/assert.ts" startLine={12}>`assertNonEmptyString(value, label)` / `assertNonEmptyString(value, createOwnerError)`</ApiSourceLink>): Requires at least one non-whitespace character (no trimming).
+- **Positive number assertion** (<ApiSourceLink label="assertPositiveNumber" path="packages/kernel/foundation/src/assert.ts" startLine={39}>`assertPositiveNumber(value, label)` / `assertPositiveNumber(value, createOwnerError)`</ApiSourceLink>): Requires a finite number strictly greater than `0` (rejects `0`, negatives, `NaN`, and `Infinity`).
 
-Both assertions expect values already typed as `string` or `number` in TypeScript and return `void` on success. The second parameter `label` names the validated field or argument for the default `RetikzFoundationError` message and `details.label` (it is unused when a custom error factory is provided).
+Both assertions expect values already typed as `string` or `number` in TypeScript, return `void` on success, and separate error ownership via two mutually exclusive 2-argument overloads:
+
+- Pass a string `label`: Throws `RetikzFoundationError` on failure with `label` and the raw value recorded in the message, `details: { label, value }`, and `cause`.
+- Pass `createOwnerError: () => RetikzError`: Omits the unused `label` parameter and throws the owner error returned by the factory verbatim.
 
 ### Why pass an error factory instead of an error instance?
 
 When an upper package reuses these checks, callers expect **that package's own error class** (such as `RetikzCoreError`), not a low-level `RetikzFoundationError`. Passing a pre-constructed error instance would pay the stack-capture cost of `new Error()` on every passing call.
 
-Instead, the third parameter is a lazy `() => RetikzError` factory:
+Instead, the custom-error overload takes a lazy `() => RetikzError` factory as its second parameter:
 
 - On success, the factory is **never called**—zero allocation overhead.
 - On failure, the factory runs once and its returned error is thrown verbatim without modifying `code`, `message`, `details`, or `cause`. Exceptions thrown inside the factory propagate unchanged.
-- When omitted, the assertion throws `RetikzFoundationError` with `details: { label, value }` and `cause: value`.
+- When you want the default Foundation error, use the `label` overload, which throws `RetikzFoundationError` with `details: { label, value }` and `cause: value`.
 
 ```ts
 import { assertNonEmptyString, assertPositiveNumber } from '@retikz/foundation';
@@ -96,11 +99,7 @@ assertNonEmptyString('node-a', 'node.id');
 
 // 2. Custom owner error factory (reusing RetikzDomainError from above): instantiated only when fontSize is invalid
 const fontSize = 0;
-assertPositiveNumber(
-  fontSize,
-  'SVG font size',
-  () => new RetikzDomainError('SVG font size must be positive.', { source: 'svg' }),
-);
+assertPositiveNumber(fontSize, () => new RetikzDomainError('SVG font size must be positive.', { source: 'svg' }));
 ```
 
 ## Related props
@@ -143,16 +142,16 @@ This section summarizes the error classes, error codes, and assertions covered o
     {
       name: 'assertNonEmptyString',
       kind: 'function',
-      type: '(value: string, label: string, createOwnerError?: () => RetikzError) => void',
+      type: '(value: string, label: string) => void | (value: string, createOwnerError: () => RetikzError) => void',
       description:
-        'Rejects empty and whitespace-only strings; throws `createOwnerError()` or `FOUNDATION_NON_EMPTY_STRING_REQUIRED`.',
+        'Rejects empty and whitespace-only strings; throws `FOUNDATION_NON_EMPTY_STRING_REQUIRED` with `label` or the error returned by `createOwnerError()`.',
     },
     {
       name: 'assertPositiveNumber',
       kind: 'function',
-      type: '(value: number, label: string, createOwnerError?: () => RetikzError) => void',
+      type: '(value: number, label: string) => void | (value: number, createOwnerError: () => RetikzError) => void',
       description:
-        'Rejects numbers `<= 0` or non-finite values; throws `createOwnerError()` or `FOUNDATION_POSITIVE_NUMBER_REQUIRED`.',
+        'Rejects numbers `<= 0` or non-finite values; throws `FOUNDATION_POSITIVE_NUMBER_REQUIRED` with `label` or the error returned by `createOwnerError()`.',
     },
   ]}
 />

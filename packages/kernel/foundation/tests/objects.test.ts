@@ -153,6 +153,13 @@ describe('mergeDefinedProperties', () => {
     expect(mergeDefinedProperties([])).toEqual({});
     expect(mergeDefinedProperties([undefined])).toEqual({});
   });
+
+  it('允许为完整配置类型传入稀疏 Partial 覆盖层', () => {
+    type Config = { color: string; width: number; dashed: boolean };
+    const base: Config = { color: 'black', width: 1, dashed: false };
+    const merged = mergeDefinedProperties<Config>([base, { color: 'blue' }, { width: undefined, dashed: true }]);
+    expect(merged).toEqual({ color: 'blue', width: 1, dashed: true });
+  });
 });
 
 describe('mergeProperties', () => {
@@ -187,6 +194,24 @@ describe('mergeProperties', () => {
     });
     expect(mergeProperties(sources, { shouldOverride: (_value, key) => key === 'count' })).toEqual({ count: 0 });
     expect(mergeProperties(sources, { shouldOverride: () => false })).toEqual({});
+  });
+
+  it('允许为完整配置类型传入稀疏 Partial 覆盖层并在调用 shouldOverride 时保留 options 上下文', () => {
+    type Config = { color: string; width: number };
+    const base: Config = { color: 'black', width: 1 };
+    const policy = {
+      minWidth: 2,
+      shouldOverride(this: { minWidth: number }, value: Config[keyof Config] | undefined, key: PropertyKey) {
+        if (key === 'width') return typeof value === 'number' && value >= this.minWidth;
+        return value !== undefined;
+      },
+    };
+
+    expect(mergeProperties<Config>([base, { width: 1 }, { color: 'blue' }], policy)).toEqual({ color: 'blue' });
+    expect(mergeProperties<Config>([base, { width: 3 }, { color: 'blue' }], policy)).toEqual({
+      color: 'blue',
+      width: 3,
+    });
   });
 
   it('保留浅引用并保持冻结输入不变', () => {

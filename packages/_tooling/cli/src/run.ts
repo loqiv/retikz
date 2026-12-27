@@ -203,7 +203,7 @@ const executeParsed = async (
   }
 
   const pixelRatio = dpr === undefined ? 1 : Number(dpr);
-  assertPositiveNumber(pixelRatio, 'dpr', () => createArgumentError('--dpr must be positive and finite.'));
+  assertPositiveNumber(pixelRatio, () => createArgumentError('--dpr must be positive and finite.'));
 
   if (command !== 'render' && (hasOutput || theme !== undefined)) {
     throw createArgumentError(usage);

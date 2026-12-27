@@ -25,7 +25,6 @@ export const parseNodeTarget = (shorthand: string): IRNodeTarget => {
   // 流到 compile 会误报"undefined node id ''"（拼写错误被当成缺节点）
   assertNonEmptyString(
     id,
-    'id',
     () => new RetikzVanillaError(RetikzVanillaErrorCode.Normalize, `parseNodeTarget: empty node id in '${shorthand}'`),
   );
 

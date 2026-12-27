@@ -19,7 +19,7 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
   /**
    * 决定源属性是否写入目标对象；首次写入时也会调用，返回 `false` 时跳过写入并保留已有值；省略时写入全部属性
    */
-  shouldOverride?: (value: T[keyof T], key: PropertyKey) => boolean;
+  shouldOverride?: (value: T[keyof T] | undefined, key: PropertyKey) => boolean;
 }>;
 
 const DEFINED_MERGE_OPTIONS: MergePropertiesOptions<Record<PropertyKey, unknown>> = {
@@ -131,11 +131,10 @@ export const isObjectPropertiesEqual = (
  * @throws 属性读取或策略回调失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
 export const mergeProperties = <T extends object>(
-  sources: ReadonlyArray<Readonly<T> | undefined>,
+  sources: ReadonlyArray<Partial<Readonly<T>> | undefined>,
   options?: MergePropertiesOptions<NoInfer<T>>,
 ): Partial<T> => {
   const merged: Record<PropertyKey, unknown> = {};
-  const shouldOverride = options?.shouldOverride;
 
   try {
     for (const source of sources) {
@@ -145,7 +144,7 @@ export const mergeProperties = <T extends object>(
         if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue;
 
         const value = source[key as keyof T];
-        if (shouldOverride !== undefined && !shouldOverride(value, key)) continue;
+        if (options?.shouldOverride !== undefined && !options.shouldOverride(value, key)) continue;
 
         setOwnProperty(merged, key, value);
       }
@@ -170,8 +169,9 @@ export const mergeProperties = <T extends object>(
  * @returns 过滤 `undefined` 属性后的新对象
  * @throws 属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
-export const mergeDefinedProperties = <T extends object>(sources: ReadonlyArray<Readonly<T> | undefined>): Partial<T> =>
-  mergeProperties(sources, DEFINED_MERGE_OPTIONS);
+export const mergeDefinedProperties = <T extends object>(
+  sources: ReadonlyArray<Partial<Readonly<T>> | undefined>,
+): Partial<T> => mergeProperties(sources, DEFINED_MERGE_OPTIONS);
 
 /**
  * 按指定键浅选非 `undefined` 属性，返回新对象
