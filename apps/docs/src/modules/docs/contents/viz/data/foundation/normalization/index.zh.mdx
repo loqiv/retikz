@@ -100,7 +100,7 @@ const normalizedRow = {
 
 ## 按列转换与规范值域
 
-拿到合并后的 `fieldTypeMap` 与 `parsers` 后，<ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={69}>resolveDataRows</ApiSourceLink> 先为每一列准备好 `read` 和 `convert` 闭包，再单趟遍历原始行做浅拷贝并把规范值写到顶层逻辑键名上：
+拿到合并后的 `fieldTypeMap` 与 `parsers` 后，<ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={56}>resolveDataRows</ApiSourceLink> 先为每一列准备好 `read` 和 `convert` 闭包，再单趟遍历原始行做浅拷贝并把规范值写到顶层逻辑键名上：
 
 <ComponentPreview files={['coercion-boundary', 'coercion-boundary.i18n.ts']} mode="simple" type="code" />
 
@@ -122,8 +122,8 @@ const normalizedRow = {
 
 | 入口                                                                                                                                        | 面向输入   | 扫描范围           | 失败条件                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------ | ----------------------------------------- |
-| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={279}>assertBoundData</ApiSourceLink>           | 原始数据行 | 前 `sampleRows` 行 | 某字段在样本内零有效值（附非法/缺失计数） |
-| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={317}>assertAllValuesValid</ApiSourceLink> | 已归一化行 | 全量所有行         | 任意行存在缺失值或不符合目标类型的值      |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={267}>assertBoundData</ApiSourceLink>           | 原始数据行 | 前 `sampleRows` 行 | 某字段在样本内零有效值（附非法/缺失计数） |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={306}>assertAllValuesValid</ApiSourceLink> | 已归一化行 | 全量所有行         | 任意行存在缺失值或不符合目标类型的值      |
 
 ## 延伸阅读
 

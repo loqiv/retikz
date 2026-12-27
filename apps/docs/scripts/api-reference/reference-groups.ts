@@ -1098,7 +1098,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Configuration and validation',
       },
       members: [],
-      schemas: ['AnimationTrackSchema'],
+      schemas: ['ElementAnimationTrackSchema', 'SceneAnimationTrackSchema', 'AnimationTrackSchema'],
     },
   ],
   'kernel/visual/style': [

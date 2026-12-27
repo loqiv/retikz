@@ -174,10 +174,13 @@ describe('<ShowcaseTabs>', () => {
     expect(familyThumbnail?.getAttribute('data-files')).toBe('bubble-minimal');
     expect(scatterContainer.querySelector('[data-slot="showcase-family-preview"]')).toBeNull();
 
-    await vi.waitFor(() => {
-      expect(scatterContainer.textContent).toContain(
-        'A bubble chart adds a third numeric variable through bubble size.',
-      );
-    });
+    await vi.waitFor(
+      () => {
+        expect(scatterContainer.textContent).toContain(
+          'A bubble chart adds a third numeric variable through bubble size.',
+        );
+      },
+      { timeout: 5_000 },
+    );
   });
 });

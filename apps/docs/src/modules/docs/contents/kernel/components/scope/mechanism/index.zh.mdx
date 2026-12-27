@@ -60,7 +60,7 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 
 这里“画布上的坐标”叫全局坐标，“Scope 内的坐标”叫局部坐标。引用 `{ id: 'A' }` 是为了找到 A 的位置；偏移 `[10, 0]` 则按当前 Scope 的尺子计算。不能把两把尺子的读数直接相加。
 
-实现中，由 <ApiSourceLink label="toLocal" path="packages/kernel/core/src/compile/reference/context.ts" startLine={65}>`toLocal`</ApiSourceLink> 换成 Scope 的读数，由 <ApiSourceLink label="toWorld" path="packages/kernel/core/src/compile/reference/context.ts" startLine={66}>`toWorld`</ApiSourceLink> 换回画布的读数。下图就是上面三步的计算过程：
+实现中，由 <ApiSourceLink label="toLocal" path="packages/kernel/core/src/compile/reference/context.ts" startLine={45}>`toLocal`</ApiSourceLink> 换成 Scope 的读数，由 <ApiSourceLink label="toWorld" path="packages/kernel/core/src/compile/reference/context.ts" startLine={46}>`toWorld`</ApiSourceLink> 换回画布的读数。下图就是上面三步的计算过程：
 
 <ComponentPreview files="scope-coordinate-projection" mode="simple" type="flow" />
 
@@ -104,7 +104,7 @@ Scope 把里面的内容当作一组：可以一起放大、旋转，再一起�
 
 例如 Scope 内两节点之间的路径绕到很远处，Scope 的整体引用边界仍由布局决定，不会被这条路径撑大。这种引用包络也不能等同于整张图的最终绘制范围。
 
-子树完成后，通过 <ApiSourceLink label="replaceGeometry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={433}>`replaceGeometry`</ApiSourceLink> 将占位更新为已解析条目。如果未启用局部命名空间，又给子节点设置了与 Scope 相同的 id，子节点会按“后定义覆盖”规则替换占位；收尾时不会再用 Scope 包络覆盖它。未设置 Scope `id` 时，不发布整体引用，而是把子布局传给父级继续汇总。
+子树完成后，通过 <ApiSourceLink label="replaceGeometry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={430}>`replaceGeometry`</ApiSourceLink> 将占位更新为已解析条目。如果未启用局部命名空间，又给子节点设置了与 Scope 相同的 id，子节点会按“后定义覆盖”规则替换占位；收尾时不会再用 Scope 包络覆盖它。未设置 Scope `id` 时，不发布整体引用，而是把子布局传给父级继续汇总。
 
 矩形包络更新时，原先严格位于内部的子项若仍留在内部，就不必重新计算外边界；它越界时可以扩张旧包络，原边界支撑可能消失时则重新计算。圆形仍使用完整点集。具体分工与限制见 [Scope 编译](/kernel/packages/core/scope)。
 

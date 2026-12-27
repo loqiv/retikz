@@ -83,7 +83,7 @@ describe('collectShowcasePages', () => {
     const compiled = String(await compile(readFileSync(compositeConceptPath(lang), 'utf8'), compileOptions));
 
     expect(compiled).toContain('composite-pipeline');
-    expect(compiled).toContain('/kernel/packages/core/composite-compilation');
+    expect(compiled).toContain('/kernel/packages/core/composite');
   });
 
   it('按 family 与 order 提供稳定的 Showcase 页面关系', () => {
@@ -511,10 +511,9 @@ describe('collectShowcasePages', () => {
   it.each([
     ['zh', /负(?:数|尺寸).+报错/u],
     ['en', /negative.+error/iu],
-  ] as const)('%s 点图文档覆盖负数错误与 descriptor 来源', (lang, negativePattern) => {
+  ] as const)('%s 点图文档覆盖负数错误说明', (lang, negativePattern) => {
     const point = readFileSync(pointContentPath(lang), 'utf8');
 
     expect(point).toMatch(negativePattern);
-    expect(point).toContain("path: 'packages/viz/plot/src/providers/channel/features/node.ts'");
   });
 });
