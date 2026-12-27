@@ -54,18 +54,17 @@ export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'
 
 <ApiTable>
 
-| Member                 | Type                                                                                                                                                                   | Default    | Description                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| `boundary?`            | `InputBranchNode['boundary']`                                                                                                                                          | —          | Default connection surface; individual path endpoints can override it.                                              |
-| `cornerRadius?`        | `number`                                                                                                                                                               | —          | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
-| `id`                   | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                                                      |
-| `labels?`              | `InputBranchNode['labels']`                                                                                                                                            | —          | Outside labels using Core Node label semantics.                                                                     |
-| `layout?`              | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                                                              |
-| `meta?`                | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
-| `shape?`               | `InputBranchNode['shape']`                                                                                                                                             | `"circle"` | Defaults to rectangle.                                                                                              |
-| `style?`               | `InputBranchNode['style']`                                                                                                                                             | —          | Node visual overrides; fields independently override inherited defaults.                                            |
-| `props` (Parameter)    | `P`                                                                                                                                                                    | —          | —                                                                                                                   |
-| `context?` (Parameter) | `any`                                                                                                                                                                  | —          | —                                                                                                                   |
+| Member                 | Type                                                                                                                                                                   | Default    | Description                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `boundary?`            | `InputBranchNode['boundary']`                                                                                                                                          | —          | Default connection surface; individual path endpoints can override it.   |
+| `id`                   | `string`                                                                                                                                                               | —          | Unique authored node identity.                                           |
+| `labels?`              | `InputBranchNode['labels']`                                                                                                                                            | —          | Outside labels using Core Node label semantics.                          |
+| `layout?`              | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                   |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.       |
+| `shape?`               | `InputBranchNode['shape']`                                                                                                                                             | `"circle"` | Defaults to rectangle.                                                   |
+| `style?`               | `InputBranchNode['style']`                                                                                                                                             | —          | Node visual overrides; fields independently override inherited defaults. |
+| `props` (Parameter)    | `P`                                                                                                                                                                    | —          | —                                                                        |
+| `context?` (Parameter) | `any`                                                                                                                                                                  | —          | —                                                                        |
 
 </ApiTable>
 
@@ -123,7 +122,7 @@ export type BranchProps = InputBranch;
 export const BRANCH_DIAGRAM_EMBED_KIND = `${LANE_NAMESPACE}.${LaneType.Branch}` as const;
 ```
 
-#### <ApiSourceLink label={"BranchDiagramArtifact"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={121}>BranchDiagramArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramArtifact"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={120}>BranchDiagramArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -445,16 +444,15 @@ export type InputBranch = IRBranch;
 
 <ApiTable>
 
-| Member          | Type                                                                                                                                                                   | Default    | Description                                                                                                         |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| `boundary?`     | `IRBranchNode['boundary']`                                                                                                                                             | —          | Default connection surface; individual path endpoints can override it.                                              |
-| `cornerRadius?` | `number`                                                                                                                                                               | —          | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
-| `id`            | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                                                      |
-| `labels?`       | `IRBranchNode['labels']`                                                                                                                                               | —          | Outside labels using Core Node label semantics.                                                                     |
-| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                                                              |
-| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
-| `shape?`        | `IRBranchNode['shape']`                                                                                                                                                | `"circle"` | Defaults to rectangle.                                                                                              |
-| `style?`        | `IRBranchNode['style']`                                                                                                                                                | —          | Node visual overrides; fields independently override inherited defaults.                                            |
+| Member      | Type                                                                                                                                                                   | Default    | Description                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `boundary?` | `IRBranchNode['boundary']`                                                                                                                                             | —          | Default connection surface; individual path endpoints can override it.   |
+| `id`        | `string`                                                                                                                                                               | —          | Unique authored node identity.                                           |
+| `labels?`   | `IRBranchNode['labels']`                                                                                                                                               | —          | Outside labels using Core Node label semantics.                          |
+| `layout?`   | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                   |
+| `meta?`     | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.       |
+| `shape?`    | `IRBranchNode['shape']`                                                                                                                                                | `"circle"` | Defaults to rectangle.                                                   |
+| `style?`    | `IRBranchNode['style']`                                                                                                                                                | —          | Node visual overrides; fields independently override inherited defaults. |
 
 </ApiTable>
 
@@ -856,7 +854,7 @@ export declare const defineBranchLayout: (definition: BranchLayoutDefinition) =>
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRBranch"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={119}>IRBranch</ApiSourceLink> / <ApiSourceLink label={"BranchSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={50}>BranchSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranch"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={118}>IRBranch</ApiSourceLink> / <ApiSourceLink label={"BranchSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={49}>BranchSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -890,7 +888,7 @@ export type IRBranch = input<typeof BranchSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchDiagram"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={111}>IRBranchDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchDiagram"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={110}>IRBranchDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -923,7 +921,7 @@ export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchLayoutIntent"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={108}>IRBranchLayoutIntent</ApiSourceLink> / <ApiSourceLink label={"BranchLayoutIntentSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={24}>BranchLayoutIntentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchLayoutIntent"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={107}>IRBranchLayoutIntent</ApiSourceLink> / <ApiSourceLink label={"BranchLayoutIntentSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={24}>BranchLayoutIntentSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -957,7 +955,7 @@ export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchNode"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={106}>IRBranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={38}>BranchNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchNode"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={105}>IRBranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={38}>BranchNodeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -965,16 +963,15 @@ export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 <ApiTable>
 
-| Member          | Type                                                                                                                                                                   | Default    | Description                                                                                                         |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| `boundary?`     | `ZodInput<typeof BranchNodeSchema.shape["boundary"]>`                                                                                                                  | —          | Default connection surface; individual path endpoints can override it.                                              |
-| `cornerRadius?` | `number`                                                                                                                                                               | —          | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
-| `id`            | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                                                      |
-| `labels?`       | `ZodInput<typeof BranchNodeSchema.shape["labels"]>`                                                                                                                    | —          | Outside labels using Core Node label semantics.                                                                     |
-| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                                                              |
-| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
-| `shape?`        | `ZodInput<typeof BranchNodeSchema.shape["shape"]>`                                                                                                                     | `"circle"` | Defaults to rectangle.                                                                                              |
-| `style?`        | `ZodInput<typeof BranchNodeSchema.shape["style"]>`                                                                                                                     | —          | Node visual overrides; fields independently override inherited defaults.                                            |
+| Member      | Type                                                                                                                                                                   | Default    | Description                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `boundary?` | `ZodInput<typeof BranchNodeSchema.shape["boundary"]>`                                                                                                                  | —          | Default connection surface; individual path endpoints can override it.   |
+| `id`        | `string`                                                                                                                                                               | —          | Unique authored node identity.                                           |
+| `labels?`   | `ZodInput<typeof BranchNodeSchema.shape["labels"]>`                                                                                                                    | —          | Outside labels using Core Node label semantics.                          |
+| `layout?`   | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                   |
+| `meta?`     | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.       |
+| `shape?`    | `ZodInput<typeof BranchNodeSchema.shape["shape"]>`                                                                                                                     | `"circle"` | Defaults to rectangle.                                                   |
+| `style?`    | `ZodInput<typeof BranchNodeSchema.shape["style"]>`                                                                                                                     | —          | Node visual overrides; fields independently override inherited defaults. |
 
 </ApiTable>
 
@@ -996,7 +993,7 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BranchDiagramSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={59}>BranchDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramSchema"} path={"packages/diagram/lane/src/branch/schema.ts"} startLine={58}>BranchDiagramSchema</ApiSourceLink>
 
 <ZodSchema name="BranchDiagramSchema" />
 

@@ -365,7 +365,7 @@ const calculateGridAllocation = <TResult extends ItemGeometry>(node: GridGroup, 
       return singleAxisContribution('x', width);
   }
   if (context.evaluation.kind === 'contribution' && knownHeight !== undefined)
-    return createLayoutContributionResult(context, width, knownHeight);
+    return createLayoutContributionResult(context.evaluation, width, knownHeight);
 
   const preliminary = contentRectOf({ x: 0, y: 0, width, height: 0 }, padding);
   const positionedColumns = context.fact(
@@ -436,7 +436,8 @@ const calculateGridAllocation = <TResult extends ItemGeometry>(node: GridGroup, 
       return singleAxisContribution('y', height);
   }
 
-  if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
+  if (context.evaluation.kind === 'contribution')
+    return createLayoutContributionResult(context.evaluation, width, height);
 
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);

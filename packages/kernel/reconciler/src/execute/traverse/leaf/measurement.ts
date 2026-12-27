@@ -164,8 +164,20 @@ export const layoutLocalNode = (
   proposal: LayoutProposal,
 ) => {
   const { local } = calculateLocalNodeLayout(runtime, child, inheritance, proposal, true);
+  const bounds = boundsToRect(boundsOf(local!.layout.allocationPoints)!);
+  const alignmentGuides = local!.alignmentGuides?.map(guide => {
+    if (!Number.isFinite(guide.position)) {
+      throw createContractViolationError('Node produced a non-finite alignment guide position.');
+    }
+    return Object.freeze({ ...guide, position: guide.position + 0 });
+  });
   return {
-    allocationBounds: Object.freeze(boundsToRect(boundsOf(local!.layout.allocationPoints)!)),
-    alignmentGuides: local!.alignmentGuides,
+    allocationBounds: Object.freeze({
+      x: bounds.x + 0,
+      y: bounds.y + 0,
+      width: bounds.width + 0,
+      height: bounds.height + 0,
+    }),
+    alignmentGuides: alignmentGuides === undefined ? undefined : Object.freeze(alignmentGuides),
   };
 };

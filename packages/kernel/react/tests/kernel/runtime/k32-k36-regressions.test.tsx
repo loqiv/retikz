@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { IRScene } from '@retikz/core';
 import { Layout, Node, Path, RetikzReactError, Step, convertReactToInputScene } from '@retikz/react';
 import { normalizeScene, SceneRuntime } from '@retikz/vanilla';
@@ -10,6 +11,7 @@ import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { act } from 'react-dom/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { literal } from 'zod';
 
 import { buildElementBatch } from '../../../src/container/element-batch';
 
@@ -218,6 +220,52 @@ describe('K32–K36 React 适配与运行时回归测试', () => {
         root.render(<Layout ir={warningIr} compile={{ onWarn: mountWarn }} />);
       });
       expect(mountWarn).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  it('SSR 渲染不触发编译与 CompositeContext.warn 的 onPublish，客户端首次挂载仅编译并触发一次', () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const onPublish = vi.fn();
+    const composeCalls = vi.fn();
+    const widget = defineComposite({
+      namespace: 'preview',
+      type: 'badge',
+      schema: CompositeBaseSchema.extend({ namespace: literal('preview'), type: literal('badge') }),
+      prepare: () => undefined,
+      layout: (_, request) =>
+        request.kind === 'contribution'
+          ? { kind: 'contribution', contribution: { axis: request.axis, width: 10, height: 10 } }
+          : { kind: 'layout', layout: { allocationBounds: { x: 0, y: 0, width: 10, height: 10 }, outputInput: null } },
+      compose: (_, __, ctx) => {
+        composeCalls();
+        ctx.warn('badge-warn', 'emitted by composite', undefined, { onPublish });
+        return { children: [{ type: 'node', position: [5, 5] }] };
+      },
+    });
+    const widgetIr: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ namespace: 'preview', type: 'badge' }],
+    };
+
+    renderToStaticMarkup(<Layout ir={widgetIr} compile={{ composites: [widget] }} />);
+    expect(composeCalls).not.toHaveBeenCalled();
+    expect(onPublish).not.toHaveBeenCalled();
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      act(() => {
+        root.render(<Layout ir={widgetIr} compile={{ composites: [widget], onWarn: () => {} }} />);
+      });
+      expect(composeCalls).toHaveBeenCalledTimes(1);
+      expect(onPublish).toHaveBeenCalledTimes(1);
     } finally {
       act(() => {
         root.unmount();

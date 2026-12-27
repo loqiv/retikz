@@ -59,20 +59,21 @@ The same `handlers` table works under SVG and Canvas; the locating implementatio
 
 <ComponentAlert
   title="Low-level drawing / hit-testing (for custom integrations)"
-  description="Use @retikz/render/canvas to draw or hit-test with an existing 2D context: drawScene(ctx, scene) or hitTest(scene, point, { context2d: ctx }). Use @retikz/render/canvas-dom for renderToCanvas(canvas, scene) or hitTest(scene, point) with an automatically created context."
+  description="Use @retikz/render/canvas to draw or hit-test with an existing 2D context: drawScene(ctx, scene) or hitTest(scene, point, { context2d: ctx }). Use @retikz/render/canvas-dom for renderToCanvas(canvas, scene) or hitTest(scene, point) with an automatically created context; renderToCanvas fits directly into canvas.width × canvas.height physical pixels (callers size the backing buffer for devicePixelRatio)."
 />
 
 To count primitives in a full draw, pass a `trace: record => …` callback in the options for `drawScene`. It receives a Foundation `PerformanceTraceRecord` with `owner` set to `kernel/render/canvas`; `visited` counts groups as well as their children.
 
 ## Known limits
 
-Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `warnUnsupported` for diagnostics; without it, diagnostics go to `console.warn`. The warning's `feature` field uses the `CanvasFeature` type exported by `@retikz/render/canvas`: `'paint'` or `'animation'`.
+Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `onWarn` for diagnostics; without it, diagnostics fall back to `console.warn` only in development (silent in production). Warnings use the unified `RenderWarning` contract, whose `feature` field uses `RenderWarningFeature` (`'paint'`, `'clip'`, or `'animation'`).
 
 - If the host lacks `createConicGradient`, conic-gradient paint is skipped with a warning.
-- Image paint needs `getImage` to return a decoded image. Both React `<Layout renderer="canvas">` and Vanilla `mountSceneView` share the built-in Canvas renderer, which provides a renderer-lifetime image loader and repaints once images load; custom hosts calling low-level `renderToCanvas` / `drawScene` directly must supply `getImage` and trigger repaint on load.
-- When calling `drawScene` directly, patterns and exact non-uniform gradient strokes depend on `createOffscreen`. Browser `renderToCanvas` supplies a default offscreen context; other hosts must inject one.
+- Image paint (both fill and stroke) needs `getImage` to return a decoded image, and image stroke also relies on `createOffscreen` to build a `CanvasPattern`. Both React `<Layout renderer="canvas">` and Vanilla `mountSceneView` share the built-in Canvas renderer, which provides a renderer-lifetime image loader and repaints once images load; custom hosts calling low-level `renderToCanvas` / `drawScene` directly must supply `getImage` (and `createOffscreen` when needed) and trigger repaint on load.
+- When calling `drawScene` directly, patterns, image strokes, and exact non-uniform gradient strokes depend on `createOffscreen`. Browser `renderToCanvas` and Node `renderSceneToImage` supply a default offscreen context; other hosts must inject one.
+- CSS `var(--name, fallback)` color expressions are resolved uniformly in low-level `drawScene`, shared by both browser `canvas-dom` and Node `canvas-node`: supply `DrawOptions.resolveCssVar` for variable lookup (browser `renderToCanvas` reads `getComputedStyle(canvas)` by default and repaints on theme changes), while static `fallback` values still expand without a resolver; cyclic or unresolved variables emit a `'paint'` warning via `onWarn` and skip painting instead of failing silently.
 - Missing paint or clip resources throw a topology error (`SceneTopologyInvalid`); unsupported paint capabilities are skipped with a warning.
-- Declarative `{ onEvent }` animation triggers on Canvas respond only to built-in `RetikzEvent` hit-tested events, and non-autoplay tracks on the same `id` share a local per-id clock.
+- For animations, element-level `{ onEvent }` triggers on Canvas respond only to built-in `RetikzEvent` hit-tested events and non-autoplay tracks on the same `id` share a local per-id clock. Scene-root `viewBox` camera tracks support `load`, `manual`, `visible`, and `{ onEvent }` on the `<canvas>` host (built-in `RetikzEvent` names map canonically while raw native DOM event names pass through as-is—Retikz only guarantees cross-backend parity for built-in `RetikzEvent`, and any caveats with raw DOM events remain the caller's responsibility). At completion (`v >= 1`), `pathDraw` clears dashing to render a solid stroke matching SVG.
 
 ## Node image export
 
@@ -97,7 +98,7 @@ const png = await renderSceneToImage(scene, {
 });
 ```
 
-`renderSceneToImage` consumes a compiled `Scene` and reuses `drawScene`. `width` / `height` are CSS-sized dimensions, and the encoded bitmap is multiplied by `devicePixelRatio`; exact effects still depend on the selected native canvas host.
+`renderSceneToImage` consumes a compiled `Scene`, reuses `drawScene`, and resolves to a `Uint8Array`. `width` / `height` are CSS-sized dimensions, and the encoded bitmap is multiplied by `devicePixelRatio`; `quality` is accepted only when `format` is `'jpeg'` or `'webp'` (omitted / `'png'` is lossless); exact effects still depend on the selected native canvas host.
 
 ## Canvas or SVG
 

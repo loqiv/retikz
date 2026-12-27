@@ -22,7 +22,7 @@ const createStackInput = (props: Readonly<Record<string, unknown>>, context: Rea
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputStack;
 
-  const collected = createLinearCellsInput(items, children, StackItem, 'Stack', context);
+  const collected = createLinearCellsInput(items, children, StackItem, 'Stack', context.id);
   const result: InputStack = {
     ...input,
     items: collected.cells,

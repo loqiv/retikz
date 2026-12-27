@@ -8,7 +8,7 @@ pnpm --filter @retikz/render bench:browser
 pnpm bench --workspace packages/kernel/render
 ```
 
-命令分别串行执行。两套入口使用 Vite 当前源码及共享采样、预算和报告工具；Markdown 和 JSON 在包内 `_notes/reports/benchmarks/`。常规每场景 10 次预热、100 次正式采样。万级档不预热、仅 3 次正式调用，观察可完成性，不作稳定延迟结论。报告不代表生产包或屏幕实际呈现时间，不启用 CI 耗时阻断。
+命令分别串行执行，运行前须先构建目标包及工作区依赖的最新 `dist/`。两套入口通过 `scripts/benchmarks/native-esm.ts` 加载构建后的 ESM `dist/` 产物（`artifact: 'native-esm'`）及共享采样、预算和报告工具；Node 专项同时包含 `svg/string.bench.ts` 与 `canvas/node-image.bench.ts`（`@retikz/render/canvas-node` PNG 编码）。Markdown 和 JSON 在包内 `_notes/reports/benchmarks/`。常规每场景 10 次预热、100 次正式采样。万级档不预热、仅 3 次正式调用，观察可完成性，不作稳定延迟结论。报告不代表浏览器屏幕实际呈现时间，不启用 CI 耗时阻断。
 
 | 场景 | 规模与变化                                                                                                                                 |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -24,4 +24,4 @@ pnpm bench --workspace packages/kernel/render
 
 更新从已有 target 提交候选开始，不计 Reconciler 生成候选的时间。真实变化按 A→B→A 往返；空提交沿用上一 compilation，只推进 revision。A/B 是分别完整编译的快照，不宣称测到了上游增量编译或局部对象复用。当前目标对新 compilation 走整图替换；模式名“更新”指宿主状态，而不是后端执行策略。校验正反方向的 DOM/像素与独立首帧是否一致，不在计时内读回位图。JSON 的 observations 记录 B 状态主体、宿主叶图元、路径指令及资源数量；changedSubjects 表示逻辑改动数，不是被重绘或遍历的图元数。
 
-常规 P50 黄/红预算（ms）：全量及字符串，百级及以下 4/8，千级 25/50；真实更新分别 4/8 和 8/16.6；空提交与命中均为 1/4。这是分给 Render 的交互预算假设，不按本机采样倒推。
+常规 P50 黄/红预算（ms）：全量及字符串，百级及以下 4/8，千级 25/50；真实更新分别 4/8 和 8/16.6；空提交与命中均为 1/4；Node `canvas-node` PNG 编码为百级 25/50、千级 50/100。这是分给 Render 的交互预算假设，不按本机采样倒推。

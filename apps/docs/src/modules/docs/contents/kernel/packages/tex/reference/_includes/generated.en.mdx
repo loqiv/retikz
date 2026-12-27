@@ -86,9 +86,9 @@ export declare const createMathJaxEngine: (options?: MathJaxEngineOptions) => Pr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={24}>createLowerTex</ApiSourceLink>
+#### <ApiSourceLink label={"createLowerTex"} path={"packages/kernel/tex/src/lower/lower-tex.ts"} startLine={32}>createLowerTex</ApiSourceLink>
 
-Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches results; does not initialize the engine or perform final rendering.
+Converts TeX formulas to SVG via the engine, lowers them to glyph paths, and caches recent results (up to 512 entries); does not initialize the engine or perform final rendering.
 
 <DocTabs defaultValue="members">
 
@@ -225,7 +225,7 @@ export type MathJaxEngineOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TexLoweringOptions"} path={"packages/kernel/tex/src/lower/types.ts"} startLine={18}>TexLoweringOptions</ApiSourceLink>
+#### <ApiSourceLink label={"TexLoweringOptions"} path={"packages/kernel/tex/src/lower/types.ts"} startLine={9}>TexLoweringOptions</ApiSourceLink>
 
 Controls how `createLowerTex` and `createMathJaxLowerTex` report diagnostics on initialization or lowering failure without altering parsing or caching behavior.
 
@@ -285,7 +285,7 @@ export type MathJaxLowerTexOptions = MathJaxEngineOptions & TexLoweringOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TexLoweringDiagnostic"} path={"packages/kernel/tex/src/lower/types.ts"} startLine={5}>TexLoweringDiagnostic</ApiSourceLink>
+#### <ApiSourceLink label={"TexLoweringDiagnostic"} path={"packages/kernel/tex/src/svg/lower-mathjax-svg.ts"} startLine={16}>TexLoweringDiagnostic</ApiSourceLink>
 
 Describes why engine execution, MathJax parsing, or SVG path lowering failed; callers can log or display it via `TexLoweringOptions.onDiagnostic`.
 
@@ -438,7 +438,7 @@ export type MathJaxLowerTexState =
 
 ## Error contracts
 
-#### <ApiSourceLink label={"RetikzTexError"} path={"packages/kernel/tex/src/error.ts"} startLine={34}>RetikzTexError</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzTexError"} path={"packages/kernel/tex/src/error.ts"} startLine={36}>RetikzTexError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -482,3 +482,37 @@ export const RetikzTexErrorCode = {
 
 export type RetikzTexErrorCode = ValueOf<typeof RetikzTexErrorCode>;
 ```
+
+#### <ApiSourceLink label={"RetikzTexErrorOptions"} path={"packages/kernel/tex/src/error.ts"} startLine={20}>RetikzTexErrorOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member              | Type                                | Default | Description                                        |
+| ------------------- | ----------------------------------- | ------- | -------------------------------------------------- |
+| `readonly cause?`   | `unknown`                           | —       | Underlying error or value that caused this failure |
+| `readonly code`     | `RetikzTexErrorCode`                | —       | Stable error code                                  |
+| `readonly details?` | `Readonly<Record<string, unknown>>` | —       | Structured details describing the failure context  |
+| `readonly message`  | `string`                            | —       | Raw error message for callers                      |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type RetikzTexErrorOptions = Readonly<{
+  code: RetikzTexErrorCode;
+  message: string;
+  details?: Readonly<Record<string, unknown>>;
+  cause?: unknown;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>

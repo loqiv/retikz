@@ -39,8 +39,6 @@ export type StrokeCommandOccurrence = {
 
 /** 逻辑路径的连续 sub-path 距离范围 */
 type StrokeSubPathGeometry = {
-  /** sub-path 下标 */
-  index: number;
   /** 全局逻辑距离起点 */
   logicalStart: number;
   /** 全局逻辑距离终点 */
@@ -51,8 +49,6 @@ type StrokeSubPathGeometry = {
 export type StrokePathGeometry = {
   /** 所有可绘制 command occurrence */
   occurrences: Array<StrokeCommandOccurrence>;
-  /** 每个连续 sub-path 的距离范围 */
-  subPaths: Array<StrokeSubPathGeometry>;
   /** 所有 drawable command 的累计长度 */
   totalLength: number;
 };
@@ -146,7 +142,7 @@ export const createStrokePathGeometry = (
       cursor = command.to;
       subPathStart = cursor;
       subPathIndex += 1;
-      subPaths.push({ index: subPathIndex, logicalStart: logicalDistance, logicalEnd: logicalDistance });
+      subPaths.push({ logicalStart: logicalDistance, logicalEnd: logicalDistance });
       continue;
     }
 
@@ -206,7 +202,7 @@ export const createStrokePathGeometry = (
     occurrence.subPathLogicalEnd = subPaths[occurrence.subPathIndex]?.logicalEnd ?? occurrence.logicalEnd;
   }
 
-  return { occurrences, subPaths, totalLength: logicalDistance };
+  return { occurrences, totalLength: logicalDistance };
 };
 
 /** 按整条未切断逻辑路径采样 host label */

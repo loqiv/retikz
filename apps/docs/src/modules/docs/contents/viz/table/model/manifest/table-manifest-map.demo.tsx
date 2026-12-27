@@ -7,7 +7,7 @@ const Demo: FC = () => (
     <Node
       id="semantic"
       position={[-220, -46]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width: 142, height: 42 }, textAlign: 'middle', lineHeight: 14 }}
     >
@@ -19,7 +19,7 @@ const Demo: FC = () => (
     <Node
       id="layout"
       position={[-220, 46]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width: 142, height: 42 }, textAlign: 'middle', lineHeight: 14 }}
     >
@@ -31,7 +31,7 @@ const Demo: FC = () => (
     <Node
       id="transaction"
       position={[0, 0]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'gray', fill: 'lightgray', opacity: { fill: 0.16 } }}
       layout={{ minimumSize: { width: 132, height: 52 }, textAlign: 'middle', lineHeight: 15 }}
     >
@@ -43,7 +43,7 @@ const Demo: FC = () => (
     <Node
       id="scene"
       position={[220, -46]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width: 136, height: 42 }, textAlign: 'middle', lineHeight: 14 }}
     >
@@ -55,7 +55,7 @@ const Demo: FC = () => (
     <Node
       id="manifest"
       position={[220, 46]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
       layout={{ minimumSize: { width: 136, height: 42 }, textAlign: 'middle', lineHeight: 14 }}
     >

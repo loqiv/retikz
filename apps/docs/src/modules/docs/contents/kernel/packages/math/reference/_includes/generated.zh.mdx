@@ -143,7 +143,7 @@ export declare const normalizeDegrees: (degrees: number) => number;
 
 ## 轮廓与圆角
 
-#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={17}>ArcSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={23}>ArcSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -151,14 +151,14 @@ export declare const normalizeDegrees: (degrees: number) => number;
 
 <ApiTable>
 
-| 成员                | 类型       | 默认值  | 说明                                                             |
-| ------------------- | ---------- | ------- | ---------------------------------------------------------------- |
-| `center`            | `Position` | —       | 圆心坐标 `[x, y]`                                                |
-| `counterClockwise?` | `boolean`  | `false` | 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增） |
-| `endAngleDeg`       | `number`   | —       | 终止角（度）                                                     |
-| `kind`              | `'arc'`    | —       | 段类型标识                                                       |
-| `radius`            | `number`   | —       | 圆弧半径（使用当前绘图坐标单位）                                 |
-| `startAngleDeg`     | `number`   | —       | 起始角（度；屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`）       |
+| 成员                | 类型       | 默认值 | 说明                                                                                             |
+| ------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `center`            | `Position` | —      | 圆心坐标 `[x, y]`                                                                                |
+| `counterClockwise?` | `boolean`  | —      | 是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针） |
+| `endAngleDeg`       | `number`   | —      | 终止角（度）                                                                                     |
+| `kind`              | `'arc'`    | —      | 段类型标识                                                                                       |
+| `radius`            | `number`   | —      | 圆弧半径（使用当前绘图坐标单位）                                                                 |
+| `startAngleDeg`     | `number`   | —      | 起始角（度；屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`）                                       |
 
 </ApiTable>
 
@@ -181,7 +181,7 @@ export type ArcSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourCommand</ApiSourceLink>
+#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={42}>ContourCommand</ApiSourceLink>
 
 <DocTabs defaultValue="move">
 
@@ -215,14 +215,14 @@ export type ArcSegment = {
 
 <ApiTable>
 
-| 成员                | 类型       | 默认值  | 说明                                                 |
-| ------------------- | ---------- | ------- | ---------------------------------------------------- |
-| `center`            | `Position` | —       | 圆弧中心坐标                                         |
-| `counterClockwise?` | `boolean`  | `false` | 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针 |
-| `endAngleDeg`       | `number`   | —       | 圆弧终止角（度）                                     |
-| `kind`              | `'arc'`    | —       | 绘制圆弧段                                           |
-| `radius`            | `number`   | —       | 圆弧半径（使用当前绘图坐标单位）                     |
-| `startAngleDeg`     | `number`   | —       | 圆弧起始角（度；`0°` 指向 `+x`）                     |
+| 成员                | 类型       | 默认值 | 说明                                                                                             |
+| ------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `center`            | `Position` | —      | 圆弧中心坐标                                                                                     |
+| `counterClockwise?` | `boolean`  | —      | 是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针） |
+| `endAngleDeg`       | `number`   | —      | 圆弧终止角（度）                                                                                 |
+| `kind`              | `'arc'`    | —      | 绘制圆弧段                                                                                       |
+| `radius`            | `number`   | —      | 圆弧半径（使用当前绘图坐标单位）                                                                 |
+| `startAngleDeg`     | `number`   | —      | 圆弧起始角（度；`0°` 指向 `+x`）                                                                 |
 
 </ApiTable>
 
@@ -269,7 +269,7 @@ export type ContourCommand =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={36}>ContourSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourSegment</ApiSourceLink>
 
 <DocTabs defaultValue="arc">
 
@@ -277,14 +277,14 @@ export type ContourCommand =
 
 <ApiTable>
 
-| 成员                | 类型       | 默认值  | 说明                                                             |
-| ------------------- | ---------- | ------- | ---------------------------------------------------------------- |
-| `center`            | `Position` | —       | 圆心坐标 `[x, y]`                                                |
-| `counterClockwise?` | `boolean`  | `false` | 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增） |
-| `endAngleDeg`       | `number`   | —       | 终止角（度）                                                     |
-| `kind`              | `'arc'`    | —       | 段类型标识                                                       |
-| `radius`            | `number`   | —       | 圆弧半径（使用当前绘图坐标单位）                                 |
-| `startAngleDeg`     | `number`   | —       | 起始角（度；屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`）       |
+| 成员                | 类型       | 默认值 | 说明                                                                                             |
+| ------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `center`            | `Position` | —      | 圆心坐标 `[x, y]`                                                                                |
+| `counterClockwise?` | `boolean`  | —      | 是否沿屏幕坐标系逆时针扫描；省略时由起止角大小关系决定（`endAngleDeg < startAngleDeg` 为逆时针） |
+| `endAngleDeg`       | `number`   | —      | 终止角（度）                                                                                     |
+| `kind`              | `'arc'`    | —      | 段类型标识                                                                                       |
+| `radius`            | `number`   | —      | 圆弧半径（使用当前绘图坐标单位）                                                                 |
+| `startAngleDeg`     | `number`   | —      | 起始角（度；屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`）                                       |
 
 </ApiTable>
 
@@ -356,7 +356,7 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={548}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={583}>buildContourCommands</ApiSourceLink>
 
 `fillets` 为空时直接输出原轮廓；非空时须与同一 `segments` 和 `closed` 配对（由 `solveContourFillets` 生成），逐段裁剪并在未夹零的接缝处插入圆角弧
 
@@ -391,7 +391,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={607}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={642}>intersectContourRay</ApiSourceLink>
 
 射线方向为 `toward - rayOrigin`；`fillets` 为空时直接与原轮廓求交，非空时与圆角裁剪后的有效段及圆角弧求交，返回沿射线最近的正向交点
 
@@ -428,7 +428,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={511}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={546}>solveContourFillets</ApiSourceLink>
 
 返回数组与接缝一一对应：下标 `i` 对应第 `i` 段终点与下一段起点之间的接缝。相邻段空间不足时会自动夹紧半径（极端情况标记 `isClampedToZero: true` 保留尖角）。当 `closed` 为 `false` 时，末位补充 `isClampedToZero: true` 占位，使返回长度恒等于 `segments.length`，便于直接传给 `buildContourCommands` 与 `intersectContourRay`
 
@@ -509,7 +509,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={492}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={527}>verticesToSegments</ApiSourceLink>
 
 空数组返回空数组；单顶点产生自连接线段，双顶点产生方向相反的两段。保留输入绕向与重复顶点，线段端点直接复用输入坐标引用
 

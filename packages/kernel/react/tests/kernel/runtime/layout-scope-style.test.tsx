@@ -11,11 +11,12 @@ import type {
 import { SceneSchema } from '@retikz/core';
 import * as vanilla from '@retikz/vanilla';
 import type { ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Draw, StepLabel, Layout, Node, Scope, Step, Path } from '../../../src';
-import type { ScopeStyleProps } from '../../../src';
+import type { ScopeProps } from '../../../src';
 import { compileTestResult } from '../../helpers/compilation';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 import { normalizeReactInput } from '../../helpers/normalize-input';
@@ -34,22 +35,29 @@ const flatten = (prims: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
   return out;
 };
 
-/** 读取 Layout 实际交给 Vanilla 的场景输入，不执行待测输入的编译 */
-const layoutIR = (rootScope: ScopeStyleProps, children: ReactNode): IRScene => {
-  const compile = vi
-    .spyOn(vanilla, 'compileToScene')
-    .mockReturnValue(compileTestResult({ version: 1, type: 'scene', children: [] }));
+/** 读取 Layout 实际交给 Vanilla SceneRuntime 的归一化 IR，不执行待测输入的编译 */
+const layoutIR = (rootScope: Pick<ScopeProps, 'defaults'>, children: ReactNode): IRScene => {
+  let captured: IRScene | undefined;
+  const originalNormalize = vanilla.normalizeScene;
+  const normalizeSpy = vi.spyOn(vanilla, 'normalizeScene').mockImplementation(input => {
+    const normalized = originalNormalize(input);
+    captured = normalized.ir;
+    return { ...normalized, ir: { version: 1, type: 'scene', children: [] } };
+  });
+  const container = document.createElement('div');
+  const root = createRoot(container);
   try {
-    renderToStaticMarkup(<Layout rootScope={rootScope}>{children}</Layout>);
-    const [source] = compile.mock.calls[0];
-    return vanilla.isInputScene(source) ? vanilla.normalizeScene(source).ir : source;
+    flushSync(() => root.render(<Layout rootScope={rootScope}>{children}</Layout>));
+    if (captured === undefined) throw new Error('Layout did not normalize scene input');
+    return captured;
   } finally {
-    compile.mockRestore();
+    root.unmount();
+    normalizeSpy.mockRestore();
   }
 };
 
 /** Layout 流水线编译后的全部叶子 primitive */
-const layoutPrims = (style: ScopeStyleProps, children: ReactNode): Array<ScenePrimitive> =>
+const layoutPrims = (style: Pick<ScopeProps, 'defaults'>, children: ReactNode): Array<ScenePrimitive> =>
   flatten(compileTestResult(layoutIR(style, children)).scene.primitives);
 
 const rectOf = (prims: Array<ScenePrimitive>): RectPrimitive | undefined =>
@@ -92,7 +100,7 @@ afterEach(() => {
  *   断言层：从 Layout 读取编译输入并通过 Vanilla normalize 出 IR 形态；SceneReconciler 出已解析 primitive 样式
  */
 describe('rootScope 的空覆盖与命名空间边界', () => {
-  it.each<ScopeStyleProps>([{}, { defaults: undefined }])('没有 defaults 时保留原子树', rootScope => {
+  it.each<Pick<ScopeProps, 'defaults'>>([{}, { defaults: undefined }])('没有 defaults 时保留原子树', rootScope => {
     const children = (
       <Scope id="explicit">
         <Node id="n" position={[0, 0]} />
@@ -253,7 +261,7 @@ describe('边界：无样式 / 空 children / 单通道', () => {
     expect(() => compileTestResult(ir).scene).not.toThrow();
   });
 
-  it.each<NonNullable<ScopeStyleProps['defaults']>>([{}, { style: {} }, { reset: false }, { reset: [] }])(
+  it.each<NonNullable<ScopeProps['defaults']>>([{}, { style: {} }, { reset: false }, { reset: [] }])(
     '显式提供 defaults %j 即创建根 Scope',
     defaults => {
       const ir = layoutIR({ defaults }, <Node id="A" />);

@@ -72,7 +72,7 @@ export type ClipResource = {
 };
 
 /** 分组图元的子图元、变换与裁剪引用 */
-export type GroupPrimitiveContent = {
+type GroupPrimitiveContent = {
   /**
    * 结构化变换序列，与 SVG `transform` 列表一致按矩阵左乘复合（对点先作用末项、再依次作用前项）；省略或空数组表示无变换
    * @default []

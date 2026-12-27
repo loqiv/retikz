@@ -52,9 +52,9 @@ After normalization, `bindInputCompileOptions(ir, bindings, compileOptions)` res
 
 When `createTarget` is passed to `SceneRuntime`, the runtime wraps it via `createCommitTarget()` into a lazy `ReconcilerCommitTarget`:
 
-1. `createTarget()` runs on the first `prepare`, and `assertActive()` guards both `prepare` and `commit` so a disposed runtime never writes to host targets;
+1. `createTarget(reportDiagnostic)` runs on the first `prepare` (passing a callback to record render diagnostics in the session queue), and `assertActive()` guards both `prepare` and `commit` so a disposed runtime never writes to host targets;
 2. `publish()` updates `this.committedResult` and notifies `listeners` only when `SceneReconciler` returns a new snapshot reference (`committed !== this.committedResult`);
-3. Exceptions are recorded in a private `failures` queue by phase: `normalize` (normalization or binding errors during `replace(InputScene)`) and `publish` (compilation or target commit failures) record a diagnostic and rethrow, whereas `subscribe` (a listener throwing) records a diagnostic **without rolling back the committed frame** or blocking remaining listeners. Calling `diagnostics()` drains `failures` followed by `reconciler.diagnostics()`.
+3. Exceptions and render warnings are recorded in a private `failures` queue by phase: `normalize` (normalization or binding errors during `replace(InputScene)`) and `publish` (compilation or target commit failures) record a diagnostic and rethrow, whereas `subscribe` (a listener throwing) records a diagnostic **without rolling back the committed frame** or blocking remaining listeners; `render` warnings reported by the target via `reportDiagnostic` enter the same queue. Calling `diagnostics()` drains `failures` followed by `reconciler.diagnostics()`.
 
 ### `LayerStack` atomicity and reuse rules
 
@@ -69,7 +69,7 @@ When `createTarget` is passed to `SceneRuntime`, the runtime wraps it via `creat
 
 `SceneView` in `@retikz/vanilla/dom` maintains no parallel compilation state machine—it attaches a `RenderTarget` directly through `SceneRuntime`'s `createTarget` hook:
 
-1. `createDomRenderTarget()` takes a `() => createRenderConfig(...)` callback, so every `replace()`, `hydrate()`, or `prefers-reduced-motion` `updateTarget()` call reads the latest `currentAnimation` and `handlerContributions`;
+1. `createDomRenderTarget()` takes a `() => createRenderConfig(...)` callback together with a referentially stable `onWarn` handler bridged to `reportDiagnostic` via `toRenderWarningDiagnostic()`, so every `replace()`, `hydrate()`, or `prefers-reduced-motion` `updateTarget()` call reads the latest `currentAnimation` and `handlerContributions` while routing render degradation warnings into `view.diagnostics()`;
 2. `view.replace(source, options?)` snapshots `previousAnimation` before calling `runtime.replace(source)`, runs `updateHostSize()` and `syncMotionSubscription()` only after commit succeeds, and restores `currentAnimation` on any failure;
 3. `view.hydrate()` and handle `dispose()` pass through `commitHandlers()`, which swaps `handlerContributions`, calls `runtime.updateTarget()`, and restores the previous list if commit throws;
 4. `updateHostSize()` adapts by backend: SVG sets `width` and `height` attributes directly, whereas Canvas writes `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so CSS layout respects logical aspect ratio without sacrificing high-DPR backing buffers or overwriting caller CSS dimensions.

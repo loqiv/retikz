@@ -7,7 +7,7 @@ const Demo: FC = () => (
     <Node
       id="ir"
       position={[-330, 30]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'darkorange', fill: 'darkorange', font: { size: 14, weight: 'bold' }, opacity: { fill: 0.08 } }}
     >
       IR
@@ -15,7 +15,7 @@ const Demo: FC = () => (
     <Node
       id="lower"
       position={[-220, 30]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dimgray', fill: 'dimgray', font: { size: 13 }, opacity: { fill: 0.08 } }}
     >
       composite lowering
@@ -23,7 +23,7 @@ const Demo: FC = () => (
     <Node
       id="layout"
       position={[-50, 30]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dimgray', fill: 'dimgray', font: { size: 13 }, opacity: { fill: 0.08 } }}
     >
       node / scope layout
@@ -31,7 +31,7 @@ const Demo: FC = () => (
     <Node
       id="paths"
       position={[155, 30]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dimgray', fill: 'dimgray', font: { size: 13 }, opacity: { fill: 0.08 } }}
     >
       path resolution
@@ -39,7 +39,7 @@ const Demo: FC = () => (
     <Node
       id="scene"
       position={[295, 30]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'darkorange', fill: 'darkorange', font: { size: 14, weight: 'bold' }, opacity: { fill: 0.08 } }}
     >
       Scene assembly
@@ -47,7 +47,7 @@ const Demo: FC = () => (
     <Node
       id="context"
       position={[-40, -50]}
-      cornerRadius={4}
+      shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
       style={{ stroke: 'dodgerblue', fill: 'dodgerblue', font: { size: 12 }, opacity: { fill: 0.08 } }}
     >
       {'compile-local context\nregistries + services'}

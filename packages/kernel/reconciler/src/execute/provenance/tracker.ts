@@ -2,7 +2,7 @@ import type { IRChild, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath, readPropertyPath } from '@retikz/foundation';
 
-import { createExecutionInvariantError } from '../runtime';
+import { createExecutionInvariantError } from '../shared';
 import { createOwnerPathResolver } from './identity';
 import type {
   CompileNamespaceKey,
@@ -150,7 +150,11 @@ export class CompileProvenanceTracker {
     ]);
     if (includeRootEmissions) {
       for (const emission of provenance.ownerMap.get(provenance.root)!.emissions) {
-        const primitive = readPropertyPath({ primitives }, emission.primitivePath) as ScenePrimitive;
+        const primitive = readPropertyPath({ primitives }, emission.primitivePath) as ScenePrimitive | undefined;
+        if (primitive === undefined)
+          throw createExecutionInvariantError(
+            `Missing replay primitive at ${formatPropertyPath(emission.primitivePath)}`,
+          );
         this.primitiveRecordMap.set(primitive, { owner: parent, role: emission.role, ordinal: emission.ordinal });
         let ordinals = this.ordinalMap.get(parent);
         if (ordinals === undefined) this.ordinalMap.set(parent, (ordinals = new Map()));

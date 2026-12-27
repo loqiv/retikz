@@ -31,7 +31,6 @@ const nodeMemberGroups = {
   aliasIds: 'Main',
   animations: 'Animation',
   boundary: 'Geometry',
-  cornerRadius: 'Geometry',
   id: 'Main',
   label: 'Main',
   layout: 'Geometry',

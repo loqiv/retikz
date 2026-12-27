@@ -32,19 +32,19 @@ description: 解析 7 域统一的缓存只读注册表工厂、Definition/Imple
 
 <ComponentPreview files={['registry-identity-block', 'registry-identity-block.i18n.ts']} mode="simple" type="code" />
 
-1. **强绑定校验**（<ApiSourceLink label="buildImplementationRegistry" path="packages/viz/data/src/_shared/registry.ts" startLine={46}>buildImplementationRegistry</ApiSourceLink>）：用于同步管线与 4 个公开的 `resolveData*ImplementationRegistry`。它在遍历每个实现时，严格检查 `definitions.get(kind) === implementation.definition`（引用相等），既拦截“只注册了实现却没注册语义定义”，也拦截“同名但绑定了另一份 Definition 对象”的错配，并拒绝重复注册。
-2. **构造期预索引**（<ApiSourceLink label="indexImplementations" path="packages/viz/data/src/_shared/registry.ts" startLine={30}>indexImplementations</ApiSourceLink>）：用于异步执行器 `TransformExecutor`（由 `createDataTransformExecutor` 创建）的构造阶段。执行器创建时还不知道具体请求的语义注册表，先按 `kind` 合并内置与自定义实现、拒绝重复注册；真正到 `prepare` 预检阶段时，再逐阶段用 `implementation.definition === stage.definition` 校验对象身份。
+1. **强绑定校验**（<ApiSourceLink label="buildImplementationRegistry" path="packages/viz/data/src/_shared/registry.ts" startLine={56}>buildImplementationRegistry</ApiSourceLink>）：用于同步管线与 4 个公开的 `resolveData*ImplementationRegistry`。它在遍历每个实现时，严格检查 `definitions.get(kind) === implementation.definition`（引用相等），既拦截“只注册了实现却没注册语义定义”，也拦截“同名但绑定了另一份 Definition 对象”的错配，并拒绝重复注册。
+2. **构造期预索引**（<ApiSourceLink label="indexImplementations" path="packages/viz/data/src/_shared/registry.ts" startLine={35}>indexImplementations</ApiSourceLink>）：用于异步执行器 `TransformExecutor`（由 `createDataTransformExecutor` 创建）的构造阶段。执行器创建时还不知道具体请求的语义注册表，先按 `kind` 合并内置与自定义实现、拒绝重复注册；真正到 `prepare` 预检阶段时，再逐阶段用 `implementation.definition === stage.definition` 校验对象身份。
 
 同样的**按引用身份防覆盖**原则也用于多组件合并命名数据集的场景：通过 <ApiSourceLink label="mergeDatasets" path="packages/viz/data/src/_shared/datasets.ts" startLine={11}>mergeDatasets</ApiSourceLink> 合并同名数据集时，仅当 `Object.is(existing, rows)` 指向同一数组引用才允许合并，否则直接抛错，避免不同来源的数据静默覆盖彼此。
 
 ## 结构化错误与跨层透传
 
-`@retikz/data` 所有同步与异步公开入口抛出的领域异常都是 <ApiSourceLink label="RetikzDataError" path="packages/viz/data/src/error.ts" startLine={46}>RetikzDataError</ApiSourceLink>（继承自 `@retikz/foundation` 的 `RetikzError`），包含 `code`、`message`、`details` 与 `cause`。
+`@retikz/data` 所有同步与异步公开入口抛出的领域异常都是 <ApiSourceLink label="RetikzDataError" path="packages/viz/data/src/error.ts" startLine={94}>RetikzDataError</ApiSourceLink>（继承自 `@retikz/foundation` 的 `RetikzError`），包含 `code`、`message`、`details` 与 `cause`。
 
 ### 避免基础层反向依赖与空详情分配
 
 - **结构兼容解耦**：`details.regressionMethod` 只需要保存导致拟合失败的可序列化方法快照（`Readonly<Record<string, JsonValue>> & { kind: string }`），无需直接引用回归子域的 `IRDataRegressionMethod` 类型，从而维持底层错误模块无内部子域依赖的单向分层。
-- **空详情单例**：大多数简单错误不带 `regressionMethod`、`operationIndex` 或 `path`；构造函数在三者全缺失时直接复用冻结单例 <ApiSourceLink label="EMPTY_DETAILS" path="packages/viz/data/src/error.ts" startLine={36}>EMPTY_DETAILS</ApiSourceLink>，减少对象分配，也不在 `details` 中重复拷贝 `message`。
+- **空详情单例**：大多数简单错误不带 `regressionMethod`、`operationIndex` 或 `path`；构造函数在三者全缺失时直接复用冻结单例 <ApiSourceLink label="EMPTY_DETAILS" path="packages/viz/data/src/error.ts" startLine={88}>EMPTY_DETAILS</ApiSourceLink>，减少对象分配，也不在 `details` 中重复拷贝 `message`。
 
 ### 跨层包装时的错误码保留
 

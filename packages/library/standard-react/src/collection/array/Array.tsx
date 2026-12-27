@@ -21,7 +21,7 @@ const createArrayInput = (props: Readonly<Record<string, unknown>>, context: Rea
   const authored = mapReactItemKey(props as ArrayProps);
   if (authored.skeleton !== undefined || authored.data !== undefined) return authored satisfies InputArray;
   const { items, children, ...input } = authored;
-  const collected = createLinearCellsInput(items, children, ArrayItem, 'Array', context);
+  const collected = createLinearCellsInput(items, children, ArrayItem, 'Array', context.id);
   const result: InputArray = {
     ...input,
     items: collected.cells,

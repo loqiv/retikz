@@ -1,9 +1,9 @@
 import { naturalLayoutProposal } from '@retikz/core';
+import { createAxes, createGrid, layoutSurfaceFrame, lowerAxes, lowerGrid } from '@retikz/standard/presentation';
+import { createPolygon, createSector, lowerPolygon, lowerSector } from '@retikz/standard/shape';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { createAxes, createGrid, layoutSurfaceFrame, lowerAxes, lowerGrid } from '../src/presentation';
-import { createPolygon, createSector, lowerPolygon, lowerSector } from '../src/shape';
 
 for (const count of [8, 64]) {
   defineBenchmark(

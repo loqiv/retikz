@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import type { AnyPathDefinition, PathLayoutPart } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { infer as ZodInfer } from 'zod';
@@ -7,6 +8,7 @@ import { literal } from 'zod';
 
 import type { LayoutProps } from '../../../src';
 import { Layout, Node, Path, Step } from '../../../src';
+import { mountedMarkup } from '../../helpers/mounted-markup';
 
 describe('Layout 公共 API', () => {
   it('从包条目导出 Layout 及其公共选项类型', () => {
@@ -27,7 +29,7 @@ describe('Layout 公共 API', () => {
   });
 
   it('compile.paths 接受带完整 subject schema 的自定义 Definition 并在 Layout 中真实生效，未注册时拒绝', () => {
-    const schema = PathSchema.extend({ kind: literal('precise-options') });
+    const schema = PathBaseSchema.extend({ kind: literal('precise-options') });
     let emitCalls = 0;
     let emittedCount = 0;
     const definition = definePath<ZodInfer<typeof schema>, PathLayoutPart<'stroke'>>({
@@ -45,7 +47,7 @@ describe('Layout 公共 API', () => {
       },
     });
     const paths: ReadonlyArray<AnyPathDefinition> = [definition];
-    const svg = renderToStaticMarkup(
+    const svg = mountedMarkup(
       <Layout compile={{ paths }}>
         <Path kind="precise-options">
           <Step kind="move" to={[0, 0]} />
@@ -60,7 +62,7 @@ describe('Layout 公共 API', () => {
     expect(emitCalls).toBe(1);
     expect(emittedCount).toBeGreaterThan(0);
     expect(() =>
-      renderToStaticMarkup(
+      mountedMarkup(
         <Layout>
           <Path kind="precise-options">
             <Step kind="move" to={[0, 0]} />

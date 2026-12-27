@@ -1,4 +1,10 @@
-import type { CompositeLayoutResult, LayoutAxisProposal, LayoutIntrinsicMode, LayoutProposal } from '@retikz/core';
+import type {
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  LayoutAxisProposal,
+  LayoutIntrinsicMode,
+  LayoutProposal,
+} from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutAxisProposalKind } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -184,15 +190,15 @@ export const tryCalculateKnownLayoutAxisSize = (
 
 /** 根据当前请求的求值轴，将已求得的宽高封装为单轴或双轴尺寸贡献结果 */
 export const createLayoutContributionResult = (
-  context: Pick<LayoutRun, 'evaluation' | 'proposal'>,
+  evaluation: CompositeLayoutRequest,
   width: number,
   height: number,
 ): ContributionAnswer => ({
   kind: 'contribution',
   contribution:
-    context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x'
+    evaluation.kind === 'contribution' && evaluation.axis === 'x'
       ? { axis: 'x', width }
-      : context.evaluation.kind === 'contribution' && context.evaluation.axis === 'y'
+      : evaluation.kind === 'contribution' && evaluation.axis === 'y'
         ? { axis: 'y', height }
         : { axis: 'both', width, height },
 });

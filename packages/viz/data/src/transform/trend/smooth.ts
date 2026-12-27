@@ -38,8 +38,8 @@ const finitePairsOf = (
 };
 
 /** 确定回归曲线采样区间：未显式指定 `extent` 时取观测点的 `x` 范围，至少需要两个不同的有限 `x` 值 */
-const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<SmoothPair>): NumericRange => {
-  if (operation.params.extent !== undefined) return operation.params.extent;
+const calculateSampleExtent = (explicitExtent: NumericRange | undefined, pairs: Array<SmoothPair>): NumericRange => {
+  if (explicitExtent !== undefined) return explicitExtent;
 
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
@@ -82,10 +82,10 @@ export const applySmooth = (
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     try {
       const pairs = finitePairsOf(group.rows, readX, readY);
-      const extent = calculateSampleExtent(operation, pairs);
+      const extent = calculateSampleExtent(operation.params.extent, pairs);
       const model = regression.fit(pairs, { extent });
       const sampleCount = operation.params.sampleCount ?? DEFAULT_SMOOTH_SAMPLE_COUNT;
-      const attachSource = prepareSampleProvenance(group.rows, context);
+      const attachSource = prepareSampleProvenance(group.rows, context.groupProvenance);
       for (const x of linearSamplesOf(extent, sampleCount)) {
         output.push(
           attachSource({

@@ -24,7 +24,7 @@ export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
 const createFlexLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as FlexLayoutProps);
   void _authoring;
-  const collected = collectSingleChildLayoutItems(children, FlexLayoutItem, context, (itemProps, child) => {
+  const collected = collectSingleChildLayoutItems(children, FlexLayoutItem, context.id, (itemProps, child) => {
     const { children: _children, ir: _ir, ...rest } = mapReactItemKey(itemProps);
     void _children;
     void _ir;

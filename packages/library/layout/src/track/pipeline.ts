@@ -55,7 +55,7 @@ const MINIMUM_HEIGHT_PROPOSAL = {
 
 /** 按需使用轻量 measureChild 探测单个槽位指定坐标轴的固有尺寸 */
 const measureSlotIntrinsicSize = (
-  context: TrackRun,
+  context: Pick<CompositeLayoutContext, 'tryMeasureChild' | 'raise'>,
   input: InputSlotIntrinsicMeasurement,
 ): Readonly<{ width: number; height: number }> => {
   const { handle, mode, needWidth, needHeight, fixedWidth } = input;
@@ -63,23 +63,19 @@ const measureSlotIntrinsicSize = (
   if (mode === LayoutIntrinsicMode.Minimum && needHeight) {
     let width = fixedWidth;
     if (needWidth) {
-      const widthProbe = context.context.tryMeasureChild(
-        handle,
-        intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum),
-        'x',
-      );
-      if (widthProbe.kind === LayoutChildProbeKind.Failed) context.context.raise(widthProbe.failure);
+      const widthProbe = context.tryMeasureChild(handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum), 'x');
+      if (widthProbe.kind === LayoutChildProbeKind.Failed) context.raise(widthProbe.failure);
       width = widthProbe.result.width;
     }
-    const heightProbe = context.context.tryMeasureChild(handle, MINIMUM_HEIGHT_PROPOSAL, 'y');
-    if (heightProbe.kind === LayoutChildProbeKind.Failed) context.context.raise(heightProbe.failure);
+    const heightProbe = context.tryMeasureChild(handle, MINIMUM_HEIGHT_PROPOSAL, 'y');
+    if (heightProbe.kind === LayoutChildProbeKind.Failed) context.raise(heightProbe.failure);
     const height = heightProbe.result.height;
     return { width, height };
   }
 
   const axis = needWidth && needHeight ? 'both' : needWidth ? 'x' : 'y';
-  const probe = context.context.tryMeasureChild(handle, intrinsicLayoutProposal(mode), axis);
-  if (probe.kind === LayoutChildProbeKind.Failed) context.context.raise(probe.failure);
+  const probe = context.tryMeasureChild(handle, intrinsicLayoutProposal(mode), axis);
+  if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
   if (probe.result.axis === 'both') return { width: probe.result.width, height: probe.result.height };
   return probe.result.axis === 'x'
     ? { width: probe.result.width, height: 0 }
@@ -126,7 +122,7 @@ const withPadding = (contentSize: number, startPadding: number, endPadding: numb
 /** 阶段一：绑定全部非空槽位并探测所需的最小与自然固有尺寸 */
 const bindTrackItems = (
   context: TrackRun,
-  node: CanonicalTrackLayout,
+  node: Pick<CanonicalTrackLayout, 'children' | 'tracks'>,
   needsInitialHeight: boolean,
   needsMinimumHeight: boolean,
 ): Readonly<{ canonicalTracks: ReadonlyArray<CanonicalTrackLayoutTrack>; boundItems: Array<TrackBoundItem> }> => {
@@ -155,14 +151,14 @@ const bindTrackItems = (
       return {
         handle,
         justify: slot.justify ?? track.justify,
-        minimum: measureSlotIntrinsicSize(context, {
+        minimum: measureSlotIntrinsicSize(context.context, {
           handle,
           mode: LayoutIntrinsicMode.Minimum,
           needWidth,
           needHeight: needsMinimumHeight,
           fixedWidth,
         }),
-        natural: measureSlotIntrinsicSize(context, {
+        natural: measureSlotIntrinsicSize(context.context, {
           handle,
           mode: LayoutIntrinsicMode.Natural,
           needWidth,
@@ -179,7 +175,7 @@ const bindTrackItems = (
 /** 阶段三（前半）：以冻结轨道宽度重测全部非空槽，计算条目行高、基线目标与最小高度 */
 const remeasureTrackItems = (
   context: TrackRun,
-  node: CanonicalTrackLayout,
+  alignItems: LayoutAlignmentWithBaseline,
   boundItems: ReadonlyArray<TrackBoundItem>,
   trackWidthsByItem: ReadonlyArray<ReadonlyArray<number>>,
   needsMinimumHeight: boolean,
@@ -195,7 +191,7 @@ const remeasureTrackItems = (
 
   for (let itemIndex = 0; itemIndex < boundItems.length; itemIndex += 1) {
     const item = boundItems[itemIndex];
-    const align = item.alignSelf ?? node.alignItems;
+    const align = item.alignSelf ?? alignItems;
     const slots = item.slots;
     if (isContribution && !isBaselineAlignment(align)) {
       let maxRawHeight = 0;
@@ -393,7 +389,7 @@ const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackRun)
       proposal: context.proposal.y,
     });
     if (knownHeight !== undefined) {
-      return createLayoutContributionResult(context, width, knownHeight);
+      return createLayoutContributionResult(context.evaluation, width, knownHeight);
     }
   }
 
@@ -411,7 +407,7 @@ const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackRun)
   // 第三阶段：按冻结轨宽重测纵轴高度并求容器高度
   const { remeasuredResults, rowMetrics, minItemHeights } = remeasureTrackItems(
     context,
-    node,
+    node.alignItems,
     boundItems,
     frozenX.trackWidthsByItem,
     needsMinimumHeight,
@@ -432,7 +428,7 @@ const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackRun)
   }).allocationSize;
 
   if (context.evaluation.kind === 'contribution') {
-    return createLayoutContributionResult(context, width, height);
+    return createLayoutContributionResult(context.evaluation, width, height);
   }
 
   // 第四阶段：应用容器剩余空间分布、定位槽位、按需生成产物与重放节点

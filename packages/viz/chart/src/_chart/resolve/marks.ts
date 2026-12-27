@@ -44,11 +44,11 @@ const pickSlots = (values: JsonObject, names?: ReadonlyArray<string>): JsonObjec
 
 /** 按配方声明的 mark binding 解析作者侧 `recipe.marks` 并汇总其继承消费的槽位；mark 未允许或同类重复 `override: true` 时抛错 */
 export const resolveChartMarks = (
-  source: IRChartSource,
+  sourceRecipe: IRChartSource['recipe'],
   recipe: Pick<ChartRecipeDefinition, 'chartType' | 'marks'>,
   resolvedEncodings: JsonObject,
 ): ChartMarksResolution => {
-  const authoredMarks = source.recipe.marks ?? [];
+  const authoredMarks = sourceRecipe.marks ?? [];
   const marks: Array<AuthoredChartMarkResolution> = [];
   const encodings = new Set<string>();
   const properties = new Set<string>();
@@ -87,11 +87,11 @@ export const resolveChartMarks = (
       index,
       override,
       plotMarks: binding.definition.resolve({
-        chartType: source.recipe.chartType,
+        chartType: sourceRecipe.chartType,
         source: mark,
         inherited: {
           encodings: pickSlots(resolvedEncodings, binding.inherit.encodings),
-          properties: pickSlots(source.recipe.properties ?? {}, binding.inherit.properties),
+          properties: pickSlots(sourceRecipe.properties ?? {}, binding.inherit.properties),
         },
       }).marks,
     });
@@ -105,11 +105,11 @@ export const resolveChartMarks = (
 
 /** 按 `kind` 合并内建语义图元组与作者侧图元并为每组分配隔离默认颜色组；内建语义图元 `kind` 为空或重复时抛错 */
 export const resolveChartSemanticMarks = (
-  recipe: ChartRecipeResolution,
-  authored: ChartMarksResolution,
+  semanticMarks: ChartRecipeResolution['semanticMarks'],
+  authoredMarks: ReadonlyArray<AuthoredChartMarkResolution>,
 ): ChartSemanticMarksResolution => {
   const semanticIndices = new Map<string, number>();
-  const groups = recipe.semanticMarks.map((group, index) => {
+  const groups = semanticMarks.map((group, index) => {
     if (group.kind.length === 0) {
       throw invalidMark('Chart semantic mark kind must be non-empty', ['recipe', 'semanticMarks', index, 'kind']);
     }
@@ -129,7 +129,7 @@ export const resolveChartSemanticMarks = (
   const additions: Array<ReadonlyArray<IRPlotMark>> = [];
   const warnings: Array<ChartResolveWarning> = [];
 
-  for (const mark of authored.authoredMarks) {
+  for (const mark of authoredMarks) {
     if (!mark.override) {
       additions.push(mark.plotMarks);
       continue;

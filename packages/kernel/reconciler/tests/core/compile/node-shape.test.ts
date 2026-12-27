@@ -492,13 +492,8 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
     }
   });
 
-  it('顶层 node.cornerRadius 同步透传 polygon 与 diamond，且 shape.params.cornerRadius 优先', () => {
-    const topLevelDiamond = compileTestResult({
-      version: 1,
-      type: 'scene',
-      children: [{ type: 'node', id: 'A', shape: 'diamond', cornerRadius: 4, position: [0, 0], text: 'Hi' }],
-    }).scene;
-    const explicitDiamond = compileTestResult({
+  it('polygon 与 diamond 通过 shape.params.cornerRadius 显式启用圆角，cornerRadius: 0 与未设等价', () => {
+    const roundedDiamond = compileTestResult({
       version: 1,
       type: 'scene',
       children: [
@@ -511,14 +506,9 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
         },
       ],
     }).scene;
-    expect(topLevelDiamond.primitives).toEqual(explicitDiamond.primitives);
+    expect(findByType(roundedDiamond.primitives, 'path')?.commands.some(c => c.kind === 'arc')).toBe(true);
 
-    const topLevelPolygon = compileTestResult({
-      version: 1,
-      type: 'scene',
-      children: [{ type: 'node', id: 'B', shape: 'polygon', cornerRadius: 5, position: [0, 0], text: 'Hex' }],
-    }).scene;
-    const explicitPolygon = compileTestResult({
+    const roundedPolygon = compileTestResult({
       version: 1,
       type: 'scene',
       children: [
@@ -531,9 +521,9 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
         },
       ],
     }).scene;
-    expect(topLevelPolygon.primitives).toEqual(explicitPolygon.primitives);
+    expect(findByType(roundedPolygon.primitives, 'path')?.commands.some(c => c.kind === 'arc')).toBe(true);
 
-    const overriddenPolygon = compileTestResult({
+    const zeroCornerPolygon = compileTestResult({
       version: 1,
       type: 'scene',
       children: [
@@ -541,7 +531,6 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
           type: 'node',
           id: 'B',
           shape: { type: 'polygon', params: { cornerRadius: 0 } },
-          cornerRadius: 5,
           position: [0, 0],
           text: 'Hex',
         },
@@ -552,6 +541,6 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
       type: 'scene',
       children: [{ type: 'node', id: 'B', shape: 'polygon', position: [0, 0], text: 'Hex' }],
     }).scene;
-    expect(overriddenPolygon.primitives).toEqual(sharpPolygon.primitives);
+    expect(zeroCornerPolygon.primitives).toEqual(sharpPolygon.primitives);
   });
 });

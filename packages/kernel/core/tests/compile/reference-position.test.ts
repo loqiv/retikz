@@ -210,6 +210,22 @@ describe('evaluatePositionTarget', () => {
       referencePoint: null,
     });
   });
+
+  it('零缩放作用域下 evaluateBetweenWorld 不触发逆变换崩溃', () => {
+    const a = reference('A', [10, 20]);
+    const b = reference('B', [30, 40]);
+    const refs = new Map([
+      ['A', a],
+      ['B', b],
+    ]);
+    const context = createPositionEvaluateContext({
+      nodeDistance: 24,
+      transformChain: [{ kind: 'scale', x: 0, y: 1 }],
+      lookupReference: id => refs.get(id),
+    });
+
+    expect(context.evaluateBetweenWorld?.({ between: [{ id: 'A' }, { id: 'B' }], fraction: 0.5 })).toEqual([20, 30]);
+  });
 });
 
 describe('lowerScopeTransforms', () => {

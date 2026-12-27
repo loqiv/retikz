@@ -13,11 +13,11 @@ import {
 } from '../providers';
 import type { FlowMeasurement } from './types';
 
-/** 检查最终布局输出中各关系参考路由与障碍元素及先序标签的潜在冲突，并通过 `context.warn` 发布非致命诊断警告 */
+/** 检查最终布局输出中各关系参考路由与障碍元素及先序标签的潜在冲突，并通过 `warn` 发布非致命诊断警告 */
 export const warnFlowRouteConflicts = (
   measurement: FlowMeasurement,
   output: FlowLayoutOutput,
-  context: CompositeOutputContext,
+  warn: CompositeOutputContext['warn'],
 ) => {
   for (const [index, geometry] of output.edges.entries()) {
     if (geometry.route.kind === 'smooth') {
@@ -25,10 +25,10 @@ export const warnFlowRouteConflicts = (
       const conflicts = flowSmoothConflicts(
         geometry.route,
         relation,
-        flowEdgeObstacles(measurement.input, output.elements, relation),
+        flowEdgeObstacles(measurement.input.elements, output.elements, relation),
       );
       if (conflicts.length > 0)
-        context.warn(
+        warn(
           'FlowSmoothObstacleConflict',
           `Smooth reference curve conflicts with ${conflicts.join(', ')}; keep authored waypoints and inspect the final drawing.`,
           ['edges', index, 'routing', 'points'],
@@ -41,11 +41,11 @@ export const warnFlowRouteConflicts = (
       const conflicts = evaluateFlowBezierConflicts(
         geometry.route,
         relation,
-        flowEdgeObstacles(measurement.input, output.elements, relation),
+        flowEdgeObstacles(measurement.input.elements, output.elements, relation),
         flowPriorLabelReservations(measurement.input.edges, output.edges, index),
       );
       if (conflicts.nodes > 0 || conflicts.labelConflicts > 0)
-        context.warn(
+        warn(
           isFlowAutomaticRouting(relation.routing) ? 'FlowBezierSearchExhausted' : 'FlowBezierObstacleConflict',
           `Bezier reference geometry conflicts with ${conflicts.relatedIds.join(', ')}; inspect the final drawing.`,
           ['edges', index],
@@ -60,11 +60,11 @@ export const warnFlowRouteConflicts = (
       const { score } = evaluateFlowOrthogonalConflicts(
         geometry.route,
         relation,
-        flowEdgeObstacles(measurement.input, output.elements, relation),
+        flowEdgeObstacles(measurement.input.elements, output.elements, relation),
         flowPriorLabelReservations(measurement.input.edges, output.edges, index),
       );
       if (score[0] > 0 || score[2] > 0)
-        context.warn(
+        warn(
           'FlowOrthogonalObstacleConflict',
           'Orthogonal reference route conflicts with nodes or labels; the best available route is retained.',
           ['edges', index],
@@ -81,14 +81,14 @@ export const warnFlowRouteConflicts = (
       [conflictCount] = scoreFlowBendNodes(
         geometry.route,
         relation,
-        flowEdgeObstacles(measurement.input, output.elements, relation),
+        flowEdgeObstacles(measurement.input.elements, output.elements, relation),
       );
     } catch (cause) {
       return flowBendGeometryFailure(index, relation, cause);
     }
 
     if (conflictCount > 0)
-      context.warn(
+      warn(
         'FlowBendObstacleConflict',
         'Bend reference curve may intersect node bounds; inspect the drawing and adjust routing if needed.',
         measurement.diagram.edges[index].path,

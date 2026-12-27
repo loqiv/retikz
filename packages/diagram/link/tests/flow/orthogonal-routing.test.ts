@@ -96,20 +96,23 @@ describe('Flow 正交布线', () => {
   });
 
   it('仅在正交路由内继承分数并允许覆盖', () => {
-    const ancestor = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
+    const ancestor = resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, undefined, {
       kind: 'orthogonal',
       turnPosition: 0.75,
     });
 
-    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: 'orthogonal' }).routing).toMatchObject({
+    expect(
+      resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, ancestor, { kind: 'orthogonal' }).routing,
+    ).toMatchObject({
       turnPosition: 0.75,
     });
     expect(
-      resolveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: 'orthogonal', turnPosition: 0.25 }).routing,
+      resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, ancestor, { kind: 'orthogonal', turnPosition: 0.25 })
+        .routing,
     ).toMatchObject({ turnPosition: 0.25 });
-    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: '-|' }).routing).not.toHaveProperty(
-      'turnPosition',
-    );
+    expect(
+      resolveFlowLayout(layeredFlowLayoutDefinition.defaults, {}, ancestor, { kind: '-|' }).routing,
+    ).not.toHaveProperty('turnPosition');
   });
 });
 

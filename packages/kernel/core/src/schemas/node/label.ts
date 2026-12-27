@@ -31,7 +31,7 @@ export const NodeLabelSidePositionSchema = strictObject({
   fraction: NormalizedFractionSchema.optional().describe(
     'Increases left to right on horizontal sides and top to bottom on vertical sides. Defaults to 0.5.',
   ),
-}).describe('Attaches the label to a point along one side of a box-like node.');
+}).describe('Attaches the label to a point along one side of a shape that supports edge points.');
 
 /** 节点外侧标签引线样式 */
 export const NodeLabelPinSchema = strictObject({

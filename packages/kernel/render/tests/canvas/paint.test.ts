@@ -2,6 +2,7 @@ import type { IRScene, Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { drawScene } from '../../src/canvas';
+import { drawSceneWithClock } from '../../src/canvas/emit';
 import type { SpyCanvasContext } from '../helpers/canvas-context';
 import { createSpyCanvasContext, stealthSpec } from '../helpers/canvas-context';
 import { compileTestResult } from '../helpers/compilation';
@@ -160,7 +161,7 @@ describe('drawScene 图片填充', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, imageScene(), {
       getImage: () => mockImage,
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     // cover：scale=max(200/100,200/50)=4 → 400×200，居中到 bbox(200×200) → dx=-100, dy=0
@@ -192,7 +193,7 @@ describe('drawScene 图片填充', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, imageScene(), {
       getImage: () => null,
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     expect(context.calls.some(c => c.name === 'drawImage')).toBe(false);
@@ -204,7 +205,7 @@ describe('drawScene 图片填充', () => {
     const warnings: Array<string> = [];
 
     drawScene(context as unknown as CanvasRenderingContext2D, imageScene(), {
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     expect(context.calls.some(c => c.name === 'drawImage')).toBe(false);
@@ -258,7 +259,7 @@ describe('drawScene 图案填充', () => {
         offSize = [w, h];
         return off as unknown as CanvasRenderingContext2D;
       },
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     expect(offSize).toEqual([8, 8]);
@@ -297,7 +298,7 @@ describe('drawScene 图案填充', () => {
     const warnings: Array<string> = [];
 
     drawScene(context as unknown as CanvasRenderingContext2D, patternScene(), {
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     expect(context.calls.some(c => c.name === 'createPattern')).toBe(false);
@@ -431,7 +432,7 @@ describe('drawScene 绘制降级与跨宿主一致性（L-11 / L-16）', () => {
       ],
     };
 
-    drawScene(context as unknown as CanvasRenderingContext2D, s, {
+    drawSceneWithClock(context as unknown as CanvasRenderingContext2D, s, {
       createOffscreen: () => {
         const off = createSpyCanvasContext();
         (off as unknown as { canvas: object }).canvas = { id: offscreens.length };
@@ -527,7 +528,7 @@ describe('drawScene 绘制降级与跨宿主一致性（L-11 / L-16）', () => {
     };
 
     const resolvedHosts: Array<string | undefined> = [];
-    drawScene(context as unknown as CanvasRenderingContext2D, nestedScene, {
+    drawSceneWithClock(context as unknown as CanvasRenderingContext2D, nestedScene, {
       createOffscreen: w => {
         const off = createSpyCanvasContext();
         (off as unknown as { canvas: object }).canvas = { width: w };

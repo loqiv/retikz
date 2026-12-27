@@ -1,6 +1,5 @@
 import type { IRScene } from '@retikz/core';
-
-import { Node, Path, Step } from '../src';
+import { Node, Path, Step } from '@retikz/react';
 
 /** 为共享整图及其编辑生成平铺矩形和直线 JSX，不实现通用 IR 转换器 */
 export const createSceneJsx = (ir: IRScene) =>

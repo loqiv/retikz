@@ -1,5 +1,7 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
+const EMPTY_ERROR_DETAILS = Object.freeze({});
+
 /** 属性比较的配置项 */
 export type ObjectPropertiesEqualOptions = Readonly<{
   /**
@@ -17,17 +19,17 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
   /**
    * 决定源属性是否写入目标对象；首次写入时也会调用，返回 `false` 时跳过写入并保留已有值；省略时写入全部属性
    */
-  shouldOverride?: (value: T[keyof T], key: PropertyKey) => boolean;
+  shouldOverride?: (value: T[keyof T] | undefined, key: PropertyKey) => boolean;
 }>;
 
-const DEFINED_MERGE_OPTIONS: MergePropertiesOptions<Record<PropertyKey, unknown>> = Object.freeze({
+const DEFINED_MERGE_OPTIONS: MergePropertiesOptions<Record<PropertyKey, unknown>> = {
   shouldOverride: (value: unknown) => value !== undefined,
-});
+};
 
 /** 仅展开普通对象及原生数组；其他实例保留引用语义 */
-const isPlainCompareContainer = (value: object): boolean => {
+const isPlainCompareContainer = (value: object, isArray: boolean): boolean => {
   const prototype = Object.getPrototypeOf(value);
-  return Array.isArray(value) ? prototype === Array.prototype : prototype === Object.prototype || prototype === null;
+  return isArray ? prototype === Array.prototype : prototype === Object.prototype || prototype === null;
 };
 
 /** 每层消耗一个深度单位，到达边界后不再读取属性 */
@@ -37,13 +39,16 @@ const isEqualAtDepth = (left: unknown, right: unknown, remaining: number): boole
     return false;
   const leftIsArray = Array.isArray(left);
   if (leftIsArray !== Array.isArray(right)) return false;
-  if (!isPlainCompareContainer(left) || !isPlainCompareContainer(right)) return false;
+  if (!isPlainCompareContainer(left, leftIsArray) || !isPlainCompareContainer(right, leftIsArray)) return false;
   if (leftIsArray && (left as ReadonlyArray<unknown>).length !== (right as ReadonlyArray<unknown>).length) return false;
 
   const leftAllKeys = Reflect.ownKeys(left);
   let leftEnumerableCount = 0;
   for (const key of leftAllKeys) {
-    if (Object.prototype.propertyIsEnumerable.call(left, key)) leftEnumerableCount += 1;
+    if (Object.prototype.propertyIsEnumerable.call(left, key)) {
+      leftAllKeys[leftEnumerableCount] = key;
+      leftEnumerableCount += 1;
+    }
   }
 
   const rightAllKeys = Reflect.ownKeys(right);
@@ -53,8 +58,8 @@ const isEqualAtDepth = (left: unknown, right: unknown, remaining: number): boole
   }
   if (leftEnumerableCount !== rightEnumerableCount) return false;
 
-  for (const key of leftAllKeys) {
-    if (!Object.prototype.propertyIsEnumerable.call(left, key)) continue;
+  for (let index = 0; index < leftEnumerableCount; index += 1) {
+    const key = leftAllKeys[index];
     if (!Object.prototype.propertyIsEnumerable.call(right, key)) return false;
     const leftValue: unknown = Reflect.get(left, key);
     const rightValue: unknown = Reflect.get(right, key);
@@ -104,16 +109,13 @@ export const isObjectPropertiesEqual = (
     });
   }
 
-  if (Object.is(previous, current)) return true;
-  if (depth === 0) return false;
-
   try {
     return isEqualAtDepth(previous, current, depth);
   } catch (cause) {
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Default,
       message: 'Failed to compare object properties.',
-      details: {},
+      details: EMPTY_ERROR_DETAILS,
       cause,
     });
   }
@@ -129,11 +131,10 @@ export const isObjectPropertiesEqual = (
  * @throws 属性读取或策略回调失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
 export const mergeProperties = <T extends object>(
-  sources: ReadonlyArray<Readonly<T> | undefined>,
+  sources: ReadonlyArray<Partial<Readonly<T>> | undefined>,
   options?: MergePropertiesOptions<NoInfer<T>>,
 ): Partial<T> => {
   const merged: Record<PropertyKey, unknown> = {};
-  const shouldOverride = options?.shouldOverride;
 
   try {
     for (const source of sources) {
@@ -143,7 +144,7 @@ export const mergeProperties = <T extends object>(
         if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue;
 
         const value = source[key as keyof T];
-        if (shouldOverride !== undefined && !shouldOverride(value, key)) continue;
+        if (options?.shouldOverride !== undefined && !options.shouldOverride(value, key)) continue;
 
         setOwnProperty(merged, key, value);
       }
@@ -152,7 +153,7 @@ export const mergeProperties = <T extends object>(
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Default,
       message: 'Failed to merge object properties.',
-      details: {},
+      details: EMPTY_ERROR_DETAILS,
       cause,
     });
   }
@@ -168,8 +169,9 @@ export const mergeProperties = <T extends object>(
  * @returns 过滤 `undefined` 属性后的新对象
  * @throws 属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  */
-export const mergeDefinedProperties = <T extends object>(sources: ReadonlyArray<Readonly<T> | undefined>): Partial<T> =>
-  mergeProperties(sources, DEFINED_MERGE_OPTIONS as MergePropertiesOptions<NoInfer<T>>);
+export const mergeDefinedProperties = <T extends object>(
+  sources: ReadonlyArray<Partial<Readonly<T>> | undefined>,
+): Partial<T> => mergeProperties(sources, DEFINED_MERGE_OPTIONS);
 
 /**
  * 按指定键浅选非 `undefined` 属性，返回新对象
@@ -197,7 +199,7 @@ export const pickDefined = <TSource extends object, TKey extends keyof TSource>(
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Default,
       message: 'Failed to select object properties.',
-      details: {},
+      details: EMPTY_ERROR_DETAILS,
       cause,
     });
   }

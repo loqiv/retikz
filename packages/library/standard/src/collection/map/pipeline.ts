@@ -15,7 +15,7 @@ export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) =>
   void _namespace;
   void _type;
   if (entries.length === 0)
-    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
+    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, request);
 
   const measured = entries.flatMap(entry => [entry.key, entry.value]).map(cell => measureCell(cell, context, scope));
   const { keyWidth, valueWidth } = measured.reduce(
@@ -34,7 +34,7 @@ export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) =>
     return layoutCells(
       [],
       { width: keyWidth + layout.gap.column + valueWidth, height: totalHeight - layout.gap.row, scope },
-      context,
+      request,
     );
   }
   const cells: Array<CellPlacement> = [];
@@ -71,6 +71,6 @@ export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) =>
       scope,
       decoration: { label, style: defaultCell?.style },
     },
-    context,
+    request,
   );
 };

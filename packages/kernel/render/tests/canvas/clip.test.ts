@@ -3,38 +3,23 @@ import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 
 import { drawScene } from '../../src/canvas';
-import { applyClip } from '../../src/canvas/path-geometry';
 import { renderToSvgString } from '../../src/svg';
 import { createSpyCanvasContext } from '../helpers/canvas-context';
 
-type Call = { name: string; args: Array<unknown> };
-
-const createContext = (): CanvasRenderingContext2D & { calls: Array<Call> } => {
-  const calls: Array<Call> = [];
-  const record =
-    (name: string) =>
-    (...args: Array<unknown>): void => {
-      calls.push({ name, args });
-    };
-
-  return {
-    calls,
-    beginPath: record('beginPath'),
-    moveTo: record('moveTo'),
-    lineTo: record('lineTo'),
-    quadraticCurveTo: record('quadraticCurveTo'),
-    bezierCurveTo: record('bezierCurveTo'),
-    arc: record('arc'),
-    ellipse: record('ellipse'),
-    rect: record('rect'),
-    closePath: record('closePath'),
-    clip: record('clip'),
-  } as unknown as CanvasRenderingContext2D & { calls: Array<Call> };
+const drawClipCalls = (path: SceneClipPath) => {
+  const context = createSpyCanvasContext();
+  const scene: Scene = {
+    animations: [],
+    layout: { x: 0, y: 0, width: 100, height: 100 },
+    resources: { paints: [], clips: [{ kind: 'clip', id: 'clip-1', path }] },
+    primitives: [{ type: 'group', clipRef: 'clip-1', children: [] }],
+  };
+  drawScene(context as unknown as CanvasRenderingContext2D, scene);
+  return context.calls.filter(call => call.name !== 'save' && call.name !== 'restore');
 };
 
 describe('画布规范裁剪路径', () => {
   it('使用 fillRule 应用路径裁剪命令', () => {
-    const ctx = createContext();
     const path: SceneClipPath = {
       fillRule: 'evenodd',
       commands: [
@@ -44,14 +29,13 @@ describe('画布规范裁剪路径', () => {
         { kind: 'close' },
       ],
     };
-    applyClip(ctx, path);
+    const calls = drawClipCalls(path);
 
-    expect(ctx.calls.map(call => call.name)).toEqual(['beginPath', 'moveTo', 'lineTo', 'lineTo', 'closePath', 'clip']);
-    expect(ctx.calls.at(-1)).toEqual({ name: 'clip', args: ['evenodd'] });
+    expect(calls.map(call => call.name)).toEqual(['beginPath', 'moveTo', 'lineTo', 'lineTo', 'closePath', 'clip']);
+    expect(calls.at(-1)?.args).toEqual(['evenodd']);
   });
 
   it('应用具有一种规范填充规则的累积子路径', () => {
-    const ctx = createContext();
     const path: SceneClipPath = {
       commands: [
         { kind: 'move', to: [0, 0] },
@@ -65,9 +49,9 @@ describe('画布规范裁剪路径', () => {
       ],
       fillRule: 'nonzero',
     };
-    applyClip(ctx, path);
+    const calls = drawClipCalls(path);
 
-    expect(ctx.calls.map(call => call.name)).toEqual([
+    expect(calls.map(call => call.name)).toEqual([
       'beginPath',
       'moveTo',
       'lineTo',
@@ -79,11 +63,10 @@ describe('画布规范裁剪路径', () => {
       'closePath',
       'clip',
     ]);
-    expect(ctx.calls.at(-1)).toEqual({ name: 'clip', args: ['nonzero'] });
+    expect(calls.at(-1)?.args).toEqual(['nonzero']);
   });
 
   it('关闭后在声明的弧起点处使用新的 moveTo 开始弧', () => {
-    const ctx = createContext();
     const path: SceneClipPath = {
       commands: [
         { kind: 'move', to: [0, 0] },
@@ -94,9 +77,9 @@ describe('画布规范裁剪路径', () => {
       fillRule: 'nonzero',
     };
 
-    applyClip(ctx, path);
+    const calls = drawClipCalls(path);
 
-    expect(ctx.calls.map(call => call.name)).toEqual([
+    expect(calls.map(call => call.name)).toEqual([
       'beginPath',
       'moveTo',
       'lineTo',
@@ -105,7 +88,7 @@ describe('画布规范裁剪路径', () => {
       'arc',
       'clip',
     ]);
-    expect(ctx.calls[4]).toEqual({ name: 'moveTo', args: [7, 5] });
+    expect(calls[4]?.args).toEqual([7, 5]);
   });
 });
 
@@ -201,7 +184,7 @@ describe('drawScene clip 裁剪', () => {
     };
 
     drawScene(context as unknown as CanvasRenderingContext2D, s, {
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     expect(context.calls.some(c => c.name === 'clip')).toBe(true);

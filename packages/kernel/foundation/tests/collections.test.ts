@@ -34,4 +34,22 @@ describe('createReadonlyMap', () => {
     expect(snapshot.get('key')).toBe(value);
     expect(owner).toBe(snapshot);
   });
+
+  it('forEach 调用函数本体而不受回调自身覆盖的 call 属性影响', () => {
+    const snapshot = createReadonlyMap([['key', 42] as const]);
+    const calls: Array<number> = [];
+    const callback = Object.assign(
+      (value: number) => {
+        calls.push(value);
+      },
+      {
+        call: () => {
+          throw new Error('custom call should not run');
+        },
+      },
+    );
+
+    snapshot.forEach(callback);
+    expect(calls).toEqual([42]);
+  });
 });

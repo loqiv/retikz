@@ -145,11 +145,11 @@ describe('分组数据转换文档演示', () => {
       const changed = renderDemo(Demo, contract, values, lang);
       expect(baseline).toContain('data-retikz-id="source"');
       expect(changed).toContain('data-retikz-id="result"');
-      expect(changed).toContain(`>${field}</tspan>`);
+      expect(changed).toMatch(new RegExp(`>${field}</(?:tspan|text)>`));
       expect(changed).toContain(lang === 'zh' ? '变换结果' : 'Transformed rows');
       // 比较可见文本，排除每次渲染生成的 marker id
       const textOf = (svg: string): string =>
-        [...svg.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map(match => match[1]).join('|');
+        [...svg.matchAll(/<(?:tspan|text)[^>]*>([^<]+)<\/(?:tspan|text)>/g)].map(match => match[1]).join('|');
       expect(textOf(changed)).not.toBe(textOf(baseline));
     }
   });

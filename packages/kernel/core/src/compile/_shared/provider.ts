@@ -77,7 +77,7 @@ const assertScenePrimitive = (
       for (const field of ARROW_FIELDS) {
         const arrow = value[field];
         if (arrow === undefined) continue;
-        if (arrow.baseSize < 0) {
+        if (arrow.baseSize <= 0) {
           throw createContractViolationError(
             `${owner} emit produced an invalid ${formatDiagnosticPath(pathSegments, depth, `${field}.baseSize`)}.`,
           );
@@ -204,8 +204,9 @@ export const snapshotProviderOutputJson = <T>(
       const length = input.length;
       const output: Array<unknown> = Array.from({ length });
       const fields = input as unknown as Record<string, unknown>;
-      // ⚡按自有可枚举键单次读取，拒绝数组非索引扩展属性后再递归复制子容器
-      for (const key of Object.keys(input)) {
+      const keys = Object.keys(input);
+      // ⚡按自有可枚举键单次读取，拒绝稀疏数组与非索引扩展属性后再递归复制子容器
+      for (const key of keys) {
         const index = Number(key);
         if (!Number.isInteger(index) || index < 0 || index >= length || String(index) !== key) {
           pathSegments[depth] = key;
@@ -215,12 +216,26 @@ export const snapshotProviderOutputJson = <T>(
         }
         output[index] = fields[key];
       }
+      if (keys.length !== length) {
+        for (let index = 0; index < length; index++) {
+          if (!Object.hasOwn(input, index)) {
+            pathSegments[depth] = index;
+            throw createContractViolationError(
+              `${owner} emit produced a sparse array at ${formatCurrentPath(depth + 1)}.`,
+            );
+          }
+        }
+      }
       for (let index = 0; index < length; index++) {
         const entry = output[index];
-        if (entry !== undefined) {
+        if (entry === undefined) {
           pathSegments[depth] = index;
-          output[index] = snapshotValue(entry, depth + 1, shouldCheckResources);
+          throw createContractViolationError(
+            `${owner} emit produced an array with undefined element at ${formatCurrentPath(depth + 1)}.`,
+          );
         }
+        pathSegments[depth] = index;
+        output[index] = snapshotValue(entry, depth + 1, shouldCheckResources);
       }
       return output;
     }
@@ -277,7 +292,7 @@ export const assertProviderOutputNonNegative = (owner: string, value: number | u
   }
 };
 
-/** 在统一 fatal boundary 内物化并校验 Shape provider 发出的 Scene primitive 列表 */
+/** 在统一 fatal boundary 内物化并校验 provider 发出的 Scene primitive 列表 */
 export const snapshotScenePrimitives = (
   owner: string,
   emitted: Iterable<ScenePrimitive>,
@@ -299,18 +314,4 @@ export const snapshotScenePrimitives = (
       assertScenePrimitive(owner, primitiveSnapshot, pathSegments, 0);
       return primitiveSnapshot;
     });
-  });
-
-/** 将定义作者的已类型化图元输出物化为独立 JSON 快照，不维护能力专属字段白名单 */
-export const materializeScenePrimitives = (
-  owner: string,
-  emitted: Iterable<ScenePrimitive>,
-  allowedResourceIds: ReadonlySet<string> = new Set(),
-): Array<ScenePrimitive> =>
-  guardProviderOutput(owner, () => {
-    if ('resources' in emitted)
-      throw createContractViolationError(`${owner} output: provider cannot declare resources.`);
-    return Array.from(emitted, primitive =>
-      snapshotProviderOutputJson(owner, primitive, 'Scene primitive', allowedResourceIds),
-    );
   });

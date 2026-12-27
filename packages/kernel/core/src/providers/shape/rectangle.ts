@@ -37,8 +37,12 @@ export const rectangleShape = defineShape<RectangleShapeParams>({
       // 只有两个分量都足够小时才需要精算到中心的距离
       if (Math.abs(localToward[0]) < 1e-12 && Math.abs(localToward[1]) < 1e-12 && Math.hypot(...localToward) < 1e-12)
         return [bounds.x, bounds.y];
-      const directionX = localToward[0] / halfWidth;
-      const directionY = localToward[1] / halfHeight;
+      // 先按局部坐标最大分量归一化，避免超大坐标除以极小半轴产生 Infinity/NaN
+      const maxLocal = Math.max(Math.abs(localToward[0]), Math.abs(localToward[1]));
+      const normX = localToward[0] / maxLocal;
+      const normY = localToward[1] / maxLocal;
+      const directionX = normX / halfWidth;
+      const directionY = normY / halfHeight;
       const absoluteX = Math.abs(directionX);
       const absoluteY = Math.abs(directionY);
       // ⚡单位矩形中最大绝对分量为 1 的方向已在边界上，不再与命中边重复求交
@@ -46,12 +50,13 @@ export const rectangleShape = defineShape<RectangleShapeParams>({
       const scale = verticalEdge ? absoluteX : absoluteY;
       const unitX = directionX / scale;
       const unitY = directionY / scale;
-      const localHit: Position =
-        Number.isFinite(unitX) && Number.isFinite(unitY) ? [unitX * halfWidth, unitY * halfHeight] : [NaN, NaN];
-      const radius = params.cornerRadius ?? 0;
-      if (radius === 0) return localToWorld(bounds, localHit);
-      const cornerDistance = verticalEdge ? halfHeight - Math.abs(localHit[1]) : halfWidth - Math.abs(localHit[0]);
-      if (cornerDistance > radius) return localToWorld(bounds, localHit);
+      if (Number.isFinite(unitX) && Number.isFinite(unitY)) {
+        const localHit: Position = [unitX * halfWidth, unitY * halfHeight];
+        const radius = params.cornerRadius ?? 0;
+        if (radius === 0) return localToWorld(bounds, localHit);
+        const cornerDistance = verticalEdge ? halfHeight - Math.abs(localHit[1]) : halfWidth - Math.abs(localHit[0]);
+        if (cornerDistance > radius) return localToWorld(bounds, localHit);
+      }
     }
 
     const verts = rectVertices(bounds);
@@ -71,7 +76,6 @@ export const rectangleShape = defineShape<RectangleShapeParams>({
     const halfW = r.width / 2;
     const halfH = r.height / 2;
 
-    // 节点解析阶段已将顶层 cornerRadius 合并到 params 中，这里直接读取以保持与边界求交一致
     const cornerRadius = params.cornerRadius === undefined ? undefined : Math.min(params.cornerRadius, halfW, halfH);
     yield {
       type: 'rect',
@@ -82,6 +86,9 @@ export const rectangleShape = defineShape<RectangleShapeParams>({
       ...rectPrimitiveStyle(style, cornerRadius !== undefined ? round(cornerRadius) : undefined),
     };
   },
-  scaleParams: (params, sx: number, sy: number) =>
-    params.cornerRadius === undefined ? params : { ...params, cornerRadius: params.cornerRadius * Math.sqrt(sx * sy) },
+  scaleParams: (params, sx: number, sy: number) => {
+    if (params.cornerRadius === undefined) return params;
+    const scale = sx === sy ? sx : Number.isFinite(sx * sy) ? Math.sqrt(sx * sy) : Math.sqrt(sx) * Math.sqrt(sy);
+    return { ...params, cornerRadius: params.cornerRadius * scale };
+  },
 });

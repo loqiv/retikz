@@ -31,13 +31,13 @@ Use `definePath` to pair a registration name and a complete path schema with lay
 
 ```tsx
 import type { PathLayoutPart, ScenePrimitive } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { z } from 'zod';
 
 const HighlightOptionsSchema = z.strictObject({
   strokeWidth: z.number().positive(),
 });
-const HighlightPathSchema = PathSchema.extend({
+const HighlightPathSchema = PathBaseSchema.extend({
   kind: z.literal('highlight'),
   kindOptions: HighlightOptionsSchema,
 });

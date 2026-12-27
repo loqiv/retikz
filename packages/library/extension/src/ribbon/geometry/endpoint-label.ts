@@ -9,10 +9,10 @@ import { commandsToCurves } from './centerline';
 /** 将端帽曲线投影至端面外向以生成紧贴端帽外缘的端点边界标签请求，未配置标签返回空数组。无法求得有限投影时抛出 `GeometryInvalid` 错误 */
 export const endpointLabelInput = (
   endpoint: 'start' | 'end',
-  config: CanonicalRibbonEndpoint,
+  label: CanonicalRibbonEndpoint['label'],
   geometry: RibbonEndpointGeometry,
 ): Array<InputPathBoundaryLabel> => {
-  if (config.label === undefined) return [];
+  if (label === undefined) return [];
 
   const { center, outward, commands } = geometry;
   // 零宽端帽也可用起点的投影定位标签
@@ -31,7 +31,7 @@ export const endpointLabelInput = (
 
   return [
     {
-      label: config.label,
+      label,
       point: [center[0] + h * outward[0], center[1] + h * outward[1]],
       outward,
       sourcePath: ['kindOptions', endpoint, 'label'],

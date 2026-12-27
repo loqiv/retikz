@@ -42,8 +42,7 @@ const RoadmapNode: FC<RoadmapNodeProps> = ({ id, position, variant = 'required',
     <Node
       id={id}
       position={position}
-      shape="rectangle"
-      cornerRadius={hasBox ? 4.5 : 0}
+      shape={{ type: 'rectangle', params: { cornerRadius: hasBox ? 4.5 : 0 } }}
       style={{
         ...(fill === undefined ? {} : { fill }),
         stroke: hasBox ? NODE_STROKE : 'none',

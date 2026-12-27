@@ -18,7 +18,7 @@ const renderMobileNode = (node: MobileFlowNode) => (
     key={node.id}
     id={node.id}
     position={node.position}
-    cornerRadius={4}
+    shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
     style={{ stroke: node.color, fill: node.color, opacity: { fill: 0.08 } }}
     layout={{ minimumSize: { width: node.width, height: 48 }, textAlign: 'middle', lineHeight: 15 }}
   >
@@ -37,7 +37,7 @@ const Demo: FC = () => (
         <Node
           id="react"
           position={[-300, -76]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 150, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -49,7 +49,7 @@ const Demo: FC = () => (
         <Node
           id="vanilla"
           position={[-300, 0]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 150, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -61,7 +61,7 @@ const Demo: FC = () => (
         <Node
           id="embedded"
           position={[-300, 76]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dimgray', fill: 'dimgray', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 150, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -76,7 +76,7 @@ const Demo: FC = () => (
           <Node
             id="runtime-input"
             position={[-105, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 142, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -88,7 +88,7 @@ const Demo: FC = () => (
           <Node
             id="table-composite"
             position={[62, 0]}
-            cornerRadius={4}
+            shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
             style={{ stroke: 'darkorange', fill: 'darkorange', opacity: { fill: 0.08 } }}
             layout={{ minimumSize: { width: 142, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
           >
@@ -102,7 +102,7 @@ const Demo: FC = () => (
         <Node
           id="core-compile"
           position={[218, 0]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 118, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -115,7 +115,7 @@ const Demo: FC = () => (
         <Node
           id="standalone-output"
           position={[352, -46]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 142, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
         >
@@ -127,7 +127,7 @@ const Demo: FC = () => (
         <Node
           id="embedded-output"
           position={[352, 46]}
-          cornerRadius={4}
+          shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           style={{ stroke: 'dodgerblue', fill: 'dodgerblue', opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 142, height: 52 }, textAlign: 'middle', lineHeight: 16 }}
         >

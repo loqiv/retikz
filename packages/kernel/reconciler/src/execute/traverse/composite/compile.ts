@@ -11,7 +11,7 @@ import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import type { CompositeMaterializeOperations } from './declarations';
 import { cacheablePage, materializeCompositeDeclaration } from './declarations';
 import type { CompositeCompileSnapshot } from './evaluate';
-import { evaluateCompositeCallback, resolveCompositeCallable } from './evaluate';
+import { evaluateCompositeCallback, prepareCompositeMeasurement, resolveCompositeCallable } from './evaluate';
 import { createCompositeBoundChild, createCompositeScopeChild } from './handle';
 import { compileCompositeOutputChildren } from './output';
 import type { CompositeOutputList, Declaration } from './output-list';
@@ -21,7 +21,7 @@ import type { CompositeProbeContext } from './probe';
 import type { CompositeExecutionContext, CompositeMemoSlot, CompositeOutputTarget } from './types';
 
 /** 当前组件的执行模式及增量槽位 */
-type CompositeCompileOptions = Pick<SubtreeCompileOptions, 'probe' | 'assembleLayout'> & {
+type CompositeCompileOptions = Pick<SubtreeCompileOptions, 'probe'> & {
   /** 作者实例的增量记忆槽位 */
   memoSlot?: CompositeMemoSlot;
 };
@@ -137,7 +137,6 @@ const compilePagedOutputList = (
             frame: targetFrame,
             occurrence: position(offset),
             input: [page],
-            layouts: [],
             compile,
             page,
           }) && closed;
@@ -175,7 +174,7 @@ const compileCompositeLayout = (
   // 写入组件产物前，统一检查输出句柄和 replay 凭证的归属、重复使用及裁剪信息
   if (compositeArtifact !== undefined) frame.state.artifacts.push(compositeArtifact);
   const compileChildren = (outputs: typeof children, target: CompositeOutputTarget, offset = 0) => {
-    const prepared = preflightCompositeOutputs(context, outputs, owner);
+    const prepared = preflightCompositeOutputs(context.runtime, outputs, owner);
     compileCompositeOutputChildren(
       { execution: context, owner, compositeDepth: compositeDepth + 1, prepared },
       outputs,
@@ -218,7 +217,7 @@ export const compileComposite = (
 ): void => {
   const { runtime, host } = execution;
   const { index, occurrence, compositeDepth, semanticOwner } = site;
-  const { probe, assembleLayout } = options;
+  const { probe } = options;
   if (ir.paintOnly || ir.pointerEvents)
     frame = {
       state: frame.state,
@@ -228,7 +227,6 @@ export const compileComposite = (
         pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
       },
     };
-  if (assembleLayout) return assembleLayout(execution, frame);
   const irPath = createCompileChildPath(frame.context.pathPrefix, index);
 
   // 未注册时普通编译已告警，当前组件到此结束；隔离试算的失败由解析阶段抛出
@@ -243,7 +241,7 @@ export const compileComposite = (
   const owner: CompositeCompileOwner = {
     label: `Composite '${key}' at ${formatCompileOccurrence(occurrence)}`,
   };
-  const context = {
+  const context: CompositeExecutionContext & CompositeProbeContext = {
     runtime,
     host,
     owner,
@@ -251,13 +249,14 @@ export const compileComposite = (
     occurrence,
     compositeDepth,
     subtreeContext: frame.context.subtreeContext,
+    prepareMeasurement: prepareCompositeMeasurement,
   };
 
   // 正式布局继续编译选中的子项
   const dispatcher = host.compositeDispatcher;
   const parentPublisher = dispatcher?.publishNestedIds;
   const slot = options.memoSlot ?? (parentPublisher ? {} : undefined);
-  const result = evaluateCompositeCallback(callable, frame, irPath, context, slot);
+  const result = evaluateCompositeCallback(callable, frame, irPath, context, { memoSlot: slot, probe });
   if (!slot || !dispatcher || !result.tree) {
     compileCompositeLayout(result, frame, context, semanticOwner);
     return;

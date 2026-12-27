@@ -1,7 +1,7 @@
+import { createPaintRegistry } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { createPaintRegistry } from '../../src/compile/resource';
 import { createPaintWorkload, resourceRound } from '../_resource-workloads';
 import type { ResourceMode } from '../_resource-workloads';
 

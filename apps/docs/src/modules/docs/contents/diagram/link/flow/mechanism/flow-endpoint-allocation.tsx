@@ -27,7 +27,7 @@ const Demo: FC<FlowEndpointAllocationProps> = props => {
             />
             <Node
               position={[left + 45, 80]}
-              cornerRadius={4}
+              shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
               layout={{ width: 90, minimumSize: { height: 160 }, padding: 0 }}
               style={{ fill: 'none' }}
             />

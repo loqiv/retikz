@@ -7,7 +7,7 @@ import type { ComposedScopeTransform } from '../_shared';
 import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../_shared';
 import type { BoundaryStore } from '../boundary';
 import { createBoundaryStore } from '../boundary';
-import { evaluatePositionTarget } from './target';
+import { evaluatePositionTargetWorld } from './target';
 import type { PositionReferenceView, PositionTargetEvaluateContext, ReferenceReadKind } from './types';
 
 /** 创建位置求值上下文所需的编译状态 */
@@ -86,7 +86,7 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
   };
 
   const evaluateBetweenWorld = (between: IRBetweenPosition): IRPosition | null =>
-    evaluatePositionTarget(between, context).referencePoint;
+    evaluatePositionTargetWorld(between, context).referencePoint;
 
   const context: PositionTargetEvaluateContext = {
     nodeDistance,

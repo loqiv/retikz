@@ -15,15 +15,10 @@ const source = (path: string): string => readFileSync(resolve(root, path), 'utf8
 
 describe('编译源结构', () => {
   it('Reconciler 根入口保留编译契约，隐藏内部产物与诊断组装', () => {
-    for (const name of [
-      'SceneReconciler',
-      'SCENE_ROOT_IDENTITY',
-      'createSceneIdentity',
-      'isSceneIdentityEqual',
-      'resolveSceneTopology',
-    ])
+    for (const name of ['SceneReconciler', 'SCENE_ROOT_IDENTITY', 'createSceneIdentity', 'isSceneIdentityEqual'])
       expect(reconciler).toHaveProperty(name);
     for (const name of [
+      'resolveSceneTopology',
       'CompileProvenanceTracker',
       'createSharedCompileContext',
       'createWorkspaceCompileState',

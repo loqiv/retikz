@@ -79,12 +79,12 @@ export const notifyWeaveEntry = (run: WeaveExecutionRuntime, entry: WeaveEntry):
   } = run;
   assembled.delete(entry);
   for (const ancestor of ancestorsOf(run, entry)) assembled.delete(ancestor);
-  if (!pending.has(entry) && !executions.has(entry))
+  if (!pending.has(entry) && !executions.has(entry)) {
+    const previousContribution = entry.type === 'scope' ? undefined : entry.current?.contribution;
     pending.set(entry, {
-      check: entry.type === 'scope' ? undefined : entry.current?.contribution,
-      inputs: [],
-      consume: () => {},
+      check: previousContribution?.diagnostics.length === 0 ? previousContribution : undefined,
     });
+  }
   queue.request(prepareTaskAddress(entry));
   queue.request(outputTaskAddress(entry));
 };
@@ -164,6 +164,7 @@ export const notifyWeaveConsumers = (run: WeaveExecutionRuntime, task: WeaveTask
       for (const parent of ancestorsOf(run, entry)) {
         changedOutputs.add(parent);
         assembled.delete(parent);
+        run.context.markOutputChanged?.(parent);
       }
     return;
   }
@@ -214,14 +215,19 @@ export const notifyWeaveConsumers = (run: WeaveExecutionRuntime, task: WeaveTask
   };
 
   if (producer.type === 'scope') {
+    const prevCompiled = producer.current?.compile?.value;
+    const nextCompiled = executions.get(producer)!.scope!.compiled;
     if (
       state.consumers.size > 0 &&
       task.phase === 'project' &&
       (transaction.readState(producer).origin.own.id === undefined ||
-        !isJsonStructurallyEqual(
-          producer.current?.compile?.value.layout.overall,
-          executions.get(producer)!.scope!.compiled.layout.overall,
-        ))
+        prevCompiled === undefined ||
+        prevCompiled.shape.definition !== nextCompiled.shape.definition ||
+        prevCompiled.boundary.definition !== nextCompiled.boundary.definition ||
+        prevCompiled.boundary.isShape !== nextCompiled.boundary.isShape ||
+        !isJsonStructurallyEqual(prevCompiled.shape.params, nextCompiled.shape.params) ||
+        !isJsonStructurallyEqual(prevCompiled.boundary.params, nextCompiled.boundary.params) ||
+        !isJsonStructurallyEqual(prevCompiled.layout.overall, nextCompiled.layout.overall))
     )
       for (const consumer of state.consumers) notifyWeaveEntry(run, consumer);
   } else {

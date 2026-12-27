@@ -1,5 +1,15 @@
 Core IR stores declarative animation data only: property names, keyframes, timing, and triggers. Playback state, event callbacks, and interpolation execution remain in the renderer runtime, keeping the full schema serializable.
 
+Element tracks and scene-root camera tracks are separated at the schema level: Node, Path, and Scope use `ElementAnimationTrackSchema` (excluding `viewBox`), Scene root uses `SceneAnimationTrackSchema` (`viewBox` only), and `AnimationTrackSchema` is their union.
+
+## ElementAnimationTrackSchema
+
+<ZodSchema name="ElementAnimationTrackSchema" />
+
+## SceneAnimationTrackSchema
+
+<ZodSchema name="SceneAnimationTrackSchema" />
+
 ## AnimationTrackSchema
 
 <ZodSchema name="AnimationTrackSchema" />
@@ -11,4 +21,4 @@ Tracks discriminate keyframe values by `property`, keeping TypeScript types and 
 - `fill` and `stroke`: nonempty color strings, excluding gradient and image resource objects
 - Scene-root `viewBox`: a numeric `[x, y, width, height]` tuple with positive width and height
 
-Property names use `AnimationProperty`; easing presets use `AnimationEasing`. Unknown names are rejected by the schema.
+Property names use `AnimationProperty`; easing presets use `AnimationEasing`. Event triggers expose the canonical `AnimationTriggerEvent` vocabulary (`click`, `doubleClick`, `rightClick`, `pointerDown`, `pointerUp`, `pointerMove`, `pointerEnter`, `pointerLeave`, `wheel`) while still accepting custom DOM/host event names. Unknown property or easing names are rejected by the schema.

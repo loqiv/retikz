@@ -1,7 +1,8 @@
-import { pointAtArcAngle, pointAtEllipseArcAngle } from '@retikz/math';
+import { pointAtArcAngle } from '@retikz/math';
 import type { ContourCommand, LineCurveSegment, NumericRange, Position } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
+import { commandEndpoint } from '../../../../contract';
 import { contourCommands, filletContour } from '../../../../shared/geometry';
 
 /** 单条 emit 命令的来源 step kind（用于判定接缝两侧是否均为 line step） */
@@ -43,32 +44,13 @@ const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): 
 /** 取上一条命令的真实终点坐标 */
 const endpointOf = (c: PathCommand | undefined, subPathStart: Position | undefined): Position | undefined => {
   if (!c) return undefined;
-  switch (c.kind) {
-    case 'move':
-    case 'line':
-    case 'quad':
-    case 'cubic':
-      return c.to;
-    case 'arc':
-      return pointAtArcAngle(c.center, c.radius, c.endAngle);
-    case 'ellipseArc':
-      return pointAtEllipseArcAngle({
-        center: c.center,
-        radiusX: c.radiusX,
-        radiusY: c.radiusY,
-        angleDeg: c.endAngle,
-      });
-    case 'close':
-      return subPathStart;
-  }
+  return c.kind === 'close' ? subPathStart : (commandEndpoint(c) ?? undefined);
 };
 
-/** 连续 line-step 折线段描述：含起始端点 `start`、各段终点 `lineEnds` 与在 `commands` 中的下标区间 `[cmdStart, cmdEnd)` */
+/** 连续 line-step 折线段描述：含起始端点 `start` 与各段终点 `lineEnds` */
 type LineRun = {
   start: Position;
   lineEnds: Array<Position>;
-  cmdStart: number;
-  cmdEnd: number;
 };
 
 /** line-step 圆角改写输入 */
@@ -247,7 +229,7 @@ export const applyRoundedCorners = ({
     }
 
     const cmdEnd = i;
-    const run: LineRun = { start, lineEnds, cmdStart, cmdEnd };
+    const run: LineRun = { start, lineEnds };
 
     // 连续直线段后紧跟 cycle 闭合且起点来自前一条 move 时，按闭合轮廓处理
     const closeIdx = i;

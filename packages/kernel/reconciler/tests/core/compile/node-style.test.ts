@@ -197,11 +197,11 @@ describe('Node 描边样式', () => {
 });
 
 describe('Node 尺寸约束', () => {
-  it('将 cornerRadius 传递至 RectPrimitive.cornerRadius', () => {
+  it('将 rectangle shape.params.cornerRadius 传递至 RectPrimitive.cornerRadius', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
-      children: [{ type: 'node', position: [0, 0], cornerRadius: 8 }],
+      children: [{ type: 'node', position: [0, 0], shape: { type: 'rectangle', params: { cornerRadius: 8 } } }],
     };
 
     expect(findRect(ir)?.cornerRadius).toBe(8);

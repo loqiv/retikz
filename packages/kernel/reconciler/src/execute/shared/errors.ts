@@ -39,7 +39,7 @@ export const enrichLayoutProbeError = (
       : occurrence;
   if (errorOccurrence === resolvedOccurrence && errorProviderKey !== undefined) return error;
 
-  const cause = Object.hasOwn(error, 'cause') ? error.cause : error;
+  const cause = error.cause !== undefined ? error.cause : error;
 
   return createLayoutProbeRecoverableError(error.message, {
     cause,

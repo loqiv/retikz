@@ -25,7 +25,7 @@ const buildRibbonPathDefinition = (
     schema: RibbonPathSchema,
     layout: context => layoutRibbonPath(context.path, context, profileRegistry, capRegistry),
     emit: (context, { outline, labels }) => [
-      styledPrimitiveFromOutline(outline, context.appearance),
+      styledPrimitiveFromOutline(outline.commands, context.appearance),
       ...labels.flatMap(part => context.emitPart(part)),
     ],
   });

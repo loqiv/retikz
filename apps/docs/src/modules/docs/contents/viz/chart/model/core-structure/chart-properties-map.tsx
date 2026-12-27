@@ -47,10 +47,10 @@ const ChartPropertiesMap: FC<ChartPropertiesMapProps> = props => {
           value: { layout: { width: 220 } },
         }}
       />
-      <Node id="strip-result" position={[540, 64]} cornerRadius={4}>
+      <Node id="strip-result" position={[540, 64]} shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}>
         {t.spread}
       </Node>
-      <Node id="regression-result" position={[540, 213]} cornerRadius={4}>
+      <Node id="regression-result" position={[540, 213]} shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}>
         {t.fitting}
       </Node>
       <Draw way={['strip-properties.right', 'strip-result.left']} arrow="->" />

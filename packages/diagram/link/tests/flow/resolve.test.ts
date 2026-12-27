@@ -92,7 +92,11 @@ describe('Flow Source 解析', () => {
     if (entity.type !== 'node') throw new Error('Expected Node');
 
     expect(group.shell).toMatchObject({ namespace: 'link', type: 'group-shell', id: 'group' });
-    expect(entity.node).toMatchObject({ type: 'node', id: 'entity', shape: 'rectangle', cornerRadius: 6 });
+    expect(entity.node).toMatchObject({
+      type: 'node',
+      id: 'entity',
+      shape: { type: 'rectangle', params: { cornerRadius: 6 } },
+    });
     expect(resolved.edges[0]).toMatchObject({
       direction: 'forward',
       source: { source: { id: 'entity' }, target: { id: 'target' } },

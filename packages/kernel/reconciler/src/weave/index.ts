@@ -1,6 +1,13 @@
 export * from './manager';
-export type { SceneBinding, SceneCommit, SceneOutputPatch, SceneRootPatch, SceneSubtree } from './output';
-export { WeaveChangeKind, WeaveChangeSource, WeaveElementPatchKind } from './shared';
+export type {
+  SceneBinding,
+  SceneCommit,
+  SceneOutputPatch,
+  ScenePrimitiveOwn,
+  SceneRootPatch,
+  SceneSubtree,
+} from './output';
+export { WeaveElementPatchKind } from './shared';
 export type {
   InputWeaveElement,
   InputWeaveOwn,

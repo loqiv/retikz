@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   defineArrow,
+  defineBoundary,
+  defineShape,
   defineTheme,
+  rectangleShape,
   RetikzCoreError,
   RetikzCoreErrorCode,
   resolveArrowRegistry,
+  resolveBoundaryRegistry,
+  resolveShapeRegistry,
   resolveThemeRegistry,
 } from '../../src';
 import { resolveMarkRegistry } from '../../src/providers/mark';
@@ -83,6 +88,32 @@ describe('提供者注册契约', () => {
   it('默认省略的集合为空注册表', () => {
     const registry = buildProviderRegistry<MockProvider>({ capability: 'mock provider', keyOf: def => def.name });
     expect(registry.size).toBe(0);
+  });
+
+  it.each(['circle', 'diamond'] as const)('形状注册表拒绝覆盖内置预设保留名 %s', name => {
+    const custom = defineShape({ ...rectangleShape, name });
+    expect(() => resolveShapeRegistry([custom])).toThrow(
+      expect.objectContaining({
+        code: RetikzCoreErrorCode.Provider,
+        message: expect.stringMatching(new RegExp(`reserved shape name: "${name}"`)),
+      }),
+    );
+  });
+
+  it.each(['shape', 'diamond', 'polygon'] as const)('连接面注册表拒绝覆盖内置保留名 %s', name => {
+    const custom = defineBoundary({
+      name,
+      paramsSchema: rectangleShape.paramsSchema,
+      resolveRect: context => context.visualRect,
+      computeBoundaryPoint: (rect, toward) => rectangleShape.computeBoundaryPoint(rect, toward, {}),
+      resolveAnchor: (rect, anchor) => rectangleShape.resolveAnchor(rect, anchor, {}),
+    });
+    expect(() => resolveBoundaryRegistry([custom])).toThrow(
+      expect.objectContaining({
+        code: RetikzCoreErrorCode.Provider,
+        message: expect.stringMatching(new RegExp(`reserved boundary name: "${name}"`)),
+      }),
+    );
   });
 });
 

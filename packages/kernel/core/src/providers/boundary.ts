@@ -4,7 +4,7 @@ import type { BoundaryDefinition } from '../contract';
 import { defineBoundary } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import type { BuiltinBoundaryParams } from '../schemas';
-import { BoundaryFit, BuiltinBoundaryParamsSchema, BuiltinShape } from '../schemas';
+import { BoundaryFit, BuiltinBoundary, BuiltinBoundaryParamsSchema, BuiltinShape } from '../schemas';
 import { boundsConnectionEnvelope } from '../shared';
 import { buildProviderRegistry } from './registry';
 import { ellipseShape, rectangleShape } from './shape';
@@ -79,6 +79,13 @@ const ellipseBoundary = defineBoundary({
   resolveAnchor: ellipseShape.resolveAnchor,
 });
 
+/** 内置连接面保留名称（关键字或形状预设），禁止通过自定义连接面注册覆盖 */
+const RESERVED_BOUNDARY_NAMES: ReadonlySet<string> = new Set([
+  BuiltinBoundary.Self,
+  BuiltinShape.Diamond,
+  BuiltinShape.Polygon,
+]);
+
 /** 内置 boundary provider 注册项 */
 export const BUILTIN_BOUNDARIES: ReadonlyMap<string, BoundaryDefinition> = new Map([
   [circleBoundary.name, circleBoundary],
@@ -90,7 +97,7 @@ export const BUILTIN_BOUNDARIES: ReadonlyMap<string, BoundaryDefinition> = new M
  * 构建连接面（boundary）定义注册表（内置连接面先注册，自定义连接面后注册）
  * @param boundaries 可选的自定义连接面定义列表
  * @returns 按名称索引的只读连接面注册表
- * @throws 存在重复名称时抛出 `RetikzCoreError`
+ * @throws 存在重复名称、覆盖内置连接面或占用内置保留名时抛出 `RetikzCoreError`
  */
 export const resolveBoundaryRegistry = (
   boundaries?: ReadonlyArray<BoundaryDefinition>,
@@ -98,6 +105,7 @@ export const resolveBoundaryRegistry = (
   buildProviderRegistry({
     capability: 'boundary',
     builtins: BUILTIN_BOUNDARIES,
+    reservedKeys: RESERVED_BOUNDARY_NAMES,
     custom: boundaries,
     keyOf: definition => definition.name,
   });

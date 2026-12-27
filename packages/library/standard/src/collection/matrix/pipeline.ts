@@ -18,7 +18,7 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
   const rows = items.length,
     columns = items[0]?.length ?? 0;
   if (rows === 0 || columns === 0)
-    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
+    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, request);
 
   // 每个单元格只测量一次，取各列最大宽度与各行最大高度作为共享轨道尺寸，并复用测量结果
   const widths = Array<number>(columns).fill(0),
@@ -47,7 +47,7 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
       const count = axis === 'row' ? rows : columns;
       const measureAxis = axis === 'row' ? 'x' : 'y';
       for (let i = 0; i < count; i++) {
-        const size = measureCollectionIndexSize(options, i, measureAxis, scope, context, axis);
+        const size = measureCollectionIndexSize(options, i, measureAxis, scope, base, axis);
         if (size === undefined) continue;
         visible = true;
         contributionStrips[axis] = Math.max(contributionStrips[axis], size);
@@ -59,7 +59,7 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
     return layoutCells(
       [],
       { width: gridWidth + contributionStrips.row, height: gridHeight + contributionStrips.column, scope },
-      context,
+      request,
     );
   }
 
@@ -77,7 +77,7 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
     let visible = false;
 
     for (let i = 0; i < (axis === 'row' ? rows : columns); i++) {
-      const result = measureCollectionIndex(options, i, scope, context, axis);
+      const result = measureCollectionIndex(options, i, scope, base, axis);
       if (result === undefined) {
         axisResults[axis].push(undefined);
         continue;
@@ -168,6 +168,6 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
       extra,
       decoration: { label, style: defaultCell?.style },
     },
-    context,
+    request,
   );
 };

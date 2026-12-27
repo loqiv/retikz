@@ -1,7 +1,7 @@
+import { convertReactToInputScene } from '@retikz/react';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { convertReactToInputScene } from '../src';
 import { longPath, mixedScene } from './_scenes';
 
 for (const count of [64, 512, 4096]) {

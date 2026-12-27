@@ -35,7 +35,7 @@ describe('Layout API 公开范围', () => {
     expect(irBranch).toContain('`ir`');
     expect(irBranch).toContain('`children?` | `never`');
     expect(irBranch).toContain('`rootScope?` | `never`');
-    expect(jsxBranch).toContain('`rootScope?` | `ScopeStyleProps`');
+    expect(jsxBranch).toContain("`rootScope?` | `Pick<ScopeOptions, 'defaults'>`");
     expect(jsxBranch).toContain('`children`');
     expect(jsxBranch).toContain('`ir?` | `never`');
     expect(layoutProps).toMatch(

@@ -283,7 +283,7 @@ const calculateFacetGridMetrics = (
 };
 
 const compileFacetHeader = (
-  resolvedTheme: CanonicalPlotGuideTheme,
+  typography: CanonicalPlotGuideTheme['typography'],
   facet: FacetGrid,
   dimension: FacetLabelDimension,
   level: number,
@@ -291,10 +291,10 @@ const compileFacetHeader = (
 ): CompiledFacetHeader => {
   const localStyle = facetHeaderLabelStyleOf(facet, dimension);
   const style: IRPlotGuideTextStyle = {
-    ...resolvedTheme.typography,
+    ...typography,
     ...localStyle,
-    ...(resolvedTheme.typography.font !== undefined || localStyle?.font !== undefined
-      ? { font: { ...(resolvedTheme.typography.font ?? {}), ...(localStyle?.font ?? {}) } }
+    ...(typography.font !== undefined || localStyle?.font !== undefined
+      ? { font: { ...(typography.font ?? {}), ...(localStyle?.font ?? {}) } }
       : {}),
   };
   const rotate = resolveFacetHeaderLabelRotation(facet, dimension);
@@ -314,19 +314,18 @@ const compileFacetHeader = (
     style,
     ...(rotate !== undefined ? { rotate } : {}),
     maxTextWidth,
-    masterColor: resolvedTheme.typography.textColor ?? 'currentColor',
+    masterColor: typography.textColor ?? 'currentColor',
   };
 };
 
 const compileFacetHeaders = (
-  runtime: FacetCompileRuntime,
+  facets: ReadonlyArray<FacetGrid>,
+  typography: CanonicalPlotGuideTheme['typography'],
   panels: ReadonlyArray<FacetPanel>,
   metrics: FacetGridMetrics,
 ): Array<CompiledFacetHeader> => {
   if (!metrics.facetLabelsEnabled) return [];
 
-  const { resolvedTheme, viewResolution } = runtime;
-  const { facets } = viewResolution;
   const {
     facetArea,
     rowLabelWidth,
@@ -356,7 +355,7 @@ const compileFacetHeaders = (
           width: group.span * panelWidth + Math.max(0, group.span - 1) * panelGap,
           height: facetLabelBandSize,
         };
-        headers.push(compileFacetHeader(resolvedTheme, facet, 'column', level, { ...group, rect }));
+        headers.push(compileFacetHeader(typography, facet, 'column', level, { ...group, rect }));
       }
     }
 
@@ -369,7 +368,7 @@ const compileFacetHeaders = (
           width: facetLabelBandSize,
           height: group.span * panelHeight + Math.max(0, group.span - 1) * panelGap,
         };
-        headers.push(compileFacetHeader(resolvedTheme, facet, 'row', level, { ...group, rect }));
+        headers.push(compileFacetHeader(typography, facet, 'row', level, { ...group, rect }));
       }
     }
 
@@ -446,7 +445,7 @@ const doesAxisGridTargetFacetPanel = (
 
 const convergeFacetFrame = (
   input: FacetCompileInput,
-  panel: FacetPanel,
+  panelId: string,
   panelNode: IRPlot,
   panelSize: { width: number; height: number },
   {
@@ -477,7 +476,7 @@ const convergeFacetFrame = (
       margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin),
       labelGap: panelLayout?.labelGap,
       markDataViews: sharedFacetViews,
-      domainPaddingScope: panel.id,
+      domainPaddingScope: panelId,
       paddingMarkDataViews: panelMarkDataViews,
       roleMarkDataViews,
       ...(roleRangeOverrides === undefined ? {} : { roleRangeOverrides }),
@@ -504,7 +503,7 @@ const convergeFacetFrame = (
       collectMarkPlacementRangesInto(nextByRole, view, {
         plot: panelNode,
         coordinate: panelNode.coordinate,
-        scopeId: panel.id,
+        scopeId: panelId,
         frame: resolution.frame,
         dimensions: panelSize,
         boundaryRanges,
@@ -519,7 +518,7 @@ const convergeFacetFrame = (
     }
 
     const nextRanges: ScopedPlacementRanges =
-      Object.keys(nextByRole).length === 0 ? new Map() : new Map([[panel.id, nextByRole]]);
+      Object.keys(nextByRole).length === 0 ? new Map() : new Map([[panelId, nextByRole]]);
     if (arePlacementRangesEqual(currentRanges, nextRanges)) {
       didConverge = true;
       break;
@@ -531,7 +530,7 @@ const convergeFacetFrame = (
   }
 
   if (!didConverge) {
-    throw new RetikzPlotError(`plot: position adjustment containment did not converge for facet panel "${panel.id}"`);
+    throw new RetikzPlotError(`plot: position adjustment containment did not converge for facet panel "${panelId}"`);
   }
 
   return resolution;
@@ -661,7 +660,7 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
   const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
   const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
   if (preparedData !== undefined) {
-    assertPreparedPlotDataMatchesScopes(node, preparedData, panels);
+    assertPreparedPlotDataMatchesScopes(node.marks, preparedData, panels);
   }
 
   const panelMarkResults = panels.map((panel, panelIndex) => {
@@ -713,7 +712,7 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
         }));
 
   const metrics = calculateFacetGridMetrics(runtime, panels);
-  const headers = compileFacetHeaders(runtime, panels, metrics);
+  const headers = compileFacetHeaders(facets, runtime.resolvedTheme.typography, panels, metrics);
   const facetLayout = mergeArrangementLayout(viewLayout, facets[0]);
   const matchingFacetGuides = allGuides.filter(
     guide => isAxisGuide(guide) && facets.some(facet => doesItemMatchFacet(guide, facet)),
@@ -767,7 +766,7 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
       const panelLayout: ViewLayout | undefined = mergeArrangementLayout(viewLayout, panel.facet);
       const frameResolution = convergeFacetFrame(
         input,
-        panel,
+        panel.id,
         panelNode,
         { width: metrics.panelWidth, height: metrics.panelHeight },
         {

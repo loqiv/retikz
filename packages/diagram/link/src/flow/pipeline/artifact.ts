@@ -57,12 +57,10 @@ const artifactElements = (
   });
 
 const artifactEdges = (
-  edges: ReadonlyArray<CanonicalFlowEdge>,
-  output: FlowLayoutOutput,
+  edgeOutputs: FlowLayoutOutput['edges'],
   drawingOffset: Readonly<Position>,
 ): Array<FlowEdgeArtifact> =>
-  edges.map((_edge, index) => {
-    const geometry = output.edges[index];
+  edgeOutputs.map(geometry => {
     const routing = geometry.route;
     const translatePoint = (point: Readonly<Position>): Position => [
       point[0] + drawingOffset[0],
@@ -110,6 +108,6 @@ export const createFlowDiagramArtifact = (options: FlowDiagramArtifactOptions): 
     },
     regions: options.regions,
     elements: artifactElements(options.elements, boundsById, options.drawingOffset),
-    edges: artifactEdges(options.edges, options.output, options.drawingOffset),
+    edges: artifactEdges(options.output.edges, options.drawingOffset),
   };
 };

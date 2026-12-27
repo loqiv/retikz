@@ -194,6 +194,11 @@ export const kernelSection: Array<Section> = [
         label: 'common.changelog',
         children: [
           {
+            id: 'v0-6',
+            label: 'kernel.changelogV06',
+            meta: { pageType: 'release', audience: 'user', sourceOfTruth: 'changelog' },
+          },
+          {
             id: 'v0-5',
             label: 'kernel.changelogV05',
             meta: { pageType: 'release', audience: 'user', sourceOfTruth: 'changelog' },

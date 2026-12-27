@@ -16,8 +16,8 @@
 
 获得授权后：
 
-1. 只 stage 发布准备文件。
-2. 按[提交消息格式](../commit.md)提交，常用 `🔖 <scope>: 发布 <version>` 或 `🔖 <scope>: 准备发布 <version>`。
+1. 只 stage 发布准备文件；多发布组同发时按发布组分别提交并打 tag。
+2. 按[提交消息格式](../commit.md)提交，常用 `🔖 <scope>: 发布 <version>` 或 `🔖 <scope>: 准备发布 <version>`；单个发布组本身跨 > 3 个包族（如 `kernel`）触发规模拦截时，使用 `git -c retikz.allowLargeCommit=true commit ...` 仅放行规模检查。
 3. 确认 HEAD 中发布组每个包都是目标版本。
 4. 确认 `git status --short` 没有意外发布文件改动。
 5. 再次确认本地和远端不存在同名 tag，按 Kernel 特例或主包名规则创建 annotated tag：`git tag -a <tag-prefix>-v<version> -m "<tag-prefix> <version>"`。

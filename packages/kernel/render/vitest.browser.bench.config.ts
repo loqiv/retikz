@@ -4,7 +4,7 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 import { renderBenchConfig } from './vitest.bench.config';
 
 export default defineConfig(
-  mergeConfig(renderBenchConfig('Chromium 源码，DPR 1', ['benchmarks/{svg,canvas}/{full,update,hit}.bench.ts']), {
+  mergeConfig(renderBenchConfig('Chromium ESM，DPR 1', ['benchmarks/{svg,canvas}/{full,update,hit}.bench.ts'], true), {
     test: {
       browser: {
         enabled: true,

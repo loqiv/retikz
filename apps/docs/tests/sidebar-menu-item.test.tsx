@@ -291,6 +291,7 @@ describe('<AppSidebar>', () => {
       'kernel.concepts',
       'common.components',
       'kernel.visual',
+      'kernel.tooling',
       'common.internals',
     ]);
 

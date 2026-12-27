@@ -56,6 +56,23 @@ describe('RetikzError', () => {
     expect('toJSON' in error).toBe(false);
     expect('toDiagnostic' in error).toBe(false);
   });
+
+  it('构造时仅读取一次 options.cause', () => {
+    let readCount = 0;
+    const cause = new Error('root');
+    const options = {
+      code: 'DEMO_FAILED',
+      message: 'failed',
+      details: {},
+      get cause() {
+        readCount += 1;
+        return readCount === 1 ? cause : new Error('second');
+      },
+    };
+    const error = new RetikzError(options);
+    expect(readCount).toBe(1);
+    expect(error.cause).toBe(cause);
+  });
 });
 
 describe('RetikzFoundationError', () => {

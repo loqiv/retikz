@@ -41,7 +41,6 @@ export * from './provenance';
 export {
   NamespaceStack,
   createCompileRuntime,
-  createExecutionInvariantError,
   createSharedCompileContext,
   createWorkspaceCompileState,
 } from './runtime';
@@ -65,6 +64,7 @@ export {
   compileWarningPublishHookOf,
   createCompileChildPath,
   createDuplicateWarning,
+  createExecutionInvariantError,
   visitDuplicateSiblingKeys,
   formatCompileOccurrence,
   formatCompileWarning,

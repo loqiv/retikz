@@ -1,4 +1,4 @@
-import { PathSchema } from '@retikz/core';
+import { PathBaseSchema } from '@retikz/core';
 import type { input as ZodInput } from 'zod';
 import { literal, never, union } from 'zod';
 
@@ -6,13 +6,13 @@ import { BoundaryRibbonPathOptionsSchema, CenterlineRibbonPathOptionsSchema } fr
 
 /** 流带路径配置 */
 export const RibbonPathSchema = union([
-  PathSchema.extend({
+  PathBaseSchema.extend({
     kind: literal('ribbon'),
     label: never().optional(),
     kindOptions: CenterlineRibbonPathOptionsSchema,
-    children: PathSchema.shape.children.unwrap(),
+    children: PathBaseSchema.shape.children.unwrap(),
   }),
-  PathSchema.extend({
+  PathBaseSchema.extend({
     kind: literal('ribbon'),
     label: never().optional(),
     kindOptions: BoundaryRibbonPathOptionsSchema,

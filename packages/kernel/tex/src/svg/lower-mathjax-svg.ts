@@ -1,14 +1,43 @@
-import { safeThrownDetail } from '@retikz/core';
+import { PathLineCap, PathLineJoin, safeThrownDetail } from '@retikz/core';
 import type { LoweredTex, LoweredTexPaint, LoweredTexPath } from '@retikz/core';
 import { assertPositiveNumber } from '@retikz/foundation';
 import type { AffineMatrix, Position } from '@retikz/math';
 import { AFFINE_IDENTITY, getAffineSimilarityScale, isFiniteNonSingularAffine, multiplyAffine } from '@retikz/math';
 
 import { RetikzTexError, RetikzTexErrorCode } from '../error';
-import type { TexLoweringResult } from '../lower';
 import { parseSvgTransform } from './matrix';
 import type { PointMapper, SvgPathCommand } from './path-d';
 import { parsePathD, transformSvgPathCommands } from './path-d';
+
+/**
+ * TeX 公式转换诊断信息
+ * @description 描述引擎执行、MathJax 解析或 SVG 路径展开失败的原因；调用方可通过 `TexLoweringOptions.onDiagnostic` 记录或提示用户
+ */
+export type TexLoweringDiagnostic = {
+  /** 失败分类：引擎异常、MathJax 解析错误、不支持的 SVG 结构或无效 SVG 结构 */
+  kind: 'engine-error' | 'mathjax-error' | 'unsupported-svg' | 'malformed-svg';
+  /** 失败的 TeX 源文本；引擎初始化失败时为空字符串 */
+  source: string;
+  /** 可供记录或展示的失败原因 */
+  message: string;
+};
+
+/** 内部 SVG lowering 判别结果 */
+export type SvgLoweringResult =
+  | {
+      /** 标识已成功产出转换结果 */
+      ok: true;
+      /** 当前转换阶段产出的有效载荷 */
+      value: LoweredTex;
+    }
+  | {
+      /** 标识转换失败，应读取诊断而非产物 */
+      ok: false;
+      /** 可向调用方报告的失败类别、源码与原因 */
+      diagnostic: TexLoweringDiagnostic;
+      /** 标识该确定性失败结果允许缓存 */
+      isCacheable: true;
+    };
 
 type SvgNode = {
   name: string;
@@ -96,6 +125,11 @@ const PAINT_ATTRIBUTE_NAMES = [
 ] as const;
 
 const PAINT_ATTRIBUTE_SET: ReadonlySet<string> = new Set(PAINT_ATTRIBUTE_NAMES);
+const PATH_LINE_CAP_SET: ReadonlySet<string> = new Set(Object.values(PathLineCap));
+const PATH_LINE_JOIN_SET: ReadonlySet<string> = new Set(Object.values(PathLineJoin));
+
+const isPathLineCap = (value: string): value is PathLineCap => PATH_LINE_CAP_SET.has(value);
+const isPathLineJoin = (value: string): value is PathLineJoin => PATH_LINE_JOIN_SET.has(value);
 
 const hasOwnPaintOrOpacity = (node: SvgNode): boolean => {
   const { attributes } = node;
@@ -133,14 +167,25 @@ const parseXml = (source: string): { root: SvgNode; definitions: Map<string, Svg
   let merrorState: 'none' | 'inside' | 'done' = 'none';
   let merrorDepth = 0;
   let mathJaxError: string | undefined;
+  let lastIndex = 0;
   let match: RegExpExecArray | null;
 
   while ((match = tagPattern.exec(source)) !== null) {
+    const between = source.slice(lastIndex, match.index);
+    if (between.includes('<') || between.includes('>')) {
+      throwMalformedSvgError(`Malformed or truncated SVG tag near: ${between.trim()}`);
+    }
+    lastIndex = tagPattern.lastIndex;
+
     if (match[0].startsWith('<!--')) continue;
 
     const closing = match[0].startsWith('</');
     const name = match[1];
+    const rawAttributes = match[2];
     if (closing) {
+      if (rawAttributes.trim().length > 0 || match[0].endsWith('/>')) {
+        throwMalformedSvgError(`Malformed closing SVG element: ${match[0]}`);
+      }
       const current = stack.pop();
       if (!current || current.name !== name) throwMalformedSvgError(`Mismatched closing element: ${name}`);
       if (name === 'defs') defsDepth -= 1;
@@ -152,13 +197,21 @@ const parseXml = (source: string): { root: SvgNode; definitions: Map<string, Svg
     }
 
     const attributes = new Map<string, string>();
-    const rawAttributes = match[2];
     if (rawAttributes.length > 0) {
       attributePattern.lastIndex = 0;
+      let attributeCursor = 0;
       let attributeMatch: RegExpExecArray | null;
 
       while ((attributeMatch = attributePattern.exec(rawAttributes)) !== null) {
+        if (rawAttributes.slice(attributeCursor, attributeMatch.index).trim().length > 0) {
+          throwMalformedSvgError(`Malformed SVG attribute syntax on <${name}>`);
+        }
         attributes.set(attributeMatch[1], attributeMatch[3]);
+        attributeCursor = attributePattern.lastIndex;
+      }
+
+      if (rawAttributes.slice(attributeCursor).trim().length > 0) {
+        throwMalformedSvgError(`Malformed SVG attribute syntax on <${name}>`);
       }
     }
 
@@ -183,6 +236,11 @@ const parseXml = (source: string): { root: SvgNode; definitions: Map<string, Svg
     } else if (startsFirstMerror) {
       merrorState = 'done';
     }
+  }
+
+  const trailing = source.slice(lastIndex);
+  if (trailing.includes('<') || trailing.includes('>')) {
+    throwMalformedSvgError(`Truncated SVG markup near: ${trailing.trim()}`);
   }
 
   if (stack.length !== 1) throwMalformedSvgError(`Unclosed SVG element: ${stack.at(-1)?.name ?? 'unknown'}`);
@@ -255,12 +313,16 @@ const findRootSvg = (root: SvgNode): { rootSvg: SvgNode; ancestors: Array<SvgNod
   return undefined;
 };
 
-/** 解析 SVG 数字属性，并在属性缺省时使用默认值 */
+/** 解析 SVG 数字属性，并在属性缺省时使用默认值；拒绝空串与纯空白 */
 const parseFiniteSvgNumber = (value: string | undefined, fallback?: number): number => {
   if (value === undefined && fallback !== undefined) return fallback;
+  if (value === undefined) throwMalformedSvgError('Invalid SVG number: undefined');
 
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) throwMalformedSvgError(`Invalid SVG number: ${String(value)}`);
+  const trimmed = value.trim();
+  if (trimmed.length === 0) throwMalformedSvgError(`Invalid SVG number: ${JSON.stringify(value)}`);
+
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) throwMalformedSvgError(`Invalid SVG number: ${value}`);
 
   return parsed;
 };
@@ -355,31 +417,30 @@ const resolvePaintContext = (parent: PaintContext, node: SvgNode): { paint: Pain
   const capValue = readPresentationValue(node, style, 'stroke-linecap');
   let cap = parent.strokeLinecap;
   if (capValue !== undefined) {
-    if (capValue !== 'butt' && capValue !== 'round' && capValue !== 'square')
-      throwUnsupportedSvgError('Unsupported stroke-linecap: ' + capValue);
+    if (!isPathLineCap(capValue)) throwUnsupportedSvgError('Unsupported stroke-linecap: ' + capValue);
     cap = capValue;
   }
   const joinValue = readPresentationValue(node, style, 'stroke-linejoin');
   let join = parent.strokeLinejoin;
   if (joinValue !== undefined) {
-    if (joinValue !== 'round' && joinValue !== 'miter' && joinValue !== 'bevel')
-      throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + joinValue);
+    if (!isPathLineJoin(joinValue)) throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + joinValue);
     join = joinValue;
   }
   const dash = readPresentationValue(node, style, 'stroke-dasharray');
   let dashPattern = parent.dashPattern;
   if (dash !== undefined) {
-    dashPattern =
-      dash === 'none'
-        ? undefined
-        : dash
-            .trim()
-            .split(/[\s,]+/)
-            .map(part => {
-              const length = parseFiniteSvgNumber(part);
-              if (length < 0) throwMalformedSvgError('Negative stroke dash length');
-              return length;
-            });
+    const trimmedDash = dash.trim();
+    if (trimmedDash === 'none') {
+      dashPattern = undefined;
+    } else if (trimmedDash.length === 0) {
+      throwMalformedSvgError('Empty SVG stroke-dasharray');
+    } else {
+      dashPattern = trimmedDash.split(/[\s,]+/).map(part => {
+        const length = parseFiniteSvgNumber(part);
+        if (length < 0) throwMalformedSvgError('Negative stroke dash length');
+        return length;
+      });
+    }
   }
   const offset = readPresentationValue(node, style, 'stroke-dashoffset');
   const dashOffset = offset === undefined ? parent.dashOffset : parseFiniteSvgNumber(offset);
@@ -626,11 +687,10 @@ const lowerSvgNode = (node: SvgNode, context: SvgLoweringContext, matrix: Affine
 };
 
 /** 将 MathJax SVG 降解为 LoweredTex，并保留失败分类 */
-export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): TexLoweringResult<LoweredTex> => {
+export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): SvgLoweringResult => {
   try {
     assertPositiveNumber(
       fontSize,
-      'SVG font size',
       () => new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG font size must be a positive finite number.'),
     );
     const { root: document, definitions, mathJaxError } = parseXml(svg);
@@ -646,11 +706,10 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
     if (!found) throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'MathJax SVG root is missing');
     const { rootSvg, ancestors } = found;
 
-    const viewBox = (readSvgAttribute(rootSvg, 'viewBox') ?? '')
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    if (viewBox.length !== 4 || viewBox.some(value => !Number.isFinite(value)) || viewBox[2] <= 0 || viewBox[3] <= 0) {
+    const rawViewBox = (readSvgAttribute(rootSvg, 'viewBox') ?? '').trim();
+    const viewBoxParts = rawViewBox.length === 0 ? [] : rawViewBox.split(/[\s,]+/);
+    const viewBox = viewBoxParts.map(part => parseFiniteSvgNumber(part));
+    if (viewBox.length !== 4 || viewBox[2] <= 0 || viewBox[3] <= 0) {
       throwMalformedSvgError('MathJax SVG requires a positive finite viewBox');
     }
 

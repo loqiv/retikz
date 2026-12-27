@@ -171,20 +171,28 @@ describe('SCHEMA_REGISTRY', () => {
 
   it('所有有锚点的 Schema 注册链接指向展开后的中英文真实标题', async () => {
     const failures: Array<string> = [];
+    const headingsCache = new Map<string, Set<string>>();
     for (const [name, entry] of Object.entries(SCHEMA_REGISTRY)) {
       if (!entry.url?.includes('#')) continue;
       const [route, anchor] = entry.url.split('#');
       for (const language of ['zh', 'en'] as const) {
-        const raw = readFileSync(
-          resolve(process.cwd(), 'src/modules/docs/contents', route.slice(1), `index.${language}.mdx`),
-          'utf8',
-        );
-        const source = (await expandMdxIncludes(raw, language)).replaceAll(/```[\s\S]*?```/g, '');
-        const slugger = new GithubSlugger();
-        const headings = [...source.matchAll(/^#{2,6}\s+(.+)$/gm)].map(match =>
-          slugger.slug(match[1].replaceAll(/<[^>]+>/g, '').replaceAll('`', '')),
-        );
-        if (!headings.includes(decodeURIComponent(anchor))) failures.push(`${name}.${language}: ${entry.url}`);
+        const cacheKey = `${route}#${language}`;
+        let headings = headingsCache.get(cacheKey);
+        if (!headings) {
+          const raw = readFileSync(
+            resolve(process.cwd(), 'src/modules/docs/contents', route.slice(1), `index.${language}.mdx`),
+            'utf8',
+          );
+          const source = (await expandMdxIncludes(raw, language)).replaceAll(/```[\s\S]*?```/g, '');
+          const slugger = new GithubSlugger();
+          headings = new Set(
+            [...source.matchAll(/^#{2,6}\s+(.+)$/gm)].map(match =>
+              slugger.slug(match[1].replaceAll(/<[^>]+>/g, '').replaceAll('`', '')),
+            ),
+          );
+          headingsCache.set(cacheKey, headings);
+        }
+        if (!headings.has(decodeURIComponent(anchor))) failures.push(`${name}.${language}: ${entry.url}`);
       }
     }
     expect(failures).toEqual([]);

@@ -5,20 +5,10 @@ import { RetikzError } from '@retikz/foundation';
 export const RetikzRenderErrorCode = {
   /** 未被更精确分类覆盖的 Render 错误 */
   Default: 'RENDER_ERROR',
-  /** WAAPI binding 初始化失败 */
-  AnimationWaapiBindingSetupFailed: 'RENDER_ANIMATION_WAAPI_BINDING_SETUP_FAILED',
   /** Canvas 渲染失败 */
   Canvas: 'RENDER_CANVAS_ERROR',
-  /** Canvas 节点渲染失败 */
+  /** Node 环境 Canvas 渲染失败 */
   CanvasNode: 'RENDER_CANVAS_NODE_ERROR',
-  /** Canvas visibility 初始化失败 */
-  CanvasVisibilitySetupFailed: 'RENDER_CANVAS_VISIBILITY_SETUP_FAILED',
-  /** Canvas animation 初始化失败 */
-  CanvasAnimationSetupFailed: 'RENDER_CANVAS_ANIMATION_SETUP_FAILED',
-  /** Canvas animation commit 恢复失败 */
-  CanvasAnimationCommitRecoveryFailed: 'RENDER_CANVAS_ANIMATION_COMMIT_RECOVERY_FAILED',
-  /** Hydration controller 初始化失败 */
-  HydrationControllerSetupFailed: 'RENDER_HYDRATION_CONTROLLER_SETUP_FAILED',
   /** Render runtime 失败 */
   Runtime: 'RENDER_RUNTIME_ERROR',
   /** Scene Patch 无效 */
@@ -27,23 +17,16 @@ export const RetikzRenderErrorCode = {
   RuntimeScenePatchSnapshotMismatch: 'RENDER_RUNTIME_SCENE_PATCH_SNAPSHOT_MISMATCH',
   /** Scene Patch revision 不匹配 */
   RuntimeScenePatchRevisionMismatch: 'RENDER_RUNTIME_SCENE_PATCH_REVISION_MISMATCH',
-  /** renderer 无效 */
-  RuntimeRendererInvalid: 'RENDER_RUNTIME_RENDERER_INVALID',
   /** renderer prepare 失败 */
   RuntimeRendererPrepareFailed: 'RENDER_RUNTIME_RENDERER_PREPARE_FAILED',
   /** renderer 已释放 */
   RuntimeRendererDisposed: 'RENDER_RUNTIME_RENDERER_DISPOSED',
-  /** renderer 初始帧不匹配 */
-  RuntimeRendererInitialFrameMismatch: 'RENDER_RUNTIME_RENDERER_INITIAL_FRAME_MISMATCH',
   /** Render participant 输入无效 */
   RuntimeParticipantInputInvalid: 'RENDER_RUNTIME_PARTICIPANT_INPUT_INVALID',
   /** Render runtime 输入无效 */
   RuntimeInputInvalid: 'RENDER_RUNTIME_INPUT_INVALID',
-
   /** Scene 拓扑无效 */
   SceneTopologyInvalid: 'RENDER_SCENE_TOPOLOGY_INVALID',
-  /** Scene 身份无效 */
-  SceneIdentityInvalid: 'RENDER_SCENE_IDENTITY_INVALID',
 } as const;
 
 /** Render 包稳定错误码取值 */
@@ -62,6 +45,8 @@ export type RetikzRenderErrorOptions = Readonly<{
 }>;
 
 type RetikzRenderErrorCauseOptions = Readonly<Pick<RetikzRenderErrorOptions, 'details' | 'cause'>>;
+
+const EMPTY_DETAILS = Object.freeze({});
 
 /** Render 包统一的结构化错误 */
 export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
@@ -92,11 +77,11 @@ export class RetikzRenderError extends RetikzError<RetikzRenderErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzRenderErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzRenderErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzRenderErrorCode, message };
     super({
       code: options.code,
       message: options.message ?? options.code,
-      details: options.details ?? Object.freeze({ code: options.code }),
+      details: options.details ?? EMPTY_DETAILS,
       cause: options.cause,
     });
   }

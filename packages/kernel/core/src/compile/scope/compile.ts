@@ -29,7 +29,7 @@ const layoutScope = (
   const placement =
     prepared?.placement ??
     lowerScopePlacementTransforms(
-      { type: 'scope', ...canon.transform },
+      canon.transform,
       context,
       { shape: canon.envelope.shape, boundary: { ...canon.envelope.shape, isShape: true }, geometry: envelope },
       preparation?.positionTarget,

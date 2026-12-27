@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { Layout } from '../../../src';
-import { convertReactToInputScene, convertReactToInputSceneWithHandlers } from '../../../src/container';
+import { convertReactToInputScene, convertReactToInputSceneWithHandlers } from '../../../src/container/convert';
 import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 
 /**

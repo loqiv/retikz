@@ -12,8 +12,7 @@ import type { IRPosition } from '../../../schemas';
 import type { CompiledTextBlockLayout } from '../../text';
 import type { CompiledPathLabelLayout, PathLabelContent } from '../label';
 import type { PathCompileContext, PathEmitOptions, PathEmitOutput, PathTargetContext } from '../types';
-import type { StrokeCommandFragment, StrokeEndpointPlacements } from './decoration';
-import type { MarkVisual } from './decoration/marks';
+import type { MarkVisual, StrokeCommandFragment, StrokeEndpointPlacements } from './decoration';
 import type {
   PathCommandEmitter,
   StrokeCornerSpan,

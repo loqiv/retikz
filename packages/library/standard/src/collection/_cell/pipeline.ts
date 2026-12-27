@@ -97,8 +97,10 @@ export type CellPlacement = {
 };
 
 /** 提取单元格文字与颜色样式作为作用域 `defaults` 配置，保证测量探测与最终回放阶段的继承样式一致 */
-const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProperties['defaults']> => {
-  const { font, textColor, color } = cell.style;
+const cellContentDefaults = (
+  style: Pick<CanonicalCell['style'], 'font' | 'textColor' | 'color'>,
+): NonNullable<CompositeCompileScopeProperties['defaults']> => {
+  const { font, textColor, color } = style;
   const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
   return {
     ...(color === undefined ? {} : { style: { color } }),
@@ -114,7 +116,7 @@ export const measureCell = (
   scope: CompositeCompileScopeProperties,
 ): MeasuredCell => {
   const position = run.ordinal++;
-  const context = run.context.withScope(scope).withScope({ defaults: cellContentDefaults(cell) });
+  const context = run.context.withScope(scope).withScope({ defaults: cellContentDefaults(cell.style) });
   const handle = () =>
     context.getOrCreateChild('cell:' + position, () =>
       cell.contentPath === undefined ? cell.content! : context.selectSourceChild(cell.contentPath),
@@ -167,7 +169,10 @@ export const cellReferenceNode = (
 });
 
 /** 将已定位单元格编译为作用域子项，按背景填充、居中内容（按需圆角裁剪）与边框描边三层顺序输出 */
-const emitCell = (placed: CellPlacement, context: CompositeOutputContext): CompositeCompileChild => {
+const emitCell = (
+  placed: CellPlacement,
+  context: Pick<CompositeOutputContext, 'createScope' | 'placeChild'>,
+): CompositeCompileChild => {
   const {
     measured: { cell, result },
     x,
@@ -177,8 +182,6 @@ const emitCell = (placed: CellPlacement, context: CompositeOutputContext): Compo
   } = placed;
   const { fill, cornerRadius, font, textColor, opacity, color, ...borderStyle } = cell.style;
   const border = { ...borderStyle, ...(opacity.stroke === undefined ? {} : { opacity: { stroke: opacity.stroke } }) };
-  void font;
-  void textColor;
   const radius = Math.min(cornerRadius, width / 2, height / 2);
   const { overflow } = cell.layout;
 
@@ -203,7 +206,7 @@ const emitCell = (placed: CellPlacement, context: CompositeOutputContext): Compo
             context.createScope(
               {
                 zIndex: 0,
-                defaults: cellContentDefaults(cell),
+                defaults: cellContentDefaults({ font, textColor, color }),
                 ...(overflow === 'clip' ? { clip: roundedRectClip(width, height, radius) } : {}),
               },
               [context.placeChild(result.selected)],
@@ -266,7 +269,7 @@ const placeContent = ({
 export const layoutCells = (
   cells: Array<CellPlacement>,
   options: CompileCellsOptions,
-  { request }: CellRun,
+  request: CompositeLayoutRequest,
 ): CellAnswer => {
   const { width, height, scope, extra = [], decoration = {} } = options;
   const axisSize = (axis: 'x' | 'y', natural: number) =>

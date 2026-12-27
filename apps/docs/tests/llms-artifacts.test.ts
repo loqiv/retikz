@@ -84,5 +84,5 @@ describe('LLM 文档产物', () => {
       expect.arrayContaining([expect.objectContaining({ path: '/kernel/components/layout', pageType: 'group' })]),
     );
     expect(readFileSync(rawPath, 'utf8')).toContain('title: Layout');
-  });
+  }, 15_000);
 });

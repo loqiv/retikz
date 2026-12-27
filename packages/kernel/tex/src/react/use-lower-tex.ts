@@ -87,17 +87,20 @@ const getOrCreateEngineEntry = (extensions: Array<MathJaxExtension>, engineKey: 
  * ```
  */
 export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexState => {
-  const extensions = resolveMathJaxExtensions(options);
-  const engineKey = extensions.join(',');
-  const diagnosticRef = useRef(options?.onDiagnostic);
+  const engineKey = resolveMathJaxExtensions(options).join(',');
+  const optionsRef = useRef(options);
   const [stateEntry, setStateEntry] = useState<TexLoweringStateEntry>(() => ({
     key: engineKey,
     state: { status: 'loading' },
   }));
-  diagnosticRef.current = options?.onDiagnostic;
+
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
 
   useEffect(() => {
     let isEffectActive = true;
+    const extensions = engineKey.length === 0 ? [] : (engineKey.split(',') as Array<MathJaxExtension>);
     setStateEntry(previous =>
       previous.key === engineKey && previous.state.status === 'loading'
         ? previous
@@ -113,7 +116,9 @@ export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexSt
           key: engineKey,
           state: {
             status: 'ready',
-            lowerTex: createLowerTex(engine, { onDiagnostic: diagnostic => diagnosticRef.current?.(diagnostic) }),
+            lowerTex: createLowerTex(engine, {
+              onDiagnostic: diagnostic => optionsRef.current?.onDiagnostic?.({ ...diagnostic }),
+            }),
           },
         });
       })
@@ -128,11 +133,11 @@ export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexSt
         setStateEntry({ key: engineKey, state: { status: 'error', diagnostic } });
         if (engineEntry.diagnosticReported) return;
 
-        const onDiagnostic = diagnosticRef.current;
-        if (!onDiagnostic) return;
+        const currentOptions = optionsRef.current;
+        if (!currentOptions?.onDiagnostic) return;
 
         engineEntry.diagnosticReported = true;
-        onDiagnostic(diagnostic);
+        currentOptions.onDiagnostic({ ...diagnostic });
       });
 
     return () => {

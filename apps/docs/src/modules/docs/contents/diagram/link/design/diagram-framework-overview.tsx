@@ -59,7 +59,7 @@ const DiagramFrameworkOverview: FC<DiagramFrameworkOverviewProps> = props => {
                 <Node
                   id="drawing-core"
                   position={[0, 0]}
-                  cornerRadius={4}
+                  shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
                   style={{
                     fill: 'none',
                     stroke: 'gray',
@@ -89,7 +89,7 @@ const DiagramFrameworkOverview: FC<DiagramFrameworkOverviewProps> = props => {
                       <Node
                         id="legend-content-sample"
                         position={[0, 0]}
-                        cornerRadius={4}
+                        shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
                         style={{ fill: 'none', stroke: 'gray' }}
                         layout={{ minimumSize: { width: 22, height: 12 } }}
                       />

@@ -1,17 +1,5 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
-/** 归一化的 sRGB 颜色与不透明度 */
-export type ParsedCssColor = {
-  /** 红色通道，范围 `[0, 1]` */
-  r: number;
-  /** 绿色通道，范围 `[0, 1]` */
-  g: number;
-  /** 蓝色通道，范围 `[0, 1]` */
-  b: number;
-  /** 不透明度，范围 `[0, 1]` */
-  a: number;
-};
-
 /** CSS Color 关键字对应的 24-bit sRGB 值 */
 const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
   aliceblue: 0xf0f8ff,
@@ -164,7 +152,7 @@ const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
   yellowgreen: 0x9acd32,
 };
 
-const NUMBER_SOURCE = String.raw`[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?`;
+const NUMBER_SOURCE = String.raw`[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?`;
 
 const NUMBER_PATTERN = new RegExp(`^${NUMBER_SOURCE}$`);
 
@@ -177,6 +165,28 @@ const ASCII_WHITESPACE_PATTERN = /[\t\n\f\r ]+/;
 const ASCII_TRIM_START_PATTERN = /^[\t\n\f\r ]+/;
 
 const ASCII_TRIM_END_PATTERN = /[\t\n\f\r ]+$/;
+
+const ASCII_UPPER_PATTERN = /[A-Z]/g;
+
+const HEX_COLOR_PATTERN = /^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/;
+
+const COLOR_FUNCTION_PATTERN = /^([a-z]+)\(([\s\S]*)\)$/;
+
+/** 归一化的 sRGB 颜色与不透明度 */
+export type ParsedCssColor = {
+  /** 红色通道，范围 `[0, 1]` */
+  r: number;
+  /** 绿色通道，范围 `[0, 1]` */
+  g: number;
+  /** 蓝色通道，范围 `[0, 1]` */
+  b: number;
+  /** 不透明度，范围 `[0, 1]` */
+  a: number;
+};
+
+/** 仅按 ASCII 范围折叠大写字母，避免 Unicode 大小写映射误接受非 ASCII 字符 */
+const toAsciiLowerCase = (value: string): string =>
+  value.replace(ASCII_UPPER_PATTERN, char => String.fromCharCode(char.charCodeAt(0) + 32));
 
 /** 只移除 CSS 语法允许的 ASCII whitespace */
 const trimAsciiWhitespace = (value: string): string =>
@@ -243,11 +253,20 @@ const parseHue = (token: string): number | null => {
 
   const unit = match.at(2);
   let degrees: number;
-  if (unit === 'turn') degrees = (raw % 1) * 360;
-  else if (unit === 'rad') degrees = ((raw % (2 * Math.PI)) * 180) / Math.PI;
-  else if (unit === 'grad') degrees = (raw % 400) * 0.9;
-  else degrees = raw % 360;
-  if (!Number.isFinite(degrees)) return null;
+  switch (unit) {
+    case 'turn':
+      degrees = (raw % 1) * 360;
+      break;
+    case 'rad':
+      degrees = ((raw % (2 * Math.PI)) * 180) / Math.PI;
+      break;
+    case 'grad':
+      degrees = (raw % 400) * 0.9;
+      break;
+    default:
+      degrees = raw % 360;
+      break;
+  }
 
   return ((degrees % 360) + 360) % 360;
 };
@@ -267,7 +286,7 @@ const hslToRgb = (hue: number, saturation: number, lightness: number): [number, 
 
   const offset = lightness - chroma / 2;
 
-  return [channels[0] + offset, channels[1] + offset, channels[2] + offset];
+  return [clamp(channels[0] + offset, 0, 1), clamp(channels[1] + offset, 0, 1), clamp(channels[2] + offset, 0, 1)];
 };
 
 /** 解析 HSL 三通道 */
@@ -283,13 +302,12 @@ const parseHslChannels = (tokens: ReadonlyArray<string>): [number, number, numbe
 };
 
 /** 解析 legacy 逗号函数 */
-const parseLegacyFunction = (name: string, body: string): ParsedCssColor | null => {
+const parseLegacyFunction = (isRgb: boolean, body: string): ParsedCssColor | null => {
   if (body.includes('/')) return null;
 
   const tokens = body.split(',').map(trimAsciiWhitespace);
   if ((tokens.length !== 3 && tokens.length !== 4) || tokens.some(token => token.length === 0)) return null;
 
-  const isRgb = name === 'rgb' || name === 'rgba';
   const channels = isRgb ? parseRgbChannels(tokens.slice(0, 3)) : parseHslChannels(tokens.slice(0, 3));
   if (!channels) return null;
 
@@ -299,13 +317,12 @@ const parseLegacyFunction = (name: string, body: string): ParsedCssColor | null 
 };
 
 /** 解析现代空格分隔函数 */
-const parseModernFunction = (name: string, body: string): ParsedCssColor | null => {
+const parseModernFunction = (isRgb: boolean, body: string): ParsedCssColor | null => {
   const slashParts = body.split('/');
   if (slashParts.length > 2) return null;
 
   const channelText = trimAsciiWhitespace(slashParts[0]);
   const tokens = channelText.length === 0 ? [] : channelText.split(ASCII_WHITESPACE_PATTERN);
-  const isRgb = name === 'rgb' || name === 'rgba';
   const channels = isRgb ? parseRgbChannels(tokens) : parseHslChannels(tokens);
   if (!channels) return null;
 
@@ -320,7 +337,7 @@ const parseModernFunction = (name: string, body: string): ParsedCssColor | null 
 /** 解析十六进制 CSS color */
 const parseHexColor = (value: string): ParsedCssColor | null => {
   const hex = value.slice(1);
-  if (!/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/.test(hex)) return null;
+  if (!HEX_COLOR_PATTERN.test(hex)) return null;
 
   const expanded = hex.length <= 4 ? [...hex].map(char => `${char}${char}`).join('') : hex;
   const hasAlpha = expanded.length === 8;
@@ -340,7 +357,7 @@ const parseHexColor = (value: string): ParsedCssColor | null => {
  * @returns 归一化的 sRGB 通道与不透明度；无效或不支持时返回 `null`
  */
 export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
-  const value = trimAsciiWhitespace(input).toLowerCase();
+  const value = toAsciiLowerCase(trimAsciiWhitespace(input));
   if (value.length === 0) return null;
   if (value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
   if (value.startsWith('#')) return parseHexColor(value);
@@ -354,14 +371,16 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
     };
   }
 
-  const functionMatch = /^([a-z]+)\(([\s\S]*)\)$/.exec(value);
+  const functionMatch = COLOR_FUNCTION_PATTERN.exec(value);
   if (!functionMatch) return null;
 
   const name = functionMatch[1];
   const body = functionMatch[2];
-  if (name !== 'rgb' && name !== 'rgba' && name !== 'hsl' && name !== 'hsla') return null;
+  const isRgb = name === 'rgb' || name === 'rgba';
+  const isHsl = name === 'hsl' || name === 'hsla';
+  if (!isRgb && !isHsl) return null;
 
-  return body.includes(',') ? parseLegacyFunction(name, body) : parseModernFunction(name, body);
+  return body.includes(',') ? parseLegacyFunction(isRgb, body) : parseModernFunction(isRgb, body);
 };
 
 /**
@@ -386,9 +405,9 @@ export const compositeOpaqueColor = (foreground: string, backdrop: string, weigh
       details: { input, value },
     });
 
-  // 把归一化 sRGB 通道格式化为两位小写十六进制
+  // 把归一化 sRGB 通道格式化为两位小写十六进制，补偿浮点归一化在半整数边界的向下漂移
   const formatChannel = (channel: number): string =>
-    Math.round(channel * 255)
+    Math.round(clamp(channel, 0, 1) * 255 + 1e-12)
       .toString(16)
       .padStart(2, '0');
 

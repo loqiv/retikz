@@ -3,9 +3,6 @@ import type { IRScene, ScenePrimitive } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import { flexLayoutProvider, gridLayoutProvider, trackLayoutProvider } from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
-import { expect } from 'vitest';
-
-import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import {
   blockProviders,
   codeEntityProviderContribution,
@@ -16,7 +13,7 @@ import {
   createBlockSection,
   createBlockTitle,
   createClassBlock,
-} from '../src/block';
+} from '@retikz/standard/block';
 import {
   arrayProvider,
   chainProvider,
@@ -27,8 +24,8 @@ import {
   mapProvider,
   matrixProvider,
   treeProvider,
-} from '../src/collection';
-import type { IRTreeItem } from '../src/collection';
+} from '@retikz/standard/collection';
+import type { IRTreeItem } from '@retikz/standard/collection';
 import {
   axesProvider,
   createAxes,
@@ -38,8 +35,11 @@ import {
   gridProvider,
   legendProvider,
   surfaceProvider,
-} from '../src/presentation';
-import { circleProvider, createCircle } from '../src/shape';
+} from '@retikz/standard/presentation';
+import { circleProvider, createCircle } from '@retikz/standard/shape';
+import { expect } from 'vitest';
+
+import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 
 const providers = [
   circleProvider,

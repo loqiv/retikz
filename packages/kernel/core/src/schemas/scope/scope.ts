@@ -9,7 +9,7 @@ import type { IRPathBase } from '../path/path';
 import { PositionSchema } from '../position/position';
 import { NodeTargetSchema } from '../position/target';
 import { TransformSchema } from '../position/transform';
-import { AnimationTrackSchema } from '../scene/animation';
+import { ElementAnimationTrackSchema } from '../scene/animation';
 import type { IRComposite } from '../scene/composite';
 import { ElementParticipationSchema } from '../scene/participation';
 import { requireRecursiveChildSchema } from '../scene/recursive';
@@ -80,7 +80,7 @@ export const ScopePropertiesSchema = strictObject({
     .optional()
     .describe("Synthetic bounding envelope for this scope's id: rectangle or circle."),
   meta: JsonObjectSchema.optional().describe('Copied unchanged to Scene primitives without affecting compilation.'),
-  animations: array(AnimationTrackSchema)
+  animations: array(ElementAnimationTrackSchema)
     .optional()
     .describe('Animate the group without affecting layout or propagating tracks to children.'),
   defaults: ScopeDefaultsSchema.optional().describe('Named descendant defaults and their inheritance barrier.'),

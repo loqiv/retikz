@@ -1,7 +1,7 @@
 import { NonBlankStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { strictObject, array, number, string } from 'zod';
 
-import { AnimationTrackSchema } from './animation';
+import { ElementAnimationTrackSchema } from './animation';
 import { ElementParticipationSchema } from './participation';
 
 /** 可绘制元素公共实例属性 */
@@ -9,7 +9,7 @@ export const DrawableInstanceSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   id: NonBlankStringSchema.optional().describe('Stable reference ID for the emitted primitive.'),
   meta: JsonObjectSchema.optional().describe('Copied unchanged to Scene primitives without affecting compilation.'),
-  animations: array(AnimationTrackSchema)
+  animations: array(ElementAnimationTrackSchema)
     .optional()
     .describe('Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.'),
   zIndex: number()

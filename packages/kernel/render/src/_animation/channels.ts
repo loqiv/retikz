@@ -8,7 +8,7 @@ import { calculatePrimitiveGeometryBounds } from '../_shared';
 const TRANSFORM_PROPERTIES = new Set<string>(Object.values(AnimationTransformProperty));
 
 /** 仅包含变换通道的动画轨道 */
-export type TransformAnimationTrack = Extract<IRAnimationTrack, { property: AnimationTransformProperty }>;
+type TransformAnimationTrack = Extract<IRAnimationTrack, { property: AnimationTransformProperty }>;
 
 /** 收窄轨道为变换通道，使关键帧数值与属性名保持精确类型 */
 export const isTransformTrack = (track: IRAnimationTrack): track is TransformAnimationTrack =>
@@ -36,6 +36,13 @@ export const calculateTransformOrigin = (
 /** 判断轨道是否为自动播放触发器（省略 `trigger` 或显式设为 `'load'`） */
 export const isAutoplayTrigger = (track: IRAnimationTrack): boolean =>
   track.trigger === undefined || track.trigger === 'load';
+
+/** 为非自动播放轨道生成稳定的触发器键；自动播放轨道返回 `undefined` */
+export const animationTriggerKey = (trigger: IRAnimationTrack['trigger']): string | undefined => {
+  if (trigger === undefined || trigger === 'load') return undefined;
+  if (trigger === 'manual' || trigger === 'visible') return trigger;
+  return `event:${trigger.onEvent}`;
+};
 
 /** 返回动画目标不适用或通道冲突的原因 */
 export const animationSkipReason = (primitive: ScenePrimitive, track: IRAnimationTrack): string | undefined => {

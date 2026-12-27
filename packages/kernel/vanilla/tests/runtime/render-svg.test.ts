@@ -1,9 +1,10 @@
 import type { BoundaryDefinition, ClipDefinition, IRScene } from '@retikz/core';
 import { defineBoundary, defineClip } from '@retikz/core';
-import { renderToSvgString } from '@retikz/render/svg';
+import { renderToSvgString, SvgOutputMode } from '@retikz/render/svg';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
+import * as vanillaRoot from '../../src';
 import { compileToScene, renderToSvg } from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 
@@ -174,5 +175,17 @@ describe('@retikz/vanilla renderToSvg', () => {
 
     expect(svg).toContain('<clipPath');
     expect(svg).toContain('clip-rule="evenodd"');
+  });
+
+  it('output.mode 透传 static 模式并与 renderToSvgString 逐字一致，自动写入唯一 xmlns，且根入口不重导出 SvgOutputMode', () => {
+    const scene = compileTestResult(nodeIr).scene;
+    const expected = renderToSvgString(scene, { idPrefix: 'r', mode: SvgOutputMode.Static });
+    const actual = renderToSvg(scene, { output: { mode: SvgOutputMode.Static } });
+
+    expect('SvgOutputMode' in vanillaRoot).toBe(false);
+    expect(actual).toBe(expected);
+    expect(actual).toContain('xmlns="http://www.w3.org/2000/svg"');
+    expect((actual.match(/xmlns=/g) ?? []).length).toBe(1);
+    expect(actual).not.toContain('data-retikz-id=');
   });
 });

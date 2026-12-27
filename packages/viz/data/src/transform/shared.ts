@@ -152,14 +152,14 @@ export const linearSamplesOf = (extent: NumericRange, sampleCount: number): Arra
 /** 仅内置组来源可预收集索引，自定义回调可按采样点决定来源。 */
 export const prepareSampleProvenance = (
   members: Array<DataRecord>,
-  context: DataTransformContext,
+  groupProvenance: DataTransformContext['groupProvenance'],
 ): ((row: DataRecord) => DataRecord) => {
-  if (context.groupProvenance === withGroupProvenance) {
+  if (groupProvenance === withGroupProvenance) {
     const indices = readSourceIndicesOf(members);
     return indices.length === 0 ? row => row : row => ({ ...row, [SOURCE_INDICES]: [...indices] });
   }
 
-  return row => context.groupProvenance(row, members);
+  return row => groupProvenance(row, members);
 };
 
 /** 统计归约动态输出字段的冲突校验约束 */

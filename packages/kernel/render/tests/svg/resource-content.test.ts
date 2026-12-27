@@ -3,14 +3,16 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimationControls } from '../../src/_animation';
-import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
 import { renderToSvgString } from '../../src/svg';
+import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
+import { SvgIdIndex } from '../../src/svg/runtime/state';
 
 const bindWaapiDescriptors = (root: Element): AnimationControls =>
-  bindWaapiDescriptorElements(
+  bindWaapiDescriptorHandle(
     [...(root.matches('[data-retikz-anim]') ? [root] : []), ...root.querySelectorAll('[data-retikz-anim]')],
     () => true,
-  );
+    SvgIdIndex.collect(root),
+  ).controls;
 import { compileTestResult } from '../helpers/compilation';
 
 describe('资源中的基础图元', () => {
@@ -114,7 +116,7 @@ describe('资源中的基础图元', () => {
     };
     const svg = renderToSvgString(scene, { idPrefix: 'resource-test' });
     expect(svg).toContain('clip-path="url(#retikz-clip-resource-test-window)"');
-    expect(svg).toContain('>A</tspan>');
+    expect(svg).toContain('>A</text>');
   });
 });
 

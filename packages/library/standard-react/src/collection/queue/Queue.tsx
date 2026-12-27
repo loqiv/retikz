@@ -22,7 +22,7 @@ const createQueueInput = (props: Readonly<Record<string, unknown>>, context: Rea
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputQueue;
 
-  const collected = createLinearCellsInput(items, children, QueueItem, 'Queue', context);
+  const collected = createLinearCellsInput(items, children, QueueItem, 'Queue', context.id);
   const result: InputQueue = {
     ...input,
     items: collected.cells,

@@ -2035,13 +2035,12 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 
 <ApiTable>
 
-| 成员            | 类型                  | 默认值 | 说明                                                             |
-| --------------- | --------------------- | ------ | ---------------------------------------------------------------- |
-| `anchor?`       | `Position`            | —      | 语义锚点（供数据点锚点与定位器使用）；省略时等于 `position`      |
-| `cornerRadius?` | `number`              | —      | 透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略） |
-| `minimumSize?`  | `number \| IRBoxSize` | —      | 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）               |
-| `position`      | `Position`            | —      | 写入 Core IRNode.position 的基准位置                             |
-| `shape?`        | `IRShapeValue`        | —      | 目标 Core 节点形状；省略时使用 Core 默认矩形                     |
+| 成员           | 类型                  | 默认值 | 说明                                                        |
+| -------------- | --------------------- | ------ | ----------------------------------------------------------- |
+| `anchor?`      | `Position`            | —      | 语义锚点（供数据点锚点与定位器使用）；省略时等于 `position` |
+| `minimumSize?` | `number \| IRBoxSize` | —      | 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）          |
+| `position`     | `Position`            | —      | 写入 Core IRNode.position 的基准位置                        |
+| `shape?`       | `IRShapeValue`        | —      | 目标 Core 节点形状；省略时使用 Core 默认矩形                |
 
 </ApiTable>
 
@@ -2055,7 +2054,6 @@ export type CellGeometry = {
   anchor?: Position;
   shape?: IRShapeValue;
   minimumSize?: number | IRBoxSize;
-  cornerRadius?: number;
 };
 ```
 
@@ -2095,7 +2093,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={273}>canProjectCell</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={267}>canProjectCell</ApiSourceLink>
 
 坐标帧显式提供 `projectCell` 时返回 `true`；否则在未显式禁用 `supportsCellProjection: false` 且为具备 `projectMappedRoles` 的二维坐标帧时，启用默认多点采样多边形兜底
 
@@ -2124,7 +2122,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={286}>projectCoordinateCell</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={280}>projectCoordinateCell</ApiSourceLink>
 
 优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
 

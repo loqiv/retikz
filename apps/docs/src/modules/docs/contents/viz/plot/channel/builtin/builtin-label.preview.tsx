@@ -40,12 +40,11 @@ export const BuiltinLabelPreview = (
           position: { x: { field: 'x' }, y: { field: 'y' } },
         }}
         properties={{
-          shape: BuiltinShape.Rectangle,
+          shape: { type: BuiltinShape.Rectangle, params: { cornerRadius: 8 } },
           fill: '#dbeafe',
           stroke: '#1d4ed8',
           strokeWidth: 1.5,
           minimumSize: 36,
-          cornerRadius: 8,
           label: values.showLabel
             ? {
                 position: values.labelPosition,

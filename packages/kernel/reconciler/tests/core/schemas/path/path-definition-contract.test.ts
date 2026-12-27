@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import { definePath, PathSchema, resolvePathRegistry } from '../../../../../core/src';
+import { definePath, PathBaseSchema, PathSchema, resolvePathRegistry } from '../../../../../core/src';
 import { StrokePathSchema } from '../../../../../core/src/schemas';
 import { compileTestResult } from '../../../helpers/compilation';
 
@@ -33,9 +33,10 @@ describe('Path 全标的契约', () => {
     ).toBe(false);
   });
 
-  it('在内置描边 schema 中保留描边完整主题规则', () => {
-    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke' }).success).toBe(true);
-    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke', kindOptions: {} }).success).toBe(true);
+  it('PathSchema 双轨与 StrokePathSchema 共同拒绝缺步骤或携带 kindOptions 的内置描边', () => {
+    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke' }).success).toBe(false);
+    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke', kindOptions: {} }).success).toBe(false);
+    expect(PathSchema.safeParse({ type: 'path', children: steps }).success).toBe(true);
     expect(StrokePathSchema.safeParse({ type: 'path', children: steps }).success).toBe(true);
     expect(StrokePathSchema.safeParse({ type: 'path', kind: 'stroke', kindOptions: {} }).success).toBe(false);
     expect(StrokePathSchema.safeParse({ type: 'path', kind: 'stroke' }).success).toBe(false);
@@ -55,7 +56,7 @@ describe('Path 全标的契约', () => {
     let observed = false;
     const custom = definePath({
       name: 'service-probe',
-      schema: PathSchema,
+      schema: PathBaseSchema,
       layout: context => {
         const commands = context.materializePath();
         observed =
@@ -122,7 +123,7 @@ describe('Path 全标的契约', () => {
   it('使用 definition.name 作为独立于 schema 形状的注册表项', () => {
     const definition = definePath({
       name: 'named-key',
-      schema: PathSchema.extend({ kind: literal('custom') }),
+      schema: PathBaseSchema.extend({ kind: literal('custom') }),
       layout: () => null,
       emit: () => [],
     });

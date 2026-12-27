@@ -48,7 +48,7 @@ export const layoutStrokePath = (
     prepared?.body === undefined ? interruptions : undefined,
     prepared?.labels,
   );
-  const marks = layoutStrokeMarks(resolution, positions, context, prepared?.marks);
+  const marks = layoutStrokeMarks(resolution, positions, context.round, prepared?.marks);
   let body = prepared?.body;
   if (body === undefined) {
     const contact = calculateStrokeEndpointContact(resolution, geometry.endpointSource);
@@ -84,7 +84,7 @@ export const layoutStrokePath = (
     }
   });
   if (marks.length) {
-    const bounds = measureStrokeMarkBounds(resolution, marks, context, prepared?.marks);
+    const bounds = measureStrokeMarkBounds(resolution, marks, context.round, prepared?.marks);
     for (const mark of marks) boundsPoints.push(mark.placement.point);
     if (bounds) boundsPoints.push([bounds.x, bounds.y], [bounds.x + bounds.width, bounds.y + bounds.height]);
   }

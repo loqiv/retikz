@@ -6,6 +6,7 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { Anchor, LayoutAxisProposalKind, naturalLayoutProposal } from '@retikz/core';
+import type { IRLayoutAxisSize } from '@retikz/layout';
 import {
   LayoutAlignment,
   LayoutAxisSizeKind,
@@ -189,14 +190,14 @@ const rootProfile = (
 
 /** 按容器尺寸策略与父级布局提案解析图例在指定物理轴上的最终分配尺寸 */
 const calculateLegendAxisSize = (
-  node: CanonicalLegend,
+  policy: IRLayoutAxisSize,
   request: { proposal: LayoutProposal },
   axis: 'x' | 'y',
   profile: Readonly<{ minimum: number; natural: number }>,
 ): number =>
   calculateLayoutAxisSize({
     axis,
-    policy: node.size[axis],
+    policy,
     proposal: request.proposal[axis],
     minimumContribution: profile.minimum,
     naturalContribution: profile.natural,
@@ -269,7 +270,12 @@ export const layoutLegendRamp = (
     ? { minimum: measureWidth(titleHandle, 'minimum'), natural: measureWidth(titleHandle, 'natural') }
     : { minimum: 0, natural: 0 };
   const bodyX = { minimum: localStructure.bounds.width, natural: localStructure.bounds.width };
-  const allocationWidth = calculateLegendAxisSize(node, request, 'x', rootProfile(titleX, bodyX, paddingX, 0, false));
+  const allocationWidth = calculateLegendAxisSize(
+    node.size.x,
+    request,
+    'x',
+    rootProfile(titleX, bodyX, paddingX, 0, false),
+  );
   if (request.kind === 'contribution' && request.axis === 'x') {
     return { kind: 'contribution', contribution: { axis: 'x', width: allocationWidth } };
   }
@@ -282,7 +288,7 @@ export const layoutLegendRamp = (
   const appliedTitleGap = titleResult === undefined ? 0 : node.titleGap;
   const bodyY = { minimum: localStructure.bounds.height, natural: localStructure.bounds.height };
   const allocationHeight = calculateLegendAxisSize(
-    node,
+    node.size.y,
     request,
     'y',
     rootProfile({ minimum: titleHeight, natural: titleHeight }, bodyY, paddingY, appliedTitleGap, true),

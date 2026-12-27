@@ -69,8 +69,11 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
     irPath,
   };
   const targetView = createPathTargetView(targetMap, targetWarn, boundaryStore, resolveTransform);
-  const resolveAndBindPath = (path: IRPathBase) =>
-    bindPathTargets(resolvePath(path, { ...pathContext, scopeDefaults }), { scopeChain, targetResolver });
+  const resolveAndBindPath = (path: IRPathBase, withScopeDefaults = true) =>
+    bindPathTargets(resolvePath(path, withScopeDefaults ? { ...pathContext, scopeDefaults } : pathContext), {
+      scopeChain,
+      targetResolver,
+    });
   const strokeOf = (source: BoundPathResolution) =>
     source.stroke === undefined
       ? resolveStrokePathProviders(source, pathContext)
@@ -139,11 +142,14 @@ export const createPathLayoutContext = (
     const base =
       input?.children === undefined
         ? resolution
-        : resolveAndBindPath({
-            type: 'path',
-            kind: 'stroke',
-            children: input.children.map(step => ('label' in step ? { ...step, label: undefined } : step)),
-          });
+        : resolveAndBindPath(
+            {
+              type: 'path',
+              kind: 'stroke',
+              children: input.children.map(step => ('label' in step ? { ...step, label: undefined } : step)),
+            },
+            false,
+          );
     const emittedResolution = {
       ...base,
       canonicalPath: {

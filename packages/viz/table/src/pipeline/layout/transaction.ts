@@ -245,9 +245,12 @@ const resolveTableDefaults = (
 };
 
 /** 从已解析的默认样式层中查找指定属性路径的最终来源路径 */
-const defaultsSourcePathOf = (defaults: TableDefaultsResolution, path: ReadonlyArray<string>): string | undefined => {
-  for (let index = defaults.layers.length - 1; index >= 0; index -= 1) {
-    const layer = defaults.layers[index];
+const defaultsSourcePathOf = (
+  layers: TableDefaultsResolution['layers'],
+  path: ReadonlyArray<string>,
+): string | undefined => {
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const layer = layers[index];
     let current: unknown = layer.defaults;
 
     for (const segment of path) {
@@ -622,7 +625,7 @@ const compilePresentedTableTransaction = (
   const defaultVerticalBorder = defaultBorders?.vertical ?? undefined;
 
   const resolveDefaultBorder = (border: DeepReadonly<IRTableBorder>, path: ReadonlyArray<string>) => {
-    const sourcePath = defaultsSourcePathOf(defaultTable, path);
+    const sourcePath = defaultsSourcePathOf(defaultTable.layers, path);
     return sourcePath === undefined
       ? parseBorderCandidate(border, tableContentMasterColor)
       : resolveDefaultBorderCandidate(border, tableContentMasterColor, sourcePath);
@@ -649,7 +652,7 @@ const compilePresentedTableTransaction = (
         if (border === undefined) return [];
         if (explicit !== undefined) return [[side, parseBorderCandidate(explicit, tableContentMasterColor)] as const];
 
-        const path = defaultsSourcePathOf(defaultTable, ['layout', 'borders', 'outer', side]);
+        const path = defaultsSourcePathOf(defaultTable.layers, ['layout', 'borders', 'outer', side]);
 
         return [
           [

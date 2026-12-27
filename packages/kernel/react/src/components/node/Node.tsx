@@ -31,7 +31,7 @@ export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
 export const Node: FC<NodeProps> = () => null;
 Node.displayName = KernelDisplayName.Node;
 
-/** 按普通换行拆 Node 文本，同时保留 display TeX 内部的换行 */
+/** 按普通换行拆 Node 文本，同时保留 display TeX（`$$...$$`）与闭合 inline TeX（`$...$`）内部的换行 */
 const splitChildTextLines = (text: string): Array<string> => {
   // 判断字符串中的当前位置是否被反斜杠转义
   const isEscapedAt = (sourceText: string, index: number): boolean => {
@@ -43,15 +43,39 @@ const splitChildTextLines = (text: string): Array<string> => {
   const lines: Array<string> = [];
   let start = 0;
   let inDisplayTex = false;
+  let inInlineTex = false;
 
   for (let index = 0; index < text.length; index += 1) {
-    if (text[index] === '$' && text[index + 1] === '$' && !isEscapedAt(text, index)) {
-      inDisplayTex = !inDisplayTex;
-      index += 1;
-      continue;
+    if (text[index] === '$' && !isEscapedAt(text, index)) {
+      if (text[index + 1] === '$' && !inInlineTex) {
+        inDisplayTex = !inDisplayTex;
+        index += 1;
+        continue;
+      }
+      if (!inDisplayTex) {
+        if (inInlineTex) {
+          inInlineTex = false;
+          continue;
+        }
+        let hasClosingDollar = false;
+        for (let look = index + 1; look < text.length; look += 1) {
+          if (text[look] === '$' && !isEscapedAt(text, look)) {
+            if (text[look + 1] === '$') {
+              look += 1;
+              continue;
+            }
+            hasClosingDollar = true;
+            break;
+          }
+        }
+        if (hasClosingDollar) {
+          inInlineTex = true;
+          continue;
+        }
+      }
     }
 
-    if (!inDisplayTex && (text[index] === '\r' || text[index] === '\n')) {
+    if (!inDisplayTex && !inInlineTex && (text[index] === '\r' || text[index] === '\n')) {
       lines.push(text.slice(start, index));
       if (text[index] === '\r' && text[index + 1] === '\n') index += 1;
       start = index + 1;
@@ -144,7 +168,6 @@ export const convertNodeProps = (props: NodeProps): InputNode => {
       'meta',
       'animations',
       'rotate',
-      'cornerRadius',
       'scale',
       'zIndex',
       'style',

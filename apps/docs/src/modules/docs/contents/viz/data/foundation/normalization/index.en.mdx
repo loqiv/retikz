@@ -100,7 +100,7 @@ To avoid full-table scans on large datasets, <ApiSourceLink label="inferFieldTyp
 
 ## Columnar coercion and canonical value domains
 
-With `fieldTypeMap` and `parsers` merged, <ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={69}>resolveDataRows</ApiSourceLink> pre-builds each column's `read` and `convert` closures once, then shallow-copies each row in a single pass and writes canonical values to top-level logical keys:
+With `fieldTypeMap` and `parsers` merged, <ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={56}>resolveDataRows</ApiSourceLink> pre-builds each column's `read` and `convert` closures once, then shallow-copies each row in a single pass and writes canonical values to top-level logical keys:
 
 <ComponentPreview files={['coercion-boundary', 'coercion-boundary.i18n.ts']} mode="simple" type="code" />
 
@@ -122,8 +122,8 @@ Hosts can also run two validation helpers before entering transforms:
 
 | Entry                                                                                                                                       | Target input    | Scan scope         | Failure condition                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------------------------------------------- |
-| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={279}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
-| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={317}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={267}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={306}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
 
 ## Further reading
 

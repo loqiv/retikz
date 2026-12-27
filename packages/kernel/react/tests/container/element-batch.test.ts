@@ -92,6 +92,8 @@ it('含 Composite 的 Scope 不可重插：前移保留旧地址和相对绑定�
     expect(runtime.getScopeId([0], runtime.current)).toBe(scopeId);
     expect(runtime.current.compilation.result.scene).toEqual(expected.current.compilation.result.scene);
     expect(buildElementBatch(runtime, after, before, newInputs, oldInputs)).toBeUndefined();
+    // 移除含 Composite 的 Scope 必须回退整图替换，防止生成名称残留
+    expect(buildElementBatch(runtime, after, scene(node('a'), node('b'), node('c')), newInputs, [])).toBeUndefined();
   } finally {
     runtime.dispose();
     expected.dispose();

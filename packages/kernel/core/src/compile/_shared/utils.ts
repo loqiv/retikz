@@ -2,8 +2,32 @@ import type { WithRequiredProperties } from '@retikz/foundation';
 import type { CurveSegment, Position } from '@retikz/math';
 
 import type { PathCommand } from '../../contract';
+import type { IRAnimationTrack } from '../../schemas';
+import { AnimationProperty, AnimationTransformProperty } from '../../schemas';
 
 type CurvedCommand = Exclude<PathCommand, { kind: 'move' | 'line' | 'close' }>;
+
+const GROUP_ANIMATION_PROPERTIES: ReadonlySet<string> = new Set([
+  AnimationProperty.Opacity,
+  ...Object.values(AnimationTransformProperty),
+]);
+
+/** 按组级（变换与整体不透明度）与图元绘制通道拆分元素动画轨道，避免绘制属性挂到 `group` 后被渲染器跳过 */
+export const partitionGroupElementAnimations = (
+  animations: ReadonlyArray<IRAnimationTrack> | undefined,
+): {
+  group: Array<IRAnimationTrack>;
+  primitive: Array<IRAnimationTrack>;
+} => {
+  const group: Array<IRAnimationTrack> = [];
+  const primitive: Array<IRAnimationTrack> = [];
+  if (animations === undefined) return { group, primitive };
+  for (const track of animations) {
+    if (GROUP_ANIMATION_PROPERTIES.has(track.property)) group.push(track);
+    else primitive.push(track);
+  }
+  return { group, primitive };
+};
 
 /** 收窄含可选 overall 缓存字段的阶段产物，避免缓存命中时浅拷贝 */
 export const hasPreparedOverall = <TPrepared extends { overall?: unknown }>(

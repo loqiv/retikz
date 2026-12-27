@@ -21,6 +21,11 @@ import {
   TypeBlock,
 } from '../../src/block';
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const svgTextPattern = (text: string): RegExp => new RegExp(`>${escapeRegExp(text)}</(?:tspan|text)>`, 'g');
+const hasSvgText = (svg: string, text: string): boolean => svgTextPattern(text).test(svg);
+const countSvgText = (svg: string, text: string): number => svg.match(svgTextPattern(text))?.length ?? 0;
+
 describe('Standard-backed code entities', () => {
   const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
   const blue = categoricalColorAt(lightCategorical, 0);
@@ -47,7 +52,7 @@ describe('Standard-backed code entities', () => {
       vanilla.classBlock({ name: 'Cache', templates: ['T'] }),
       <ClassBlock name="Cache" templates={['T']} />,
       green,
-      '>T</tspan>',
+      'T',
     ],
     [
       standard.createInstanceBlock({ name: 'cache', className: 'Cache', constructors: [{ params: ['size'] }] }),
@@ -110,7 +115,8 @@ describe('Standard-backed code entities', () => {
     expect(compileToScene(jsx).scene).toEqual(direct);
     expect(compileToScene(authored).scene).toEqual(direct);
     const svg = renderToSvg(direct);
-    expect(svg).toContain(content);
+    if (content === 'T') expect(hasSvgText(svg, 'T')).toBe(true);
+    else expect(svg).toContain(content);
     expect(svg).toContain(color);
   });
 
@@ -140,7 +146,7 @@ describe('Standard-backed code entities', () => {
         ).scene,
       );
       expect(svg.includes('Templates')).toBe(hidden === false);
-      expect(svg).toContain('>T</tspan>');
+      expect(hasSvgText(svg, 'T')).toBe(true);
       expect(svg.includes('Methods')).toBe(hidden !== true);
       expect(svg).toContain('extends Base');
       expect(svg).toContain('size');
@@ -179,10 +185,10 @@ describe('Standard-backed code entities', () => {
       normalizeScene({ type: 'scene', children: [vanilla.classBlock(props)] }).ir.children,
     );
     const svg = renderToSvg(compileToScene(jsx).scene);
-    expect(svg.includes('>Constructor</tspan>')).toBe(visible);
-    expect(svg).toContain('>constructor</tspan>');
-    expect(svg).toContain('>(seed)</tspan>');
-    expect(svg).toContain('>()</tspan>');
+    expect(hasSvgText(svg, 'Constructor')).toBe(visible);
+    expect(hasSvgText(svg, 'constructor')).toBe(true);
+    expect(hasSvgText(svg, '(seed)')).toBe(true);
+    expect(hasSvgText(svg, '()')).toBe(true);
   });
 
   it('connects static fields and methods, sharing visibility with instance members', () => {
@@ -217,8 +223,8 @@ describe('Standard-backed code entities', () => {
       '+ constructor',
       '(seed)',
     ])
-      expect(svg).toContain('>' + text + '</tspan>');
-    expect(svg).not.toContain('>Constructor</tspan>');
+      expect(hasSvgText(svg, text)).toBe(true);
+    expect(hasSvgText(svg, 'Constructor')).toBe(false);
     expect(scene.primitives.at(-1)).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
     expect(
       standard.ClassBlockSchema.safeParse({ namespace: 'standard', type: 'classBlock', name: 'Old', constructors: [] })
@@ -270,7 +276,7 @@ describe('Standard-backed code entities', () => {
       'items',
       'T[]',
     ]) {
-      expect(svg).toContain('>' + text + '</tspan>');
+      expect(hasSvgText(svg, text)).toBe(true);
     }
     const path = scene.primitives.at(-1);
     expect(path).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
@@ -476,7 +482,7 @@ describe('Standard-backed code entities', () => {
     const { scene } = compileToScene(connected);
     const svg = renderToSvg(scene);
     for (const text of ['merge defaults', 'resolveNodeShape', 'bind shape', 'fold scale'])
-      expect(svg).toContain('>' + text + '</tspan>');
+      expect(hasSvgText(svg, text)).toBe(true);
     expect(scene.primitives.at(-1)).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
   });
 
@@ -524,10 +530,10 @@ describe('Standard-backed code entities', () => {
     );
     const { scene } = compileToScene(convertReactToInputScene(element));
     const svg = renderToSvg(scene);
-    expect(svg).toContain('>1. Colors</tspan>');
-    expect(svg).not.toContain('>Body</tspan>');
-    expect(svg).toContain('>pseudo note</tspan>');
-    expect(svg).toContain('>inline node</tspan>');
+    expect(hasSvgText(svg, '1. Colors')).toBe(true);
+    expect(hasSvgText(svg, 'Body')).toBe(false);
+    expect(hasSvgText(svg, 'pseudo note')).toBe(true);
+    expect(hasSvgText(svg, 'inline node')).toBe(true);
     expect(svg.indexOf('1. Colors')).toBeLessThan(svg.indexOf('Params'));
     expect(svg.indexOf('inline node')).toBeLessThan(svg.indexOf('Params'));
     expect(scene.primitives.slice(-2).every(p => p.type === 'path')).toBe(true);
@@ -583,11 +589,11 @@ describe('Standard-backed code entities', () => {
 
     const svg = renderToSvg(compileToScene(jsx).scene);
     // Part A inherits hiddenSectionTitles=['body'] -> hidden; Part B overrides hideTitle=false -> visible; untitled stays hidden (never prints 'Body')
-    expect(svg).not.toContain('>Part A</tspan>');
-    expect(svg).toContain('>Part B</tspan>');
-    expect(svg).not.toContain('>Body</tspan>');
+    expect(hasSvgText(svg, 'Part A')).toBe(false);
+    expect(hasSvgText(svg, 'Part B')).toBe(true);
+    expect(hasSvgText(svg, 'Body')).toBe(false);
     // Column sections keep full long label, while row override ellipsizes it at 320px width
-    expect(svg).toContain('>longFieldLabelName</tspan>');
+    expect(hasSvgText(svg, 'longFieldLabelName')).toBe(true);
     expect(svg).toContain('…');
 
     // Multi-child Fragment inside body.sections[i].items flattens cleanly
@@ -613,8 +619,8 @@ describe('Standard-backed code entities', () => {
         ),
       ).scene,
     );
-    expect(fragSvg).toContain('>frag-one</tspan>');
-    expect(fragSvg).toContain('>frag-two</tspan>');
+    expect(hasSvgText(fragSvg, 'frag-one')).toBe(true);
+    expect(hasSvgText(fragSvg, 'frag-two')).toBe(true);
   });
 
   it('controls LogicBlock heading defaults, supports embedded drawings, and links to body fields', () => {
@@ -640,23 +646,23 @@ describe('Standard-backed code entities', () => {
       ).scene,
     );
     // Badge is "Logic" once; single-section body heading is hidden by default
-    expect(defaultSvg.match(/>Logic<\/tspan>/g)?.length).toBe(1);
-    expect(defaultSvg).toContain('>commit()</tspan>');
-    expect(defaultSvg).toContain('>swap current</tspan>');
-    expect(defaultSvg).toContain('>guard</tspan>');
+    expect(countSvgText(defaultSvg, 'Logic')).toBe(1);
+    expect(hasSvgText(defaultSvg, 'commit()')).toBe(true);
+    expect(hasSvgText(defaultSvg, 'swap current')).toBe(true);
+    expect(hasSvgText(defaultSvg, 'guard')).toBe(true);
 
     // Explicit sectionTitles.body renders the custom heading without needing hiddenSectionTitles=false
     const titledSvg = renderToSvg(
       compileToScene(convertReactToInputScene(<LogicBlock {...baseProps} sectionTitles={{ body: 'Transitions' }} />))
         .scene,
     );
-    expect(titledSvg).toContain('>Transitions</tspan>');
+    expect(hasSvgText(titledSvg, 'Transitions')).toBe(true);
 
     // Explicit hiddenSectionTitles=false reveals the default "Logic" section title
     const shownSvg = renderToSvg(
       compileToScene(convertReactToInputScene(<LogicBlock {...baseProps} hiddenSectionTitles={false} />)).scene,
     );
-    expect(shownSvg.match(/>Logic<\/tspan>/g)?.length).toBe(2);
+    expect(countSvgText(shownSvg, 'Logic')).toBe(2);
   });
 
   it('supports PackageBlock and ModuleBlock sections, ordering, headings, direction overrides, and cross-card connectors', () => {
@@ -705,26 +711,26 @@ describe('Standard-backed code entities', () => {
     const { scene } = compileToScene(convertReactToInputScene(element));
     const svg = renderToSvg(scene);
     for (const text of [
-      '>Package</tspan>',
-      '>Module</tspan>',
-      '>v0.1.0</tspan>',
-      '>子路径入口</tspan>',
-      '>子模块</tspan>',
-      '>包级导出</tspan>',
-      '>汇总全部扩展 provider</tspan>',
-      '>@retikz/core</tspan>',
-      '>extensionContribution</tspan>',
-      '>Imports</tspan>',
-      '>Exports</tspan>',
-      '>Internals</tspan>',
-      '>defineRibbonWidthProfile</tspan>',
-      '>(def) =&gt; Definition</tspan>',
-      '>sampleCenterline</tspan>',
-      purple,
+      'Package',
+      'Module',
+      'v0.1.0',
+      '子路径入口',
+      '子模块',
+      '包级导出',
+      '汇总全部扩展 provider',
+      '@retikz/core',
+      'extensionContribution',
+      'Imports',
+      'Exports',
+      'Internals',
+      'defineRibbonWidthProfile',
+      '(def) =&gt; Definition',
+      'sampleCenterline',
     ]) {
-      expect(svg).toContain(text);
+      expect(hasSvgText(svg, text)).toBe(true);
     }
-    expect(svg).not.toContain('>Dependencies</tspan>');
+    expect(svg).toContain(purple);
+    expect(hasSvgText(svg, 'Dependencies')).toBe(false);
     expect(svg.indexOf('子路径入口')).toBeLessThan(svg.indexOf('子模块'));
     expect(svg.indexOf('子模块')).toBeLessThan(svg.indexOf('包级导出'));
     const [link1, link2] = scene.primitives.slice(-2);

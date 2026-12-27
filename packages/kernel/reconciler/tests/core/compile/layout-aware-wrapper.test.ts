@@ -18,7 +18,7 @@ import {
   CompositeBaseSchema,
   defineClip,
   definePath,
-  PathSchema,
+  PathBaseSchema,
   defineComposite,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
@@ -147,7 +147,7 @@ describe('布局感知复合运行时包装树', () => {
 
   const derivedPath = definePath({
     name: 'derived',
-    schema: PathSchema.extend({ kind: literal('derived') }),
+    schema: PathBaseSchema.extend({ kind: literal('derived') }),
     layout: ctx => {
       const part = ctx.layoutStroke({
         type: 'path',

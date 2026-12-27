@@ -29,7 +29,7 @@ const sample = (id: string, color: string, height: number) => (
     id={id}
     position={[0, 0]}
     text=""
-    cornerRadius={4}
+    shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
     style={{ stroke: color, fill: color, opacity: { fill: 0.14 } }}
     layout={{ minimumSize: { width: 48, height }, padding: 0 }}
   />

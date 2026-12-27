@@ -344,10 +344,7 @@ const initializeDomainPaddingMappings = (
         markPadding.mappingOf(group, () => {
           const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
           return createDomainPaddingScale(
-            resolvePositionMapping(effective, values, [0, 1], {
-              registry: scaleRegistry,
-              positionScalePolicies: context.positionScalePolicies,
-            }),
+            resolvePositionMapping(effective, values, [0, 1], scaleRegistry),
             operation.name,
             positionPolicy,
             operation.reverse,
@@ -359,10 +356,7 @@ const initializeDomainPaddingMappings = (
 
     // 非留白角色只需归一化样本以判定边界有效性，不要求实现留白所需的逆映射能力
     const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
-    const resolvedMapping = resolvePositionMapping(effective, values, [0, 1], {
-      registry: scaleRegistry,
-      positionScalePolicies: context.positionScalePolicies,
-    });
+    const resolvedMapping = resolvePositionMapping(effective, values, [0, 1], scaleRegistry);
     const normalizedMapping = resolvedMapping.rebuild?.({ range: [0, 1], clamp: false }) ?? resolvedMapping;
     const [r0, r1] = normalizedMapping.range;
     const normalize = (value: unknown): number => {
@@ -383,7 +377,7 @@ const initializeDomainPaddingMappings = (
 /** 惰性采集单个角色在已解坐标帧上的 mark domainPadding 约束样本 */
 const collectPaddingConstraints = (
   runtime: CoordinateResolveRuntime,
-  operation: IRPlotScaleOperation,
+  scaleName: string,
   role: DimensionRole,
   padding: IRPlotMarkDomainPadding,
   mapping: DomainPaddingScale,
@@ -394,7 +388,7 @@ const collectPaddingConstraints = (
   const roleIndex = roles.indexOf(role);
   const localViews = context.paddingMarkDataViews ?? runtime.markDataViews;
   const automatic = runtime.automaticPadding.get(role);
-  const group = paddingContext.groupOf(operation.name, role, markDataViewsForRole(runtime, role));
+  const group = paddingContext.groupOf(scaleName, role, markDataViewsForRole(runtime, role));
 
   const constraints = [];
   const clearance = {
@@ -422,7 +416,7 @@ const collectPaddingConstraints = (
       }
 
       throw new RetikzPlotError(
-        `scale "${operation.name}" references unknown padding mark "${id}" or a mark that does not consume this scale`,
+        `scale "${scaleName}" references unknown padding mark "${id}" or a mark that does not consume this scale`,
       );
     }
 
@@ -577,7 +571,7 @@ const buildPaddedPositionScale = (
   const scale = markPadding.scaleOf(
     { groupKey: group, scopeKey: context.domainPaddingScope ?? 'root' },
     padding,
-    () => collectPaddingConstraints(runtime, operation, role, padding, mapping),
+    () => collectPaddingConstraints(runtime, operation.name, role, padding, mapping),
     {
       mapping,
       initialRange: explicitRange ? operation.range : range,
@@ -694,7 +688,7 @@ export const resolveCoordinateFrame = (
   };
 
   const roleAccess = createRoleDataAccess(
-    source,
+    source.marks,
     rows,
     role => context.roleMarkDataViews?.[role] ?? markDataViews,
     isExplicitDiscreteScale,

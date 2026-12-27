@@ -24,25 +24,6 @@ type StrokeShapeStep = Extract<
 export const isStrokeShapeStep = (canon: CanonicalPathStep): canon is StrokeShapeStep =>
   STROKE_SHAPE_STEP_KINDS.has(canon.kind);
 
-/** 将 partial circle/ellipse 的 closed 选项规范化 */
-const lowerPartialArcClosure = (
-  closed: 'closed' | 'chord' | 'open' | 'sector',
-  index: number,
-  warn: StrokeLoweringContext['warn'],
-): 'chord' | 'open' | 'sector' => {
-  if (closed === 'open') return 'open';
-  if (closed === 'sector') return 'sector';
-  if (closed === 'closed') {
-    warn(
-      BuiltinCompileWarningCode.PartialArcClosedInvalid,
-      "Partial circle/ellipse (with angles) cannot use closed:'closed'; falling back to 'chord'",
-      ['children', index],
-    );
-  }
-
-  return 'chord';
-};
-
 /** 将 shape family step 降级为路径命令，返回 `false` 表示 target clipping 或 provider 解析失败且应跳过整个路径 */
 export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: StrokeLoweringContext): boolean => {
   const { targetView, scopeChain, warn, commandEmitter, cursor } = context;
@@ -244,11 +225,8 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     }
     const radiusX = step.kind === 'circlePath' ? step.radius : step.radius.x;
     const radiusY = step.kind === 'circlePath' ? step.radius : step.radius.y;
-    // 兼容绕过 schema 直接编译的半残输入，保留编译期降级告警
-    const rawArc = step as { startAngle?: number; endAngle?: number; closed: 'closed' | 'chord' | 'open' | 'sector' };
-    if (rawArc.startAngle !== undefined && rawArc.endAngle !== undefined) {
-      const startAngle = rawArc.startAngle;
-      const endAngle = rawArc.endAngle;
+    if ('startAngle' in step) {
+      const { startAngle, endAngle } = step;
       commandEmitter.startSegment(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: startAngle }));
       commandEmitter.emitEllipseArc({ center, radiusX, radiusY, startAngle, endAngle });
       boundsPoints.push(
@@ -260,8 +238,7 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
           endAngleDeg: endAngle,
         }),
       );
-      const closing = lowerPartialArcClosure(rawArc.closed, index, warn);
-      switch (closing) {
+      switch (step.closed) {
         case 'chord': {
           commandEmitter.emitClose();
           cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: startAngle }));
@@ -280,15 +257,6 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
       }
 
       return true;
-    }
-
-    if (rawArc.startAngle !== undefined || rawArc.endAngle !== undefined) {
-      const shapeWord = step.kind === 'circlePath' ? 'circle' : 'ellipse';
-      warn(
-        BuiltinCompileWarningCode.PartialArcNeedsBothAngles,
-        `${step.kind} needs both startAngle and endAngle for a partial ${shapeWord}; treated as a full ${shapeWord}`,
-        ['children', index],
-      );
     }
 
     commandEmitter.startSegment([center[0] + radiusX, center[1]]);

@@ -47,18 +47,13 @@ const collectMissingPositionIds = (position: EvaluablePosition, context: Positio
   if (typeof position === 'string')
     return context.lookupReference(position, 'position') === undefined ? [position] : [];
   if (Array.isArray(position)) return [];
+  if ('id' in position && typeof position.id === 'string')
+    return context.lookupReference(position.id, 'position') === undefined ? [position.id] : [];
   if ('direction' in position)
     return context.lookupReference(position.of, 'position') === undefined ? [position.of] : [];
   if ('of' in position) return collectMissingPositionIds(position.of, context);
   if ('between' in position) {
-    return position.between.flatMap(endpoint => {
-      if (typeof endpoint === 'string')
-        return context.lookupReference(endpoint, 'position') === undefined ? [endpoint] : [];
-      if (typeof endpoint === 'object' && 'id' in endpoint) {
-        return context.lookupReference(endpoint.id, 'position') === undefined ? [endpoint.id] : [];
-      }
-      return [];
-    });
+    return position.between.flatMap(endpoint => collectMissingPositionIds(endpoint as EvaluablePosition, context));
   }
   if ('origin' in position && position.origin !== undefined) return collectMissingPositionIds(position.origin, context);
   return [];
@@ -200,7 +195,12 @@ export const layoutNode = (
     measurement,
     placement:
       prepared?.labels?.[index]?.placement ??
-      placeNodeLabel({ shape, boundary, geometry: provisional.geometry }, measurement, canon.labels[index]),
+      placeNodeLabel(
+        { shape, boundary, geometry: provisional.geometry },
+        measurement,
+        canon.labels[index],
+        context.boundaryState,
+      ),
   }));
   return {
     ...layout,

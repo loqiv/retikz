@@ -300,8 +300,9 @@ export const evaluateCompositeCallback = (
   frame: CallbackFrame,
   irPath: PropertyPath,
   context: CompositeProbeContext,
-  memoSlot?: CompositeMemoSlot,
+  options: { memoSlot?: CompositeMemoSlot; probe?: boolean } = {},
 ): CompositeCompileSnapshot => {
+  const { memoSlot, probe } = options;
   const inputs = frame.context.compositeInput;
   const instances = context.runtime.state.composite.layoutInstances;
   const instance = (inputs && instances.get(inputs)) ?? new LayoutInstance();
@@ -361,6 +362,7 @@ export const evaluateCompositeCallback = (
       stage.finish();
     }
   } catch (thrown) {
+    if (probe !== true) throw thrown;
     throw wrapCompositeCallbackError(thrown, context.key, context.occurrence);
   }
 };
@@ -388,7 +390,7 @@ export const prepareCompositeMeasurement = (
   const runtime = parent.runtime.context.shouldCaptureArtifacts
     ? { context: { ...parent.runtime.context, shouldCaptureArtifacts: false }, state: parent.runtime.state }
     : parent.runtime;
-  const context = {
+  const context: CompositeProbeContext = {
     runtime,
     host: parent.host,
     owner,
@@ -397,6 +399,7 @@ export const prepareCompositeMeasurement = (
     compositeDepth,
     subtreeContext: parent.subtreeContext,
     checkWarning,
+    prepareMeasurement: prepareCompositeMeasurement,
   };
   const frame = {
     context: {

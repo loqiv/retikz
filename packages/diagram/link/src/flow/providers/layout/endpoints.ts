@@ -6,8 +6,8 @@ import type {
   FlowEndpointOrigin,
   FlowLayoutEndpoint,
   FlowLayoutExecutionContext,
-  InputFlowLayoutComputation,
   FlowLayoutElementOutput,
+  InputFlowLayoutEdge,
 } from '../../contract';
 import type { FlowEndpointTarget } from '../../schemas';
 
@@ -74,12 +74,12 @@ const allocationFailure = (record: EndpointRecord, reason: string): never => {
 
 /** 按元素与侧边汇总关系端点约束，保留固定 `anchor` 并在各侧为请求分离的端点分配均分槽位。固定锚点冲突或无可用分离槽位时抛出 `RetikzLinkError` */
 export const allocateFlowEndpoints = (
-  input: InputFlowLayoutComputation,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
 ): ReadonlyArray<FlowEdgeEndpoints> => {
   const constrainedElementIdSet = new Set<string>();
-  for (const relation of input.edges) {
+  for (const relation of edges) {
     for (const endpoint of [relation.source, relation.target]) {
       if (endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate') {
         constrainedElementIdSet.add(endpoint.id);
@@ -87,7 +87,7 @@ export const allocateFlowEndpoints = (
     }
   }
   if (constrainedElementIdSet.size === 0) {
-    return input.edges.map(relation => ({
+    return edges.map(relation => ({
       source: { id: relation.source.id },
       target: { id: relation.target.id },
     }));
@@ -96,7 +96,7 @@ export const allocateFlowEndpoints = (
   const boundsById = new Map(elements.map(element => [element.id, element.bounds] as const));
   const records: Array<EndpointRecord> = [];
 
-  for (const [edgeIndex, relation] of input.edges.entries()) {
+  for (const [edgeIndex, relation] of edges.entries()) {
     for (const end of ['source', 'target'] as const) {
       const endpoint = relation[end];
       if (!constrainedElementIdSet.has(endpoint.id)) {
@@ -200,7 +200,7 @@ export const allocateFlowEndpoints = (
     }
   }
 
-  return input.edges.map((_, index) => ({
+  return edges.map((_, index) => ({
     source: records[index * 2].output,
     target: records[index * 2 + 1].output,
   }));

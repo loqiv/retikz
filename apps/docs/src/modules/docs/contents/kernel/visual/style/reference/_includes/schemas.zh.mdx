@@ -63,10 +63,6 @@
   }}
 />
 
-### PatternShapeNameSchema
-
-<ZodSchema name="PatternShapeNameSchema" description="内置或已注册的图案名称" />
-
 ### PatternLineStyleSchema
 
 <ZodSchema
@@ -132,7 +128,7 @@
   name="DropShadowSchema"
   description="主几何的外投影配置"
   descriptions={{
-    preset: '预设档位，为偏移、模糊和颜色提供初值；显式字段优先',
+    preset: '有效预设档位（sm / md / lg / xl / 2xl，不含 none），为偏移、模糊和颜色提供初值；显式字段优先',
     offsetX: '水平偏移；无预设时必填',
     offsetY: '垂直偏移；屏幕坐标中正数向下，无预设时必填',
     blur: '非负模糊半径；0 表示硬边',

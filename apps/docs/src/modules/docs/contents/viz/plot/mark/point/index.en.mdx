@@ -266,16 +266,15 @@ In the demo below, select polar coordinates and a rectangle, then change Orienta
 
 `shape` can select a constant shape or map a categorical field to shapes. This example compares constant shapes: choose a circle, rectangle or diamond, or use a parameterized reference to set the number of star points or polygon sides. Rotation and size apply to the selected shape.
 
-| Property       | Meaning               | Description                                                                                                                                    |
-| -------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shape`        | Node shape            | A registered name or `{ type, params }` reference; field bindings require categorical data, not continuous or temporal data                    |
-| `orientation`  | Orientation reference | Mark-level configuration: `{ kind: 'screen' }` by default, or `{ kind: 'coordinate', role, align: 'tangent' / 'normal' }`; not a field channel |
-| `rotate`       | Rotation angle        | Adds a constant or field-bound angle to the orientation in degrees; rotating a circle has no visible effect                                    |
-| `scale`        | Node scale            | A uniform factor or `{ x, y, default }` axis configuration; does not change the data position                                                  |
-| `cornerRadius` | Corner radius         | A nonnegative value; the effect depends on shape support. Select a rectangle to observe it                                                     |
-| `padding`      | Inner spacing         | Spacing from content to border; a number or a directional spacing object                                                                       |
-| `margin`       | Connection margin     | An offset outside the connection boundary; affects connections without changing the visible fill shape                                         |
-| `boundary`     | Connection boundary   | The connection contour: `shape`, `circle`, or a shape reference; independent of the visible `shape`                                            |
+| Property      | Meaning               | Description                                                                                                                                                                         |
+| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shape`       | Node shape            | A registered name or `{ type, params }` reference (configure rectangle corners via `params.cornerRadius`); field bindings require categorical data, not continuous or temporal data |
+| `orientation` | Orientation reference | Mark-level configuration: `{ kind: 'screen' }` by default, or `{ kind: 'coordinate', role, align: 'tangent' / 'normal' }`; not a field channel                                      |
+| `rotate`      | Rotation angle        | Adds a constant or field-bound angle to the orientation in degrees; rotating a circle has no visible effect                                                                         |
+| `scale`       | Node scale            | A uniform factor or `{ x, y, default }` axis configuration; does not change the data position                                                                                       |
+| `padding`     | Inner spacing         | Spacing from content to border; a number or a directional spacing object                                                                                                            |
+| `margin`      | Connection margin     | An offset outside the connection boundary; affects connections without changing the visible fill shape                                                                              |
+| `boundary`    | Connection boundary   | The connection contour: `shape`, `circle`, or a shape reference; independent of the visible `shape`                                                                                 |
 
 The star shape is provided by `starShapeDefinition` from `@retikz/extension`; this example registers it explicitly through Layout’s `compile.shapes`.
 

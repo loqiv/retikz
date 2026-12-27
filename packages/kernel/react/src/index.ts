@@ -19,7 +19,6 @@ export type {
   PathProps,
   RectangleStepProps,
   ScopeProps,
-  ScopeStyleProps,
   SmoothStepProps,
   StepLabelProps,
   StepProps,
@@ -45,6 +44,7 @@ export type {
   ThemeProviderProps,
 } from './container';
 export { RetikzReactError, RetikzReactErrorCode } from './error';
+export type { RetikzReactErrorOptions } from './error';
 export { EVENT_PROP_TO_NAME, mapReactItemKey } from './shared';
 export type {
   HydrationEventPropName,

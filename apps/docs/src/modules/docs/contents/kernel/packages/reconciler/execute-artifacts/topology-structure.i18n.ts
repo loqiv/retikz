@@ -1,6 +1,6 @@
 import type { Lang } from '@/i18n';
 
-/** resolveSceneTopology 输出结构示例 Block 图双语文本 */
+/** 绑定提交标记后的 SceneTopology 输出结构示例 Block 图双语文本 */
 export const topologyStructureI18n = {
   zh: {
     resName: 'SceneTopology (rev = 3)',

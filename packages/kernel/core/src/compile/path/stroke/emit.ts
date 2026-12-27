@@ -48,14 +48,14 @@ export const emitStrokePath = (
     });
 
   const labels = emitStrokeLabels(resolution, layout.labels, context, prepared?.labels);
-  const marks = emitStrokeMarks(resolution, layout, context, {
+  const marks = emitStrokeMarks(resolution, layout.marks, context.round, {
     appearanceOf: getOrCreateAppearance,
     registerPaint,
     prepared: prepared?.marks,
   });
   const arrows =
     prepared?.body === undefined
-      ? emitStrokeArrows(resolution, layout, context, registerPaint, prepared?.arrows)
+      ? emitStrokeArrows(resolution, layout.body.contacts, context.round, registerPaint, prepared?.arrows)
       : undefined;
   const body =
     prepared?.body ??

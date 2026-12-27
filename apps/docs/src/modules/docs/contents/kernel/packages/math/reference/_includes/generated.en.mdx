@@ -143,7 +143,7 @@ export declare const normalizeDegrees: (degrees: number) => number;
 
 ## Contours and fillets
 
-#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={17}>ArcSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={23}>ArcSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -151,14 +151,14 @@ export declare const normalizeDegrees: (degrees: number) => number;
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                                     |
-| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Center coordinate `[x, y]`                                                                                      |
-| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise (increasing angles) |
-| `endAngleDeg`       | `number`   | —       | End angle in degrees                                                                                            |
-| `kind`              | `'arc'`    | —       | Segment kind discriminator                                                                                      |
-| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                  |
-| `startAngleDeg`     | `number`   | —       | Start angle in degrees (`0°` points along `+x` and `90°` along `+y` in screen coordinates)                      |
+| Member              | Type       | Default | Description                                                                                                                                                                       |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Center coordinate `[x, y]`                                                                                                                                                        |
+| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise in screen coordinates; when omitted, determined by the ordering of start and end angles (`endAngleDeg < startAngleDeg` sweeps counterclockwise) |
+| `endAngleDeg`       | `number`   | —       | End angle in degrees                                                                                                                                                              |
+| `kind`              | `'arc'`    | —       | Segment kind discriminator                                                                                                                                                        |
+| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                                                                                    |
+| `startAngleDeg`     | `number`   | —       | Start angle in degrees (`0°` points along `+x` and `90°` along `+y` in screen coordinates)                                                                                        |
 
 </ApiTable>
 
@@ -181,7 +181,7 @@ export type ArcSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourCommand</ApiSourceLink>
+#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={42}>ContourCommand</ApiSourceLink>
 
 <DocTabs defaultValue="move">
 
@@ -215,14 +215,14 @@ export type ArcSegment = {
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                 |
-| ------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Arc center                                                                                  |
-| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise |
-| `endAngleDeg`       | `number`   | —       | Arc end angle in degrees                                                                    |
-| `kind`              | `'arc'`    | —       | Draws a circular arc segment                                                                |
-| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                              |
-| `startAngleDeg`     | `number`   | —       | Arc start angle in degrees (`0°` points along `+x`)                                         |
+| Member              | Type       | Default | Description                                                                                                                                                                       |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Arc center                                                                                                                                                                        |
+| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise in screen coordinates; when omitted, determined by the ordering of start and end angles (`endAngleDeg < startAngleDeg` sweeps counterclockwise) |
+| `endAngleDeg`       | `number`   | —       | Arc end angle in degrees                                                                                                                                                          |
+| `kind`              | `'arc'`    | —       | Draws a circular arc segment                                                                                                                                                      |
+| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                                                                                    |
+| `startAngleDeg`     | `number`   | —       | Arc start angle in degrees (`0°` points along `+x`)                                                                                                                               |
 
 </ApiTable>
 
@@ -269,7 +269,7 @@ export type ContourCommand =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={36}>ContourSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourSegment</ApiSourceLink>
 
 <DocTabs defaultValue="arc">
 
@@ -277,14 +277,14 @@ export type ContourCommand =
 
 <ApiTable>
 
-| Member              | Type       | Default | Description                                                                                                     |
-| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Center coordinate `[x, y]`                                                                                      |
-| `counterClockwise?` | `boolean`  | `false` | Whether to sweep counterclockwise in screen coordinates; `false` or omitted means clockwise (increasing angles) |
-| `endAngleDeg`       | `number`   | —       | End angle in degrees                                                                                            |
-| `kind`              | `'arc'`    | —       | Segment kind discriminator                                                                                      |
-| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                  |
-| `startAngleDeg`     | `number`   | —       | Start angle in degrees (`0°` points along `+x` and `90°` along `+y` in screen coordinates)                      |
+| Member              | Type       | Default | Description                                                                                                                                                                       |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Center coordinate `[x, y]`                                                                                                                                                        |
+| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise in screen coordinates; when omitted, determined by the ordering of start and end angles (`endAngleDeg < startAngleDeg` sweeps counterclockwise) |
+| `endAngleDeg`       | `number`   | —       | End angle in degrees                                                                                                                                                              |
+| `kind`              | `'arc'`    | —       | Segment kind discriminator                                                                                                                                                        |
+| `radius`            | `number`   | —       | Arc radius in current drawing coordinate units                                                                                                                                    |
+| `startAngleDeg`     | `number`   | —       | Start angle in degrees (`0°` points along `+x` and `90°` along `+y` in screen coordinates)                                                                                        |
 
 </ApiTable>
 
@@ -356,7 +356,7 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={548}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={583}>buildContourCommands</ApiSourceLink>
 
 Emits the original contour when `fillets` is empty; otherwise `fillets` must match the same `segments` and `closed` flag (from `solveContourFillets`), trimming segments and inserting arcs at unclamped seams
 
@@ -391,7 +391,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={607}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={642}>intersectContourRay</ApiSourceLink>
 
 The ray direction is `toward - rayOrigin`; intersects the original contour when `fillets` is empty, or the trimmed segments and fillet arcs otherwise, returning the nearest forward hit
 
@@ -428,7 +428,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={511}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={546}>solveContourFillets</ApiSourceLink>
 
 Returns one entry per seam where index `i` connects the end of segment `i` to the start of the next segment. Automatically clamps radii when adjacent segments are too short (setting `isClampedToZero: true` to preserve sharp corners). When `closed` is `false`, appends an `isClampedToZero: true` placeholder so the length always equals `segments.length` for direct use with `buildContourCommands` and `intersectContourRay`
 
@@ -509,7 +509,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={492}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={527}>verticesToSegments</ApiSourceLink>
 
 Returns an empty array for empty input, a self-loop for one vertex, and two opposite segments for two vertices. Preserves input winding and duplicate vertices while reusing input point references directly
 

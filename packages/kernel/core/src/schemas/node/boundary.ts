@@ -1,8 +1,9 @@
 import type { ValueOf } from '@retikz/foundation';
-import { createOpenStringSchema, JsonObjectSchema, NonBlankStringSchema } from '@retikz/foundation';
+import { createOpenStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { createExcludedNameSchema } from '../_shared';
 import { BuiltinShape, DiamondShapeRefSchema, PolygonShapeRefSchema } from './shape';
 
 /** 连接面内置关键字：Self 是编译期保留语义，Circle 由内置 boundary provider 解析 */
@@ -53,20 +54,14 @@ export const EllipseBoundaryRefSchema = strictObject({
   params: BuiltinBoundaryParamsSchema.optional(),
 }).describe('Built-in ellipse connection boundary reference.');
 
-const BUILTIN_BOUNDARY_REF_TYPES: ReadonlySet<string> = new Set([BuiltinBoundary.Self, ...Object.values(BuiltinShape)]);
-
 /** 自定义连接面或自定义形状回退引用 */
 export const CustomBoundaryRefSchema = strictObject({
-  type: NonBlankStringSchema.describe(
-    'Custom boundary or shape name registered via CompileOptions.boundaries or CompileOptions.shapes.',
-  ),
+  type: createExcludedNameSchema(
+    [BuiltinBoundary.Self, ...Object.values(BuiltinShape)],
+    'Built-in boundary type must match its built-in params schema.',
+  ).describe('Custom boundary or shape name registered via CompileOptions.boundaries or CompileOptions.shapes.'),
   params: JsonObjectSchema.optional().describe('JSON parameters owned by the selected custom boundary or shape.'),
-})
-  .refine(value => !BUILTIN_BOUNDARY_REF_TYPES.has(value.type), {
-    path: ['type'],
-    error: 'Built-in boundary type must match its built-in params schema.',
-  })
-  .describe('Custom connection boundary selected by its registered name.');
+}).describe('Custom connection boundary selected by its registered name.');
 
 /** 带参数的节点连接面引用 */
 export const BoundaryRefSchema = union([

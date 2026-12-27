@@ -32,10 +32,10 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 
 /** 构造按最终外接半轴生成 6 个顺时针长六边形局部顶点的函数 */
 const hexagonVertices =
-  (params: HexagonShapeParams) =>
+  (maxShoulderDepth: number) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {
     // 将尖肩深度钳制在最终半宽以内，防止上下水平边反向交叉
-    const shoulderDepth = Math.min(halfWidth, params.shoulderDepth);
+    const shoulderDepth = Math.min(halfWidth, maxShoulderDepth);
     const innerX = halfWidth - shoulderDepth;
 
     return [
@@ -64,15 +64,16 @@ export const hexagonShapeDefinition = defineShape<HexagonShapeParams>({
       innerHalfHeight,
       sharp,
       params.cornerRadius,
-      hexagonVertices(params),
+      hexagonVertices(params.shoulderDepth),
     );
   },
   computeBoundaryPoint: (bounds, toward, params) =>
-    polygonBoundaryPoint(bounds, toward, params.cornerRadius, hexagonVertices(params)),
+    polygonBoundaryPoint(bounds, toward, params.cornerRadius, hexagonVertices(params.shoulderDepth)),
   resolveAnchor: polygonAnchor,
-  computeConnectionEnvelope: (bounds, kind, params) => polygonConnectionEnvelope(bounds, kind, hexagonVertices(params)),
+  computeConnectionEnvelope: (bounds, kind, params) =>
+    polygonConnectionEnvelope(bounds, kind, hexagonVertices(params.shoulderDepth)),
   emit: (bounds, style, round, params) =>
-    emitPolygon(bounds, style, round, params.cornerRadius, hexagonVertices(params)),
+    emitPolygon(bounds, style, round, params.cornerRadius, hexagonVertices(params.shoulderDepth)),
   scaleParams: (params, scaleX, scaleY) => {
     const factor = Math.sqrt(scaleX * scaleY);
     return {

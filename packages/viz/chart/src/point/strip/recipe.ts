@@ -63,15 +63,15 @@ const invalidStripTopology = (message: string, path: ReadonlyArray<string | numb
 
 const resolveScaleContinuity = (
   scale: IRPlotScaleOperation,
-  context: ChartGuideDefaultsResolveContext,
+  runtime: ChartGuideDefaultsResolveContext['runtime'],
 ): 'continuous' | 'discrete' => {
-  const definition = context.runtime.scales.get(scale.type);
+  const definition = runtime.scales.get(scale.type);
   if (definition === undefined) {
     throw invalidStripTopology(`Strip position scale type "${scale.type}" is not registered`, ['recipe', 'encodings']);
   }
 
   const policy = resolvePositionScalePolicy(scale.type, {
-    positionScalePolicies: context.runtime.positionScalePolicies,
+    positionScalePolicies: runtime.positionScalePolicies,
   });
   if (policy === undefined) {
     throw invalidStripTopology(`Strip scale "${scale.name}" must use a position Scale Definition`, [
@@ -86,9 +86,9 @@ const resolveScaleContinuity = (
 const resolveCoordinateContinuity = (
   coordinate: IRPlotCoordinateOperation,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
-  context: ChartGuideDefaultsResolveContext,
+  runtime: ChartGuideDefaultsResolveContext['runtime'],
 ): Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>> => {
-  const coordinateDefinition = context.runtime.coordinates.get(coordinate.type);
+  const coordinateDefinition = runtime.coordinates.get(coordinate.type);
   if (coordinateDefinition === undefined) {
     throw invalidStripTopology(`Strip coordinate type "${coordinate.type}" is not registered`, ['coordinate']);
   }
@@ -108,7 +108,7 @@ const resolveCoordinateContinuity = (
       ]);
     }
 
-    continuityByRole[role] = resolveScaleContinuity(scale, context);
+    continuityByRole[role] = resolveScaleContinuity(scale, runtime);
   }
 
   return continuityByRole as Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>>;
@@ -128,7 +128,9 @@ const resolveStripContinuityByRole = (
   }
 
   const scaleByName = new Map(context.scales.map(scale => [scale.name, scale]));
-  const [first, ...rest] = coordinates.map(coordinate => resolveCoordinateContinuity(coordinate, scaleByName, context));
+  const [first, ...rest] = coordinates.map(coordinate =>
+    resolveCoordinateContinuity(coordinate, scaleByName, context.runtime),
+  );
   if (rest.some(item => item.x !== first.x || item.y !== first.y)) {
     throw invalidStripTopology('Strip view coordinates must share the same discrete and continuous roles', [
       'plotExtension',

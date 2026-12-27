@@ -70,7 +70,7 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
       };
 
     const { entries, ...input } = props;
-    const normalized = createCellCollector(context, mapProviderContribution);
+    const normalized = createCellCollector(context.normalizeChildren, mapProviderContribution);
     const normalizedEntries = entries.map((entry, index) => ({
       key: normalized.normalize(entry.key, () => ['entries', index, 'key']),
       value: normalized.normalize(entry.value, () => ['entries', index, 'value']),

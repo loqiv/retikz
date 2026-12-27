@@ -1,14 +1,14 @@
-import { createCompositeInputBindings } from '@retikz/core';
+import {
+  captureCompositeInputScope,
+  createCompositeInputBindings,
+  resolveCompositeInputScope,
+  selectCompositeInputScope,
+} from '@retikz/core';
 import type { CompositeInputBinding, IRComposite, IRScene } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import {
-  captureCompositeInputScope,
-  resolveCompositeInputScope,
-  selectCompositeInputScope,
-} from '../../src/contract/composite';
 
 for (const count of [100, 1_000]) {
   for (const shape of ['sparse', 'dense', 'deep'] as const) {

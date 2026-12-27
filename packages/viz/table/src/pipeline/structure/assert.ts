@@ -23,7 +23,7 @@ const assertUniqueIds = (owner: string, values: ReadonlyArray<{ id?: string }>):
 export const assertTableStructureOutput = (
   output: TableStructureOutput,
   source: TableStructureValidationSource,
-  context: TableStructureContext,
+  data: TableStructureContext['data'],
 ): void => {
   assertUniqueIds('row', output.rows);
   assertUniqueIds('column', output.columns);
@@ -31,7 +31,7 @@ export const assertTableStructureOutput = (
   const occupancy = Array.from({ length: output.rows.length }, () =>
     Array.from<{ cellIndex: number; cellId?: string } | undefined>({ length: output.columns.length }),
   );
-  const sourceIndices = new Set(context.data?.sourceIndices ?? []);
+  const sourceIndices = new Set(data?.sourceIndices ?? []);
 
   for (const [rowIndex, row] of output.rows.entries()) {
     const rowLabel = row.id === undefined ? `at index ${rowIndex}` : `"${row.id}"`;
@@ -81,11 +81,10 @@ export const assertTableStructureOutput = (
     }
 
     if (cell.source?.kind === TableCellSourceKind.Field) {
-      if (context.data === undefined)
-        throw new RetikzTableError(`Cell ${cellLabel} field source requires data context`);
+      if (data === undefined) throw new RetikzTableError(`Cell ${cellLabel} field source requires data context`);
       if (cell.location !== TableCellLocation.Body)
         throw new RetikzTableError(`Cell ${cellLabel} field source must be a body Cell`);
-      if (cell.source.reference !== context.data.reference) {
+      if (cell.source.reference !== data.reference) {
         throw new RetikzTableError(`Cell ${cellLabel} field source reference does not match Table data reference`);
       }
 

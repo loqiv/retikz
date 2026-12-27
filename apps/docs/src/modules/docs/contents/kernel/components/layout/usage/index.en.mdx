@@ -161,9 +161,9 @@ Use `viewBox` only for fixed framing or clipping. Ordinary figures keep automati
 
 Whole-figure defaults are defined by a root [Scope](/kernel/components/scope/usage) wrapping all primitives, available in React, Vanilla, and IR. Layout provides the `rootScope` shorthand for JSX: it creates this Scope and passes through `defaults`. In Vanilla, use `scope(...)`; in IR, declare `type: 'scope'` in the scene's `children` and wrap all primitives in it.
 
-| Property    | Type              | Description                                                                                                      |
-| ----------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `rootScope` | `ScopeStyleProps` | Sets shared styles (`style`), host defaults (`node` / `path`), and inheritance barriers (`reset`) via `defaults` |
+| Property    | Type                             | Description                                                                                                      |
+| ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `rootScope` | `Pick<ScopeOptions, 'defaults'>` | Sets shared styles (`style`), host defaults (`node` / `path`), and inheritance barriers (`reset`) via `defaults` |
 
 The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `rootScope.defaults.style` to update every primitive; fill and padding in `rootScope.defaults.node` affect only the nodes. The blue color, stroke width, and padding are chosen for this demo, not library defaults.
 
@@ -259,7 +259,7 @@ The most common props on this page are listed below. See the [API Reference](/ke
     {
       name: 'rootScope',
       kind: 'property',
-      type: 'ScopeStyleProps',
+      type: "Pick<ScopeOptions, 'defaults'>",
       description:
         'The implicit root Scope for JSX children. Use it to set figure-wide cascading styles and primitive defaults.',
     },

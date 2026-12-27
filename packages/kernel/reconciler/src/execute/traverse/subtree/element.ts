@@ -22,8 +22,8 @@ import type { AxisAlignedBounds } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
-import { createExecutionInvariantError } from '../../runtime';
 import {
+  createExecutionInvariantError,
   visitDuplicateSiblingKeys,
   createCompileChildPath,
   enrichLayoutProbeError,
@@ -222,20 +222,6 @@ export class CompileElementExecutor {
   }
 
   /** 准备声明的来源与输入绑定并编译，不生成子节点计算任务 */
-  private selectScopeInput(source: CompositeInputScope, index: number) {
-    const scopes = this.runtime.state.composite.scopeInputs;
-    let children = scopes.get(source);
-    if (!children) {
-      children = new Map();
-      scopes.set(source, children);
-    }
-    let inputs = children.get(index);
-    if (!inputs) {
-      inputs = selectCompositeInputScope(source, ['children', index]);
-      children.set(index, inputs);
-    }
-    return inputs;
-  }
   compileChild(
     child: IRChild,
     index: number,
@@ -287,7 +273,22 @@ export class CompileElementExecutor {
     return semanticOwner;
   }
 
-  /** 编译已准备来源与输入绑定的子项，并统一包装外部编译失败 */
+  private selectScopeInput(source: CompositeInputScope, index: number) {
+    const scopes = this.runtime.state.composite.scopeInputs;
+    let children = scopes.get(source);
+    if (!children) {
+      children = new Map();
+      scopes.set(source, children);
+    }
+    let inputs = children.get(index);
+    if (!inputs) {
+      inputs = selectCompositeInputScope(source, ['children', index]);
+      children.set(index, inputs);
+    }
+    return inputs;
+  }
+
+  /** 编译已准备来源与输入绑定的子项；仅在布局试算（probe）阶段统一包装外部编译失败，常规编译原错透传 */
   private compilePreparedChild(
     child: IRChild,
     frame: SubtreeCompileRuntime,
@@ -299,7 +300,7 @@ export class CompileElementExecutor {
         this.compileElement(child, frame, site, memoSlot);
       });
     } catch (thrown) {
-      if (isFatalProbeError(thrown)) throw thrown;
+      if (this.options.probe !== true || isFatalProbeError(thrown)) throw thrown;
 
       const providerKey = 'namespace' in child ? `${child.namespace}.${child.type}` : child.type;
       if (isLayoutProbeRecoverableError(thrown)) {
@@ -355,7 +356,6 @@ export class CompileElementExecutor {
         {
           memoSlot,
           probe: this.options.probe,
-          assembleLayout: site.occurrence === this.options.occurrence ? this.options.assembleLayout : undefined,
         },
       );
       return;

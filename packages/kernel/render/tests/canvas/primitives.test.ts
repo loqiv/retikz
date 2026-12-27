@@ -430,3 +430,105 @@ describe('drawScene 异常恢复（L-17）', () => {
     expect(restores).toBe(saves);
   });
 });
+
+describe('Canvas 图片描边与 CSS var() 统一解析', () => {
+  it('stroke image 资源使用 getImage + createOffscreen 生成 CanvasPattern 描边；缺少能力时告警跳过', () => {
+    const img = { naturalWidth: 20, naturalHeight: 20 } as unknown as CanvasImageSource;
+    const off = createSpyCanvasContext();
+    (off as unknown as { canvas: object }).canvas = { offscreen: true };
+    const ctx = createSpyCanvasContext();
+    const imageStrokeScene: Scene = {
+      animations: [],
+      layout: { x: 0, y: 0, width: 60, height: 40 },
+      resources: {
+        paints: [{ kind: 'paint', id: 'img-stroke', spec: { kind: 'image', href: 'tex.png', fit: 'contain' } }],
+        clips: [],
+      },
+      primitives: [
+        {
+          type: 'rect',
+          x: 10,
+          y: 10,
+          width: 30,
+          height: 20,
+          stroke: { kind: 'resourceRef', id: 'img-stroke' },
+          strokeWidth: 4,
+        },
+      ],
+    };
+
+    drawScene(ctx as unknown as CanvasRenderingContext2D, imageStrokeScene, {
+      getImage: () => img,
+      createOffscreen: () => off as unknown as CanvasRenderingContext2D,
+    });
+
+    expect(off.calls.filter(call => call.name === 'drawImage')).toHaveLength(1);
+    const patternCalls = ctx.calls.filter(call => call.name === 'createPattern');
+    expect(patternCalls).toHaveLength(1);
+    expect(patternCalls[0].args[1]).toBe('repeat');
+    expect(ctx.calls.filter(call => call.name === 'stroke')).toHaveLength(1);
+
+    const warnings: Array<string> = [];
+    const noOffCtx = createSpyCanvasContext();
+    drawScene(noOffCtx as unknown as CanvasRenderingContext2D, imageStrokeScene, {
+      getImage: () => img,
+      onWarn: warning => warnings.push(warning.message),
+    });
+    expect(noOffCtx.calls.filter(call => call.name === 'stroke')).toHaveLength(0);
+    expect(warnings).toEqual([expect.stringContaining('createOffscreen')]);
+  });
+
+  it('Canvas 统一解析 var(--name, fallback)、递归变量与 currentColor，无法解析或解析为 none 时跳过', () => {
+    const ctx = createSpyCanvasContext();
+    const warnings: Array<string> = [];
+    const varScene: Scene = {
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 60 },
+      resources: { paints: [], clips: [] },
+      primitives: [
+        { type: 'rect', x: 0, y: 0, width: 20, height: 20, fill: 'var(--brand)', stroke: 'var(--missing, #123456)' },
+        { type: 'rect', x: 30, y: 0, width: 20, height: 20, fill: 'var(--alias, currentColor)' },
+        { type: 'rect', x: 60, y: 0, width: 20, height: 20, fill: 'var(--loop-a)' },
+        { type: 'rect', x: 80, y: 0, width: 20, height: 20, fill: 'var(--empty-fill)' },
+        {
+          type: 'text',
+          x: 0,
+          y: 40,
+          lines: [{ text: 'hi' }, { text: 'skip', fill: 'var(--missing-line)' }],
+          fontSize: 12,
+          align: 'start',
+          baseline: 'top',
+          lineHeight: 14,
+          measuredWidth: 16,
+          measuredHeight: 14,
+          fill: 'var(--ink, #222222)',
+        },
+      ],
+    };
+
+    drawScene(ctx as unknown as CanvasRenderingContext2D, varScene, {
+      currentColor: '#0f172a',
+      resolveCssVar: name => {
+        if (name === '--brand') return 'var(--primary)';
+        if (name === '--primary') return '#2563eb';
+        if (name === '--empty-fill') return 'none';
+        if (name === '--loop-a') return 'var(--loop-b)';
+        if (name === '--loop-b') return 'var(--loop-a)';
+        return undefined;
+      },
+      onWarn: warning => warnings.push(warning.message),
+    });
+
+    const fills = ctx.calls.filter(call => call.name === 'fill').map(call => call.fillStyle);
+    const strokes = ctx.calls.filter(call => call.name === 'stroke').map(call => call.strokeStyle);
+    const texts = ctx.calls.filter(call => call.name === 'fillText').map(call => call.fillStyle);
+
+    expect(fills).toEqual(['#2563eb', '#0f172a']);
+    expect(strokes).toEqual(['#123456']);
+    expect(texts).toEqual(['#222222']);
+    expect(warnings).toEqual([
+      expect.stringContaining('var(--loop-a)'),
+      expect.stringContaining('var(--missing-line)'),
+    ]);
+  });
+});

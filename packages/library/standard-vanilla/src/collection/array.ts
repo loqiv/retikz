@@ -43,7 +43,7 @@ export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
       };
 
     const { items, ...input } = props;
-    const normalized = createCellCollector(context, arrayProviderContribution);
+    const normalized = createCellCollector(context.normalizeChildren, arrayProviderContribution);
     const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
     normalized.flush();
 

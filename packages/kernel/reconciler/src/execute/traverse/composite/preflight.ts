@@ -1,17 +1,12 @@
 import { createContractViolationError, guardProviderOutput, resolveClip } from '@retikz/core';
 
-import type { CompositeCompileOwner, CompositeReplay, SelectedPlacement } from '../../runtime';
+import type { CompileRuntime, CompositeCompileOwner, CompositeReplay, SelectedPlacement } from '../../runtime';
 import { isCompositeOutputHandle } from './handle';
-import type {
-  CompositeExecutionContext,
-  PreparedCompositeOutputs,
-  PreparedReplay,
-  PreparedRuntimeOutput,
-} from './types';
+import type { PreparedCompositeOutputs, PreparedReplay, PreparedRuntimeOutput } from './types';
 
 /** 预检完整输出树并在成功后消费句柄 */
 export const preflightCompositeOutputs = (
-  execution: CompositeExecutionContext,
+  runtime: CompileRuntime,
   outputs: ReadonlyArray<unknown>,
   owner: CompositeCompileOwner,
 ): PreparedCompositeOutputs => {
@@ -32,7 +27,7 @@ export const preflightCompositeOutputs = (
       throw createContractViolationError(`${owner.label} received an invalid or forged output child.`);
     }
 
-    const entry = execution.runtime.state.composite.outputChildren.get(handle);
+    const entry = runtime.state.composite.outputChildren.get(handle);
     if (entry === undefined) {
       throw createContractViolationError(
         `${owner.label} received an output child that does not belong to this compile or was forged.`,
@@ -64,11 +59,11 @@ export const preflightCompositeOutputs = (
       const { props } = entry.child;
       const clip = guardProviderOutput(owner.label, () => props.clip);
       const scopeClipPath =
-        clip === undefined || execution.runtime.context.layoutOnly !== undefined
+        clip === undefined || runtime.context.layoutOnly !== undefined
           ? undefined
-          : execution.runtime.state.workspace.clipRegistry.lower(
+          : runtime.state.workspace.clipRegistry.lower(
               resolveClip(clip, {
-                clipRegistry: execution.runtime.context.registries.clipRegistry,
+                clipRegistry: runtime.context.registries.clipRegistry,
                 irPath: ['clip'],
               }),
             );
@@ -77,14 +72,13 @@ export const preflightCompositeOutputs = (
         ...(scopeClipPath === undefined ? {} : { scopeClipPath }),
       });
 
-      for (const child of entry.child.children)
-        if (isCompositeOutputHandle(execution.runtime, child)) visitHandle(child);
+      for (const child of entry.child.children) if (isCompositeOutputHandle(runtime, child)) visitHandle(child);
 
       return;
     }
 
     preparedOutputs.set(handle, { output: entry.child });
-    const transaction = execution.runtime.state.composite.replayTransactions.get(entry.child.replay);
+    const transaction = runtime.state.composite.replayTransactions.get(entry.child.replay);
     if (transaction === undefined) {
       throw createContractViolationError(
         `${owner.label} received a replay token that does not belong to this compile or was forged.`,
@@ -111,11 +105,11 @@ export const preflightCompositeOutputs = (
     }
 
     const wrapperClipPath =
-      entry.child.wrapper?.clip === undefined
+      entry.child.wrapper?.clip === undefined || runtime.context.layoutOnly !== undefined
         ? undefined
-        : execution.runtime.state.workspace.clipRegistry.lower(
+        : runtime.state.workspace.clipRegistry.lower(
             resolveClip(entry.child.wrapper.clip, {
-              clipRegistry: execution.runtime.context.registries.clipRegistry,
+              clipRegistry: runtime.context.registries.clipRegistry,
               irPath: ['clip'],
             }),
           );
@@ -126,7 +120,7 @@ export const preflightCompositeOutputs = (
     transactionsToConsume.push(transaction);
   };
 
-  for (const output of outputs) if (isCompositeOutputHandle(execution.runtime, output)) visitHandle(output);
+  for (const output of outputs) if (isCompositeOutputHandle(runtime, output)) visitHandle(output);
   placements.forEach(placement => (placement.used = true));
   entriesToConsume.forEach(entry => (entry.used = true));
   transactionsToConsume.forEach(transaction => (transaction.used = true));

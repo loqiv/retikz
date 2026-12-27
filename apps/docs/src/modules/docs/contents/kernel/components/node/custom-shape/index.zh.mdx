@@ -56,7 +56,7 @@ const badge = defineShape({
 
 要让一个注册名生成多个变体，把参数放进 `{ type, params }`，不要固化在 factory 闭包里。`paramsSchema` 会在编译期校验参数，并把解析结果传给每个几何函数。
 
-下面的 `ngon` 用同一个定义生成任意正多边形。调整 `sides` 会改变持久化在 `shape.params` 中的边数；调整 Node `scale` 只改变布局尺寸。因为 `sides` 是计数，`scaleParams` 原样返回 params。
+下面的 `ngon` 用同一个定义生成任意正多边形。调整 `sides` 会改变持久化在 `shape.params` 中的边数；调整 Node `scale` 只改变布局尺寸。因为 `sides` 是计数而非长度，无需在 `scaleParams` 中缩放它。
 
 <ComponentPreview files={['ngon', 'ngon.preview.tsx']} size="md" defaultSourceFile="ngon.preview.tsx" />
 
@@ -120,17 +120,17 @@ IR 只写注册名或带参引用；宿主负责在每次编译时提供相同�
 
 输出不得携带 `resources` 或 `clipRef`；绘制资源引用只能透传本次 `style.fill` / `style.stroke`。用户通过输入属性选择渐变或已注册的图案，由编译器创建资源。手写其他资源 ID 会在 provider 输出边界报错，嵌套图元遵循相同规则。
 
-| 情况                               | 结果与排查入口                                                    |
-| ---------------------------------- | ----------------------------------------------------------------- |
-| `name` 为空                        | 注册阶段报 provider key 必须是非空字符串                          |
-| 与内置或另一个自定义项同名         | 注册阶段报 `duplicate shape registration`；内置形状不能覆盖       |
-| IR 引用了未注册名称                | 编译报 `Unknown provider`，包含请求名称并列出可用名称             |
-| params 不是 JSON object            | 编译在 `node.shape.params` 路径报 JSON 校验错误                   |
-| params 不符合 `paramsSchema`       | 编译同时报告 shape 名、IR 路径与 zod 细节                         |
-| `resolveAnchor` 不认识专属名称     | 返回 `undefined` 后由编译层报 `Unknown anchor`                    |
-| 未实现 `computeEdgePoint`          | 使用 `{ side, fraction }` 时编译报该 shape 不支持 side anchors    |
-| 未实现 `computeConnectionEnvelope` | 内置 boundary 的 `fit: 'tight'` 回退到 bounds，并产生一次 warning |
-| 返回非法连接包络                   | 编译报错；半轴必须是有限正数，circle 的两个半轴还必须相等         |
+| 情况                                                       | 结果与排查入口                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| `name` 为空                                                | 注册阶段报 provider key 必须是非空字符串                            |
+| 与内置、内置预设（`circle`/`diamond`）或另一个自定义项同名 | 注册阶段抛 `RetikzCoreErrorCode.Provider`；内置形状与预设名不能覆盖 |
+| IR 引用了未注册名称                                        | 编译报 `Unknown provider`，包含请求名称并列出可用名称               |
+| params 不是 JSON object                                    | 编译在 `node.shape.params` 路径报 JSON 校验错误                     |
+| params 不符合 `paramsSchema`                               | 编译同时报告 shape 名、IR 路径与 zod 细节                           |
+| `resolveAnchor` 不认识专属名称                             | 返回 `undefined` 后由编译层报 `Unknown anchor`                      |
+| 未实现 `computeEdgePoint`                                  | 使用 `{ side, fraction }` 时编译报该 shape 不支持 side anchors      |
+| 未实现 `computeConnectionEnvelope`                         | 内置 boundary 的 `fit: 'tight'` 回退到 bounds，并产生一次 warning   |
+| 返回非法连接包络                                           | 编译报错；半轴必须是有限正数，circle 的两个半轴还必须相等           |
 
 <ComponentAlert
   type="warn"
@@ -138,7 +138,7 @@ IR 只写注册名或带参引用；宿主负责在每次编译时提供相同�
   description="emit 收到轴对齐 rect，节点旋转由编译器统一包在外层 group；computeBoundaryPoint / resolveAnchor 回答世界坐标里的连接点，收到的 rect 可带旋转。涉及旋转时先用 worldToLocal 进入局部系，计算后再用 localToWorld 返回世界系。"
 />
 
-默认 `scaleParams` 会按 `Math.sqrt(sx * sy)` 深度缩放 params 中的所有数值叶子。长度参数适合这个默认值；角度、计数或枚举数值必须自行实现 `scaleParams`，只缩放真正的长度。
+省略 `scaleParams` 时，`params` 在节点缩放时保持原样不变（不做隐式递归缩放）。若形状参数包含用户单位长度（如半径、圆角、肩深），应显式实现 `scaleParams` 按需缩放对应长度字段。
 
 `scaleParams` 接收已通过 shape schema 转换的参数，返回相同的输出类型；不要在回调中再执行 Source 转换。
 
