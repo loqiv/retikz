@@ -145,6 +145,11 @@ const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
   return result;
 };
 
+const hasDefinedKey = <TObject extends object, TKey extends string>(
+  record: TObject,
+  key: TKey,
+): record is Extract<TObject, Record<TKey, unknown>> => (record as Record<string, unknown>)[key] !== undefined;
+
 /** 把一个 <Step> props 组装为 Vanilla InputStep，不解析 target */
 export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep => {
   // 首步省略 kind 时只移动游标，不读取边标签
@@ -196,23 +201,36 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         ...(label === undefined ? {} : { label }),
       };
     case 'bend':
-      return 'outAngle' in props || 'inAngle' in props
-        ? {
-            type: 'step',
-            kind: 'bend',
-            to: props.to,
-            ...('outAngle' in props
-              ? { outAngle: props.outAngle, ...pickDefined(props, ['inAngle', 'looseness']) }
-              : { inAngle: props.inAngle, ...pickDefined(props, ['looseness']) }),
-            ...(label === undefined ? {} : { label }),
-          }
-        : {
-            type: 'step',
-            kind: 'bend',
-            to: props.to,
-            ...pickDefined(props, ['bendDirection', 'bendAngle']),
-            ...(label === undefined ? {} : { label }),
-          };
+      if (hasDefinedKey(props, 'outAngle')) {
+        return {
+          type: 'step',
+          kind: 'bend',
+          to: props.to,
+          outAngle: props.outAngle,
+          ...pickDefined(props, ['inAngle', 'looseness']),
+          ...(label === undefined ? {} : { label }),
+        };
+      }
+      if (hasDefinedKey(props, 'inAngle')) {
+        return {
+          type: 'step',
+          kind: 'bend',
+          to: props.to,
+          inAngle: props.inAngle,
+          ...pickDefined(props, ['looseness']),
+          ...(label === undefined ? {} : { label }),
+        };
+      }
+      return {
+        type: 'step',
+        kind: 'bend',
+        to: props.to,
+        ...pickDefined(props as { bendDirection?: 'left' | 'right'; bendAngle?: number }, [
+          'bendDirection',
+          'bendAngle',
+        ]),
+        ...(label === undefined ? {} : { label }),
+      };
     case 'arc':
       return {
         type: 'step',
@@ -224,7 +242,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         ...(label === undefined ? {} : { label }),
       };
     case 'circlePath':
-      return 'startAngle' in props
+      return hasDefinedKey(props, 'startAngle')
         ? {
             type: 'step',
             kind: 'circlePath',
@@ -238,11 +256,11 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
             type: 'step',
             kind: 'circlePath',
             radius: props.radius,
-            ...pickDefined(props, ['closed']),
+            ...pickDefined(props as { closed?: 'closed' }, ['closed']),
             ...(label === undefined ? {} : { label }),
           };
     case 'ellipsePath':
-      return 'startAngle' in props
+      return hasDefinedKey(props, 'startAngle')
         ? {
             type: 'step',
             kind: 'ellipsePath',
@@ -256,7 +274,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
             type: 'step',
             kind: 'ellipsePath',
             radius: props.radius,
-            ...pickDefined(props, ['closed']),
+            ...pickDefined(props as { closed?: 'closed' }, ['closed']),
             ...(label === undefined ? {} : { label }),
           };
     case 'rectangle':

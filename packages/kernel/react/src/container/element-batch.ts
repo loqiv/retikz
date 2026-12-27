@@ -6,9 +6,9 @@ import type { SceneRuntime } from '@retikz/vanilla';
 const canInsert = (child: IRChild): child is InputWeaveElement =>
   !('namespace' in child) && (child.type !== 'scope' || child.children.every(canInsert));
 
-/** ⚡基础元素的类型是固定枚举；只有 Composite 的两个开放名称需要结构化编码 */
+/** ⚡基础元素的类型是固定枚举；只有 Composite 的两个开放名称需要长度前缀编码防冲突 */
 const identity = (child: IRChild, index: number): string => {
-  const type = 'namespace' in child ? JSON.stringify([child.namespace, child.type]) : child.type;
+  const type = 'namespace' in child ? `${child.namespace.length}:${child.namespace}:${child.type}` : child.type;
   if (child.key !== undefined) return type + ':key:' + child.key;
   if (child.id !== undefined) return type + ':id:' + child.id;
   return type + ':index:' + index;
@@ -93,13 +93,23 @@ export const buildElementBatch = (
   const expected = runtime.current;
   const patched: Array<WeaveElementPatch> = [];
 
-  const groupBindings = (bindings: ReadonlyArray<CompositeInputBinding>) => {
-    // ⚡普通场景没有运行时绑定，不为每层 Scope 创建空 Map
+  const groupBindings = (
+    bindings: ReadonlyArray<CompositeInputBinding>,
+    childCount: number,
+  ): Map<number, Array<CompositeInputBinding>> | undefined | null => {
+    // ⚡普通场景没有运行时绑定，不为每层 Scope 创建空 Map；发现非法或越界绑定时返回 null 触发完整替换
     if (!bindings.length) return undefined;
     const groups = new Map<number, Array<CompositeInputBinding>>();
     for (const binding of bindings) {
       const [field, index, ...path] = binding.path;
-      if (field !== 'children' || typeof index !== 'number') continue;
+      if (
+        field !== 'children' ||
+        typeof index !== 'number' ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= childCount
+      )
+        return null;
       const group = groups.get(index);
       const relative = { path, input: binding.input };
       if (group) group.push(relative);
@@ -117,8 +127,9 @@ export const buildElementBatch = (
   ): boolean => {
     const matches = matchChildren(previous, next);
     if (matches === undefined) return false;
-    const previousInputs = groupBindings(oldInputs);
-    const nextInputs = groupBindings(newInputs);
+    const previousInputs = groupBindings(oldInputs, previous.length);
+    const nextInputs = groupBindings(newInputs, next.length);
+    if (previousInputs === null || nextInputs === null) return false;
     const parentId = runtime.getScopeId(oldPath, expected);
     if (matches !== 'aligned') {
       // ⚡保留的下标已严格递增，反向扫描即可先删后插，不再建立 Set
@@ -129,7 +140,7 @@ export const buildElementBatch = (
           cursor--;
           continue;
         }
-        if ('namespace' in previous[i]) return false;
+        if (!canInsert(previous[i])) return false;
         patched.push({ kind: 'remove', target: childTarget(parentId, i) });
       }
     }
@@ -137,7 +148,7 @@ export const buildElementBatch = (
       const child = next[i];
       const oldIndex = matches === 'aligned' ? i : matches[i];
       if (oldIndex === -1) {
-        if (!canInsert(child)) return false;
+        if (!canInsert(child) || nextInputs?.has(i)) return false;
         patched.push({ kind: 'insert', parentId, index: i, elements: [child] });
         continue;
       }
@@ -170,8 +181,11 @@ export const buildElementBatch = (
           )
         )
           return false;
-      } else if (!isJsonStructurallyEqual(prior, child))
-        patched.push({ kind: 'update', target: childTarget(parentId, i), input: child });
+      } else {
+        if (previousInputs?.has(oldIndex) || nextInputs?.has(i)) return false;
+        if (!isJsonStructurallyEqual(prior, child))
+          patched.push({ kind: 'update', target: childTarget(parentId, i), input: child });
+      }
     }
     return true;
   };

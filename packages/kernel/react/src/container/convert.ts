@@ -41,7 +41,7 @@ const inputEmbedFromElement = (
   const id =
     explicitId ??
     `${context.embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${context.nextAnonymousEmbedIndex++}`;
-  const { paintOnly, pointerEvents, ...domainProps } = props;
+  const { paintOnly, pointerEvents, authoring, ...domainProps } = props;
   const authoredProps = createInputEmbedProps(element.type, domainProps, { id, kind: adapter.kind });
   return embed({
     adapter,
@@ -49,7 +49,7 @@ const inputEmbedFromElement = (
     props: authoredProps as never,
     ...(paintOnly === true ? { paintOnly } : {}),
     ...(pointerEvents === 'none' ? { pointerEvents } : {}),
-    ...(props.authoring === undefined ? {} : { authoring: props.authoring }),
+    ...(authoring === undefined ? {} : { authoring }),
   });
 };
 
@@ -130,11 +130,9 @@ const readSceneChildren = (
 /** 单次遍历 React JSX 子树同时生成 `InputScene` 与水合事件注册表，供 `<Layout>` 复用以避免重复展开函数式包装组件 */
 export const convertReactToInputSceneWithHandlers = (
   children: ReactNode,
-  options: InputSceneCreationOptions = {},
 ): { scene: InputScene; handlers: HydrationHandlers } => {
   const handlerRegistry = new Map<string, ElementHandlers>();
   const context: SceneCollectContext = {
-    ...(options.embedIdPrefix === undefined ? {} : { embedIdPrefix: options.embedIdPrefix }),
     nextAnonymousEmbedIndex: 0,
     handlerRegistry,
   };

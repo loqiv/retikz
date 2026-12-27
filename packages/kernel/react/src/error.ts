@@ -59,7 +59,7 @@ export class RetikzReactError extends RetikzError<RetikzReactErrorCode> {
         ? optionsOrMessageOrCode
         : message === undefined
           ? { code: RetikzReactErrorCode.Default, message: optionsOrMessageOrCode }
-          : { code: optionsOrMessageOrCode as RetikzReactErrorCode, message, ...causeOptions };
+          : { ...causeOptions, code: optionsOrMessageOrCode as RetikzReactErrorCode, message };
     super({
       code: options.code,
       message: options.message,

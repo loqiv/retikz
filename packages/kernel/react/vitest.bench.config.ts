@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 import { createRetikzDevPlugin } from '../../../config/vite/dev-plugin';
 import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';

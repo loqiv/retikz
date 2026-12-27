@@ -1,6 +1,7 @@
 import { createCompositeInputBindings, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
 import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
+import { ReconcilerMode, ReconcilerUpdateStrategy } from '@retikz/reconciler';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import { mergeRenderHandlers } from '@retikz/render';
 import type { AnimationControls, InputRenderHost, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render';
@@ -70,11 +71,18 @@ const rebindRootCompositeInputs = (
   return { ...compile, compositeInputs: createCompositeInputBindings(target, bindings) };
 };
 
-/** 规范化可省略的布尔执行开关，避免 `undefined` 与 `false` 互相切换时重建会话 */
-const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions | undefined) => ({
-  ...reconciler,
-  shouldCaptureArtifacts: reconciler?.shouldCaptureArtifacts === true,
-});
+/** 规范化协调器缺省开关与模式专属字段，避免语义等价的配置切换意外重建会话 */
+const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions | undefined) => {
+  const mode = reconciler?.mode ?? ReconcilerMode.Full;
+  return {
+    mode,
+    shouldCaptureArtifacts: reconciler?.shouldCaptureArtifacts === true,
+    shouldCaptureProvenance: reconciler?.shouldCaptureProvenance === true,
+    updateStrategy:
+      mode === ReconcilerMode.Incremental ? (reconciler?.updateStrategy ?? ReconcilerUpdateStrategy.Auto) : undefined,
+    trace: reconciler?.trace,
+  };
+};
 
 /** React 场景声明与提交生命周期的适配属性 */
 type LayoutAdapterProps = (
@@ -143,7 +151,8 @@ export const Layout: FC<LayoutProps> = props => {
     onDiagnostic,
   } = props;
 
-  const animate = useDefaultAnimationEnabled(explicitAnimate);
+  // 指定 snapshotAt 时与 Vanilla SceneView 对齐：不订阅系统 prefers-reduced-motion 偏好
+  const animate = useDefaultAnimationEnabled(snapshotAt !== undefined ? (explicitAnimate ?? true) : explicitAnimate);
 
   const jsxConversion = useMemo(() => {
     if (ir !== undefined) return undefined;
@@ -190,6 +199,7 @@ export const Layout: FC<LayoutProps> = props => {
   );
   const rawId = useId();
   const resolvedIdPrefix = idPrefix ?? rawId.replace(/[^a-zA-Z0-9]/g, '');
+  const hostKey = `${renderer}:${resolvedIdPrefix}`;
   const resolvedHandlers = useMemo(() => {
     if (ir !== undefined) return handlers ?? EMPTY_HYDRATION_HANDLERS;
     const collected = jsxConversion!.handlers;
@@ -212,20 +222,22 @@ export const Layout: FC<LayoutProps> = props => {
     }),
     [animate, snapshotAt, resolvedHandlers, width, height],
   );
-  const [frame, setFrame] = useState<{ result: CompileResult; hasCommitted: boolean; animation?: AnimationControls }>(
-    () => {
-      const previewCompile = prepared.isInput
-        ? options.compile
-        : rebindRootCompositeInputs(ir, prepared.scene, options.compile);
-      // 首帧预览仅用于同步计算宿主尺寸，避免在 render/SSR 期间提前派发用户 onWarn 或开发环境重复告警
-      return {
-        result: compileToScene(prepared.scene, {
-          compile: { ...previewCompile, onWarn: () => {} },
-        }),
-        hasCommitted: false,
-      };
-    },
-  );
+  const [frame, setFrame] = useState<{
+    result: CompileResult;
+    committedHostKey: string | null;
+    animation?: AnimationControls;
+  }>(() => {
+    const previewCompile = prepared.isInput
+      ? options.compile
+      : rebindRootCompositeInputs(ir, prepared.scene, options.compile);
+    // 首帧预览仅用于同步计算宿主尺寸，避免在 render/SSR 期间提前派发用户 onWarn 或开发环境重复告警
+    return {
+      result: compileToScene(prepared.scene, {
+        compile: { ...previewCompile, onWarn: () => {} },
+      }),
+      committedHostKey: null,
+    };
+  });
   const activeSessionRef = useRef<{
     runtime: SceneRuntime;
     preparedScene: InputScene | IRScene;
@@ -290,7 +302,7 @@ export const Layout: FC<LayoutProps> = props => {
       const publish = () =>
         setFrame({
           result: runtime.current.compilation.result,
-          hasCommitted: true,
+          committedHostKey: hostKey,
           animation: target.read().animation,
         });
       session = runtime;
@@ -311,7 +323,7 @@ export const Layout: FC<LayoutProps> = props => {
         !sameInput &&
         previous.failedInput !== undefined &&
         previous.failedInput.ir === ir &&
-        isObjectPropertiesEqual(previous.failedInput.preparedScene, prepared.scene, { depth: 2 }) &&
+        isObjectPropertiesEqual(previous.failedInput.preparedScene, prepared.scene, { depth: 6 }) &&
         previous.failedInput.compile?.compositeInputs === options.compile?.compositeInputs &&
         isObjectPropertiesEqual(previous.failedInput.compile, options.compile, { depth: 2 });
       if (sameFailedInput) {
@@ -345,7 +357,7 @@ export const Layout: FC<LayoutProps> = props => {
               !options.compile?.compositeInputs &&
               !previous.options.compile?.compositeInputs &&
               isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 }) &&
-              isObjectPropertiesEqual(previous.normalized.contributions, normalized.contributions, { depth: 2 })
+              isObjectPropertiesEqual(previous.normalized.contributions, normalized.contributions, { depth: 5 })
                 ? buildElementBatch(
                     previous.runtime,
                     previous.normalized.ir,
@@ -379,32 +391,35 @@ export const Layout: FC<LayoutProps> = props => {
           };
         } catch (cause) {
           previous.config.current = priorConfig;
-          previous.failedInput = { ir, preparedScene: prepared.scene, compile: options.compile };
+          if (!sameInput) previous.failedInput = { ir, preparedScene: prepared.scene, compile: options.compile };
           if (!enteredRuntime && onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(cause));
           // Vanilla 保留最后一次成功结果，失败不发布新帧
         }
       }
     }
 
+    const diagnostics = session.diagnostics();
     if (!onDiagnostic) return;
-    for (const diagnostic of session.diagnostics()) deliverDiagnostic(onDiagnostic, diagnostic);
-  }, [ir, prepared, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
+    for (const diagnostic of diagnostics) deliverDiagnostic(onDiagnostic, diagnostic);
+  }, [hostKey, ir, prepared, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
+
+  const isCurrentHostCommitted = frame.committedHostKey === hostKey;
 
   return (
     <LayoutOutput
-      key={`${renderer}:${resolvedIdPrefix}`}
+      key={hostKey}
       result={frame.result}
       backend={renderer}
       canvasRef={canvasRef}
       svgRef={svgRef}
-      animation={frame.animation}
+      animation={isCurrentHostCommitted ? frame.animation : undefined}
       width={width}
       height={height}
       className={className}
       style={style}
       animationRef={animationRef}
-      onArtifacts={frame.hasCommitted && reconciler?.shouldCaptureArtifacts === true ? onArtifacts : undefined}
-      onCompileResult={frame.hasCommitted ? onCompileResult : undefined}
+      onArtifacts={isCurrentHostCommitted && reconciler?.shouldCaptureArtifacts === true ? onArtifacts : undefined}
+      onCompileResult={isCurrentHostCommitted ? onCompileResult : undefined}
     />
   );
 };
