@@ -43,6 +43,8 @@ Both <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/
 
 Note that `mode: 'incremental'` specifies whether the session **retains Weave caches across updates**—initial `mount` and full `replace` still compile the entire scene and instantiate a fresh `WeaveManager`.
 
+When `trace` is configured, the callback receives Foundation's `PerformanceTraceRecord`, reporting session stages via <ApiSourceLink label="ReconcilerLifecyclePhase" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={24}>`ReconcilerLifecyclePhase`</ApiSourceLink> (`'mount'` / `'update'` / `'unmount'`) and workload units via <ApiSourceLink label="ReconcilerTraceUnit" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={52}>`ReconcilerTraceUnit`</ApiSourceLink> (`'element-compile'` for incremental element compiles, `'scene-compile'` for full-scene compiles, and `'session'` for teardown cleanup).
+
 ## Public Methods & `expected` Staleness Checks
 
 `SceneReconciler` exposes eight synchronous methods (`status`, `current`, `weave`, and `deferred` marked `-` in the diagram are private fields). Every publishing method returns a <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink> with a monotonically increasing `revision` starting at `0`:

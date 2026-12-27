@@ -43,6 +43,8 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 
 需要特别留意：`mode: 'incremental'` 描述的是**会话跨次保留 Weave 缓存的能力**，并不意味着首次 `mount` 或整图 `replace` 只做局部计算——两者都会完整编译整棵场景，并从头建立新的 `WeaveManager`。
 
+配置 `trace` 时，回调接收 Foundation 的 `PerformanceTraceRecord`：会话级阶段使用 <ApiSourceLink label="ReconcilerLifecyclePhase" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={24}>`ReconcilerLifecyclePhase`</ApiSourceLink>（`'mount'` / `'update'` / `'unmount'`），计数单位使用 <ApiSourceLink label="ReconcilerTraceUnit" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={52}>`ReconcilerTraceUnit`</ApiSourceLink>（增量元素编译 `'element-compile'`、全量场景编译 `'scene-compile'` 与卸载清理 `'session'`）。
+
 ## 公开方法契约与 `expected` 过期校验
 
 `SceneReconciler` 对外暴露八个同步方法（图中标为 `-` 的 `status`、`current`、`weave`、`deferred` 均为私有状态字段），所有发布方法都返回带递增版本号（从 `0` 开始）的 <ApiSourceLink label="ReconcilerResult" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={12}>`ReconcilerResult`</ApiSourceLink>：
