@@ -5,7 +5,6 @@ import { isFiniteNumber } from '@retikz/math';
 import type { AnyChannelDefinition, ChannelBindingContext, ChannelResolution } from '../../../contract';
 import { defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { parseBooleanChannelValue } from '../../../schemas';
 import { LegendForm } from '../../../shared';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
 
@@ -20,6 +19,18 @@ const SIZE_RANGE = [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS] as const;
 const isNonNegative = (value: number): boolean => value >= 0;
 
 const isValidShapeName = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+
+const parseBooleanChannelValue = (value: unknown): boolean | undefined => {
+  if (typeof value === 'boolean') return value;
+  switch (value) {
+    case 'true':
+      return true;
+    case 'false':
+      return false;
+    default:
+      return undefined;
+  }
+};
 
 const cloneShapeValue = (shape: IRShapeValue): IRShapeValue =>
   typeof shape === 'string' ? shape : structuredClone(shape);

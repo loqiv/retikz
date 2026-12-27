@@ -1,4 +1,3 @@
-import { CssColorSchema } from '@retikz/core';
 import {
   BuiltinDataScale,
   coerceTimestamp,
@@ -19,6 +18,7 @@ import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
+import { isValidCssColor } from '../../schemas';
 import { LegendForm } from '../../shared';
 import { formatHexColor, sampleSchemeColors } from './color';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext, DomainPaddingScale } from './types';
@@ -330,7 +330,7 @@ export const resolveColorMapping = (
       const midpoint = (numericDomain[index - 1] + numericDomain[index]) / 2;
       if (midpoint !== numericDomain[index - 1] && midpoint !== numericDomain[index]) {
         const probe = mapping.map(midpoint);
-        return typeof probe === 'string' && CssColorSchema.safeParse(probe).success;
+        return isValidCssColor(probe);
       }
     }
     return false;
@@ -359,8 +359,7 @@ export const resolveColorMapping = (
   const validRangeColors = new Set<string>();
   const rangeColors: Array<string> = [];
   for (const value of mapping.range) {
-    if (typeof value !== 'string' || !CssColorSchema.safeParse(value).success)
-      throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
+    if (!isValidCssColor(value)) throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     validRangeColors.add(value);
     rangeColors.push(value);
   }
@@ -370,7 +369,7 @@ export const resolveColorMapping = (
     if (value === undefined) return undefined;
     const mapped = mapping.map(value);
     if (mapped === undefined) return undefined;
-    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && !CssColorSchema.safeParse(mapped).success))
+    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && !isValidCssColor(mapped)))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     return isBuiltinGradientDataScale(operation.type) && /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
       ? formatHexColor(mapped)
