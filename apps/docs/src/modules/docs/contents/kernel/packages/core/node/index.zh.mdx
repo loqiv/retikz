@@ -87,7 +87,7 @@ CompiledNode
 | **参与策略** | `paintOnly`、`pointerEvents`    | 独立控制是否抑制名称/布局发布与禁用图元指针命中；不改变 Core 自身排版几何，由外层组装阶段统一附加到输出图元    |
 | **外部数据** | `meta`                          | 承载附加给节点的自定义 JSON 元数据；不参与布局与几何计算，解析与编译期原样透传至 Scene 图元                    |
 
-这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={70}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
+这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
 
 <ComponentPreview files="node-flow" mode="simple" type="flow" />
 
@@ -124,7 +124,7 @@ CompiledNode
 
 <ComponentPreview files="node-compile-flow" mode="simple" type="flow" />
 
-对应到 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={184}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 与 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> / <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={70}>`emitNode`</ApiSourceLink> 的具体数据结构和分发契约如下：
+对应到 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={184}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 与 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> / <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> 的具体数据结构和分发契约如下：
 
 <ComponentPreview files="node-compile" mode="simple" type="code" />
 
@@ -217,7 +217,7 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
 
 ### `emitNode`：外观解耦、分组组装与对外契约
 
-函数 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={70}>`emitNode`</ApiSourceLink> 消费 `layout.overall` 并行生成 `frame`、`content`、`labels` 三路图元，再由 <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={13}>`emitNodeOutput`</ApiSourceLink> 汇总输出 <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={133}>`NodeEmitOutput`</ApiSourceLink>：
+函数 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> 消费 `layout.overall` 并行生成 `frame`、`content`、`labels` 三路图元，再由 <ApiSourceLink label="emitNodeOutput" path="packages/kernel/core/src/compile/node/emit.ts" startLine={13}>`emitNodeOutput`</ApiSourceLink> 汇总输出 <ApiSourceLink label="NodeEmitOutput" path="packages/kernel/core/src/compile/node/types.ts" startLine={133}>`NodeEmitOutput`</ApiSourceLink>：
 
 <ComponentPreview files="node-emit-flow" mode="simple" type="flow" />
 
@@ -226,7 +226,7 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
   - **外框**（`frame`）：始终按未旋转矩形交给形状定义生成轮廓图元，旋转留给外层统一处理；
   - **正文**（`content`）：多行等距纯文本会合并成单个文本图元减少节点数；含行内混排或裁剪溢出时再按行输出并附带局部裁区；
   - **标签**（`labels`）：把节点最终中心与标签相对偏移相加，逐条输出标签文字与引线。
-- **按需套分组与双通道边界**：只有节点带旋转或有正文时才包一层分组统一施加旋转、元数据与动画；无旋转且无正文时直接把元数据挂在形状图元上省去多余分组。对外视觉边界拆成两条汇报——直接复用 `layout.allocationPoints` 并附带 `shadow` 的主体四角范围，以及不带主体阴影的标签范围，避免重复计算，也解耦了外层对 `bounds[0]` 下标的隐式依赖。
+- **按需套分组与双通道边界**：只有节点带旋转或有正文时才包一层分组统一施加旋转、元数据与组级动画（`opacity` 与变换留在分组，绘制与描边轨道路由到外框几何图元）；无旋转且无正文时直接把元数据与动画挂在形状图元上省去多余分组。对外视觉边界拆成两条汇报——直接复用 `layout.allocationPoints` 并附带 `shadow` 的主体四角范围，以及不带主体阴影的标签范围，避免重复计算，也解耦了外层对 `bounds[0]` 下标的隐式依赖。
 - **对齐引导线与几何发布**：未旋转节点会在收尾阶段额外输出首行/末行基线引导线供外层对齐布局消费；节点几何则直接打包交由 Reconciler 投影发布给后续路径与锚点引用。
 
 ## 延伸阅读

@@ -1,6 +1,7 @@
 import type { GroupPrimitive, ScenePrimitive, Transform } from '../../../contract';
 import type { CanonicalPath } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
+import { partitionGroupElementAnimations } from '../../_shared';
 import { calculatePathBoundsCenter, lowerPathTransforms, applyPathTransforms } from './transform';
 
 /** path emit 最终输出包装输入 */
@@ -15,7 +16,7 @@ type InputPathPrimitiveWrapping = {
   transforms: Array<Transform>;
 };
 
-/** 路径绘制进度保留在主体上，其余动画随整个宿主输出播放 */
+/** 绘制通道保留在主体路径图元上，变换与整体不透明度随外层宿主分组播放 */
 const assignPathAnimations = (
   owner: ScenePrimitive,
   primitive: ScenePrimitive,
@@ -26,10 +27,9 @@ const assignPathAnimations = (
     owner.animations = animations;
     return;
   }
-  const drawing = animations.filter(track => track.property === 'pathDraw');
-  const remaining = animations.filter(track => track.property !== 'pathDraw');
+  const { group, primitive: drawing } = partitionGroupElementAnimations(animations);
   if (drawing.length > 0) primitive.animations = drawing;
-  if (remaining.length > 0) owner.animations = remaining;
+  if (group.length > 0) owner.animations = group;
 };
 
 /** 统一确定宿主变换与占位，空图元也不撤销已求几何 */
@@ -50,7 +50,7 @@ export const projectPathHostTransforms = (
   return { transforms, boundsPoints: transforms.length ? applyPathTransforms(points, transforms) : points };
 };
 
-/** 包装路径最终输出：`rotate`/`scale` 与标记共用宿主分组，`id`/`meta` 和整体动画归属宿主，`pathDraw` 归属主线 */
+/** 包装路径最终输出：`rotate`/`scale` 与标记共用宿主分组，`id`/`meta` 与变换/整体不透明度归属宿主，绘制与描边通道归属主线 */
 export const wrapPathPrimitiveOutput = ({
   path,
   primitive,

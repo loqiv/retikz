@@ -412,4 +412,73 @@ describe('交互', () => {
 
     expect(SceneSchema.parse(JSON.parse(JSON.stringify(ir)))).toEqual(SceneSchema.parse(ir));
   });
+
+  it('带文本/旋转的 Node 与带旋转/标记的 Path 将绘制通道动画下沉到几何图元，变换与 opacity 留在外层 group', () => {
+    const fillTrack = {
+      property: 'fill' as const,
+      keyframes: [
+        { at: 0, value: '#ff0000' },
+        { at: 1, value: '#0000ff' },
+      ],
+      duration: 300,
+    };
+    const strokeTrack = {
+      property: 'strokeWidth' as const,
+      keyframes: [
+        { at: 0, value: 1 },
+        { at: 1, value: 4 },
+      ],
+      duration: 300,
+    };
+    const drawTrack = {
+      property: 'pathDraw' as const,
+      keyframes: [
+        { at: 0, value: 0 },
+        { at: 1, value: 1 },
+      ],
+      duration: 300,
+    };
+
+    const nodeScene = compileTestResult(
+      scene([
+        {
+          type: 'node',
+          id: 'labeled',
+          position: [0, 0],
+          text: 'Hello',
+          rotate: 15,
+          style: { fill: '#ff0000', stroke: '#111' },
+          animations: [FADE, fillTrack, strokeTrack, drawTrack],
+        },
+      ]),
+      silent,
+    ).scene;
+    const nodeGroup = nodeScene.primitives[0];
+    expect(nodeGroup.type).toBe('group');
+    expect(nodeGroup.animations).toEqual([FADE]);
+    const nodeRect = allOfType(nodeScene.primitives, 'rect')[0];
+    expect(nodeRect.animations).toEqual([fillTrack, strokeTrack, drawTrack]);
+
+    const pathScene = compileTestResult(
+      scene([
+        {
+          type: 'path',
+          id: 'marked',
+          rotate: 10,
+          style: { fill: '#ff0000', stroke: '#111' },
+          animations: [FADE, fillTrack, strokeTrack, drawTrack],
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to: [40, 0] },
+          ],
+        },
+      ]),
+      silent,
+    ).scene;
+    const pathGroup = pathScene.primitives[0];
+    expect(pathGroup.type).toBe('group');
+    expect(pathGroup.animations).toEqual([FADE]);
+    const pathPrim = allOfType(pathScene.primitives, 'path')[0];
+    expect(pathPrim.animations).toEqual([fillTrack, strokeTrack, drawTrack]);
+  });
 });

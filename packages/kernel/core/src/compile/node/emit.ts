@@ -3,7 +3,7 @@ import { RAD_TO_DEG } from '@retikz/math';
 
 import type { ScenePrimitive } from '../../contract';
 import type { CanonicalNode } from '../../resolve';
-import { hasPreparedOverall } from '../_shared';
+import { hasPreparedOverall, partitionGroupElementAnimations } from '../_shared';
 import { emitCompiledNodeText, buildNodeTextStyle } from './content';
 import { emitNodeLabelPrimitives, calculateNodeLabelExtentPoints } from './label';
 import { emitNodeShapePrimitives } from './shape';
@@ -28,11 +28,23 @@ const emitNodeOutput = (
   const primitiveMetadata = { ...metadata, ...(animations.length === 0 ? {} : { animations }) };
   let primitives: Array<ScenePrimitive>;
   if (rotated || text !== undefined) {
+    const { group: groupAnimations, primitive: frameAnimations } = partitionGroupElementAnimations(animations);
+    const hasFrame = drawing.frame.length > 0;
+    const ownerAnimations = hasFrame ? groupAnimations : animations;
+    const frame =
+      !hasFrame || frameAnimations.length === 0
+        ? drawing.frame
+        : drawing.frame.map(primitive => ({
+            ...primitive,
+            animations:
+              primitive.animations === undefined ? frameAnimations : [...primitive.animations, ...frameAnimations],
+          }));
     primitives = [
       {
         type: 'group',
-        ...primitiveMetadata,
-        children: [...drawing.frame, ...drawing.content, ...drawing.labels.flat()],
+        ...metadata,
+        ...(ownerAnimations.length === 0 ? {} : { animations: ownerAnimations }),
+        children: [...frame, ...drawing.content, ...drawing.labels.flat()],
         ...(rotated
           ? {
               transforms: [
