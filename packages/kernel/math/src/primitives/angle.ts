@@ -21,17 +21,8 @@ export const RAD_TO_DEG = 180 / Math.PI;
  */
 export const normalizeDegrees = (degrees: number): number => {
   const normalized = degrees % 360;
-  return normalized < 0 ? normalized + 360 : normalized;
-};
-
-/**
- * 将角度规范化为绝对值最小的表示，范围为 `[-180, 180]`
- * @param degrees 输入角度（度）
- * @returns 等价的 `[-180, 180]` 有符号角度值
- */
-export const normalizeSignedDegrees = (degrees: number): number => {
-  const normalized = normalizeDegrees(degrees);
-  return normalized > 180 ? normalized - 360 : normalized;
+  const wrapped = normalized < 0 ? normalized + 360 : normalized;
+  return wrapped === 360 ? 0 : wrapped + 0;
 };
 
 /**
@@ -44,7 +35,7 @@ export const normalizeSignedDegrees = (degrees: number): number => {
 export const normalizeAngleRange = (startAngle: number, endAngle: number): AngleRange => {
   const k = Math.max(0, Math.ceil((startAngle - endAngle) / 360));
   const end = Math.min(endAngle + 360 * k, startAngle + 360);
-  return { start: startAngle, end, mid: (startAngle + end) / 2 };
+  return { start: startAngle, end, mid: startAngle + (end - startAngle) / 2 };
 };
 
 /**

@@ -15,12 +15,7 @@ export type InputRayArcIntersection = InputArcBoundingCandidates & {
   tolerance?: number;
 };
 
-/**
- * 计算射线与圆弧的所有正向交点参数
- * @description 射线方程为 `origin + s * direction`，仅保留 `s > tolerance` 且落入圆弧扫描区间的交点，可通过 `origin + s * direction` 还原交点坐标
- * @param input 射线起点、方向与圆弧参数
- * @returns 按升序排列的正向参数 `s` 列表；方向退化或无交点时返回空数组
- */
+/** 计算射线与圆弧的所有正向交点参数（保留 `s > tolerance` 且落入扫描区间的解，退化或无交点返回空数组） */
 export const intersectRayWithArc = ({
   origin,
   direction,
@@ -30,6 +25,8 @@ export const intersectRayWithArc = ({
   endAngleDeg,
   tolerance = DEFAULT_EPSILON,
 }: InputRayArcIntersection): Array<number> => {
+  if (radius <= 0) return [];
+
   const ox = origin[0] - center[0];
   const oy = origin[1] - center[1];
   const directionX = direction[0];
@@ -40,13 +37,15 @@ export const intersectRayWithArc = ({
   const b = 2 * (ox * directionX + oy * directionY);
   const c = ox * ox + oy * oy - radius * radius;
   const discriminant = b * b - 4 * a * c;
-  if (discriminant < 0) return [];
+  const discriminantTolerance = DEFAULT_EPSILON * Math.max(1, b * b, Math.abs(4 * a * c));
+  if (discriminant < -discriminantTolerance) return [];
 
-  const discriminantRoot = Math.sqrt(discriminant);
-  const roots = [(-b - discriminantRoot) / (2 * a), (-b + discriminantRoot) / (2 * a)];
+  const discriminantRoot = discriminant > 0 ? Math.sqrt(discriminant) : 0;
+  const t1 = (-b - discriminantRoot) / (2 * a);
+  const t2 = (-b + discriminantRoot) / (2 * a);
   const intersections: Array<number> = [];
 
-  for (const rayParameter of roots) {
+  for (const rayParameter of t1 === t2 ? [t1] : [t1, t2]) {
     if (rayParameter <= tolerance) continue;
 
     const pointX = ox + rayParameter * directionX;

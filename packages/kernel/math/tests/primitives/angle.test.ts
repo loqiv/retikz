@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_EPSILON, alignAngleSweep, normalizeAngleRange, normalizeDegrees } from '../../src';
-import { normalizeSignedDegrees } from '../../src/primitives';
 
 describe('角度归一化', () => {
   it.each([
-    [45, 45, 45],
-    [-750, 330, -30],
-    [720, 0, 0],
-    [540, 180, 180],
-    [181, 181, -179],
-  ])('%i° 的整圈与最短有符号表示', (input, unsigned, signed) => {
-    expect(normalizeDegrees(input)).toBe(unsigned);
-    expect(normalizeSignedDegrees(input)).toBe(signed);
+    [45, 45],
+    [-750, 330],
+    [720, 0],
+    [540, 180],
+    [181, 181],
+    [-1e-15, 0],
+    [-360, 0],
+  ])('%s° 归一化到 [0, 360) 区间', (input, unsigned) => {
+    const result = normalizeDegrees(input);
+    expect(result).toBe(unsigned);
+    expect(Object.is(result, -0)).toBe(false);
+    expect(result >= 0 && result < 360).toBe(true);
   });
 
   it.each([

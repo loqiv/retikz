@@ -132,25 +132,28 @@ export const isPositiveBoundsRect = (rect: BoundsRect): boolean =>
 /**
  * 计算轴对齐外接范围的中心坐标
  * @param bounds 轴对齐外接范围
+ * @returns 外接范围的中心坐标
  */
 export const centerOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): Position => [
-  (minX + maxX) / 2,
-  (minY + maxY) / 2,
+  minX / 2 + maxX / 2,
+  minY / 2 + maxY / 2,
 ];
 
 /**
  * 计算轴对齐外接范围的半宽与半高
  * @param bounds 轴对齐外接范围
+ * @returns 半宽与半高对象
  */
 export const halfAxesOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): BoundsHalfAxes => ({
-  halfWidth: (maxX - minX) / 2,
-  halfHeight: (maxY - minY) / 2,
+  halfWidth: maxX / 2 - minX / 2,
+  halfHeight: maxY / 2 - minY / 2,
 });
 
 /**
  * 按四边外扩轴对齐外接范围
  * @param bounds 轴对齐外接范围
  * @param insets 各边外扩距离；负值表示向内收缩
+ * @returns 外扩后的新外接范围
  */
 export const expandBounds = (
   { maxX, maxY, minX, minY }: AxisAlignedBounds,

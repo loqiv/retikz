@@ -115,7 +115,7 @@ const tangentAt = (seg: ContourSegment, atStart: boolean): Position => {
   return [-Math.sin(rad) * sign, Math.cos(rad) * sign];
 };
 
-/** 将点投影到段上并返回沿段已走比例（直线按参数 t、圆弧按扫描角占比），越界时可能小于 0 或大于 1 */
+/** 将点投影到段上并返回沿段已走比例（直线按参数 t、圆弧按扫描角占比），退化段返回 Infinity */
 const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): number => {
   if (seg.kind === 'line') {
     const ex = seg.to[0] - seg.from[0];
@@ -123,7 +123,7 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
     const len2 = ex * ex + ey * ey;
 
     // len2 是平方长度，阈值取 DEFAULT_EPSILON²，使等效长度阈值与线性容差量纲一致
-    if (len2 < DEFAULT_EPSILON * DEFAULT_EPSILON) return 0;
+    if (len2 < DEFAULT_EPSILON * DEFAULT_EPSILON) return Infinity;
 
     // p 在 from→to 上的参数 t；fromStart 量「占整段比例」、否则量「自 to 反向的比例」
     const t = ((p[0] - seg.from[0]) * ex + (p[1] - seg.from[1]) * ey) / len2;
@@ -136,7 +136,7 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
   const ccw = seg.counterClockwise ?? false;
   const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, ccw);
   const span = Math.abs(aligned.end - aligned.start);
-  if (span < DEFAULT_EPSILON) return 0;
+  if (span < DEFAULT_EPSILON) return Infinity;
 
   const referenceAngle = fromStart ? aligned.start : aligned.end;
 
@@ -286,23 +286,67 @@ const createClampedFillet = (corner: Position): FilletSolution => ({
   isClampedToZero: true,
 });
 
+/** 估算段的特征尺度（直线长度或圆弧弧长）；退化段返回 0 */
+const segmentScale = (seg: ContourSegment): number => {
+  if (seg.kind === 'line') return Math.hypot(seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]);
+  if (!(seg.radius > DEFAULT_EPSILON)) return 0;
+  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
+  const span = Math.abs(aligned.end - aligned.start);
+  return span <= DEFAULT_EPSILON ? 0 : seg.radius * span * DEG_TO_RAD;
+};
+
+/** 计算圆弧段被两端圆角裁剪后的有向起止角，保留 360° 整圆并防止双端夹紧反序跨周 */
+const resolveTrimmedArcSweep = (
+  seg: ArcSegment,
+  prevFillet: FilletSolution | undefined,
+  thisFillet: FilletSolution | undefined,
+): { startAngleDeg: number; endAngleDeg: number } => {
+  const ccw = seg.counterClockwise ?? false;
+  const aligned = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, ccw);
+  const prevTrimmed = prevFillet !== undefined && !prevFillet.isClampedToZero;
+  const nextTrimmed = thisFillet !== undefined && !thisFillet.isClampedToZero;
+  if (!prevTrimmed && !nextTrimmed) {
+    return { startAngleDeg: aligned.start, endAngleDeg: aligned.end };
+  }
+
+  const totalSpan = aligned.end - aligned.start;
+  const startFraction = prevTrimmed
+    ? Math.max(0, Math.min(1, fractionAlong(seg, prevFillet.tangentOutPoint, true)))
+    : 0;
+  const endTrimFraction = nextTrimmed
+    ? Math.max(0, Math.min(1, fractionAlong(seg, thisFillet.tangentInPoint, false)))
+    : 0;
+  const endFraction = 1 - endTrimFraction;
+
+  if (startFraction >= endFraction - DEFAULT_EPSILON) {
+    const midAngle = aligned.start + totalSpan * ((startFraction + endFraction) / 2);
+    return { startAngleDeg: midAngle, endAngleDeg: midAngle };
+  }
+
+  return {
+    startAngleDeg: aligned.start + totalSpan * startFraction,
+    endAngleDeg: aligned.start + totalSpan * endFraction,
+  };
+};
+
 /** 解算单个接缝（至少一段为直线）的圆角；通过解析公式或偏移求交定位切点，空间不足时夹紧半径直至保留尖角 */
 const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): FilletSolution => {
   const corner = segmentEnd(segA);
   if (!Number.isFinite(r) || r <= DEFAULT_EPSILON) return createClampedFillet(corner);
 
+  const scaleA = segmentScale(segA);
+  const scaleB = segmentScale(segB);
+  if (scaleA <= DEFAULT_EPSILON || scaleB <= DEFAULT_EPSILON) return createClampedFillet(corner);
+
   const tIn = tangentAt(segA, false); // 前段终点处行进方向
   const tOut = tangentAt(segB, true); // 后段起点处行进方向
   const turnSign = vector2.cross(tIn, tOut);
+  if (Math.abs(turnSign) <= DEFAULT_EPSILON) return createClampedFillet(corner);
 
   // ⚡相接直边的切距为 r·tan(转角/2)，直接解析求夹紧半径，无需构造偏移线或 49 轮二分
   if (segA.kind === 'line' && segB.kind === 'line') {
-    if (Math.abs(turnSign) <= DEFAULT_EPSILON) return createClampedFillet(corner);
     if (segA.to[0] === segB.from[0] && segA.to[1] === segB.from[1]) {
-      const inLength = Math.hypot(corner[0] - segA.from[0], corner[1] - segA.from[1]);
-      const outLength = Math.hypot(segB.to[0] - corner[0], segB.to[1] - corner[1]);
-      const minLength = Math.min(inLength, outLength);
-      if (minLength <= DEFAULT_EPSILON) return createClampedFillet(corner);
+      const minLength = Math.min(scaleA, scaleB);
 
       const dot = vector2.dot(tIn, tOut);
       const tanHalf = dot >= 0 ? Math.abs(turnSign) / (1 + dot) : (1 - dot) / Math.abs(turnSign);
@@ -395,8 +439,10 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
       const inFraction = fractionAlong(segA, tangentInPoint, false); // 从 segA 终点反向量（剩余比例）
       const outFraction = fractionAlong(segB, tangentOutPoint, true); // 从 segB 起点正向量
 
-      // 切点须在段上且不超过段中点（≤0.5），确保单段双角无重叠；负值是延长线伪解
-      if (inFraction < -1e-7 || inFraction > 0.5 + 1e-7 || outFraction < -1e-7 || outFraction > 0.5 + 1e-7) continue;
+      // 切点须在段上且不超过段中点（≤0.5），确保单段双角无重叠；负值是延长线伪解，重合切点亦拒绝
+      if (inFraction < -1e-7 || inFraction > 0.5 || outFraction < -1e-7 || outFraction > 0.5) continue;
+      if (Math.hypot(tangentOutPoint[0] - tangentInPoint[0], tangentOutPoint[1] - tangentInPoint[1]) <= DEFAULT_EPSILON)
+        continue;
 
       const distance = Math.hypot(candidate[0] - corner[0], candidate[1] - corner[1]);
       if (distance < bestDistance) {
@@ -408,17 +454,27 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
     return best;
   };
 
-  // 逐角夹紧：请求 r 直接合法则原值采用；否则在 [0, r] 二分搜索最大可行半径，仍无解则本角不倒
+  // 逐角夹紧：请求 r 直接合法则原值采用；否则先按局部几何尺度收紧上界再二分搜索最大可行半径
   const direct = attempt(r);
   if (direct) return buildFilletSolution(direct.center, direct.tangentInPoint, direct.tangentOutPoint, r, turnSign);
 
+  const maxArcRadius = Math.max(segA.kind === 'arc' ? segA.radius : 0, segB.kind === 'arc' ? segB.radius : 0);
+  const localUpperBound = Math.max(scaleA, scaleB, maxArcRadius) * 4;
   let lo = 0;
-  let hi = r;
+  let hi = Math.min(r, localUpperBound);
   let bestCandidate: FilletCandidate | undefined;
+
+  // 若局部上限本身可行，再向上倍增至首个不可行点以覆盖请求值大于局部尺度的合法解
+  const probeAtUpper = hi < r ? attempt(hi) : undefined;
+  if (probeAtUpper) {
+    bestCandidate = probeAtUpper;
+    lo = hi;
+    hi = r;
+  }
 
   for (let iter = 0; iter < 48; iter++) {
     if (hi <= DEFAULT_EPSILON) break;
-    const mid = (lo + hi) / 2;
+    const mid = lo + (hi - lo) / 2;
     const candidate = attempt(mid);
     if (candidate) {
       bestCandidate = candidate;
@@ -442,43 +498,23 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
 /** emit 单段主体（line → line 命令到 end；arc → 裁剪角度的 arc 命令到 end），起点由调用方先 move/前段给出 */
 const emitSegmentBody = (
   seg: ContourSegment,
-  start: Position,
   end: Position,
   commands: Array<ContourCommand>,
+  prevFillet?: FilletSolution,
+  thisFillet?: FilletSolution,
 ): void => {
   if (seg.kind === 'line') {
     commands.push({ kind: 'line', to: end });
     return;
   }
 
-  const alignedOriginal = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
-  const originalSweep = Math.abs(alignedOriginal.end - alignedOriginal.start);
-  if (
-    originalSweep >= 360 - DEFAULT_EPSILON &&
-    vector2.length([start[0] - end[0], start[1] - end[1]]) < DEFAULT_EPSILON
-  ) {
-    commands.push({
-      kind: 'arc',
-      center: seg.center,
-      radius: seg.radius,
-      startAngleDeg: alignedOriginal.start,
-      endAngleDeg: alignedOriginal.end,
-      counterClockwise: seg.counterClockwise,
-    });
-
-    return;
-  }
-
-  // arc：起点角 / 终点角 = start / end 相对圆心的角，扫描方向不变
-  const startAngleDeg = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
-  const endAngleDeg = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
-  const adjusted = alignAngleSweep(startAngleDeg, endAngleDeg, seg.counterClockwise ?? false);
+  const trimmed = resolveTrimmedArcSweep(seg, prevFillet, thisFillet);
   commands.push({
     kind: 'arc',
     center: seg.center,
     radius: seg.radius,
-    startAngleDeg: adjusted.start,
-    endAngleDeg: adjusted.end,
+    startAngleDeg: trimmed.startAngleDeg,
+    endAngleDeg: trimmed.endAngleDeg,
     counterClockwise: seg.counterClockwise,
   });
 };
@@ -558,7 +594,7 @@ export const buildContourCommands = (
     const commands: Array<ContourCommand> = [];
     segments.forEach((seg, i) => {
       if (i === 0) commands.push({ kind: 'move', to: segmentStart(seg) });
-      emitSegmentBody(seg, segmentStart(seg), segmentEnd(seg), commands);
+      emitSegmentBody(seg, segmentEnd(seg), commands);
     });
     if (closed) commands.push({ kind: 'close' });
 
@@ -577,7 +613,7 @@ export const buildContourCommands = (
     const start = prevFillet.isClampedToZero ? segmentStart(seg) : prevFillet.tangentOutPoint;
     const end = thisFillet.isClampedToZero ? segmentEnd(seg) : thisFillet.tangentInPoint;
     if (i === 0) commands.push({ kind: 'move', to: start });
-    emitSegmentBody(seg, start, end, commands);
+    emitSegmentBody(seg, end, commands, prevFillet, thisFillet);
     if (!thisFillet.isClampedToZero) {
       commands.push({
         kind: 'arc',
@@ -667,9 +703,16 @@ export const intersectContourRay = (
       if (seg.kind === 'line') {
         considerLine(start, end);
       } else {
-        const startAngle = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
-        const endAngle = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
-        considerArc(seg.center, seg.radius, startAngle, endAngle, seg.counterClockwise ?? false);
+        const trimmed = resolveTrimmedArcSweep(seg, prevFillet, thisFillet);
+        if (Math.abs(trimmed.endAngleDeg - trimmed.startAngleDeg) > DEFAULT_EPSILON) {
+          considerArc(
+            seg.center,
+            seg.radius,
+            trimmed.startAngleDeg,
+            trimmed.endAngleDeg,
+            seg.counterClockwise ?? false,
+          );
+        }
       }
 
       if (!thisFillet.isClampedToZero) {
