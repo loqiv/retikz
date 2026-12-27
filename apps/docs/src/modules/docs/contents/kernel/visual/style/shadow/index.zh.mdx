@@ -90,7 +90,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 覆盖预设或完全指定投影
 
-下面左侧在 `md` 预设上修改颜色和透明度，右侧不使用预设并给出完整偏移与模糊。`shadow: 'none'` 才是关闭继承投影的写法；对象 `{ preset: 'none', ... }` 仍可用显式字段形成投影。
+下面左侧在 `md` 预设上修改颜色和透明度，右侧不使用预设并给出完整偏移与模糊。关闭继承投影只使用字符串简写 `shadow: 'none'`；对象形态的 `preset` 仅接受有效档位（`sm` 至 `2xl`），不包含 `'none'`。
 
 <ComponentPreview files="shadow-object" size="sm" />
 

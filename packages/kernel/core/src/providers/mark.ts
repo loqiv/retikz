@@ -1,8 +1,12 @@
+import { strictObject } from 'zod';
+
 import type { ArrowDefinition, MarkDefinition, MarkEmitContext, PathCommand, PathPrimitive } from '../contract';
 import { defineMark } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BuiltinMarkShape } from '../schemas';
 import { buildProviderRegistry } from './registry';
+
+const EMPTY_MARK_PARAMS_SCHEMA = strictObject({}).describe('Built-in mark accepts no parameters.');
 
 /** 生成响应描边样式的开放标记线条 */
 const strokeMarkPath = (context: MarkEmitContext, commands: Array<PathCommand>): PathPrimitive => ({
@@ -26,6 +30,7 @@ const strokeMarkPath = (context: MarkEmitContext, commands: Array<PathCommand>):
 const timesMark = defineMark({
   name: BuiltinMarkShape.Times,
   isHollow: true,
+  paramsSchema: EMPTY_MARK_PARAMS_SCHEMA,
   emit: context => [
     strokeMarkPath(context, [
       { kind: 'move', to: [1, 1] },
@@ -40,6 +45,7 @@ const timesMark = defineMark({
 const plusMark = defineMark({
   name: BuiltinMarkShape.Plus,
   isHollow: true,
+  paramsSchema: EMPTY_MARK_PARAMS_SCHEMA,
   emit: context => [
     strokeMarkPath(context, [
       { kind: 'move', to: [1, 5] },
@@ -54,6 +60,7 @@ const plusMark = defineMark({
 const checkMark = defineMark({
   name: BuiltinMarkShape.Check,
   isHollow: true,
+  paramsSchema: EMPTY_MARK_PARAMS_SCHEMA,
   emit: context => [
     strokeMarkPath(context, [
       { kind: 'move', to: [1, 5] },
@@ -66,6 +73,7 @@ const checkMark = defineMark({
 /** 五角星标记 */
 const starMark = defineMark({
   name: BuiltinMarkShape.Star,
+  paramsSchema: EMPTY_MARK_PARAMS_SCHEMA,
   emit: context => {
     const commands: Array<PathCommand> = [];
     for (let index = 0; index < 10; index++) {

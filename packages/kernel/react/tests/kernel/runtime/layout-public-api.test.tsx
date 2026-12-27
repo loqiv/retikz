@@ -1,5 +1,5 @@
 import type { AnyPathDefinition, PathLayoutPart } from '@retikz/core';
-import { definePath, PathSchema } from '@retikz/core';
+import { definePath, PathBaseSchema } from '@retikz/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { infer as ZodInfer } from 'zod';
@@ -27,7 +27,7 @@ describe('Layout 公共 API', () => {
   });
 
   it('compile.paths 接受带完整 subject schema 的自定义 Definition 并在 Layout 中真实生效，未注册时拒绝', () => {
-    const schema = PathSchema.extend({ kind: literal('precise-options') });
+    const schema = PathBaseSchema.extend({ kind: literal('precise-options') });
     let emitCalls = 0;
     let emittedCount = 0;
     const definition = definePath<ZodInfer<typeof schema>, PathLayoutPart<'stroke'>>({

@@ -11,6 +11,7 @@ import {
 import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
+import { createExcludedNameSchema } from '../_shared';
 import { CssColorSchema, OpacitySchema, PathFillRuleSchema } from './primitives';
 import type { IRContextualColor } from './stroke';
 import {
@@ -229,20 +230,16 @@ export const GridPatternPaintSchema = PatternCommonSchema.extend({
   params: GridPatternParamsSchema.optional(),
 }).describe('Built-in `grid` pattern paint.');
 
-const BUILTIN_PATTERN_SHAPES: ReadonlySet<string> = new Set(Object.values(BuiltinPatternShape));
-
 /** 自定义图案填充配置 */
 export const CustomPatternPaintSchema = PatternCommonSchema.extend({
-  shape: NonBlankStringSchema.describe('Custom pattern motif provider name registered via CompileOptions.patterns.'),
+  shape: createExcludedNameSchema(
+    Object.values(BuiltinPatternShape),
+    "Builtin pattern shapes ('lines', 'dots', 'grid') must match their builtin params schema.",
+  ).describe('Custom pattern motif provider name registered via CompileOptions.patterns.'),
   params: JsonObjectSchema.optional().describe(
     'JSON parameters validated at compile time by the registered pattern definition.',
   ),
-})
-  .refine(value => !BUILTIN_PATTERN_SHAPES.has(value.shape), {
-    path: ['shape'],
-    error: "Builtin pattern shapes ('lines', 'dots', 'grid') must match their builtin params schema.",
-  })
-  .describe('Custom pattern paint selected by its registered shape name.');
+}).describe('Custom pattern paint selected by its registered shape name.');
 
 /** 图案填充配置 */
 export const PatternPaintSchema = union([

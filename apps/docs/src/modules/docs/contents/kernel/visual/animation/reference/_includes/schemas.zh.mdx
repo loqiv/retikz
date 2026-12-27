@@ -1,10 +1,50 @@
 Core IR 只保存声明式动画数据：属性名、关键帧、时间参数和触发器。播放状态、事件回调与插值执行留在 renderer runtime，因此整套 schema 仍可序列化。
 
+元素动画与场景根镜头动画在 Schema 层拆分：Node、Path、Scope 等元素使用 `ElementAnimationTrackSchema`（排除 `viewBox`），Scene 根级使用 `SceneAnimationTrackSchema`（仅允许 `viewBox`），`AnimationTrackSchema` 为两者的联合。
+
+## ElementAnimationTrackSchema
+
+<ZodSchema
+  name="ElementAnimationTrackSchema"
+  description="元素级单属性动画 track（不含场景根级 viewBox）。"
+  descriptions={{
+    property: '元素可动画属性枚举；根据属性校验 keyframe value',
+    keyframes: '按 at 升序排列的关键帧；value 是绝对值，最后一帧应表达 settled 状态',
+    duration: '一次迭代的时长（ms），必须为正数',
+    delay: '播放前延迟（ms），必须为非负数',
+    easing: 'track 级默认缓动；可被单个 keyframe 的 easing 覆盖，默认 linear',
+    iterations: '正数迭代次数或 infinite；默认播放一次',
+    direction: '每次迭代的播放方向；默认 normal',
+    fill: '活动区间外的取值模式；默认 forwards，使静态渲染与 settled 状态一致',
+    trigger: '播放触发器；默认 load，支持内置交互事件词表（AnimationTriggerEvent）或自定义事件名',
+    origin: 'scale / rotate 的变换原点；其它属性忽略此字段',
+  }}
+/>
+
+## SceneAnimationTrackSchema
+
+<ZodSchema
+  name="SceneAnimationTrackSchema"
+  description="场景根级镜头动画 track，仅允许 viewBox 属性。"
+  descriptions={{
+    property: '固定为 viewBox，用于场景根级镜头动画',
+    keyframes: '按 at 升序排列的视口四元组 [x, y, width, height] 关键帧，宽高必须为正数',
+    duration: '一次迭代的时长（ms），必须为正数',
+    delay: '播放前延迟（ms），必须为非负数',
+    easing: 'track 级默认缓动；可被单个 keyframe 的 easing 覆盖，默认 linear',
+    iterations: '正数迭代次数或 infinite；默认播放一次',
+    direction: '每次迭代的播放方向；默认 normal',
+    fill: '活动区间外的取值模式；默认 forwards，使静态渲染与 settled 状态一致',
+    trigger: '播放触发器；默认 load，支持内置交互事件词表（AnimationTriggerEvent）或自定义事件名',
+    origin: '场景镜头轨道忽略此字段',
+  }}
+/>
+
 ## AnimationTrackSchema
 
 <ZodSchema
   name="AnimationTrackSchema"
-  description="单属性动画 track：JSON 安全的关键帧、时间参数与触发方式。"
+  description="单属性动画 track（元素级与场景根级轨道的联合）：JSON 安全的关键帧、时间参数与触发方式。"
   descriptions={{
     property: '动画属性枚举；根据属性校验 keyframe value',
     keyframes: '按 at 升序排列的关键帧；value 是绝对值，最后一帧应表达 settled 状态',
@@ -14,7 +54,7 @@ Core IR 只保存声明式动画数据：属性名、关键帧、时间参数和
     iterations: '正数迭代次数或 infinite；默认播放一次',
     direction: '每次迭代的播放方向；默认 normal',
     fill: '活动区间外的取值模式；默认 forwards，使静态渲染与 settled 状态一致',
-    trigger: '播放触发器；默认 load',
+    trigger: '播放触发器；默认 load，支持内置交互事件词表（AnimationTriggerEvent）或自定义事件名',
     origin: 'scale / rotate 的变换原点；其它属性忽略此字段',
   }}
 />
@@ -26,4 +66,4 @@ Core IR 只保存声明式动画数据：属性名、关键帧、时间参数和
 - `fill`、`stroke`：非空颜色字符串，不接受渐变或图像资源对象
 - Scene 根的 `viewBox`：`[x, y, width, height]` 数值四元组，宽高必须为正数
 
-属性名使用 `AnimationProperty`，缓动预设使用 `AnimationEasing`。未知名称在 schema 入口被拒绝。
+属性名使用 `AnimationProperty`，缓动预设使用 `AnimationEasing`，事件触发词表见 `AnimationTriggerEvent`（`click`、`doubleClick`、`rightClick`、`pointerDown`、`pointerUp`、`pointerMove`、`pointerEnter`、`pointerLeave`、`wheel`，同时兼容自定义事件名）。未知属性或缓动名称在 schema 入口被拒绝。

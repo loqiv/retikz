@@ -4,7 +4,7 @@ import { literal, strictObject } from 'zod';
 import type { PathPrimitive, ScenePrimitive } from '../../../../core/src/contract';
 import { defineBoundary, definePath } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
-import { PathSchema, TargetSchema } from '../../../../core/src/schemas';
+import { PathBaseSchema, TargetSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
 const findPathPrim = (prims: Array<ScenePrimitive>): PathPrimitive => {
@@ -196,7 +196,7 @@ describe('OffsetPosition: step.to 编译解析', () => {
       });
       const countedStroke = definePath({
         name: 'counted-stroke',
-        schema: PathSchema.extend({ kind: literal('counted-stroke') }),
+        schema: PathBaseSchema.extend({ kind: literal('counted-stroke') }),
         layout: context => {
           const part = context.layoutStroke();
           return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;

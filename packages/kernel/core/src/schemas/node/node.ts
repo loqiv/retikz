@@ -10,7 +10,7 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema, PositionSchema } from '../position/position';
 import { AnchorPositionSchema, BetweenPositionSchema } from '../position/target';
-import { AnimationTrackSchema } from '../scene/animation';
+import { ElementAnimationTrackSchema } from '../scene/animation';
 import { ElementParticipationSchema } from '../scene/participation';
 import {
   GraphicStrokeSchema,
@@ -126,7 +126,7 @@ export const NodeSchema = strictObject({
     'Default connection surface; individual path endpoints can override it.',
   ),
   meta: JsonObjectSchema.optional().describe('Copied unchanged to Scene primitives; does not affect compilation.'),
-  animations: array(AnimationTrackSchema)
+  animations: array(ElementAnimationTrackSchema)
     .optional()
     .describe('Carried into Scene primitives without affecting layout. Not inherited across scopes.'),
   position: NodePositionSchema.default([0, 0]).describe(

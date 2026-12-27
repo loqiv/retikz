@@ -5,9 +5,10 @@ import {
   createOpenStringSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import { strictObject, union, literal, number, array, unknown, never } from 'zod';
+import { strictObject, union, literal, number, array, never } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { createExcludedNameSchema } from '../_shared';
 import { DrawableInstanceSchema } from '../scene/drawable';
 import {
   GraphicStrokeSchema,
@@ -61,20 +62,22 @@ export const PathTransformSchema = strictObject({
   ),
 });
 
+/** 有效路径步骤序列配置 */
+const PathStepsSchema = array(StepSchema, { error: 'Stroke paths require `children` steps.' })
+  .refine(steps => steps.length >= 2 || (steps.length === 1 && steps[0].kind === 'rectangle'), {
+    message: 'Path requires at least 2 steps, or a single self-contained rectangle step.',
+  })
+  .describe(
+    'Sequence of step actions defining the path; the first should usually be a `move`, or a single self-contained `rectangle`.',
+  );
+
 /** 路径步骤、圆角与几何变换配置 */
 export const PathGeometrySchema = strictObject({
   ...PathTransformSchema.shape,
   cornerRadius: NonNegativeNumberSchema.optional().describe(
     'Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.',
   ),
-  children: array(StepSchema)
-    .refine(steps => steps.length >= 2 || (steps.length === 1 && steps[0].kind === 'rectangle'), {
-      message: 'Path requires at least 2 steps, or a single self-contained rectangle step.',
-    })
-    .optional()
-    .describe(
-      'Sequence of step actions defining the path; the first should usually be a `move`, or a single self-contained `rectangle`.',
-    ),
+  children: PathStepsSchema.optional(),
 });
 
 /** 路径箭头、标签与标记配置 */
@@ -109,8 +112,8 @@ export const PathStyleSchema = strictObject({
   ...PathFillSchema.shape,
 }).describe('Path visual overrides; fields independently override inherited defaults.');
 
-/** 路径配置 */
-export const PathSchema = strictObject({
+/** 路径共享宿主配置（供内置描边与自定义路径定义扩展） */
+export const PathBaseSchema = strictObject({
   ...PathStructureSchema.shape,
   ...DrawableInstanceSchema.shape,
   ...PathGeometrySchema.shape,
@@ -121,24 +124,33 @@ export const PathSchema = strictObject({
 });
 
 /** 内置描边路径配置 */
-export const StrokePathSchema = PathSchema.extend({
+export const StrokePathSchema = PathBaseSchema.extend({
   kind: literal(BuiltinPath.Stroke).optional().describe('Built-in stroke path. May be omitted.'),
-  /** 步骤数据留到编译时检查，由描边编译逻辑校验几何有效性并报告警告或错误 */
-  children: array(unknown(), { error: 'Stroke paths require `children` steps.' }).describe(
-    'Sequence of source step actions for the stroke path.',
-  ),
+  children: PathStepsSchema,
   kindOptions: never({ error: '`kindOptions` is not valid for the built-in `stroke` path.' })
     .optional()
     .describe('Not accepted by the built-in stroke path.'),
-})
-  .transform(path => path as ZodInfer<typeof PathSchema>)
-  .describe('Complete source subject schema for the built-in stroke path.');
+}).describe('Complete source subject schema for the built-in stroke path.');
+
+/** 自定义路径提供者配置 */
+export const CustomPathSchema = PathBaseSchema.extend({
+  kind: createExcludedNameSchema(
+    Object.values(BuiltinPath),
+    "Built-in path kind 'stroke' must match the built-in stroke path schema.",
+  ).describe('Custom path provider name registered via CompileOptions.paths.'),
+  kindOptions: JsonObjectSchema.optional().describe('JSON-safe option object consumed by the selected path provider.'),
+}).describe('Custom path selected by its registered kind.');
+
+/** 路径配置（内置描边路径与自定义路径提供者的双轨联合） */
+export const PathSchema = union([StrokePathSchema, CustomPathSchema]).describe(
+  'Built-in stroke path (requires children and forbids kindOptions) or custom path provider.',
+);
 
 /** 路径整条缩放类型：number（等比）或 {x,y}（非等比） */
 export type IRPathScale = ZodInfer<typeof PathScaleSchema>;
 
-/** Path schema 的原始输出类型：供 kind 派生与特殊形态使用 */
-export type IRPathBase = ZodInfer<typeof PathSchema>;
+/** Path 共享宿主 schema 的输出类型：供 kind 派生与特殊形态使用 */
+export type IRPathBase = ZodInfer<typeof PathBaseSchema>;
 
 /** 路径：由若干 step 动作（move/line/...）组成并携带 children */
 export type IRPath = Omit<IRPathBase, 'children'> & {

@@ -12,6 +12,8 @@ export * from './label';
 export * from './mark';
 export {
   BuiltinPath,
+  CustomPathSchema,
+  PathBaseSchema,
   PathDecorationSchema,
   PathFillSchema,
   PathGeometrySchema,

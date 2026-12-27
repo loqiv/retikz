@@ -70,9 +70,13 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
   for (const { name, description } of catalog.schemas) {
     const detail = (await cli(['schema', 'core', name])).data;
     expect(detail.description).toBe(description);
-    const type = detail.schema.properties.type;
-    const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
-    expect(definition.const ?? definition.enum?.[0]).toBe(name);
+    const branches = detail.schema.anyOf ?? [detail.schema];
+    for (const branch of branches) {
+      const resolved = branch.$ref ? detail.schema.$defs[branch.$ref.split('/').at(-1)] : branch;
+      const type = resolved.properties.type;
+      const definition = type.$ref ? detail.schema.$defs[type.$ref.split('/').at(-1)] : type;
+      expect(definition.const ?? definition.enum?.[0]).toBe(name);
+    }
   }
   expect(doctor.packages).toEqual(['core', 'extension', 'layout', 'standard']);
 
@@ -339,7 +343,7 @@ test('bounded schema receipts share animation items without merging branches or 
   const view = data.schema;
   const ref = view.anyOf[0].items.$ref;
   expect(ref).toMatch(/^#\/\$defs\//);
-  expect(view.$defs[ref.slice('#/$defs/'.length)].oneOf).toHaveLength(6);
+  expect(view.$defs[ref.slice('#/$defs/'.length)].oneOf).toHaveLength(5);
   const branches = [];
   for (const name of ['node', 'path', 'scope']) {
     const { schema } = (await cli(['schema', 'core', name, '--path', 'animations'])).data;
@@ -372,7 +376,7 @@ test('label variants share the field structure but retain their own descriptions
   }
 });
 
-test('repeated path targets retain a recursive polar origin inside the shared definition', async () => {
+test('deduplicated path targets retain a recursive polar origin without repeating identical target branches', async () => {
   for (const [name, path] of [
     ['path', 'children.to'],
     ['scene', 'children.children.to'],
@@ -381,12 +385,14 @@ test('repeated path targets retain a recursive polar origin inside the shared de
     const { data } = await cli(['schema', 'core', name, '--path', path]);
     expect(JSON.stringify(data).length + 1).toBeLessThanOrEqual(16_000);
     const view = data.schema;
-    const ref = view.anyOf[0].$ref;
-    expect(view.anyOf[1]).toEqual({ $ref: ref });
-    const target = view.$defs[ref.slice('#/$defs/'.length)];
-    const polarRef = target.anyOf[1].$ref;
-    const polar = view.$defs[polarRef.slice('#/$defs/'.length)];
-    expect(polar.properties.origin.anyOf).toContainEqual({ $ref: polarRef });
+    expect(view.anyOf).toHaveLength(3);
+    const resolveRef = (node: { $ref?: string; [key: string]: unknown }) =>
+      node.$ref ? view.$defs[node.$ref.slice('#/$defs/'.length)] : node;
+    const target = resolveRef(view.anyOf[0]);
+    const polarNode = target.anyOf[1];
+    const polarPointer = polarNode.$ref ?? '#/anyOf/0/anyOf/1';
+    const polar = resolveRef(polarNode);
+    expect(polar.properties.origin.anyOf).toContainEqual({ $ref: polarPointer });
   }
 });
 

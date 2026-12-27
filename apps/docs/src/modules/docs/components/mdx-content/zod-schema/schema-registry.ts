@@ -194,7 +194,6 @@ export type SchemaRegistryEntry = {
 
 const ThemeSchema = IR.SceneSchema.shape.theme.unwrap();
 const ViewBoxSchema = IR.SceneSchema.shape.viewBox.unwrap();
-const AnimationTrackSchema = IR.SceneSchema.shape.animations.unwrap().unwrap().element;
 const CompositeNodeSchema = (
   IR.ChildSchema as unknown as { unwrap: () => { options: readonly [z.ZodType, z.ZodType] } }
 ).unwrap().options[1];
@@ -875,6 +874,9 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PathDecoration',
   },
 
+  PathBaseSchema: { schema: IR.PathBaseSchema, label: 'PathBase' },
+  StrokePathSchema: { schema: IR.StrokePathSchema, label: 'StrokePath' },
+  CustomPathSchema: { schema: IR.CustomPathSchema, label: 'CustomPath' },
   PathSchema: { schema: IR.PathSchema, label: 'Path', url: '/kernel/components/path/reference#pathschema' },
   DrawableInstanceSchema: {
     schema: IR.DrawableInstanceSchema,
@@ -1159,26 +1161,36 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'ImagePaint',
   },
 
+  ElementAnimationTrackSchema: {
+    schema: IR.ElementAnimationTrackSchema,
+    label: 'ElementAnimationTrack',
+    url: '/kernel/visual/animation/reference#elementanimationtrackschema',
+  },
+  SceneAnimationTrackSchema: {
+    schema: IR.SceneAnimationTrackSchema,
+    label: 'SceneAnimationTrack',
+    url: '/kernel/visual/animation/reference#sceneanimationtrackschema',
+  },
   AnimationTrackSchema: {
-    schema: AnimationTrackSchema,
+    schema: IR.AnimationTrackSchema,
     label: 'AnimationTrack',
     url: '/kernel/visual/animation/reference#iranimationtrack--animationtrackschema',
   },
 
   EasingSchema: {
-    schema: AnimationTrackSchema.options[0].shape.easing.unwrap(),
+    schema: IR.AnimationTrackSchema.options[0].shape.easing.unwrap(),
     label: 'Easing',
   },
   TriggerSchema: {
-    schema: AnimationTrackSchema.options[0].shape.trigger.unwrap(),
+    schema: IR.AnimationTrackSchema.options[0].shape.trigger.unwrap(),
     label: 'Trigger',
   },
   EventTriggerSchema: {
-    schema: AnimationTrackSchema.options[0].shape.trigger.unwrap().options[1],
+    schema: IR.AnimationTrackSchema.options[0].shape.trigger.unwrap().options[1],
     label: 'EventTrigger',
   },
   OriginSchema: {
-    schema: AnimationTrackSchema.options[0].shape.origin.unwrap(),
+    schema: IR.AnimationTrackSchema.options[0].shape.origin.unwrap(),
     label: 'Origin',
   },
 

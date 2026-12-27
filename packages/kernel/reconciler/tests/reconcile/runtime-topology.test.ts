@@ -15,7 +15,7 @@ import {
   definePath,
   LayoutChildProbeKind,
   naturalLayoutProposal,
-  PathSchema,
+  PathBaseSchema,
 } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { CompileOptions, SceneIdentity } from '@retikz/reconciler';
@@ -94,7 +94,7 @@ describe('Core 规范 Runtime 拓扑', () => {
     };
     const repeated = definePath({
       name: 'repeated',
-      schema: PathSchema.extend({ kind: literal('repeated') }),
+      schema: PathBaseSchema.extend({ kind: literal('repeated') }),
       layout: () => ({
         boundsPoints: [
           [0, 0],

@@ -1,7 +1,13 @@
 // TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
 
 import { RetikzCoreError, RetikzCoreErrorCode } from './error';
-import type { AnimationDirection, IRAnimationOrigin, IRAnimationTrack } from './schemas';
+import type {
+  AnimationDirection,
+  IRAnimationOrigin,
+  IRAnimationTrack,
+  IRElementAnimationTrack,
+  IRSceneAnimationTrack,
+} from './schemas';
 import { AnimationProperty } from './schemas';
 
 /** 动画预设的公共配置项，各预设会在此基础上提供各自的默认时长与缓动 */
@@ -35,7 +41,7 @@ const applyBase = (
  * @param options 可选动画配置；默认时长 `400ms`、缓动 `'ease-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const fadeIn = (options: AnimationPresetOptions = {}): IRAnimationTrack => ({
+export const fadeIn = (options: AnimationPresetOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.Opacity,
   keyframes: [
     { at: 0, value: 0 },
@@ -50,7 +56,7 @@ export const fadeIn = (options: AnimationPresetOptions = {}): IRAnimationTrack =
  * @param options 可选动画配置；默认时长 `600ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const drawOn = (options: AnimationPresetOptions = {}): IRAnimationTrack => ({
+export const drawOn = (options: AnimationPresetOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.PathDraw,
   keyframes: [
     { at: 0, value: 0 },
@@ -75,7 +81,7 @@ export type ScaleInOptions = AnimationPresetOptions & {
  * @param options 可选配置；默认 `from: 0.8`、时长 `400ms`、缓动 `'ease-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const scaleIn = (options: ScaleInOptions = {}): IRAnimationTrack => ({
+export const scaleIn = (options: ScaleInOptions = {}): IRElementAnimationTrack => ({
   property: AnimationProperty.Scale,
   keyframes: [
     { at: 0, value: options.from ?? 0.8 },
@@ -104,7 +110,7 @@ export type SlideInOptions = AnimationPresetOptions & {
  * @param options 可选配置；默认沿 `'x'` 轴、起始位移 `-20`、时长 `400ms`、缓动 `'ease-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const slideIn = (options: SlideInOptions = {}): IRAnimationTrack => ({
+export const slideIn = (options: SlideInOptions = {}): IRElementAnimationTrack => ({
   property: (options.axis ?? 'x') === 'y' ? AnimationProperty.TranslateY : AnimationProperty.TranslateX,
   keyframes: [
     { at: 0, value: options.offset ?? -20 },
@@ -132,7 +138,7 @@ export type ColorShiftOptions = AnimationPresetOptions & {
  * @param options 颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const colorShift = (options: ColorShiftOptions): IRAnimationTrack => ({
+export const colorShift = (options: ColorShiftOptions): IRElementAnimationTrack => ({
   property: (options.channel ?? 'fill') === 'stroke' ? AnimationProperty.Stroke : AnimationProperty.Fill,
   keyframes: [
     { at: 0, value: options.from },
@@ -155,7 +161,7 @@ export type CameraToOptions = AnimationPresetOptions & {
  * @param options 起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入场景根 `animations` 的 `IRAnimationTrack`
  */
-export const cameraTo = (options: CameraToOptions): IRAnimationTrack => ({
+export const cameraTo = (options: CameraToOptions): IRSceneAnimationTrack => ({
   property: AnimationProperty.ViewBox,
   keyframes: [
     { at: 0, value: options.from },
@@ -181,7 +187,7 @@ export type LoopOptions = {
  * @param options 循环配置；默认无限循环（`'infinite'`）
  * @returns 叠加循环属性后的新 `IRAnimationTrack`
  */
-export const loop = (track: IRAnimationTrack, options: LoopOptions = {}): IRAnimationTrack => ({
+export const loop = <TTrack extends IRAnimationTrack>(track: TTrack, options: LoopOptions = {}): TTrack => ({
   ...track,
   iterations: options.iterations ?? 'infinite',
   ...(options.direction !== undefined ? { direction: options.direction } : {}),
@@ -201,11 +207,11 @@ export const loop = (track: IRAnimationTrack, options: LoopOptions = {}): IRAnim
  * const [first, second, third] = stagger([fadeIn(), fadeIn(), fadeIn()], 120);
  * ```
  */
-export const stagger = (
-  tracks: ReadonlyArray<IRAnimationTrack>,
+export const stagger = <TTrack extends IRAnimationTrack>(
+  tracks: ReadonlyArray<TTrack>,
   stepMs: number,
   startMs = 0,
-): Array<IRAnimationTrack> =>
+): Array<TTrack> =>
   tracks.map((track, index) => {
     const delay = startMs + index * stepMs;
     if (!Number.isFinite(delay) || delay < 0) {

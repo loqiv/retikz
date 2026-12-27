@@ -29,7 +29,7 @@ import {
 } from '../src/providers';
 import { resolvePath, resolveScopeInheritance, resolveStrokePathProviders } from '../src/resolve';
 import type { PathResolution } from '../src/resolve';
-import { PathSchema } from '../src/schemas';
+import { PathBaseSchema } from '../src/schemas';
 import type { IRPathBase, IRPathLabel, IRPosition, IRStep } from '../src/schemas';
 import { createBoundaryGeometry } from './_boundary-workloads';
 import { textBenchmarkContext } from './_text-workloads';
@@ -253,7 +253,7 @@ const createPathBenchmarkDefinition = (
   }));
   return definePath({
     name: kind,
-    schema: PathSchema.extend({ kind: literal(kind) }),
+    schema: PathBaseSchema.extend({ kind: literal(kind) }),
     layout: (
       context,
     ): PathDefinitionLayout<

@@ -16,7 +16,7 @@ import {
   defineMark,
   definePattern,
   defineArrow,
-  PathSchema,
+  PathBaseSchema,
   resolvePath,
   resolveScopeInheritance,
 } from '@retikz/core';
@@ -40,7 +40,7 @@ const fixture = (
   });
   const definition = definePath({
     name: 'prepared',
-    schema: PathSchema.extend({ kind: literal('prepared') }),
+    schema: PathBaseSchema.extend({ kind: literal('prepared') }),
     layout: compile,
     emit,
   });
@@ -648,7 +648,12 @@ describe('沿线标记的局部资源身份', () => {
 it('只求路径布局时不调用绘制和资源服务，任意点集由提供者确定，空绘制也保留占位', () => {
   const layout = vi.fn(() => ({ boundsPoints: [[2, 3] as IRPosition, [20, 30] as IRPosition], outputInput: 17 }));
   const emit = vi.fn(() => []);
-  const path = definePath({ name: 'separate', schema: PathSchema.extend({ kind: literal('separate') }), layout, emit });
+  const path = definePath({
+    name: 'separate',
+    schema: PathBaseSchema.extend({ kind: literal('separate') }),
+    layout,
+    emit,
+  });
   const f = fixture(undefined, { paths: [path] });
   const canon = f.resolve({ ...f.input, kind: 'separate' });
   const prepared = layoutPath(canon, f.context);

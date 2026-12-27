@@ -2,12 +2,13 @@ import type { ValueOf } from '@retikz/foundation';
 import {
   createOpenStringSchema,
   JsonObjectSchema,
-  NonBlankStringSchema,
   NonNegativeNumberSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
+
+import { createExcludedNameSchema } from '../_shared';
 
 /** Core 内置 shape 名称 */
 export const BuiltinShape = {
@@ -20,8 +21,6 @@ export const BuiltinShape = {
 
 /** Core 内置 shape 名联合 */
 export type BuiltinShape = ValueOf<typeof BuiltinShape>;
-
-const BUILTIN_SHAPE_NAMES: ReadonlySet<string> = new Set(Object.values(BuiltinShape));
 
 const MAX_POLYGON_SIDES = 1024;
 
@@ -123,14 +122,12 @@ export const PolygonShapeRefSchema = strictObject({
 
 /** 自定义节点形状引用 */
 export const CustomShapeRefSchema = strictObject({
-  type: NonBlankStringSchema.describe('Custom shape name registered via CompileOptions.shapes.'),
+  type: createExcludedNameSchema(
+    Object.values(BuiltinShape),
+    'Built-in shape type must match its built-in params schema.',
+  ).describe('Custom shape name registered via CompileOptions.shapes.'),
   params: JsonObjectSchema.optional().describe('JSON parameters owned by the selected custom shape definition.'),
-})
-  .refine(value => !BUILTIN_SHAPE_NAMES.has(value.type), {
-    path: ['type'],
-    error: 'Built-in shape type must match its built-in params schema.',
-  })
-  .describe('Custom shape selected by its registered name.');
+}).describe('Custom shape selected by its registered name.');
 
 /** 带参数的节点形状引用 */
 export const ShapeRefSchema = union([

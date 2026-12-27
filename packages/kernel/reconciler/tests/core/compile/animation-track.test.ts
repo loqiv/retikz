@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CompileWarning, IRAnimationTrack, IRScene, ScenePrimitive } from '../../../../core/src';
+import type {
+  CompileWarning,
+  IRElementAnimationTrack,
+  IRScene,
+  IRSceneAnimationTrack,
+  ScenePrimitive,
+} from '../../../../core/src';
 import { BuiltinCompileWarningCode, NodeDefaultSchema, PathDefaultSchema, SceneSchema } from '../../../../core/src';
 import { AnimationTrackSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -24,7 +30,7 @@ const allOfType = (prims: ReadonlyArray<ScenePrimitive>, type: ScenePrimitive['t
   flattenPrims(prims).filter(p => p.type === type);
 
 /** opacity fadeIn track（末帧 1 = base，settled 不变量） */
-const FADE: IRAnimationTrack = {
+const FADE: IRElementAnimationTrack = {
   property: 'opacity',
   keyframes: [
     { at: 0, value: 0 },
@@ -34,7 +40,7 @@ const FADE: IRAnimationTrack = {
   trigger: 'load',
 };
 
-const SPIN: IRAnimationTrack = {
+const SPIN: IRElementAnimationTrack = {
   property: 'rotate',
   keyframes: [
     { at: 0, value: 0 },
@@ -45,7 +51,7 @@ const SPIN: IRAnimationTrack = {
   easing: 'linear',
 };
 
-const CAMERA: IRAnimationTrack = {
+const CAMERA: IRSceneAnimationTrack = {
   property: 'viewBox',
   keyframes: [
     { at: 0, value: [0, 0, 100, 100] },
@@ -56,7 +62,7 @@ const CAMERA: IRAnimationTrack = {
 };
 
 /** 柱子从基线长出：scaleY 0→1，支点底边中点 */
-const GROW_UP: IRAnimationTrack = {
+const GROW_UP: IRElementAnimationTrack = {
   property: 'scaleY',
   keyframes: [
     { at: 0, value: 0 },
@@ -285,8 +291,12 @@ describe('错误路径：zod reject', () => {
 describe('compile 校验：viewBox ⇔ 根', () => {
   it('元素级 viewBox track → warn(ANIMATION_INVALID_PROPERTY) + drop', () => {
     const c = collector();
-    const prims = compileTestResult(scene([{ type: 'node', id: 'a', position: [0, 0], animations: [CAMERA] }]), c).scene
-      .primitives;
+    const prims = compileTestResult(
+      scene([
+        { type: 'node', id: 'a', position: [0, 0], animations: [CAMERA] as unknown as Array<IRElementAnimationTrack> },
+      ]),
+      c,
+    ).scene.primitives;
 
     expect(c.warnings).toContainEqual(
       expect.objectContaining({
@@ -300,8 +310,17 @@ describe('compile 校验：viewBox ⇔ 根', () => {
 
   it('元素级混合：viewBox 被 drop、其余 track 保留', () => {
     const c = collector();
-    const prims = compileTestResult(scene([{ type: 'node', id: 'a', position: [0, 0], animations: [CAMERA, FADE] }]), c)
-      .scene.primitives;
+    const prims = compileTestResult(
+      scene([
+        {
+          type: 'node',
+          id: 'a',
+          position: [0, 0],
+          animations: [CAMERA, FADE] as unknown as Array<IRElementAnimationTrack>,
+        },
+      ]),
+      c,
+    ).scene.primitives;
 
     for (const rect of allOfType(prims, 'rect')) expect(rect.animations).toEqual([FADE]);
 
@@ -311,7 +330,9 @@ describe('compile 校验：viewBox ⇔ 根', () => {
   it('根级混合轨道只保留镜头，诊断沿用作者数组的原始下标', () => {
     const c = collector();
     const built = compileTestResult(
-      scene([{ type: 'node', id: 'a', position: [0, 0] }], { animations: [FADE, CAMERA, SPIN] }),
+      scene([{ type: 'node', id: 'a', position: [0, 0] }], {
+        animations: [FADE, CAMERA, SPIN] as unknown as ReadonlyArray<IRSceneAnimationTrack>,
+      }),
       c,
     ).scene;
 
@@ -322,7 +343,10 @@ describe('compile 校验：viewBox ⇔ 根', () => {
       ['animations', 0],
       ['animations', 2],
     ]);
-    expect(compileTestResult(scene([], { animations: [FADE] }), silent).scene.animations).toEqual([]);
+    expect(
+      compileTestResult(scene([], { animations: [FADE] as unknown as ReadonlyArray<IRSceneAnimationTrack> }), silent)
+        .scene.animations,
+    ).toEqual([]);
   });
 });
 
