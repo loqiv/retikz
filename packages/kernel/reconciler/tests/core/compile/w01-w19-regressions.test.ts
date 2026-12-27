@@ -38,8 +38,8 @@ describe('W01–W19 生产警告与边界加固回归测试', () => {
       // 带未知 params 的内置 circle 预设仍显式拒绝
       expect(() => compileTestResult(make({ type: 'circle', params: { radius: 10 } }))).toThrow(
         expect.objectContaining({
+          code: RetikzCoreErrorCode.Resolve,
           message: expect.stringMatching(/Circle shape preset does not accept params/),
-          cause: expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
         }),
       );
     });

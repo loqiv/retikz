@@ -288,7 +288,7 @@ export class CompileElementExecutor {
     return inputs;
   }
 
-  /** 编译已准备来源与输入绑定的子项，并统一包装外部编译失败 */
+  /** 编译已准备来源与输入绑定的子项；仅在布局试算（probe）阶段统一包装外部编译失败，常规编译原错透传 */
   private compilePreparedChild(
     child: IRChild,
     frame: SubtreeCompileRuntime,
@@ -300,7 +300,7 @@ export class CompileElementExecutor {
         this.compileElement(child, frame, site, memoSlot);
       });
     } catch (thrown) {
-      if (isFatalProbeError(thrown)) throw thrown;
+      if (this.options.probe !== true || isFatalProbeError(thrown)) throw thrown;
 
       const providerKey = 'namespace' in child ? `${child.namespace}.${child.type}` : child.type;
       if (isLayoutProbeRecoverableError(thrown)) {

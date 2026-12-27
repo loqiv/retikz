@@ -1,4 +1,5 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
+import { safeErrorMessage } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../error';
@@ -119,7 +120,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         if (cause instanceof RetikzError) throw cause;
         throw new RetikzReconcilerError({
           code: RetikzReconcilerErrorCode.Compile,
-          message: 'Failed to prepare the compilation',
+          message: safeErrorMessage(cause, 'Failed to prepare the compilation') || 'Failed to prepare the compilation',
           cause,
         });
       }
@@ -160,7 +161,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
         if (cause instanceof RetikzError) throw cause;
         throw new RetikzReconcilerError({
           code: RetikzReconcilerErrorCode.Compile,
-          message: 'Failed to prepare the compilation',
+          message: safeErrorMessage(cause, 'Failed to prepare the compilation') || 'Failed to prepare the compilation',
           cause,
         });
       }

@@ -465,12 +465,7 @@ describe('@retikz/link-react/flow', () => {
       compileToScene(input, {
         compile: { measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }) },
       }),
-    ).toThrowError(
-      expect.objectContaining({
-        code: 'CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE',
-        cause: expect.objectContaining({ code: 'LINK_FLOW_DUPLICATE_ID' }),
-      }),
-    );
+    ).toThrowError(expect.objectContaining({ code: 'LINK_FLOW_DUPLICATE_ID' }));
   });
 
   it('扩展 Group 和 Layout 所属模块内的批量实体', () => {

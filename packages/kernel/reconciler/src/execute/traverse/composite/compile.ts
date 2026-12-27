@@ -256,7 +256,7 @@ export const compileComposite = (
   const dispatcher = host.compositeDispatcher;
   const parentPublisher = dispatcher?.publishNestedIds;
   const slot = options.memoSlot ?? (parentPublisher ? {} : undefined);
-  const result = evaluateCompositeCallback(callable, frame, irPath, context, slot);
+  const result = evaluateCompositeCallback(callable, frame, irPath, context, { memoSlot: slot, probe });
   if (!slot || !dispatcher || !result.tree) {
     compileCompositeLayout(result, frame, context, semanticOwner);
     return;
