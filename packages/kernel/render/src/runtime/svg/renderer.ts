@@ -38,6 +38,7 @@ import {
   reconcileElement,
 } from './dom';
 import { buildSvgHydrationBinding } from './hydration';
+import { SvgIdIndex } from './id-index';
 import type { ScenePatch } from './patch';
 import {
   applyEntityPatchPlan,
@@ -58,6 +59,7 @@ type CommittedSvgState = {
   ownedAttributes: Set<string>;
   ownedStyles: Set<string>;
   elements: SceneIdentityMap<SVGElement>;
+  idIndex: SvgIdIndex;
   config: InputRenderRuntimeConfig | undefined;
 };
 
@@ -91,6 +93,7 @@ class BuiltinSvgRenderer {
     ownedAttributes: new Set<string>(),
     ownedStyles: new Set<string>(),
     elements: new SceneIdentityMap<SVGElement>(),
+    idIndex: new SvgIdIndex(),
     config: undefined,
   };
   private readonly candidateHydrationCleanup = new DisposableCleanupQueue<HydrationController>();
@@ -153,7 +156,15 @@ class BuiltinSvgRenderer {
         return {
           commit: () => {
             for (const { element, descriptor, reconcileChildren } of updates) {
+              const previousId = element.getAttribute('data-retikz-id');
               reconcileElement(element, descriptor, journal, { reconcileChildren });
+              this.committed.idIndex.updateElement(
+                element,
+                previousId,
+                element,
+                element.getAttribute('data-retikz-id'),
+                journal,
+              );
             }
             this.committed.snapshot = snapshot;
             markSimpleScene(snapshot.scene);
@@ -181,7 +192,7 @@ class BuiltinSvgRenderer {
       entityPatch === undefined ? buildDescriptor(snapshot.scene, config, this.options.idPrefix) : undefined;
     const isInitialMount = this.committed.snapshot === undefined;
     const mountMode = this.options.mountMode ?? RenderMountMode.Create;
-    let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement> } | undefined;
+    let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement>; idIndex: SvgIdIndex } | undefined;
     if (descriptor !== undefined) {
       if (descriptor.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
@@ -192,8 +203,8 @@ class BuiltinSvgRenderer {
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
         }
 
-        const elements = buildFullElementIndex(stagedHost, descriptor, snapshot, config, this.host);
-        initialTree = { root: stagedHost, elements };
+        const { elements, idIndex } = buildFullElementIndex(stagedHost, descriptor, snapshot, config, this.host);
+        initialTree = { root: stagedHost, elements, idIndex };
       }
     }
 
@@ -251,10 +262,10 @@ class BuiltinSvgRenderer {
       commit: () => {
         journal = new MutationJournal();
         if (entityPlan !== undefined) {
-          applyEntityPatchPlan(entityPlan, journal);
+          applyEntityPatchPlan(entityPlan, journal, this.committed.idIndex);
         } else if (initialTree !== undefined && descriptor !== undefined && !this.host.hasChildNodes()) {
           // 空宿主首挂直接接入准备好的子树；根身份已绑定真实宿主
-          const { root, elements } = initialTree;
+          const { root, elements, idIndex } = initialTree;
           reconcileElement(this.host, descriptor, journal, {
             preserveExternalAttributes: true,
             previouslyOwnedAttributes: previous.ownedAttributes,
@@ -269,6 +280,7 @@ class BuiltinSvgRenderer {
             );
           }
           this.committed.elements = elements;
+          this.committed.idIndex = idIndex;
         } else if (!canAdopt && descriptor !== undefined) {
           if (replaceAdoptedSeed) {
             reconcileElement(this.host, { ...descriptor, children: [] }, journal, {
@@ -306,9 +318,13 @@ class BuiltinSvgRenderer {
             });
           }
 
-          this.committed.elements = buildFullElementIndex(this.host, descriptor, snapshot, config);
+          const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
+          this.committed.elements = indexed.elements;
+          this.committed.idIndex = indexed.idIndex;
         } else if (descriptor !== undefined) {
-          this.committed.elements = buildFullElementIndex(this.host, descriptor, snapshot, config);
+          const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
+          this.committed.elements = indexed.elements;
+          this.committed.idIndex = indexed.idIndex;
         }
 
         // entityPatch 仅用于已证实无动画、无资源的简单场景，直接短路避免触发全树 visitSceneContent
@@ -321,6 +337,7 @@ class BuiltinSvgRenderer {
             host: this.host,
             snapshot,
             elements: this.committed.elements,
+            idIndex: this.committed.idIndex,
             grouped: groupedWaapi,
             diff: animationDiff,
             previous: previous.animation,
@@ -344,6 +361,7 @@ class BuiltinSvgRenderer {
           snapshot,
           config,
           elements: this.committed.elements,
+          idIndex: this.committed.idIndex,
           hasAnimations: sceneHasAnimations,
           groupedWaapi,
         });
@@ -472,6 +490,7 @@ class BuiltinSvgRenderer {
         this.committed.ownedAttributes = new Set();
         this.committed.ownedStyles = new Set();
         this.committed.elements = new SceneIdentityMap();
+        this.committed.idIndex = new SvgIdIndex();
         this.committed.config = undefined;
       },
     ]);

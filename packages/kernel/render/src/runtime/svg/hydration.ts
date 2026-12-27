@@ -12,6 +12,7 @@ import {
 import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSnapshot } from '../_shared';
 import type { GroupedSvgWaapiElements } from './animation';
 import { groupSvgWaapiElements } from './animation';
+import type { SvgIdIndex } from './id-index';
 
 /** 转义 CSS 双引号属性选择器字符串中的特殊字符与控制字符 */
 const escapeCssAttributeValue = (value: string): string => {
@@ -26,18 +27,20 @@ const escapeCssAttributeValue = (value: string): string => {
   return escaped;
 };
 
-/** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
+/** SVG per-id 动画控制：查公共 `data-retikz-id` 索引与 `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
 const createSvgAnimationControls = (
   root: Element,
+  idIndex: SvgIdIndex,
   defaultId: string,
   stoppedByElement: WeakMap<Element, Set<Animation>>,
   resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
 ): HydrationAnimationControls => {
   const animationsFor = (id: string, includeStopped: boolean): Array<readonly [Element, Animation]> => {
     const escaped = escapeCssAttributeValue(id);
-    const elements = new Set<Element>(
-      root.querySelectorAll(`[data-retikz-id="${escaped}"],[data-retikz-animation-owner="${escaped}"]`),
-    );
+    const elements = new Set<Element>(idIndex.getAll(id));
+    for (const owner of root.querySelectorAll(`[data-retikz-animation-owner="${escaped}"]`)) {
+      elements.add(owner);
+    }
 
     for (const element of resolveAdditionalElements?.(id) ?? []) elements.add(element);
     const seen = new Set<Animation>();
@@ -120,10 +123,11 @@ export const buildSvgHydrationBinding = (input: {
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
   elements: SceneIdentityMap<SVGElement>;
+  idIndex: SvgIdIndex;
   hasAnimations: boolean;
   groupedWaapi?: GroupedSvgWaapiElements;
 }): RuntimeHydrationBinding | undefined => {
-  const { host, snapshot, config, elements, hasAnimations, groupedWaapi } = input;
+  const { host, snapshot, config, elements, idIndex, hasAnimations, groupedWaapi } = input;
   const handlers = mergeRenderHandlers(config.handlerContributions);
   if (Object.keys(handlers).length === 0) return undefined;
 
@@ -175,14 +179,9 @@ export const buildSvgHydrationBinding = (input: {
     }
   }
 
-  // 将动画外层包装 <g> 还原为内部带 data-retikz-id 的真实图元元素
-  const resolvePublicIdElement = (element: Element, publicId: string): Element => {
-    if (element.getAttribute('data-retikz-id') === publicId) return element;
-    for (const candidate of element.querySelectorAll('[data-retikz-id]')) {
-      if (candidate.getAttribute('data-retikz-id') === publicId) return candidate;
-    }
-    return element;
-  };
+  // 将动画外层包装 <g> 还原为内部带 data-retikz-id 的真实图元元素（通过公共索引沿父链 O(树深度) 判定）
+  const resolvePublicIdElement = (element: Element, publicId: string): Element =>
+    idIndex.resolveInScope(element, publicId) ?? element;
 
   // 从事件 target 上溯到会话拓扑已索引的 occurrence 元素
   const locateElement = (event: Event): Element | null => {
@@ -222,7 +221,7 @@ export const buildSvgHydrationBinding = (input: {
       },
       resolvePoint: createLayoutPointProjector(host, scene.layout),
       makeAnimation: id =>
-        createSvgAnimationControls(host, id, stoppedByElement, publicId => [
+        createSvgAnimationControls(host, idIndex, id, stoppedByElement, publicId => [
           ...(animationElementsByPublicId.get(publicId) ?? []),
         ]),
     }),

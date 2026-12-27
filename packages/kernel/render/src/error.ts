@@ -5,8 +5,6 @@ import { RetikzError } from '@retikz/foundation';
 export const RetikzRenderErrorCode = {
   /** 未被更精确分类覆盖的 Render 错误 */
   Default: 'RENDER_ERROR',
-  /** WAAPI binding 初始化失败 */
-  AnimationWaapiBindingSetupFailed: 'RENDER_ANIMATION_WAAPI_BINDING_SETUP_FAILED',
   /** Canvas 渲染失败 */
   Canvas: 'RENDER_CANVAS_ERROR',
   /** Node 环境 Canvas 渲染失败 */

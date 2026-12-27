@@ -8,6 +8,7 @@ import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneIdentityMap, Sc
 import type { SvgRendererOptions } from '../renderer';
 import type { MutationJournal } from './dom';
 import { createSvgElement, moveNode, reconcileElement } from './dom';
+import type { SvgIdIndex } from './id-index';
 import { buildSubtreeDescriptor, indexSubtreeElements, svgInsertSubtree } from './subtree-index';
 
 /** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
@@ -255,10 +256,11 @@ export const prepareEntityPatchPlan = (input: {
   return { patches, publish: () => candidates.publish(), restore: () => candidates.restore() };
 };
 
-/** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划 */
+/** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划，并同步更新 `data-retikz-id` 公共索引 */
 export const applyEntityPatchPlan = (
   plan: Readonly<{ patches: ReadonlyArray<PreparedEntityPatch>; publish: () => void; restore: () => void }>,
   journal: MutationJournal,
+  idIndex: SvgIdIndex,
 ): void => {
   for (const prepared of plan.patches) {
     if (prepared.kind === 'remove') {
@@ -269,11 +271,13 @@ export const applyEntityPatchPlan = (
         () => element.remove(),
         () => parent.insertBefore(element, next),
       );
+      idIndex.removeSubtree(element, journal);
       continue;
     }
 
     if (prepared.kind === 'move') {
       moveNode(prepared.parent, prepared.element, prepared.before, journal);
+      idIndex.reorderSubtree(prepared.element, journal);
       continue;
     }
 
@@ -285,10 +289,12 @@ export const applyEntityPatchPlan = (
         () => parent.insertBefore(element, before),
         () => element.remove(),
       );
+      idIndex.insertSubtree(element, journal);
       continue;
     }
 
     const { existing, element } = prepared;
+    const previousId = existing.getAttribute('data-retikz-id');
     if (element !== existing) {
       const parent = existing.parentNode!;
       journal.mutate(
@@ -300,6 +306,7 @@ export const applyEntityPatchPlan = (
     } else {
       reconcileElement(existing, prepared.descriptor, journal, { reconcileChildren: !prepared.isGroup });
     }
+    idIndex.updateElement(existing, previousId, element, element.getAttribute('data-retikz-id'), journal);
   }
   journal.mutate(plan.publish, plan.restore);
 };

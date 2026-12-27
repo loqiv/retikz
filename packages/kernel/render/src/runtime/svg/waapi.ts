@@ -1,67 +1,35 @@
 import type { AnimationControls } from '../../_animation';
 import { toDomEventType } from '../../_hydration';
 import { getOwnerWindow } from '../../_shared';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
+import type { DisposableCleanupQueue } from '../_shared';
+import { SvgIdIndex } from './id-index';
 
+/** WAAPI 绑定在事务切换期间的暂停与恢复句柄 */
 type WaapiSuspension = Readonly<{
+  /** 暂停当前绑定下所有尚未释放的动画 */
   pause: () => void;
+  /** 事务回滚时恢复创建本句柄前处于运行状态的动画 */
   resume: () => void;
 }>;
 
-const waapiBindingSetupFailures = new WeakMap<
-  RetikzRenderError,
-  Readonly<{ cause: unknown; controls: AnimationControls }>
->();
-
-/** 创建 WAAPI 绑定初始化与初次清理双重失败错误，并附加可重试控制器 */
-const createWaapiBindingSetupError = (
-  cause: unknown,
-  cleanupCause: unknown,
-  controls: AnimationControls,
-): RetikzRenderError => {
-  const error = new RetikzRenderError({
-    code: RetikzRenderErrorCode.AnimationWaapiBindingSetupFailed,
-    message: 'WAAPI binding setup and cleanup failed',
-    details: { cleanupCause, controls },
-    cause,
-  });
-  waapiBindingSetupFailures.set(error, Object.freeze({ cause, controls }));
-
-  return error;
-};
-
-/** 在元素自身及其子树内查找匹配的 `[data-retikz-id]` 宿主（使重复 publicId 的包装分组各自绑定自身图元） */
-const findLocalRetikzIdElement = (scope: Element, id: string): Element | undefined => {
-  if (scope.getAttribute('data-retikz-id') === id) return scope;
-  for (const candidate of scope.querySelectorAll('[data-retikz-id]')) {
-    if (candidate.getAttribute('data-retikz-id') === id) return candidate;
-  }
-  return undefined;
-};
-
-/** 收集指定 SVG 根内按文档顺序首次出现的 `[data-retikz-id]` 宿主索引，避免为多个动画描述符重复扫描整棵 DOM */
-export const collectWaapiOwnersById = (root: Element): Map<string, Element> => {
-  const owners = new Map<string, Element>();
-  for (const candidate of root.querySelectorAll('[data-retikz-id]')) {
-    const id = candidate.getAttribute('data-retikz-id');
-    if (id !== null && !owners.has(id)) owners.set(id, candidate);
-  }
-  return owners;
-};
+/** 创建 WAAPI 内部绑定句柄的可选配置 */
+type BindWaapiDescriptorOptions = Readonly<{
+  /** SVG 根内按 `data-retikz-id` 预索引的公共元素索引 */
+  idIndex?: SvgIdIndex;
+  /** 绑定中途失败且初次清理抛错时，用于登记待重试控制器的延迟清理队列 */
+  cleanupQueue?: DisposableCleanupQueue<AnimationControls>;
+}>;
 
 /** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
-export const resolveWaapiTriggerElement = (element: Element, ownersById?: ReadonlyMap<string, Element>): Element => {
+export const resolveWaapiTriggerElement = (element: Element, idIndex?: SvgIdIndex): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
   if (ownerId === null) return element;
 
-  const localTarget = findLocalRetikzIdElement(element, ownerId);
-  if (localTarget !== undefined) return localTarget;
-
-  if (ownersById !== undefined) return ownersById.get(ownerId) ?? element;
+  if (idIndex !== undefined) return idIndex.resolveOwner(element, ownerId) ?? element;
 
   const svg = element.closest('svg');
-  return svg === null ? element : (collectWaapiOwnersById(svg).get(ownerId) ?? element);
+  return svg === null ? element : (SvgIdIndex.collect(svg).resolveOwner(element, ownerId) ?? element);
 };
 
 /** 管理单组 WAAPI 动画绑定的资源集合、门控状态与可重试释放生命周期 */
@@ -102,29 +70,26 @@ class WaapiBinding {
   }
 
   /** 解析并绑定一组元素上的 WAAPI 交互动画描述符 */
-  bind(elements: ReadonlyArray<Element>, ownersById?: ReadonlyMap<string, Element>): void {
+  bind(elements: ReadonlyArray<Element>, options: BindWaapiDescriptorOptions = {}): void {
+    const { idIndex, cleanupQueue } = options;
     const ownerView = getOwnerWindow(elements[0]);
     const ObserverCtor = ownerView?.IntersectionObserver;
     const supportsIntersectionObserver = typeof ObserverCtor === 'function';
-    let cachedOwnersBySvg: Map<Element, Map<string, Element>> | undefined;
+    let cachedIndexBySvg: Map<Element, SvgIdIndex> | undefined;
     const resolveTrigger = (element: Element): Element => {
+      if (idIndex !== undefined) return resolveWaapiTriggerElement(element, idIndex);
       const ownerId = element.getAttribute('data-retikz-animation-owner');
       if (ownerId === null) return element;
 
-      const localTarget = findLocalRetikzIdElement(element, ownerId);
-      if (localTarget !== undefined) return localTarget;
-
-      if (ownersById !== undefined) return ownersById.get(ownerId) ?? element;
-
       const svg = element.closest('svg');
       if (svg === null) return element;
-      cachedOwnersBySvg ??= new Map();
-      let svgOwners = cachedOwnersBySvg.get(svg);
-      if (svgOwners === undefined) {
-        svgOwners = collectWaapiOwnersById(svg);
-        cachedOwnersBySvg.set(svg, svgOwners);
+      cachedIndexBySvg ??= new Map();
+      let index = cachedIndexBySvg.get(svg);
+      if (index === undefined) {
+        index = SvgIdIndex.collect(svg);
+        cachedIndexBySvg.set(svg, index);
       }
-      return svgOwners.get(ownerId) ?? element;
+      return index.resolveOwner(element, ownerId) ?? element;
     };
 
     try {
@@ -179,16 +144,17 @@ class WaapiBinding {
       });
     } catch (cause) {
       try {
-        this.dispose();
-      } catch (cleanupCause) {
-        throw createWaapiBindingSetupError(cause, cleanupCause, this.controls);
+        if (cleanupQueue) cleanupQueue.dispose(this.controls);
+        else this.dispose();
+      } catch {
+        // 清理失败的 controls 已由 cleanupQueue 登记待重试；保持原始 setup 异常为主错误
       }
 
       throw cause;
     }
   }
 
-  /** 释放已创建动画、观察器、事件监听及样式归属，失败时保留未释放项供重试 */
+  /** 释放已创建动画、观察器与事件监听，失败时保留未释放项供重试 */
   dispose(): void {
     if (this.cleanupComplete || this.cleanupInProgress) return;
 
@@ -390,18 +356,12 @@ class WaapiBinding {
 export const bindWaapiDescriptorHandle = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
-  ownersById?: ReadonlyMap<string, Element>,
+  options?: BindWaapiDescriptorOptions,
 ): Readonly<{ controls: AnimationControls; prepareSuspend: () => WaapiSuspension }> => {
   const binding = new WaapiBinding(isEnabled);
-  binding.bind(elements, ownersById);
+  binding.bind(elements, options);
   return {
     controls: binding.controls,
     prepareSuspend: () => binding.createSuspension(),
   };
 };
-
-/** 从 WAAPI 初始化双重失败中提取原始错误与待重试释放的控制器 */
-export const recoverWaapiBindingSetupFailure = (
-  cause: unknown,
-): Readonly<{ cause: unknown; controls: AnimationControls }> | undefined =>
-  !(cause instanceof RetikzRenderError) ? undefined : waapiBindingSetupFailures.get(cause);

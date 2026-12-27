@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
+import type { AnimationControls } from '../../src/_animation';
+import { DisposableCleanupQueue } from '../../src/runtime/_shared';
+import { MutationJournal } from '../../src/runtime/svg/dom';
+import { SvgIdIndex } from '../../src/runtime/svg/id-index';
+import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
 import { SVG_NAMESPACE, bindWaapiDescriptors } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -9,7 +13,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
-import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
 
 describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
   it('SVG WAAPI binding 的 cancel 失败时仍清理 listener 并只重试失败 animation', () => {
@@ -456,28 +459,12 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     });
     host.append(first, second);
 
-    let failure: unknown;
+    const cleanupQueue = new DisposableCleanupQueue<AnimationControls>();
 
-    try {
-      bindWaapiDescriptors(host);
-    } catch (cause) {
-      failure = cause;
-    }
+    expect(() => bindWaapiDescriptors(host, cleanupQueue)).toThrow('binding setup rejected');
+    expect(cancel).toHaveBeenCalledTimes(1);
 
-    expect(failure).toMatchObject({
-      name: 'RetikzRenderError',
-      code: RetikzRenderErrorCode.AnimationWaapiBindingSetupFailed,
-      cause: expect.objectContaining({ message: 'binding setup rejected' }),
-      details: expect.objectContaining({
-        cleanupCause: expect.objectContaining({ message: 'setup cleanup rejected' }),
-      }),
-    });
-
-    if (!(failure instanceof RetikzRenderError)) throw new Error('expected WAAPI setup error');
-
-    const controls = failure.details.controls as Readonly<{ dispose: () => void }>;
-
-    expect(() => controls.dispose()).not.toThrow();
+    expect(() => cleanupQueue.disposePending()).not.toThrow();
     expect(cancel).toHaveBeenCalledTimes(2);
   });
 
@@ -515,28 +502,12 @@ describe('内置 SVG 渲染器：WAAPI 绑定与清理生命周期', () => {
     });
     host.appendChild(target);
 
-    let failure: unknown;
+    const cleanupQueue = new DisposableCleanupQueue<AnimationControls>();
 
-    try {
-      bindWaapiDescriptors(host);
-    } catch (cause) {
-      failure = cause;
-    }
+    expect(() => bindWaapiDescriptors(host, cleanupQueue)).toThrow('manual pause rejected');
+    expect(cancel).toHaveBeenCalledTimes(1);
 
-    expect(failure).toMatchObject({
-      name: 'RetikzRenderError',
-      code: RetikzRenderErrorCode.AnimationWaapiBindingSetupFailed,
-      cause: expect.objectContaining({ message: 'manual pause rejected' }),
-      details: expect.objectContaining({
-        cleanupCause: expect.objectContaining({ message: 'pause cleanup rejected' }),
-      }),
-    });
-
-    if (!(failure instanceof RetikzRenderError)) throw new Error('expected WAAPI setup error');
-
-    const controls = failure.details.controls as Readonly<{ dispose: () => void }>;
-
-    expect(() => controls.dispose()).not.toThrow();
+    expect(() => cleanupQueue.disposePending()).not.toThrow();
     expect(cancel).toHaveBeenCalledTimes(2);
   });
 
@@ -629,5 +600,65 @@ describe('SVG WAAPI 事件名映射守卫（L-18）', () => {
     expect((rect as unknown as { animate: ReturnType<typeof vi.fn> }).animate).toHaveBeenCalledTimes(1);
 
     controls.dispose();
+  });
+});
+
+describe('SVG 公共 data-retikz-id 索引（SvgIdIndex）', () => {
+  it('唯一 id 直接 O(1) 返回宿主，重复 id 按局部子树、祖先包装与文档顺序解析且支持事务增量同步与回滚', () => {
+    const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const wrapperA = document.createElementNS(SVG_NAMESPACE, 'g');
+    const rectA = document.createElementNS(SVG_NAMESPACE, 'rect');
+    rectA.setAttribute('data-retikz-id', 'dup');
+    wrapperA.appendChild(rectA);
+
+    const arrowHost = document.createElementNS(SVG_NAMESPACE, 'g');
+    arrowHost.setAttribute('data-retikz-id', 'dup');
+    const innerPath = document.createElementNS(SVG_NAMESPACE, 'path');
+    arrowHost.appendChild(innerPath);
+
+    const uniqueRect = document.createElementNS(SVG_NAMESPACE, 'rect');
+    uniqueRect.setAttribute('data-retikz-id', 'solo');
+
+    const detachedDefsTarget = document.createElementNS(SVG_NAMESPACE, 'rect');
+    svg.append(wrapperA, arrowHost, uniqueRect, detachedDefsTarget);
+
+    const index = SvgIdIndex.collect(svg);
+
+    // 唯一 id：resolveOwner 跨树直接命中，resolveInScope 仅限当前 scope 内
+    expect(index.resolveOwner(detachedDefsTarget, 'solo')).toBe(uniqueRect);
+    expect(index.resolveInScope(detachedDefsTarget, 'solo')).toBeUndefined();
+    expect(index.resolveInScope(uniqueRect, 'solo')).toBe(uniqueRect);
+
+    // 重复 id：局部子树 > 祖先包装 > 文档顺序首个
+    expect(index.resolveOwner(wrapperA, 'dup')).toBe(rectA);
+    expect(index.resolveOwner(innerPath, 'dup')).toBe(arrowHost);
+    expect(index.resolveOwner(detachedDefsTarget, 'dup')).toBe(rectA);
+
+    // 增量 move + reorderSubtree + updateElement + insertSubtree + removeSubtree 及其原子回滚
+    const journal = new MutationJournal();
+    svg.insertBefore(arrowHost, wrapperA);
+    index.reorderSubtree(arrowHost, journal);
+    expect(index.getAll('dup')).toEqual([arrowHost, rectA]);
+    expect(index.resolveOwner(detachedDefsTarget, 'dup')).toBe(arrowHost);
+
+    const inserted = document.createElementNS(SVG_NAMESPACE, 'circle');
+    inserted.setAttribute('data-retikz-id', 'dup');
+    svg.insertBefore(inserted, arrowHost);
+    index.insertSubtree(inserted, journal);
+    expect(index.getAll('dup')).toEqual([inserted, arrowHost, rectA]);
+
+    uniqueRect.setAttribute('data-retikz-id', 'renamed');
+    index.updateElement(uniqueRect, 'solo', uniqueRect, 'renamed', journal);
+    expect(index.getAll('solo')).toEqual([]);
+    expect(index.getAll('renamed')).toEqual([uniqueRect]);
+
+    index.removeSubtree(wrapperA, journal);
+    expect(index.getAll('dup')).toEqual([inserted, arrowHost]);
+
+    // 事务回滚应按逆序精确还原全部索引项与文档顺序
+    journal.rollback();
+    expect(index.getAll('dup')).toEqual([rectA, arrowHost]);
+    expect(index.getAll('solo')).toEqual([uniqueRect]);
+    expect(index.getAll('renamed')).toEqual([]);
   });
 });

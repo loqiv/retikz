@@ -1288,4 +1288,103 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
     expect(second.hitCache).toBe(first.hitCache);
   });
+
+  it('SVG 实体级增量补丁（插入、改 id、移动、删除与回滚）保持公共 data-retikz-id 索引与水合回调同步', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const root = createSceneIdentity(['root']);
+    const idA = createSceneIdentity(['a']);
+    const idB = createSceneIdentity(['b']);
+    const idC = createSceneIdentity(['c']);
+    const rectA = { type: 'rect' as const, id: 'a', x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' };
+    const rectB = { type: 'rect' as const, id: 'b', x: 30, y: 0, width: 20, height: 20, fill: '#3b82f6' };
+    const rectB2 = { type: 'rect' as const, id: 'b2', x: 30, y: 0, width: 20, height: 20, fill: '#3b82f6' };
+    const rectC = { type: 'rect' as const, id: 'c', x: 60, y: 0, width: 20, height: 20, fill: '#22c55e' };
+    const initial: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [rectA, rectB],
+      },
+      topology: [
+        { identity: idA, semanticOwner: idA, parent: root, primitivePath: ['primitives', 0], publicId: 'a' },
+        { identity: idB, semanticOwner: idB, parent: root, primitivePath: ['primitives', 1], publicId: 'b' },
+      ],
+    };
+    const clicks: Array<{ id: string; dataId: string | null }> = [];
+    const config = {
+      handlerContributions: [
+        {
+          registration: 0,
+          handlers: Object.fromEntries(
+            ['a', 'b', 'b2', 'c'].map(id => [
+              id,
+              {
+                click: (_event: Event, ctx: HydrationContext) => {
+                  clicks.push({ id, dataId: ctx.element?.getAttribute('data-retikz-id') ?? null });
+                },
+              },
+            ]),
+          ),
+        },
+      ],
+    };
+
+    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'public-id-patch' });
+    const mount = executor.prepare(snapshotMessage(initial), config);
+    mount.commit();
+    mount.dispose();
+
+    const patch = {
+      kind: 'patch' as const,
+      baseRevision: 0,
+      revision: 1,
+      patches: [
+        { kind: 'remove' as const, identity: idA },
+        { kind: 'update' as const, identity: idB, semanticOwner: idB, primitive: rectB2 },
+        {
+          kind: 'insert' as const,
+          parent: root,
+          before: idB,
+          subtree: {
+            primitive: rectC,
+            identities: [{ identity: idC, semanticOwner: idC }],
+          },
+        },
+      ],
+    };
+
+    // 先验证提交后回滚可恢复旧索引与回调命中
+    const rolled = executor.prepare(patch, config);
+    rolled.commit();
+    expect(host.querySelector('[data-retikz-id="a"]')).toBeNull();
+    expect(host.querySelector('[data-retikz-id="c"]')).not.toBeNull();
+    expect(host.querySelector('[data-retikz-id="b2"]')).not.toBeNull();
+    rolled.rollback();
+    rolled.dispose();
+
+    host.querySelector('[data-retikz-id="a"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    host.querySelector('[data-retikz-id="b"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(clicks).toEqual([
+      { id: 'a', dataId: 'a' },
+      { id: 'b', dataId: 'b' },
+    ]);
+
+    // 正式提交增量 patch：验证 c / b2 均正确同步到公共索引并可命中
+    clicks.length = 0;
+    const committed = executor.prepare(patch, config);
+    committed.commit();
+    committed.dispose();
+
+    host.querySelector('[data-retikz-id="c"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    host.querySelector('[data-retikz-id="b2"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(clicks).toEqual([
+      { id: 'c', dataId: 'c' },
+      { id: 'b2', dataId: 'b2' },
+    ]);
+
+    executor.dispose();
+  });
 });

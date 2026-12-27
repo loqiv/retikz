@@ -11,6 +11,7 @@ import { buildSvgDocument } from '../../svg';
 import { SceneIdentityMap } from '../_shared';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import { isSvgElement } from './dom';
+import { SvgIdIndex } from './id-index';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
 export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;
@@ -57,6 +58,7 @@ const unwrapPrimitiveContent = (
   let contentElement = element;
 
   for (let index = 0; index < wrapperCount; index += 1) {
+    if (primitive.id !== undefined && contentDescriptor.attrs['data-retikz-id'] === primitive.id) break;
     const childDescriptor = contentDescriptor.children?.[0];
     const childElement = contentElement.firstElementChild;
     if (childDescriptor === undefined || typeof childDescriptor === 'string' || !isSvgElement(childElement, element)) {
@@ -161,15 +163,16 @@ export const buildSubtreeDescriptor = (
   return child;
 };
 
-/** 根据完整描述树、SVG DOM 与场景拓扑建立按 `SceneIdentity` 寻址的元素索引 */
+/** 根据完整描述树、SVG DOM 与场景拓扑一次遍历建立 `SceneIdentity` 索引与 `data-retikz-id` 公共索引 */
 export const buildFullElementIndex = (
   host: SVGSVGElement,
   descriptor: SvgNode,
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   rootElement = host,
-): SceneIdentityMap<SVGElement> => {
+): Readonly<{ elements: SceneIdentityMap<SVGElement>; idIndex: SvgIdIndex }> => {
   const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, rootElement]];
+  const idIndex = new SvgIdIndex();
   const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
   const plan = buildRootDescriptorPlan(snapshot.scene, descriptor, config.animation);
   let contentElement: SVGElement = host;
@@ -202,9 +205,20 @@ export const buildFullElementIndex = (
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG topology element is missing');
 
     entries.push([topology.identity, element]);
-    if (primitive.type !== 'group') return;
+    const content =
+      primitive.type === 'group' || primitive.id !== undefined
+        ? unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config.animation)
+        : undefined;
+    if (
+      primitive.id !== undefined &&
+      content !== undefined &&
+      content.element.getAttribute('data-retikz-id') === primitive.id
+    ) {
+      idIndex.append(primitive.id, content.element);
+    }
 
-    const content = unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config.animation);
+    if (primitive.type !== 'group' || content === undefined) return;
+
     const children = content.descriptor.children ?? [];
     primitive.children.forEach((child, index) => {
       const childElement = content.element.childNodes[index];
@@ -231,7 +245,7 @@ export const buildFullElementIndex = (
     visit(primitive, primitiveDescriptor, element, ['primitives', index]);
   });
 
-  return new SceneIdentityMap(entries);
+  return { elements: new SceneIdentityMap(entries), idIndex };
 };
 
 /** 将已创建的无动画子树元素写入候选 `SceneIdentity` 索引 */
