@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AnimationControls } from '../../src/_animation';
-import { DisposableCleanupQueue } from '../../src/runtime/_shared';
-import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/animation/waapi';
-import { MutationJournal } from '../../src/runtime/svg/dom';
-import { SvgIdIndex } from '../../src/runtime/svg/state';
+import { DisposableCleanupQueue } from '../../src/_runtime';
+import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
+import { MutationJournal } from '../../src/svg/runtime/dom';
+import { SvgIdIndex } from '../../src/svg/runtime/state';
 import { SVG_NAMESPACE, bindWaapiDescriptors } from '../helpers/runtime-session';
 
 afterEach(() => {

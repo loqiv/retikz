@@ -2,9 +2,9 @@ import type { ScenePrimitive, IRAnimationTrack } from '@retikz/core';
 import { createSceneIdentity } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
+import type { SceneRuntimeSnapshot } from '../../src';
+import { diffCommitAnimations, RenderSceneFrame } from '../../src/_runtime';
 import { prepareSceneContent } from '../../src/_shared';
-import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { diffCommitAnimations, RenderSceneFrame } from '../../src/runtime/_shared';
 
 it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用快照', () => {
   const track = (duration: number): IRAnimationTrack => ({

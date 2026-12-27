@@ -1,8 +1,8 @@
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
+import type { RenderMode } from '..';
 import { isDomNode } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { RenderMode } from '../runtime';
 import type { HydrationContextBuilder, HydrationContext } from './context';
 import { noopAnimationControls } from './context';
 import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from './events';

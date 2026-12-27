@@ -13,8 +13,22 @@ export type {
   HydrationUpdateInput,
   Locate,
 } from './_hydration';
+export { mergeRenderHandlers, RenderMode } from './_runtime';
+export type {
+  CanvasRendererOptions,
+  InputCanvasRenderHost,
+  InputRenderHost,
+  InputRenderRuntimeConfig,
+  InputSvgRenderHost,
+  RendererHost,
+  RendererRead,
+  RenderHandlerContribution,
+  SceneRuntimeSnapshot,
+  SvgRendererOptions,
+} from './_runtime';
 export { RenderTracePhase, RenderTraceUnit, calculateDisplaySize } from './_shared';
 export type { RenderWarning, RenderWarningBackend, RenderWarningFeature } from './_shared';
 export { RetikzRenderError, RetikzRenderErrorCode } from './error';
 export type { RetikzRenderErrorOptions } from './error';
-export * from './runtime';
+export { createRenderTarget } from './target';
+export type { RenderTarget, RenderTargetOptions } from './target';

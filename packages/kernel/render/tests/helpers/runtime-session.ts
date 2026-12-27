@@ -3,12 +3,12 @@ import { comparePropertyPaths, readPropertyPath } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 
+import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src';
+import { createRenderTarget } from '../../src';
 import type { AnimationControls } from '../../src/_animation';
-import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src/runtime';
-import { createRenderTarget } from '../../src/runtime';
-import type { DisposableCleanupQueue } from '../../src/runtime/_shared';
-import { RenderSceneFrame } from '../../src/runtime/_shared';
-import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/animation/waapi';
+import type { DisposableCleanupQueue } from '../../src/_runtime';
+import { RenderSceneFrame } from '../../src/_runtime';
+import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 

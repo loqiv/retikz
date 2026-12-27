@@ -4,10 +4,10 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { SceneRuntimeSnapshot } from '../../src';
 import { RetikzRenderErrorCode } from '../../src/error';
-import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createSvgRenderer } from '../../src/runtime/svg';
 import { renderToSvgString } from '../../src/svg';
+import { createSvgRenderer } from '../../src/svg/runtime';
 import {
   SVG_NAMESPACE,
   createCorePair,

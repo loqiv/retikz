@@ -4,10 +4,10 @@ import { RetikzReconcilerErrorCode, createSceneIdentity } from '@retikz/reconcil
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { SceneRuntimeSnapshot } from '../../src';
 import type { HydrationAnimationControls, HydrationContext } from '../../src/_hydration';
-import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createCanvasRenderer } from '../../src/runtime/canvas';
-import { createSvgRenderer } from '../../src/runtime/svg';
+import { createCanvasRenderer } from '../../src/canvas/runtime';
+import { createSvgRenderer } from '../../src/svg/runtime';
 import {
   SVG_NAMESPACE,
   animatedScene,
@@ -1248,7 +1248,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('F-14：Canvas 空补丁纯回调更新直接复用既有 CanvasHitCache，不重复克隆命中场景', async () => {
-    const { CanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const { CanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     const sharedScene: SceneRuntimeSnapshot['scene'] = {
@@ -1498,7 +1498,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('Canvas 水合绑定提交期惰性构建 hitCache，首次 locate 前不遍历 topology 也不克隆 hitScene', async () => {
-    const { CanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const { CanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     let topologyReads = 0;
@@ -1583,8 +1583,8 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('动画 Canvas 场景的水合直接共享动画单趟 CanvasSceneIndex，命中测试零二次场景克隆与拓扑遍历', async () => {
-    const { createCanvasAnimation } = await import('../../src/runtime/canvas/animation');
-    const { CanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const { createCanvasAnimation } = await import('../../src/canvas/runtime/animation');
+    const { CanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     let topologyReads = 0;

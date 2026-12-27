@@ -4,9 +4,9 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { SceneCommit } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { SceneRuntimeSnapshot } from '../../src';
 import type { HydrationAnimationControls } from '../../src/_hydration';
-import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createCanvasRenderer } from '../../src/runtime/canvas';
+import { createCanvasRenderer } from '../../src/canvas/runtime';
 import {
   animatedScene,
   canvasLifecycleScene,
@@ -1809,9 +1809,9 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
   });
 
   it('F-09：移除静态图元时候选状态同步裁剪已退役 token，不在 timelineEndByToken 或 clockStore 中残留', async () => {
-    const { CanvasSceneIndex } = await import('../../src/runtime/canvas/state/scene-index');
+    const { CanvasSceneIndex } = await import('../../src/canvas/runtime/state/scene-index');
     const { prepareCandidateOccurrenceState, refreshOccurrenceTimelineEnds } =
-      await import('../../src/runtime/canvas/animation/timeline');
+      await import('../../src/canvas/runtime/animation/timeline');
     const { IdClockStore } = await import('../../src/_animation');
 
     const root = createSceneIdentity(['root']);

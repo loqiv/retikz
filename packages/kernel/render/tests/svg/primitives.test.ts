@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../src/svg';
 import { buildSvgDocument, renderToSvgString } from '../../src/svg';
-import { buildPrimitive } from '../../src/svg/primitives';
+import { buildPrimitive } from '../../src/svg/emit/primitives';
 
 describe('buildPrimitive：基础几何图元', () => {
   const baseRect: RectPrimitive = {

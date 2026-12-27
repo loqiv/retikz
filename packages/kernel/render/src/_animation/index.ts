@@ -12,7 +12,6 @@ export { evaluateTrack, sampleAnimationTrack } from './evaluate';
 export { IdClockStore } from './id-clock';
 export {
   hasSceneAnimations,
-  hasSceneAutoplayTrigger,
   prefersReducedMotion,
   shouldEnableAnimation,
   subscribeReducedMotion,

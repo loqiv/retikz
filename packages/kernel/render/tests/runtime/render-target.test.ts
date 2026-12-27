@@ -13,11 +13,11 @@ import {
   createRenderTarget,
 } from '../../src';
 import type { InputRenderRuntimeConfig } from '../../src';
+import { prepareRuntimeConfig } from '../../src/_runtime';
+import { RendererExecutor } from '../../src/_runtime/renderer';
+import type { RendererReceipt } from '../../src/_runtime/renderer';
 import { isRetikzRenderError } from '../../src/error';
-import { prepareRuntimeConfig } from '../../src/runtime/_shared';
-import { RendererExecutor } from '../../src/runtime/renderer';
-import type { RendererReceipt } from '../../src/runtime/renderer';
-import { createRenderTargetWithExecutor } from '../../src/runtime/target';
+import { createRenderTargetWithExecutor } from '../../src/target';
 
 const scene = (text: string): IRScene => ({
   version: 1,

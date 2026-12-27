@@ -3,8 +3,8 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimationControls } from '../../src/_animation';
-import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/animation/waapi';
 import { renderToSvgString } from '../../src/svg';
+import { bindWaapiDescriptorHandle } from '../../src/svg/runtime/animation/waapi';
 
 const bindWaapiDescriptors = (root: Element): AnimationControls =>
   bindWaapiDescriptorHandle(

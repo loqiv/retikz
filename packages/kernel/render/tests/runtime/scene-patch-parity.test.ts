@@ -6,7 +6,7 @@ import type { CompileOptions, WeaveBatch } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 import { boolean, literal } from 'zod';
 
-import { createRenderTarget } from '../../src/runtime';
+import { createRenderTarget } from '../../src';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {

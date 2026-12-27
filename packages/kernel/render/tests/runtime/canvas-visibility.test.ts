@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createCanvasRenderer } from '../../src/runtime/canvas';
+import { createCanvasRenderer } from '../../src/canvas/runtime';
 import { animatedScene, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {

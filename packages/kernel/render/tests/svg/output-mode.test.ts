@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { RenderWarning } from '../../src';
 import type { SvgNode } from '../../src/svg';
 import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../../src/svg';
-import { buildPathD } from '../../src/svg/primitives';
+import { buildPathD } from '../../src/svg/emit/primitives';
 
 const sceneOf = (
   primitives: Scene['primitives'],

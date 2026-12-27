@@ -1,7 +1,7 @@
 import { createSceneIdentity } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
-import { buildDisplayList, prepareDisplayListUpdate } from '../../src/runtime/canvas/state/display-list';
+import { buildDisplayList, prepareDisplayListUpdate } from '../../src/canvas/runtime/state/display-list';
 
 it('Canvas 局部重绘范围覆盖首行基线下方的全部文本及字号余量', () => {
   const root = createSceneIdentity(['root']);

@@ -3,7 +3,7 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { SceneOutputPatch } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
-import { RenderSceneFrame } from '../../src/runtime/_shared';
+import { RenderSceneFrame } from '../../src/_runtime';
 
 const binding = (id: string) => {
   const identity = createSceneIdentity([id]);

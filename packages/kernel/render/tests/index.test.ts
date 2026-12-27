@@ -8,9 +8,9 @@ import * as svg from '@retikz/render/svg';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RenderTracePhase, RenderTraceUnit } from '../src';
+import { mergeRenderHandlers } from '../src';
 import { drawScene } from '../src/canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../src/error';
-import { mergeRenderHandlers } from '../src/runtime';
 import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../src/svg';
 import { createSpyCanvasContext } from './helpers/canvas-context';
 import { compileTestResult } from './helpers/compilation';

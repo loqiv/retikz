@@ -1,4 +1,3 @@
-export type { DrawOptions, PrimitiveAnimationResolution } from './_shared';
-export { drawScene } from './draw-scene';
-export { hitTest } from './hit-test';
-export type { HitPoint, HitTestOptions } from './hit-test';
+export type { DrawOptions, PrimitiveAnimationResolution } from './emit';
+export { drawScene, hitTest } from './emit';
+export type { HitPoint, HitTestOptions } from './emit';

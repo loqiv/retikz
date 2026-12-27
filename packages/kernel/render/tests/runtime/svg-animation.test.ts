@@ -4,10 +4,10 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { SceneCommit } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { SceneRuntimeSnapshot } from '../../src';
 import type { HydrationContext } from '../../src/_hydration';
-import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createCanvasRenderer } from '../../src/runtime/canvas';
-import { createSvgRenderer } from '../../src/runtime/svg';
+import { createCanvasRenderer } from '../../src/canvas/runtime';
+import { createSvgRenderer } from '../../src/svg/runtime';
 import {
   SVG_NAMESPACE,
   animatedScene,

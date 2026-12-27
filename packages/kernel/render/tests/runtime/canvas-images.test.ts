@@ -3,7 +3,7 @@ import type { IRScene } from '@retikz/core';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createCanvasRenderer } from '../../src/runtime/canvas';
+import { createCanvasRenderer } from '../../src/canvas/runtime';
 import { createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {

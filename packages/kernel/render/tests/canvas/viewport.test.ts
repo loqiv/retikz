@@ -2,7 +2,7 @@ import type { Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { sceneFitMatrix } from '../../src/_shared';
-import { renderToCanvas } from '../../src/canvas-dom';
+import { renderToCanvas } from '../../src/canvas/dom';
 
 type CanvasCall = {
   /** 记录的 Canvas API 方法名 */

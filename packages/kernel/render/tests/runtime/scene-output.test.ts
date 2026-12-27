@@ -5,9 +5,9 @@ import { ReconcilerMode, SceneReconciler, SCENE_ROOT_IDENTITY, createSceneIdenti
 import { expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
-import { createRenderTarget } from '../../src/runtime';
-import { RenderSceneFrame } from '../../src/runtime/_shared';
-import { createSvgRenderer } from '../../src/runtime/svg';
+import { createRenderTarget } from '../../src';
+import { RenderSceneFrame } from '../../src/_runtime';
+import { createSvgRenderer } from '../../src/svg/runtime';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {

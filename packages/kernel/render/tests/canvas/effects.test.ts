@@ -2,8 +2,8 @@ import { createCanvas } from '@napi-rs/canvas';
 import type { PathPrimitive, RectPrimitive, CompiledArrowEnd, Scene } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { drawScene } from '../../src/canvas/draw-scene';
-import { renderToSvgString } from '../../src/svg/serialize';
+import { drawScene } from '../../src/canvas/emit/draw-scene';
+import { renderToSvgString } from '../../src/svg/emit/serialize';
 import { compileTestResult } from '../helpers/compilation';
 
 it('编译后的中段mark在SVG和Canvas中保留透明度乘积', () => {

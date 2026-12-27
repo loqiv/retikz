@@ -4,8 +4,8 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createCanvasRenderer } from '../../src/runtime/canvas';
+import type { SceneRuntimeSnapshot } from '../../src';
+import { createCanvasRenderer } from '../../src/canvas/runtime';
 import {
   animatedScene,
   createCorePair,
@@ -22,7 +22,7 @@ afterEach(() => {
 });
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
 
-import { renderToCanvas } from '../../src/canvas-dom';
+import { renderToCanvas } from '../../src/canvas/dom';
 
 describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致', () => {
   it('Canvas commit 通过 offscreen bitmap 一次交换并推进 snapshot', () => {

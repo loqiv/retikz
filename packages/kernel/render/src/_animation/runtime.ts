@@ -53,16 +53,6 @@ export const hasSceneAnimations = (scene: Scene): boolean => {
   return found;
 };
 
-/** 检查完整内容闭包中的自动播放轨道 */
-export const hasSceneAutoplayTrigger = (scene: Scene): boolean => {
-  if (scene.animations.some(isAutoplayTrigger)) return true;
-  let found = false;
-  visitSceneAnimations(scene, primitive => {
-    if (!found && primitive.animations?.some(isAutoplayTrigger)) found = true;
-  });
-  return found;
-};
-
 /** 计算轨道集合的最大结束时刻（毫秒）；无匹配返回 `0`，任一无限循环返回 `null` */
 export const tracksDurationMs = (tracks: ReadonlyArray<IRAnimationTrack>, autoplayOnly = false): number | null => {
   let max: number | null = 0;
