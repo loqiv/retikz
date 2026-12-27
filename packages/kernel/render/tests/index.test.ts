@@ -7,16 +7,11 @@ import * as canvasDom from '@retikz/render/canvas-dom';
 import * as svg from '@retikz/render/svg';
 import { describe, expect, it, vi } from 'vitest';
 
-import { drawScene, RenderTracePhase as CanvasTracePhase, RenderTraceUnit as CanvasTraceUnit } from '../src/canvas';
+import { RenderTracePhase, RenderTraceUnit } from '../src';
+import { drawScene } from '../src/canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../src/error';
 import { mergeRenderHandlers } from '../src/runtime';
-import {
-  buildSvgDocument,
-  renderToSvgString,
-  RenderTracePhase as SvgTracePhase,
-  RenderTraceUnit as SvgTraceUnit,
-  SvgOutputMode,
-} from '../src/svg';
+import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../src/svg';
 import { createSpyCanvasContext } from './helpers/canvas-context';
 import { compileTestResult } from './helpers/compilation';
 
@@ -31,7 +26,6 @@ describe('Render 公开入口与错误契约', () => {
       'RetikzRenderError',
       'RetikzRenderErrorCode',
       'calculateDisplaySize',
-      'createHydrationController',
       'createRenderTarget',
       'mergeRenderHandlers',
       'prefersReducedMotion',
@@ -40,10 +34,14 @@ describe('Render 公开入口与错误契约', () => {
     ]);
     expect(canvas).not.toHaveProperty('renderToCanvas');
     expect(canvas).not.toHaveProperty('renderSceneToImage');
+    expect(canvas).not.toHaveProperty('RenderTracePhase');
+    expect(canvas).not.toHaveProperty('RenderTraceUnit');
     expect(canvasDom).toHaveProperty('renderToCanvas');
     expect(svg).toHaveProperty('buildSvgDocument');
     expect(svg).toHaveProperty('renderToSvgString');
     expect(svg).toHaveProperty('SvgOutputMode', SvgOutputMode);
+    expect(svg).not.toHaveProperty('RenderTracePhase');
+    expect(svg).not.toHaveProperty('RenderTraceUnit');
     expect(svg).not.toHaveProperty('buildPrimitive');
     expect(svg).not.toHaveProperty('buildPathD');
   });
@@ -118,8 +116,8 @@ describe('跨后端性能跟踪契约', () => {
     expect(svgRecords).toEqual([
       {
         owner: 'kernel/render/svg',
-        phase: SvgTracePhase.Commit,
-        unit: SvgTraceUnit.ScenePrimitive,
+        phase: RenderTracePhase.Commit,
+        unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',
         visited: 3,
         reused: 0,
@@ -134,8 +132,8 @@ describe('跨后端性能跟踪契约', () => {
     expect(canvasRecords).toEqual([
       {
         owner: 'kernel/render/canvas',
-        phase: CanvasTracePhase.Commit,
-        unit: CanvasTraceUnit.ScenePrimitive,
+        phase: RenderTracePhase.Commit,
+        unit: RenderTraceUnit.ScenePrimitive,
         outcome: 'full',
         visited: 3,
         reused: 0,

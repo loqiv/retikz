@@ -1,6 +1,6 @@
 export { createContextBuilder, createLayoutPointProjector, noopAnimationControls } from './context';
 export type { HydrationAnimationControls, HydrationContext, HydrationContextBuilder } from './context';
-export { HydrationController, createHydrationController } from './controller';
+export { HydrationController } from './controller';
 export type { HydrationUpdateInput } from './controller';
 export { RetikzEvent, toDomEventType } from './events';
 export type { ElementHandlers, HydrationHandler, HydrationHandlers, HydrationTarget, Locate } from './events';

@@ -1,9 +1,10 @@
 import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import type { RenderWarning } from '../../src';
 import { evaluateTrack } from '../../src/_animation';
 import { buildSvgDocument, renderToSvgString } from '../../src/svg';
-import type { RenderWarning, SvgDocumentOptions, SvgNode } from '../../src/svg';
+import type { SvgDocumentOptions, SvgNode } from '../../src/svg';
 
 /**
  * SVG 动画播放：load→CSS @keyframes（SSR 零 JS）+ 交互→WAAPI 描述；property→SVG 映射；camera→group transform；

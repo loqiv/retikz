@@ -406,21 +406,3 @@ export class HydrationController {
     }
   }
 }
-
-/**
- * 创建交互水合控制器，在根容器上委托事件并按命中元素分发给对应回调
- * @param root 挂载根级监听器的容器目标
- * @param handlers 按元素 ID 索引的事件回调表
- * @param locate 将原生事件定位到命中元素 ID 或运行时目标的函数
- * @param buildContext 可选的上下文构造器；省略时回退为最小上下文
- * @param renderer 当前渲染后端模式，默认 `'svg'`（仅在最小降级上下文中填入 `context.renderer`）
- * @returns 支持增量更新与释放的 `HydrationController` 实例
- * @throws 监听器注册失败时回滚已注册项并抛出原始异常；若回滚清理同时失败，抛出 `RetikzRenderError`
- */
-export const createHydrationController = (
-  root: EventTarget,
-  handlers: HydrationHandlers,
-  locate: Locate,
-  buildContext?: HydrationContextBuilder,
-  renderer: RenderMode = 'svg',
-): HydrationController => new HydrationController(root, handlers, locate, buildContext, renderer);

@@ -1,6 +1,6 @@
 export { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from './_animation';
 export type { AnimationControls } from './_animation';
-export { HydrationController, RetikzEvent, createHydrationController } from './_hydration';
+export { HydrationController, RetikzEvent } from './_hydration';
 export type {
   ElementHandlers,
   HydrationAnimationControls,

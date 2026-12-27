@@ -26,7 +26,7 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 `InputRenderRuntimeConfig` 是跨后端通用的 closed transaction config：`width` / `height` 声明显示尺寸（CSS 像素），`handlerContributions` 按注册序合并水合 handler，`animation` 控制播放与截帧，`onWarn` 接收渲染降级告警（省略时仅在开发环境回退到 `console.warn`，生产环境静默；Vanilla `SceneView` 与 React `<Layout onDiagnostic>` 会将其桥接为 `phase: 'render'`、`severity: 'warning'` 的结构化诊断）。Render 借用配置，不冻结调用方的对象。只有 handler 注册项乱序时，才另外建立有序列表。渲染器使用这些值期间，请保持它们及其成员稳定；更新时传入新值，而不要原地修改旧帧引用的数据。显示尺寸省略时从 committed Scene layout 与宽高比推导：SVG 后端随事务原子提交根 `<svg>` 的 `width` / `height`，Canvas 后端再乘 session-lifetime DPR 得到设备像素并与位图绘制原子 commit（dirty reuse 仅在目标尺寸稳定时成立）。
 
-宿主接线从 `@retikz/render` 导入。`createRenderTarget()` 按 `backend`（`'svg'` 或 `'canvas'`）直接实例化对应的内置渲染后端，后端直接消费补丁决定如何重绘，不需要比较两个完整场景来发现变化。
+宿主接线与跨后端共享的 `RenderTracePhase` / `RenderTraceUnit`、`RenderWarning`（含 `RenderWarningBackend` / `RenderWarningFeature`）均统一从 `@retikz/render` 根入口导入（各后端子入口不再重复导出）。`createRenderTarget()` 按 `backend`（`'svg'` 或 `'canvas'`）直接实例化对应的内置渲染后端，后端直接消费补丁决定如何重绘，不需要比较两个完整场景来发现变化。
 
 ### Scene 快照
 

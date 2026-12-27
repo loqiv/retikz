@@ -2,7 +2,8 @@ import type { CompiledArrowEnd, PathPrimitive, Scene, SceneResources, TextPrimit
 import { AnimationProperty } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { RenderWarning, SvgNode } from '../../src/svg';
+import type { RenderWarning } from '../../src';
+import type { SvgNode } from '../../src/svg';
 import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../../src/svg';
 import { buildPathD } from '../../src/svg/primitives';
 
