@@ -1,11 +1,9 @@
+import { resolveBoundaryRegistry, resolveNode, resolvePatternRegistry, resolveShapeRegistry } from '@retikz/core';
+import type { IRNode, NodeResolveContext } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry } from '../../src/providers';
-import type { NodeResolveContext } from '../../src/resolve/node';
-import { resolveNode } from '../../src/resolve/node';
-import { mergeScopeDefaults } from '../../src/resolve/style';
-import type { IRNode } from '../../src/schemas';
+import { mergeScopeDefaults } from '../../src/resolve/style/defaults';
 
 for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as const) {
   defineBenchmark(

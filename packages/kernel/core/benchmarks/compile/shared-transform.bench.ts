@@ -1,15 +1,9 @@
+import { applyScopeTransform, composeScopeTransform } from '@retikz/core';
+import type { ComposedScopeTransform, IRPosition } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import {
-  applyScopeTransform,
-  applyTransformChain,
-  composeScopeTransform,
-  inverseScopeTransform,
-  inverseTransformChain,
-} from '../../src/compile/_shared';
-import type { ComposedScopeTransform } from '../../src/compile/_shared';
-import type { IRPosition } from '../../src/schemas';
+import { applyTransformChain, inverseScopeTransform, inverseTransformChain } from '../../src/compile/_shared/transform';
 import { createSharedTransformWorkload } from '../_shared-transform-workloads';
 import type { SharedTransformWorkload } from '../_shared-transform-workloads';
 

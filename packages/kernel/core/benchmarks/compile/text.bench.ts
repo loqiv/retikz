@@ -1,9 +1,10 @@
+import type { TextContentLine } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { emitTextBlock, layoutTextBlock, measureMaxTextTokenWidth } from '../../src/compile/text';
 import type { CompiledTextBlockLayout } from '../../src/compile/text';
-import type { TextContentLine } from '../../src/contract';
+import { emitTextBlock } from '../../src/compile/text/emit';
+import { layoutTextBlock, measureMaxTextTokenWidth } from '../../src/compile/text/layout';
 import {
   createTextEmitWorkload,
   createTextLineWorkload,

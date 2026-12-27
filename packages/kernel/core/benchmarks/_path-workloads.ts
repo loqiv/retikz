@@ -1,36 +1,47 @@
+import {
+  bindPathTargets,
+  compilePath,
+  composeScopeTransform,
+  createBoundaryStore,
+  createPaintRegistry,
+  createPathTargetResolver,
+  createPositionEvaluateContext,
+  definePath,
+  PathBaseSchema,
+  resolveArrowRegistry,
+  resolveMarkRegistry,
+  resolvePath,
+  resolvePathRegistry,
+  resolvePatternRegistry,
+  resolveScopeInheritance,
+  resolveThemeRegistry,
+  samplePathRoute,
+} from '@retikz/core';
+import type {
+  AnyPathDefinition,
+  CompiledPath,
+  IRPathBase,
+  IRPathLabel,
+  IRPosition,
+  IRStep,
+  PathCommand,
+  PathCompileContext,
+  PathDefinitionLayout,
+  PathLayoutPart,
+  PathResolution,
+  PreparedPathCompilation,
+  PreparedStrokeLabelEmit,
+  PreparedStrokeLabelLayout,
+  ScenePrimitive,
+  Transform,
+} from '@retikz/core';
 import { expect } from 'vitest';
 import { literal } from 'zod';
 
-import { composeScopeTransform } from '../src/compile/_shared';
-import { createBoundaryStore } from '../src/compile/boundary';
-import { bindPathTargets, compilePath, createPathTargetResolver, samplePathRoute } from '../src/compile/path';
-import type { CompiledPath, PathCompileContext, PreparedPathCompilation } from '../src/compile/path';
-import type { PreparedStrokeLabelEmit, PreparedStrokeLabelLayout } from '../src/compile/path/stroke';
 import type { StrokeLabelSlots, StrokePathCompileContext } from '../src/compile/path/stroke/types';
 import { createPathTargetView } from '../src/compile/path/target/view';
-import { createPositionEvaluateContext } from '../src/compile/reference';
 import type { PositionReferenceView } from '../src/compile/reference';
-import { createPaintRegistry } from '../src/compile/resource';
-import { definePath } from '../src/contract';
-import type {
-  PathLayoutPart,
-  PathCommand,
-  PathDefinitionLayout,
-  AnyPathDefinition,
-  ScenePrimitive,
-  Transform,
-} from '../src/contract';
-import {
-  resolveArrowRegistry,
-  resolveMarkRegistry,
-  resolvePathRegistry,
-  resolvePatternRegistry,
-  resolveThemeRegistry,
-} from '../src/providers';
-import { resolvePath, resolveScopeInheritance, resolveStrokePathProviders } from '../src/resolve';
-import type { PathResolution } from '../src/resolve';
-import { PathBaseSchema } from '../src/schemas';
-import type { IRPathBase, IRPathLabel, IRPosition, IRStep } from '../src/schemas';
+import { resolveStrokePathProviders } from '../src/resolve/path/provider';
 import { createBoundaryGeometry } from './_boundary-workloads';
 import { textBenchmarkContext } from './_text-workloads';
 

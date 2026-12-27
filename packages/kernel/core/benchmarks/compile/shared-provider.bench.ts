@@ -1,9 +1,8 @@
+import type { IRPosition, ScenePrimitive } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { snapshotProviderPosition, snapshotScenePrimitives } from '../../src/compile/_shared';
-import type { ScenePrimitive } from '../../src/contract';
-import type { IRPosition } from '../../src/schemas';
+import { snapshotProviderPosition, snapshotScenePrimitives } from '../../src/compile/_shared/provider';
 import { createSharedProviderPathWorkload, createSharedProviderTreeWorkload } from '../_shared-provider-workloads';
 import type { SharedProviderWorkload } from '../_shared-provider-workloads';
 

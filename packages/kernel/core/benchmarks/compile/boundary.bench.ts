@@ -1,18 +1,16 @@
+import {
+  composeScopeTransform,
+  createBoundaryStore,
+  evaluateAnchorReference,
+  projectLayoutWithTransform,
+} from '@retikz/core';
+import type { IRAnchorRef, IRPosition } from '@retikz/core';
 import type { CenteredBox } from '@retikz/math';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { composeScopeTransform } from '../../src/compile/_shared';
-import {
-  clipBoundaryPolyline,
-  createBoundaryStore,
-  evaluateAnchorReference,
-  evaluateBoundaryPoint,
-  projectLayoutWithTransform,
-  projectPublishedCompileLayout,
-} from '../../src/compile/boundary';
-import { calculateExpandedBoundaryRect } from '../../src/compile/boundary/projection';
-import type { IRAnchorRef, IRPosition } from '../../src/schemas';
+import { clipBoundaryPolyline, evaluateBoundaryPoint } from '../../src/compile/boundary/layout';
+import { calculateExpandedBoundaryRect, projectPublishedCompileLayout } from '../../src/compile/boundary/projection';
 import {
   createBoundaryGeometry,
   createBoundaryPolyline,

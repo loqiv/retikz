@@ -1,7 +1,7 @@
-import { Block, BlockContent, BlockField } from '../src/block';
-import { Queue, QueueItem } from '../src/collection';
-import { Legend, LegendItem } from '../src/presentation';
-import { Circle } from '../src/shape';
+import { Block, BlockContent, BlockField } from '@retikz/standard-react/block';
+import { Queue, QueueItem } from '@retikz/standard-react/collection';
+import { Legend, LegendItem } from '@retikz/standard-react/presentation';
+import { Circle } from '@retikz/standard-react/shape';
 
 export const fixtures = {
   circle: (ids: Array<string>) => (

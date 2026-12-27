@@ -29,7 +29,7 @@ const assertBaseline: (value: unknown) => asserts value is BenchmarkReport = val
   for (const field of ['runnerId', 'node', 'platform', 'architecture', 'vitest', 'lockHash', 'fixtureHash', 'pool']) {
     assert(typeof environment[field] === 'string' && environment[field].length > 0, `Invalid environment ${field}`);
   }
-  assert(environment.artifact === 'native-esm' || environment.artifact === 'vite-source', 'Unsupported artifact');
+  assert(environment.artifact === 'native-esm', 'Unsupported artifact');
   assertStrings(environment.cpuModels);
   assert(environment.cpuModels.length > 0, 'Missing CPU model');
   assertNumber(environment.logicalCpuCount);

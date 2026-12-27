@@ -1,13 +1,11 @@
+import { compileNode, LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
+import type { CompiledNode, LayoutAxisProposal, ScenePrimitive } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { compileNode } from '../../src/compile/node';
-import type { CompiledNode } from '../../src/compile/node';
 import { emitNode } from '../../src/compile/node/emit';
 import { layoutNode } from '../../src/compile/node/layout';
 import { measureNodeBody } from '../../src/compile/node/measure';
-import { LayoutAxisProposalKind, LayoutIntrinsicMode } from '../../src/contract';
-import type { LayoutAxisProposal, ScenePrimitive } from '../../src/contract';
 import {
   createNodeBenchmarkFixture,
   createNodeBenchmarkUpdate,
