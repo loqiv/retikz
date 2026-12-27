@@ -18,6 +18,8 @@ type SvgAnimationCollectorOptions = {
   isStatic?: boolean;
   /** 可选记录每个变换动画外层节点实际包裹的 `<g>` 层数（供包内运行时直接复用，避免逆向推算） */
   wrapperCounts?: WeakMap<SvgNode, number>;
+  /** 可选记录挂有实时 CSS 动画类名的 `SvgNode` 集合（供包内运行时免 `querySelectorAll('[class]')`） */
+  cssAnimatedNodes?: WeakSet<SvgNode>;
 };
 
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
@@ -53,16 +55,24 @@ export class SvgAnimationCollector {
   private readonly onWarn: (message: string) => void;
   private readonly isStatic: boolean;
   private readonly wrapperCounts: WeakMap<SvgNode, number> | undefined;
+  private readonly cssAnimatedNodes: WeakSet<SvgNode> | undefined;
   private readonly rules: Array<string> = [];
   private readonly keyframeNames = new Map<string, string>();
   private readonly classNames = new Map<string, string>();
+  private hasWaapiDescriptors = false;
   private seq = 0;
+
+  /** 是否已收集到任意实时 CSS 动画规则或 WAAPI 交互描述符 */
+  get hasAnimations(): boolean {
+    return this.rules.length > 0 || this.hasWaapiDescriptors;
+  }
 
   constructor(options: SvgAnimationCollectorOptions) {
     this.idPrefix = toSafeSvgToken(options.idPrefix);
     this.onWarn = options.onWarn ?? defaultSvgAnimationWarn;
     this.isStatic = options.isStatic === true;
     this.wrapperCounts = options.wrapperCounts;
+    this.cssAnimatedNodes = options.cssAnimatedNodes;
   }
 
   /** 为图元节点附加 CSS 动画类名、交互动画数据属性或外层变换分组 */
@@ -104,8 +114,12 @@ export class SvgAnimationCollector {
       nodeAttrs.class = current.attrs.class ? `${current.attrs.class} ${cls}` : cls;
     }
 
-    if (descriptors.length > 0) nodeAttrs['data-retikz-anim'] = JSON.stringify(descriptors);
+    if (descriptors.length > 0) {
+      nodeAttrs['data-retikz-anim'] = JSON.stringify(descriptors);
+      this.hasWaapiDescriptors = true;
+    }
     if (Object.keys(nodeAttrs).length > 0) current = addSvgNodeAttrs(current, nodeAttrs);
+    if (loadEntries.length > 0) this.cssAnimatedNodes?.add(current);
 
     // 变换通道：逆序包裹 `<g>`，使声明在前的轨道位于外层（与 Canvas 矩阵乘法顺序一致）
     let wrapperCount = 0;
@@ -146,9 +160,12 @@ export class SvgAnimationCollector {
         const cls = this.registerClass(
           `transform-box:view-box;transform-origin:0 0;animation:${kf} ${shorthandTiming(track)}`,
         );
-        current = [{ tag: 'g', attrs: { class: cls }, children: current }];
+        const wrapped: SvgNode = { tag: 'g', attrs: { class: cls }, children: current };
+        this.cssAnimatedNodes?.add(wrapped);
+        current = [wrapped];
       } else {
         const descriptor = buildWaapiDescriptor(expanded, track);
+        this.hasWaapiDescriptors = true;
         current = [
           {
             tag: 'g',
@@ -219,11 +236,14 @@ export class SvgAnimationCollector {
         ? `transform-box:view-box;transform-origin:${expanded.transformOrigin};`
         : '';
       const cls = this.registerClass(`${originRule}animation:${kf} ${shorthandTiming(track)}`);
+      const wrapped: SvgNode = { tag: 'g', attrs: { class: cls, ...owner }, children: [current] };
+      this.cssAnimatedNodes?.add(wrapped);
 
-      return { tag: 'g', attrs: { class: cls, ...owner }, children: [current] };
+      return wrapped;
     }
 
     const descriptor = buildWaapiDescriptor(expanded, track);
+    this.hasWaapiDescriptors = true;
 
     return {
       tag: 'g',

@@ -788,7 +788,25 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       ir: {
         version: 1,
         type: 'scene',
-        children: [{ type: 'node', id: 'n', position: [0, 0], text: 'N' }],
+        children: [
+          {
+            type: 'node',
+            id: 'n',
+            position: [0, 0],
+            text: 'N',
+            animations: [
+              {
+                property: 'rotate',
+                duration: 200,
+                trigger: 'load',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 90 },
+                ],
+              },
+            ],
+          },
+        ],
       },
       config: {
         handlerContributions: [
@@ -807,13 +825,14 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
     });
 
     const element = host.querySelector('[data-retikz-id="n"]')!;
+    const wrapper = host.querySelector('[data-retikz-animation-owner="n"]')!;
+    expect(wrapper).not.toBeNull();
     (element as unknown as { getAnimations: () => Array<unknown> }).getAnimations = () =>
       [ownAnim, throwingAnim].filter(anim => anim.playState !== 'idle');
-    const wrapper = document.createElementNS(SVG_NAMESPACE, 'g');
-    wrapper.setAttribute('data-retikz-animation-owner', 'n');
     (wrapper as unknown as { getAnimations: () => Array<unknown> }).getAnimations = () =>
       [secondAnim].filter(anim => anim.playState !== 'idle');
-    host.appendChild(wrapper);
+
+    const querySpy = vi.spyOn(host, 'querySelectorAll');
 
     element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(captured).toBeDefined();
@@ -845,6 +864,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
     expect(secondAnim.play).toHaveBeenCalledTimes(2);
     expect(ownAnim.playState).toBe('running');
     expect(secondAnim.playState).toBe('running');
+    expect(querySpy).not.toHaveBeenCalled();
 
     session.dispose();
   });
@@ -1509,5 +1529,207 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     executor.dispose();
     expect(cssAnim.cancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SVG 单趟物化与零全树 DOM 扫描回归守卫', () => {
+  it('首挂、全量对账与全局动画控制（CSS + WAAPI + <defs> 资源动画）全链路零 host.querySelectorAll 调用', () => {
+    const root = createSceneIdentity(['root']);
+    const cssId = createSceneIdentity(['css-box']);
+    const waapiId = createSceneIdentity(['waapi-box']);
+    const makeSnap = (revision: number, fill: string): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 120, height: 60 },
+        resources: {
+          paints: [
+            {
+              kind: 'paint',
+              id: 'pat',
+              spec: { kind: 'pattern', shape: 'dots', size: 8 },
+              tile: {
+                size: 8,
+                motif: [
+                  {
+                    type: 'rect',
+                    x: 0,
+                    y: 0,
+                    width: 4,
+                    height: 4,
+                    fill: '#0ea5e9',
+                    animations: [
+                      {
+                        property: 'opacity',
+                        duration: 240,
+                        trigger: 'manual',
+                        keyframes: [
+                          { at: 0, value: 0.2 },
+                          { at: 1, value: 1 },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+          clips: [],
+        },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'css-box',
+            x: 0,
+            y: 0,
+            width: 24,
+            height: 24,
+            fill,
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: 'load',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'rect',
+            id: 'waapi-box',
+            x: 40,
+            y: 0,
+            width: 24,
+            height: 24,
+            fill: { kind: 'resourceRef', id: 'pat' },
+            animations: [
+              {
+                property: 'opacity',
+                duration: 300,
+                trigger: 'manual',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: cssId, semanticOwner: cssId, parent: root, primitivePath: ['primitives', 0], publicId: 'css-box' },
+        {
+          identity: waapiId,
+          semanticOwner: waapiId,
+          parent: root,
+          primitivePath: ['primitives', 1],
+          publicId: 'waapi-box',
+        },
+      ],
+    });
+
+    const cssAnim = {
+      animationName: 'retikz-sp-k0',
+      playState: 'running',
+      currentTime: 25,
+      play: vi.fn(() => {
+        cssAnim.playState = 'running';
+      }),
+      pause: vi.fn(() => {
+        cssAnim.playState = 'paused';
+      }),
+      cancel: vi.fn(() => {
+        cssAnim.playState = 'idle';
+      }),
+    };
+    const waapiAnims: Array<{
+      playState: string;
+      currentTime: number;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+      cancel: ReturnType<typeof vi.fn>;
+    }> = [];
+    const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: () => {
+        const anim = {
+          playState: 'running',
+          currentTime: 0,
+          play: vi.fn(() => {
+            anim.playState = 'running';
+          }),
+          pause: vi.fn(() => {
+            anim.playState = 'paused';
+          }),
+          cancel: vi.fn(() => {
+            anim.playState = 'idle';
+          }),
+        };
+        waapiAnims.push(anim);
+        return anim;
+      },
+    });
+
+    try {
+      const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+      const querySpy = vi.spyOn(host, 'querySelectorAll');
+      const executor = createSvgRenderer(host, { idPrefix: 'sp' });
+
+      // 1. 首挂单趟物化
+      const mount = executor.prepare(snapshotMessage(makeSnap(0, '#ef4444')), {});
+      mount.commit();
+      mount.dispose();
+      expect(querySpy).not.toHaveBeenCalled();
+      expect(waapiAnims).toHaveLength(2);
+
+      // 为已挂载的 CSS 动画节点注入 getAnimations（不走 querySpy，用原生 children 定位）
+      const cssElement = Array.from(host.children).find(el => el.getAttribute('data-retikz-id') === 'css-box')!;
+      Object.defineProperty(cssElement, 'getAnimations', { configurable: true, value: () => [cssAnim] });
+
+      const controls0 = executor.read().animation!;
+      expect(controls0.isRunning).toBe(true);
+      controls0.pause();
+      controls0.seek(80);
+      expect(controls0.time).toBe(80);
+      controls0.play();
+      expect(cssAnim.pause).toHaveBeenCalledTimes(1);
+      expect(cssAnim.currentTime).toBe(80);
+      expect(waapiAnims.every(anim => anim.currentTime === 80)).toBe(true);
+      expect(cssAnim.play).toHaveBeenCalledTimes(1);
+      expect(querySpy).not.toHaveBeenCalled();
+
+      // 2. 全量对账（更新非动画填充色，走 reconcileDocumentPlan 单趟）
+      const s1 = makeSnap(1, '#22c55e');
+      const update = executor.prepare(
+        {
+          kind: 'patch',
+          baseRevision: 0,
+          revision: 1,
+          patches: [updatePrimitive(cssId, cssId, s1.scene.primitives[0])],
+        },
+        {},
+      );
+      update.commit();
+      update.dispose();
+      expect(querySpy).not.toHaveBeenCalled();
+
+      const controls1 = executor.read().animation!;
+      controls1.seek(110);
+      expect(cssAnim.currentTime).toBe(110);
+      expect(waapiAnims.every(anim => anim.currentTime === 110)).toBe(true);
+      expect(querySpy).not.toHaveBeenCalled();
+
+      executor.dispose();
+      expect(querySpy).not.toHaveBeenCalled();
+    } finally {
+      if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
+      else Object.defineProperty(Element.prototype, 'animate', origAnimate);
+    }
   });
 });

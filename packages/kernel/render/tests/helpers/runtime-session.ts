@@ -8,7 +8,7 @@ import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from 
 import { createRenderTarget } from '../../src/runtime';
 import type { DisposableCleanupQueue } from '../../src/runtime/_shared';
 import { RenderSceneFrame } from '../../src/runtime/_shared';
-import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
+import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/animation/waapi';
 
 export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 

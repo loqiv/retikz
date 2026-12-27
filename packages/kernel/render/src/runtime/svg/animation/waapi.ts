@@ -1,9 +1,9 @@
-import type { AnimationControls } from '../../_animation';
-import { toDomEventType } from '../../_hydration';
-import { getOwnerWindow } from '../../_shared';
-import type { WaapiDescriptor } from '../../svg/animation';
-import type { DisposableCleanupQueue } from '../_shared';
-import { SvgIdIndex } from './id-index';
+import type { AnimationControls } from '../../../_animation';
+import { toDomEventType } from '../../../_hydration';
+import { getOwnerWindow } from '../../../_shared';
+import type { WaapiDescriptor } from '../../../svg/animation';
+import type { DisposableCleanupQueue } from '../../_shared';
+import { SvgIdIndex } from '../state';
 
 /** WAAPI 绑定在事务切换期间的暂停与恢复句柄 */
 type WaapiSuspension = Readonly<{
@@ -14,22 +14,11 @@ type WaapiSuspension = Readonly<{
 }>;
 
 /** 创建 WAAPI 内部绑定句柄的可选配置 */
-type BindWaapiDescriptorOptions = Readonly<{
+type InputBindWaapiDescriptor = {
   /** SVG 根内按 `data-retikz-id` 预索引的公共元素索引 */
   idIndex?: SvgIdIndex;
   /** 绑定中途失败且初次清理抛错时，用于登记待重试控制器的延迟清理队列 */
   cleanupQueue?: DisposableCleanupQueue<AnimationControls>;
-}>;
-
-/** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
-export const resolveWaapiTriggerElement = (element: Element, idIndex?: SvgIdIndex): Element => {
-  const ownerId = element.getAttribute('data-retikz-animation-owner');
-  if (ownerId === null) return element;
-
-  if (idIndex !== undefined) return idIndex.resolveOwner(element, ownerId) ?? element;
-
-  const svg = element.closest('svg');
-  return svg === null ? element : (SvgIdIndex.collect(svg).resolveOwner(element, ownerId) ?? element);
 };
 
 /** 管理单组 WAAPI 动画绑定的资源集合、门控状态与可重试释放生命周期 */
@@ -45,8 +34,7 @@ class WaapiBinding {
   private cleanupComplete = false;
 
   get time(): number {
-    const first = this.animations[0] as Animation | undefined;
-    return Number(first?.currentTime ?? 0);
+    return Number(this.animations.at(0)?.currentTime ?? 0);
   }
 
   get isRunning(): boolean {
@@ -70,7 +58,7 @@ class WaapiBinding {
   }
 
   /** 解析并绑定一组元素上的 WAAPI 交互动画描述符 */
-  bind(elements: ReadonlyArray<Element>, options: BindWaapiDescriptorOptions = {}): void {
+  bind(elements: ReadonlyArray<Element>, options: InputBindWaapiDescriptor = {}): void {
     const { idIndex, cleanupQueue } = options;
     const ownerView = getOwnerWindow(elements[0]);
     const ObserverCtor = ownerView?.IntersectionObserver;
@@ -238,12 +226,12 @@ class WaapiBinding {
     }
   }
 
-  // 外部注册或回调返回后重新读取 cleanup 状态
+  /** 外部注册或回调返回后重新读取 cleanup 状态 */
   private hasCleanupStarted(): boolean {
     return this.cleanupStarted;
   }
 
-  // 外部 gate 回调返回后重新读取 cleanup gate
+  /** 外部 gate 回调返回后重新读取 cleanup gate */
   private isBindingActive(): boolean {
     if (this.cleanupStarted) return false;
     const { isEnabled } = this;
@@ -251,7 +239,7 @@ class WaapiBinding {
     return enabled && !this.cleanupStarted;
   }
 
-  // 接管外部刚创建的 animation，并在 gate 已失活时立即转入可重试清理
+  /** 接管外部刚创建的 animation，并在 gate 已失活时立即转入可重试清理 */
   private retainAnimation(animation: Animation): boolean {
     this.pendingAnimations.add(animation);
     if (this.isBindingActive()) {
@@ -280,7 +268,6 @@ class WaapiBinding {
     let consumed = false;
     let registrationInProgress = true;
 
-    // observer 注册返回后重新读取同步消费与 cleanup 状态
     const shouldReleaseObserver = (): boolean => consumed || this.cleanupStarted;
     const observer = new ObserverCtor(entries => {
       if (consumed || !this.isBindingActive()) return;
@@ -352,11 +339,22 @@ class WaapiBinding {
   }
 }
 
+/** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
+export const resolveWaapiTriggerElement = (element: Element, idIndex?: SvgIdIndex): Element => {
+  const ownerId = element.getAttribute('data-retikz-animation-owner');
+  if (ownerId === null) return element;
+
+  if (idIndex !== undefined) return idIndex.resolveOwner(element, ownerId) ?? element;
+
+  const svg = element.closest('svg');
+  return svg === null ? element : (SvgIdIndex.collect(svg).resolveOwner(element, ownerId) ?? element);
+};
+
 /** 为一组带动画描述符的元素创建受门控保护的 WAAPI 内部绑定句柄（直接暴露控制器与事务暂停能力） */
 export const bindWaapiDescriptorHandle = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
-  options?: BindWaapiDescriptorOptions,
+  options?: InputBindWaapiDescriptor,
 ): Readonly<{ controls: AnimationControls; prepareSuspend: () => WaapiSuspension }> => {
   const binding = new WaapiBinding(isEnabled);
   binding.bind(elements, options);

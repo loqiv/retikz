@@ -1,0 +1,1 @@
+export { SvgHydrationBinding } from './binding';

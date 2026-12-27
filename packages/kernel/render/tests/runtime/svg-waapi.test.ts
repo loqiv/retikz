@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AnimationControls } from '../../src/_animation';
 import { DisposableCleanupQueue } from '../../src/runtime/_shared';
+import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/animation/waapi';
 import { MutationJournal } from '../../src/runtime/svg/dom';
-import { SvgIdIndex } from '../../src/runtime/svg/id-index';
-import { bindWaapiDescriptorHandle } from '../../src/runtime/svg/waapi';
+import { SvgIdIndex } from '../../src/runtime/svg/state';
 import { SVG_NAMESPACE, bindWaapiDescriptors } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -634,7 +634,7 @@ describe('SVG 公共 data-retikz-id 索引（SvgIdIndex）', () => {
     expect(index.resolveOwner(innerPath, 'dup')).toBe(arrowHost);
     expect(index.resolveOwner(detachedDefsTarget, 'dup')).toBe(rectA);
 
-    // 增量 move + reorderSubtree + updateElement + insertSubtree + removeSubtree 及其原子回滚
+    // 增量 move + reorderSubtree + updateElement + insertEntries + removeEntries 及其原子回滚
     const journal = new MutationJournal();
     svg.insertBefore(arrowHost, wrapperA);
     index.reorderSubtree(arrowHost, journal);
@@ -644,15 +644,18 @@ describe('SVG 公共 data-retikz-id 索引（SvgIdIndex）', () => {
     const inserted = document.createElementNS(SVG_NAMESPACE, 'circle');
     inserted.setAttribute('data-retikz-id', 'dup');
     svg.insertBefore(inserted, arrowHost);
-    index.insertSubtree(inserted, journal);
+    index.insertEntries([['dup', inserted]], journal);
     expect(index.getAll('dup')).toEqual([inserted, arrowHost, rectA]);
 
     uniqueRect.setAttribute('data-retikz-id', 'renamed');
-    index.updateElement(uniqueRect, 'solo', uniqueRect, 'renamed', journal);
+    index.updateElement(
+      { previousElement: uniqueRect, previousId: 'solo', nextElement: uniqueRect, nextId: 'renamed' },
+      journal,
+    );
     expect(index.getAll('solo')).toEqual([]);
     expect(index.getAll('renamed')).toEqual([uniqueRect]);
 
-    index.removeSubtree(wrapperA, journal);
+    index.removeEntries([['dup', rectA]], journal);
     expect(index.getAll('dup')).toEqual([inserted, arrowHost]);
 
     // 事务回滚应按逆序精确还原全部索引项与文档顺序

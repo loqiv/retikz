@@ -4,10 +4,18 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { RetikzRenderErrorCode } from '../../src/error';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
 import { createSvgRenderer } from '../../src/runtime/svg';
 import { renderToSvgString } from '../../src/svg';
-import { SVG_NAMESPACE, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
+import {
+  SVG_NAMESPACE,
+  createCorePair,
+  createSession,
+  scene,
+  snapshotMessage,
+  updatePrimitive,
+} from '../helpers/runtime-session';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -840,6 +848,118 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     expect(host.getAttribute('width')).toBe('400');
     expect(host.getAttribute('height')).toBe('200');
     resize.dispose();
+    executor.dispose();
+  });
+
+  it('SSR 非空宿主首挂复用全部已有 SSR DOM 节点（含图元、分组与变换动画包装层），且 rollback 恢复原 SSR DOM', () => {
+    const root = createSceneIdentity(['root']);
+    const rectId = createSceneIdentity(['box']);
+    const groupId = createSceneIdentity(['grp']);
+    const childId = createSceneIdentity(['child']);
+    const ssrSnap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 120, height: 80 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          { type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' },
+          {
+            type: 'group',
+            id: 'grp',
+            animations: [transformTrack],
+            children: [{ type: 'rect', id: 'child', x: 30, y: 0, width: 15, height: 15, fill: '#3b82f6' }],
+          },
+        ],
+      },
+      topology: [
+        { identity: rectId, semanticOwner: rectId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+        { identity: groupId, semanticOwner: groupId, parent: root, primitivePath: ['primitives', 1], publicId: 'grp' },
+        {
+          identity: childId,
+          semanticOwner: childId,
+          parent: groupId,
+          primitivePath: ['primitives', 1, 'children', 0],
+          publicId: 'child',
+        },
+      ],
+    };
+
+    const container = document.createElement('div');
+    container.innerHTML = renderToSvgString(ssrSnap.scene, { idPrefix: 'ssr-reuse' });
+    const host = container.firstElementChild as SVGSVGElement;
+    const ssrStyle = host.querySelector('style')!;
+    const ssrBox = host.querySelector('[data-retikz-id="box"]')!;
+    const ssrWrapper = host.querySelector('[data-retikz-animation-owner="grp"]')!;
+    const ssrGroup = host.querySelector('[data-retikz-id="grp"]')!;
+    const ssrChild = host.querySelector('[data-retikz-id="child"]')!;
+    const originalMarkup = host.innerHTML;
+
+    const executor = createSvgRenderer(host, { idPrefix: 'ssr-reuse' });
+    const prepared = executor.prepare(snapshotMessage(ssrSnap), {});
+    prepared.commit();
+
+    expect(host.querySelector('style')).toBe(ssrStyle);
+    expect(host.querySelector('[data-retikz-id="box"]')).toBe(ssrBox);
+    expect(host.querySelector('[data-retikz-animation-owner="grp"]')).toBe(ssrWrapper);
+    expect(host.querySelector('[data-retikz-id="grp"]')).toBe(ssrGroup);
+    expect(host.querySelector('[data-retikz-id="child"]')).toBe(ssrChild);
+
+    prepared.rollback();
+    prepared.dispose();
+    expect(host.innerHTML).toBe(originalMarkup);
+    expect(host.querySelector('[data-retikz-id="box"]')).toBe(ssrBox);
+    expect(host.querySelector('[data-retikz-id="child"]')).toBe(ssrChild);
+
+    executor.dispose();
+  });
+
+  it('简单场景增量补丁引入悬挂 fill/stroke resourceRef 时回退全量校验并抛出 SceneTopologyInvalid', () => {
+    const root = createSceneIdentity(['root']);
+    const rectId = createSceneIdentity(['box']);
+    const baseSnap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 60, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' }],
+      },
+      topology: [
+        { identity: rectId, semanticOwner: rectId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    };
+
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const executor = createSvgRenderer(host, { idPrefix: 'res-ref' });
+    const mount = executor.prepare(snapshotMessage(baseSnap), {});
+    mount.commit();
+    mount.dispose();
+
+    const invalidPrimitive: ScenePrimitive = {
+      type: 'rect',
+      id: 'box',
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 20,
+      fill: { kind: 'resourceRef', id: 'missing-paint' },
+    };
+
+    expect(() =>
+      executor.prepare(
+        {
+          kind: 'patch',
+          baseRevision: 0,
+          revision: 1,
+          patches: [updatePrimitive(rectId, rectId, invalidPrimitive)],
+        },
+        {},
+      ),
+    ).toThrow(expect.objectContaining({ code: RetikzRenderErrorCode.SceneTopologyInvalid }));
+
     executor.dispose();
   });
 });

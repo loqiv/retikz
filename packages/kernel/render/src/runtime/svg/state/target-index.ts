@@ -1,6 +1,6 @@
 import type { SceneIdentity } from '@retikz/reconciler';
 
-import type { MutationJournal } from './dom';
+import type { MutationJournal } from '../dom';
 
 /** 单个 SVG occurrence 元素自身的固有水合元数据（不含跨节点或祖先派生继承字段） */
 export type SvgElementMeta = Readonly<{
@@ -11,6 +11,13 @@ export type SvgElementMeta = Readonly<{
   /** 图元自身直接声明的公开 ID；匿名图元为 `undefined` */
   publicId?: string;
 }>;
+
+/** 更新单个 SVG 元素水合元数据索引所需的输入 */
+export type InputUpdateSvgTargetElement = {
+  previousElement: Element;
+  nextElement: Element;
+  nextMeta: SvgElementMeta;
+};
 
 /** 维护 SVG occurrence 外层 DOM 元素到固有水合元数据的增量索引，支持事务回滚 */
 export class SvgTargetIndex {
@@ -26,7 +33,7 @@ export class SvgTargetIndex {
     return this.metaMap.has(element);
   }
 
-  /** 直接写入单条元数据（用于全量单次遍历建表） */
+  /** 直接写入单条元数据（用于单趟遍历建表） */
   set(element: Element, meta: SvgElementMeta): void {
     this.metaMap.set(element, meta);
   }
@@ -58,12 +65,8 @@ export class SvgTargetIndex {
   }
 
   /** 同步单个元素的替换或固有元数据变更，未变化时零开销跳过，并登记回滚操作 */
-  updateElement(
-    previousElement: Element,
-    nextElement: Element,
-    nextMeta: SvgElementMeta,
-    journal: MutationJournal,
-  ): void {
+  updateElement(input: InputUpdateSvgTargetElement, journal: MutationJournal): void {
+    const { previousElement, nextElement, nextMeta } = input;
     const previousMeta = this.metaMap.get(previousElement);
     if (
       previousElement === nextElement &&
@@ -94,4 +97,3 @@ export class SvgTargetIndex {
     }
   }
 }
-

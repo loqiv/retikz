@@ -1,8 +1,16 @@
-import type { MutationJournal } from './dom';
+import type { MutationJournal } from '../dom';
 
 const DOCUMENT_POSITION_PRECEDING = 2;
 const DOCUMENT_POSITION_FOLLOWING = 4;
 const EMPTY_ELEMENTS: ReadonlyArray<Element> = Object.freeze([]);
+
+/** 更新单个 SVG 元素的 `data-retikz-id` 索引条目所需的输入 */
+export type InputUpdateSvgIdElement = {
+  previousElement: Element;
+  previousId: string | null;
+  nextElement: Element;
+  nextId: string | null;
+};
 
 /** 按文档顺序比较两个 DOM 元素位置（不依赖宿主全局 `Node` 构造器，跨窗口安全） */
 const compareDocumentOrder = (left: Element, right: Element): number => {
@@ -28,6 +36,7 @@ const collectSubtreeIds = (root: Element): Array<readonly [string, Element]> => 
 /** 维护 SVG 根内按 `data-retikz-id` 分组、按文档顺序排列的公共元素索引，支持 O(树深度) 局部判定与事务增量同步 */
 export class SvgIdIndex {
   private readonly idMap = new Map<string, Array<Element>>();
+  private duplicateIdCount = 0;
 
   /** 扫描指定 SVG 根构建独立的 `SvgIdIndex`（供脱离内置渲染器的独立调用使用） */
   static collect(root: Element): SvgIdIndex {
@@ -38,13 +47,14 @@ export class SvgIdIndex {
     return index;
   }
 
-  /** 按文档顺序追加单条索引项（用于全量单次遍历建表） */
+  /** 按文档顺序追加单条索引项（用于单趟遍历建表） */
   append(id: string, element: Element): void {
     const list = this.idMap.get(id);
     if (list === undefined) {
       this.idMap.set(id, [element]);
       return;
     }
+    if (list.length === 1) this.duplicateIdCount += 1;
     list.push(element);
   }
 
@@ -82,38 +92,42 @@ export class SvgIdIndex {
     return candidates[0];
   }
 
-  /** 将已挂入文档的新子树内所有 `data-retikz-id` 元素按文档顺序增量写入索引，并向事务日志登记回滚操作 */
-  insertSubtree(root: Element, journal: MutationJournal): void {
-    const entries = collectSubtreeIds(root);
+  /** 将已按文档顺序准备好的 `(id, element)` 条目增量写入索引（零 `querySelectorAll`），并向事务日志登记回滚操作 */
+  insertEntries(entries: ReadonlyArray<readonly [string, Element]>, journal: MutationJournal): void {
     if (entries.length === 0) return;
-    const touchedIds = new Set(entries.map(([id]) => id));
-    const snapshots = this.snapshotIds(touchedIds);
 
+    const addedById = new Map<string, Array<Element>>();
+    for (const [id, element] of entries) {
+      const bucket = addedById.get(id);
+      if (bucket === undefined) addedById.set(id, [element]);
+      else bucket.push(element);
+    }
+
+    const snapshots = this.snapshotIds(addedById.keys());
     journal.mutate(
       () => {
-        for (const [id, element] of entries) {
-          const list = this.idMap.get(id);
-          if (list === undefined) {
-            this.idMap.set(id, [element]);
-          } else if (!list.includes(element)) {
-            list.push(element);
+        for (const [id, added] of addedById) {
+          const existing = this.idMap.get(id);
+          if (existing === undefined) {
+            const unique = added.length === 1 ? [...added] : Array.from(new Set(added));
+            this.setIdList(id, unique);
+            continue;
           }
-        }
-        for (const id of touchedIds) {
-          const list = this.idMap.get(id);
-          if (list !== undefined && list.length > 1) list.sort(compareDocumentOrder);
+          const merged = new Set(existing);
+          for (const element of added) merged.add(element);
+          const nextList = Array.from(merged);
+          if (nextList.length > 1) nextList.sort(compareDocumentOrder);
+          this.setIdList(id, nextList);
         }
       },
       () => this.restoreSnapshots(snapshots),
     );
   }
 
-  /** 从索引增量移除已摘除或待摘除子树内的所有 `data-retikz-id` 元素，并向事务日志登记回滚操作 */
-  removeSubtree(root: Element, journal: MutationJournal): void {
-    const entries = collectSubtreeIds(root);
+  /** 从索引增量移除指定的 `(id, element)` 条目（零 `querySelectorAll`），并向事务日志登记回滚操作 */
+  removeEntries(entries: ReadonlyArray<readonly [string, Element]>, journal: MutationJournal): void {
     if (entries.length === 0) return;
-    const touchedIds = new Set(entries.map(([id]) => id));
-    const snapshots = this.snapshotIds(touchedIds);
+
     const removedById = new Map<string, Set<Element>>();
     for (const [id, element] of entries) {
       let set = removedById.get(id);
@@ -124,14 +138,14 @@ export class SvgIdIndex {
       set.add(element);
     }
 
+    const snapshots = this.snapshotIds(removedById.keys());
     journal.mutate(
       () => {
         for (const [id, removed] of removedById) {
           const list = this.idMap.get(id);
           if (list === undefined) continue;
           const remaining = list.filter(item => !removed.has(item));
-          if (remaining.length === 0) this.idMap.delete(id);
-          else this.idMap.set(id, remaining);
+          this.setIdList(id, remaining);
         }
       },
       () => this.restoreSnapshots(snapshots),
@@ -139,13 +153,8 @@ export class SvgIdIndex {
   }
 
   /** 同步单个元素的替换或 `data-retikz-id` 变更，未变化时跳过，并向事务日志登记回滚操作 */
-  updateElement(
-    previousElement: Element,
-    previousId: string | null,
-    nextElement: Element,
-    nextId: string | null,
-    journal: MutationJournal,
-  ): void {
+  updateElement(input: InputUpdateSvgIdElement, journal: MutationJournal): void {
+    const { previousElement, previousId, nextElement, nextId } = input;
     if (previousElement === nextElement && previousId === nextId) return;
     if (previousId === null && nextId === null) return;
 
@@ -169,18 +178,20 @@ export class SvgIdIndex {
         if (previousId !== null) {
           const list = this.idMap.get(previousId);
           if (list !== undefined) {
-            const remaining = list.filter(item => item !== previousElement);
-            if (remaining.length === 0) this.idMap.delete(previousId);
-            else this.idMap.set(previousId, remaining);
+            this.setIdList(
+              previousId,
+              list.filter(item => item !== previousElement),
+            );
           }
         }
         if (nextId !== null) {
           const list = this.idMap.get(nextId);
           if (list === undefined) {
-            this.idMap.set(nextId, [nextElement]);
+            this.setIdList(nextId, [nextElement]);
           } else if (!list.includes(nextElement)) {
-            list.push(nextElement);
-            if (list.length > 1) list.sort(compareDocumentOrder);
+            const nextList = [...list, nextElement];
+            if (nextList.length > 1) nextList.sort(compareDocumentOrder);
+            this.setIdList(nextId, nextList);
           }
         }
       },
@@ -188,15 +199,16 @@ export class SvgIdIndex {
     );
   }
 
-  /** 子树移动后仅对受影响的重复 `id` 重新按文档顺序排列（唯一 `id` 零开销跳过），并登记回滚操作 */
+  /** 子树移动后仅在整图存在重复 `id` 时重排受影响列表；无重复 `id` 时 O(1) 零扫描短路 */
   reorderSubtree(root: Element, journal: MutationJournal): void {
-    const ids = new Set(collectSubtreeIds(root).map(([id]) => id));
-    const duplicateIds: Array<string> = [];
-    for (const id of ids) {
+    if (this.duplicateIdCount === 0) return;
+
+    const duplicateIds = new Set<string>();
+    for (const [id] of collectSubtreeIds(root)) {
       const list = this.idMap.get(id);
-      if (list !== undefined && list.length > 1) duplicateIds.push(id);
+      if (list !== undefined && list.length > 1) duplicateIds.add(id);
     }
-    if (duplicateIds.length === 0) return;
+    if (duplicateIds.size === 0) return;
 
     const snapshots = this.snapshotIds(duplicateIds);
     journal.mutate(
@@ -207,6 +219,17 @@ export class SvgIdIndex {
       },
       () => this.restoreSnapshots(snapshots),
     );
+  }
+
+  private setIdList(id: string, nextList: Array<Element> | undefined): void {
+    const previous = this.idMap.get(id);
+    const wasDuplicate = previous !== undefined && previous.length > 1;
+    const isDuplicate = nextList !== undefined && nextList.length > 1;
+    if (wasDuplicate !== isDuplicate) {
+      this.duplicateIdCount += isDuplicate ? 1 : -1;
+    }
+    if (nextList === undefined || nextList.length === 0) this.idMap.delete(id);
+    else this.idMap.set(id, nextList);
   }
 
   private snapshotIds(ids: Iterable<string>): Array<readonly [string, Array<Element> | undefined]> {
@@ -220,8 +243,7 @@ export class SvgIdIndex {
 
   private restoreSnapshots(snapshots: ReadonlyArray<readonly [string, Array<Element> | undefined]>): void {
     for (const [id, previous] of snapshots) {
-      if (previous === undefined) this.idMap.delete(id);
-      else this.idMap.set(id, [...previous]);
+      this.setIdList(id, previous === undefined ? undefined : [...previous]);
     }
   }
 }

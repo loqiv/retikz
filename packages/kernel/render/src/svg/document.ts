@@ -53,7 +53,18 @@ export type SvgDocumentPlan = Readonly<{
   primitives: ReadonlyArray<SvgNode>;
   /** 带变换动画包装的图元外层 `SvgNode` 对应的实际包装 `<g>` 层数 */
   transformWrapperCounts: Readonly<{ get: (node: SvgNode) => number | undefined }>;
+  /** 构建期是否实际生成了任意实时 CSS 动画或 WAAPI 交互动画（静态截帧与禁用动画时恒为 `false`） */
+  hasAnimations: boolean;
+  /** 挂有实时 CSS 动画类名的 `SvgNode` 集合（供运行时单趟收集，避免全树 `querySelectorAll('[class]')`） */
+  cssAnimatedNodes: Readonly<{ has: (node: SvgNode) => boolean }>;
 }>;
+
+const EMPTY_WRAPPER_COUNTS: Readonly<{ get: (node: SvgNode) => number | undefined }> = Object.freeze({
+  get: () => undefined,
+});
+const EMPTY_CSS_ANIMATED_NODES: Readonly<{ has: (node: SvgNode) => boolean }> = Object.freeze({
+  has: () => false,
+});
 
 /** 将场景构建为 SVG 内容节点列表与构建期结构边界（不含外层 `<svg>`），同时统计主树访问图元数与静态提升字体 */
 const buildSvgFragment = (
@@ -65,7 +76,9 @@ const buildSvgFragment = (
   head: Array<SvgNode>;
   wrappers: Array<SvgNode>;
   primitives: Array<SvgNode>;
-  transformWrapperCounts: WeakMap<SvgNode, number>;
+  transformWrapperCounts: Readonly<{ get: (node: SvgNode) => number | undefined }>;
+  hasAnimations: boolean;
+  cssAnimatedNodes: Readonly<{ has: (node: SvgNode) => boolean }>;
   visited: number;
   rootFontFamily: string | undefined;
 } => {
@@ -74,8 +87,12 @@ const buildSvgFragment = (
   const isStatic = mode === SvgOutputMode.Static;
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
   const snapshotAt = options.snapshotAt;
-  const transformWrapperCounts = new WeakMap<SvgNode, number>();
-  const wrapperCounts = collectPlanMetadata ? transformWrapperCounts : undefined;
+  const hasLiveAnimations = snapshotAt === undefined && options.animate !== false;
+  const wrapperCounts =
+    collectPlanMetadata && (snapshotAt !== undefined || hasLiveAnimations) ? new WeakMap<SvgNode, number>() : undefined;
+  const trackedCssNodes = collectPlanMetadata && hasLiveAnimations ? new WeakSet<SvgNode>() : undefined;
+  const transformWrapperCounts = wrapperCounts ?? EMPTY_WRAPPER_COUNTS;
+  const cssAnimatedNodes = trackedCssNodes ?? EMPTY_CSS_ANIMATED_NODES;
   const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene), {
     isStatic,
     isolateAnimatedPatterns: !isStatic && snapshotAt === undefined && options.animate !== false,
@@ -86,7 +103,13 @@ const buildSvgFragment = (
   const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: onAnimationWarn, wrapperCounts } : undefined;
   const animationCollector =
     snapshotOptions === undefined && options.animate !== false
-      ? new SvgAnimationCollector({ idPrefix: safeIdPrefix, onWarn: onAnimationWarn, isStatic, wrapperCounts })
+      ? new SvgAnimationCollector({
+          idPrefix: safeIdPrefix,
+          onWarn: onAnimationWarn,
+          isStatic,
+          wrapperCounts,
+          cssAnimatedNodes: trackedCssNodes,
+        })
       : undefined;
   const decorate =
     snapshotOptions !== undefined
@@ -185,7 +208,17 @@ const buildSvgFragment = (
   const children = head.length > 0 ? [...head, ...primitives] : primitives;
   if (isStatic) shareSvgPaths(children, safeIdPrefix, defs);
 
-  return { children, head, wrappers, primitives: rawPrimitives, transformWrapperCounts, visited, rootFontFamily };
+  return {
+    children,
+    head,
+    wrappers,
+    primitives: rawPrimitives,
+    transformWrapperCounts,
+    hasAnimations: animationCollector?.hasAnimations ?? false,
+    cssAnimatedNodes,
+    visited,
+    rootFontFamily,
+  };
 };
 
 const assembleSvgDocument = (
@@ -223,16 +256,22 @@ const assembleSvgDocument = (
   return document;
 };
 
-/** 包内专用：构建完整 `<svg>` 描述树并返回构建期已知的头节点、镜头包装链与变换包装层数，供运行时直接消费 */
+/** 包内专用：构建完整 `<svg>` 描述树并返回头节点、镜头包装链、变换包装层数、动画存在性与 CSS 动画节点集合，供运行时直接消费 */
 export const buildSvgDocumentPlan = (scene: Scene, options: SvgDocumentOptions): SvgDocumentPlan => {
-  const { children, head, wrappers, primitives, transformWrapperCounts, visited, rootFontFamily } = buildSvgFragment(
-    scene,
-    options,
-    true,
-  );
+  const {
+    children,
+    head,
+    wrappers,
+    primitives,
+    transformWrapperCounts,
+    hasAnimations,
+    cssAnimatedNodes,
+    visited,
+    rootFontFamily,
+  } = buildSvgFragment(scene, options, true);
   const document = assembleSvgDocument(scene, options, children, visited, rootFontFamily);
 
-  return { document, head, wrappers, primitives, transformWrapperCounts };
+  return { document, head, wrappers, primitives, transformWrapperCounts, hasAnimations, cssAnimatedNodes };
 };
 
 /**

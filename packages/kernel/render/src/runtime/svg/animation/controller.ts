@@ -1,25 +1,22 @@
-import type { SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
+import type { SceneIdentity } from '@retikz/reconciler';
 
-import type { AnimationControls } from '../../_animation';
-import { runBestEffortCleanup, SceneIdentityMap } from '../_shared';
-import type { AnimationDiff, DisposableCleanupQueue, SceneRuntimeSnapshot } from '../_shared';
-import type { SvgIdIndex } from './id-index';
+import type { AnimationControls } from '../../../_animation';
+import { runBestEffortCleanup, SceneIdentityMap } from '../../_shared';
+import type { AnimationDiff, DisposableCleanupQueue } from '../../_shared';
+import { getElementAnimations } from '../dom';
+import type { SvgDomRegistry, SvgIdIndex } from '../state';
 import { bindWaapiDescriptorHandle, resolveWaapiTriggerElement } from './waapi';
 
-/** SVG WAAPI 动画元素按场景根与各 occurrence 归组后的索引结果 */
-export type GroupedSvgWaapiElements = Readonly<{
-  root: ReadonlyArray<Element>;
-  occurrences: ReadonlyArray<Readonly<{ identity: SceneIdentity; elements: ReadonlyArray<Element> }>>;
-}>;
+const EMPTY_ELEMENT_SET: ReadonlySet<Element> = new Set();
 
 /** 可在渲染器提交与回滚之间暂停并恢复的 WAAPI 动画控制句柄 */
-export type SvgAnimationControl = Readonly<{
+export type SvgAnimationControl = {
   /** 对外暴露的稳定动画控制器 */
-  controls: AnimationControls;
+  readonly controls: AnimationControls;
   /** 在事务切换期间预捕获运行态并返回暂停与恢复句柄 */
-  prepareSuspend: () => Readonly<{ pause: () => void; resume: () => void }>;
+  readonly prepareSuspend: () => Readonly<{ pause: () => void; resume: () => void }>;
   /** 当前绑定对应的动画目标元素、描述符签名与触发宿主快照列表 */
-  targets: ReadonlyArray<
+  readonly targets: ReadonlyArray<
     Readonly<{
       /** 带 `data-retikz-anim` 属性的 SVG 元素 */
       element: Element;
@@ -30,8 +27,8 @@ export type SvgAnimationControl = Readonly<{
     }>
   >;
   /** 提交阶段原子切换启用状态的内部门控 */
-  gate: { enabled: boolean };
-}>;
+  readonly gate: { enabled: boolean };
+};
 
 /** 已提交 SVG 动画的按身份分组控制集合 */
 export type SvgAnimationState = Readonly<{
@@ -41,6 +38,8 @@ export type SvgAnimationState = Readonly<{
   setActive: (active: boolean) => void;
   /** 返回聚合句柄是否已启动或完成释放 */
   isDisposed: () => boolean;
+  /** 单趟收集到的 CSS 动画元素列表（用于跨帧判定能否复用聚合控制器） */
+  cssAnimatedElements: ReadonlyArray<Element>;
   /** 场景根镜头动画的控制句柄 */
   root?: SvgAnimationControl;
   /** 各动画图元的独立控制绑定列表 */
@@ -53,40 +52,40 @@ export type SvgAnimationState = Readonly<{
   >;
 }>;
 
-/** 创建 SVG WAAPI 动画状态所需的输入参数 */
-type CreateSvgAnimationStateInput = Readonly<{
-  host: SVGSVGElement;
-  snapshot: SceneRuntimeSnapshot;
-  elements: SceneIdentityMap<SVGElement>;
-  idIndex: SvgIdIndex;
-  grouped?: GroupedSvgWaapiElements;
+type InputSvgAnimationState = {
+  registry: SvgDomRegistry;
   diff: AnimationDiff;
   previous: SvgAnimationState | undefined;
   preserve: boolean;
   cleanupQueue: DisposableCleanupQueue<AnimationControls>;
-}>;
+};
 
-/** 收集宿主 SVG 上通过 CSS `@keyframes` 产生的动画实例（排除 WAAPI 已接管元素上的非 CSS 动画） */
-const collectHostCssAnimations = (host: SVGSVGElement, waapiElements: ReadonlySet<Element>): Array<Animation> => {
+/** 读取单趟收集的 CSS 动画元素上活跃的 CSS `@keyframes` 动画实例（零 `querySelectorAll`） */
+const collectCssAnimations = (
+  cssAnimatedElements: ReadonlyArray<Element>,
+  waapiElements: ReadonlySet<Element>,
+): Array<Animation> => {
+  if (cssAnimatedElements.length === 0) return [];
   const seen = new Set<Animation>();
   const animations: Array<Animation> = [];
-  const inspect = (element: Element): void => {
-    const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
-    if (typeof getAnimations !== 'function') return;
+
+  for (const element of cssAnimatedElements) {
     const isWaapiElement = waapiElements.has(element);
-    for (const animation of getAnimations.call(element)) {
+    for (const animation of getElementAnimations(element)) {
       if (seen.has(animation)) continue;
-      const isCssAnimation = typeof (animation as { animationName?: unknown }).animationName === 'string';
+      const isCssAnimation = 'animationName' in animation && typeof animation.animationName === 'string';
       if (isWaapiElement && !isCssAnimation) continue;
       seen.add(animation);
       animations.push(animation);
     }
-  };
+  }
 
-  if (host.hasAttribute('class')) inspect(host);
-  for (const element of host.querySelectorAll('[class]')) inspect(element);
   return animations;
 };
+
+/** 判断两组元素引用列表是否逐项一致 */
+const isElementListEqual = (left: ReadonlyArray<Element>, right: ReadonlyArray<Element>): boolean =>
+  left.length === right.length && left.every((element, index) => element === right[index]);
 
 /** 聚合场景根与各图元的 SVG 动画控制器（含 WAAPI 绑定与 CSS 自动播放动画）并管理统一失活与释放生命周期 */
 class SvgAnimationGroup {
@@ -102,8 +101,7 @@ class SvgAnimationGroup {
   get time(): number {
     if (!this.active || this.cleanupStarted) return 0;
     if (this.childControls.length > 0) return this.childControls[0].time;
-    const firstCss = this.cssAnimations()[0] as Animation | undefined;
-    return Number(firstCss?.currentTime ?? 0);
+    return Number(this.cssAnimations().at(0)?.currentTime ?? 0);
   }
 
   get isRunning(): boolean {
@@ -116,11 +114,14 @@ class SvgAnimationGroup {
   }
 
   constructor(
-    private readonly host: SVGSVGElement,
+    private readonly cssAnimatedElements: ReadonlyArray<Element>,
     private readonly children: ReadonlyArray<SvgAnimationControl>,
   ) {
     this.childControls = children.map(child => child.controls);
-    this.waapiElements = new Set(children.flatMap(child => child.targets.map(target => target.element)));
+    this.waapiElements =
+      cssAnimatedElements.length === 0
+        ? EMPTY_ELEMENT_SET
+        : new Set(children.flatMap(child => child.targets.map(target => target.element)));
     const group = this;
     this.controls = Object.freeze({
       play: () => this.play(),
@@ -183,7 +184,7 @@ class SvgAnimationGroup {
   }
 
   private cssAnimations(): Array<Animation> {
-    return collectHostCssAnimations(this.host, this.waapiElements);
+    return collectCssAnimations(this.cssAnimatedElements, this.waapiElements);
   }
 }
 
@@ -259,79 +260,16 @@ const canReuseAnimationControl = (
       resolveWaapiTriggerElement(target.element, idIndex) === target.triggerElement,
   );
 
-/** 按场景身份归并当前 SVG DOM 中带 `data-retikz-anim` 属性的元素 */
-export const groupSvgWaapiElements = (
-  host: SVGSVGElement,
-  topology: ReadonlyArray<SceneOccurrence>,
-  elements: SceneIdentityMap<SVGElement>,
-): GroupedSvgWaapiElements => {
-  const descriptors = [
-    ...(host.matches('[data-retikz-anim]') ? [host] : []),
-    ...host.querySelectorAll('[data-retikz-anim]'),
-  ];
-  const nodeByElement = new Map<Element, SceneOccurrence>();
-  const firstNodeByPublicId = new Map<string, SceneOccurrence>();
-  for (const node of topology) {
-    const occurrence = elements.get(node.identity);
-    if (occurrence === undefined) continue;
-    nodeByElement.set(occurrence, node);
-    if (node.publicId !== undefined && !firstNodeByPublicId.has(node.publicId)) {
-      firstNodeByPublicId.set(node.publicId, node);
-    }
-  }
-
-  const grouped = new SceneIdentityMap<Array<Element>>();
-  const root: Array<Element> = [];
-
-  for (const descriptor of descriptors) {
-    // 优先沿实际 DOM 包含关系向上定位最近 occurrence（避免重复 publicId 时错绑到首个节点）
-    let owner: SceneOccurrence | undefined;
-    let cursor: Element | null = descriptor;
-    while (cursor !== null) {
-      const matched = nodeByElement.get(cursor);
-      if (matched !== undefined) {
-        owner = matched;
-        break;
-      }
-      if (cursor === host) break;
-      cursor = cursor.parentElement;
-    }
-
-    // 跨树资源（如 <defs> 内的 pattern/marker）不在 occurrence 子树内，回退按 animation-owner 归属
-    if (owner === undefined) {
-      const resourceHost = descriptor.getAttribute('data-retikz-animation-owner');
-      if (resourceHost !== null) owner = firstNodeByPublicId.get(resourceHost);
-    }
-
-    if (owner === undefined) {
-      root.push(descriptor);
-      continue;
-    }
-
-    const owned = grouped.get(owner.identity) ?? [];
-    owned.push(descriptor);
-    grouped.set(owner.identity, owned);
-  }
-
-  return {
-    root,
-    occurrences: topology.flatMap(node => {
-      const owned = grouped.get(node.identity);
-      return owned === undefined ? [] : [{ identity: node.identity, elements: owned }];
-    }),
-  };
-};
-
-/** 按场景身份增量复用 SVG WAAPI 动画状态，并返回新建与待退役的控制句柄列表 */
+/** 按场景身份增量复用 SVG 动画状态（直接消费单趟收集的 `SvgDomRegistry`，零全树 DOM 扫描） */
 export const createSvgAnimationState = (
-  input: CreateSvgAnimationStateInput,
+  input: InputSvgAnimationState,
 ): Readonly<{
   state: SvgAnimationState;
   created: ReadonlyArray<SvgAnimationControl>;
   retired: ReadonlyArray<SvgAnimationControl>;
 }> => {
-  const { host, snapshot, elements, idIndex, diff, previous, preserve, cleanupQueue } = input;
-  const grouped = input.grouped ?? groupSvgWaapiElements(host, snapshot.topology, elements);
+  const { registry, diff, previous, preserve, cleanupQueue } = input;
+  const { idIndex, waapi: grouped, cssAnimatedElements } = registry;
   const previousByIdentity = new SceneIdentityMap(previous?.bindings.map(binding => [binding.identity, binding]) ?? []);
   const changedIdentities = new SceneIdentityMap(diff.changes.map(change => [change.identity, true] as const));
   const created: Array<SvgAnimationControl> = [];
@@ -380,17 +318,19 @@ export const createSvgAnimationState = (
       previous !== undefined &&
       !previous.isDisposed() &&
       root === previous.root &&
+      isElementListEqual(previous.cssAnimatedElements, cssAnimatedElements) &&
       bindings.length === previous.bindings.length &&
       bindings.every((binding, index) => binding.controls === previous.bindings[index]?.controls);
 
     const state: SvgAnimationState = reuseAggregate
       ? previous
       : (() => {
-          const group = new SvgAnimationGroup(host, all);
+          const group = new SvgAnimationGroup(cssAnimatedElements, all);
           return {
             controls: group.controls,
             setActive: (active: boolean) => group.setActive(active),
             isDisposed: () => group.isDisposed(),
+            cssAnimatedElements,
             ...(root === undefined ? {} : { root }),
             bindings,
           };
