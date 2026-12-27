@@ -46,7 +46,7 @@ Requires x, y, and z.
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={130}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={128}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PlotPointMarkEncodingSchema" />
 
@@ -62,7 +62,7 @@ Per-row link encodings: complete endpoints (`from` / `to`) and explicit steps (`
 
 <ZodSchema name="LinkMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={57}>IntervalMarkEncodingSchema</ApiSourceLink>
 
 Combines node appearance with interval positions, grouping and bound encodings.
 
@@ -145,7 +145,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelWriters"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelWriters</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -164,7 +164,7 @@ export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
+export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
   node?: (node: IRNode, value: T, context: ChannelDeliveryContext) => void;
   path?: (path: IRPath, value: T, context: ChannelDeliveryContext) => void;
   nodeLabel?: (label: IRNodeLabel, value: T, context: ChannelDeliveryContext) => void;
@@ -204,7 +204,7 @@ Built-in and custom visual channels share the same registration, binding, and de
 | `T` (Type parameter) | `extends JsonValue = JsonValue`                                         | —       | Visual value type produced by channel resolution                                                                                                    |
 | `bind`               | `(context: ChannelBindingContext) => ChannelResolution<T> \| undefined` | —       | Produces a per-row evaluator and an optional legend descriptor from the prepared binding context; returns `undefined` when no valid mapping applies |
 | `channel`            | `string`                                                                | —       | Globally unique channel registration key                                                                                                            |
-| `deliver?`           | `ChannelWriters<T>`                                                     | —       | Direct writers keyed by Core IR host; omit for semantic channels consumed from `values` by marks or coordinates                                     |
+| `deliver?`           | `ChannelDelivery<T>`                                                    | —       | Direct writers keyed by Core IR host; omit for semantic channels consumed from `values` by marks or coordinates                                     |
 | `legend?`            | `LegendForm`                                                            | —       | Legend presentation form; omitted for channels without a legend                                                                                     |
 
 </ApiTable>
@@ -218,7 +218,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   channel: string;
   legend?: LegendForm;
   bind: (context: ChannelBindingContext) => ChannelResolution<T> | undefined;
-  deliver?: ChannelWriters<T>;
+  deliver?: ChannelDelivery<T>;
 };
 ```
 
@@ -238,7 +238,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 | ---------- | ------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bind`     | `(context: ChannelBindingContext) => ChannelResolution<JsonValue> \| undefined` | —       | Produces a per-row evaluator and an optional legend descriptor from the prepared binding context; returns `undefined` when no valid mapping applies |
 | `channel`  | `string`                                                                        | —       | Globally unique channel registration key                                                                                                            |
-| `deliver?` | `ChannelWriters<never>`                                                         | —       | Direct writers keyed by Core IR host; uses `never` for safe heterogeneous storage in registries                                                     |
+| `deliver?` | `ChannelDelivery<never>`                                                        | —       | Direct writers keyed by Core IR host; uses `never` for safe heterogeneous storage in registries                                                     |
 | `legend?`  | `LegendForm`                                                                    | —       | Legend presentation form; omitted for channels without a legend                                                                                     |
 
 </ApiTable>
@@ -249,7 +249,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 ```ts
 export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'> & {
-  deliver?: ChannelWriters<never>;
+  deliver?: ChannelDelivery<never>;
 };
 ```
 
@@ -832,7 +832,7 @@ export type ChannelDeliveryContext = Readonly<{
 
 ## Shared defaults
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={13}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={12}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;
@@ -851,7 +851,7 @@ export const SIZE_MAX_RADIUS = 20;
 | Member     | Type                                        | Default | Description                                                           |
 | ---------- | ------------------------------------------- | ------- | --------------------------------------------------------------------- |
 | `channel`  | `string`                                    | —       | Name of the color channel to create                                   |
-| `deliver?` | `ChannelWriters<IRPaintValue>`              | —       | Optional Core IR host writers; omit for a pure semantic color channel |
+| `deliver?` | `ChannelDelivery<IRPaintValue>`             | —       | Optional Core IR host writers; omit for a pure semantic color channel |
 | `legend?`  | `ChannelDefinition<IRPaintValue>['legend']` | —       | Legend presentation form; omitted when no legend is shown             |
 
 </ApiTable>
@@ -864,7 +864,7 @@ export const SIZE_MAX_RADIUS = 20;
 export type ColorChannelDefinitionOptions = {
   channel: string;
   legend?: ChannelDefinition<IRPaintValue>['legend'];
-  deliver?: ChannelWriters<IRPaintValue>;
+  deliver?: ChannelDelivery<IRPaintValue>;
 };
 ```
 

@@ -63,7 +63,7 @@ x、y、z 全部必填。
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={130}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={128}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPointMarkEncodingSchema"
@@ -88,7 +88,7 @@ x、y、z 全部必填。
 
 <ZodSchema name="LinkMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={57}>IntervalMarkEncodingSchema</ApiSourceLink>
 
 组合节点外观与区间位置、分组及边界编码。
 
@@ -179,7 +179,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelWriters"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelWriters</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -198,7 +198,7 @@ export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
+export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
   node?: (node: IRNode, value: T, context: ChannelDeliveryContext) => void;
   path?: (path: IRPath, value: T, context: ChannelDeliveryContext) => void;
   nodeLabel?: (label: IRNodeLabel, value: T, context: ChannelDeliveryContext) => void;
@@ -240,7 +240,7 @@ export type LegendForm = ValueOf<typeof LegendForm>;
 | `T` (泛型) | `extends JsonValue = JsonValue`                                         | —      | 通道解析产出的视觉值类型                                                             |
 | `bind`     | `(context: ChannelBindingContext) => ChannelResolution<T> \| undefined` | —      | 结合已预处理的绑定上下文产出逐行求值器与可选图例描述符；无有效映射时返回 `undefined` |
 | `channel`  | `string`                                                                | —      | 通道全局唯一注册键                                                                   |
-| `deliver?` | `ChannelWriters<T>`                                                     | —      | 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费        |
+| `deliver?` | `ChannelDelivery<T>`                                                    | —      | 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费        |
 | `legend?`  | `LegendForm`                                                            | —      | 图例呈现形式；无图例的通道省略                                                       |
 
 </ApiTable>
@@ -254,7 +254,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   channel: string;
   legend?: LegendForm;
   bind: (context: ChannelBindingContext) => ChannelResolution<T> | undefined;
-  deliver?: ChannelWriters<T>;
+  deliver?: ChannelDelivery<T>;
 };
 ```
 
@@ -274,7 +274,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 | ---------- | ------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
 | `bind`     | `(context: ChannelBindingContext) => ChannelResolution<JsonValue> \| undefined` | —      | 结合已预处理的绑定上下文产出逐行求值器与可选图例描述符；无有效映射时返回 `undefined` |
 | `channel`  | `string`                                                                        | —      | 通道全局唯一注册键                                                                   |
-| `deliver?` | `ChannelWriters<never>`                                                         | —      | 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入         |
+| `deliver?` | `ChannelDelivery<never>`                                                        | —      | 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入         |
 | `legend?`  | `LegendForm`                                                                    | —      | 图例呈现形式；无图例的通道省略                                                       |
 
 </ApiTable>
@@ -285,7 +285,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 ```ts
 export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'> & {
-  deliver?: ChannelWriters<never>;
+  deliver?: ChannelDelivery<never>;
 };
 ```
 
@@ -875,7 +875,7 @@ export type ChannelDeliveryContext = Readonly<{
 
 ## 共享默认值
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={13}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={12}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;
@@ -894,7 +894,7 @@ export const SIZE_MAX_RADIUS = 20;
 | 成员       | 类型                                        | 默认值 | 说明                                            |
 | ---------- | ------------------------------------------- | ------ | ----------------------------------------------- |
 | `channel`  | `string`                                    | —      | 创建的颜色类通道名称                            |
-| `deliver?` | `ChannelWriters<IRPaintValue>`              | —      | 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 |
+| `deliver?` | `ChannelDelivery<IRPaintValue>`             | —      | 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 |
 | `legend?`  | `ChannelDefinition<IRPaintValue>['legend']` | —      | 图例呈现形式；无图例时省略                      |
 
 </ApiTable>
@@ -907,7 +907,7 @@ export const SIZE_MAX_RADIUS = 20;
 export type ColorChannelDefinitionOptions = {
   channel: string;
   legend?: ChannelDefinition<IRPaintValue>['legend'];
-  deliver?: ChannelWriters<IRPaintValue>;
+  deliver?: ChannelDelivery<IRPaintValue>;
 };
 ```
 

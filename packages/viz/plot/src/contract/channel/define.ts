@@ -12,7 +12,7 @@ type RequireAtLeastOne<TObject, TKeys extends keyof TObject = keyof TObject> = T
  * 视觉通道按 Core IR 宿主声明的直接投递器（声明 `deliver` 时至少指定一个宿主）
  * @template T 通道解析产出的视觉值类型
  */
-export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
+export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
   /** 将逐行求值结果直接写入 Core 节点属性 */
   node?: (node: IRNode, value: T, context: ChannelDeliveryContext) => void;
   /** 将逐行求值结果直接写入 Core 路径属性 */
@@ -38,13 +38,13 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   /** 结合已预处理的绑定上下文产出逐行求值器与可选图例描述符；无有效映射时返回 `undefined` */
   bind: (context: ChannelBindingContext) => ChannelResolution<T> | undefined;
   /** 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费 */
-  deliver?: ChannelWriters<T>;
+  deliver?: ChannelDelivery<T>;
 };
 
 /** 注册表与运行时选项注入用的通用宽类型通道定义（以 `never` 保持异构视觉值类型的安全协变存入） */
 export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'> & {
   /** 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入 */
-  deliver?: ChannelWriters<never>;
+  deliver?: ChannelDelivery<never>;
 };
 
 /**
