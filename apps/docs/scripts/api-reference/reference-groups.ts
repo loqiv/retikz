@@ -992,7 +992,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '错误契约',
         en: 'Error contracts',
       },
-      members: ['RetikzTexError', 'RetikzTexErrorCode'],
+      members: ['RetikzTexError', 'RetikzTexErrorCode', 'RetikzTexErrorOptions'],
       schemas: [],
     },
   ],

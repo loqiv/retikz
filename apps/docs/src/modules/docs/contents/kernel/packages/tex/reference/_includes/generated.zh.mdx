@@ -225,7 +225,7 @@ export type MathJaxEngineOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TexLoweringOptions"} path={"packages/kernel/tex/src/lower/types.ts"} startLine={18}>TexLoweringOptions</ApiSourceLink>
+#### <ApiSourceLink label={"TexLoweringOptions"} path={"packages/kernel/tex/src/lower/types.ts"} startLine={9}>TexLoweringOptions</ApiSourceLink>
 
 控制 `createLowerTex` 与 `createMathJaxLowerTex` 在初始化或公式转换失败时如何向外报告诊断，不影响解析或缓存行为
 
@@ -285,7 +285,7 @@ export type MathJaxLowerTexOptions = MathJaxEngineOptions & TexLoweringOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TexLoweringDiagnostic"} path={"packages/kernel/tex/src/lower/types.ts"} startLine={5}>TexLoweringDiagnostic</ApiSourceLink>
+#### <ApiSourceLink label={"TexLoweringDiagnostic"} path={"packages/kernel/tex/src/svg/lower-mathjax-svg.ts"} startLine={16}>TexLoweringDiagnostic</ApiSourceLink>
 
 描述引擎执行、MathJax 解析或 SVG 路径展开失败的原因；调用方可通过 `TexLoweringOptions.onDiagnostic` 记录或提示用户
 
@@ -438,7 +438,7 @@ export type MathJaxLowerTexState =
 
 ## 错误契约
 
-#### <ApiSourceLink label={"RetikzTexError"} path={"packages/kernel/tex/src/error.ts"} startLine={34}>RetikzTexError</ApiSourceLink>
+#### <ApiSourceLink label={"RetikzTexError"} path={"packages/kernel/tex/src/error.ts"} startLine={36}>RetikzTexError</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -482,3 +482,37 @@ export const RetikzTexErrorCode = {
 
 export type RetikzTexErrorCode = ValueOf<typeof RetikzTexErrorCode>;
 ```
+
+#### <ApiSourceLink label={"RetikzTexErrorOptions"} path={"packages/kernel/tex/src/error.ts"} startLine={20}>RetikzTexErrorOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                | 类型                                | 默认值 | 说明                       |
+| ------------------- | ----------------------------------- | ------ | -------------------------- |
+| `readonly cause?`   | `unknown`                           | —      | 导致当前失败的原始异常或值 |
+| `readonly code`     | `RetikzTexErrorCode`                | —      | 稳定错误码                 |
+| `readonly details?` | `Readonly<Record<string, unknown>>` | —      | 失败上下文的结构化详情     |
+| `readonly message`  | `string`                            | —      | 面向调用方的原始错误消息   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type RetikzTexErrorOptions = Readonly<{
+  code: RetikzTexErrorCode;
+  message: string;
+  details?: Readonly<Record<string, unknown>>;
+  cause?: unknown;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
