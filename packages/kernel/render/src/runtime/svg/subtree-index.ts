@@ -12,9 +12,12 @@ import { SceneIdentityMap } from '../_shared';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import { isSvgElement } from './dom';
 import { SvgIdIndex } from './id-index';
+import type { SvgElementMeta } from './target-index';
+import { SvgTargetIndex } from './target-index';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
-export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;
+export type SvgSubtreeNode = Pick<SceneBinding, 'identity' | 'semanticOwner'> &
+  Readonly<{ primitivePath: PropertyPath }>;
 
 /** SVG 局部更新所需的根图元及其身份索引 */
 export type SvgSubtree = Readonly<{
@@ -163,16 +166,17 @@ export const buildSubtreeDescriptor = (
   return child;
 };
 
-/** 根据完整描述树、SVG DOM 与场景拓扑一次遍历建立 `SceneIdentity` 索引与 `data-retikz-id` 公共索引 */
+/** 根据完整描述树、SVG DOM 与场景拓扑一次遍历建立 `SceneIdentity`、`data-retikz-id` 与水合目标元数据索引 */
 export const buildFullElementIndex = (
   host: SVGSVGElement,
   descriptor: SvgNode,
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   rootElement = host,
-): Readonly<{ elements: SceneIdentityMap<SVGElement>; idIndex: SvgIdIndex }> => {
+): Readonly<{ elements: SceneIdentityMap<SVGElement>; idIndex: SvgIdIndex; targetIndex: SvgTargetIndex }> => {
   const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, rootElement]];
   const idIndex = new SvgIdIndex();
+  const targetIndex = new SvgTargetIndex();
   const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
   const plan = buildRootDescriptorPlan(snapshot.scene, descriptor, config.animation);
   let contentElement: SVGElement = host;
@@ -205,6 +209,14 @@ export const buildFullElementIndex = (
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG topology element is missing');
 
     entries.push([topology.identity, element]);
+    targetIndex.set(
+      element,
+      Object.freeze({
+        identity: topology.identity,
+        semanticOwner: topology.semanticOwner,
+        ...(topology.publicId === undefined ? {} : { publicId: topology.publicId }),
+      }),
+    );
     const content =
       primitive.type === 'group' || primitive.id !== undefined
         ? unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config.animation)
@@ -245,16 +257,17 @@ export const buildFullElementIndex = (
     visit(primitive, primitiveDescriptor, element, ['primitives', index]);
   });
 
-  return { elements: new SceneIdentityMap(entries), idIndex };
+  return { elements: new SceneIdentityMap(entries), idIndex, targetIndex };
 };
 
-/** 将已创建的无动画子树元素写入候选 `SceneIdentity` 索引 */
+/** 将已创建的无动画子树元素写入候选 `SceneIdentity` 索引，并返回对应的水合目标元数据列表 */
 export const indexSubtreeElements = (
   root: SVGElement,
   subtree: SvgSubtree,
   target: Readonly<{ set: (identity: SceneIdentity, element: SVGElement) => unknown }>,
-): void => {
+): Array<readonly [Element, SvgElementMeta]> => {
   const topologyByPath = new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
+  const targetEntries: Array<readonly [Element, SvgElementMeta]> = [];
 
   const visit = (primitive: ScenePrimitive, element: SVGElement, path: PropertyPath): void => {
     const topology = topologyByPath.get(encodePropertyPath(path));
@@ -262,6 +275,14 @@ export const indexSubtreeElements = (
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate topology index is invalid');
     }
     target.set(topology.identity, element);
+    targetEntries.push([
+      element,
+      Object.freeze({
+        identity: topology.identity,
+        semanticOwner: topology.semanticOwner,
+        ...(primitive.id === undefined ? {} : { publicId: primitive.id }),
+      }),
+    ]);
 
     if (primitive.type !== 'group') return;
 
@@ -276,6 +297,7 @@ export const indexSubtreeElements = (
   };
 
   visit(subtree.primitive, root, []);
+  return targetEntries;
 };
 
 /** 从按顶层图元分组的拓扑构建相对路径子树描述 */
@@ -286,6 +308,7 @@ export const buildRootSubtree = (
 ): SvgSubtree => {
   const topology: Array<SvgSubtreeNode> = rootTopology.map(node => ({
     identity: node.identity,
+    semanticOwner: node.semanticOwner,
     primitivePath: node.primitivePath.slice(2),
   }));
   const root = topology.find(node => node.primitivePath.length === 0);
@@ -304,8 +327,8 @@ export const svgInsertSubtree = (patch: Extract<SceneOutputPatch, { kind: 'inser
   const { subtree } = patch;
   const topology: Array<SvgSubtreeNode> = [];
   const visit = (primitive: ScenePrimitive, primitivePath: PropertyPath) => {
-    const { identity } = subtree.identities[topology.length];
-    topology.push({ identity, primitivePath });
+    const { identity, semanticOwner } = subtree.identities[topology.length];
+    topology.push({ identity, semanticOwner, primitivePath });
     if (primitive.type === 'group')
       primitive.children.forEach((child, i) => visit(child, [...primitivePath, 'children', i]));
   };

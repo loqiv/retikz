@@ -1387,4 +1387,198 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
 
     executor.dispose();
   });
+
+  it('SVG 带回调纯属性快路径零监听重建、零拓扑扫描，且匿名子图元跨组移动与父组改 id 后动态继承新宿主', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const root = createSceneIdentity(['root']);
+    const idG1 = createSceneIdentity(['g1']);
+    const idG2 = createSceneIdentity(['g2']);
+    const idChild = createSceneIdentity(['g1', 'child']);
+    const childRect = { type: 'rect' as const, x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' };
+    const initial: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          { type: 'group', id: 'g1', children: [childRect] },
+          { type: 'group', id: 'g2', children: [] },
+        ],
+      },
+      topology: [
+        { identity: idG1, semanticOwner: idG1, parent: root, primitivePath: ['primitives', 0], publicId: 'g1' },
+        { identity: idChild, semanticOwner: idChild, parent: idG1, primitivePath: ['primitives', 0, 'children', 0] },
+        { identity: idG2, semanticOwner: idG2, parent: root, primitivePath: ['primitives', 1], publicId: 'g2' },
+      ],
+    };
+
+    const hits: Array<{ id: string; fill: string | undefined }> = [];
+    const config = {
+      handlerContributions: [
+        {
+          registration: 0,
+          handlers: Object.fromEntries(
+            ['g1', 'g2', 'g3'].map(id => [
+              id,
+              {
+                click: (_event: Event, ctx: HydrationContext) => {
+                  const rect = host.querySelector('rect');
+                  hits.push({ id, fill: rect?.getAttribute('fill') ?? undefined });
+                  expect(ctx.scene?.layout.width).toBe(100);
+                },
+              },
+            ]),
+          ),
+        },
+      ],
+    };
+
+    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-lazy-hydration' });
+    const mount = executor.prepare(snapshotMessage(initial), config);
+    mount.commit();
+    mount.dispose();
+
+    const addSpy = vi.spyOn(host, 'addEventListener');
+    const removeSpy = vi.spyOn(host, 'removeEventListener');
+
+    // 1. 纯属性快路径：仅修改匿名子节点 fill，不重挂 DOM 监听，且父组继承命中仍准确
+    const colorPatch = {
+      kind: 'patch' as const,
+      baseRevision: 0,
+      revision: 1,
+      patches: [
+        {
+          kind: 'update' as const,
+          identity: idChild,
+          semanticOwner: idChild,
+          primitive: { ...childRect, fill: '#22c55e' },
+        },
+      ],
+    };
+    const pureUpdate = executor.prepare(colorPatch, config);
+    pureUpdate.commit();
+    pureUpdate.dispose();
+    expect(addSpy).not.toHaveBeenCalled();
+    expect(removeSpy).not.toHaveBeenCalled();
+
+    host.querySelector('rect')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(hits).toEqual([{ id: 'g1', fill: '#22c55e' }]);
+
+    // 2. 匿名子节点从 g1 移动到 g2，同时 g2 改名为 g3：无需级联重写子图元索引，点击即命中 g3
+    hits.length = 0;
+    const moveAndRenamePatch = {
+      kind: 'patch' as const,
+      baseRevision: 1,
+      revision: 2,
+      patches: [
+        { kind: 'move' as const, identity: idChild, parent: idG2 },
+        {
+          kind: 'update' as const,
+          identity: idG2,
+          semanticOwner: idG2,
+          primitive: { type: 'group' as const, id: 'g3' },
+        },
+      ],
+    };
+    const moved = executor.prepare(moveAndRenamePatch, config);
+    moved.commit();
+    host.querySelector('rect')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(hits).toEqual([{ id: 'g3', fill: '#22c55e' }]);
+
+    // 回滚后应立即恢复命中 g1
+    hits.length = 0;
+    moved.rollback();
+    moved.dispose();
+    host.querySelector('rect')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(hits).toEqual([{ id: 'g1', fill: '#22c55e' }]);
+
+    executor.dispose();
+  });
+
+  it('Canvas 水合绑定提交期惰性构建 hitCache，首次 locate 前不遍历 topology 也不克隆 hitScene', async () => {
+    const { buildCanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    let topologyReads = 0;
+    const rawTopology: SceneRuntimeSnapshot['topology'] = [
+      { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+    ];
+    const trackedTopology = new Proxy(rawTopology, {
+      get(target, prop, receiver) {
+        if (prop === Symbol.iterator || prop === 'map' || prop === 'forEach') topologyReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const snapshot: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 40, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 40, height: 40, fill: '#ef4444' }],
+      },
+      topology: trackedTopology,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 40;
+    host.height = 40;
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 40,
+      height: 40,
+      right: 40,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    const { binding, hitCache } = buildCanvasHydrationBinding({
+      host,
+      snapshot,
+      config: { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
+      animation: undefined,
+      previousHitCache: undefined,
+    });
+
+    expect(binding).toBeDefined();
+    expect(hitCache).toBeDefined();
+    // 提交建绑定阶段零 topology 遍历、零 hitScene 克隆
+    expect(topologyReads).toBe(0);
+
+    // 首次 locate 触发惰性构建并缓存，二次 locate 复用缓存不再重扫 topology
+    const clickEvent = new MouseEvent('click', { clientX: 20, clientY: 20 });
+    const hit1 = binding!.locate(clickEvent);
+    expect(hit1).toMatchObject({ publicId: 'box' });
+    const readsAfterFirstLocate = topologyReads;
+    expect(readsAfterFirstLocate).toBeGreaterThan(0);
+
+    const hit2 = binding!.locate(clickEvent);
+    expect(hit2).toMatchObject({ publicId: 'box' });
+    expect(topologyReads).toBe(readsAfterFirstLocate);
+
+    // 首次读取 geometry 才惰性构建路径表并缓存
+    const ctx = binding!.buildContext(clickEvent, 'box');
+    expect(ctx.geometry?.bounds).toEqual({ x: 0, y: 0, width: 40, height: 40 });
+    const readsAfterGeometry = topologyReads;
+    expect(binding!.buildContext(clickEvent, 'box').geometry?.bounds).toEqual({ x: 0, y: 0, width: 40, height: 40 });
+    expect(topologyReads).toBe(readsAfterGeometry);
+  });
 });

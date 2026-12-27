@@ -37,7 +37,7 @@ import {
   MutationJournal,
   reconcileElement,
 } from './dom';
-import { buildSvgHydrationBinding } from './hydration';
+import { SvgHydrationBinding } from './hydration';
 import { SvgIdIndex } from './id-index';
 import type { ScenePatch } from './patch';
 import {
@@ -50,6 +50,7 @@ import {
 } from './patch';
 import { reconcileFullIdentityDocument } from './subtree';
 import { buildFullElementIndex } from './subtree-index';
+import { SvgTargetIndex } from './target-index';
 
 type CommittedSvgState = {
   snapshot: SceneRuntimeSnapshot | undefined;
@@ -60,6 +61,7 @@ type CommittedSvgState = {
   ownedStyles: Set<string>;
   elements: SceneIdentityMap<SVGElement>;
   idIndex: SvgIdIndex;
+  targetIndex: SvgTargetIndex;
   config: InputRenderRuntimeConfig | undefined;
 };
 
@@ -94,6 +96,7 @@ class BuiltinSvgRenderer {
     ownedStyles: new Set<string>(),
     elements: new SceneIdentityMap<SVGElement>(),
     idIndex: new SvgIdIndex(),
+    targetIndex: new SvgTargetIndex(),
     config: undefined,
   };
   private readonly candidateHydrationCleanup = new DisposableCleanupQueue<HydrationController>();
@@ -130,14 +133,13 @@ class BuiltinSvgRenderer {
       };
     }
 
-    // 局部属性变化且没有资源、动画或事件索引需要重建时，仅访问补丁指定的宿主
+    // 局部属性变化且没有资源或动画需要重建时，仅访问补丁指定的宿主（含带回调场景，零 DOM 监听变更与零全树扫描）
     if (
       patch &&
       patch.patches.length &&
       !patch.root &&
       this.committed.snapshot &&
       !this.committed.animation &&
-      !this.committed.hydrationBinding &&
       this.committed.config &&
       isObjectPropertiesEqual(this.committed.config, config, { depth: 5 }) &&
       canUseEntityPatch(this.committed.snapshot.scene)
@@ -152,10 +154,13 @@ class BuiltinSvgRenderer {
       });
       if (updates !== undefined) {
         const before = this.committed.snapshot;
+        const beforeBinding = this.committed.hydrationBinding;
+        const beforeHydration = this.committed.hydration;
         const journal = new MutationJournal();
+        let hydrationApplied = false;
         return {
           commit: () => {
-            for (const { element, descriptor, reconcileChildren } of updates) {
+            for (const { element, descriptor, reconcileChildren, targetMeta } of updates) {
               const previousId = element.getAttribute('data-retikz-id');
               reconcileElement(element, descriptor, journal, { reconcileChildren });
               this.committed.idIndex.updateElement(
@@ -165,16 +170,51 @@ class BuiltinSvgRenderer {
                 element.getAttribute('data-retikz-id'),
                 journal,
               );
+              this.committed.targetIndex.updateElement(element, element, targetMeta, journal);
+            }
+            let nextBinding = beforeBinding;
+            if (beforeBinding !== undefined) {
+              nextBinding = SvgHydrationBinding.create({
+                host: this.host,
+                snapshot,
+                config,
+                elements: this.committed.elements,
+                idIndex: this.committed.idIndex,
+                targetIndex: this.committed.targetIndex,
+                hasAnimations: false,
+                reusableHandlers: beforeBinding.handlers,
+              });
+              hydrationApplied = true;
+              try {
+                applyRuntimeHydration(beforeHydration, this.host, nextBinding, RenderMode.Svg);
+              } catch (cause) {
+                const setupFailure = recoverHydrationSetupFailure(cause);
+                if (setupFailure !== undefined) throw setupFailure.cause;
+                throw cause;
+              }
             }
             this.committed.snapshot = snapshot;
+            this.committed.hydrationBinding = nextBinding;
             markSimpleScene(snapshot.scene);
           },
           rollback: () => {
-            try {
-              journal.rollback();
-            } finally {
-              this.committed.snapshot = before;
-            }
+            runBestEffortCleanup([
+              () => journal.rollback(),
+              () => {
+                this.committed.snapshot = before;
+                this.committed.hydrationBinding = beforeBinding;
+              },
+              () => {
+                if (!hydrationApplied || beforeHydration === undefined) return;
+                try {
+                  beforeHydration.update(beforeBinding ?? EMPTY_HYDRATION_UPDATE);
+                } catch (cause) {
+                  const setupFailure = recoverHydrationSetupFailure(cause);
+                  if (setupFailure !== undefined) throw setupFailure.cause;
+                  throw cause;
+                }
+              },
+            ]);
           },
           dispose: () => undefined,
         };
@@ -192,7 +232,14 @@ class BuiltinSvgRenderer {
       entityPatch === undefined ? buildDescriptor(snapshot.scene, config, this.options.idPrefix) : undefined;
     const isInitialMount = this.committed.snapshot === undefined;
     const mountMode = this.options.mountMode ?? RenderMountMode.Create;
-    let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement>; idIndex: SvgIdIndex } | undefined;
+    let initialTree:
+      | {
+          root: SVGSVGElement;
+          elements: SceneIdentityMap<SVGElement>;
+          idIndex: SvgIdIndex;
+          targetIndex: SvgTargetIndex;
+        }
+      | undefined;
     if (descriptor !== undefined) {
       if (descriptor.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
@@ -203,8 +250,14 @@ class BuiltinSvgRenderer {
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
         }
 
-        const { elements, idIndex } = buildFullElementIndex(stagedHost, descriptor, snapshot, config, this.host);
-        initialTree = { root: stagedHost, elements, idIndex };
+        const { elements, idIndex, targetIndex } = buildFullElementIndex(
+          stagedHost,
+          descriptor,
+          snapshot,
+          config,
+          this.host,
+        );
+        initialTree = { root: stagedHost, elements, idIndex, targetIndex };
       }
     }
 
@@ -262,10 +315,10 @@ class BuiltinSvgRenderer {
       commit: () => {
         journal = new MutationJournal();
         if (entityPlan !== undefined) {
-          applyEntityPatchPlan(entityPlan, journal, this.committed.idIndex);
+          applyEntityPatchPlan(entityPlan, journal, this.committed.idIndex, this.committed.targetIndex);
         } else if (initialTree !== undefined && descriptor !== undefined && !this.host.hasChildNodes()) {
           // 空宿主首挂直接接入准备好的子树；根身份已绑定真实宿主
-          const { root, elements, idIndex } = initialTree;
+          const { root, elements, idIndex, targetIndex } = initialTree;
           reconcileElement(this.host, descriptor, journal, {
             preserveExternalAttributes: true,
             previouslyOwnedAttributes: previous.ownedAttributes,
@@ -281,6 +334,7 @@ class BuiltinSvgRenderer {
           }
           this.committed.elements = elements;
           this.committed.idIndex = idIndex;
+          this.committed.targetIndex = targetIndex;
         } else if (!canAdopt && descriptor !== undefined) {
           if (replaceAdoptedSeed) {
             reconcileElement(this.host, { ...descriptor, children: [] }, journal, {
@@ -321,10 +375,12 @@ class BuiltinSvgRenderer {
           const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
           this.committed.elements = indexed.elements;
           this.committed.idIndex = indexed.idIndex;
+          this.committed.targetIndex = indexed.targetIndex;
         } else if (descriptor !== undefined) {
           const indexed = buildFullElementIndex(this.host, descriptor, snapshot, config);
           this.committed.elements = indexed.elements;
           this.committed.idIndex = indexed.idIndex;
+          this.committed.targetIndex = indexed.targetIndex;
         }
 
         // entityPatch 仅用于已证实无动画、无资源的简单场景，直接短路避免触发全树 visitSceneContent
@@ -356,12 +412,13 @@ class BuiltinSvgRenderer {
           };
         }
 
-        hydrationBinding = buildSvgHydrationBinding({
+        hydrationBinding = SvgHydrationBinding.create({
           host: this.host,
           snapshot,
           config,
           elements: this.committed.elements,
           idIndex: this.committed.idIndex,
+          targetIndex: this.committed.targetIndex,
           hasAnimations: sceneHasAnimations,
           groupedWaapi,
         });
@@ -491,6 +548,7 @@ class BuiltinSvgRenderer {
         this.committed.ownedStyles = new Set();
         this.committed.elements = new SceneIdentityMap();
         this.committed.idIndex = new SvgIdIndex();
+        this.committed.targetIndex = new SvgTargetIndex();
         this.committed.config = undefined;
       },
     ]);

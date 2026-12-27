@@ -10,6 +10,7 @@ import type { MutationJournal } from './dom';
 import { createSvgElement, moveNode, reconcileElement } from './dom';
 import type { SvgIdIndex } from './id-index';
 import { buildSubtreeDescriptor, indexSubtreeElements, svgInsertSubtree } from './subtree-index';
+import type { SvgElementMeta, SvgTargetIndex } from './target-index';
 
 /** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
 const simpleScenes = new WeakMap<Scene, boolean>();
@@ -23,8 +24,22 @@ type PatchPrimitive =
 /** 准备阶段已完成目标解析的实体级 DOM 变更指令 */
 type PreparedEntityPatch =
   | Readonly<{ kind: 'remove'; element: SVGElement }>
-  | Readonly<({ kind: 'move' } | { kind: 'insert' }) & { element: SVGElement; parent: Node; before: Node | null }>
-  | Readonly<{ kind: 'update'; descriptor: SvgNode; element: SVGElement; existing: SVGElement; isGroup: boolean }>;
+  | Readonly<{ kind: 'move'; element: SVGElement; parent: Node; before: Node | null }>
+  | Readonly<{
+      kind: 'insert';
+      element: SVGElement;
+      parent: Node;
+      before: Node | null;
+      insertedTargets: ReadonlyArray<readonly [Element, SvgElementMeta]>;
+    }>
+  | Readonly<{
+      kind: 'update';
+      descriptor: SvgNode;
+      element: SVGElement;
+      existing: SVGElement;
+      isGroup: boolean;
+      targetMeta: SvgElementMeta;
+    }>;
 
 const hasPrimitiveAnimation = (primitive: PatchPrimitive): boolean =>
   (primitive.animations?.length ?? 0) > 0 ||
@@ -157,11 +172,17 @@ export const preparePureAttributeUpdates = (input: {
   config: InputRenderRuntimeConfig;
   options: SvgRendererOptions;
   currentElements: SceneIdentityMap<SVGElement>;
-}): ReadonlyArray<Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }>> | undefined => {
+}):
+  | ReadonlyArray<
+      Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean; targetMeta: SvgElementMeta }>
+    >
+  | undefined => {
   const { host, patch, snapshot, config, options, currentElements } = input;
   if (!patch.patches.every(item => item.kind === 'update')) return undefined;
 
-  const updates: Array<Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }>> = [];
+  const updates: Array<
+    Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean; targetMeta: SvgElementMeta }>
+  > = [];
   for (const item of patch.patches) {
     const primitive = toStandaloneUpdatePrimitive(item.primitive);
     if (hasPrimitiveAnimation(primitive) || doesPrimitiveNeedDerivedResource(primitive)) {
@@ -179,7 +200,16 @@ export const preparePureAttributeUpdates = (input: {
       config.onWarn,
     );
     if (element.localName !== descriptor.tag) return undefined;
-    updates.push({ element, descriptor, reconcileChildren: item.primitive.type !== 'group' });
+    updates.push({
+      element,
+      descriptor,
+      reconcileChildren: item.primitive.type !== 'group',
+      targetMeta: Object.freeze({
+        identity: item.identity,
+        semanticOwner: item.semanticOwner,
+        ...(item.primitive.id === undefined ? {} : { publicId: item.primitive.id }),
+      }),
+    });
   }
 
   return updates;
@@ -194,7 +224,12 @@ export const prepareEntityPatchPlan = (input: {
   options: SvgRendererOptions;
   currentElements: SceneIdentityMap<SVGElement>;
   frame: Pick<PreparedSceneFrame, 'visitChanges'>;
-}): Readonly<{ patches: ReadonlyArray<PreparedEntityPatch>; publish: () => void; restore: () => void }> => {
+}): Readonly<{
+  patches: ReadonlyArray<PreparedEntityPatch>;
+  removedTargets: ReadonlyArray<Element>;
+  publish: () => void;
+  restore: () => void;
+}> => {
   const { host, patch, snapshot, config, options, currentElements, frame } = input;
   const candidates = new StagedSvgElementIndex(currentElements);
   const elementFor = (identity: SceneIdentity) => {
@@ -228,8 +263,8 @@ export const prepareEntityPatchPlan = (input: {
       const parent = elementFor(outputPatch.parent);
       const before = outputPatch.before ? elementFor(outputPatch.before) : null;
       const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
-      indexSubtreeElements(element, subtree, candidates);
-      return { kind: 'insert', element, parent, before };
+      const insertedTargets = indexSubtreeElements(element, subtree, candidates);
+      return { kind: 'insert', element, parent, before, insertedTargets };
     }
     const subtreeDescriptor = buildSubtreeDescriptor(
       snapshot.scene.layout,
@@ -248,19 +283,35 @@ export const prepareEntityPatchPlan = (input: {
       existing,
       descriptor: subtreeDescriptor,
       isGroup: outputPatch.primitive.type === 'group',
+      targetMeta: Object.freeze({
+        identity: outputPatch.identity,
+        semanticOwner: outputPatch.semanticOwner,
+        ...(outputPatch.primitive.id === undefined ? {} : { publicId: outputPatch.primitive.id }),
+      }),
     };
   });
+  const removedTargets: Array<Element> = [];
   frame.visitChanges((identity, _before, after) => {
-    if (!after) candidates.delete(identity);
+    if (!after) {
+      const removed = currentElements.get(identity);
+      if (removed !== undefined) removedTargets.push(removed);
+      candidates.delete(identity);
+    }
   });
-  return { patches, publish: () => candidates.publish(), restore: () => candidates.restore() };
+  return { patches, removedTargets, publish: () => candidates.publish(), restore: () => candidates.restore() };
 };
 
-/** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划，并同步更新 `data-retikz-id` 公共索引 */
+/** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划，并同步更新 `data-retikz-id` 与水合目标元数据索引 */
 export const applyEntityPatchPlan = (
-  plan: Readonly<{ patches: ReadonlyArray<PreparedEntityPatch>; publish: () => void; restore: () => void }>,
+  plan: Readonly<{
+    patches: ReadonlyArray<PreparedEntityPatch>;
+    removedTargets: ReadonlyArray<Element>;
+    publish: () => void;
+    restore: () => void;
+  }>,
   journal: MutationJournal,
   idIndex: SvgIdIndex,
+  targetIndex: SvgTargetIndex,
 ): void => {
   for (const prepared of plan.patches) {
     if (prepared.kind === 'remove') {
@@ -290,6 +341,7 @@ export const applyEntityPatchPlan = (
         () => element.remove(),
       );
       idIndex.insertSubtree(element, journal);
+      targetIndex.insertEntries(prepared.insertedTargets, journal);
       continue;
     }
 
@@ -307,6 +359,8 @@ export const applyEntityPatchPlan = (
       reconcileElement(existing, prepared.descriptor, journal, { reconcileChildren: !prepared.isGroup });
     }
     idIndex.updateElement(existing, previousId, element, element.getAttribute('data-retikz-id'), journal);
+    targetIndex.updateElement(existing, element, prepared.targetMeta, journal);
   }
+  targetIndex.removeElements(plan.removedTargets, journal);
   journal.mutate(plan.publish, plan.restore);
 };
