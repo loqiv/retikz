@@ -85,6 +85,36 @@ export const extensionV01: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-27',
+          summary: {
+            zh: '适配 Kernel 0.6.0-alpha.1 强类型参数与 Schema 硬化，随包提供绘图 Skill 并对齐端帽去重',
+            en: 'Align with Kernel 0.6.0-alpha.1 typed params and hardened schemas, bundle drawing Skill, and fix cap deduplication',
+          },
+          items: [
+            {
+              label: {
+                zh: '适配 Kernel 0.6 强类型 paramsSchema 与节点形状/流带 Schema 收紧',
+                en: 'Align with Kernel 0.6 typed paramsSchema and tighten node-shape/ribbon schemas',
+              },
+              content: {
+                zh: '同步接入 Core `PatternDefinition`/`MarkDefinition` 强类型 `paramsSchema`、`tile.background` 单一底色真源与节点圆角 `shape.params` 收敛；收紧节点形状与流带 Schema 契约，补齐 Ribbon 端帽参数归类并修复同引用幂等去重语义。',
+                en: 'Adopts Core typed `PatternDefinition`/`MarkDefinition` `paramsSchema`, single-source `tile.background`, and `shape.params` corner radius; tightens node-shape and ribbon schemas, classifies Ribbon cap parameters, and fixes same-reference idempotent deduplication.',
+              },
+            },
+            {
+              label: {
+                zh: '随包提供绘图 Skill、完善 Schema 描述与 npm README',
+                en: 'Bundle drawing Skill and improve Schema descriptions and npm README',
+              },
+              content: {
+                zh: '随包分发面向 CLI 与 AI 工具的 `retikz-extension` 绘图 Skill、主题参考文档与可运行示例，并同步精炼 Schema 中文说明与 npm README。',
+                en: 'Bundles the `retikz-extension` Skill, topical references, and runnable examples for CLI and AI tooling alongside refined schema descriptions and npm README.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-20',
           summary: {

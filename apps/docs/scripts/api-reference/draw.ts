@@ -63,6 +63,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
     reachableSchemas: reachableRegistrySchemas,
     resolveSchemaLocalization: resolveStepLocalization,
     schemaLocalizations: {
+      PathBaseSchema: { descriptions: pathSchemaDescriptions },
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
       PathSchema: { descriptions: pathSchemaDescriptions },
     },
@@ -85,6 +86,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
     translate: translateDrawApiReference,
     reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: {
+      PathBaseSchema: { descriptions: pathSchemaDescriptions },
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
       PathSchema: { descriptions: pathSchemaDescriptions },
     },
@@ -124,6 +126,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
     translate: translateDrawApiReference,
     reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: {
+      PathBaseSchema: { descriptions: pathSchemaDescriptions },
       PathLabelSchema: { descriptions: pathLabelSchemaDescriptions },
       PathSchema: { descriptions: pathSchemaDescriptions },
     },

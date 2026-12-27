@@ -11,6 +11,8 @@ pnpm run check:full
 pnpm run check:release-groups
 pnpm --workspace-concurrency=1 -r --if-present run build
 pnpm run test:publish-artifacts
+pnpm --filter @retikz/docs run check:site
+pnpm --filter @retikz/docs run test:run
 ```
 
 测试另行选择已确认的功能性套件。执行上述命令及任何聚合脚本前，检查其实际调用范围；不得直接运行混有未授权测试的 `test:full`、`test:run` 或 `test:changed`。混合套件须显式筛选功能性用例；无法可靠隔离时运行已确认的功能性子集并报告缺口，不以发布为由运行其余测试。

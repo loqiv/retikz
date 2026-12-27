@@ -41,7 +41,7 @@ export const LineClosurePreview = (values: LineClosurePreviewValues) => {
         properties={{
           lineJoin: 'round',
           closure,
-          closed: coordinate === 'polar2D' && values.closed,
+          closed: coordinate === 'polar2D' && closure?.kind !== 'cycle' ? values.closed : undefined,
           fill: closure === undefined ? 'none' : `rgba(56, 189, 248, ${values.fillOpacity})`,
           stroke: '#0284c7',
           strokeWidth: 3,

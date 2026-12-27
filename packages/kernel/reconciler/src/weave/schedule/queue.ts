@@ -1,3 +1,4 @@
+import { safeErrorMessage } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
@@ -39,12 +40,13 @@ export class WeaveTaskQueue {
       record.state = 'complete';
       this.completed?.(address);
     } catch (cause) {
+      const fallback = `Weave stage failed: ${address.entry.type}:${address.phase}`;
       this.failure ??=
         cause instanceof RetikzError
           ? cause
           : new RetikzReconcilerError({
               code: RetikzReconcilerErrorCode.Compile,
-              message: `Weave stage failed: ${address.entry.type}:${address.phase}`,
+              message: safeErrorMessage(cause, fallback) || fallback,
               cause,
             });
       throw this.failure;

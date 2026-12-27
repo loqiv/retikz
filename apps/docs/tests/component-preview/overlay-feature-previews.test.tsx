@@ -12,7 +12,7 @@ import * as overlayPosition from '../../src/modules/docs/contents/library/layout
 
 describe('Overlay 功能预览', () => {
   it('改变份额与锚点后，Vanilla 和 IR 绘图均更新', () => {
-    for (const [source, values] of [[overlayPosition.previewSource, { anchor: 'left' }]] as const) {
+    for (const [source, values] of [[overlayPosition.previewSource, { self: 'top-left' }]] as const) {
       const before = source.buildViews!({ lang: 'en' });
       const after = source.buildViews!({ lang: 'en', values });
 

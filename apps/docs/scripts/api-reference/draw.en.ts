@@ -731,6 +731,14 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Core composite definition for sectors (`standard:sector`), validating input against `SectorSchema` and lowering to a single path',
   '扇形复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:sector` 键延迟加载 `sectorDefinition`':
     'On-demand Core dependency provider that lazily supplies `sectorDefinition` under the `standard:sector` key',
+  '局部放置锚点；省略时使用基准正方形中心 `[baseSize / 2, baseSize / 2]`':
+    'Local placement anchor; defaults to the base square center `[baseSize / 2, baseSize / 2]` when omitted',
+  '声明后在 resolve 阶段执行解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象':
+    'When declared, parses and validates params during resolve and forwards them to `context.params`; when omitted, forwards the raw `params` object as-is',
+  '外轮廓补偿量；省略时空心定义使用已解析线宽的一半，实心定义使用 `0`':
+    'Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and `0` for solid definitions',
+  '尖端横坐标；省略时使用已解析的 `baseSize`，沿线放置时以尖端为锚点':
+    'Tip x coordinate; defaults to the resolved `baseSize`, with the tip as the anchor for placement along a line',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

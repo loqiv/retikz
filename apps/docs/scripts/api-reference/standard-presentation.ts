@@ -72,6 +72,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Complete provider contribution for Legend, including its track layout dependency.',
   '调用 `createSurface` 创建承托面板时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':
     'Input configuration for createSurface, omitting the fixed namespace and type discriminators.',
+  除命名空间与节点类型外的承托面板配置: 'Surface configuration without the namespace and node type',
   '构造标准承托面板的 IR 节点对象，自动填充 `namespace` 与 `type` 标识字段':
     'Creates a standard Surface IR node, automatically filling namespace and type.',
   '承托面板完整能力贡献，包含面板自身及其依赖的路径裁剪提供器':

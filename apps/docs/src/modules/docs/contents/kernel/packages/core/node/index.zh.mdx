@@ -87,7 +87,7 @@ CompiledNode
 | **参与策略** | `paintOnly`、`pointerEvents`    | 独立控制是否抑制名称/布局发布与禁用图元指针命中；不改变 Core 自身排版几何，由外层组装阶段统一附加到输出图元    |
 | **外部数据** | `meta`                          | 承载附加给节点的自定义 JSON 元数据；不参与布局与几何计算，解析与编译期原样透传至 Scene 图元                    |
 
-这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
+这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
 
 <ComponentPreview files="node-flow" mode="simple" type="flow" />
 
@@ -124,7 +124,7 @@ CompiledNode
 
 <ComponentPreview files="node-compile-flow" mode="simple" type="flow" />
 
-对应到 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={184}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 与 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> / <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> 的具体数据结构和分发契约如下：
+对应到 <ApiSourceLink label="NodeCompileContext" path="packages/kernel/core/src/compile/node/types.ts" startLine={184}>`NodeCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 与 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> / <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> 的具体数据结构和分发契约如下：
 
 <ComponentPreview files="node-compile" mode="simple" type="code" />
 
@@ -132,7 +132,7 @@ CompiledNode
 
 ### 只测主体，何时需要完整编译？
 
-父布局只问居中无旋转的正文和外框尺寸时，调用 <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={21}>`measureNodeBody(canon, context)`</ApiSourceLink>，返回的 `frame.size` 不含外边距。若需要定位、基线、命名边界或旋转后的占位，把上一步结果作为第三个参数传给 <ApiSourceLink label="layoutNodeBody" path="packages/kernel/core/src/compile/node/layout.ts" startLine={137}>`layoutNodeBody(canon, context, body)`</ApiSourceLink>，返回 <ApiSourceLink label="NodeBodyLayoutResult" path="packages/kernel/core/src/compile/node/types.ts" startLine={125}>`NodeBodyLayoutResult`</ApiSourceLink>。`layoutNodeBody` 与内部整节点布局 `layoutNode` 共享前置主体阶段 `prepareNodeLayout`，但刻意停在主体定位之后，不排版附属 `labels`、不标记 `overall`，也不调用形状绘制或登记画笔/裁剪资源。
+父布局只问居中无旋转的正文和外框尺寸时，调用 <ApiSourceLink label="measureNodeBody" path="packages/kernel/core/src/compile/node/measure.ts" startLine={21}>`measureNodeBody(canon, context)`</ApiSourceLink>，返回的 `frame.size` 不含外边距。若需要定位、基线、命名边界或旋转后的占位，把上一步结果作为第三个参数传给 <ApiSourceLink label="layoutNodeBody" path="packages/kernel/core/src/compile/node/layout.ts" startLine={166}>`layoutNodeBody(canon, context, body)`</ApiSourceLink>，返回 <ApiSourceLink label="NodeBodyLayoutResult" path="packages/kernel/core/src/compile/node/types.ts" startLine={125}>`NodeBodyLayoutResult`</ApiSourceLink>。`layoutNodeBody` 与内部整节点布局 `layoutNode` 共享前置主体阶段 `prepareNodeLayout`，但刻意停在主体定位之后，不排版附属 `labels`、不标记 `overall`，也不调用形状绘制或登记画笔/裁剪资源。
 
 `layoutNodeBody` 返回的 `layout.allocationPoints` 是含外边距的左上、右上、左下、右下四角，不含标签和阴影；跨坐标系时先变换四角再取包围盒，`alignmentGuides` 仅在未旋转且正文可用时返回。因为 `NodeBodyLayoutResult` 本身满足 `PreparedNodeCompilation` 的 `layout` 切片，正式输出时可直接传给 `compileNode(canon, context, result)`，由 `layoutNode` 按引用复用主体并只补算附属标签与 `overall`。内容、宽度约束或定位依赖变化后，只传入仍然有效的部分；不要把主体布局当作 `overall`，也不要从图元边界的顺序推断占位。
 
@@ -183,7 +183,7 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedNodeCompila
 
 ### `placeNode`：局部中心分离与锚点双空间对齐
 
-类型 <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> 将视觉外框 `rect` 与正文中心 `contentCenter` 分开记录：在 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={148}>`layoutNode`</ApiSourceLink> 中，不对称 `padding` 带来的半差 `(padding.right - padding.left) / 2` 与形状外接声明的 `offset` 会让外框中心偏离正文中心，分开存储可避免后续绘制与对齐引导线重复反推。
+类型 <ApiSourceLink label="NodeLayoutGeometry" path="packages/kernel/core/src/compile/node/types.ts" startLine={23}>`NodeLayoutGeometry`</ApiSourceLink> 将视觉外框 `rect` 与正文中心 `contentCenter` 分开记录：在 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> 中，不对称 `padding` 带来的半差 `(padding.right - padding.left) / 2` 与形状外接声明的 `offset` 会让外框中心偏离正文中心，分开存储可避免后续绘制与对齐引导线重复反推。
 
 <ComponentPreview files="node-place-flow" mode="simple" type="flow" />
 
