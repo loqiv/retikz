@@ -5,6 +5,7 @@ export type {
   ElementHandlers,
   HydrationAnimationControls,
   HydrationContext,
+  HydrationContextBuilder,
   HydrationGeometry,
   HydrationHandler,
   HydrationHandlers,
