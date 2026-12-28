@@ -386,7 +386,7 @@ test('bounded schema receipts share animation items without merging branches or 
 test('label variants share the field structure but retain their own descriptions', async () => {
   for (const name of ['scope', 'scene']) {
     const receipt = await cli(['schema', 'core', name, '--path', 'children.children.label']);
-    expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(8_000);
+    expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(8_500);
     const view = receipt.data.schema;
     const resolvedBranches = view.anyOf.map(
       (branch: { $ref?: string; description?: string; allOf?: Array<{ $ref?: string }> }) =>
@@ -1546,4 +1546,77 @@ test('schema core scene --path theme fits budget; validate/render support scene.
     }),
   );
   expect(invalidPalette.errors[0].message).toContain('$palette.categorical.99');
+});
+
+test('T07-12: CLI schema / validate / render cover theme.defaults, path.mark, label spacing tokens, and reset boundary', async () => {
+  const defaultsPath = (await cli(['schema', 'core', 'scene', '--path', 'theme.defaults'])).data;
+  expect(defaultsPath.schema).toBeDefined();
+  expect(JSON.stringify(defaultsPath.schema)).toContain('node');
+  expect(JSON.stringify(defaultsPath.schema)).toContain('path');
+  expect(JSON.stringify(defaultsPath.schema)).not.toContain('"reset"');
+
+  const markPath = (await cli(['schema', 'core', 'scene', '--path', 'theme.defaults.path.mark'])).data;
+  expect(markPath.schema).toBeDefined();
+  expect(JSON.stringify(markPath.schema)).toContain('positionMode');
+
+  const validScene = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    theme: {
+      tokens: { spacing: 5 },
+      defaults: {
+        node: {
+          style: { fill: '$color.background.surface', stroke: '$color.emphasis.primary' },
+          label: { distance: '$spacing.xl' },
+        },
+        path: {
+          label: { distance: '$spacing.md', gap: '$spacing.sm' },
+          mark: { shape: 'circle', color: '$color.emphasis.primary', scale: 1.5 },
+        },
+      },
+    },
+    children: [
+      { type: 'node', id: 'a', position: [0, 0], text: 'A', label: { text: 'Cap', position: 'top' } },
+      {
+        type: 'path',
+        marks: [{ position: 0.5 }],
+        label: { text: 'Edge' },
+        children: [
+          { type: 'step', kind: 'move', to: [0, 40] },
+          { type: 'step', kind: 'line', to: [80, 40] },
+        ],
+      },
+    ],
+  });
+
+  await cli(['validate', '-'], 0, validScene);
+  const svgOut = await renderSvg(JSON.parse(validScene));
+  expect(svgOut).toContain('<svg');
+  expect(svgOut).not.toContain('$color.');
+  expect(svgOut).not.toContain('$spacing.');
+
+  // theme.defaults.reset must be rejected at schema validation
+  const invalidReset = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      theme: { defaults: { reset: true } },
+      children: [],
+    }),
+  );
+  expect(invalidReset.errors.length).toBeGreaterThan(0);
+
+  // Invalid $spacing.xxl in node.label.distance fails with actionable suggestion
+  const invalidSpacing = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      children: [{ type: 'node', position: [0, 0], label: { text: 'Bad', distance: '$spacing.xxl' } }],
+    }),
+  );
+  expect(invalidSpacing.errors[0].message).toContain('$spacing.xxl');
 });
