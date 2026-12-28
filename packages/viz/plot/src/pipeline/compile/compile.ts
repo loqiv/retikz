@@ -1,4 +1,4 @@
-import type { CanonicalTheme } from '@retikz/core';
+import type { CanonicalTheme, CssColorValue, ResolvedThemeTokens } from '@retikz/core';
 import type { DataLineageOptions, DataLineageRun, DataView, Datasets } from '@retikz/data';
 import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
@@ -108,7 +108,7 @@ export type CompiledPlotPlan = Readonly<{
   markDataViews: Array<MarkDataView>;
   provenance: ProvenanceContext | undefined;
   resolvedTheme: CanonicalPlotGuideTheme;
-  guideMasterColor: string;
+  guideMasterColor: CssColorValue;
   warningCollector: PlotWarningCollector;
   legends: ReadonlyArray<CompiledLegend>;
   mode: Readonly<{ kind: 'root'; root: CompiledRootPlan }> | Readonly<{ kind: 'facet'; facet: CompiledFacetPlan }>;
@@ -127,11 +127,12 @@ type PlotCompileRuntime = {
   readonly coordinateRegistries: CoordinateResolveRegistries;
   readonly channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   readonly channelCtx: ChannelResolveContext;
+  readonly themeTokens: ResolvedThemeTokens;
   readonly resolvedTheme: CanonicalPlotGuideTheme;
   readonly defaultColorPaletteIndices: ReadonlyArray<number>;
   readonly explicitGridGuides: WeakSet<IRPlotAxisGuide>;
   readonly legendGuides: Array<IRPlotLegendGuide>;
-  readonly guideMasterColor: string;
+  readonly guideMasterColor: CssColorValue;
   readonly warningCollector: PlotWarningCollector;
   readonly hasPlacementMark: boolean;
   markPadding: MarkPaddingContext | undefined;
@@ -218,6 +219,7 @@ const coordinateResolveContextOf = (
   fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
   margin: runtime.options.layout?.margin,
   textMeasurer: runtime.options.textMeasurer,
+  themeTokens: runtime.themeTokens,
   registries: runtime.coordinateRegistries,
   legendReserve: calculateLegendReserve(guides.filter(isLegendGuide)),
   ...overrides,
@@ -253,6 +255,7 @@ const calculateScopedPlacementRanges = (
       scaleRegistry: runtime.registries.scales,
       positionAdjustmentRegistry: runtime.registries.positionAdjustments,
       positionScalePolicies: options.definitions?.positionScalePolicies,
+      themeTokens: runtime.themeTokens,
       getChannels: source => getMarkChannels(runtime, source),
     });
     if (collected) rangesByScope.set(scopeId, scopeRanges);
@@ -515,6 +518,7 @@ export const compilePlotCandidate = (
     coordinateRegistries,
     channelRegistry,
     channelCtx,
+    themeTokens: effectiveTheme.tokens,
     resolvedTheme,
     defaultColorPaletteIndices: assignDefaultColorPaletteIndices(node.marks),
     explicitGridGuides,
@@ -596,6 +600,7 @@ export const compilePlotCandidate = (
     width,
     height,
     options,
+    themeTokens: runtime.themeTokens,
     markDataViews: rootMarkDataViews,
     viewResolution,
     allGuides,

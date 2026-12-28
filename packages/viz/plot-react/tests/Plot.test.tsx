@@ -84,7 +84,7 @@ const geometry = (svg: string) => {
 };
 
 describe('<Plot spec data> 薄包装', () => {
-  it.each(['className', 'style', 'renderer', 'themeDefinitions', 'lineage', 'onLineage'])(
+  it.each(['className', 'style', 'renderer', 'theme', 'themeDefinitions', 'lineage', 'onLineage'])(
     '拒绝 embedded Plot 自有的 standalone prop %s，包括显式 undefined',
     standaloneProp => {
       expect(() =>

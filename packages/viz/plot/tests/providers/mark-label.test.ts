@@ -680,7 +680,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       }),
       deliver: {
         nodeLabel: (label, value) => {
-          label.textColor = value;
+          label.textColor = value as `#${string}`;
         },
       },
     });
@@ -744,7 +744,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       }),
       deliver: {
         nodeLabel: (label, value) => {
-          label.textColor = value;
+          label.textColor = value as `#${string}`;
         },
       },
     });

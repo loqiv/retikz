@@ -52,7 +52,7 @@ const categoryColorChannel = defineChannel<string>({
   legend: 'swatch',
   bind: ctx => {
     const domain = [...new Set(ctx.dataView.rows.map(row => String(ctx.read(row))))];
-    const range = ['#dc2626', '#2563eb'];
+    const range: Array<`#${string}`> = ['#dc2626', '#2563eb'];
     const colorByCategory = new Map(domain.map((category, index) => [category, range[index]] as const));
 
     return {
@@ -69,7 +69,7 @@ const categoryColorChannel = defineChannel<string>({
   },
   deliver: {
     node: (node, value) => {
-      node.style = { ...node.style, fill: value };
+      node.style = { ...node.style, fill: value as `#${string}` };
     },
   },
 });

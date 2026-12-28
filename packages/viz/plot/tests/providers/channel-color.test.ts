@@ -1,5 +1,5 @@
 import type { IRPath, IRScope } from '@retikz/core';
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline';
@@ -10,7 +10,7 @@ import { measureLabel } from '../helpers/text-measurement';
 
 const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
-const sharedCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+const sharedCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...cartOpts, textMeasurer: measureLabel }).child as IRScope;

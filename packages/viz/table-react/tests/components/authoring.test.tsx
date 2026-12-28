@@ -256,16 +256,19 @@ describe('Table React 组成根集成', () => {
     const input = {
       id: 'sparse-defaults-parity',
       rows: [[1]],
-      layout: { borders: { horizontal: { kind: 'line' as const, stroke: '#cbd5e1', width: 1 } } },
+      layout: { borders: { horizontal: { kind: 'line' as const, stroke: '#cbd5e1' as const, width: 1 } } },
       defaultTable: {
         defaultCellLayout: { body: { padding: 3 }, columnHeader: { padding: 4 } },
         defaultCellStyle: {
           body: {
-            background: { fill: '#f8fafc', fillOpacity: 0 },
-            content: { defaults: { style: { color: '#111111' } } },
+            background: { fill: '#f8fafc' as const, fillOpacity: 0 },
+            content: { defaults: { style: { color: '#111111' as const } } },
           },
         },
-        defaultVisual: { categorical: ['#2563eb'], sequential: ['#eff6ff', '#1d4ed8'] as [string, string] },
+        defaultVisual: {
+          categorical: ['#2563eb' as const],
+          sequential: ['#eff6ff' as const, '#1d4ed8' as const] as ['#eff6ff', '#1d4ed8'],
+        },
       },
     };
     const direct = createManualTableIR(input);
@@ -412,7 +415,7 @@ describe('Table React 组成根集成', () => {
       theme: { name: 'academic', mode: 'dark' },
       themeDefinitions,
       defaultTable: {
-        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' as const } } } } },
         defaultCellLayout: { body: { padding: 0 } },
       },
       children: <DetailColumn id="name" field="name" formatter={{ name: 'root-props-formatter' }} />,
@@ -522,7 +525,7 @@ describe('Table React 组成根集成', () => {
       rules: [
         {
           selector: { locations: ['body' as const] },
-          style: { content: { defaults: { style: { color: '#b91c1c' } } } },
+          style: { content: { defaults: { style: { color: '#b91c1c' as const } } } },
         },
       ],
       encodings: [
@@ -535,7 +538,7 @@ describe('Table React 组成根集成', () => {
         },
       ],
       defaultTable: {
-        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' as const } } } } },
         defaultCellLayout: { body: { padding: 0 } },
       },
     };

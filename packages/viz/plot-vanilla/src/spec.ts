@@ -9,7 +9,7 @@ import type { InputPlot, InputPlotMark } from './normalize/plot';
 import { normalizePlot } from './normalize/plot';
 
 /** Plot 嵌入到场景时可选的面板 Scope 输入 */
-export type InputPlotPanel = Pick<InputScope, 'clip' | 'position' | 'theme' | 'transforms' | 'zIndex'>;
+export type InputPlotPanel = Pick<InputScope, 'clip' | 'position' | 'transforms' | 'zIndex'>;
 
 /** Plot 来源的二选一互斥输入 */
 export type PlotSource = RequireExactlyOne<{

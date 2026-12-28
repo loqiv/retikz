@@ -5,7 +5,7 @@ import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
 /**
  * Chart React 组件的外层宿主 Scope 面板属性
- * @description `panel` 配置图表在父 Scope 中的定位、变换、层级、裁剪与主题，与图表自身的 `id`、`layout` 及主题相互独立
+ * @description `panel` 配置图表在父 Scope 中的定位、变换、层级与裁剪，与图表自身的 `id`、`layout` 相互独立
  */
 export type ChartPanelProps = Readonly<{
   /** 包裹在图表外层的可选宿主面板配置 */

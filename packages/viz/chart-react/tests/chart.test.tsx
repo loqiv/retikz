@@ -1307,6 +1307,25 @@ describe('类型化点 Chart React 声明', () => {
     expect(input.source.layout).toEqual({ width: 320, height: 180 });
   });
 
+  it('仅 standalone 图表允许声明 theme 并透传至外层 Layout，embedded 场景显式传 theme 直接报错', () => {
+    expect(() =>
+      inputFromProps(ScatterChart, {
+        theme: { mode: 'dark' },
+        children: requiredDeclarations,
+      }),
+    ).toThrow(/embedded Chart.*theme.*outer.*Layout/i);
+
+    expect(() =>
+      inputFromProps(ScatterChart, {
+        theme: undefined,
+        children: requiredDeclarations,
+      }),
+    ).toThrow(/embedded Chart.*theme.*outer.*Layout/i);
+
+    const mounted = renderMountedChart(<ScatterChart theme={{ mode: 'dark' }}>{requiredDeclarations}</ScatterChart>);
+    expect(mounted).toContain('<svg');
+  });
+
   it('通过 lowerOptions 透传 Plot warnings 与 onWarning 并验证同目标回退', () => {
     const received: Array<{ code: string; channel: string }> = [];
     const bubbleElement = (

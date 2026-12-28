@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 
 import type {
@@ -219,11 +220,12 @@ const applyEncodingColor = (
   shouldCaptureArtifacts: boolean,
 ): void => {
   const source = { kind: TableCellPlanSourceKind.Encoding, encodingId: encoding.id } as const;
+  const cssColor = color as CssColorValue;
   if (encoding.channel === TableVisualChannel.BackgroundFill) {
     plan.appearance = {
       ...plan.appearance,
       background: {
-        fill: color,
+        fill: cssColor,
         ...(plan.appearance.background?.fillOpacity === undefined
           ? {}
           : { fillOpacity: plan.appearance.background.fillOpacity }),
@@ -237,7 +239,7 @@ const applyEncodingColor = (
         ...plan.appearance.content,
         defaults: {
           ...plan.appearance.content?.defaults,
-          style: { ...plan.appearance.content?.defaults?.style, color },
+          style: { ...plan.appearance.content?.defaults?.style, color: cssColor },
         },
       },
     };
@@ -350,7 +352,7 @@ export const resolveTableCellPlans = (
           ...(encoding.legend.title === undefined ? {} : { title: encoding.legend.title }),
           form: resolution.legendForm,
           domain: [...resolution.domain],
-          range: [...resolution.range],
+          range: [...resolution.range] as Array<CssColorValue>,
           ...(resolution.edges === undefined ? {} : { edges: [...resolution.edges] }),
         });
       }

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
@@ -6,7 +7,7 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
 import { defaultOriginAxisTickSideOf } from '../geometry';
-import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
+import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit, isValidCssColor } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
 import { createScalarFormatter } from '../shared';
 
@@ -55,21 +56,21 @@ export const assertUniqueAxisPlacement = (
 export const resolveOpacityLegendColor = (
   descriptors: ReadonlyArray<ChannelScaleDescriptor>,
   mark: IRPlotMark,
-  defaultColor: string,
-): string => {
-  const colors = new Set<string>();
+  defaultColor: CssColorValue,
+): CssColorValue => {
+  const colors = new Set<CssColorValue>();
   for (const channel of ['color', 'fill', 'stroke'] as const) {
     const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
     if (paintDescriptor !== undefined) {
       const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
       for (const paint of range) {
         if (paint === 'none') continue;
-        colors.add(typeof paint === 'string' ? paint : 'currentColor');
+        colors.add(isValidCssColor(paint) ? paint : 'currentColor');
       }
     } else {
       const staticPaint = mark.properties?.[channel];
       if (staticPaint !== undefined && staticPaint !== 'none') {
-        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
+        colors.add(isValidCssColor(staticPaint) ? staticPaint : 'currentColor');
       }
     }
   }

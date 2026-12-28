@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { DEFAULT_CANONICAL_THEME, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { definePlotTheme, resolvePlotTheme } from '../../src';
@@ -17,7 +17,7 @@ import { PlotThemeResolutionSchema } from '../../src/schemas';
 const themeOf = (name: string | undefined, mode: CanonicalTheme['mode']): CanonicalTheme => ({
   ...(name === undefined ? {} : { name }),
   mode,
-  colors: getDefaultCoreThemeColors(mode),
+  tokens: getDefaultCoreThemeTokens(mode),
 });
 
 const resolveAxis = (
@@ -97,17 +97,22 @@ describe('Plot 主题解析与层级合并', () => {
       resolve: theme => {
         received = theme;
         return {
-          defaults: { typography: { textColor: theme.colors.semantic.guide } },
+          defaults: { typography: { textColor: theme.tokens.color.foreground.muted } },
           rules: [{ select: { dimension: 'x' }, axis: { grid: false } }],
         };
       },
     });
+    const baseDark = getDefaultCoreThemeTokens(ThemeMode.Dark);
     const theme: CanonicalTheme = {
       name: style.name,
       mode: ThemeMode.Dark,
-      colors: {
-        semantic: { error: '#dc2626', success: '#16a34a', warning: '#d97706', guide: '#6b7280' },
-        categorical: ['#112233'],
+      tokens: {
+        ...baseDark,
+        color: {
+          ...baseDark.color,
+          foreground: { ...baseDark.color.foreground, muted: '#6b7280' },
+        },
+        palette: { ...baseDark.palette, categorical: ['#112233'] },
       },
     };
     const result = resolvePlotTheme(theme, {}, [style]);
@@ -179,17 +184,18 @@ describe('Plot 主题解析与层级合并', () => {
         label: { textColor: 'currentColor' },
       },
     });
-    expect(resolution.defaults.palette.categorical).toEqual(getDefaultCoreThemeColors(mode).categorical);
+    expect(resolution.defaults.palette.categorical).toEqual(getDefaultCoreThemeTokens(mode).palette.categorical);
     expect(PlotThemeResolutionSchema.shape.defaults.safeParse(resolution.defaults).success).toBe(true);
   });
 
-  it('neutral defaults 直接消费注入的 CanonicalTheme.colors.categorical 而非 Core 隐式默认色板', () => {
+  it('neutral defaults 直接消费注入的 CanonicalTheme.tokens.palette.categorical 而非 Core 隐式默认色板', () => {
     const customCategorical = ['#112233', '#445566'] as const;
+    const baseLight = getDefaultCoreThemeTokens(ThemeMode.Light);
     const customTheme: CanonicalTheme = {
       mode: ThemeMode.Light,
-      colors: {
-        semantic: { error: '#dc2626', success: '#16a34a', warning: '#d97706', guide: '#6b7280' },
-        categorical: customCategorical,
+      tokens: {
+        ...baseLight,
+        palette: { ...baseLight.palette, categorical: customCategorical },
       },
     };
     const resolution = resolvePlotTheme(customTheme, {});

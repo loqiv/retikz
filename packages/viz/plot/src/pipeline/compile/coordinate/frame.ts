@@ -1,3 +1,4 @@
+import type { ResolvedThemeTokens } from '@retikz/core';
 import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
@@ -75,6 +76,8 @@ export type ScopedFramesCompileContext = Readonly<{
   height: number;
   /** 当前编译使用的运行时能力与覆盖选项 */
   options: PlotLayoutOptions;
+  /** 当前宿主主题的已解析设计令牌 */
+  themeTokens: ResolvedThemeTokens;
   /** 各 mark 局部变换后的有效数据视图 */
   markDataViews: Array<MarkDataView>;
   /** 视图解析结果（布局、策略、分面、轨道与作用域） */
@@ -309,7 +312,7 @@ const getOrCreateScaffoldFrame = (
   const resolved = resolveCoordinateFrame(
     scaffoldNode,
     context.buildCoordinateContext(scaffoldNode, context.dataView, [], {
-      margin: mergeViewMargin(scaffoldLayout?.padding, context.options.layout?.margin),
+      margin: mergeViewMargin(scaffoldLayout?.padding, context.options.layout?.margin, context.themeTokens),
       labelGap: scaffoldLayout?.labelGap,
       markDataViews: scaffoldMarkDataViews,
     }),
@@ -560,6 +563,7 @@ const getOrCreateScopedFrame = (
     node,
     dataView,
     options,
+    themeTokens,
     buildCoordinateContext,
     coordinateRegistry,
     markDataViews,
@@ -662,7 +666,7 @@ const getOrCreateScopedFrame = (
   const rawResolution = resolveCoordinateFrame(
     scopedNode,
     buildCoordinateContext(scopedNode, dataView, scopedAxisSourceGuides, {
-      margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin),
+      margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin, themeTokens),
       labelGap: scopedLayout?.labelGap,
       ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
       ...(scaffoldFrame !== undefined && (scaffold?.frame ?? TrackFrameMode.Shared) === TrackFrameMode.Shared

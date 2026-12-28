@@ -89,12 +89,15 @@ describe('推出 Table 型号', () => {
         kind: 'value' as const,
         cellId: 'cell.r0.c0',
         presentation: { name: 'inspect' },
-        appearance: { background: { fill: '#fff4e5' }, content: { defaults: { style: { color: '#9a4d00' } } } },
+        appearance: {
+          background: { fill: '#fff4e5' as const },
+          content: { defaults: { style: { color: '#9a4d00' as const } } },
+        },
       },
       {
         kind: 'content' as const,
         cellId: 'cell.r0.c1',
-        appearance: { background: { fill: '#eff6ff' } },
+        appearance: { background: { fill: '#eff6ff' as const } },
       },
     ];
     const presented = presentTable(formattedModel(), { cells, presentationDefinitions: [inspect] });

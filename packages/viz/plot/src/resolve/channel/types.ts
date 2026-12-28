@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { DataRecord, FieldModel, IRDataFieldDefinition, ScaleResolution } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
@@ -34,7 +35,7 @@ export type ChannelResolveContext = {
   /** 通道解析使用的定义注册表集合 */
   registries: ChannelResolveRegistries;
   /** 当前 mark / series 的默认颜色 */
-  defaultColor: string;
+  defaultColor: CssColorValue;
   /** 由 resolve/scale 提供的 channel scale resolver */
   resolveChannelScale: (
     operation: IRPlotScaleOperation,

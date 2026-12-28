@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { BuiltinDataScale, FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
 import { isBuiltinDataScale } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
@@ -65,13 +66,13 @@ export type PositionScale = Readonly<{
  */
 export type ChannelScaleResolution = {
   /** 将原始字段值映射为颜色字符串；无效输入返回 `undefined` 以回退默认颜色 */
-  map: (value: unknown) => string | undefined;
+  map: (value: unknown) => CssColorValue | undefined;
   /** 图例呈现形态：`ramp` 表示连续色带，`swatch` 表示离散色块 */
   legendForm: typeof LegendForm.Ramp | typeof LegendForm.Swatch;
   /** 映射定义域：连续色带为 `[lo, hi]`，序数比例尺为类别列表，分箱比例尺以 `edges` 为准 */
   domain: ReadonlyArray<IRDataScalarValue>;
   /** 离散档位颜色或连续色带端点颜色 */
-  range: ReadonlyArray<string>;
+  range: ReadonlyArray<CssColorValue>;
   /** 分箱比例尺（`quantize`、`threshold`、`quantile`）的内部切分边界；其他类型省略 */
   edges?: Array<number>;
   /** 比例尺类型标识 */

@@ -35,7 +35,7 @@ describe('Table Cell 内容外观', () => {
   it('将值和直接内容包装在一个匿名 Core Scope 中，并具有精确的默认样式', () => {
     const content = {
       defaults: {
-        style: { color: '#9a4d00', strokeWidth: 2 },
+        style: { color: '#9a4d00' as const, strokeWidth: 2 },
         node: { style: { font: { weight: 600 } } },
         reset: ['path' as const],
       },

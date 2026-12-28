@@ -1,4 +1,4 @@
-import type { IRGradientStop, IRPaintValue, IRShapeValue, IRTextBlock } from '@retikz/core';
+import type { CssColorValue, IRGradientStop, IRPaintValue, IRShapeValue, IRTextBlock } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
@@ -92,7 +92,7 @@ type LegendContentContext = Readonly<{
   direction: CompiledLegendDirection;
   style: CanonicalLegendGuideTokens;
   showLabels: boolean;
-  fallbackColor: string;
+  fallbackColor: CssColorValue;
 }>;
 
 type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
@@ -100,7 +100,7 @@ type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel'
 
 /** 收集所有 mark 在非位置通道上的字段描述符及图例样本默认色 */
 export const collectChannelDescriptors = (
-  defaultColor: string,
+  defaultColor: CssColorValue,
   markDataViews: ReadonlyArray<MarkDataView>,
   getChannels: (view: MarkDataView) => MarkChannels,
 ): Array<LegendChannelEntry> => {
@@ -114,9 +114,12 @@ export const collectChannelDescriptors = (
     const markDefaultColor = markChannels.defaultColor ?? defaultColor;
     const staticFill = view.mark.properties?.fill;
     const staticColor = view.mark.properties?.color;
-    const glyphSampleColor =
-      typeof staticFill === 'string' ? staticFill : typeof staticColor === 'string' ? staticColor : markDefaultColor;
-    let cachedOpacityColor: string | undefined;
+    const glyphSampleColor: CssColorValue = isValidCssColor(staticFill)
+      ? staticFill
+      : isValidCssColor(staticColor)
+        ? staticColor
+        : markDefaultColor;
+    let cachedOpacityColor: CssColorValue | undefined;
 
     for (const descriptor of descriptors) {
       if (descriptor.channel === 'shape' || descriptor.channel === 'size') {
@@ -263,23 +266,24 @@ const compileColorLegendContent = (
 
   if (resolution.legendForm === LegendForm.Ramp) {
     const [lo, hi] = domainEndpointsOf(resolution.domain);
+    const fallbackStopColor: CssColorValue = resolution.range[0] ?? ctx.fallbackColor;
     const stops = Array.from({ length: 8 }, (_, index) => {
       const offset = index / 7;
-      return { offset, color: resolution.map(lo + (hi - lo) * offset) ?? '' };
+      return { offset, color: resolution.map(lo + (hi - lo) * offset) ?? fallbackStopColor };
     });
     const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor.fieldType, ctx.guide, [lo, hi]) : [];
     return buildRampContent(stops, ticks, ctx);
   }
 
   const side = ctx.style.swatchSize;
-  const buildColorSample = (color: string, index: number): CompiledLegendSample =>
+  const buildColorSample = (color: CssColorValue, index: number): CompiledLegendSample =>
     layers === undefined
       ? createSwatchGlyph(side, color)
       : {
           kind: 'overlay',
           side,
           symbols: layers.map(({ symbol, colors }) => {
-            const paint = symbol.paint ?? colors?.range[index];
+            const paint: IRPaintValue | undefined = symbol.paint ?? colors?.range[index];
             if (paint === undefined) throw new RetikzPlotError('Composite legend symbol has no resolved color');
             return { kind: symbol.kind, paint };
           }),
@@ -349,7 +353,7 @@ const compileChannelLegendContent = (
     );
   }
 
-  const isColorRange = descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'string');
+  const isColorRange = descriptor.range.length > 0 && descriptor.range.every(isValidCssColor);
   const isNumericRange =
     descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'number' && Number.isFinite(item));
   if (legendForm === LegendForm.Size && !isNumericRange) {
@@ -437,7 +441,7 @@ const compileChannelLegendContent = (
           })
         : descriptor.range.map((color, index) => ({
             offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
-            color: String(color),
+            color: isValidCssColor(color) ? color : ctx.fallbackColor,
           }))
       : Array.from({ length: 33 }, (_, index) => {
           const offset = index / 32;
@@ -460,9 +464,14 @@ const compileChannelLegendContent = (
 
   if (isColorRange) {
     return buildItemsContent(
-      descriptor.domain.map((category, index) =>
-        itemOf(createSwatchGlyph(style.swatchSize, String(descriptor.range[index])), String(category), ctx),
-      ),
+      descriptor.domain.map((category, index) => {
+        const swatchColor = descriptor.range[index];
+        return itemOf(
+          createSwatchGlyph(style.swatchSize, isValidCssColor(swatchColor) ? swatchColor : ctx.fallbackColor),
+          String(category),
+          ctx,
+        );
+      }),
       ctx,
     );
   }

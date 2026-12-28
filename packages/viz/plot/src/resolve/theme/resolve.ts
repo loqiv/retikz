@@ -1,4 +1,4 @@
-import type { CanonicalTheme } from '@retikz/core';
+import type { CanonicalTheme, CssColorValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
@@ -9,8 +9,10 @@ import { PlotThemeLayerKind } from '../../schemas';
 import { applyPlotDefaults } from './mapping';
 
 /** 从分类调色板按序号循环取色，供编译期默认颜色分配与图例共享 */
-export const paletteColorAt = (palette: ReadonlyArray<string>, index: number): string =>
-  categoricalColorAt(palette, index);
+export const paletteColorAt = <TColor extends CssColorValue = CssColorValue>(
+  palette: ReadonlyArray<TColor>,
+  index: number,
+): TColor => categoricalColorAt(palette, index);
 
 type DefaultsLayer = Readonly<{
   kind: PlotThemeLayerKind;
@@ -32,7 +34,7 @@ export const resolvePlotTheme = (
   input: Pick<IRPlot, 'defaultPlot' | 'plotRules'> = {},
   plotThemeDefinitions: ReadonlyArray<PlotThemeDefinition> | undefined = undefined,
 ): IRPlotThemeResolution => {
-  const { name, mode, colors } = canonicalTheme;
+  const { name, mode, tokens } = canonicalTheme;
   const definitions = resolvePlotThemeRegistry(plotThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
@@ -47,7 +49,7 @@ export const resolvePlotTheme = (
     {
       kind: PlotThemeLayerKind.Neutral,
       path: '$default/' + mode,
-      defaults: buildNeutralPlotDefaults(mode, colors.categorical),
+      defaults: buildNeutralPlotDefaults(mode, tokens.palette.categorical),
       rules: getNeutralAxisRules(),
     },
   ];

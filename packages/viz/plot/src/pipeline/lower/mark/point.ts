@@ -1,4 +1,4 @@
-import type { IRChild, IRContextualColor, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
+import type { CssColorValue, IRChild, IRNode, IRNodeDefault, IRNodeStyle, IRPaintValue } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
@@ -53,7 +53,7 @@ const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): 
 
 const buildTextNodeStyle = (
   baseColor: IRPaintValue,
-  textColor: IRContextualColor | undefined,
+  textColor: IRNodeStyle['textColor'],
   { padding, opacity, rotate }: TextNodeStaticProperties,
 ): IRNodeDefault => ({
   ...(rotate !== undefined ? { rotate } : {}),
@@ -61,12 +61,12 @@ const buildTextNodeStyle = (
     fill: 'none',
     stroke: 'none',
     strokeWidth: 0,
-    ...(typeof textColor === 'string'
+    ...(typeof textColor === 'string' && textColor !== 'contrast'
       ? { color: textColor }
-      : typeof baseColor === 'string'
+      : typeof baseColor === 'string' && baseColor !== 'none'
         ? { color: baseColor }
         : {}),
-    textColor: textColor ?? (typeof baseColor === 'string' ? baseColor : DEFAULT_FILL),
+    textColor: textColor ?? (typeof baseColor === 'string' && baseColor !== 'none' ? baseColor : DEFAULT_FILL),
     ...(opacity === undefined ? {} : { opacity }),
   },
   layout: { padding: padding ?? 0 },
@@ -95,7 +95,7 @@ export const lowerCompiledPointMark = (
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
   const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
-  const placed: Array<{ color: string | undefined; node: IRNode; datumFact?: RenderedDatumFact }> = [];
+  const placed: Array<{ color: CssColorValue | undefined; node: IRNode; datumFact?: RenderedDatumFact }> = [];
   const staticNodeApplier = createStaticNodeApplier(mark);
   const channelDeliveries = ctx?.deliveries;
   const nodeDeliveries = channelDeliveries?.nodeDeliveries ?? [];

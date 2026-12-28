@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
@@ -16,7 +17,7 @@ import { requireScaleDefinition } from './scale';
 /** 图例收集阶段包装的通道描述符与所属图元的样本默认色 */
 export type LegendChannelEntry = Readonly<{
   descriptor: ChannelScaleDescriptor;
-  sampleColor?: string;
+  sampleColor?: CssColorValue;
 }>;
 
 /** 叠加分类颜色图例中的单层符号绑定 */
@@ -36,8 +37,8 @@ export type LegendBindingResolution =
       kind: 'channel';
       descriptor: ValueChannelScaleDescriptor;
       legendForm: LegendForm;
-      sampleColor?: string;
-      opacityColor: string;
+      sampleColor?: CssColorValue;
+      opacityColor: CssColorValue;
     }>;
 
 /** 解析图例的停靠方位与默认排列方向 */
@@ -202,7 +203,7 @@ export const resolveLegendBinding = (
   }
 
   // 共享透明度比例尺的所有 mark 颜色一致时才继承，避免取首个 mark 的颜色误导读者
-  const opacityColors = new Set(
+  const opacityColors = new Set<CssColorValue>(
     guide.channel === 'opacity'
       ? entries
           .filter(
@@ -212,7 +213,7 @@ export const resolveLegendBinding = (
           .map(entry => entry.sampleColor ?? 'currentColor')
       : [],
   );
-  const opacityColor = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
+  const opacityColor: CssColorValue = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
 
   return {
     kind: 'channel',

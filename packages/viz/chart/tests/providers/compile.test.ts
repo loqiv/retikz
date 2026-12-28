@@ -1,5 +1,5 @@
 import type { CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
-import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeColors } from '@retikz/core';
+import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeTokens } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
 import {
   defineDataRegression,
@@ -247,7 +247,7 @@ describe('Chart 提供者通过 Core 编译', () => {
   });
 
   it('对未分组的点复合标记中的每个图元使用第一个系列调色板颜色', () => {
-    const defaultColor = getDefaultCoreThemeColors(ThemeMode.Light).categorical[0];
+    const defaultColor = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical[0];
     const fixtures: ReadonlyArray<{
       source: IRChild;
       contribution: CoreProviderContribution;
@@ -316,7 +316,7 @@ describe('Chart 提供者通过 Core 编译', () => {
   });
 
   it('使用连续系列调色板颜色进行未分组的回归观察和趋势', () => {
-    const palette = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+    const palette = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
     const source = RegressionChartSchema.parse({
       namespace: 'chart',
       type: 'point',

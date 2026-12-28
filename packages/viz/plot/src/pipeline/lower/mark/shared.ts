@@ -1,4 +1,5 @@
 import type {
+  CssColorValue,
   IRChild,
   IRNode,
   IRNodeDefault,
@@ -45,7 +46,7 @@ import type { ChannelDeliveryEntry, MarkChannelDeliveries } from './delivery';
 export const LINE_STROKE_WIDTH = 2;
 
 /** 无 color 编码时的回退填充 */
-export const DEFAULT_FILL = 'currentColor';
+export const DEFAULT_FILL: CssColorValue = 'currentColor';
 
 /** 零平移偏移常量 */
 export const ZERO_OFFSET: Vector2 = [0, 0];
@@ -199,7 +200,7 @@ export const finalizeDatumNode = (
 };
 
 /** 将已就位节点组装为按颜色分组或单层默认样式的图层 Scope，并按最终发射顺序逐项触发回调 */
-export const buildNodeMarkScope = <T extends { color: string | undefined; node: IRNode }>(
+export const buildNodeMarkScope = <T extends { color: CssColorValue | undefined; node: IRNode }>(
   placed: ReadonlyArray<T>,
   {
     colorOf,
@@ -207,7 +208,7 @@ export const buildNodeMarkScope = <T extends { color: string | undefined; node: 
     defaultColor = DEFAULT_FILL,
     onEmit,
   }: Readonly<{
-    colorOf: ChannelValueEvaluator<string> | undefined;
+    colorOf: ChannelValueEvaluator<CssColorValue> | undefined;
     styleFor: (color: IRPaintValue) => IRNodeDefault;
     defaultColor?: IRPaintValue;
     onEmit?: (item: T) => void;
@@ -226,7 +227,7 @@ export const buildNodeMarkScope = <T extends { color: string | undefined; node: 
     };
   }
 
-  const groups = new Map<string, Array<T>>();
+  const groups = new Map<CssColorValue, Array<T>>();
   for (const item of placed) {
     const fill = item.color ?? DEFAULT_FILL;
     const bucket = groups.get(fill);

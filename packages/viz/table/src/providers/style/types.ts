@@ -4,7 +4,7 @@ import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
 /** 表格主题样式解析器消费的 Core 主题最小上下文 */
-export type TableThemeContext = Pick<CanonicalTheme, 'name' | 'mode' | 'colors'>;
+export type TableThemeContext = Pick<CanonicalTheme, 'name' | 'mode' | 'tokens'>;
 
 /** 表格默认样式来源层的分类 */
 type TableThemeDefaultsLayerKind = 'neutral' | 'style';

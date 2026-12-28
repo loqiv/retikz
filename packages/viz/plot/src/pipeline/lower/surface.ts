@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRPaintValue, IRPathBase, IRScope } from '@retikz/core';
+import type { CssColorValue, IRChild, IRNode, IRPaintValue, IRPathBase, IRScope } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
@@ -24,7 +24,7 @@ export const buildPlotBackgroundNode = (
   plotArea: BoundsRect,
   frame: CoordinateFrame | undefined,
   fill: IRPaintValue | undefined,
-  masterColor: string,
+  masterColor: CssColorValue,
 ): IRNode | null => {
   if (!hasPlotArea(frame) || fill === undefined || fill === 'none') return null;
 
@@ -42,7 +42,7 @@ export const buildPlotAreaBorderNode = (
   plotArea: BoundsRect,
   frame: CoordinateFrame | undefined,
   border: IRPlotAreaDefaults['border'],
-  masterColor: string,
+  masterColor: CssColorValue,
 ): IRNode | null => {
   if (!hasPlotArea(frame) || border === undefined || border === false) return null;
 
@@ -72,7 +72,7 @@ export const buildPlotAreaCarrier = (plotId: string, rect: BoundsRect): IRNode =
 });
 
 /** 只把 Plot typography 主色投影到 presentation guide 图层，不污染数据 mark 图层 */
-export const withGuideMasterColor = (layer: IRScope, masterColor: string): IRScope =>
+export const withGuideMasterColor = (layer: IRScope, masterColor: CssColorValue): IRScope =>
   layer.defaults?.style?.color === undefined
     ? {
         ...layer,

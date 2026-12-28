@@ -498,7 +498,9 @@ describe('Table 边框 Graph', () => {
     const differentMasters = horizontalAtoms(line()).map((atom, index) => ({
       ...atom,
       contributors: atom.contributors.map(item =>
-        item.kind === 'line' ? { ...item, line: { ...item.line, color: index === 0 ? '#336699' : '#993333' } } : item,
+        item.kind === 'line'
+          ? { ...item, line: { ...item.line, color: index === 0 ? ('#336699' as const) : ('#993333' as const) } }
+          : item,
       ),
     }));
 

@@ -1,4 +1,4 @@
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -12,7 +12,7 @@ import {
 
 const lightTheme = {
   mode: ThemeMode.Light,
-  colors: getDefaultCoreThemeColors(ThemeMode.Light),
+  tokens: getDefaultCoreThemeTokens(ThemeMode.Light),
 } as const;
 
 describe('Table Source 默认解析结果', () => {
@@ -20,12 +20,12 @@ describe('Table Source 默认解析结果', () => {
     const resolved = resolveTableThemeDefaults();
 
     expect(resolved.defaults).toMatchObject(cloneTableBaselineDefaults(ThemeMode.Light));
-    expect(resolved.defaults.defaultVisual?.categorical).toEqual(lightTheme.colors.categorical);
+    expect(resolved.defaults.defaultVisual?.categorical).toEqual(lightTheme.tokens.palette.categorical);
     expect(resolved.layers).toMatchObject([
       {
         kind: 'neutral',
         path: '$default/light',
-        defaults: { defaultVisual: { categorical: lightTheme.colors.categorical } },
+        defaults: { defaultVisual: { categorical: lightTheme.tokens.palette.categorical } },
       },
     ]);
     expect(resolved.layers).toHaveLength(1);
@@ -132,7 +132,7 @@ describe('Table Source 默认解析结果', () => {
     const theme = {
       ...lightTheme,
       name: 'brand',
-      colors: { ...lightTheme.colors, categorical: ['red'] },
+      tokens: { ...lightTheme.tokens, palette: { ...lightTheme.tokens.palette, categorical: ['red'] as const } },
     } as const;
 
     const resolved = resolveTableThemeDefaults(theme, [brand]);

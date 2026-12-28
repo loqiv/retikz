@@ -1,11 +1,11 @@
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineTableTheme, resolveTableThemeDefaults } from '../../src';
 import { resolveTableCellPlans } from '../../src/pipeline/rule';
 import { resolveTableStructure } from '../../src/pipeline/structure';
 
-const lightColors = getDefaultCoreThemeColors(ThemeMode.Light);
+const lightTokens = getDefaultCoreThemeTokens(ThemeMode.Light);
 
 const resolvedBaseline = resolveTableThemeDefaults();
 
@@ -13,7 +13,7 @@ const sequential = resolvedBaseline.defaults.defaultVisual?.sequential;
 if (sequential === undefined || sequential === null)
   throw new Error('test fixture requires the default sequential palette');
 const scaleContext = {
-  categoricalColors: resolvedBaseline.defaults.defaultVisual?.categorical ?? lightColors.categorical,
+  categoricalColors: resolvedBaseline.defaults.defaultVisual?.categorical ?? lightTokens.palette.categorical,
   sequentialColors: [sequential[0], sequential[1]] as const,
 };
 
@@ -23,7 +23,7 @@ describe('Source 默认 Cell 映射', () => {
       { kind: 'detail', columns: [{ id: 'value', field: 'value' }] },
       { data: { reference: 'rows' }, datasets: { rows: [{ value: 1 }] } },
     );
-    const defaultTable = resolveTableThemeDefaults({ name: 'mapping', mode: ThemeMode.Light, colors: lightColors }, [
+    const defaultTable = resolveTableThemeDefaults({ name: 'mapping', mode: ThemeMode.Light, tokens: lightTokens }, [
       defineTableTheme({
         name: 'mapping',
         resolve: () => ({
@@ -89,7 +89,7 @@ describe('Source 默认 Cell 映射', () => {
       { data: { reference: 'rows' }, datasets: { rows: [{ value: 1 }] } },
     );
     const defaultTable = resolveTableThemeDefaults(
-      { name: 'transparent', mode: ThemeMode.Light, colors: lightColors },
+      { name: 'transparent', mode: ThemeMode.Light, tokens: lightTokens },
       [
         defineTableTheme({
           name: 'transparent',
