@@ -479,8 +479,8 @@ const translations: Partial<Record<string, string>> = {
   按坐标类型索引的完整定义表: 'Complete definition registry indexed by coordinate type',
   'Schema 缺少非空字面量 type、位置角色重复或注册类型冲突':
     'The schema lacks a nonempty literal type, position roles are duplicated, or registered types conflict',
-  '位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导':
-    'Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs',
+  '位置比例尺拓扑连续性（`discrete` 或 `continuous`）':
+    'Topological continuity of the position scale (`discrete` or `continuous`)',
   '供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签':
     'Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels',
   坐标定义参与位置比例尺名称读写时的最小结构契约:
@@ -491,8 +491,12 @@ const translations: Partial<Record<string, string>> = {
     'Optional scale-name read/write hooks; falls back to same-name fields per role when omitted',
   从已解析坐标操作读取各角色的比例尺名称: 'Reads scale names per role from a parsed coordinate operation',
   将角色比例尺名称写回坐标操作: 'Writes role scale names back to a coordinate operation',
-  坐标角色两端的留白距离或净空度量: 'Padding extents or clearance at both ends of a coordinate role',
-  角色定义域下端的外延距离或净空: 'Extent or clearance at the lower domain end of the role',
+  '坐标角色两端的留白距离、净空或位置调整偏移包络度量':
+    'Padding extents, clearance, or position adjustment offset envelope at both ends of a coordinate role',
+  '角色数值减小一侧的外延距离、净空或最大偏移':
+    'Extent, clearance, or maximum offset toward decreasing values of the role',
+  '角色数值增大一侧的外延距离、净空或最大偏移':
+    'Extent, clearance, or maximum offset toward increasing values of the role',
   角色定义域上端的外延距离或净空: 'Extent or clearance at the upper domain end of the role',
   坐标系逐点留白度量回调的输入上下文:
     'Input context passed to a coordinate system’s per-point domain padding measurement callback',

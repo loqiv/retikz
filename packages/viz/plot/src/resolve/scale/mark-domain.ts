@@ -1,7 +1,7 @@
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type { CoordinateFrame, MarkChannels, MarkPositionResolution, PositionScale } from '../../contract';
+import type { CoordinateFrame, MarkChannels, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition, DomainPaddingTarget } from '../../providers';
 import type { IRPlotMark, IRPlotMarkDomainPadding, IRPlotScaleOperation, PlotMark } from '../../schemas';
@@ -9,6 +9,7 @@ import { PlotDomainPaddingKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
 import { resolveMarkInstances, resolveMarkOperation } from '../mark';
+import type { MarkPositionResolution } from '../position-adjustment';
 import { orientNumericRange, registerPositionScaleRebuilder } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';

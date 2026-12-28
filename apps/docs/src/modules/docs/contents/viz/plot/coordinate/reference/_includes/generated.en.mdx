@@ -284,7 +284,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={153}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={145}>CoordinateDefinition</ApiSourceLink>
 
 Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`
 
@@ -454,7 +454,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={136}>CoordinateProjectionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={128}>CoordinateProjectionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -486,7 +486,7 @@ export type CoordinateProjectionDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={188}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with heterogeneous operation and layout generics; each retrieved definition parses its operation with its schema and pairs its own `layout` result
 
@@ -538,7 +538,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={273}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -650,7 +650,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={220}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -681,7 +681,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={250}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={242}>bindCoordinateScaleNames</ApiSourceLink>
 
 Consumes the raw Source operation, preserves unrelated config, and writes applicable role scale names without re-parsing
 
@@ -893,7 +893,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={182}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={174}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
@@ -957,7 +957,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={289}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={281}>createCoordinateFrame</ApiSourceLink>
 
 Preserves the registered `type`, aggregates per-role capabilities under canonical prefix `x` / `x, y` / `x, y, z`, and attaches required `mapRoles` / `projectPoint` projections plus four uniform tri-state geometry slots (`plotAreaGeometry`, `projectCell`, `projectSegment`, `projectPolyline`: omit for default fallback, pass a value/callback to override, or set `null` to disable)
 
@@ -992,7 +992,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={118}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1000,11 +1000,11 @@ export declare const createCoordinateFrame: (
 
 <ApiTable>
 
-| Member        | Type                                                                                         | Default | Description                                                                                                                              |
-| ------------- | -------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `measure?`    | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —       | Converts glyph extents and clearance into distances at both ends of the role range; cyclic roles return null to avoid introducing a seam |
-| `roles`       | `ReadonlyArray<DimensionRole>`                                                               | —       | Axis roles supporting per-point padding                                                                                                  |
-| `screenAxes?` | `Partial<Record<DimensionRole, 'x' \| 'y'>>`                                                 | —       | Maps roles aligned with orthogonal screen axes to `'x'` or `'y'`; omit for non-Cartesian roles so domain padding uses isotropic radii    |
+| Member        | Type                                                                           | Default | Description                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `measure?`    | `(context: CoordinateDomainPaddingMeasureContext) => RoleRangeExtents \| null` | —       | Converts glyph extents and clearance into distances at both ends of the role range; cyclic roles return null to avoid introducing a seam |
+| `roles`       | `ReadonlyArray<DimensionRole>`                                                 | —       | Axis roles supporting per-point padding                                                                                                  |
+| `screenAxes?` | `Partial<Record<DimensionRole, 'x' \| 'y'>>`                                   | —       | Maps roles aligned with orthogonal screen axes to `'x'` or `'y'`; omit for non-Cartesian roles so domain padding uses isotropic radii    |
 
 </ApiTable>
 
@@ -1016,7 +1016,7 @@ export declare const createCoordinateFrame: (
 export type CoordinateDomainPaddingCapability = {
   roles: ReadonlyArray<DimensionRole>;
   screenAxes?: Partial<Record<DimensionRole, 'x' | 'y'>>;
-  measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
+  measure?: (context: CoordinateDomainPaddingMeasureContext) => RoleRangeExtents | null;
 };
 ```
 
@@ -1024,7 +1024,7 @@ export type CoordinateDomainPaddingCapability = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={104}>CoordinateDomainPaddingExtents</ApiSourceLink>
+#### <ApiSourceLink label={"RoleRangeExtents"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={22}>RoleRangeExtents</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1032,10 +1032,10 @@ export type CoordinateDomainPaddingCapability = {
 
 <ApiTable>
 
-| Member  | Type     | Default | Description                                             |
-| ------- | -------- | ------- | ------------------------------------------------------- |
-| `lower` | `number` | —       | Extent or clearance at the lower domain end of the role |
-| `upper` | `number` | —       | Extent or clearance at the upper domain end of the role |
+| Member  | Type     | Default | Description                                                               |
+| ------- | -------- | ------- | ------------------------------------------------------------------------- |
+| `lower` | `number` | —       | Extent, clearance, or maximum offset toward decreasing values of the role |
+| `upper` | `number` | —       | Extent, clearance, or maximum offset toward increasing values of the role |
 
 </ApiTable>
 
@@ -1044,7 +1044,7 @@ export type CoordinateDomainPaddingCapability = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type CoordinateDomainPaddingExtents = {
+export type RoleRangeExtents = {
   lower: number;
   upper: number;
 };
@@ -1054,7 +1054,7 @@ export type CoordinateDomainPaddingExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={112}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={104}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1064,7 +1064,7 @@ export type CoordinateDomainPaddingExtents = {
 
 | Member         | Type                             | Default | Description                                        |
 | -------------- | -------------------------------- | ------- | -------------------------------------------------- |
-| `clearance`    | `CoordinateDomainPaddingExtents` | —       | Additional clearance at both ends                  |
+| `clearance`    | `RoleRangeExtents`               | —       | Additional clearance at both ends                  |
 | `extent`       | `number`                         | —       | Mark outer radius along the current role           |
 | `frame`        | `CoordinateFrame`                | —       | Current coordinate frame                           |
 | `mappedValues` | `ReadonlyArray<MappedRoleValue>` | —       | Final mapped positions ordered by coordinate roles |
@@ -1082,7 +1082,7 @@ export type CoordinateDomainPaddingMeasureContext = {
   role: DimensionRole;
   mappedValues: ReadonlyArray<MappedRoleValue>;
   extent: number;
-  clearance: CoordinateDomainPaddingExtents;
+  clearance: RoleRangeExtents;
 };
 ```
 
@@ -1905,7 +1905,7 @@ export declare const projectCoordinateCell: (
 
 ## Position adjustment extensions
 
-#### <ApiSourceLink label={"PositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={120}>PositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={110}>PositionAdjustmentDefinition</ApiSourceLink>
 
 **Common members**
 
@@ -1964,7 +1964,7 @@ export type PositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RolePositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={77}>RolePositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RolePositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={67}>RolePositionAdjustmentDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2008,7 +2008,7 @@ export type RolePositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScreenPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={101}>ScreenPositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScreenPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={91}>ScreenPositionAdjustmentDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2047,7 +2047,7 @@ export type ScreenPositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={126}>AnyPositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={116}>AnyPositionAdjustmentDefinition</ApiSourceLink>
 
 **Common members**
 
@@ -2117,7 +2117,7 @@ export type AnyPositionAdjustmentDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={170}>definePositionAdjustment</ApiSourceLink>
+#### <ApiSourceLink label={"definePositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={150}>definePositionAdjustment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2261,11 +2261,11 @@ export type ScreenAdjustmentContext = Readonly<{
 
 <ApiTable>
 
-| Member | Type                                | Default | Description |
-| ------ | ----------------------------------- | ------- | ----------- |
-| `x?`   | `{ lower: number; upper: number; }` | —       | —           |
-| `y?`   | `{ lower: number; upper: number; }` | —       | —           |
-| `z?`   | `{ lower: number; upper: number; }` | —       | —           |
+| Member | Type               | Default | Description |
+| ------ | ------------------ | ------- | ----------- |
+| `x?`   | `RoleRangeExtents` | —       | —           |
+| `y?`   | `RoleRangeExtents` | —       | —           |
+| `z?`   | `RoleRangeExtents` | —       | —           |
 
 </ApiTable>
 
@@ -2274,15 +2274,7 @@ export type ScreenAdjustmentContext = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RolePositionAdjustmentEnvelope = Partial<
-  Record<
-    DimensionRole,
-    {
-      lower: number;
-      upper: number;
-    }
-  >
->;
+export type RolePositionAdjustmentEnvelope = Partial<Record<DimensionRole, RoleRangeExtents>>;
 ```
 
 </DocTab>

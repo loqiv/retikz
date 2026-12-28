@@ -147,7 +147,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'PolylineProjectionOptions',
         'createCoordinateFrame',
         'CoordinateDomainPaddingCapability',
-        'CoordinateDomainPaddingExtents',
+        'RoleRangeExtents',
         'CoordinateDomainPaddingMeasureContext',
       ],
     },

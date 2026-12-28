@@ -78,6 +78,7 @@ const bandStub = (categories: Array<string>, range: [number, number]): PositionS
     get step() {
       return Math.abs(step);
     },
+    continuity: 'discrete',
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
     range: [r0, r1],
   };
@@ -97,6 +98,7 @@ const linearStub = (domain: [number, number], range: [number, number]): Position
     get step() {
       return 0;
     },
+    continuity: 'continuous',
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
     range: [r0, r1],
   };

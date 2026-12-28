@@ -15,6 +15,7 @@ const scaleOf = (
   domain,
   bandwidth: 0,
   step: 0,
+  continuity: tickKind === 'categorical' ? 'discrete' : 'continuous',
   ticks: count => {
     const values = count === undefined ? ticks : ticks.slice(0, count);
     return { values, labels: values.map(String) };

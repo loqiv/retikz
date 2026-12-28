@@ -89,6 +89,7 @@ const linearStub = (domain: [number, number], range: [number, number], bandwidth
     get step() {
       return bandwidth;
     },
+    continuity: bandwidth > 0 ? 'discrete' : 'continuous',
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
     range: [r0, r1],
   };

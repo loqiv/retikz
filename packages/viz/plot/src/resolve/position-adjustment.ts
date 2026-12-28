@@ -1,7 +1,19 @@
-import type { AnyPositionAdjustmentDefinition } from '../contract';
+import type { Position } from '@retikz/math';
+
+import type { AnyPositionAdjustmentDefinition, ProjectedMarkAdjustmentTarget } from '../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
 import type { IRPlotJitterPositionAdjustment, IRPlotPositionAdjustmentOperation } from '../schemas';
 import { BuiltinPlotPositionAdjustment, JitterSpanKind, PlotRandomDistributionKind } from '../schemas';
+
+/** 一次位置调整执行的最终位置结果（包内契约） */
+export type MarkPositionResolution = {
+  /** 包含角色值与最终屏幕位置的目标列表 */
+  targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>;
+  /** 按稳定 target key 读取最终屏幕位置 */
+  positionFor: (key: string) => Position | null;
+  /** 按同一稳定 key 读取目标事实源，包含角色调整后的参数 */
+  targetFor: (key: string) => ProjectedMarkAdjustmentTarget | undefined;
+};
 
 /** 已解析并完成 Definition schema 校验的 Position Adjustment */
 export type PositionAdjustmentOperationResolution = {

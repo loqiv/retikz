@@ -7,11 +7,11 @@ import type {
   ColorScale,
   LabelResolver,
   MarkChannels,
-  PlotWarningReporter,
 } from '../../contract';
 import type { AnyMarkDefinition, ChannelRegistry, MarkCoreHost } from '../../providers';
 import type { IRPlot, IRPlotPaletteResolution, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext } from '../scale';
+import type { PlotWarningReporter } from './diagnostics';
 
 /** 通道解析所需的只读注册表集合 */
 export type ChannelResolveRegistries = Readonly<{

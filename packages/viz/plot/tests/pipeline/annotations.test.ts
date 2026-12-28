@@ -206,6 +206,7 @@ describe('独立注释', () => {
       domain: [0, 10],
       bandwidth: 0,
       step: 0,
+      continuity: 'continuous',
       range: [100, -20],
       ticks: () => ({ values: [], labels: [] }),
     };

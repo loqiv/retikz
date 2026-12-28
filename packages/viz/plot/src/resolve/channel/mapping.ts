@@ -9,6 +9,7 @@ import {
   isBuiltinDataScale,
   readFieldPath,
 } from '@retikz/data';
+import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -192,7 +193,7 @@ export const createChannelMappingCapabilities = ({
     };
   };
 
-  const direct = <T>(options: DirectChannelOptions<T>): ChannelResolution<T> => {
+  const direct = <T extends JsonValue>(options: DirectChannelOptions<T>): ChannelResolution<T> => {
     if (scale !== undefined) {
       throw new RetikzPlotError(`${channel} does not support scale mapping`);
     }
@@ -220,7 +221,6 @@ export const createChannelMappingCapabilities = ({
       ...(options.defaultRange !== undefined
         ? { defaultRange: [...options.defaultRange] as Array<string> | Array<number> }
         : {}),
-      ...(options.interpolators !== undefined ? { interpolators: options.interpolators } : {}),
     });
   };
 
@@ -238,7 +238,6 @@ export const createChannelMappingCapabilities = ({
     direct,
     attribute,
     categoryDomain,
-    requireColorInterpolator: resolveColorScheme,
     palette,
   };
 };

@@ -7,7 +7,7 @@ import type { ZodType } from 'zod';
 import type { IRPlotCoordinateOperation } from '../../schemas';
 import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
-import type { MappedRoleValue, PositionScale, TickSet } from '../scale';
+import type { MappedRoleValue, PositionScale, RoleRangeExtents, TickSet } from '../scale';
 import type {
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
@@ -100,14 +100,6 @@ export type CoordinateGuideDefinition<
 /** 坐标 operation 中按位置角色索引的命名 scale binding */
 export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string>>>;
 
-/** 坐标角色两端的留白距离或净空度量 */
-export type CoordinateDomainPaddingExtents = {
-  /** 角色定义域下端的外延距离或净空 */
-  lower: number;
-  /** 角色定义域上端的外延距离或净空 */
-  upper: number;
-};
-
 /** 坐标系逐点留白度量回调的输入上下文 */
 export type CoordinateDomainPaddingMeasureContext = {
   /** 当前坐标帧 */
@@ -119,7 +111,7 @@ export type CoordinateDomainPaddingMeasureContext = {
   /** 当前角色上的图元外缘半径 */
   extent: number;
   /** 两端额外净空 */
-  clearance: CoordinateDomainPaddingExtents;
+  clearance: RoleRangeExtents;
 };
 
 /** Coordinate 提供各角色的绘图区边界度量 */
@@ -129,7 +121,7 @@ export type CoordinateDomainPaddingCapability = {
   /** 沿屏幕正交轴展开的角色到屏幕轴向（`'x'` 或 `'y'`）的映射；省略表示非笛卡尔屏幕轴，留白按各向同性半径估算 */
   screenAxes?: Partial<Record<DimensionRole, 'x' | 'y'>>;
   /** 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 */
-  measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
+  measure?: (context: CoordinateDomainPaddingMeasureContext) => RoleRangeExtents | null;
 };
 
 /** 坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约 */

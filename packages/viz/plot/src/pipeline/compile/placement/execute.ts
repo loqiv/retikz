@@ -7,13 +7,13 @@ import type {
   MappedMarkAdjustmentTarget,
   MappedRoleValue,
   MarkChannels,
-  MarkPositionResolution,
   ProjectedMarkAdjustmentTarget,
 } from '../../../contract';
 import { coordinateRoleNames, extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import { mapMarkRoles } from '../../../providers';
+import type { MarkPositionResolution } from '../../../resolve';
 import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../../schemas';
 

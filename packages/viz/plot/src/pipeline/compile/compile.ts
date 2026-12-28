@@ -9,7 +9,6 @@ import type {
   AnyCoordinateDefinition,
   CoordinateFrame,
   MarkChannels,
-  PlotWarningReporter,
   PreparedPlotData,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -23,6 +22,7 @@ import type {
   MarkChannelResolution,
   MarkDataView,
   MarkPaddingContext,
+  PlotWarningReporter,
   ViewResolution,
 } from '../../resolve';
 import {

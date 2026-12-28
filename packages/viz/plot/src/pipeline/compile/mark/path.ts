@@ -2,9 +2,10 @@ import type { IRPaintValue } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 
-import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
+import type { CoordinateFrame, MarkChannels } from '../../../contract';
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import type { InputMarkInstance } from '../../../providers';
 import { assertFixedRolesMapped, projectRoleAnchor } from '../../../providers';
 import { parseCoordinateProjection, resolvePathClosure, resolvePathSeriesField } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';

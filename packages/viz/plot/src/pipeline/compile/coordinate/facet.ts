@@ -9,7 +9,6 @@ import type {
   CoordinateAxisLayout,
   CoordinateFrame,
   MarkChannels,
-  PlotWarningReporter,
   PreparedPlotData,
 } from '../../../contract';
 import { extractCoordinateRoleScales } from '../../../contract';
@@ -26,6 +25,7 @@ import type {
   MarkChannelResolution,
   MarkDataView,
   MarkPaddingContext,
+  PlotWarningReporter,
   ViewLayout,
   ViewPolicy,
   ViewResolution,

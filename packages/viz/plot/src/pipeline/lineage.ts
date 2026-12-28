@@ -155,10 +155,17 @@ const operationKindsOf = (operations: Array<IRDataTransformDeclaration> | undefi
 /** 生成 view lineage 摘要 */
 const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
   const viewRegistry = 'view' in spec ? spec.view : undefined;
-  const coordinateViews = viewRegistry?.views?.map(view => view.id);
-  const facets: NonNullable<PlotViewLineage['facets']> = [];
-  const tracks: NonNullable<PlotViewLineage['tracks']> = [];
-  for (const arrangement of viewRegistry?.arrangements ?? []) {
+  if (viewRegistry === undefined) {
+    return {
+      kind: 'single',
+      ...(spec.coordinate?.type === undefined ? {} : { coordinateType: spec.coordinate.type }),
+    };
+  }
+
+  const coordinateViews = viewRegistry.views?.map(view => view.id);
+  const facets: NonNullable<Extract<PlotViewLineage, { kind: 'view' }>['facets']> = [];
+  const tracks: NonNullable<Extract<PlotViewLineage, { kind: 'view' }>['tracks']> = [];
+  for (const arrangement of viewRegistry.arrangements ?? []) {
     if (arrangement.kind === CoordinateArrangementKind.Facet) {
       facets.push({ id: arrangement.id, view: formatFacetViewId(arrangement) });
     } else {
@@ -167,8 +174,7 @@ const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
   }
 
   return {
-    coordinateType: spec.coordinate?.type,
-    hasView: viewRegistry !== undefined,
+    kind: 'view',
     ...(coordinateViews !== undefined && coordinateViews.length > 0 ? { coordinateViews } : {}),
     ...(facets.length > 0 ? { facets } : {}),
     ...(tracks.length > 0 ? { tracks } : {}),

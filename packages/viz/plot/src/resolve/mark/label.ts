@@ -1,5 +1,5 @@
-import { isPlotChannel } from '../../contract';
 import type { IRPlotChannel, IRPlotLabelEncoding } from '../../schemas';
+import { isPlotChannel } from './properties';
 
 type LabelEncodingWithNodeTargets = IRPlotLabelEncoding & {
   placement?: string;

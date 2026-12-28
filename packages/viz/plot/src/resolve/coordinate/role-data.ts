@@ -2,8 +2,8 @@ import type { DataRecord, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@retikz/data';
 
 import type { TickSet } from '../../contract';
-import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../providers';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PathClosureKind, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';

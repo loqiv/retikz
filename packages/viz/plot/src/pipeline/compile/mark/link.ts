@@ -1,10 +1,12 @@
 import type { PathCommand } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 
-import type { CoordinateFrame, InputMarkInstance } from '../../../contract';
-import { coordinateRoleNames, expandMarkInstances, mapPositionInput, PlotWarningCode } from '../../../contract';
+import type { CoordinateFrame } from '../../../contract';
+import { coordinateRoleNames, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { assertRibbonCommandsCompatible, canProjectSegment, projectCoordinateSegment } from '../../../geometry';
+import type { InputMarkInstance } from '../../../providers';
+import { expandMarkInstances, mapPositionInput } from '../../../providers';
 import { parseCoordinateProjection } from '../../../resolve';
 import type { IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';

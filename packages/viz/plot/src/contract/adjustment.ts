@@ -4,7 +4,7 @@ import type { ZodType } from 'zod';
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
 import type { DimensionRole } from '../shared';
 import type { MarkChannels, MarkInstance } from './mark';
-import type { MappedRoleValue, PositionScale } from './scale';
+import type { MappedRoleValue, PositionScale, RoleRangeExtents } from './scale';
 
 /** Mark 暴露给位置调整管线的稳定目标（包内基类型） */
 export type MarkAdjustmentTarget = {
@@ -57,17 +57,7 @@ export type ScreenAdjustmentContext = Readonly<{
 }>;
 
 /** 角色空间位置调整在各角色数值两侧可能产生的保守偏移包络 */
-export type RolePositionAdjustmentEnvelope = Partial<
-  Record<
-    DimensionRole,
-    {
-      /** 向角色数值减小一侧的最大偏移量 */
-      lower: number;
-      /** 向角色数值增大一侧的最大偏移量 */
-      upper: number;
-    }
-  >
->;
+export type RolePositionAdjustmentEnvelope = Partial<Record<DimensionRole, RoleRangeExtents>>;
 
 /**
  * 在角色坐标空间调整位置的能力定义
@@ -149,16 +139,6 @@ export type AnyPositionAdjustmentDefinition =
       /** 计算屏幕空间调整后的位置数组 */
       adjust: (operation: never, context: ScreenAdjustmentContext) => ReadonlyArray<Position | null>;
     };
-
-/** 一次位置调整执行的最终位置结果（包内契约） */
-export type MarkPositionResolution = {
-  /** 包含角色值与最终屏幕位置的目标列表 */
-  targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>;
-  /** 按稳定 target key 读取最终屏幕位置 */
-  positionFor: (key: string) => Position | null;
-  /** 按同一稳定 key 读取目标事实源，包含角色调整后的参数 */
-  targetFor: (key: string) => ProjectedMarkAdjustmentTarget | undefined;
-};
 
 /**
  * 定义角色空间的位置调整能力

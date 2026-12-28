@@ -5,7 +5,7 @@ import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
 import type { CoordinateFrame } from '../../../contract';
-import { coordinateRoleNames, getPositionForRole } from '../../../contract';
+import { coordinateRoleNames } from '../../../contract';
 import {
   appendReturnPathCommands,
   canProjectPolyline,
@@ -14,7 +14,7 @@ import {
   projectCoordinatePolyline,
   reversePathCommands,
 } from '../../../geometry';
-import { mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
+import { getPositionForRole, mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
 import type { CanonicalPathClosure } from '../../../resolve';
 import { resolveDefaultPathBaseline } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';

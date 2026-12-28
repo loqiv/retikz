@@ -113,6 +113,7 @@ describe('标记放置管线', () => {
       domain: [0, 1, 2],
       bandwidth: 0,
       step: 100,
+      continuity: 'discrete',
       ticks: () => ({ values: [0, 1, 2], labels: ['0', '1', '2'] }),
       range: [0, 300],
     };
@@ -1092,6 +1093,7 @@ describe('标记放置管线', () => {
       domain: [0, 1],
       bandwidth: step,
       step,
+      continuity: step > 0 ? 'discrete' : 'continuous',
       ticks: () => ({ values: [0, 1], labels: ['0', '1'] }),
       range: [0, 200],
     });

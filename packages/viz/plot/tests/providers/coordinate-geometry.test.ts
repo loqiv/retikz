@@ -22,6 +22,7 @@ const stubScale: PositionScale = {
   domain: [0, 60, 120, 180, 240, 300],
   bandwidth: 60,
   step: 60,
+  continuity: 'discrete',
   range: [0, 360],
   ticks: () => ({ values: [], labels: [] }),
 };

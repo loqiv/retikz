@@ -4,8 +4,9 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, MarkInstance } from '../../../contract';
-import { coordinateRoleNames, mapPositionInput } from '../../../contract';
+import { coordinateRoleNames } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { mapPositionInput } from '../../../providers';
 import type { IRPlotLinkMark, IRPlotLinkStepTarget, IRPlotMarkTarget, IRPlotPositionEncoding } from '../../../schemas';
 import type { CoreMarkLoweringContext } from '../types';
 

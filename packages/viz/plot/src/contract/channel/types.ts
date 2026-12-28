@@ -84,9 +84,9 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
  * 单个视觉通道的绑定结果，包含逐行求值器与可选比例尺描述符
  * @template T 通道解析产出的视觉值类型
  */
-export type ChannelResolution<T> = {
+export type ChannelResolution<T extends JsonValue = JsonValue> = {
   /** 逐行通道值求值器 */
-  evaluate: (row: DataRecord) => T | undefined;
+  evaluate: ChannelValueEvaluator<T>;
   /** 视觉通道比例尺描述符；无图例或无需向外暴露映射时省略 */
   descriptor?: ChannelScaleDescriptor;
 };
@@ -126,7 +126,7 @@ export type PaintChannelOptions = Readonly<{
  * 直接字段解析通道的校验配置（不支持绑定比例尺）
  * @template T 原始字段解析成功时返回的视觉值类型
  */
-export type DirectChannelOptions<T> = Readonly<{
+export type DirectChannelOptions<T extends JsonValue = JsonValue> = Readonly<{
   /** 允许绑定的字段测量类型；省略表示不做类型限制，冲突时在绑定期报错 */
   expectedFieldType?: FieldMeasurementType;
   /** 将数据行中的原始字段值转换为目标视觉值；返回 `undefined` 表示该行跳过并触发行级诊断 */
@@ -147,8 +147,6 @@ export type AttributeMappingOptions = Readonly<{
   fieldType?: FieldMeasurementType;
   /** 比例尺未显式声明 `range` 时的默认输出范围 */
   defaultRange?: ReadonlyArray<string> | ReadonlyArray<number>;
-  /** 供自定义颜色插值比例尺使用的命名插值器映射 */
-  interpolators?: ReadonlyMap<string, (fraction: number) => string>;
 }>;
 
 /** 视觉通道绑定阶段可用的预绑定映射能力集合 */
@@ -158,7 +156,7 @@ export type ChannelMappingCapabilities = Readonly<{
   /** 按颜色比例尺契约解析逐行颜色值与图例描述符 */
   paint: (options?: PaintChannelOptions) => ChannelResolution<IRPaintValue>;
   /** 按直接字段解析契约校验并解析非比例尺视觉值（绑定 `scale` 时报错） */
-  direct: <T>(options: DirectChannelOptions<T>) => ChannelResolution<T>;
+  direct: <T extends JsonValue>(options: DirectChannelOptions<T>) => ChannelResolution<T>;
   /** 解析绑定或合成比例尺操作为底层 `ScaleResolution`，与图例采样共享同一数学映射 */
   attribute: (options?: AttributeMappingOptions) => ScaleResolution;
   /** 按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `fieldOrder`） */
@@ -166,8 +164,6 @@ export type ChannelMappingCapabilities = Readonly<{
     values?: ReadonlyArray<unknown>,
     order?: NonNullable<IRDataFieldDefinition['order']>,
   ) => ReadonlyArray<string | number>;
-  /** 按注册名称获取 `[0, 1] -> color` 配色插值函数；未注册时报错 */
-  requireColorInterpolator: (schemeName: string) => (t: number) => string;
   /** 当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状） */
   palette: Readonly<IRPlotPaletteResolution> | undefined;
 }>;

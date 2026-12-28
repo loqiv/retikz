@@ -73,13 +73,3 @@ export const getChannelField = (channel: IRPlotChannel): string =>
  */
 export const getChannelScale = (channel: IRPlotChannel): string | undefined =>
   typeof channel === 'string' ? undefined : channel.scale;
-
-/** 判断未知值是否符合 `IRPlotChannel` 通道绑定形态（裸字段字符串或 `{ field, scale }`） */
-export const isPlotChannel = (value: unknown): value is IRPlotChannel =>
-  typeof value === 'string' ||
-  (typeof value === 'object' &&
-    value !== null &&
-    'field' in value &&
-    typeof value.field === 'string' &&
-    'scale' in value &&
-    typeof value.scale === 'string');

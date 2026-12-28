@@ -99,6 +99,7 @@ const fakeScale = (
   domain,
   bandwidth: 0,
   step: 0,
+  continuity: 'continuous',
   ticks: () => ({ values: [], labels: [] }),
   range: [scaleRange[0], scaleRange[1]],
 });

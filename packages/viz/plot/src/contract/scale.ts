@@ -18,6 +18,14 @@ export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 /** 单个位置角色经比例尺映射后的值域数值（非原始数据值，也不必然等于屏幕像素，例如极坐标角向为角度） */
 export type MappedRoleValue = number;
 
+/** 坐标角色两端的留白距离、净空或位置调整偏移包络度量 */
+export type RoleRangeExtents = {
+  /** 角色数值减小一侧的外延距离、净空或最大偏移 */
+  lower: number;
+  /** 角色数值增大一侧的外延距离、净空或最大偏移 */
+  upper: number;
+};
+
 /** 刻度值 + 标签集（axis 与同维 grid 复用同一份） */
 export type TickSet = {
   /** 按显示顺序排列的刻度原始值 */
@@ -54,8 +62,8 @@ export type PositionScale = Readonly<{
   bandwidth: number;
   /** 当前值域下的离散刻度步长；连续比例尺为 `0` */
   step: number;
-  /** 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导 */
-  continuity?: PositionScaleContinuity;
+  /** 位置比例尺拓扑连续性（`discrete` 或 `continuous`） */
+  continuity: PositionScaleContinuity;
   /** 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度 */
   ticks: (count?: number) => TickSet;
   /** 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签 */

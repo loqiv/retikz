@@ -1,15 +1,17 @@
 import { readFieldPath } from '@retikz/data';
 
-import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
-import { expandMarkInstances, PlotWarningCode } from '../../../contract';
+import type { CoordinateFrame, MarkChannels } from '../../../contract';
+import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectCell, projectCoordinateCell } from '../../../geometry';
+import type { InputMarkInstance } from '../../../providers';
 import {
   assertFixedRolesMapped,
   buildCellProjectionOptions,
   buildIntervalContext,
   buildMarkCell,
   collectCellProjectionResolvers,
+  expandMarkInstances,
   mergeRowCellProjection,
 } from '../../../providers';
 import { parseCoordinateProjection } from '../../../resolve';

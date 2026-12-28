@@ -1,6 +1,5 @@
 import type { IRGraphicStyle } from '@retikz/core';
 
-import { isPlotChannel } from '../../contract';
 import type { IRPlotChannel, IRPlotMark } from '../../schemas';
 
 /** 允许直接挂载在 `mark.encodings` 顶层的内置视觉通道字段名（排除 `order`/`series`/`position` 等结构字段） */
@@ -27,6 +26,16 @@ type MarkPropertyValue<TMark extends IRPlotMark, TProperty extends PropertyKey> 
     ? MarkPropertiesOf<TMark>[TProperty]
     : never
   : never;
+
+/** 判断未知值是否符合 `IRPlotChannel` 通道绑定形态（裸字段字符串或 `{ field, scale }`） */
+export const isPlotChannel = (value: unknown): value is IRPlotChannel =>
+  typeof value === 'string' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    'field' in value &&
+    typeof value.field === 'string' &&
+    'scale' in value &&
+    typeof value.scale === 'string');
 
 /** 读取图元指定视觉通道或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员；非内置视觉通道只从 `encodings.channels` 读取，避免被同名结构字段抢占 */
 export const getMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined => {

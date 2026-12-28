@@ -1,11 +1,11 @@
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 
+import type { MappedRoleValue, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotIntervalBoundEncoding, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
 import { PlotMark, PositionEdge } from '../../schemas';
 import { DimensionRole } from '../../shared';
-import type { MappedRoleValue, PositionScale } from '../scale';
 
 /** 区间图元单个坐标角色的显式 `[from, to]` 边界编码 */
 type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;

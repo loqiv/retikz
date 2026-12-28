@@ -14,15 +14,10 @@ import type {
   PositionScale,
   TickSet,
 } from '../../contract';
-import {
-  coordinateRoleNames,
-  getIntervalExtentBound,
-  getPositionForRole,
-  PositionScaleContinuity,
-  readCoordinateScaleNames,
-} from '../../contract';
+import { coordinateRoleNames, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { addMarginReserve } from '../../geometry';
+import { getIntervalExtentBound, getPositionForRole } from '../../providers';
 import type {
   IRPlot,
   IRPlotAxisGuide,

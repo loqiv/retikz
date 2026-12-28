@@ -373,7 +373,7 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 export type MappedRoleValue = number;
 ```
 
-#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={46}>PositionScale</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={54}>PositionScale</ApiSourceLink>
 
 Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales. Range updates rebuild a new instance internally and never mutate published scales in place
 
@@ -383,16 +383,16 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 
 <ApiTable>
 
-| Member                 | Type                                  | Default | Description                                                                                                                                                     |
-| ---------------------- | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth`   | `number`                              | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales)                                                               |
-| `readonly continuity?` | `PositionScaleContinuity`             | —       | Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs                     |
-| `readonly domain`      | `ReadonlyArray<IRDataScalarValue>`    | —       | Current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                                        |
-| `readonly map`         | `(value: unknown) => MappedRoleValue` | —       | Maps a data value to a role range-space numeric value (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
-| `readonly range`       | `NumericRange`                        | —       | Effective output range `[start, end]` after applying `reverse`                                                                                                  |
-| `readonly step`        | `number`                              | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                           |
-| `readonly tickKind?`   | `FieldMeasurementType`                | —       | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels                                                             |
-| `readonly ticks`       | `(count?: number) => TickSet`         | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales                   |
+| Member                | Type                                  | Default | Description                                                                                                                                                     |
+| --------------------- | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly bandwidth`  | `number`                              | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales)                                                               |
+| `readonly continuity` | `PositionScaleContinuity`             | —       | Topological continuity of the position scale (`discrete` or `continuous`)                                                                                       |
+| `readonly domain`     | `ReadonlyArray<IRDataScalarValue>`    | —       | Current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                                        |
+| `readonly map`        | `(value: unknown) => MappedRoleValue` | —       | Maps a data value to a role range-space numeric value (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
+| `readonly range`      | `NumericRange`                        | —       | Effective output range `[start, end]` after applying `reverse`                                                                                                  |
+| `readonly step`       | `number`                              | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                           |
+| `readonly tickKind?`  | `FieldMeasurementType`                | —       | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels                                                             |
+| `readonly ticks`      | `(count?: number) => TickSet`         | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales                   |
 
 </ApiTable>
 
@@ -407,7 +407,7 @@ export type PositionScale = Readonly<{
   range: NumericRange;
   bandwidth: number;
   step: number;
-  continuity?: PositionScaleContinuity;
+  continuity: PositionScaleContinuity;
   ticks: (count?: number) => TickSet;
   tickKind?: FieldMeasurementType;
 }>;
@@ -428,7 +428,7 @@ export const PositionScaleContinuity = {
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 ```
 
-#### <ApiSourceLink label={"PositionScalePolicy"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={30}>PositionScalePolicy</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScalePolicy"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={38}>PositionScalePolicy</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -460,7 +460,7 @@ export type PositionScalePolicy = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={22}>TickSet</ApiSourceLink>
+#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={30}>TickSet</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

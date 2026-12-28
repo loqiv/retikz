@@ -1,7 +1,8 @@
 import { createDataView, FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { getChannelField, getChannelScale, readPositionValue } from '../../src/contract';
+import { getChannelField, getChannelScale } from '../../src/contract';
+import { readPositionValue } from '../../src/providers';
 import { createChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
 import {
   collectMarkFields,

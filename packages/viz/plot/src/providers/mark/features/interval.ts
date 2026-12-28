@@ -10,18 +10,13 @@ import type {
   MarkChannels,
   PositionScale,
 } from '../../../contract';
-import {
-  coordinateRoleNames,
-  getIntervalExtentBound,
-  getIntervalGroupField,
-  mapPositionInput,
-  PositionScaleContinuity,
-} from '../../../contract';
+import { coordinateRoleNames, PositionScaleContinuity } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectCell } from '../../../geometry';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
+import { getIntervalExtentBound, getIntervalGroupField, mapPositionInput } from '../position';
 import { mapRoleValue } from '../roles';
 import type { MarkDefinition } from '../types';
 
@@ -104,8 +99,7 @@ const roleOutputIntervalOf = (
   }
 
   const group = getIntervalGroupField(mark, role);
-  const isDiscrete =
-    scale.continuity !== undefined ? scale.continuity === PositionScaleContinuity.Discrete : scale.bandwidth > 0;
+  const isDiscrete = scale.continuity === PositionScaleContinuity.Discrete;
   if (group !== undefined || isDiscrete) {
     if (group !== undefined && (!Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0)) {
       throw new RetikzPlotError(

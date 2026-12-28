@@ -1,9 +1,17 @@
 import type { Position } from '@retikz/math';
 
-import type { CoordinateFrame, InputMarkInstance } from '../../../contract';
-import { expandMarkInstances, formatMarkInstanceKey, PlotWarningCode } from '../../../contract';
+import type { CoordinateFrame } from '../../../contract';
+import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { assertFixedRolesMapped, mapMarkRoles, projectRoleAnchor, readRoleValues } from '../../../providers';
+import type { InputMarkInstance } from '../../../providers';
+import {
+  assertFixedRolesMapped,
+  expandMarkInstances,
+  formatMarkInstanceKey,
+  mapMarkRoles,
+  projectRoleAnchor,
+  readRoleValues,
+} from '../../../providers';
 import type { IRPlotPointMark } from '../../../schemas';
 import { MarkOrientationKind } from '../../../schemas';
 import { isDimensionRole } from '../../../shared';

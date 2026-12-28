@@ -27,6 +27,7 @@ const fakeScale = (
   domain,
   bandwidth: 0,
   step: 0,
+  continuity: 'continuous',
   ticks: () => ({ values: [], labels: [] }),
   range: [scaleRange[0], scaleRange[1]],
 });
@@ -36,6 +37,7 @@ const fakeTickScale = (map: (value: number) => number, values: Array<number>): P
   domain: [values[0], values[values.length - 1]],
   bandwidth: 0,
   step: 0,
+  continuity: 'continuous',
   ticks: () => ({ values, labels: values.map(value => String(value)) }),
   range: [map(values[0]), map(values[values.length - 1])],
 });
@@ -52,6 +54,7 @@ const fakeBandScale = (
   domain: Object.keys(coordinates),
   bandwidth,
   step: bandwidth,
+  continuity: 'discrete',
   ticks: () => ({ values: Object.keys(coordinates), labels: Object.keys(coordinates) }),
   tickKind: 'categorical',
   range: [scaleRange[0], scaleRange[1]],

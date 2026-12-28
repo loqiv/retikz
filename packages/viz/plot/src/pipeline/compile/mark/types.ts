@@ -2,14 +2,8 @@ import type { PathCommand } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
-import type {
-  CellGeometry,
-  CoordinateFrame,
-  MarkInstance,
-  MarkPositionResolution,
-  PlotWarningReporter,
-} from '../../../contract';
-import type { CoordinateProjectionBinding } from '../../../resolve';
+import type { CellGeometry, CoordinateFrame, MarkInstance } from '../../../contract';
+import type { CoordinateProjectionBinding, MarkPositionResolution, PlotWarningReporter } from '../../../resolve';
 import type {
   IRPlotIntervalMark,
   IRPlotLinkMark,

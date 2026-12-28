@@ -1,8 +1,9 @@
 import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { PlotWarning, PlotWarningCode, PlotWarningEvent, PlotWarningReporter } from '../contract';
+import type { PlotWarning, PlotWarningCode } from '../contract';
 import { DEFAULT_PLOT_WARNINGS } from '../contract';
+import type { PlotWarningEvent, PlotWarningReporter } from '../resolve';
 import type { IRPlotMark } from '../schemas';
 import { isBuiltinChannelName } from '../schemas';
 

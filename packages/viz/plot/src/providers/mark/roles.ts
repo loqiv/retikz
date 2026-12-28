@@ -2,17 +2,12 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, PositionScale } from '../../contract';
-import {
-  coordinateRoleNames,
-  getIntervalExtentBound,
-  getPositionForRole,
-  mapPositionInput,
-  readPositionValue,
-} from '../../contract';
+import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark, PositionEdge } from '../../schemas';
 import type { DimensionRole } from '../../shared';
+import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from './position';
 
 /** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {
