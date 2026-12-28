@@ -240,6 +240,10 @@ const applyEncodingColor = (
         defaults: {
           ...plan.appearance.content?.defaults,
           style: { ...plan.appearance.content?.defaults?.style, color: cssColor },
+          node: {
+            ...plan.appearance.content?.defaults?.node,
+            style: { ...plan.appearance.content?.defaults?.node?.style, textColor: cssColor },
+          },
         },
       },
     };

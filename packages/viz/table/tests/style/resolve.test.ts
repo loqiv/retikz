@@ -1,4 +1,4 @@
-import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,6 +13,7 @@ import {
 const lightTheme = {
   mode: ThemeMode.Light,
   tokens: getDefaultCoreThemeTokens(ThemeMode.Light),
+  defaults: DEFAULT_CANONICAL_THEME.defaults,
 } as const;
 
 describe('Table Source 默认解析结果', () => {

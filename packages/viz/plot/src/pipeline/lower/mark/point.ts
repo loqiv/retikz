@@ -28,7 +28,10 @@ import {
 type PointGlyphStyleSource = Pick<
   NonNullable<IRPlotPointMark['properties']>,
   'padding' | 'minimumSize' | 'size' | 'stroke' | 'strokeWidth' | 'opacity' | 'rotate'
->;
+> & {
+  /** 是否按数据行编码 stroke；为 true 时不在图层默认中写入 stroke */
+  hasStrokeEncoding: boolean;
+};
 
 type TextNodeStaticProperties = Pick<NonNullable<IRPlotPointMark['properties']>, 'padding' | 'opacity' | 'rotate'>;
 
@@ -40,7 +43,11 @@ const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): 
     style: {
       ...(typeof fill === 'string' ? { color: fill } : {}),
       fill,
-      ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
+      ...(mark.stroke !== undefined
+        ? { stroke: mark.stroke }
+        : !mark.hasStrokeEncoding && typeof fill === 'string' && fill !== 'none'
+          ? { stroke: fill }
+          : {}),
       ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
       ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
     },
@@ -214,6 +221,7 @@ export const lowerCompiledPointMark = (
           size: getUnencodedMarkProperty(mark, 'size'),
           stroke: getUnencodedMarkProperty(mark, 'stroke'),
           strokeWidth: getUnencodedMarkProperty(mark, 'strokeWidth'),
+          hasStrokeEncoding: mark.encodings.stroke !== undefined,
         };
         return (color: IRPaintValue): IRNodeDefault => buildPointGlyphStyle(fillConstant ?? color, staticGlyphProps);
       })();

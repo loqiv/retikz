@@ -76,7 +76,17 @@ export const withGuideMasterColor = (layer: IRScope, masterColor: CssColorValue)
   layer.defaults?.style?.color === undefined
     ? {
         ...layer,
-        defaults: { ...layer.defaults, style: { ...layer.defaults?.style, color: masterColor } },
+        defaults: {
+          ...layer.defaults,
+          style: { ...layer.defaults?.style, color: masterColor },
+          node: {
+            ...layer.defaults?.node,
+            style: {
+              ...layer.defaults?.node?.style,
+              ...(layer.defaults?.node?.style?.textColor === undefined ? { textColor: masterColor } : {}),
+            },
+          },
+        },
       }
     : layer;
 
@@ -157,7 +167,7 @@ export const buildFacetHeaderScope = (header: CompiledFacetHeader): IRScope => {
     defaults: {
       style: { color: header.masterColor },
       node: {
-        style: { fill: 'none', stroke: 'none' },
+        style: { fill: 'none', stroke: 'none', textColor: header.masterColor },
         layout: { padding: 0 },
       },
     },

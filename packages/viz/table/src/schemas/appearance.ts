@@ -7,6 +7,7 @@ import {
   NodeLabelDefaultSchema,
   PathLabelDefaultSchema,
   PaintValueSchema,
+  ScopeDefaultsSchema,
   ScopeSchema,
 } from '@retikz/core';
 import { strictObject } from 'zod';
@@ -71,7 +72,7 @@ const TableCellScopeDefaultsSchema = strictObject({
   style: TableCellContentStyleDefaultsStyleSchema.nullable().optional(),
   node: TableCellNodeDefaultsSchema.nullable().optional(),
   path: TableCellPathDefaultsSchema.nullable().optional(),
-  reset: ScopeSchema.shape.defaults.unwrap().shape.reset.nullable().optional(),
+  reset: ScopeDefaultsSchema.shape.reset.nullable().optional(),
 }).describe('Sparse Core Scope descendant defaults for Table Cell content.');
 
 const TableCellContentStyleDefaultsSchema = strictObject({

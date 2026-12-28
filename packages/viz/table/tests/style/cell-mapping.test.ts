@@ -1,4 +1,4 @@
-import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineTableTheme, resolveTableThemeDefaults } from '../../src';
@@ -23,21 +23,24 @@ describe('Source 默认 Cell 映射', () => {
       { kind: 'detail', columns: [{ id: 'value', field: 'value' }] },
       { data: { reference: 'rows' }, datasets: { rows: [{ value: 1 }] } },
     );
-    const defaultTable = resolveTableThemeDefaults({ name: 'mapping', mode: ThemeMode.Light, tokens: lightTokens }, [
-      defineTableTheme({
-        name: 'mapping',
-        resolve: () => ({
-          defaults: {
-            defaultCellStyle: {
-              body: {
-                content: { defaults: { node: { style: { font: { family: 'monospace', weight: 400 } } } } },
+    const defaultTable = resolveTableThemeDefaults(
+      { name: 'mapping', mode: ThemeMode.Light, tokens: lightTokens, defaults: DEFAULT_CANONICAL_THEME.defaults },
+      [
+        defineTableTheme({
+          name: 'mapping',
+          resolve: () => ({
+            defaults: {
+              defaultCellStyle: {
+                body: {
+                  content: { defaults: { node: { style: { font: { family: 'monospace', weight: 400 } } } } },
+                },
+                columnHeader: { content: { defaults: { style: { color: '#123456' } } } },
               },
-              columnHeader: { content: { defaults: { style: { color: '#123456' } } } },
             },
-          },
+          }),
         }),
-      }),
-    ]);
+      ],
+    );
     const result = resolveTableCellPlans(model, { defaultTable, scaleContext });
 
     expect(result.cells[0]).toMatchObject({
@@ -89,7 +92,7 @@ describe('Source 默认 Cell 映射', () => {
       { data: { reference: 'rows' }, datasets: { rows: [{ value: 1 }] } },
     );
     const defaultTable = resolveTableThemeDefaults(
-      { name: 'transparent', mode: ThemeMode.Light, tokens: lightTokens },
+      { name: 'transparent', mode: ThemeMode.Light, tokens: lightTokens, defaults: DEFAULT_CANONICAL_THEME.defaults },
       [
         defineTableTheme({
           name: 'transparent',
