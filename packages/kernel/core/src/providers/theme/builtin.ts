@@ -122,7 +122,7 @@ export const BUILTIN_LIGHT_TOKENS: IRThemeTokens = {
   },
   spacing: 4,
   radius: 6,
-  stroke: 1.5,
+  stroke: 1,
   shadow: {
     sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
     md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
@@ -183,8 +183,8 @@ export const BUILTIN_DEFAULTS: IRStyleDefaults = {
   node: {
     shape: { type: BuiltinShape.Rectangle, params: { cornerRadius: '$radius.md' } },
     style: {
-      fill: '$color.background.surface',
-      stroke: '$color.foreground.muted',
+      fill: 'transparent',
+      stroke: '$color.foreground.primary',
       strokeWidth: '$stroke.normal',
       textColor: '$color.foreground.primary',
       font: { family: '$font.sans' },

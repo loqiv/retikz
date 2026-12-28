@@ -22,7 +22,7 @@ describe('ADR-005 主题结构与 7 域 Token 解析', () => {
     expect(resolved.tokens.font.lineHeight).toBe(1.2);
     expect(resolved.tokens.spacing).toEqual({ base: 4, xs: 2, sm: 4, md: 8, lg: 12, xl: 16 });
     expect(resolved.tokens.radius).toEqual({ base: 6, none: 0, sm: 3, md: 6, lg: 9, full: 9999 });
-    expect(resolved.tokens.stroke).toEqual({ base: 1.5, thin: 0.75, normal: 1.5, thick: 2.25 });
+    expect(resolved.tokens.stroke).toEqual({ base: 1, thin: 0.5, normal: 1, thick: 1.5 });
     expect(resolved.tokens.palette.categorical).toHaveLength(16);
     expect(resolved.tokens.palette.sequential).toHaveLength(5);
     expect(resolved.tokens.palette.diverging).toHaveLength(5);

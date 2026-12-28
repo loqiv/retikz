@@ -203,7 +203,7 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
     );
     expect(lightResolved.defaults.node?.style.stroke).toBe('$color.emphasis.primary');
     expect(lightResolved.defaults.node?.style.strokeWidth).toBe('$stroke.thin');
-    expect(lightResolved.defaults.node?.style.fill).toBe('$color.background.surface');
+    expect(lightResolved.defaults.node?.style.fill).toBe('transparent');
     expect(lightResolved.defaults.node?.layout.padding).toBe('$spacing.xl');
     expect(lightResolved.defaults.path?.mark).toEqual({
       shape: 'circle',
@@ -215,7 +215,7 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
 
     const darkResolved = resolveTheme({ name: 'brand', mode: 'dark' }, ['theme'], registry);
     const darkNode = resolveTestNode({ type: 'node', text: 'Dark' }, { theme: darkResolved });
-    expect(darkNode.style.fill).toBe('#0f172a');
+    expect(darkNode.style.fill).toBe('transparent');
     expect(darkNode.style.stroke).toBe('#1d4ed8');
   });
 
@@ -226,8 +226,8 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
     const lightNode = resolveTestNode({ type: 'node', text: 'Hello', label: { text: 'Cap' } }, { theme: lightTheme });
     expect(lightNode.shape.name).toBe('rectangle');
     expect(lightNode.shape.params).toMatchObject({ cornerRadius: lightTheme.tokens.radius.md });
-    expect(lightNode.style.fill).toBe(lightTheme.tokens.color.background.surface);
-    expect(lightNode.style.stroke).toBe(lightTheme.tokens.color.foreground.muted);
+    expect(lightNode.style.fill).toBe('transparent');
+    expect(lightNode.style.stroke).toBe(lightTheme.tokens.color.foreground.primary);
     expect(lightNode.style.strokeWidth).toBe(lightTheme.tokens.stroke.normal);
     expect(lightNode.text?.color).toBe(lightTheme.tokens.color.foreground.primary);
     expect(lightNode.text?.font.family).toBe(lightTheme.tokens.font.sans);
@@ -240,10 +240,10 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
     expect(lightNode.labels[0].distance).toBe(lightTheme.tokens.spacing.lg);
 
     const darkNode = resolveTestNode({ type: 'node', text: 'Hello' }, { theme: darkTheme });
-    expect(darkNode.style.fill).toBe(darkTheme.tokens.color.background.surface);
-    expect(darkNode.style.stroke).toBe(darkTheme.tokens.color.foreground.muted);
+    expect(darkNode.style.fill).toBe('transparent');
+    expect(darkNode.style.stroke).toBe(darkTheme.tokens.color.foreground.primary);
     expect(darkNode.text?.color).toBe(darkTheme.tokens.color.foreground.primary);
-    expect(darkNode.style.fill).not.toBe(lightNode.style.fill);
+    expect(darkNode.style.stroke).not.toBe(lightNode.style.stroke);
 
     const lightPath = resolveTestPath({ label: { text: 'Edge' } }, { theme: lightTheme });
     expect(lightPath.canonicalPath.stroke).toBe(lightTheme.tokens.color.foreground.primary);
@@ -374,16 +374,16 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
   it('T07-05: Node.style.color 正交；Path.style.color 同步描边/箭头/标记/标签；显式 path.style.stroke 在自定义主题下保持 contextStroke 继承', () => {
     const theme = resolveTheme({ mode: 'light' });
     const nodeWithColorOnly = resolveTestNode({ type: 'node', text: 'A', style: { color: '#ff0000' } }, { theme });
-    expect(nodeWithColorOnly.style.fill).toBe(theme.tokens.color.background.surface);
-    expect(nodeWithColorOnly.style.stroke).toBe(theme.tokens.color.foreground.muted);
+    expect(nodeWithColorOnly.style.fill).toBe('transparent');
+    expect(nodeWithColorOnly.style.stroke).toBe(theme.tokens.color.foreground.primary);
     expect(nodeWithColorOnly.text?.color).toBe(theme.tokens.color.foreground.primary);
 
     const nodeWithNumericTint = resolveTestNode(
       { type: 'node', text: 'B', style: { color: '#ff0000', fill: 0.2, stroke: 0.8, textColor: 1 } },
       { theme },
     );
-    expect(nodeWithNumericTint.style.fill).not.toBe(theme.tokens.color.background.surface);
-    expect(nodeWithNumericTint.style.stroke).not.toBe(theme.tokens.color.foreground.muted);
+    expect(nodeWithNumericTint.style.fill).not.toBe('transparent');
+    expect(nodeWithNumericTint.style.stroke).not.toBe(theme.tokens.color.foreground.primary);
     expect(nodeWithNumericTint.text?.color).toBe('#ff0000');
 
     // Path 设置 style.color 同步影响描边、端点箭头、沿线标记与路径标签

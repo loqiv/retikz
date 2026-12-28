@@ -451,11 +451,11 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
 
     const nodeFromInner = resolveTestNode({ type: 'node' }, { theme, scopeDefaults: inner.defaults });
     expect(nodeFromInner.style.fill).toBe('#ff0000');
-    expect(nodeFromInner.style.strokeWidth).toBe(2.25); // 继承自 outer $stroke.thick
+    expect(nodeFromInner.style.strokeWidth).toBe(1.5); // 继承自 outer $stroke.thick (1 * 1.5)
     expect(nodeFromInner.layout.padding).toEqual({ top: 10, right: 10, bottom: 10, left: 10 });
 
     const nodeFromReset = resolveTestNode({ type: 'node' }, { theme, scopeDefaults: resetScope.defaults });
-    expect(nodeFromReset.style.fill).toBe(theme.tokens.color.background.surface);
+    expect(nodeFromReset.style.fill).toBe('transparent');
     expect(nodeFromReset.style.strokeWidth).toBe(theme.tokens.stroke.normal);
   });
 
