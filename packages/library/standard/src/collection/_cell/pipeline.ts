@@ -101,10 +101,14 @@ const cellContentDefaults = (
   style: Pick<CanonicalCell['style'], 'font' | 'textColor' | 'color'>,
 ): NonNullable<CompositeCompileScopeProperties['defaults']> => {
   const { font, textColor, color } = style;
-  const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
+  const effectiveTextColor = textColor ?? color;
+  const textStyle = {
+    ...(font === undefined ? {} : { font }),
+    ...(effectiveTextColor === undefined ? {} : { textColor: effectiveTextColor }),
+  };
   const labelTextStyle = {
     ...(font === undefined ? {} : { font }),
-    ...(textColor === undefined || textColor === 'contrast' ? {} : { textColor }),
+    ...(effectiveTextColor === undefined || effectiveTextColor === 'contrast' ? {} : { textColor: effectiveTextColor }),
   };
   return {
     ...(color === undefined ? {} : { style: { color } }),

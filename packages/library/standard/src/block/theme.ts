@@ -16,7 +16,12 @@ export const blockAffixAppearance = (color: CssColorValue, slot: 'prefix' | 'suf
   defaults: {
     node: {
       ...(slot === 'suffix' ? { layout: { padding: { top: 2, right: 4, bottom: 2, left: 4 } } } : {}),
-      style: { font: { size: slot === 'suffix' ? 12 : 14 }, textColor: color, stroke: 'none' as const },
+      style: {
+        font: { size: slot === 'suffix' ? 12 : 14 },
+        textColor: color,
+        fill: 'none' as const,
+        stroke: 'none' as const,
+      },
     },
   },
 });

@@ -80,7 +80,20 @@ export const buildSurfaceLayers = (
         ...envelope,
         content,
         ...(border ? [border] : []),
-        ...(reference ? [nextContext.createScope({ defaults: { reset: true } }, [reference])] : []),
+        ...(reference
+          ? [
+              nextContext.createScope({ defaults: { reset: true } }, [
+                {
+                  ...reference,
+                  shape: reference.shape ?? 'rectangle',
+                  rotate: reference.rotate ?? 0,
+                  scale: reference.scale ?? 1,
+                  layout: { padding: 0, margin: 0, ...reference.layout },
+                  style: { fill: 'none', stroke: 'none', ...reference.style },
+                },
+              ]),
+            ]
+          : []),
       ]),
     ],
   };

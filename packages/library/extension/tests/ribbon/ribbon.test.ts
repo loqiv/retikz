@@ -140,7 +140,7 @@ describe('编译功能区', () => {
     const compiled = compileRibbonResult(scene([ribbon()]), { padding: 0 }).scene;
     const prim = pathPrim(compiled.primitives[0]);
 
-    expect(prim.fill).toBe('currentColor');
+    expect(prim.fill).toBe('#09090b');
     expect(prim.stroke).toBeUndefined();
     expect(prim.commands).toEqual([
       { kind: 'move', to: [0, 2] },
