@@ -14,6 +14,7 @@ import {
   resolveContextualColor,
   resolveDropShadow,
   resolveGraphicOpacity,
+  resolveStrokeToken,
 } from '@retikz/core';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
@@ -132,7 +133,7 @@ const comparablePaint = (
   field: 'fill' | 'stroke',
 ): JsonValue => {
   if (paint === undefined) return null;
-  if (typeof paint === 'number') {
+  if (typeof paint === 'number' || typeof paint === 'string') {
     try {
       return resolveContextualColor(paint, { masterColor, theme, fieldPath: ['style', field] });
     } catch (error) {
@@ -151,13 +152,32 @@ const resolveMergedSegmentAppearance = (
   const merged = mergeGraphicStyle<IRPathStyle>(defaultStyle, style);
   const opacity = resolveGraphicOpacity(merged.opacity);
   const strokeSource = merged.stroke ?? merged.color;
-  const shadow = resolveDropShadow(merged.shadow, theme.tokens);
+  let shadow: JsonValue = null;
+  if (merged.shadow !== undefined) {
+    try {
+      shadow = resolveDropShadow(merged.shadow, theme.tokens) ?? null;
+    } catch (error) {
+      if (error instanceof RetikzCoreError) shadow = merged.shadow as JsonValue;
+      else throw error;
+    }
+  }
+  let resolvedStrokeWidth: number | string = 1;
+  if (merged.strokeWidth !== undefined) {
+    try {
+      resolvedStrokeWidth = resolveStrokeToken(merged.strokeWidth, theme.tokens.stroke, ['style', 'strokeWidth']);
+    } catch (error) {
+      if (error instanceof RetikzCoreError) resolvedStrokeWidth = merged.strokeWidth;
+      else throw error;
+    }
+  }
+  const isStrokeEnabled =
+    merged.stroke === 'none' ? false : strokeSource !== undefined || merged.strokeWidth !== undefined;
 
   return {
     fill: comparablePaint(merged.fill, merged.color, theme, 'fill'),
     stroke: comparablePaint(strokeSource, merged.color, theme, 'stroke'),
-    strokeWidth: merged.strokeWidth ?? 1,
-    isStrokeEnabled: strokeSource !== undefined || merged.strokeWidth !== undefined,
+    strokeWidth: resolvedStrokeWidth,
+    isStrokeEnabled,
     fillRule: merged.fillRule ?? 'nonzero',
     dashPattern: merged.dashPattern === undefined ? [] : [...merged.dashPattern],
     dashOffset: merged.dashOffset ?? 0,
@@ -167,7 +187,7 @@ const resolveMergedSegmentAppearance = (
     opacity: opacity.opacity ?? 1,
     fillOpacity: opacity.fillOpacity ?? 1,
     strokeOpacity: opacity.strokeOpacity ?? 1,
-    shadow: shadow ?? null,
+    shadow,
   };
 };
 
