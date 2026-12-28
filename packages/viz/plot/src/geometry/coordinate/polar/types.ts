@@ -1,9 +1,10 @@
 import type { TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, PositionScale, TickSet } from '../../../contract';
+import type { CoordinateFrame, CoordinateRoleCapability, TickSet } from '../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../schemas';
-import type { DimensionRole } from '../../../shared';
+
+type RequiredPolarRoleCapability = Required<CoordinateRoleCapability>;
 
 /** 极坐标角向标签的布局输入 */
 export type PolarAngularLabel = {
@@ -61,7 +62,11 @@ export type PolarLayout = {
 /** 二维极坐标内置坐标帧（仅在极坐标 provider 内部使用） */
 export type PolarCoordinateFrame = CoordinateFrame & {
   type: typeof BuiltinPlotCoordinate.Polar2D;
-  roles: ReadonlyArray<DimensionRole>;
+  roles: Readonly<{
+    x: RequiredPolarRoleCapability;
+    y: RequiredPolarRoleCapability;
+    z?: never;
+  }>;
   center: Position;
   innerRadius: number;
   outerRadius: number;
@@ -69,15 +74,6 @@ export type PolarCoordinateFrame = CoordinateFrame & {
   endAngle: number;
   interpolation: PolarInterpolation;
   angularSkeleton: ReadonlyArray<number>;
-  primary: PositionScale;
-  secondary: PositionScale;
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
-  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
-  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
-  supportsClosedPath?: true;
-  defaultPathClosed?: true;
-  supportsAxisMonotoneCurve?: false;
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
   projectCell: NonNullable<CoordinateFrame['projectCell']>;
 };
@@ -85,19 +81,18 @@ export type PolarCoordinateFrame = CoordinateFrame & {
 /** 一维极坐标内置坐标帧（仅在极坐标 provider 内部使用） */
 export type Polar1DCoordinateFrame = CoordinateFrame & {
   type: typeof BuiltinPlotCoordinate.Polar1D;
-  supportsPlotArea: false;
-  roles: ReadonlyArray<DimensionRole>;
+  plotAreaGeometry: null;
+  roles: Readonly<{
+    x: RequiredPolarRoleCapability;
+    y?: never;
+    z?: never;
+  }>;
   center: Position;
   radius: number;
   startAngle: number;
   endAngle: number;
   continuousAngle: boolean;
-  primary: PositionScale;
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
-  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
-  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
-  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };
 

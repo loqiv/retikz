@@ -413,7 +413,7 @@ The flow below shows explicit coordinate alignment: the coordinate system provid
 
 In polar coordinates, increasing the angle while keeping the radius fixed moves a point around a circle. Its direction of travel at the current position is the angular **tangent**. A direction perpendicular to that tangent is a **normal**. Increasing the radius while keeping the angle fixed instead moves the point away from the center: that is the radial tangent.
 
-The same position therefore has different coordinate directions to query. Built-in polar coordinates use `x` for angle and `y` for radius. The coordinate system exposes `tangentAt(role, mappedRoles)`: given the chosen coordinate direction and the point's current coordinate parameters, it returns a tangent on screen. Rotating that tangent clockwise by 90° gives the normal, so the coordinate system need not supply it separately. Cartesian directions are fixed; polar and other curved-coordinate directions can vary with position.
+The same position therefore has different coordinate directions to query. Built-in polar coordinates use `x` for angle and `y` for radius. Each role on the coordinate frame exposes `roles[role].tangentAt(mappedValues)`: given the point's current coordinate parameters, it returns the screen tangent along that role's increasing direction. Rotating that tangent clockwise by 90° gives the normal, so the coordinate system need not supply it separately. Cartesian directions are fixed; polar and other curved-coordinate directions can vary with position.
 
 **2. The point mark queries the direction at its own position**
 

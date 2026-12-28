@@ -1,20 +1,36 @@
 import type { NumericRange, Position } from '@retikz/math';
 import { boundsOf, centerOfBounds, clamp, DEFAULT_EPSILON, isFinitePoint, lerp, point, vector2 } from '@retikz/math';
 
-import type {
-  CellGeometry,
-  CellProjectionOptions,
-  CoordinateCell,
-  CoordinateFrame,
-  DensifyCellContourOptions,
-  DistinctRolePair,
-} from '../../contract';
+import type { CellGeometry, CellProjectionOptions, CoordinateCell, CoordinateFrame } from '../../contract';
+import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { CoordinateConnection } from '../../schemas';
 import { DimensionRole } from '../../shared';
 
+/** 互异的两个正交位置角色元组 */
+export type DistinctRolePair =
+  | readonly [typeof DimensionRole.X, typeof DimensionRole.Y | typeof DimensionRole.Z]
+  | readonly [typeof DimensionRole.Y, typeof DimensionRole.X | typeof DimensionRole.Z]
+  | readonly [typeof DimensionRole.Z, typeof DimensionRole.X | typeof DimensionRole.Y];
+
+/** `densifyCellContour` 的采样选项，控制两轴每条边的内部采样点数、逻辑角点圆角与角色顺序 */
+export type DensifyCellContourOptions = Readonly<{
+  /**
+   * 每条边起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数；`0` 表示单段直线，省略默认 `0`）。
+   * 传入标量时同时应用于两轴；传入对象时可分别指定 `primary` 与 `secondary` 轴，省略的轴默认 `0`
+   */
+  samples?: number | Readonly<{ primary?: number; secondary?: number }>;
+  /** 逻辑角点的屏幕圆角半径（用户坐标单位）；沿四边折线按弧长退让后插圆弧，避免被曲边短采样段钳制 */
+  cornerRadius?: number;
+  /** 采样使用的两个互异正交位置角色顺序；省略时默认为 `['x', 'y']` */
+  roles?: DistinctRolePair;
+}>;
+
 /** 曲线边默认细分插值点数（不含起止端点） */
 export const DEFAULT_CURVE_SAMPLES = 16;
+
+/** 单条曲线边允许的最大内部采样点数，防止极大安全整数触发非终止循环或同步卡死 */
+export const MAX_CURVE_SAMPLES = 4096;
 
 /** 单个圆角按 90° 对应的最小细分段数 */
 const CORNER_ARC_BASE_SEGMENTS = 6;
@@ -27,12 +43,6 @@ type SampledEdge = Readonly<{
   cumulativeLengths: Array<number>;
   totalLength: number;
 }>;
-
-const toDistinctRolePair = (primary: DimensionRole, secondary: DimensionRole): DistinctRolePair | null => {
-  if (primary === DimensionRole.X) return secondary === DimensionRole.X ? null : [DimensionRole.X, secondary];
-  if (primary === DimensionRole.Y) return secondary === DimensionRole.Y ? null : [DimensionRole.Y, secondary];
-  return secondary === DimensionRole.Z ? null : [DimensionRole.Z, secondary];
-};
 
 const pushDistinctPoint = (points: Array<Position>, candidate: Position): void => {
   const prev = points.at(-1);
@@ -158,6 +168,16 @@ const filletSampledEdges = (edges: ReadonlyArray<SampledEdge>, cornerRadius: num
   return result;
 };
 
+const parseAxisSamples = (samples: number | undefined, axis: 'primary' | 'secondary'): number => {
+  const value = samples ?? 0;
+  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_CURVE_SAMPLES) {
+    throw new RetikzPlotError(
+      `plot: densifyCellContour ${axis} samples must be an integer between 0 and ${MAX_CURVE_SAMPLES}, got ${value}`,
+    );
+  }
+  return value;
+};
+
 /** 读取正交单元在指定位置角色上的输出空间区间；缺少该角色区间时抛出 `RetikzPlotError` */
 export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): NumericRange => {
   const interval = cell[role];
@@ -187,9 +207,9 @@ export const buildContourCellGeometry = (points: Array<Position>, cornerRadius?:
  *   启用正数 `cornerRadius` 时在四条折线交汇的逻辑角点按屏幕弧长退让并插入精确圆弧采样点
  * @param cell 正交单元描述
  * @param projectFn 将输出空间 `(primary, secondary)` 投影为屏幕坐标的函数；返回 `null` 时跳过该点
- * @param options 指定各轴是否按曲线细分、可选逻辑角点圆角半径及采样角色顺序
+ * @param options 指定两轴每边内部采样点数、可选逻辑角点圆角半径及采样角色顺序
  * @returns 按边界顺序排列的闭合轮廓顶点列表
- * @throws {RetikzPlotError} 当 `cell` 缺少所需角色区间时抛出
+ * @throws {RetikzPlotError} 当 `cell` 缺少所需角色区间或 `samples` 不是 `0..4096` 之间的整数时抛出
  */
 export const densifyCellContour = (
   cell: CoordinateCell,
@@ -199,8 +219,11 @@ export const densifyCellContour = (
   const [primaryRole, secondaryRole] = options?.roles ?? DEFAULT_CELL_ROLES;
   const [p0, p1] = requireCellInterval(cell, primaryRole);
   const [s0, s1] = requireCellInterval(cell, secondaryRole);
-  const primarySegments = options?.curvedPrimary ? DEFAULT_CURVE_SAMPLES + 1 : 1;
-  const secondarySegments = options?.curvedSecondary ? DEFAULT_CURVE_SAMPLES + 1 : 1;
+  const rawSamples = options?.samples;
+  const primarySegments =
+    parseAxisSamples(typeof rawSamples === 'number' ? rawSamples : rawSamples?.primary, 'primary') + 1;
+  const secondarySegments =
+    parseAxisSamples(typeof rawSamples === 'number' ? rawSamples : rawSamples?.secondary, 'secondary') + 1;
   const bottomLeft: Position = [p0, s0];
   const bottomRight: Position = [p1, s0];
   const topRight: Position = [p1, s1];
@@ -260,13 +283,12 @@ export const densifyCellContour = (
 
 /**
  * 判断坐标帧是否支持正交单元投影
- * @description 坐标帧显式提供 `projectCell` 时返回 `true`；否则在未显式禁用 `supportsCellProjection: false` 且为具备 `projectMappedRoles` 的二维坐标帧时，启用默认多点采样多边形兜底
+ * @description 坐标帧将 `projectCell` 设为 `null` 时返回 `false`；提供函数时返回 `true`；省略时对二维坐标帧自动启用默认多点采样多边形兜底
  * @param frame 待检查的运行时坐标帧
  * @returns 是否可通过 `projectCoordinateCell` 将 `CoordinateCell` 投影为 `CellGeometry`
  */
 export const canProjectCell = (frame: CoordinateFrame): boolean =>
-  frame.projectCell !== undefined ||
-  (frame.supportsCellProjection !== false && frame.roles.length === 2 && frame.projectMappedRoles !== undefined);
+  frame.projectCell !== null && (frame.projectCell !== undefined || coordinateRoleNames(frame.roles).length === 2);
 
 /**
  * 将正交单元投影为 Core 节点几何描述
@@ -282,40 +304,40 @@ export const projectCoordinateCell = (
   cell: CoordinateCell,
   options?: CellProjectionOptions,
 ): CellGeometry | null => {
-  if (frame.projectCell !== undefined) {
+  if (typeof frame.projectCell === 'function') {
+    const projectCell = frame.projectCell;
     try {
-      return frame.projectCell(cell, options);
+      return projectCell.call(frame, cell, options);
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
       throw new RetikzPlotError(`plot: coordinate "${frame.type}" projectCell failed`, { cause });
     }
   }
 
-  if (!canProjectCell(frame) || frame.projectMappedRoles === undefined) {
+  if (!canProjectCell(frame)) {
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support cell projection`);
   }
 
   const isStraight = options?.connection === CoordinateConnection.Straight;
   const cornerRadius = options?.cornerRadius;
-  const rolePair = toDistinctRolePair(frame.roles[0], frame.roles[1]);
-  if (rolePair === null) {
-    throw new RetikzPlotError(`plot: coordinate "${frame.type}" cell projection requires two distinct roles`);
-  }
 
   try {
+    const scratch: [number, number] = [0, 0];
     const points = densifyCellContour(
       cell,
-      (primary, secondary) => frame.projectMappedRoles?.([primary, secondary]) ?? null,
+      (primary, secondary) => {
+        scratch[0] = primary;
+        scratch[1] = secondary;
+        return frame.projectPoint(scratch);
+      },
       {
-        curvedPrimary: !isStraight,
-        curvedSecondary: !isStraight,
-        roles: rolePair,
+        samples: isStraight ? 0 : DEFAULT_CURVE_SAMPLES,
         ...(isStraight || cornerRadius === undefined ? {} : { cornerRadius }),
       },
     );
     return buildContourCellGeometry(points, isStraight ? cornerRadius : undefined);
   } catch (cause) {
     if (cause instanceof RetikzPlotError) throw cause;
-    throw new RetikzPlotError(`plot: coordinate "${frame.type}" projectMappedRoles failed`, { cause });
+    throw new RetikzPlotError(`plot: coordinate "${frame.type}" projectPoint failed`, { cause });
   }
 };

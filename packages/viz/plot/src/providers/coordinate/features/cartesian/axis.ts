@@ -575,7 +575,7 @@ export const layoutCartesian1DAxis = (
   if (guide.crossing !== undefined && guide.crossing !== false) {
     throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
   }
-  const scale = frame.primary;
+  const scale = frame.roles.x.scale;
   const { sideSign, offset } = cartesian1DPlacementOf(guide);
 
   const tangent = calculateUnitDirection(frame.angle);

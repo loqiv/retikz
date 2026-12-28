@@ -14,6 +14,7 @@ import type {
   PositionScale,
   TickSet,
 } from '../../contract';
+import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import {
   axisTitlePlacementRatioOf,
@@ -83,7 +84,7 @@ export const validateCoordinateGuideBatch = (
   guides: ReadonlyArray<IRPlotAxisGuide>,
 ): void => {
   if (guides.length === 0) return;
-  assertValidGuideDimensions(frame.type, frame.roles, guides);
+  assertValidGuideDimensions(frame.type, coordinateRoleNames(frame.roles), guides);
   const axisRoleName = guidesCapability?.axisRoleName;
   assertUniqueAxisPlacement(
     guides,
@@ -120,7 +121,7 @@ export const resolveCoordinateAxisInputs = (
   });
 };
 
-/** 基于通用 `CoordinateFrame` 计算单条角色坐标轴的纯领域几何布局；缺少对应 `roleScale` 或无可绘内容时返回 `null` */
+/** 基于通用 `CoordinateFrame` 计算单条角色坐标轴的纯领域几何布局；缺少对应 `frame.roles[role].scale` 或无可绘内容时返回 `null` */
 export const layoutGenericAxis = (
   frame: CoordinateFrame,
   axis: InputAxisLayout,
@@ -155,7 +156,8 @@ export const layoutGenericAxis = (
 
   const dimension = guide.dimension;
   if (!isDimensionRole(dimension)) return null;
-  const scale = frame.roleScales?.[dimension];
+  const roleCapability = frame.roles[dimension];
+  const scale = roleCapability?.scale;
   if (!scale) return null;
 
   const tickEntries = ticks.values
@@ -169,12 +171,13 @@ export const layoutGenericAxis = (
   const showLabels = tickLabelStyle !== false;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
 
-  // 其它角色锚在各自 scale 首刻度（≈ domain 起点）；按 frame.roles 序拼 values 喂 projectRoles
+  // 其它角色锚在各自 scale 首刻度（≈ domain 起点）；按规范角色序拼 values 喂 mapRoles → projectPoint
+  const roles = coordinateRoleNames(frame.roles);
   const anchorByRole = new Map<DimensionRole, unknown>();
   const mappedAnchorByRole = new Map<DimensionRole, number>();
-  for (const role of frame.roles) {
+  for (const role of roles) {
     if (role === guide.dimension) continue;
-    const roleScale = frame.roleScales?.[role];
+    const roleScale = frame.roles[role]?.scale;
     const anchorValue = roleScale ? roleScale.ticks().values[0] : 0;
     anchorByRole.set(role, anchorValue);
     const mappedAnchor = roleScale ? roleScale.coordinate(anchorValue) : 0;
@@ -182,11 +185,14 @@ export const layoutGenericAxis = (
   }
 
   const valuesAt = (value: unknown): Array<unknown> =>
-    frame.roles.map(role => (role === guide.dimension ? value : anchorByRole.get(role)));
+    roles.map(role => (role === guide.dimension ? value : anchorByRole.get(role)));
   const mappedValuesAt = (mapped: number): Array<number> =>
-    frame.roles.map(role => (role === guide.dimension ? mapped : (mappedAnchorByRole.get(role) ?? 0)));
+    roles.map(role => (role === guide.dimension ? mapped : (mappedAnchorByRole.get(role) ?? 0)));
 
-  const projectAt = (value: unknown): Position | null => frame.projectRoles(valuesAt(value));
+  const projectAt = (value: unknown): Position | null => {
+    const mapped = frame.mapRoles(valuesAt(value));
+    return mapped === null ? null : frame.projectPoint(mapped);
+  };
 
   const isDiscreteScale = scale.tickKind === FieldMeasurementType.Categorical || scale.bandwidth > 0 || scale.step > 0;
   const numericTicks = isDiscreteScale
@@ -229,11 +235,14 @@ export const layoutGenericAxis = (
     if (projectedTicks[index] !== null) nextValid = projectedTicks[index];
   }
 
-  // 轴线：优先委托统一坐标线段投影（自动继承闭式优化或默认采样拟合），其次在 projectRoles-only 下对连续数值采样拟合或连离散刻度点
+  // 轴线：优先委托统一坐标线段投影（自动继承闭式优化或默认采样拟合），显式禁用线段投影时回退连续域采样或离散刻度连线
   const baseline: AxisBaselineLayout | undefined = (() => {
     if (axisLineStyle === false) return undefined;
     if (hasMappedRange && canProjectSegment(frame)) {
-      const commands = projectCoordinateSegment(frame, mappedValuesAt(rangeStart), mappedValuesAt(rangeEnd));
+      const commands = projectCoordinateSegment(frame, {
+        from: mappedValuesAt(rangeStart),
+        to: mappedValuesAt(rangeEnd),
+      });
       return commands === null ? undefined : { commands };
     }
     if (useContinuousRawDomain) {
@@ -247,33 +256,29 @@ export const layoutGenericAxis = (
   // 刻度与标签优先使用解析切向，其次沿映射空间差分，再退回连续原值差分或相邻刻度向量（单刻度时采用确定性切向）
   const epsilon = span === 0 ? 1 : span * 1e-3;
 
-  const pointAndTangent = (entryIndex: number): [Position, Vector2] | null => {
+  const tangentAt = roleCapability.tangentAt;
+  const pointAndTangent = (entryIndex: number): [Position, Readonly<Vector2>] | null => {
     const entry = tickEntries[entryIndex];
-    if (frame.tangentAt) {
-      if (!frame.mapRoles || !frame.projectMappedRoles) {
-        throw new RetikzPlotError('Coordinate tangentAt requires mapRoles and projectMappedRoles');
-      }
+    if (tangentAt) {
       const mapped = frame.mapRoles(valuesAt(entry.raw));
       if (mapped === null) return null;
-      const origin = frame.projectMappedRoles(mapped);
-      const tangent = frame.tangentAt(dimension, mapped);
+      const origin = frame.projectPoint(mapped);
+      const tangent = tangentAt(mapped);
       return origin && tangent ? [origin, tangent] : null;
     }
 
     const point = projectedTicks[entryIndex];
     if (!point) return null;
 
-    if (frame.projectMappedRoles !== undefined) {
-      const before = frame.projectMappedRoles(mappedValuesAt(entry.mapped - mappedEpsilon)) ?? point;
-      const after = frame.projectMappedRoles(mappedValuesAt(entry.mapped + mappedEpsilon)) ?? point;
-      const mappedTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
-      if (isNonZeroVector(mappedTangent)) return [point, mappedTangent];
-    }
+    const before = frame.projectPoint(mappedValuesAt(entry.mapped - mappedEpsilon)) ?? point;
+    const after = frame.projectPoint(mappedValuesAt(entry.mapped + mappedEpsilon)) ?? point;
+    const mappedTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
+    if (isNonZeroVector(mappedTangent)) return [point, mappedTangent];
 
     if (useContinuousRawDomain && typeof entry.raw === 'number') {
-      const before = projectAt(entry.raw - epsilon) ?? point;
-      const after = projectAt(entry.raw + epsilon) ?? point;
-      const rawTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
+      const rawBefore = projectAt(entry.raw - epsilon) ?? point;
+      const rawAfter = projectAt(entry.raw + epsilon) ?? point;
+      const rawTangent: Vector2 = [rawAfter[0] - rawBefore[0], rawAfter[1] - rawBefore[1]];
       if (isNonZeroVector(rawTangent)) return [point, rawTangent];
     }
 
@@ -283,19 +288,19 @@ export const layoutGenericAxis = (
     return [point, isNonZeroVector(chordTangent) ? chordTangent : DEFAULT_FALLBACK_TANGENT];
   };
 
-  const titlePointAndTangent = (ratio: number): [Position, Vector2] | null => {
-    if (frame.tangentAt && frame.projectMappedRoles && hasMappedRange) {
+  const titlePointAndTangent = (ratio: number): [Position, Readonly<Vector2>] | null => {
+    if (tangentAt && hasMappedRange) {
       const mapped = mappedValuesAt(rangeStart + mappedSpan * ratio);
-      const origin = frame.projectMappedRoles(mapped);
-      const tangent = frame.tangentAt(dimension, mapped);
+      const origin = frame.projectPoint(mapped);
+      const tangent = tangentAt(mapped);
       return origin && tangent ? [origin, tangent] : null;
     }
-    if (frame.projectMappedRoles !== undefined && hasMappedRange) {
+    if (hasMappedRange) {
       const targetMapped = rangeStart + mappedSpan * ratio;
-      const point = frame.projectMappedRoles(mappedValuesAt(targetMapped));
+      const point = frame.projectPoint(mappedValuesAt(targetMapped));
       if (point) {
-        const before = frame.projectMappedRoles(mappedValuesAt(targetMapped - mappedEpsilon)) ?? point;
-        const after = frame.projectMappedRoles(mappedValuesAt(targetMapped + mappedEpsilon)) ?? point;
+        const before = frame.projectPoint(mappedValuesAt(targetMapped - mappedEpsilon)) ?? point;
+        const after = frame.projectPoint(mappedValuesAt(targetMapped + mappedEpsilon)) ?? point;
         const mappedTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
         return [point, isNonZeroVector(mappedTangent) ? mappedTangent : DEFAULT_FALLBACK_TANGENT];
       }
@@ -332,7 +337,7 @@ export const layoutGenericAxis = (
       if (!resolved) continue;
 
       const [point, tangent] = resolved;
-      const unitTangent = vector2.normalize(tangent, [0, 0]);
+      const unitTangent = vector2.normalize([tangent[0], tangent[1]], [0, 0]);
       const normal = vector2.normal(unitTangent);
       if (tickLineStyle !== false) {
         tickLines.push([point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]]);
@@ -370,7 +375,7 @@ export const layoutGenericAxis = (
     if (!resolved) return undefined;
 
     const [point, tangent] = resolved;
-    const unitTangent = vector2.normalize(tangent, [0, 0]);
+    const unitTangent = vector2.normalize([tangent[0], tangent[1]], [0, 0]);
     const normal = vector2.normal(unitTangent);
     const rotate = axisTitleRotationOf(resolvedTitle, undefined, unitTangent);
     const titleStyle = axisTitleTextStyleOf(resolvedTitle, unitTangent);

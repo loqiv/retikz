@@ -83,18 +83,18 @@ const jitterDefinition = {
 
         return targets.map(target => {
           const unit = random();
-          if (target.mappedRoles === null || spanSize === 0) {
-            return { key: target.key, mappedRoles: target.mappedRoles };
+          if (target.mappedValues === null || spanSize === 0) {
+            return { key: target.key, mappedValues: target.mappedValues };
           }
 
-          const mappedRoles = [...target.mappedRoles];
+          const mappedValues = [...target.mappedValues];
           if (distribution.kind === PlotRandomDistributionKind.Uniform) {
-            mappedRoles[roleIndex] += (unit - 0.5) * spanSize;
+            mappedValues[roleIndex] += (unit - 0.5) * spanSize;
           } else {
-            mappedRoles[roleIndex] += sampleTruncatedNormal(unit, distribution.sigma ?? 0.5) * (spanSize / 2);
+            mappedValues[roleIndex] += sampleTruncatedNormal(unit, distribution.sigma ?? 0.5) * (spanSize / 2);
           }
 
-          return { key: target.key, mappedRoles };
+          return { key: target.key, mappedValues };
         });
       },
     });

@@ -54,7 +54,7 @@ const layoutAngularAxis = (
   const { fontSize, labelGap: configuredLabelGap, angularTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = angularTicks;
-  const scale = frame.primary;
+  const scale = frame.roles.x.scale;
   let outer = frame.outerRadius;
   let radialSign: 1 | -1 = 1;
   if (guide.placement?.kind === AxisPlacementKind.Edge) {
@@ -213,7 +213,7 @@ const layoutRadialAxis = (
   const { fontSize, labelGap: configuredLabelGap, radialTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = radialTicks;
-  const scale = frame.secondary;
+  const scale = frame.roles.y.scale;
   let baseAngle = frame.startAngle;
   let radialOffset = 0;
   let edgeSign: 1 | -1 = -1;
@@ -230,7 +230,7 @@ const layoutRadialAxis = (
     radialOffset = guide.placement.offset ?? 0;
   }
   // 与 mark 及多边形网格共用映射后投影；无效比例尺输出沿用显性非有限坐标
-  const projectRawRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
+  const projectRawRadius = (radius: number): Position => frame.projectPoint([baseAngle, radius]) ?? [NaN, NaN];
   const unitPoint = projectRawRadius(1);
   const direction = Math.atan2(unitPoint[1] - frame.center[1], unitPoint[0] - frame.center[0]);
   const axisTangent: Vector2 = [Math.cos(direction), Math.sin(direction)];

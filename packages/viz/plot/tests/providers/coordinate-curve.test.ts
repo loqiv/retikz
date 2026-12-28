@@ -145,24 +145,29 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       // 1D 曲线帧
       const frame1D = createCoordinateFrame(
         'curve1d',
-        ['x'],
-        ([x]) => (typeof x === 'number' ? [x, Math.sin(x)] : null),
+        { x: {} },
         {
-          projectMappedRoles: ([u]) => [u, 50 + 30 * Math.sin(u / 30)],
+          mapRoles: ([x]) => (typeof x === 'number' ? [x] : null),
+          projectPoint: ([u]) => [u, 50 + 30 * Math.sin(u / 30)],
         },
       );
       expect(canProjectSegment(frame1D)).toBe(true);
       expect(canProjectPolyline(frame1D)).toBe(true);
-      const seg1D = projectCoordinateSegment(frame1D, [0], [120]);
+      const seg1D = projectCoordinateSegment(frame1D, { from: [0], to: [120] });
       expect(seg1D).not.toBeNull();
       expect(seg1D!.some(command => command.kind === 'cubic')).toBe(true);
 
       // 3D 螺旋投影帧（斜投影）
-      const frame3D = createCoordinateFrame('helix3d', ['x', 'y', 'z'], () => null, {
-        projectMappedRoles: ([u, v, w]) => [u + 0.4 * w + 20 * Math.cos(w / 25), v - 0.3 * w + 15 * Math.sin(w / 25)],
-      });
+      const frame3D = createCoordinateFrame(
+        'helix3d',
+        { x: {}, y: {}, z: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v, w]) => [u + 0.4 * w + 20 * Math.cos(w / 25), v - 0.3 * w + 15 * Math.sin(w / 25)],
+        },
+      );
       expect(canProjectSegment(frame3D)).toBe(true);
-      const seg3D = projectCoordinateSegment(frame3D, [0, 0, 0], [100, 40, 120]);
+      const seg3D = projectCoordinateSegment(frame3D, { from: [0, 0, 0], to: [100, 40, 120] });
       expect(seg3D).not.toBeNull();
       expect(seg3D![0].kind).toBe('move');
       expect(seg3D!.some(command => command.kind === 'cubic')).toBe(true);
@@ -180,8 +185,8 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(poly3D!.at(-1)?.kind).toBe('close');
 
       // 维度不匹配或非有限端点返回 null
-      expect(projectCoordinateSegment(frame3D, [0, 0], [1, 2, 3])).toBeNull();
-      expect(projectCoordinateSegment(frame3D, [0, Number.NaN, 0], [1, 2, 3])).toBeNull();
+      expect(projectCoordinateSegment(frame3D, { from: [0, 0], to: [1, 2, 3] })).toBeNull();
+      expect(projectCoordinateSegment(frame3D, { from: [0, Number.NaN, 0], to: [1, 2, 3] })).toBeNull();
       expect(projectCoordinatePolyline(frame3D, [[0, 0, 0]])).toBeNull();
 
       // 闭式 projectSegment / projectPolyline 优先
@@ -189,15 +194,20 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         { kind: 'move', to: [0, 0] },
         { kind: 'quad', control: [50, 80], to: [100, 0] },
       ];
-      const overrideFrame = createCoordinateFrame('override2d', ['x', 'y'], () => null, {
-        projectMappedRoles: ([u, v]) => [u, v],
-        projectSegment: () => customSegmentCommands,
-        projectPolyline: () => [
-          { kind: 'move', to: [1, 2] },
-          { kind: 'line', to: [3, 4] },
-        ],
-      });
-      expect(projectCoordinateSegment(overrideFrame, [0, 0], [100, 0])).toBe(customSegmentCommands);
+      const overrideFrame = createCoordinateFrame(
+        'override2d',
+        { x: {}, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [u, v],
+          projectSegment: () => customSegmentCommands,
+          projectPolyline: () => [
+            { kind: 'move', to: [1, 2] },
+            { kind: 'line', to: [3, 4] },
+          ],
+        },
+      );
+      expect(projectCoordinateSegment(overrideFrame, { from: [0, 0], to: [100, 0] })).toBe(customSegmentCommands);
       expect(
         projectCoordinatePolyline(overrideFrame, [
           [0, 0],
@@ -211,9 +221,14 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(projectCoordinatePolyline(overrideFrame, [[0, 0]])).toBeNull();
 
       // 连续重复映射顶点自动跳过而不产生假断点或抑制闭合
-      const curved2D = createCoordinateFrame('arch2d', ['x', 'y'], () => null, {
-        projectMappedRoles: ([u, v]) => [u, v - 20 * Math.sin((u / 100) * Math.PI)],
-      });
+      const curved2D = createCoordinateFrame(
+        'arch2d',
+        { x: {}, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [u, v - 20 * Math.sin((u / 100) * Math.PI)],
+        },
+      );
       const dedupedPoly = projectCoordinatePolyline(
         curved2D,
         [
@@ -228,14 +243,19 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(dedupedPoly!.filter(command => command.kind === 'move')).toHaveLength(1);
       expect(dedupedPoly!.at(-1)?.kind).toBe('close');
 
-      // supportsSegmentProjection: false 或缺失 projectMappedRoles 显式报错
-      const disabledFrame = createCoordinateFrame('disabled2d', ['x', 'y'], () => null, {
-        projectMappedRoles: ([u, v]) => [u, v],
-        supportsSegmentProjection: false,
-      });
+      // projectSegment: null 显式禁用线段与默认折线投影并报错
+      const disabledFrame = createCoordinateFrame(
+        'disabled2d',
+        { x: {}, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [u, v],
+          projectSegment: null,
+        },
+      );
       expect(canProjectSegment(disabledFrame)).toBe(false);
       expect(canProjectPolyline(disabledFrame)).toBe(false);
-      expect(() => projectCoordinateSegment(disabledFrame, [0, 0], [10, 10])).toThrow(RetikzPlotError);
+      expect(() => projectCoordinateSegment(disabledFrame, { from: [0, 0], to: [10, 10] })).toThrow(RetikzPlotError);
       expect(() =>
         projectCoordinatePolyline(disabledFrame, [
           [0, 0],
@@ -243,22 +263,43 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         ]),
       ).toThrow(RetikzPlotError);
 
-      const rolesOnlyFrame = createCoordinateFrame('rolesOnly', ['x', 'y'], () => null);
-      expect(canProjectSegment(rolesOnlyFrame)).toBe(false);
-      expect(() => projectCoordinateSegment(rolesOnlyFrame, [0, 0], [10, 10])).toThrow(RetikzPlotError);
+      // projectPolyline: null 仅禁用折线投影，不影响单段投影
+      const disabledPolylineFrame = createCoordinateFrame(
+        'disabledPolyline2d',
+        { x: {}, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [u, v],
+          projectPolyline: null,
+        },
+      );
+      expect(canProjectSegment(disabledPolylineFrame)).toBe(true);
+      expect(canProjectPolyline(disabledPolylineFrame)).toBe(false);
+      expect(() =>
+        projectCoordinatePolyline(disabledPolylineFrame, [
+          [0, 0],
+          [10, 10],
+        ]),
+      ).toThrow(RetikzPlotError);
 
       // 自定义 projectSegment / projectPolyline 回调抛出非 RetikzPlotError 异常时统一包装并保留 cause
       const rawSegBoom = new Error('segment boom');
-      const throwingSegFrame = createCoordinateFrame('throwingSeg', ['x', 'y'], () => null, {
-        projectSegment: () => {
-          throw rawSegBoom;
+      const throwingSegFrame = createCoordinateFrame(
+        'throwingSeg',
+        { x: {}, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: () => null,
+          projectSegment: () => {
+            throw rawSegBoom;
+          },
+          projectPolyline: () => {
+            throw rawSegBoom;
+          },
         },
-        projectPolyline: () => {
-          throw rawSegBoom;
-        },
-      });
+      );
       for (const invoke of [
-        () => projectCoordinateSegment(throwingSegFrame, [0, 0], [10, 10]),
+        () => projectCoordinateSegment(throwingSegFrame, { from: [0, 0], to: [10, 10] }),
         () =>
           projectCoordinatePolyline(throwingSegFrame, [
             [0, 0],
@@ -622,15 +663,27 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
 
   describe('canProjectGridLine / projectCoordinateGridLine 四级优先级', () => {
     it('按 null > 函数回调 > 二维 canProjectSegment（含 projectSegment 继承与循环正交闭合）> 无能力 四级判定', () => {
-      const frame2D = createCoordinateFrame('curved2d', ['x', 'y'], () => null, {
-        roleScales: { x: stubScale([0, 100]), y: stubScale([0, Math.PI * 2]) },
-        projectMappedRoles: ([u, v]) => [100 + u * Math.cos(v), 100 + u * Math.sin(v)],
-        adjustmentBoundary: {
-          isCyclic: role => role === 'y',
-          unitNormal: () => [1, 0],
-          glyphExtentInRoleUnits: () => 1,
+      const frame2D = createCoordinateFrame(
+        'curved2d',
+        {
+          x: {
+            scale: stubScale([0, 100]),
+            cyclic: false,
+            boundaryNormalAt: () => [1, 0],
+            screenExtentToRoleUnits: () => 1,
+          },
+          y: {
+            scale: stubScale([0, Math.PI * 2]),
+            cyclic: true,
+            boundaryNormalAt: () => [1, 0],
+            screenExtentToRoleUnits: () => 1,
+          },
         },
-      });
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [100 + u * Math.cos(v), 100 + u * Math.sin(v)],
+        },
+      );
 
       // 1. projectGridLine: null 显式关闭，优先于二维兜底
       expect(canProjectGridLine(frame2D, { projectGridLine: null })).toBe(false);
@@ -714,29 +767,49 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
           endAngle: 180,
         },
       ];
-      const frameWithSeg = createCoordinateFrame('elliptic', ['x', 'y'], () => null, {
-        roleScales: { x: stubScale([0, 100]), y: stubScale([0, 100]) },
-        projectMappedRoles: ([u, v]) => [u, v],
-        projectSegment: () => ellipticalSeg,
-      });
+      const frameWithSeg = createCoordinateFrame(
+        'elliptic',
+        { x: { scale: stubScale([0, 100]) }, y: { scale: stubScale([0, 100]) } },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [u, v],
+          projectSegment: () => ellipticalSeg,
+        },
+      );
       expect(projectCoordinateGridLine(frameWithSeg, undefined, { role: 'x', coordinate: 50 })).toBe(ellipticalSeg);
 
       // 缺少正交跨度时返回 null
-      const missingOtherScale = createCoordinateFrame('noOther', ['x', 'y'], () => null, {
-        roleScales: { x: stubScale([0, 100]) },
-        projectMappedRoles: ([u, v]) => [u, v],
-      });
+      const missingOtherScale = createCoordinateFrame(
+        'noOther',
+        { x: { scale: stubScale([0, 100]) }, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v]) => [u, v],
+        },
+      );
       expect(projectCoordinateGridLine(missingOtherScale, undefined, { role: 'x', coordinate: 50 })).toBeNull();
 
-      // 4. 1D / 3D / supportsSegmentProjection: false 无默认网格能力，调用抛 RetikzPlotError
-      const frame1D = createCoordinateFrame('line1d', ['x'], () => null, {
-        roleScales: { x: stubScale([0, 100]) },
-        projectMappedRoles: ([u]) => [u, 0],
-      });
-      const frame3D = createCoordinateFrame('space3d', ['x', 'y', 'z'], () => null, {
-        roleScales: { x: stubScale([0, 100]), y: stubScale([0, 100]), z: stubScale([0, 100]) },
-        projectMappedRoles: ([u, v, w]) => [u + w * 0.5, v - w * 0.5],
-      });
+      // 4. 1D / 3D / projectSegment: null 无默认网格能力，调用抛 RetikzPlotError
+      const frame1D = createCoordinateFrame(
+        'line1d',
+        { x: { scale: stubScale([0, 100]) } },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u]) => [u, 0],
+        },
+      );
+      const frame3D = createCoordinateFrame(
+        'space3d',
+        {
+          x: { scale: stubScale([0, 100]) },
+          y: { scale: stubScale([0, 100]) },
+          z: { scale: stubScale([0, 100]) },
+        },
+        {
+          mapRoles: () => null,
+          projectPoint: ([u, v, w]) => [u + w * 0.5, v - w * 0.5],
+        },
+      );
       expect(canProjectGridLine(frame1D, undefined)).toBe(false);
       expect(canProjectGridLine(frame3D, undefined)).toBe(false);
       expect(() => projectCoordinateGridLine(frame1D, undefined, { role: 'x', coordinate: 20 })).toThrow(
@@ -756,10 +829,10 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       ];
       const frameWithMethods: CoordinateFrame = {
         type: 'bound-methods',
-        roles: ['x', 'y'],
-        projectRoles: () => [0, 0],
-        roleScales: { x: stubScale([0, 10]), y: stubScale([0, 10]) },
-        projectSegment(from, to) {
+        roles: { x: { scale: stubScale([0, 10]) }, y: { scale: stubScale([0, 10]) } },
+        mapRoles: () => [0, 0],
+        projectPoint: () => [0, 0],
+        projectSegment({ from, to }) {
           if (this.type !== 'bound-methods') throw new Error('lost this on projectSegment');
           return [
             { kind: 'move', to: [from[0], from[1]] },
@@ -772,7 +845,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         },
         projectCell() {
           if (this.type !== 'bound-methods') throw new Error('lost this on projectCell');
-          return { position: [5, 5] };
+          return { position: [5, 5], shape: 'rectangle' };
         },
       };
       const guidesWithMethod: CoordinateGuideCapability & { tag: string } = {
@@ -783,14 +856,17 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         },
       };
 
-      expect(projectCoordinateSegment(frameWithMethods, [0, 0], [10, 10])).toEqual(customCommands);
+      expect(projectCoordinateSegment(frameWithMethods, { from: [0, 0], to: [10, 10] })).toEqual(customCommands);
       expect(
         projectCoordinatePolyline(frameWithMethods, [
           [0, 0],
           [10, 10],
         ]),
       ).toBe(customCommands);
-      expect(projectCoordinateCell(frameWithMethods, { x: [0, 10], y: [0, 10] })).toEqual({ position: [5, 5] });
+      expect(projectCoordinateCell(frameWithMethods, { x: [0, 10], y: [0, 10] })).toEqual({
+        position: [5, 5],
+        shape: 'rectangle',
+      });
       expect(projectCoordinateGridLine(frameWithMethods, guidesWithMethod, { role: 'x', coordinate: 5 })).toBe(
         customCommands,
       );
@@ -801,15 +877,14 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
 
       const mappedOnlyFrame: CoordinateFrame = {
         type: 'bound-mapped',
-        roles: ['x', 'y'],
-        projectRoles: () => [0, 0],
-        roleScales: { x: stubScale([0, 10]), y: stubScale([0, 10]) },
-        projectMappedRoles(values) {
-          if (this.type !== 'bound-mapped') throw new Error('lost this on projectMappedRoles');
+        roles: { x: { scale: stubScale([0, 10]) }, y: { scale: stubScale([0, 10]) } },
+        mapRoles: () => [0, 0],
+        projectPoint(values) {
+          if (this.type !== 'bound-mapped') throw new Error('lost this on projectPoint');
           return [values[0], values[1]];
         },
       };
-      expect(projectCoordinateSegment(mappedOnlyFrame, [0, 0], [10, 10])).toEqual(customCommands);
+      expect(projectCoordinateSegment(mappedOnlyFrame, { from: [0, 0], to: [10, 10] })).toEqual(customCommands);
       expect(
         projectCoordinatePolyline(mappedOnlyFrame, [
           [0, 0],
@@ -823,14 +898,19 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       ]);
     });
 
-    it('projectCoordinatePolyline 对交替非法顶点和全重合顶点惰性跳过 projectMappedRoles 调用', () => {
+    it('projectCoordinatePolyline 对交替非法顶点和全重合顶点惰性跳过 projectPoint 调用', () => {
       let calls = 0;
-      const frame = createCoordinateFrame('lazy-mapped', ['x', 'y'], () => null, {
-        projectMappedRoles: values => {
-          calls += 1;
-          return [values[0], values[1]];
+      const frame = createCoordinateFrame(
+        'lazy-mapped',
+        { x: {}, y: {} },
+        {
+          mapRoles: () => null,
+          projectPoint: values => {
+            calls += 1;
+            return [values[0], values[1]];
+          },
         },
-      });
+      );
 
       expect(
         projectCoordinatePolyline(frame, [

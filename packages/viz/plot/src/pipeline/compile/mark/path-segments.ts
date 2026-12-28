@@ -5,7 +5,7 @@ import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
 import type { CoordinateFrame } from '../../../contract';
-import { getPositionForRole } from '../../../contract';
+import { coordinateRoleNames, getPositionForRole } from '../../../contract';
 import {
   appendReturnPathCommands,
   canProjectPolyline,
@@ -16,7 +16,7 @@ import {
 } from '../../../geometry';
 import { mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
 import type { CanonicalPathClosure } from '../../../resolve';
-import { resolveDefaultPathBaseline, resolvePathCurve } from '../../../resolve';
+import { resolveDefaultPathBaseline } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';
 import { PathClosureKind, PathCurve } from '../../../schemas';
 import { expandStepVertices2D, pointsToCompiledPathCurve } from './path-curve';
@@ -71,19 +71,19 @@ const isStepCurve = (curve: PathCurve): boolean =>
 const canProjectTopPoint = (mark: IRPlotPathMark, row: DataRecord, frame: CoordinateFrame): boolean =>
   projectRoleAnchor(mark, row, frame) !== null;
 
-/** 将单行映射为任意维度角色向量并仅将次角色 `roles[1]` 替换为基线值 */
+/** 将单行映射为任意维度角色向量并仅将次角色 `y` 替换为基线值 */
 const mapBaselineRoles = (
   mark: IRPlotPathMark,
   row: DataRecord,
   frame: CoordinateFrame,
   baseline: unknown,
 ): Array<number> | null => {
-  if (frame.roles.length < 2) return null;
-  const roleScales = frame.roleScales;
-  const mapped = new Array<number>(frame.roles.length);
-  for (let index = 0; index < frame.roles.length; index += 1) {
-    const role = frame.roles[index];
-    const scale = roleScales?.[role];
+  const roles = coordinateRoleNames(frame.roles);
+  if (roles.length < 2) return null;
+  const mapped = new Array<number>(roles.length);
+  for (let index = 0; index < roles.length; index += 1) {
+    const role = roles[index];
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) return null;
     const value = index === 1 ? scale.coordinate(baseline) : mapRoleValue(mark, role, row, scale);
     if (!Number.isFinite(value)) return null;
@@ -99,9 +99,8 @@ const projectBaselinePoint = (
   frame: CoordinateFrame,
   baseline: unknown,
 ): Position | null => {
-  if (frame.projectMappedRoles === undefined) return null;
   const mapped = mapBaselineRoles(mark, row, frame, baseline);
-  return mapped === null ? null : frame.projectMappedRoles(mapped);
+  return mapped === null ? null : frame.projectPoint(mapped);
 };
 
 const canProjectClosurePoint = (
@@ -164,8 +163,7 @@ const extractMappedVertices = (
   frame: CoordinateFrame,
 ): Array<ReadonlyArray<number>> => {
   const mapRoles = frame.mapRoles;
-  if (mapRoles === undefined) return [];
-  const roles = frame.roles;
+  const roles = coordinateRoleNames(frame.roles);
   const roleCount = roles.length;
   const hasFixedEdge = roles.some(role => {
     const binding = getPositionForRole(mark, role);
@@ -205,13 +203,13 @@ const extractMappedBaselineVertices = (
 
 /** 若所有映射顶点均投影到同一有限屏幕重合点（如极坐标 `r = 0` 圆心），返回该点以供面积底边回连 */
 const findCollapsedScreenPoint = (
-  frame: Pick<CoordinateFrame, 'projectMappedRoles'>,
+  frame: Pick<CoordinateFrame, 'projectPoint'>,
   vertices: ReadonlyArray<ReadonlyArray<number>>,
 ): Position | null => {
-  if (frame.projectMappedRoles === undefined || vertices.length === 0) return null;
+  if (vertices.length === 0) return null;
   let anchor: Position | null = null;
   for (const vertex of vertices) {
-    const projected = frame.projectMappedRoles(vertex);
+    const projected = frame.projectPoint(vertex);
     if (!isFinitePoint(projected)) return null;
     if (anchor === null) {
       anchor = [projected[0], projected[1]];
@@ -244,9 +242,9 @@ const baselineResolverOf = (
 
 /** 判断当前坐标帧与生效曲线是否走统一坐标折线投影（消费 `properties.projection`） */
 export const canUseCoordinatePolyline = (frame: CoordinateFrame, curve: PathCurve): boolean => {
-  if (frame.mapRoles === undefined || !canProjectPolyline(frame)) return false;
+  if (!canProjectPolyline(frame)) return false;
   if (curve === PathCurve.Linear) return true;
-  return isStepCurve(curve) && frame.roles.length === 2;
+  return isStepCurve(curve) && coordinateRoleNames(frame.roles).length === 2;
 };
 
 /** 统一将一段有序行投影为纯领域 `CompiledPathCurve`（线性与二维阶梯经 `projectCoordinatePolyline` 投影，屏幕样条基于投影数据顶点插值） */
@@ -257,7 +255,7 @@ export const buildPathCurve = (
   closed: boolean,
   projection?: JsonObject,
 ): CompiledPathCurve | null => {
-  const curve = resolvePathCurve(mark.properties?.curve, frame);
+  const curve = mark.properties?.curve ?? PathCurve.Linear;
   if (canUseCoordinatePolyline(frame, curve)) {
     const mapped = extractMappedVertices(mark, ordered, frame);
     if (mapped.length < 2) return null;
@@ -298,7 +296,7 @@ const buildClosureCurveSegment = (
     return curve === null ? null : toCurveSegment(segmentEntries, curve);
   }
 
-  const curve = resolvePathCurve(mark.properties?.curve, frame);
+  const curve = mark.properties?.curve ?? PathCurve.Linear;
   const baselineOf = baselineResolverOf(frame, closure);
 
   if (canUseCoordinatePolyline(frame, curve)) {

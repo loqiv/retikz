@@ -1,11 +1,11 @@
 import type { PathCommand, TextBlockMeasurer } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
-import type { BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation } from '../../schemas';
-import type { DimensionRole } from '../../shared';
+import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
 import type {
   CoordinateAxisLayout,
@@ -16,25 +16,18 @@ import type {
 } from '../guide';
 import type { PositionScale, PositionScaleContinuity, TickSet } from '../scale';
 import type { CoordinateDomainPaddingCapability } from './domain-padding';
-import type { CoordinateFrame } from './types';
+import type { CoordinateFrame, CoordinateRoles, CoordinateRoleTuple } from './types';
+
+const ROLES_1D: CoordinateRoleTuple = [DimensionRole.X];
+const ROLES_2D: CoordinateRoleTuple = [DimensionRole.X, DimensionRole.Y];
+const ROLES_3D: CoordinateRoleTuple = [DimensionRole.X, DimensionRole.Y, DimensionRole.Z];
 
 const COORDINATE_FRAME_OPTION_KEYS = [
-  'supportsPlotArea',
   'plotAreaGeometry',
-  'supportsClosedPath',
-  'defaultPathClosed',
-  'supportsAxisMonotoneCurve',
-  'supportsCellProjection',
-  'supportsSegmentProjection',
-  'roleScales',
-  'mapRoles',
-  'projectMappedRoles',
-  'adjustmentBoundary',
-  'tangentAt',
   'projectSegment',
   'projectPolyline',
   'projectCell',
-] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
+] as const satisfies ReadonlyArray<Exclude<keyof CoordinateFrameOptions, 'mapRoles' | 'projectPoint'>>;
 
 /**
  * 坐标系第一段几何布局产物基类型
@@ -188,8 +181,8 @@ export type CoordinateDefinition<
   domainPadding?: CoordinateDomainPaddingCapability;
   /** 完整 coordinate operation schema，其 `type` 字段须与定义一致 */
   schema: ZodType<TCoordinateOperation>;
-  /** 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验 */
-  roles: ReadonlyArray<DimensionRole>;
+  /** 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 */
+  roles: CoordinateRoleTuple;
   /** 预建阶段各角色的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回该角色范围后再建尺 */
   initialRanges?: (
     operation: TCoordinateOperation,
@@ -218,8 +211,8 @@ export type CoordinateDefinition<
 /** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
 export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'roles' | 'scaleBinding'>;
 
-/** `createCoordinateFrame` 的可选运行时能力配置 */
-export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
+/** `createCoordinateFrame` 的运行时投影与可选能力配置 */
+export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
 
 /**
  * registry 内部使用的宽类型（同步擦除 `TOperation` 与 `TLayout` 逆变位）
@@ -248,6 +241,19 @@ export type AnyCoordinateDefinition = Omit<
   createFrame: (operation: never, layout: never, context: CoordinateFrameContext) => CoordinateFrame;
   /** 泛型擦除后的静态引导几何定义 */
   guides?: CoordinateGuideDefinition<never, never>;
+};
+
+/** 按规范前缀 `x → y → z` 零分配返回坐标帧的有序位置角色元组 */
+export const coordinateRoleNames = (roles: CoordinateRoles): CoordinateRoleTuple =>
+  roles.z !== undefined ? ROLES_3D : roles.y !== undefined ? ROLES_2D : ROLES_1D;
+
+/** 从坐标帧角色能力表提取已提供的位置比例尺映射（仅包含非 `undefined` 项） */
+export const extractCoordinateRoleScales = (roles: CoordinateRoles): Partial<Record<DimensionRole, PositionScale>> => {
+  const scales: Partial<Record<DimensionRole, PositionScale>> = {};
+  if (roles.x.scale !== undefined) scales.x = roles.x.scale;
+  if (roles.y?.scale !== undefined) scales.y = roles.y.scale;
+  if (roles.z?.scale !== undefined) scales.z = roles.z.scale;
+  return scales;
 };
 
 /**
@@ -317,21 +323,20 @@ export const defineCoordinate = <
 
 /**
  * 创建运行时坐标帧
- * @description 保留注册的真实 `type`，按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错
+ * @description 保留注册的真实 `type`，按规范前缀 `x` / `x, y` / `x, y, z` 聚合单角色能力表，并挂载必填的 `mapRoles` / `projectPoint` 两段投影及四个统一三态几何槽位（`plotAreaGeometry`、`projectCell`、`projectSegment`、`projectPolyline`：省略启用默认兜底、传值覆写、`null` 显式禁用）
  * @param type 已注册的坐标类型名称
- * @param roles 投影函数接收的位置角色顺序
- * @param projectRoles 原始角色值到屏幕位置的投影函数
- * @param options 可选的坐标帧空间能力配置，详见 `CoordinateFrameOptions`
+ * @param roles 按规范前缀聚合的位置角色能力表，键集合决定维度及 `mapRoles` / `projectPoint` 的向量槽位顺序（恒为 `x → y → z`）
+ * @param options 坐标帧核心投影函数与可选三态几何槽位配置，详见 `CoordinateFrameOptions`
  * @returns 供图元、引导几何、位置调整与定位器共用的纯空间坐标帧
  */
 export const createCoordinateFrame = (
   type: string,
-  roles: ReadonlyArray<DimensionRole>,
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null,
-  options?: CoordinateFrameOptions,
+  roles: CoordinateRoles,
+  options: CoordinateFrameOptions,
 ): CoordinateFrame => ({
   type,
   roles,
-  projectRoles,
-  ...(options === undefined ? {} : pickDefined(options, COORDINATE_FRAME_OPTION_KEYS)),
+  mapRoles: options.mapRoles,
+  projectPoint: options.projectPoint,
+  ...pickDefined(options, COORDINATE_FRAME_OPTION_KEYS),
 });

@@ -1,6 +1,9 @@
 import type { AnyCoordinateDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
+import { DimensionRole } from '../../shared';
 import { CARTESIAN_COORDINATES, POLAR_COORDINATES } from './features';
+
+const CANONICAL_ROLE_ORDER = [DimensionRole.X, DimensionRole.Y, DimensionRole.Z] as const;
 
 /**
  * 内置坐标系的 registry 元数据
@@ -19,12 +22,12 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
  *   operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧
  * @param custom 自定义坐标定义；省略时仅注册内置坐标系
  * @returns 按坐标类型索引的完整定义表
- * @throws {RetikzPlotError} 位置角色重复、`maxAxisReservePasses` 非正整数或注册类型冲突
+ * @throws {RetikzPlotError} 位置角色重复、非规范 `[x, y, z]` 前缀、`maxAxisReservePasses` 非正整数或注册类型冲突
  */
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
 ): Map<string, AnyCoordinateDefinition> => {
-  // 校验坐标系定位角色可作为稳定、无歧义的 encoding key
+  // 校验坐标系定位角色必须为连续规范前缀 ['x'] / ['x', 'y'] / ['x', 'y', 'z']
   const assertCoordinateRoles = (type: string, roles: ReadonlyArray<string>): void => {
     const seen = new Set<string>();
 
@@ -37,6 +40,22 @@ export const resolveCoordinateRegistry = (
       }
 
       seen.add(role);
+    }
+
+    let isCanonicalPrefix = roles.length >= 1 && roles.length <= CANONICAL_ROLE_ORDER.length;
+    for (let index = 0; isCanonicalPrefix && index < roles.length; index += 1) {
+      if (!Object.hasOwn(roles, index) || roles[index] !== CANONICAL_ROLE_ORDER[index]) {
+        isCanonicalPrefix = false;
+      }
+    }
+    if (!isCanonicalPrefix) {
+      throw new RetikzPlotError(
+        `plot: coordinate "${type}" roles [${roles.join(', ')}] must be a canonical prefix of [x, y, z]`,
+        {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: type, expected: 'canonical prefix of [x, y, z]', received: [...roles] },
+        },
+      );
     }
   };
 

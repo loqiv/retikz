@@ -1,9 +1,10 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, PositionScale, TickSet } from '../../../contract';
+import type { CoordinateFrame, CoordinateRoleCapability, PositionScale, TickSet } from '../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../schemas';
-import type { DimensionRole } from '../../../shared';
+
+type RequiredCartesianRoleCapability = Required<CoordinateRoleCapability>;
 
 /** 单根轴参与绘图区布局的上下文 */
 type PlotAxisLayoutContext = {
@@ -48,31 +49,27 @@ export type PlotAreaLayout = {
 /** 二维笛卡尔内置坐标帧（仅在笛卡尔 provider 内部使用） */
 export type CartesianCoordinateFrame = CoordinateFrame & {
   type: typeof BuiltinPlotCoordinate.Cartesian2D;
-  roles: ReadonlyArray<DimensionRole>;
-  primary: PositionScale;
-  secondary: PositionScale;
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
-  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
+  roles: Readonly<{
+    x: RequiredCartesianRoleCapability;
+    y: RequiredCartesianRoleCapability;
+    z?: never;
+  }>;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
-  supportsClosedPath: true;
   projectCell: NonNullable<CoordinateFrame['projectCell']>;
 };
 
 /** 一维笛卡尔内置坐标帧（仅在笛卡尔 provider 内部使用） */
 export type Cartesian1DCoordinateFrame = CoordinateFrame & {
   type: typeof BuiltinPlotCoordinate.Cartesian1D;
-  supportsPlotArea: false;
-  roles: ReadonlyArray<DimensionRole>;
+  plotAreaGeometry: null;
+  roles: Readonly<{
+    x: RequiredCartesianRoleCapability;
+    y?: never;
+    z?: never;
+  }>;
   angle: number;
   origin: Position;
-  primary: PositionScale;
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
-  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
 };
 
 /** 二维笛卡尔坐标轴布局上下文（provider 内部使用） */

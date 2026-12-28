@@ -103,11 +103,13 @@ const fakeScale = (
   range: () => [scaleRange[0], scaleRange[1]],
 });
 
-const fakePolarPlacementBoundary = {
-  isCyclic: () => false,
-  unitNormal: () => [1, 0] as const,
-  glyphExtentInRoleUnits: (_role: string, _mappedRoles: ReadonlyArray<number>, screenExtent: number) => screenExtent,
-} satisfies NonNullable<CoordinateFrame['adjustmentBoundary']>;
+const fakePolarRoleCapability = (scale: PositionScale): Required<CoordinateFrame['roles']['x']> => ({
+  scale,
+  cyclic: false,
+  tangentAt: () => [1, 0],
+  boundaryNormalAt: () => [1, 0] as const,
+  screenExtentToRoleUnits: (_mappedValues, screenExtent) => screenExtent,
+});
 
 type PolarGuideInput = {
   guideContext: PolarGuideContext;
@@ -123,8 +125,8 @@ const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
       projectGridLine: ({ role, coordinate }) => {
         if (!Number.isFinite(coordinate)) return null;
         if (role === 'x') {
-          const start = input.frame.projectMappedRoles([coordinate, input.frame.innerRadius]);
-          const end = input.frame.projectMappedRoles([coordinate, input.frame.outerRadius]);
+          const start = input.frame.projectPoint([coordinate, input.frame.innerRadius]);
+          const end = input.frame.projectPoint([coordinate, input.frame.outerRadius]);
           return start !== null && end !== null
             ? [
                 { kind: 'move', to: start },
@@ -161,7 +163,7 @@ const createPolarGuideContext = ({
   radialScale = fakeScale(value => value),
   angularTicks = { values: [], labels: [] },
   radialTicks = { values: [], labels: [] },
-  projectMappedRoles,
+  projectPoint,
 }: {
   center?: [number, number];
   innerRadius?: number;
@@ -173,7 +175,7 @@ const createPolarGuideContext = ({
   radialScale?: PositionScale;
   angularTicks?: { values: Array<number>; labels: Array<string> };
   radialTicks?: { values: Array<number>; labels: Array<string> };
-  projectMappedRoles?: (mapped: ReadonlyArray<number>) => [number, number] | null;
+  projectPoint?: (mapped: ReadonlyArray<number>) => [number, number] | null;
 } = {}): PolarGuideInput => ({
   guideContext: {
     textMeasurer: measureLabel,
@@ -183,7 +185,10 @@ const createPolarGuideContext = ({
   },
   frame: {
     type: 'polar2D',
-    roles: ['x', 'y'],
+    roles: {
+      x: fakePolarRoleCapability(angularScale),
+      y: fakePolarRoleCapability(radialScale),
+    },
     center,
     innerRadius,
     outerRadius,
@@ -191,16 +196,11 @@ const createPolarGuideContext = ({
     endAngle,
     interpolation: 'polar',
     angularSkeleton: [0, 90, 180, 270],
-    primary: angularScale,
-    secondary: radialScale,
-    roleScales: { x: angularScale, y: radialScale },
-    projectRoles: () => null,
     mapRoles: () => null,
-    projectMappedRoles:
-      projectMappedRoles ??
+    projectPoint:
+      projectPoint ??
       (([angle, radius]) =>
         Number.isFinite(angle) && Number.isFinite(radius) ? pointAtArcAngle(center, radius, angle) : null),
-    adjustmentBoundary: fakePolarPlacementBoundary,
     projectPolar: (angle, radius) =>
       Number.isFinite(angle) && Number.isFinite(radius) ? pointAtArcAngle(center, radius, angle) : null,
     projectCell: () => ({
@@ -677,7 +677,7 @@ describe('lowerGuide 极坐标单元测试', () => {
       { type: 'axis', dimension: 'y', title: { text: 'radius', placement: 'at-end' } },
       createPolarGuideContext({
         radialTicks: { values: [], labels: [] },
-        projectMappedRoles: ([angle, radius]) => pointAtArcAngle([100, 100], radius, angle),
+        projectPoint: ([angle, radius]) => pointAtArcAngle([100, 100], radius, angle),
       }),
     );
     const title = nodeByText(axisLayer, 'radius');

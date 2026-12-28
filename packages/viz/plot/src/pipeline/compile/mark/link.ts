@@ -2,7 +2,7 @@ import type { PathCommand } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, InputMarkInstance } from '../../../contract';
-import { expandMarkInstances, mapPositionInput, PlotWarningCode } from '../../../contract';
+import { coordinateRoleNames, expandMarkInstances, mapPositionInput, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { assertRibbonCommandsCompatible, canProjectSegment, projectCoordinateSegment } from '../../../geometry';
 import { parseCoordinateProjection } from '../../../resolve';
@@ -62,7 +62,7 @@ export const compileLinkMark = (
 
   if (!hasSteps && !hasMarkTargets && connection !== 'straight' && !canProjectSegment(frame)) {
     throw new RetikzPlotError(
-      `plot: coordinate "${frame.type}" does not support coordinate connection (enable projectMappedRoles or provide projectSegment)`,
+      `plot: coordinate "${frame.type}" does not support coordinate connection (enable segment projection or provide projectSegment)`,
     );
   }
 
@@ -89,8 +89,7 @@ export const compileLinkMark = (
     };
   }
 
-  const roles = frame.roles;
-  const roleScales = frame.roleScales;
+  const roles = coordinateRoleNames(frame.roles);
   const mapEndpoint = (
     position: Partial<Record<string, IRPlotPositionBinding>>,
     row: DataRecord | undefined,
@@ -98,7 +97,7 @@ export const compileLinkMark = (
     const mapped = new Array<number>(roles.length);
     for (let i = 0; i < roles.length; i += 1) {
       const role = roles[i];
-      const roleScale = roleScales?.[role];
+      const roleScale = frame.roles[role]?.scale;
       const binding = position[role];
       if (roleScale === undefined || binding === undefined) {
         throw new RetikzPlotError('Link endpoint requires role ' + role);
@@ -117,8 +116,8 @@ export const compileLinkMark = (
       if ('mark' in endpoint) return { kind: 'mark', reference: endpoint };
       const mapped = mapEndpoint(endpoint, row);
       if (!mapped.every(Number.isFinite)) return { kind: 'missing' };
-      const projected = frame.projectMappedRoles?.(mapped);
-      if (projected == null || !projected.every(Number.isFinite)) {
+      const projected = frame.projectPoint(mapped);
+      if (projected === null || !projected.every(Number.isFinite)) {
         throw new RetikzPlotError('Link endpoint requires valid mapped-role projection');
       }
       return { kind: 'position', position: [projected[0], projected[1]] };
@@ -167,11 +166,11 @@ export const compileLinkMark = (
 
     let commands: ReadonlyArray<PathCommand>;
     if (connection === 'straight') {
-      const fromPoint = frame.projectMappedRoles?.(start);
-      const toPoint = frame.projectMappedRoles?.(end);
+      const fromPoint = frame.projectPoint(start);
+      const toPoint = frame.projectPoint(end);
       if (
-        fromPoint == null ||
-        toPoint == null ||
+        fromPoint === null ||
+        toPoint === null ||
         !fromPoint.every(Number.isFinite) ||
         !toPoint.every(Number.isFinite)
       ) {
@@ -182,7 +181,7 @@ export const compileLinkMark = (
         { kind: 'line', to: [toPoint[0], toPoint[1]] },
       ];
     } else {
-      const projected = projectCoordinateSegment(frame, start, end, segmentOptions);
+      const projected = projectCoordinateSegment(frame, { from: start, to: end }, segmentOptions);
       if (projected === null) {
         throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
       }

@@ -1,20 +1,68 @@
-import type { PathCommand } from '@retikz/core';
+import type { IRBoxSize, IRShapeValue, PathCommand } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
-import type { Position, Vector2 } from '@retikz/math';
+import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateConnection } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { PositionScale } from '../scale';
-import type { CellGeometry, CoordinateCell } from './cell';
+
+/** 坐标系位置角色规范前缀元组：1D 为 `['x']`，2D 为 `['x', 'y']`，3D 为 `['x', 'y', 'z']` */
+export type CoordinateRoleTuple =
+  | readonly [typeof DimensionRole.X]
+  | readonly [typeof DimensionRole.X, typeof DimensionRole.Y]
+  | readonly [typeof DimensionRole.X, typeof DimensionRole.Y, typeof DimensionRole.Z];
+
+/** 单个位置角色在坐标帧上的比例尺、拓扑与局部几何能力 */
+export type CoordinateRoleCapability = Readonly<{
+  /** 该角色的位置比例尺（可选），供引导组件、区间图元与位置调整使用 */
+  scale?: PositionScale;
+  /** 该角色是否首尾循环闭合（如 360° 闭合极角）；循环角色不产生首尾边界接缝，网格与分轨按周期处理 */
+  cyclic?: boolean;
+  /** 固定其他角色时，该角色映射参数递增方向的屏幕切向量（有限非零向量，奇点或尖点返回 `null`） */
+  tangentAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
+  /** 该角色等值边界正向的屏幕单位法向量（用于留白与位置调整边界约束） */
+  boundaryNormalAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
+  /** 将屏幕图元外缘尺寸换算为该角色比例尺输出单位；无法保证约束时返回 `null` */
+  screenExtentToRoleUnits?: (mappedValues: ReadonlyArray<number>, screenExtent: number) => number | null;
+}>;
+
+/** 运行时坐标帧按规范前缀 `x` / `x, y` / `x, y, z` 聚合的位置角色能力表 */
+export type CoordinateRoles =
+  | Readonly<{ x: CoordinateRoleCapability; y?: never; z?: never }>
+  | Readonly<{ x: CoordinateRoleCapability; y: CoordinateRoleCapability; z?: never }>
+  | Readonly<{ x: CoordinateRoleCapability; y: CoordinateRoleCapability; z: CoordinateRoleCapability }>;
+
+/** 坐标系无关的正交单元，按位置角色记录比例尺输出空间中的区间（端点不要求有序），供 `projectCell` 投影为 `CellGeometry` */
+export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
+
+/** 映射角色空间中的单段线段（起止端点向量长度须与 `frame.roles` 维度一致），供 `projectSegment` 投影为 Core `PathCommand` 曲线 */
+export type CoordinateSegment = Readonly<{
+  /** 起点映射角色向量（长度须与 `frame.roles` 维度一致） */
+  from: ReadonlyArray<number>;
+  /** 终点映射角色向量（长度须与 `frame.roles` 维度一致） */
+  to: ReadonlyArray<number>;
+}>;
+
+/** 坐标单元投影得到的 Core 节点几何描述 */
+export type CellGeometry = {
+  /** 写入 Core IRNode.position 的基准位置 */
+  position: Position;
+  /** 语义锚点（供数据点锚点与定位器使用）；省略时等于 `position` */
+  anchor?: Position;
+  /** 目标 Core 节点形状 */
+  shape: IRShapeValue;
+  /** 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量） */
+  minimumSize?: number | IRBoxSize;
+};
 
 /** 坐标单元投影选项 */
 export type CellProjectionOptions = {
   /** 默认沿坐标几何连接；straight 直接连接投影后的角点 */
   connection?: CoordinateConnection;
-  /** 当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖） */
-  params?: JsonObject;
   /** 作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费 */
   cornerRadius?: number;
+  /** 当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖） */
+  params?: JsonObject;
 };
 
 /** 坐标线段投影选项 */
@@ -31,109 +79,47 @@ export type PolylineProjectionOptions = {
   params?: JsonObject;
 };
 
-/** 坐标曲线采样与拟合选项 */
-export type SampleCurveCommandsOptions = Readonly<{
-  /**
-   * 起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）
-   * @default 16
-   */
-  samples?: number;
-  /**
-   * 采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列
-   * @default 'smooth'
-   */
-  fit?: 'smooth' | 'polyline';
-  /**
-   * 是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）
-   * @default false
-   */
-  closed?: boolean;
-}>;
-
 /**
  * 运行时坐标帧能力契约
  * @description 内置坐标系与自定义注册坐标系均实现此统一纯空间接口；每轮布局收敛构造独立不可变帧，收敛后的最终帧供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`
  */
 export type CoordinateFrame = {
-  /**
-   * 是否支持绘图区背景、边框和区域锚点
-   * @default true
-   */
-  supportsPlotArea?: boolean;
-  /** 当前坐标系绘图区背景与边框的 Core 节点几何描述；省略且 `supportsPlotArea !== false` 时回退为 `plotArea` 轴对齐矩形 */
-  plotAreaGeometry?: CellGeometry;
   /** 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`） */
   type: string;
-  /** 位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序 */
-  roles: ReadonlyArray<DimensionRole>;
-  /** 按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null` */
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 原始角色值经各角色位置比例尺映射；支持角色空间位置调整与默认单元采样时必须提供 */
-  mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 已映射角色值投影为屏幕坐标；支持角色空间位置调整与默认单元采样时必须提供 */
-  projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
-  /** 角色空间位置调整边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整 */
-  adjustmentBoundary?: {
-    /** 判断该角色是否循环闭合；循环角色不产生首尾边界接缝 */
-    isCyclic: (role: DimensionRole) => boolean;
-    /** 计算指定目标上该角色正向的屏幕单位法向量 */
-    unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> | null;
-    /** 将屏幕图元外缘尺寸换算为该角色比例尺输出单位；无法保证约束时返回 `null` */
-    glyphExtentInRoleUnits: (
-      role: DimensionRole,
-      mappedRoles: ReadonlyArray<number>,
-      screenExtent: number,
-    ) => number | null;
-  };
   /**
-   * 各角色的位置比例尺（可选），供引导组件与区间图元构造使用
-   * @description 通用曲轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制通用曲轴
+   * 按规范前缀 `x` / `x, y` / `x, y, z` 聚合的位置角色能力表
+   * @description 键集合决定坐标系维度以及传入 `mapRoles` / `projectPoint` 的规范顺序（恒为 `x → y → z`）；每个角色按需声明 `scale`、`cyclic`、`tangentAt`、`boundaryNormalAt` 与 `screenExtentToRoleUnits`
    */
-  roleScales?: Partial<Record<DimensionRole, PositionScale>>;
+  roles: CoordinateRoles;
+  /** 原始角色值经各角色位置比例尺映射为有限数值向量；遇到非有限值时返回 `null` */
+  mapRoles: (roleValues: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
+  /** 已映射角色数值向量投影为屏幕点坐标；遇到非有限值时返回 `null` */
+  projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null;
   /**
-   * 映射后角色参数递增时的屏幕切向量，与 `mapRoles`、`projectMappedRoles` 同源
-   * @description 返回有限非零向量，奇点或尖点返回 `null`；显式节点定向要求提供此能力
+   * 当前坐标系绘图区背景与边框的 Core 节点几何描述（三态）
+   * @description 省略时默认支持绘图区并回退为 `plotArea` 轴对齐矩形；提供几何时覆写绘图区形状；设为 `null` 表示该坐标系无二维绘图区（关闭绘图区背景、边框、区域锚点与 `PathMark`）
    */
-  tangentAt?: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position | null;
+  plotAreaGeometry?: CellGeometry | null;
   /**
-   * 是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）
-   * @default false
+   * 正交单元投影为 Core 节点几何的闭式或自定义覆写（三态）
+   * @description 省略时对二维坐标帧自动启用多点采样多边形兜底；提供函数时覆写默认采样（退化单元返回 `null`）；设为 `null` 时显式禁用单元投影
    */
-  supportsClosedPath?: boolean;
+  projectCell?: ((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null) | null;
   /**
-   * 当 `PathMark` 未显式指定 `closed` 时是否默认闭合首尾
-   * @default false
+   * 映射角色空间线段投影为 Core `PathCommand` 曲线的闭式或自定义覆写（三态）
+   * @description 省略时对任意维度自动启用参数采样与曲线拟合兜底（含二维默认正交网格）；提供函数时覆写默认拟合（不可投影时返回 `null`）；设为 `null` 时显式禁用线段投影
    */
-  defaultPathClosed?: boolean;
+  projectSegment?:
+    | ((segment: CoordinateSegment, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> | null)
+    | null;
   /**
-   * 是否支持沿屏幕坐标轴单调的 `monotoneX` / `monotoneY` 曲线插值；为 `false` 时回落为 `linear`
-   * @default true
+   * 有序映射角色顶点序列投影为 Core `PathCommand` 曲线的闭式或自定义覆写（三态）
+   * @description 省略时沿用 `projectSegment` 或默认采样逐段无缝拼接；提供函数时覆写整条折线投影（退化时返回 `null`）；设为 `null` 时显式禁用折线投影
    */
-  supportsAxisMonotoneCurve?: boolean;
-  /**
-   * 是否支持区间单元投影；显式设为 `false` 时关闭二维默认多点采样兜底
-   * @description 省略时，具备 `projectCell` 或二维 `projectMappedRoles` 的坐标帧自动支持单元投影
-   */
-  supportsCellProjection?: boolean;
-  /**
-   * 是否支持任意维度映射空间线段与折线投影（含二维默认正交网格兜底）；显式设为 `false` 时关闭默认采样拟合兜底
-   * @description 省略时，具备 `projectSegment` 或 `projectMappedRoles` 的坐标帧自动支持默认线段/折线投影
-   */
-  supportsSegmentProjection?: boolean;
-  /**
-   * 将正交单元闭式或自定义投影为 Core 节点几何（可选），用于覆写默认多点采样多边形兜底
-   * @description 退化或不可渲染单元返回 `null`
-   */
-  projectCell?: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null;
-  /** 沿坐标几何连接两个已映射角色端点并输出 Core `PathCommand` 曲线（可选），用于覆写默认采样拟合；无法投影时返回 `null` */
-  projectSegment?: (
-    from: ReadonlyArray<number>,
-    to: ReadonlyArray<number>,
-    options?: SegmentProjectionOptions,
-  ) => ReadonlyArray<PathCommand> | null;
-  /** 沿坐标几何投影有序映射角色顶点序列并输出 Core `PathCommand` 曲线（可选），支持闭合回连与坐标系专属投影覆盖；退化或不可投影时返回 `null` */
-  projectPolyline?: (
-    vertices: ReadonlyArray<ReadonlyArray<number>>,
-    options?: PolylineProjectionOptions,
-  ) => ReadonlyArray<PathCommand> | null;
+  projectPolyline?:
+    | ((
+        vertices: ReadonlyArray<ReadonlyArray<number>>,
+        options?: PolylineProjectionOptions,
+      ) => ReadonlyArray<PathCommand> | null)
+    | null;
 };

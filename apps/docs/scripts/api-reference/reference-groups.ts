@@ -147,6 +147,9 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '位置投影', en: 'Position projection' },
       members: [
+        'CoordinateRoleTuple',
+        'CoordinateRoleCapability',
+        'CoordinateRoles',
         'CoordinateFrame',
         'CoordinateFrameOptions',
         'SegmentProjectionOptions',
@@ -177,6 +180,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'SampleCurveCommandsOptions',
         'sampleCurveCommands',
+        'CoordinateSegment',
         'canProjectSegment',
         'projectCoordinateSegment',
         'canProjectPolyline',

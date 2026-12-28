@@ -122,17 +122,17 @@ describe('标记放置管线', () => {
       roles: ['x', 'y'],
       roleScales: { x: scale, y: scale },
       targets: [
-        { key: '0', instance: { kind: 'single' }, roleValues: [0, 10], mappedRoles: [50, 10] },
-        { key: '1', instance: { kind: 'single' }, roleValues: [null, 10], mappedRoles: null },
-        { key: '2', instance: { kind: 'single' }, roleValues: [1, 20], mappedRoles: [150, 20] },
-        { key: '3', instance: { kind: 'single' }, roleValues: [2, 30], mappedRoles: [250, 30] },
+        { key: '0', instance: { kind: 'single' }, roleValues: [0, 10], mappedValues: [50, 10] },
+        { key: '1', instance: { kind: 'single' }, roleValues: [null, 10], mappedValues: null },
+        { key: '2', instance: { kind: 'single' }, roleValues: [1, 20], mappedValues: [150, 20] },
+        { key: '3', instance: { kind: 'single' }, roleValues: [2, 30], mappedValues: [250, 30] },
       ],
     };
     const run = (operation: IRPlotJitterPositionAdjustment) =>
       jitterPositionAdjustmentDefinition
         .bind(operation, { roles: context.roles })
         .adjust(context)
-        .map(result => result.mappedRoles);
+        .map(result => result.mappedValues);
 
     const uniformSeed0 = run({ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 0 });
     expect(uniformSeed0).toEqual([[31.314336694777012, 10], null, [127.86176219582558, 20], [221.6961718350649, 30]]);
@@ -195,7 +195,7 @@ describe('标记放置管线', () => {
     const repeated = positionsOf(normalSpec, {}, sampleRows);
     const uniform = positionsOf(uniformSpec, {}, sampleRows);
     const frame = defaultFrameOf(normalSpec, sampleRows);
-    const xScale = frame.roleScales?.x;
+    const xScale = frame.roles.x.scale;
 
     expect(xScale).toBeDefined();
 
@@ -233,7 +233,7 @@ describe('标记放置管线', () => {
     ]);
 
     expect(positionsOf(narrow)).not.toEqual(positionsOf(wide));
-    expect(defaultFrameOf(narrow).roleScales?.x?.range()).toEqual(defaultFrameOf(wide).roleScales?.x?.range());
+    expect(defaultFrameOf(narrow).roles.x.scale?.range()).toEqual(defaultFrameOf(wide).roles.x.scale?.range());
   });
 
   it.each(['uniform', 'normal'] as const)('当空目标占据较早随机槽时保持后续 %s 抖动样本稳定', distribution => {
@@ -409,7 +409,7 @@ describe('标记放置管线', () => {
     const baselineAxes = axisLinesOf(baseline.child as IRScope);
     expect(baselineAxes).toHaveLength(2);
     expect(axisLinesOf(jittered.child as IRScope)).toEqual(baselineAxes);
-    const boundary = framesOf(baseline.plan)[0].roleScales?.x?.range();
+    const boundary = framesOf(baseline.plan)[0].roles.x.scale?.range();
     expect(boundary).toBeDefined();
     const markNodesOf = (scope: IRScope): Array<IRNode> =>
       scope.children.flatMap(child => {
@@ -443,15 +443,15 @@ describe('标记放置管线', () => {
     });
     const frame = defaultFrameOf(spec);
 
-    expect(frame.roleScales?.x?.range()).toEqual([12, 188]);
-    expect(frame.roleScales?.x?.step).toBe(88);
+    expect(frame.roles.x.scale?.range()).toEqual([12, 188]);
+    expect(frame.roles.x.scale?.step).toBe(88);
   });
 
   it('保留反向范围，同时包含数字角色空间抖动', () => {
     const spec = specOf([{ kind: 'jitter', role: 'y', span: 20, seed: 1 }]);
     const frame = defaultFrameOf(spec);
 
-    expect(frame.roleScales?.y?.range()).toEqual([85, 15]);
+    expect(frame.roles.y?.scale?.range()).toEqual([85, 15]);
   });
 
   it('失败而不是重写显式连续范围以进行遏制', () => {
@@ -495,7 +495,7 @@ describe('标记放置管线', () => {
         measure: () => {
           throw new Error('measure boom');
         },
-        adjust: context => context.targets.map(target => ({ key: target.key, mappedRoles: target.mappedRoles })),
+        adjust: context => context.targets.map(target => ({ key: target.key, mappedValues: target.mappedValues })),
       }),
     };
 
@@ -515,10 +515,10 @@ describe('标记放置管线', () => {
         adjust: context =>
           context.targets.map(target => ({
             key: target.key,
-            mappedRoles:
-              target.mappedRoles === null
+            mappedValues:
+              target.mappedValues === null
                 ? null
-                : [target.mappedRoles[0] + operation.offset, ...target.mappedRoles.slice(1)],
+                : [target.mappedValues[0] + operation.offset, ...target.mappedValues.slice(1)],
           })),
       }),
     } satisfies RolePositionAdjustmentDefinition<FixedAngle>;
@@ -574,10 +574,10 @@ describe('标记放置管线', () => {
         adjust: context =>
           context.targets.map(target => ({
             key: target.key,
-            mappedRoles:
-              target.mappedRoles === null
+            mappedValues:
+              target.mappedValues === null
                 ? null
-                : [target.mappedRoles[0] + operation.offset, ...target.mappedRoles.slice(1)],
+                : [target.mappedValues[0] + operation.offset, ...target.mappedValues.slice(1)],
           })),
       }),
     } satisfies RolePositionAdjustmentDefinition<FixedPolarAngle>;
@@ -635,10 +635,10 @@ describe('标记放置管线', () => {
         adjust: context =>
           context.targets.map(target => ({
             key: target.key,
-            mappedRoles:
-              target.mappedRoles === null
+            mappedValues:
+              target.mappedValues === null
                 ? null
-                : [target.mappedRoles[0] + operation.offset, ...target.mappedRoles.slice(1)],
+                : [target.mappedValues[0] + operation.offset, ...target.mappedValues.slice(1)],
           })),
       }),
     } satisfies RolePositionAdjustmentDefinition<FixedContinuousAngle>;
@@ -704,7 +704,7 @@ describe('标记放置管线', () => {
         ],
       });
 
-    expect(defaultFrameOf(polarSpec(360), [{ category: 'A', value: 10 }]).roleScales?.x?.range()).toEqual([0, 360]);
+    expect(defaultFrameOf(polarSpec(360), [{ category: 'A', value: 10 }]).roles.x.scale?.range()).toEqual([0, 360]);
     expect(() => defaultFrameOf(polarSpec(180), [{ category: 'A', value: 0 }])).toThrow(/cannot contain glyph extent/);
   });
 
@@ -723,24 +723,21 @@ describe('标记放置管线', () => {
           const x = scale.coordinate(roleValues[0]);
           return Number.isFinite(x) ? [x] : null;
         };
-        const projectMappedRoles = (mappedRoles: ReadonlyArray<number>): [number, number] | null =>
-          Number.isFinite(mappedRoles[0]) ? [mappedRoles[0], 20] : null;
+        const projectPoint = (mappedValues: ReadonlyArray<number>): [number, number] | null =>
+          Number.isFinite(mappedValues[0]) ? [mappedValues[0], 20] : null;
         return createCoordinateFrame(
           'placement-line',
-          ['x'],
-          roleValues => {
-            const mappedRoles = mapRoles(roleValues);
-            return mappedRoles === null ? null : projectMappedRoles(mappedRoles);
+          {
+            x: {
+              scale,
+              cyclic: false,
+              boundaryNormalAt: () => [1, 0],
+              screenExtentToRoleUnits: (_mappedValues, extent) => extent,
+            },
           },
           {
-            roleScales: { x: scale },
             mapRoles,
-            projectMappedRoles,
-            adjustmentBoundary: {
-              isCyclic: () => false,
-              unitNormal: role => (role === 'x' ? [1, 0] : null),
-              glyphExtentInRoleUnits: (role, _mappedRoles, extent) => (role === 'x' ? extent : null),
-            },
+            projectPoint,
           },
         );
       },
@@ -767,17 +764,13 @@ describe('标记放置管线', () => {
     ).toBe(true);
   });
 
-  it('保持 projectRoles 等效于显式映射然后项目阶段', () => {
+  it('内置坐标帧的两阶段映射与投影产出有限坐标', () => {
     const cartesianFrame = defaultFrameOf(specOf());
     const cartesianRoles = ['A', 2] as const;
-    const cartesianMapped = cartesianFrame.mapRoles?.(cartesianRoles);
+    const cartesianMapped = cartesianFrame.mapRoles(cartesianRoles);
 
     expect(cartesianMapped).not.toBeNull();
-    expect(cartesianFrame.projectRoles(cartesianRoles)).toEqual(
-      cartesianMapped === null || cartesianMapped === undefined
-        ? null
-        : cartesianFrame.projectMappedRoles?.(cartesianMapped),
-    );
+    expect(cartesianFrame.projectPoint(cartesianMapped!)).toEqual(cartesianMapped);
 
     const polarSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -795,15 +788,13 @@ describe('标记放置管线', () => {
       { category: 'B', value: 8 },
     ]);
     const polarRoles = ['B', 8] as const;
-    const polarMapped = polarFrame.mapRoles?.(polarRoles);
+    const polarMapped = polarFrame.mapRoles(polarRoles);
 
     expect(polarMapped).not.toBeNull();
-    expect(polarFrame.projectRoles(polarRoles)).toEqual(
-      polarMapped === null || polarMapped === undefined ? null : polarFrame.projectMappedRoles?.(polarMapped),
-    );
+    expect(polarFrame.projectPoint(polarMapped!)).not.toBeNull();
   });
 
-  it('当自定义坐标缺少用于放置的两阶段投影时，会明确报错', () => {
+  it('当自定义坐标缺少用于放置的角色比例尺时，会明确报错', () => {
     const LegacyCoordinateSchema = strictObject({ type: literal('legacy-projection') });
     const legacyCoordinate = defineCoordinate({
       type: 'legacy-projection',
@@ -817,12 +808,14 @@ describe('标记放置管线', () => {
         const scale = context.scales.x!;
         return createCoordinateFrame(
           'legacy-projection',
-          ['x'],
-          roleValues => {
-            const x = scale.coordinate(roleValues[0]);
-            return Number.isFinite(x) ? [x, 10] : null;
+          { x: {} },
+          {
+            mapRoles: roleValues => {
+              const x = scale.coordinate(roleValues[0]);
+              return Number.isFinite(x) ? [x] : null;
+            },
+            projectPoint: ([x]) => (Number.isFinite(x) ? [x, 10] : null),
           },
-          { roleScales: { x: scale } },
         );
       },
     });
@@ -852,7 +845,60 @@ describe('标记放置管线', () => {
 
     expect(() =>
       positionsOf(customSpec, { definitions: { coordinates: [legacyCoordinate], positionAdjustments: [noop] } }),
-    ).toThrow(/does not expose mapped-role projection/);
+    ).toThrow(/does not expose frame\.roles\.<role>\.scale/);
+  });
+
+  it('按单角色能力校验 containment：循环角色无需边界度量，非循环角色缺 boundaryNormalAt 时 fail-loud', () => {
+    const makeCoord = (type: string, cyclic: boolean) =>
+      defineCoordinate({
+        type,
+        schema: strictObject({ type: literal(type) }),
+        roles: ['x'],
+        layout: (_operation, context) => ({
+          plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
+          ranges: { x: [0, context.size.width] },
+        }),
+        createFrame: (_operation, _layout, context) => {
+          const scale = context.scales.x!;
+          return createCoordinateFrame(
+            type,
+            { x: { scale, cyclic } },
+            {
+              mapRoles: roleValues => {
+                const x = scale.coordinate(roleValues[0]);
+                return Number.isFinite(x) ? [x] : null;
+              },
+              projectPoint: ([x]) => (Number.isFinite(x) ? [x, 20] : null),
+            },
+          );
+        },
+      });
+    const specFor = (type: string) =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'point', name: 'x' }],
+        coordinate: { type },
+        marks: [
+          {
+            type: 'point',
+            encodings: { position: { x: { field: 'category' } } },
+            properties: {
+              placement: { adjustments: [{ kind: 'jitter', span: { kind: 'ratio', value: 0.5 }, seed: 1 }] },
+            },
+          },
+        ],
+      });
+
+    expect(
+      positionsOf(specFor('cyclic-only'), { definitions: { coordinates: [makeCoord('cyclic-only', true)] } }).length,
+    ).toBeGreaterThan(0);
+    expect(() =>
+      positionsOf(specFor('non-cyclic-missing-boundary'), {
+        definitions: { coordinates: [makeCoord('non-cyclic-missing-boundary', false)] },
+      }),
+    ).toThrow(/cannot measure position adjustment containment/);
   });
 
   it('独立解决每个面面板的抖动', () => {
@@ -1045,7 +1091,7 @@ describe('标记放置管线', () => {
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
     const combinedFrame = framesOf(combinedLowered.plan)[0];
-    const combinedRange = combinedFrame.roleScales?.x?.range();
+    const combinedRange = combinedFrame.roles.x.scale?.range();
     expect(combinedRange).toBeDefined();
     expect(combinedRange![0]).toBeGreaterThan(0);
     expect(combinedRange![1]).toBeLessThan(300);
@@ -1063,7 +1109,7 @@ describe('标记放置管线', () => {
           const pad = passCount * 2;
           return { space: 'role', byRole: { y: { lower: pad, upper: pad } } };
         },
-        adjust: context => context.targets.map(target => ({ key: target.key, mappedRoles: target.mappedRoles })),
+        adjust: context => context.targets.map(target => ({ key: target.key, mappedValues: target.mappedValues })),
       }),
     };
 
@@ -1101,7 +1147,7 @@ describe('标记放置管线', () => {
       ticks: () => ({ values: [0, 1], labels: ['0', '1'] }),
       range: () => [0, 200],
     });
-    const targets = [{ key: '0', instance: { kind: 'single' as const }, roleValues: [0, 0], mappedRoles: [100, 50] }];
+    const targets = [{ key: '0', instance: { kind: 'single' as const }, roleValues: [0, 0], mappedValues: [100, 50] }];
     const bound = jitterPositionAdjustmentDefinition.bind(
       { kind: 'jitter', span: { kind: 'ratio', value: 0.5 }, seed: 7 },
       { roles: ['x', 'y'] },
@@ -1169,8 +1215,8 @@ describe('标记放置管线', () => {
       height: 100,
     });
     expect(adj40a).toEqual(adj40b);
-    const offset40 = (adj40a[0].mappedRoles?.[0] ?? 0) - 100;
-    const offset80 = (adj80[0].mappedRoles?.[0] ?? 0) - 100;
+    const offset40 = (adj40a[0].mappedValues?.[0] ?? 0) - 100;
+    const offset80 = (adj80[0].mappedValues?.[0] ?? 0) - 100;
     expect(offset80).toBeCloseTo(offset40 * 2, 10);
 
     // 显式角色缺失于 roleScales 时延迟报错
@@ -1239,7 +1285,7 @@ describe('标记放置管线', () => {
           facetPassCount += 1;
           return { space: 'role', byRole: { y: { lower: facetPassCount, upper: facetPassCount } } };
         },
-        adjust: ({ targets }) => targets.map(t => ({ key: t.key, mappedRoles: t.mappedRoles })),
+        adjust: ({ targets }) => targets.map(t => ({ key: t.key, mappedValues: t.mappedValues })),
       }),
     };
     const divergingFacetSpec = PlotSchema.parse({
@@ -1288,7 +1334,9 @@ describe('标记放置管线', () => {
       schema: strictObject({ kind: literal('missing-prop-role') }),
       bind: () => ({
         adjust: ({ targets }) =>
-          targets.map(target => ({ key: target.key }) as unknown as { key: string; mappedRoles: Array<number> | null }),
+          targets.map(
+            target => ({ key: target.key }) as unknown as { key: string; mappedValues: Array<number> | null },
+          ),
       }),
     };
 
@@ -1312,7 +1360,7 @@ describe('标记放置管线', () => {
       bind: () => ({
         adjust: ({ targets, width }) => {
           observedWidths.push(width);
-          return targets.map(target => ({ key: target.key, mappedRoles: target.mappedRoles }));
+          return targets.map(target => ({ key: target.key, mappedValues: target.mappedValues }));
         },
       }),
     };

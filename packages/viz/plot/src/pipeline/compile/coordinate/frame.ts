@@ -160,7 +160,7 @@ function assertSupportedRole(
 }
 
 const requireRoleRange = (frame: CoordinateFrame, role: DimensionRole, scopeDescription: string): NumericRange => {
-  const range = frame.roleScales?.[role]?.range();
+  const range = frame.roles[role]?.scale?.range();
   if (range === undefined) {
     throw new RetikzPlotError(`plot: ${scopeDescription} does not expose a scale range for role "${role}"`);
   }
@@ -343,8 +343,7 @@ const isOuterTrackForGuide = (
   if (current === undefined) return false;
 
   const placement = guide.placement;
-  const isCyclicBand =
-    isDimensionRole(track.band.role) && scaffoldFrame.adjustmentBoundary?.isCyclic(track.band.role) === true;
+  const isCyclicBand = isDimensionRole(track.band.role) && scaffoldFrame.roles[track.band.role]?.cyclic === true;
   if (
     isCyclicBand ||
     (placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'start' || placement.edge === 'end'))

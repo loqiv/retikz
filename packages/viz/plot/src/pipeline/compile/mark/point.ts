@@ -9,7 +9,7 @@ import { MarkOrientationKind } from '../../../schemas';
 import { isDimensionRole } from '../../../shared';
 import type { CompiledPointItem, CompiledPointMark, MarkCompileContext } from './types';
 
-/** 编译点图元：前置校验定向能力、投影与一次性应用 `(dx, dy)` 偏移并保留 `mappedRoles`（不提前调用 `tangentAt`） */
+/** 编译点图元：前置校验定向能力、投影与一次性应用 `(dx, dy)` 偏移并保留 `mappedValues`（不提前调用 `tangentAt`） */
 export const compilePointMark = (
   mark: IRPlotPointMark,
   instances: InputMarkInstance,
@@ -22,14 +22,15 @@ export const compilePointMark = (
       ? orientation.role
       : undefined;
   if (orientation?.kind === MarkOrientationKind.Coordinate) {
-    if (orientationRole === undefined || !frame.roles.includes(orientationRole)) {
+    const roleCapability = orientationRole !== undefined ? frame.roles[orientationRole] : undefined;
+    if (orientationRole === undefined || roleCapability === undefined) {
       throw new RetikzPlotError(
         `PointMark orientation role "${orientation.role}" is not supported by coordinate "${frame.type}"`,
       );
     }
-    if (!frame.tangentAt || !frame.mapRoles || !frame.projectMappedRoles) {
+    if (!roleCapability.tangentAt) {
       throw new RetikzPlotError(
-        `PointMark orientation role "${orientation.role}" requires tangentAt and mapped-role projection on coordinate "${frame.type}"`,
+        `PointMark orientation role "${orientation.role}" requires frame.roles.${orientation.role}.tangentAt on coordinate "${frame.type}"`,
       );
     }
   }
@@ -46,7 +47,18 @@ export const compilePointMark = (
     const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
     const key = formatMarkInstanceKey(instance);
 
-    const point = ctx?.positions ? ctx.positions.positionFor(key) : projectRoleAnchor(mark, row, frame);
+    let point: Position | null;
+    let mappedValues: ReadonlyArray<number> | null | undefined;
+    if (ctx?.positions) {
+      point = ctx.positions.positionFor(key);
+      if (orientationRole !== undefined) mappedValues = ctx.positions.targetFor(key)?.mappedValues;
+    } else if (orientationRole !== undefined) {
+      mappedValues = mapMarkRoles(mark, readRoleValues(mark, row, frame), frame);
+      point = mappedValues === null ? null : frame.projectPoint(mappedValues);
+    } else {
+      point = projectRoleAnchor(mark, row, frame);
+    }
+
     if (!point) {
       if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
       assertFixedRolesMapped(mark, frame);
@@ -63,19 +75,13 @@ export const compilePointMark = (
     }
 
     const position: Position = dx === 0 && dy === 0 ? [point[0], point[1]] : [point[0] + dx, point[1] + dy];
-    const mappedRoles =
-      orientationRole !== undefined
-        ? ctx?.positions
-          ? ctx.positions.targetFor(key)?.mappedRoles
-          : mapMarkRoles(mark, readRoleValues(mark, row, frame), frame)
-        : undefined;
 
     items.push({
       instance,
       key,
       ...(occurrenceIndex === undefined ? {} : { occurrenceIndex }),
       position,
-      ...(mappedRoles !== undefined ? { mappedRoles } : {}),
+      ...(mappedValues !== undefined ? { mappedValues } : {}),
     });
   }
 

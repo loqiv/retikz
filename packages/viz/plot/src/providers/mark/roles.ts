@@ -2,7 +2,13 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, PositionScale } from '../../contract';
-import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from '../../contract';
+import {
+  coordinateRoleNames,
+  getIntervalExtentBound,
+  getPositionForRole,
+  mapPositionInput,
+  readPositionValue,
+} from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark, PositionEdge } from '../../schemas';
@@ -10,8 +16,8 @@ import type { DimensionRole } from '../../shared';
 
 /** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {
-  for (const role of frame.roles) {
-    const scale = frame.roleScales?.[role];
+  for (const role of coordinateRoleNames(frame.roles)) {
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) continue;
     const extent = mark.type === PlotMark.Interval ? getIntervalExtentBound(mark, role) : undefined;
     if (extent === undefined) {
@@ -51,8 +57,18 @@ export const readRoleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRe
 };
 
 /** 按坐标帧 `roles` 顺序提取图元在当前数据行的原始位置值数组 */
-export const readRoleValues = (mark: IRPlotMark, row: DataRecord | undefined, frame: CoordinateFrame): Array<unknown> =>
-  frame.roles.map(role => readRoleValue(mark, role, row));
+export const readRoleValues = (
+  mark: IRPlotMark,
+  row: DataRecord | undefined,
+  frame: CoordinateFrame,
+): Array<unknown> => {
+  const roles = coordinateRoleNames(frame.roles);
+  const values = new Array<unknown>(roles.length);
+  for (let index = 0; index < roles.length; index += 1) {
+    values[index] = readRoleValue(mark, roles[index], row);
+  }
+  return values;
+};
 
 /** 映射数据角色，并将固定边缘解析到最终尺度范围 */
 export const mapMarkRoles = (
@@ -60,16 +76,29 @@ export const mapMarkRoles = (
   values: ReadonlyArray<unknown>,
   frame: CoordinateFrame,
 ): ReadonlyArray<number> | null => {
-  if (!frame.roles.some(role => typeof getFixedRoleValue(mark, role) === 'object'))
-    return frame.mapRoles?.(values) ?? null;
-  const mapped = frame.roles.map((role, index) => {
-    const scale = frame.roleScales?.[role];
+  const roles = coordinateRoleNames(frame.roles);
+  let hasFixedEdge = false;
+  for (const role of roles) {
+    if (typeof getFixedRoleValue(mark, role) === 'object') {
+      hasFixedEdge = true;
+      break;
+    }
+  }
+  if (!hasFixedEdge) return frame.mapRoles(values);
+
+  const mapped = new Array<number>(roles.length);
+  for (let index = 0; index < roles.length; index += 1) {
+    const role = roles[index];
+    const scale = frame.roles[role]?.scale;
     const fixed = getFixedRoleValue(mark, role);
-    return typeof fixed === 'object'
-      ? (scale?.range()[fixed.edge === PositionEdge.Start ? 0 : 1] ?? NaN)
-      : (scale?.coordinate(values[index]) ?? NaN);
-  });
-  return mapped.every(Number.isFinite) ? mapped : null;
+    const value =
+      typeof fixed === 'object'
+        ? (scale?.range()[fixed.edge === PositionEdge.Start ? 0 : 1] ?? NaN)
+        : (scale?.coordinate(values[index]) ?? NaN);
+    if (!Number.isFinite(value)) return null;
+    mapped[index] = value;
+  }
+  return mapped;
 };
 
 /** 映射一个位置角色，固定边缘直接消费最终 range */
@@ -89,8 +118,6 @@ export const projectRoleAnchor = (
   row: DataRecord | undefined,
   frame: CoordinateFrame,
 ): Position | null => {
-  const values = readRoleValues(mark, row, frame);
-  if (!frame.roles.some(role => typeof getFixedRoleValue(mark, role) === 'object')) return frame.projectRoles(values);
-  const mapped = mapMarkRoles(mark, values, frame);
-  return mapped === null ? null : (frame.projectMappedRoles?.(mapped) ?? null);
+  const mapped = mapMarkRoles(mark, readRoleValues(mark, row, frame), frame);
+  return mapped === null ? null : frame.projectPoint(mapped);
 };

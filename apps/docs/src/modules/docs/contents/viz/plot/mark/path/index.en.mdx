@@ -199,18 +199,18 @@ Label position uses a fraction from `0` to `1` along the path. With Side set to 
 
 `curve` chooses how neighboring points connect. Straight and step lines emphasize changes between observations; smooth curves change the route between points. Not every curve passes through every observation. The gray points are references for comparing the curve with its input positions.
 
-Stroke color, width, dashes, and opacity control appearance. In polar coordinates, `monotoneX` and `monotoneY` use `linear`.
+Stroke color, width, dashes, and opacity control appearance. Smooth curves such as `monotoneX` and `monotoneY` always evaluate directly on projected screen points without silently degrading by coordinate system.
 
-| Property              | Purpose               | Notes                                                                                                              |
-| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `curve`               | Connection shape      | Defaults to `linear`; choose step or smooth curves. Polar coordinates use `linear` for `monotoneX` and `monotoneY` |
-| `dashOffset`          | Dash offset           | Finite positive or negative offset; combines with `dashPattern` as a fixed property                                |
-| `lineCap`, `lineJoin` | Stroke caps and joins | Caps: butt / round / square; joins: miter / round / bevel; configured as fixed properties                          |
-| `stroke`              | Stroke color          | Field or constant; use `{ kind: 'constant', value }` to force a constant                                           |
-| `strokeWidth`         | Stroke width          | Nonnegative constant or field mapping                                                                              |
-| `dashPattern`         | Dash pattern          | Array alternating dash and gap lengths; the example dash switch controls this property                             |
-| `opacity`             | Opacity               | Control overall, fill, or stroke opacity                                                                           |
-| `closed`              | Endpoint connection   | Connect the last point to the first; does not select the curve between points                                      |
+| Property              | Purpose               | Notes                                                                                                     |
+| --------------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| `curve`               | Connection shape      | Defaults to `linear`; choose step or smooth curves (smooth splines evaluate directly on projected points) |
+| `dashOffset`          | Dash offset           | Finite positive or negative offset; combines with `dashPattern` as a fixed property                       |
+| `lineCap`, `lineJoin` | Stroke caps and joins | Caps: butt / round / square; joins: miter / round / bevel; configured as fixed properties                 |
+| `stroke`              | Stroke color          | Field or constant; use `{ kind: 'constant', value }` to force a constant                                  |
+| `strokeWidth`         | Stroke width          | Nonnegative constant or field mapping                                                                     |
+| `dashPattern`         | Dash pattern          | Array alternating dash and gap lengths; the example dash switch controls this property                    |
+| `opacity`             | Opacity               | Control overall, fill, or stroke opacity                                                                  |
+| `closed`              | Endpoint connection   | Connect the last point to the first; does not select the curve between points                             |
 
 Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` also accepts a channel shorthand (equivalent to `{ overall }`) or separate `overall`, `fill`, and `stroke` bindings, overriding only the matching fixed factor.
 
@@ -227,7 +227,7 @@ Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color
 
 ### Closure and fill
 
-`closed` connects the last point to the first. Cartesian paths default to open, while polar paths default to closed. Use `closure` to specify a region boundary and `fill` to give the region a fill color.
+`closed` connects the last point to the first. Coordinates with a non-cyclic primary role (such as Cartesian coordinates or partial-arc polar sectors) default to open, while coordinates with a cyclic primary role (`roles.x.cyclic === true`, such as a full 360° polar coordinate) default to closed. Use `closure` to specify a region boundary and `fill` to give the region a fill color.
 
 | Closure           | Configuration                                                 | Result                                  |
 | ----------------- | ------------------------------------------------------------- | --------------------------------------- |
@@ -239,7 +239,7 @@ Compare open paths, cycle closure, and a constant baseline below. If `baseline` 
 
 | Property                      | Purpose                | Notes                                                                                                                    |
 | ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `closed`                      | Endpoint connection    | Defaults to `false` in Cartesian coordinates and `true` in polar coordinates                                             |
+| `closed`                      | Endpoint connection    | Defaults to `true` when the primary role is cyclic (such as a full polar sweep), otherwise `false`                       |
 | `properties.closure`          | Static return boundary | `cycle` returns to the first point, `baseline` to a fixed baseline; mutually exclusive with `encodings.closure.baseline` |
 | `properties.closure.baseline` | Fixed baseline value   | Only used by `baseline`; defaults to 0 or the domain edge nearest 0                                                      |
 | `encodings.closure.baseline`  | Per-row baseline field | Data-driven lower-boundary field for stacked areas; omit `properties.closure` when using it                              |
@@ -300,7 +300,7 @@ The coordinate system defaults to `polar` for a continuous angular scale and `ch
 
 ## Errors and limitations
 
-- Coordinates that declare closed-path capability (`supportsClosedPath`, such as built-in Cartesian 2D and polar 2D) support paths and closed regions. Custom 2D coordinate frames without that capability support open paths with no `closure` and `closed` other than `true`.
+- Coordinates with a plot area (`plotAreaGeometry !== null`, including built-in Cartesian 2D, polar 2D, and custom 2D coordinates) support both open paths and closed regions. Coordinates without a 2D plot area (`plotAreaGeometry: null`, such as 1D frames) reject `PathMark`.
 - `properties.projection` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`); unsupported coordinates reject it.
 - `color` requires a categorical field; continuous and temporal fields are rejected.
 - Closed or filled paths reject stroke objects in `connectNulls`; use a boolean.

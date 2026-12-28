@@ -46,7 +46,7 @@ export type CoordinateGridEmitContext = Readonly<{
 export type CoordinateGridEmitOptions = Readonly<{
   /** 溯源上下文 */
   provenance?: ProvenanceContext;
-  /** 判断在缺失 `projectGridLine` 或 `frame.roleScales[role]` 时是否应因作者显式启用 `guide.grid` 而报错 */
+  /** 判断在缺失 `projectGridLine` 或 `frame.roles[role].scale` 时是否应因作者显式启用 `guide.grid` 而报错 */
   shouldRejectGrid?: (guide: IRPlotAxisGuide) => boolean;
 }>;
 
@@ -106,11 +106,11 @@ export const emitCoordinateGridLayers = (
     if (!isDimensionRole(guide.dimension)) continue;
 
     const role = guide.dimension;
-    const scale = frame.roleScales?.[role];
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) {
       if (shouldRejectGrid(guide)) {
         throw new RetikzPlotError(
-          `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without frame.roleScales.${role}`,
+          `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without frame.roles.${role}.scale`,
           {
             code: RetikzPlotErrorCode.GuideInvalid,
             details: { providerKey: frame.type, role },
@@ -125,7 +125,7 @@ export const emitCoordinateGridLayers = (
       const spanResolution = defaultGridSpanOf(frame, role, context.roleRanges);
       if (spanResolution === null || spanResolution.otherRange === null) {
         if (shouldRejectGrid(guide)) {
-          const otherRole = spanResolution?.otherRole ?? (frame.roles[0] === role ? frame.roles[1] : frame.roles[0]);
+          const otherRole = spanResolution?.otherRole ?? (role === 'x' ? 'y' : 'x');
           throw new RetikzPlotError(
             `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without orthogonal span for role "${otherRole}"`,
             {

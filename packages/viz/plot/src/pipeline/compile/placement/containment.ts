@@ -3,10 +3,12 @@ import type { NumericRange } from '@retikz/math';
 
 import type {
   AnyPositionAdjustmentDefinition,
+  BoundRolePositionAdjustment,
   CoordinateFrame,
   MappedMarkAdjustmentTarget,
   MarkChannels,
 } from '../../../contract';
+import { coordinateRoleNames, extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import { mapMarkRoles } from '../../../providers';
@@ -52,17 +54,15 @@ export const calculateMarkPlacementRangeOverrides = (
   const placement = (resolution.operation.properties as { placement?: IRPlotMarkPlacement } | undefined)?.placement;
   if (placement === undefined) return undefined;
 
-  const boundEntries = bindPositionAdjustments(placement.adjustments, frame.roles, registry);
+  const roles = coordinateRoleNames(frame.roles);
+  const boundEntries = bindPositionAdjustments(placement.adjustments, roles, registry);
   const contained = boundEntries.filter(
     (
       entry,
     ): entry is Readonly<{
       kind: string;
       space: 'role';
-      bound: {
-        measure: NonNullable<Extract<(typeof boundEntries)[number], { space: 'role' }>['bound']['measure']>;
-        adjust: Extract<(typeof boundEntries)[number], { space: 'role' }>['bound']['adjust'];
-      };
+      bound: BoundRolePositionAdjustment & { measure: NonNullable<BoundRolePositionAdjustment['measure']> };
     }> => entry.space === 'role' && entry.bound.measure !== undefined,
   );
   if (contained.length === 0) return undefined;
@@ -74,13 +74,16 @@ export const calculateMarkPlacementRangeOverrides = (
     );
   }
 
-  if (frame.mapRoles === undefined || frame.roleScales === undefined || frame.adjustmentBoundary === undefined) {
-    throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot measure position adjustment containment`);
+  const roleScales = extractCoordinateRoleScales(frame.roles);
+  if (roleScales.x === undefined && roleScales.y === undefined && roleScales.z === undefined) {
+    throw new RetikzPlotError(
+      `plot: coordinate type "${frame.type}" cannot measure position adjustment containment without frame.roles.<role>.scale`,
+    );
   }
 
   const targets: Array<MappedMarkAdjustmentTarget> = capability
     .targets(resolution.operation as never, resolveMarkInstances(resolution.operation, rows), frame)
-    .map(target => ({ ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
+    .map(target => ({ ...target, mappedValues: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
   const envelopeByRole = new Map<DimensionRole, { lower: number; upper: number }>();
 
   for (const { kind, bound } of contained) {
@@ -88,8 +91,8 @@ export const calculateMarkPlacementRangeOverrides = (
 
     try {
       envelope = bound.measure({
-        roles: frame.roles,
-        roleScales: frame.roleScales,
+        roles,
+        roleScales,
         targets,
         ...dimensions,
       });
@@ -117,27 +120,45 @@ export const calculateMarkPlacementRangeOverrides = (
   }
 
   const overrides: MarkPlacementRangeOverrides = {};
+  let hasOverride = false;
+  const validTargets = targets.filter(
+    (target): target is MappedMarkAdjustmentTarget & { mappedValues: ReadonlyArray<number> } =>
+      target.mappedValues !== null,
+  );
 
   for (const [role, adjustmentExtent] of envelopeByRole) {
     if (protectedRoles.includes(role)) continue;
-    if (frame.adjustmentBoundary.isCyclic(role)) continue;
+    const roleCapability = frame.roles[role];
+    if (roleCapability?.cyclic === true) continue;
 
-    const roleIndex = frame.roles.indexOf(role);
-    const scale = frame.roleScales[role];
-    if (roleIndex < 0 || scale === undefined) {
-      throw new RetikzPlotError(`plot: containment role "${role}" does not expose a position scale`);
+    const roleIndex = role === 'x' ? 0 : role === 'y' ? 1 : 2;
+    const scale = roleCapability?.scale;
+    if (roleCapability === undefined || roleIndex >= roles.length || scale === undefined) {
+      throw new RetikzPlotError(
+        `plot: containment role "${role}" does not expose a position scale (frame.roles.${role}.scale)`,
+      );
     }
 
-    const validTargets = targets.filter(
-      (target): target is MappedMarkAdjustmentTarget & { mappedRoles: ReadonlyArray<number> } =>
-        target.mappedRoles !== null,
-    );
+    const boundaryNormalAt = roleCapability.boundaryNormalAt;
+    const screenExtentToRoleUnits = roleCapability.screenExtentToRoleUnits;
+    if (boundaryNormalAt === undefined || screenExtentToRoleUnits === undefined) {
+      throw new RetikzPlotError(
+        `plot: coordinate type "${frame.type}" cannot measure position adjustment containment without frame.roles.${role}.boundaryNormalAt and frame.roles.${role}.screenExtentToRoleUnits`,
+      );
+    }
+
     if (validTargets.length === 0) continue;
 
     let glyphExtent = 0;
+    let observedLow = Number.POSITIVE_INFINITY;
+    let observedHigh = Number.NEGATIVE_INFINITY;
 
     for (const target of validTargets) {
-      const normal = frame.adjustmentBoundary.unitNormal(role, target.mappedRoles);
+      const value = target.mappedValues[roleIndex];
+      if (value < observedLow) observedLow = value;
+      if (value > observedHigh) observedHigh = value;
+
+      const normal = boundaryNormalAt(target.mappedValues);
       if (normal === null) {
         throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot resolve role "${role}" normal`);
       }
@@ -149,7 +170,7 @@ export const calculateMarkPlacementRangeOverrides = (
         );
       }
 
-      const roleExtent = frame.adjustmentBoundary.glyphExtentInRoleUnits(role, target.mappedRoles, screenExtent);
+      const roleExtent = screenExtentToRoleUnits(target.mappedValues, screenExtent);
       if (roleExtent === null || !Number.isFinite(roleExtent) || roleExtent < 0) {
         throw new RetikzPlotError(
           `plot: coordinate type "${frame.type}" cannot contain glyph extent ${screenExtent} on role "${role}" at target "${target.key}"`,
@@ -165,9 +186,6 @@ export const calculateMarkPlacementRangeOverrides = (
     const rangeHigh = Math.max(rangeStart, rangeEnd);
     const boundaryLow = Math.min(boundaryStart, boundaryEnd);
     const boundaryHigh = Math.max(boundaryStart, boundaryEnd);
-    const mappedValues = validTargets.map(target => target.mappedRoles[roleIndex]);
-    const observedLow = Math.min(...mappedValues);
-    const observedHigh = Math.max(...mappedValues);
     const existingLower = Math.max(0, observedLow - boundaryLow);
     const existingUpper = Math.max(0, boundaryHigh - observedHigh);
     const lowerInset = Math.max(0, adjustmentExtent.lower + glyphExtent - existingLower);
@@ -181,7 +199,8 @@ export const calculateMarkPlacementRangeOverrides = (
     const low = rangeLow + lowerInset;
     const high = rangeHigh - upperInset;
     overrides[role] = rangeStart <= rangeEnd ? [low, high] : [high, low];
+    hasOverride = true;
   }
 
-  return Object.keys(overrides).length === 0 ? undefined : overrides;
+  return hasOverride ? overrides : undefined;
 };

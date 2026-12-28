@@ -32,18 +32,26 @@ export const bridgeCoordinate = defineCoordinate({
     const width = layout.plotArea.width;
     const archHeight = operation.archHeight ?? 60;
 
-    const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
-      const screenX = xScale.coordinate(values[0]);
-      const screenY = yScale.coordinate(values[1]);
-      if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return null;
+    return createCoordinateFrame(
+      'bridge',
+      {
+        x: { scale: xScale },
+        y: { scale: yScale },
+      },
+      {
+        mapRoles: values => {
+          const screenX = xScale.coordinate(values[0]);
+          const yOffset = yScale.coordinate(values[1]);
+          return Number.isFinite(screenX) && Number.isFinite(yOffset) ? [screenX, yOffset] : null;
+        },
+        projectPoint: ([screenX, yOffset]) => {
+          if (!Number.isFinite(screenX) || !Number.isFinite(yOffset)) return null;
 
-      const t = screenX / width;
+          const t = screenX / width;
 
-      return [screenX, screenY - archHeight * (1 - (2 * t - 1) ** 2)];
-    };
-
-    return createCoordinateFrame('bridge', ['x', 'y'], projectRoles, {
-      roleScales: { x: xScale, y: yScale },
-    });
+          return [screenX, yOffset - archHeight * (1 - (2 * t - 1) ** 2)];
+        },
+      },
+    );
   },
 });

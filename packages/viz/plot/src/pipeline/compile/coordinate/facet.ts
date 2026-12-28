@@ -12,6 +12,7 @@ import type {
   PlotWarningReporter,
   PreparedPlotData,
 } from '../../../contract';
+import { extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -570,7 +571,7 @@ const compileFacetPanel = (
       : new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
           resolveCoordinateAxes(frameResolution.frame, frameResolution.guides, {
             axes: resolveCoordinateAxisInputs(
-              frameResolution.frame.roleScales ?? {},
+              extractCoordinateRoleScales(frameResolution.frame.roles),
               missingAxisGuides,
               frameResolution.axisTicksByRole,
             ),

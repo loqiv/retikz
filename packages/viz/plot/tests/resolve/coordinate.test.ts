@@ -2,6 +2,7 @@ import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, object } from 'zod';
 
+import type { CoordinateFrame } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
@@ -147,10 +148,17 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
     }),
     createFrame: (_operation, _layout, context) => {
       const scale = context.scales.x!;
-      return createCoordinateFrame('sine', ['x'], ([v]) => {
-        const sx = scale.coordinate(v);
-        return Number.isFinite(sx) ? [sx, 0] : null;
-      });
+      return createCoordinateFrame(
+        'sine',
+        { x: { scale } },
+        {
+          mapRoles: ([v]) => {
+            const sx = scale.coordinate(v);
+            return Number.isFinite(sx) ? [sx] : null;
+          },
+          projectPoint: ([sx]) => (Number.isFinite(sx) ? [sx, 0] : null),
+        },
+      );
     },
   });
 
@@ -162,7 +170,15 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
       plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
       ranges: {},
     }),
-    createFrame: () => createCoordinateFrame('bridge', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
+    createFrame: () =>
+      createCoordinateFrame(
+        'bridge',
+        { x: {}, y: {} },
+        {
+          mapRoles: ([x, y]) => [Number(x), Number(y)],
+          projectPoint: ([x, y]) => [x, y],
+        },
+      ),
   });
 
   it('cartesian2D 与 polar2D 缺少必填位置角色或未知比例尺时 fail-loud', () => {
@@ -242,9 +258,20 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
 
     const badRoles = defineCoordinate({
       ...custom1D,
-      createFrame: (op, layout, ctx) => ({ ...custom1D.createFrame(op, layout, ctx), roles: ['y'] }),
+      createFrame: (op, layout, ctx) => ({ ...custom1D.createFrame(op, layout, ctx), roles: { x: {}, y: {} } }),
     });
     expect(() => expandOf(spec, { d: [{ v: 1 }] }, { definitions: { coordinates: [badRoles] } })).toThrow(
+      /frame roles.*x/,
+    );
+
+    const skippedRoles = defineCoordinate({
+      ...custom1D,
+      createFrame: (op, layout, ctx) => ({
+        ...custom1D.createFrame(op, layout, ctx),
+        roles: { y: {} } as unknown as CoordinateFrame['roles'],
+      }),
+    });
+    expect(() => expandOf(spec, { d: [{ v: 1 }] }, { definitions: { coordinates: [skippedRoles] } })).toThrow(
       /frame roles.*x/,
     );
   });

@@ -10,6 +10,7 @@ import type {
   RolePositionAdjustmentResultTarget,
   ScreenPositionAdjustmentResultTarget,
 } from '../../../contract';
+import { coordinateRoleNames, extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import { mapMarkRoles } from '../../../providers';
@@ -86,9 +87,11 @@ export const executeMarkPlacement = (
     throw new RetikzPlotError(`plot: mark type "${resolution.operation.type}" does not support position adjustments`);
   }
 
-  if (frame.mapRoles === undefined || frame.projectMappedRoles === undefined || frame.roleScales === undefined) {
+  const roles = coordinateRoleNames(frame.roles);
+  const roleScales = extractCoordinateRoleScales(frame.roles);
+  if (roleScales.x === undefined && roleScales.y === undefined && roleScales.z === undefined) {
     throw new RetikzPlotError(
-      `plot: coordinate type "${frame.type}" does not expose mapped-role projection for position adjustments`,
+      `plot: coordinate type "${frame.type}" does not expose frame.roles.<role>.scale for position adjustments`,
     );
   }
 
@@ -104,13 +107,13 @@ export const executeMarkPlacement = (
     }
 
     keys.add(target.key);
-    if (target.roleValues.length !== frame.roles.length) {
+    if (target.roleValues.length !== roles.length) {
       throw new RetikzPlotError('plot: mark placement target role count must match coordinate frame roles');
     }
 
-    return { ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) };
+    return { ...target, mappedValues: mapMarkRoles(resolution.operation, target.roleValues, frame) };
   });
-  const boundEntries = bindPositionAdjustments(placement.adjustments, frame.roles, registry);
+  const boundEntries = bindPositionAdjustments(placement.adjustments, roles, registry);
 
   for (const entry of boundEntries) {
     if (entry.space !== 'role') continue;
@@ -119,8 +122,8 @@ export const executeMarkPlacement = (
 
     try {
       output = entry.bound.adjust({
-        roles: frame.roles,
-        roleScales: frame.roleScales,
+        roles,
+        roleScales,
         targets: mappedTargets,
         ...dimensions,
       });
@@ -131,16 +134,16 @@ export const executeMarkPlacement = (
 
     assertKeysAndNulls(
       `role-space position adjustment "${entry.kind}"`,
-      mappedTargets.map(target => ({ key: target.key, value: target.mappedRoles })),
+      mappedTargets.map(target => ({ key: target.key, value: target.mappedValues })),
       output,
-      target => target.mappedRoles,
+      target => target.mappedValues,
     );
-    mappedTargets = mappedTargets.map((target, index) => ({ ...target, mappedRoles: output[index].mappedRoles }));
+    mappedTargets = mappedTargets.map((target, index) => ({ ...target, mappedValues: output[index].mappedValues }));
   }
 
   let projectedTargets: Array<ProjectedMarkAdjustmentTarget> = mappedTargets.map(target => ({
     ...target,
-    position: target.mappedRoles === null ? null : (frame.projectMappedRoles?.(target.mappedRoles) ?? null),
+    position: target.mappedValues === null ? null : frame.projectPoint(target.mappedValues),
   }));
 
   for (const entry of boundEntries) {
@@ -150,7 +153,7 @@ export const executeMarkPlacement = (
 
     try {
       output = entry.bound.adjust({
-        roles: frame.roles,
+        roles,
         targets: projectedTargets,
         channels,
         ...dimensions,

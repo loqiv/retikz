@@ -41,11 +41,14 @@ export type {
   CoordinateLayoutContext,
   CoordinateProjectionSchemas,
   CoordinateResolution,
+  CoordinateRoleCapability,
+  CoordinateRoleTuple,
+  CoordinateRoles,
   CoordinateScaleBinding,
   CoordinateScaleBindingDefinition,
   CoordinateScaleNames,
+  CoordinateSegment,
   DefaultChannelScale,
-  DensifyCellContourOptions,
   DirectChannelOptions,
   InputAxisLayout,
   LabelResolver,
@@ -93,7 +96,6 @@ export type {
   RolePositionAdjustmentDefinition,
   RolePositionAdjustmentEnvelope,
   RolePositionAdjustmentResultTarget,
-  SampleCurveCommandsOptions,
   ScreenAdjustmentExecutionContext,
   ScreenPositionAdjustmentDefinition,
   ScreenPositionAdjustmentResultTarget,
@@ -118,6 +120,7 @@ export {
 } from './contract';
 export type { RetikzPlotErrorDetails, RetikzPlotErrorOptions } from './error';
 export { RetikzPlotError, RetikzPlotErrorCode } from './error';
+export type { DensifyCellContourOptions, SampleCurveCommandsOptions } from './geometry';
 export {
   DEFAULT_CURVE_SAMPLES,
   canProjectCell,

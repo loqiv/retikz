@@ -14,6 +14,8 @@ import {
 } from '../../projection';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
+const identityPolarScreenExtent = (_mappedValues: ReadonlyArray<number>, screenExtent: number): number => screenExtent;
+
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
 const polarPoint = (center: Position, angleDeg: number, radius: number): Position | null =>
   isFiniteNumber(angleDeg) && isFiniteNumber(radius) ? pointAtArcAngle(center, radius, angleDeg) : null;
@@ -246,11 +248,11 @@ const polarChordSegmentsAround = (
 const polarChordGlyphExtentInRoleUnits = (
   input: InputPolarCoordinate,
   role: DimensionRole,
-  mappedRoles: ReadonlyArray<number>,
+  mappedValues: ReadonlyArray<number>,
   screenExtent: number,
   prepared: PreparedPolarSkeleton | null,
 ): number | null => {
-  const [thetaDeg, radius] = mappedRoles;
+  const [thetaDeg, radius] = mappedValues;
   if (!Number.isFinite(thetaDeg) || !Number.isFinite(radius)) return null;
 
   const segments = polarChordSegmentsAround(input, thetaDeg, prepared);
@@ -435,18 +437,66 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       ? (projectPolarChord(input, thetaDeg, radius, preparedSkeleton) ?? projectPolar(thetaDeg, radius))
       : projectPolar(thetaDeg, radius);
 
-  const projectMappedRoles = (values: ReadonlyArray<number>): Position | null =>
-    projectForInterpolation(values[0], values[1], input.interpolation);
-
-  const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
-    const mapped = mapRoles(values);
-    return mapped === null ? null : projectMappedRoles(mapped);
-  };
+  const projectPoint = (mappedValues: ReadonlyArray<number>): Position | null =>
+    projectForInterpolation(mappedValues[0], mappedValues[1], input.interpolation);
+  const cyclicAngle = isClosedPolarSweep(input.startAngle, input.endAngle);
+  const isDiscreteChord = input.interpolation === PolarInterpolation.Chord && input.primary.step > 0;
 
   return {
     type: BuiltinPlotCoordinate.Polar2D,
     plotAreaGeometry: { position: input.center, shape: 'circle', minimumSize: input.outerRadius * 2 },
-    roles: ['x', 'y'],
+    roles: {
+      x: {
+        scale: input.primary,
+        cyclic: cyclicAngle,
+        tangentAt: mappedValues => polarTangentAt(input, 'x', mappedValues, preparedSkeleton),
+        boundaryNormalAt: mappedValues => {
+          const theta = mappedValues[0];
+          if (!Number.isFinite(theta)) return null;
+          if (isDiscreteChord) {
+            const segment = polarChordSegmentOf(input.startAngle, theta, preparedSkeleton);
+            if (segment !== null) return polarChordTangent(input.center, segment);
+          }
+          const radians = theta * DEG_TO_RAD;
+          return [-Math.sin(radians), Math.cos(radians)];
+        },
+        screenExtentToRoleUnits: (mappedValues, screenExtent) => {
+          if (isDiscreteChord) {
+            const chordExtent = polarChordGlyphExtentInRoleUnits(
+              input,
+              'x',
+              mappedValues,
+              screenExtent,
+              preparedSkeleton,
+            );
+            if (chordExtent !== null) return chordExtent;
+          }
+          const radius = Math.abs(mappedValues[1]);
+          return !Number.isFinite(radius) || radius <= screenExtent
+            ? null
+            : (Math.asin(screenExtent / radius) * 180) / Math.PI;
+        },
+      },
+      y: {
+        scale: input.secondary,
+        cyclic: false,
+        tangentAt: mappedValues => polarTangentAt(input, 'y', mappedValues, preparedSkeleton),
+        boundaryNormalAt: mappedValues => {
+          const theta = mappedValues[0];
+          if (!Number.isFinite(theta)) return null;
+          if (isDiscreteChord) {
+            const segment = polarChordSegmentOf(input.startAngle, theta, preparedSkeleton);
+            if (segment !== null) return polarChordOutwardNormal(input.center, segment);
+          }
+          const radians = theta * DEG_TO_RAD;
+          return [Math.cos(radians), Math.sin(radians)];
+        },
+        screenExtentToRoleUnits: isDiscreteChord
+          ? (mappedValues, screenExtent) =>
+              polarChordGlyphExtentInRoleUnits(input, 'y', mappedValues, screenExtent, preparedSkeleton) ?? screenExtent
+          : identityPolarScreenExtent,
+      },
+    },
     center: input.center,
     innerRadius: input.innerRadius,
     outerRadius: input.outerRadius,
@@ -454,16 +504,9 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     endAngle: input.endAngle,
     interpolation: input.interpolation,
     angularSkeleton: input.angularSkeleton,
-    primary: input.primary,
-    secondary: input.secondary,
-    roleScales: { x: input.primary, y: input.secondary },
-    projectRoles,
     mapRoles,
-    projectMappedRoles,
-    supportsClosedPath: true,
-    defaultPathClosed: true,
-    supportsAxisMonotoneCurve: false,
-    projectSegment: (from, to, options) => {
+    projectPoint,
+    projectSegment: ({ from, to }, options) => {
       const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       return projectPolarSegmentWith(input, projectForInterpolation, from, to, interpolation);
     },
@@ -497,13 +540,12 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       if (closed) {
         const first = vertices[0];
         const last = vertices[vertices.length - 1];
-        const closedSweep = isClosedPolarSweep(input.startAngle, input.endAngle);
         const alreadyCoincident =
           Math.abs(last[1] - first[1]) <= DEFAULT_EPSILON &&
-          (closedSweep ? isPolarDirectionEqual(first[0], last[0]) : Math.abs(last[0] - first[0]) <= DEFAULT_EPSILON);
+          (cyclicAngle ? isPolarDirectionEqual(first[0], last[0]) : Math.abs(last[0] - first[0]) <= DEFAULT_EPSILON);
         if (!alreadyCoincident) {
           let closureTheta: number | null = first[0];
-          if (closedSweep) {
+          if (cyclicAngle) {
             const [angleStart, angleEnd] = input.primary.range();
             closureTheta = computePolarClosureAngle(first[0], last[0], angleEnd > angleStart);
           }
@@ -522,57 +564,6 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       }
 
       return stitchPathCommands(segments, closed);
-    },
-    tangentAt: (role, values) => polarTangentAt(input, role, values, preparedSkeleton),
-    adjustmentBoundary: {
-      isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
-      unitNormal: (role, mappedRoles) => {
-        const theta = mappedRoles[0];
-        if (!Number.isFinite(theta)) return null;
-        if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-          const segment = polarChordSegmentOf(input.startAngle, theta, preparedSkeleton);
-          if (segment !== null) {
-            switch (role) {
-              case 'x':
-                return polarChordTangent(input.center, segment);
-              case 'y':
-                return polarChordOutwardNormal(input.center, segment);
-              default:
-                return null;
-            }
-          }
-        }
-
-        const radians = theta * DEG_TO_RAD;
-        switch (role) {
-          case 'x':
-            return [-Math.sin(radians), Math.cos(radians)];
-          case 'y':
-            return [Math.cos(radians), Math.sin(radians)];
-          default:
-            return null;
-        }
-      },
-      glyphExtentInRoleUnits: (role, mappedRoles, screenExtent) => {
-        if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
-          const chordExtent = polarChordGlyphExtentInRoleUnits(
-            input,
-            role,
-            mappedRoles,
-            screenExtent,
-            preparedSkeleton,
-          );
-          if (chordExtent !== null) return chordExtent;
-        }
-
-        if (role === 'y') return screenExtent;
-        if (role !== 'x') return null;
-
-        const radius = Math.abs(mappedRoles[1]);
-        return !Number.isFinite(radius) || radius <= screenExtent
-          ? null
-          : (Math.asin(screenExtent / radius) * 180) / Math.PI;
-      },
     },
     projectPolar,
     projectCell: (cell, options) => {
@@ -632,7 +623,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
 
       const collapsedInnerBoundary = Math.abs(innerRadius) <= DEFAULT_EPSILON;
       const projectBoundary = (angle: number, radius: number): Position | null => {
-        const projected = projectMappedRoles([angle, radius]);
+        const projected = projectPoint([angle, radius]);
         return projected
           ? [projected[0] + center[0] - input.center[0], projected[1] + center[1] - input.center[1]]
           : null;
@@ -731,29 +722,40 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
     return Number.isFinite(theta) ? [theta] : null;
   };
 
-  const projectMappedRoles = (values: ReadonlyArray<number>): Position | null => projectPolar(values[0], input.radius);
-
-  const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
-    const mapped = mapRoles(values);
-    return mapped === null ? null : projectMappedRoles(mapped);
-  };
+  const projectPoint = (mappedValues: ReadonlyArray<number>): Position | null =>
+    projectPolar(mappedValues[0], input.radius);
+  const cyclicAngle = isClosedPolarSweep(input.startAngle, input.endAngle);
 
   return {
     type: BuiltinPlotCoordinate.Polar1D,
-    supportsPlotArea: false,
-    roles: ['x'],
+    plotAreaGeometry: null,
+    roles: {
+      x: {
+        scale: input.primary,
+        cyclic: cyclicAngle,
+        tangentAt: mappedValues => {
+          if (!Number.isFinite(mappedValues[0]) || Math.abs(input.radius) <= DEFAULT_EPSILON) return null;
+          const radians = mappedValues[0] * DEG_TO_RAD;
+          return [-input.radius * Math.sin(radians), input.radius * Math.cos(radians)];
+        },
+        boundaryNormalAt: mappedValues => {
+          if (!Number.isFinite(mappedValues[0])) return null;
+          const radians = mappedValues[0] * DEG_TO_RAD;
+          return [-Math.sin(radians), Math.cos(radians)];
+        },
+        screenExtentToRoleUnits: (_mappedValues, screenExtent) =>
+          input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI,
+      },
+    },
     center: input.center,
     radius: input.radius,
     startAngle: input.startAngle,
     endAngle: input.endAngle,
     continuousAngle: input.continuousAngle,
-    primary: input.primary,
-    roleScales: { x: input.primary },
     projectPolar,
-    projectRoles,
     mapRoles,
-    projectMappedRoles,
-    projectSegment: (from, to) => {
+    projectPoint,
+    projectSegment: ({ from, to }) => {
       const [theta0] = from;
       const [theta1] = to;
       if (!isFiniteNumber(theta0) || !isFiniteNumber(theta1)) return null;
@@ -768,26 +770,11 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
       );
       const points: Array<Position> = [];
       for (const angle of angles) {
-        const projected = projectMappedRoles([angle]);
+        const projected = projectPoint([angle]);
         if (projected === null) return null;
         points.push(projected);
       }
       return pointsToLineCommands(points, false);
-    },
-    tangentAt: (role, values) => {
-      if (role !== 'x' || !Number.isFinite(values[0]) || Math.abs(input.radius) <= DEFAULT_EPSILON) return null;
-      const radians = values[0] * DEG_TO_RAD;
-      return [-input.radius * Math.sin(radians), input.radius * Math.cos(radians)];
-    },
-    adjustmentBoundary: {
-      isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
-      unitNormal: (role, mappedRoles) => {
-        if (role !== 'x' || !Number.isFinite(mappedRoles[0])) return null;
-        const radians = mappedRoles[0] * DEG_TO_RAD;
-        return [-Math.sin(radians), Math.cos(radians)];
-      },
-      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>
-        role !== 'x' || input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI,
     },
   };
 };

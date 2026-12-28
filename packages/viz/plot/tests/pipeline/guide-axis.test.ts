@@ -264,12 +264,14 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     const scale = fakeTickScale(value => value * 10, [0, 5, 10]);
     const frame = createCoordinateFrame(
       'custom-line',
-      ['x'],
-      values => {
-        const value = Number(values[0]);
-        return Number.isFinite(value) ? [value * 10, 0] : null;
+      { x: { scale } },
+      {
+        mapRoles: values => {
+          const value = scale.coordinate(values[0]);
+          return Number.isFinite(value) ? [value] : null;
+        },
+        projectPoint: ([px]) => (Number.isFinite(px) ? [px, 0] : null),
       },
-      { roleScales: { x: scale } },
     );
     const axisGuide: IRPlotAxisGuide = { type: 'axis', dimension: 'x', title: { text: 'u', placement: 'at-end' } };
     const ticks = scale.ticks();
@@ -937,15 +939,14 @@ describe('管线导轨编排与自定义坐标轴', () => {
           const py = yScale.coordinate(y);
           return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
         };
-        const projectMappedRoles = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
+        const projectPoint = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
         return createCoordinateFrame(
           'custom-axis-band',
-          ['x', 'y'],
-          values => {
-            const mapped = mapRoles(values);
-            return mapped === null ? null : projectMappedRoles(mapped);
+          { x: { scale: xScale }, y: { scale: yScale } },
+          {
+            mapRoles,
+            projectPoint,
           },
-          { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
         );
       },
     });
@@ -1044,7 +1045,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       createFrame: (coord, layout, coordCtx) => ({
         ...customCoord.createFrame({ ...coord, type: 'custom-axis-band' }, layout, coordCtx),
         type: 'custom-axis-no-grid',
-        supportsSegmentProjection: false,
+        projectSegment: null,
       }),
     });
     expect(() =>
@@ -1133,8 +1134,8 @@ describe('管线导轨编排与自定义坐标轴', () => {
     });
 
     // 与刻度标签同文 ("10") 的轴标题即使被向右 shift 120px 超出画布，也不应收缩 plotArea（严格仅检测 tickLabels）
-    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roleScales?.x?.range();
-    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roleScales?.x?.range();
+    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roles.x.scale?.range();
+    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roles.x.scale?.range();
     expect(rangeWith).toEqual(rangeWithout);
 
     // 验证 cartesian2D refineAxisReserve 直接消费 AxisTextLayout.size，不额外调用 textMeasurer

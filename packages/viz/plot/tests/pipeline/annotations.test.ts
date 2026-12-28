@@ -210,7 +210,7 @@ describe('独立注释', () => {
       ticks: () => ({ values: [], labels: [] }),
     };
     const base = createCartesianCoordinate(scale, scale);
-    const frame: CoordinateFrame = { ...base, roles: ['x', 'y'], roleScales: { x: scale, y: scale } };
+    const frame: CoordinateFrame = { ...base, roles: { x: { scale }, y: { scale } } };
     const mark = PointMarkSchema.parse({
       type: 'point',
       encodings: { position: { x: { edge: 'end' }, y: { value: 2 } } },
@@ -218,8 +218,7 @@ describe('独立注释', () => {
       contributeToDomain: false,
     });
     expect(nodes(lowerGeometry(mark, frame, {})!)[0].position).toEqual([-20, 20]);
-    const { projectMappedRoles: _project, ...unsupported } = frame;
-    expect(() => lowerGeometry(mark, unsupported, {})).toThrow(/projection/i);
+    expect(() => lowerGeometry(mark, { ...frame, projectPoint: () => null }, {})).toThrow(/projection/i);
   });
 
   it('除非选择加入，否则不会让常量或数据绑定注释扩展推断域，且无行时可贡献显式字面量域', () => {

@@ -107,7 +107,7 @@ export const compileIntervalMark = (
     kind: 'interval',
     mark,
     markIndex: ctx?.markIndex ?? 0,
-    locationSource: frame.projectCell !== undefined ? 'projectCell' : 'defaultContour',
+    locationSource: typeof frame.projectCell === 'function' ? 'projectCell' : 'defaultContour',
     items,
   };
 };

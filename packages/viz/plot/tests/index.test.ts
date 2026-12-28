@@ -511,8 +511,42 @@ describe('@retikz/plot 公开接口', () => {
     type NoFrameLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrame ? true : false, false>;
     type NoOptionLowerAxis = AssertEqual<'lowerAxis' extends keyof CoordinateFrameOptions ? true : false, false>;
     type NoOptionLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrameOptions ? true : false, false>;
-    type HasOptionSupportsSegment = AssertEqual<
+    type NoFrameSupportsClosedPath = AssertEqual<
+      'supportsClosedPath' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameDefaultPathClosed = AssertEqual<
+      'defaultPathClosed' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameSupportsAxisMonotone = AssertEqual<
+      'supportsAxisMonotoneCurve' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameSupportsCell = AssertEqual<
+      'supportsCellProjection' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameSupportsSegment = AssertEqual<
+      'supportsSegmentProjection' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoOptionSupportsSegment = AssertEqual<
       'supportsSegmentProjection' extends keyof CoordinateFrameOptions ? true : false,
+      false
+    >;
+    type NoOptionSupportsCell = AssertEqual<
+      'supportsCellProjection' extends keyof CoordinateFrameOptions ? true : false,
+      false
+    >;
+    type OptionNullableGeometrySlots = AssertEqual<
+      null extends CoordinateFrameOptions['projectSegment']
+        ? null extends CoordinateFrameOptions['projectPolyline']
+          ? null extends CoordinateFrameOptions['projectCell']
+            ? true
+            : false
+          : false
+        : false,
       true
     >;
     type NoBaselineCurve = AssertEqual<'curve' extends keyof AxisBaselineLayout ? true : false, false>;
@@ -534,7 +568,14 @@ describe('@retikz/plot 公开接口', () => {
       NoFrameLowerGrid,
       NoOptionLowerAxis,
       NoOptionLowerGrid,
-      HasOptionSupportsSegment,
+      NoFrameSupportsClosedPath,
+      NoFrameDefaultPathClosed,
+      NoFrameSupportsAxisMonotone,
+      NoFrameSupportsCell,
+      NoFrameSupportsSegment,
+      NoOptionSupportsSegment,
+      NoOptionSupportsCell,
+      OptionNullableGeometrySlots,
       NoBaselineCurve,
       NoNodeDeliveries,
       NoPathDeliveries,
@@ -542,7 +583,31 @@ describe('@retikz/plot 公开接口', () => {
       NoPathLabelDeliveries,
       NoStyleTextAlign,
       NoScaleSetRange,
-    ] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+    ] = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
 
     // 公开 PositionScale 为完全只读接口，不再暴露 setRange 且所有字段均不可重写
@@ -560,9 +625,14 @@ describe('@retikz/plot 公开接口', () => {
       }),
       createFrame: (_op, layout, ctx) => {
         const radius: number = layout.ringRadius;
-        return plot.createCoordinateFrame('custom-typed-layout', ['x'], () => [radius, 0], {
-          roleScales: ctx.scales,
-        });
+        return plot.createCoordinateFrame(
+          'custom-typed-layout',
+          { x: { scale: ctx.scales.x } },
+          {
+            mapRoles: ([x]) => [Number(x)],
+            projectPoint: () => [radius, 0],
+          },
+        );
       },
       guides: {
         projectGridLine: (_op, _frame, layout) => [
@@ -637,25 +707,40 @@ describe('@retikz/plot 公开接口', () => {
     expect(polarResolution.frame).not.toHaveProperty('parseCellProjection');
     expect(polarResolution.frame).not.toHaveProperty('parseSegmentProjection');
     expect(polarResolution.frame).not.toHaveProperty('cellProjectionChannels');
-    expect(polarResolution.frame.roleScales?.x).not.toHaveProperty('withRange');
-    expect(polarResolution.frame.roleScales?.y).not.toHaveProperty('withRange');
+    expect(polarResolution.frame.roles.x.scale).not.toHaveProperty('withRange');
+    expect(polarResolution.frame.roles.y?.scale).not.toHaveProperty('withRange');
 
-    // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项，保留 supportsSegmentProjection
+    // 运行期负向断言：createCoordinateFrame 忽略历史选项与已移除布尔开关，保留三态几何槽位 null
     const legacyOptions = {
+      mapRoles: () => [0],
+      projectPoint: () => [0, 0],
       lowerAxis: () => [],
       lowerGrid: () => [],
       supportsSegmentProjection: false,
+      supportsCellProjection: false,
+      supportsClosedPath: true,
+      defaultPathClosed: true,
+      supportsAxisMonotoneCurve: false,
+      projectSegment: null,
+      projectPolyline: null,
+      projectCell: null,
     } as unknown as CoordinateFrameOptions;
-    const frame = plot.createCoordinateFrame('test-frame', ['x'], () => [0, 0], legacyOptions);
+    const frame = plot.createCoordinateFrame('test-frame', { x: {} }, legacyOptions);
     expect(frame).not.toHaveProperty('lowerAxis');
     expect(frame).not.toHaveProperty('lowerGrid');
-    expect(frame.supportsSegmentProjection).toBe(false);
+    expect(frame).not.toHaveProperty('supportsSegmentProjection');
+    expect(frame).not.toHaveProperty('supportsCellProjection');
+    expect(frame).not.toHaveProperty('supportsClosedPath');
+    expect(frame).not.toHaveProperty('defaultPathClosed');
+    expect(frame).not.toHaveProperty('supportsAxisMonotoneCurve');
+    expect(frame.projectSegment).toBeNull();
+    expect(frame.projectPolyline).toBeNull();
+    expect(frame.projectCell).toBeNull();
 
     // 编译期类型存在性断言：新曲线/单元契约、空间引导契约与 PlotLineageLowerResult 均经包根导出
     const sampleOptions: SampleCurveCommandsOptions = { samples: 8, fit: 'smooth', closed: false };
     const densifyOptions: DensifyCellContourOptions = {
-      curvedPrimary: true,
-      curvedSecondary: false,
+      samples: { primary: 16, secondary: 0 },
       cornerRadius: 4,
       roles: ['x', 'y'],
     };

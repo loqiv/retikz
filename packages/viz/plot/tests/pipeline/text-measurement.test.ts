@@ -367,9 +367,11 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
         const yScale = ctx.scales.y!;
         return createCoordinateFrame(
           'customProbeCoord',
-          ['x', 'y'],
-          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-          { roleScales: { x: xScale, y: yScale } },
+          { x: { scale: xScale }, y: { scale: yScale } },
+          {
+            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            projectPoint: ([px, py]) => [px, py],
+          },
         );
       },
       guides: {

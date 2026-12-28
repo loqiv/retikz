@@ -519,21 +519,55 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       ],
     });
 
-  it('极坐标路径默认闭合，单调曲线回退线性步骤', () => {
+  it('极坐标整圆路径默认闭合、非闭合扇角默认开放，单调曲线直接作用于投影屏幕点', () => {
     const defaultPath = collectPaths(firstLayer(polarLineSpec(), { d: POLAR }, polarOpts))[0];
     expect(isClosedSteps(defaultPath.children)).toBe(true);
 
+    const partialArcSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 180 },
+      scales: [
+        { type: 'linear', name: 'a', domainPadding: 0 },
+        { type: 'linear', name: 'r', domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { order: 'a', position: { x: { field: 'a' }, y: { field: 'r' } } },
+        },
+      ],
+    });
+    const partialArcPath = collectPaths(firstLayer(partialArcSpec, { d: POLAR }, polarOpts))[0];
+    expect(isClosedSteps(partialArcPath.children)).toBe(false);
+
+    const curvedPolarData = [
+      { a: 0, r: 5 },
+      { a: 4, r: 9 },
+      { a: 9, r: 6 },
+    ];
     const linearPath = collectPaths(
-      firstLayer(polarLineSpec({ properties: { curve: 'linear' } }), { d: POLAR }, polarOpts),
+      firstLayer(polarLineSpec({ properties: { curve: 'linear', closed: false } }), { d: curvedPolarData }, polarOpts),
     )[0];
     const monotoneYPath = collectPaths(
-      firstLayer(polarLineSpec({ properties: { curve: 'monotoneY' } }), { d: POLAR }, polarOpts),
+      firstLayer(
+        polarLineSpec({ properties: { curve: 'monotoneY', closed: false } }),
+        { d: curvedPolarData },
+        polarOpts,
+      ),
     )[0];
     const monotoneXPath = collectPaths(
-      firstLayer(polarLineSpec({ properties: { curve: 'monotoneX' } }), { d: POLAR }, polarOpts),
+      firstLayer(
+        polarLineSpec({ properties: { curve: 'monotoneX', closed: false } }),
+        { d: curvedPolarData },
+        polarOpts,
+      ),
     )[0];
-    expect(monotoneYPath.children).toEqual(linearPath.children);
-    expect(monotoneXPath.children).toEqual(linearPath.children);
+    expect(monotoneXPath.children.some(step => step.kind === 'cubic')).toBe(true);
+    expect(monotoneYPath.children.some(step => step.kind === 'cubic')).toBe(true);
+    expect(monotoneXPath.children).not.toEqual(linearPath.children);
+    expect(monotoneYPath.children).not.toEqual(linearPath.children);
   });
 
   it('极坐标连续轴拟合曲线段且节点位于投影螺线上，band 轴沿弦线不采样', () => {
@@ -892,8 +926,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     const stackMonotone = collectPaths(
       firstLayer(polarStackSpec({ properties: { curve: 'monotoneY' } }), { m: STACK }, polarOpts),
     )[0];
-    expect(stackMonotone.children.some(step => step.kind === 'cubic' || step.kind === 'smooth')).toBe(false);
-    expect(stackMonotone.children.some(step => step.kind === 'line')).toBe(true);
+    expect(stackMonotone.children.some(step => step.kind === 'cubic')).toBe(true);
 
     const stackOpen = collectPaths(
       firstLayer(polarStackSpec({ properties: { closed: false } }), { m: STACK }, polarOpts),
@@ -1173,7 +1206,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     expect(hugePaths).toHaveLength(1);
   });
 
-  it('path projection 覆写与有效曲线能力联动：monotoneX 在支持轴单调曲线的自定义坐标报错，在 polar2D 降级 linear 后正常生效', () => {
+  it('path projection 覆写与有效曲线能力联动：monotoneX 不再按坐标系静默降级，在 polar2D 与自定义坐标下均报错', () => {
     const polarMonotoneWithProjection = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -1191,7 +1224,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         },
       ],
     });
-    const polarChord = collectPaths(
+    expect(() =>
       firstLayer(
         polarMonotoneWithProjection,
         {
@@ -1202,8 +1235,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         },
         polarOpts,
       ),
-    )[0];
-    expect(polarChord.children.map(step => step.kind)).toEqual(['move', 'line']);
+    ).toThrow(/path projection override is not supported with effective curve "monotoneX"/);
 
     const customCoordinate = defineCoordinate({
       type: 'custom-axis-monotone',
@@ -1229,20 +1261,14 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         const yPos = ctx.scales.y!;
         return createCoordinateFrame(
           operation.type,
-          ['x', 'y'],
-          ([x, y]) => {
-            const px = xPos.coordinate(x);
-            const py = yPos.coordinate(y);
-            return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
-          },
+          { x: { scale: xPos }, y: { scale: yPos } },
           {
-            roleScales: { x: xPos, y: yPos },
             mapRoles: ([x, y]) => {
               const px = xPos.coordinate(x);
               const py = yPos.coordinate(y);
               return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
             },
-            projectMappedRoles: ([px, py]) => [px, py],
+            projectPoint: ([px, py]) => [px, py],
           },
         );
       },

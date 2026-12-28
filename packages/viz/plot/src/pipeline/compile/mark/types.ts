@@ -62,13 +62,13 @@ export type MarkCompileContext = Readonly<{
   coordinateProjection?: CoordinateProjectionBinding;
 }>;
 
-/** 编译后的单个点图元实例（含一次性 `(dx, dy)` 偏移与供下沉期惰性求切向的 `mappedRoles`） */
+/** 编译后的单个点图元实例（含一次性 `(dx, dy)` 偏移与供下沉期惰性求切向的 `mappedValues`） */
 export type CompiledPointItem = Readonly<{
   instance: MarkInstance;
   key: string;
   occurrenceIndex?: number;
   position: Position;
-  mappedRoles?: ReadonlyArray<number> | null;
+  mappedValues?: ReadonlyArray<number> | null;
 }>;
 
 /** 点图元编译产物 */

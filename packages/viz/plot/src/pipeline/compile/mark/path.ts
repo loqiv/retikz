@@ -6,13 +6,9 @@ import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../
 import { getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { assertFixedRolesMapped, projectRoleAnchor } from '../../../providers';
-import {
-  parseCoordinateProjection,
-  resolvePathClosure,
-  resolvePathCurve,
-  resolvePathSeriesField,
-} from '../../../resolve';
+import { parseCoordinateProjection, resolvePathClosure, resolvePathSeriesField } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
+import { PathCurve } from '../../../schemas';
 import { runWithDiagnosticsMuted } from '../../diagnostics';
 import { formatIdentifierSlug } from '../../provenance';
 import type { CompiledPathCurveSegment, IndexedPathRow } from './path-segments';
@@ -56,9 +52,8 @@ export const compilePathMark = (
 
   const rows = input.rows;
   const closure = resolvePathClosure(mark);
-  const closed = mark.properties?.closed ?? frame.defaultPathClosed ?? false;
-  const needsClosedSupport = closure !== undefined || closed;
-  if (frame.supportsPlotArea === false || (needsClosedSupport && frame.supportsClosedPath !== true)) {
+  const closed = mark.properties?.closed ?? frame.roles.x.cyclic === true;
+  if (frame.plotAreaGeometry === null) {
     throw new RetikzPlotError(formatUnsupportedMarkMessage(mark.type, frame.type));
   }
 
@@ -69,7 +64,7 @@ export const compilePathMark = (
     'segment',
   );
   if (projection !== undefined) {
-    const effectiveCurve = resolvePathCurve(mark.properties?.curve, frame);
+    const effectiveCurve = mark.properties?.curve ?? PathCurve.Linear;
     if (!canUseCoordinatePolyline(frame, effectiveCurve)) {
       throw new RetikzPlotError(
         `plot: path projection override is not supported with effective curve "${effectiveCurve}" on coordinate "${frame.type}"`,

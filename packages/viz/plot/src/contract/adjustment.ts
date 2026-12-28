@@ -12,14 +12,14 @@ export type MarkAdjustmentTarget = {
   key: string;
   /** 目标对应的有效数据行 */
   instance: MarkInstance;
-  /** 按 `frame.roles` 排列的原始角色值 */
+  /** 按规范角色顺序（`x → y → z`）排列的原始角色值 */
   roleValues: ReadonlyArray<unknown>;
 };
 
 /** 已完成 position scale 映射的位置调整目标 */
 export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
-  /** 按 frame roles 排列的映射值；原始角色无效时为 null */
-  mappedRoles: ReadonlyArray<number> | null;
+  /** 按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null */
+  mappedValues: ReadonlyArray<number> | null;
 };
 
 /** 已完成 coordinate projection 的位置调整目标 */
@@ -70,7 +70,7 @@ export type RolePositionAdjustmentResultTarget = {
   /** 与输入目标对应的稳定键 */
   key: string;
   /** 按角色顺序排列的调整后映射值；无有效位置时为 null */
-  mappedRoles: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<number> | null;
 };
 
 /** screen-space adjust 返回的单个目标 */

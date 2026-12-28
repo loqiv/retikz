@@ -59,7 +59,7 @@ export const buildCellGeometryNode = (
     type: 'node',
     position: [geometry.position[0], geometry.position[1]],
   };
-  if (geometry.shape !== undefined && !(options?.omitStringShape === true && typeof geometry.shape === 'string')) {
+  if (!(options?.omitStringShape === true && typeof geometry.shape === 'string')) {
     node.shape = geometry.shape;
   }
   if (geometry.minimumSize !== undefined) {

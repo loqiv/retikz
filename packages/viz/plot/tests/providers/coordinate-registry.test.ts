@@ -24,10 +24,17 @@ const archDefinition = defineCoordinate({
   }),
   createFrame: (operation, layout, ctx) => {
     const scale = ctx.scales.x!;
-    return createCoordinateFrame('arch', ['x'], ([value]) => {
-      const x = scale.coordinate(value);
-      return Number.isFinite(x) ? [x, layout.plotArea.height - operation.archHeight] : null;
-    });
+    return createCoordinateFrame(
+      'arch',
+      { x: { scale } },
+      {
+        mapRoles: ([value]) => {
+          const x = scale.coordinate(value);
+          return Number.isFinite(x) ? [x] : null;
+        },
+        projectPoint: ([x]) => (Number.isFinite(x) ? [x, layout.plotArea.height - operation.archHeight] : null),
+      },
+    );
   },
 });
 
@@ -141,15 +148,31 @@ describe('坐标注册与比例尺绑定契约', () => {
     expect(() => resolveCoordinateRegistry([malformed])).toThrow(/duplicate coordinate registration: "cartesian2D"/);
   });
 
-  it('重复坐标角色抛出', () => {
-    const malformed: AnyCoordinateDefinition = { ...archDefinition, roles: ['x', 'x'] };
+  it('重复或非规范前缀坐标角色抛出', () => {
+    const duplicate = { ...archDefinition, roles: ['x', 'x'] } as unknown as AnyCoordinateDefinition;
+    expect(() => resolveCoordinateRegistry([duplicate])).toThrow(/duplicate coordinate role: "x"/);
 
-    expect(() => resolveCoordinateRegistry([malformed])).toThrow(/duplicate coordinate role: "x"/);
+    for (const badRoles of [[], ['y'], ['y', 'x'], ['x', 'z']]) {
+      const malformed = { ...archDefinition, roles: badRoles } as unknown as AnyCoordinateDefinition;
+      expect(() => resolveCoordinateRegistry([malformed])).toThrow(/canonical prefix of \[x, y, z\]/);
+    }
+
+    const coord3d = { ...archDefinition, type: 'arch-3d', roles: ['x', 'y', 'z'] as const } as AnyCoordinateDefinition;
+    expect(resolveCoordinateRegistry([coord3d]).get('arch-3d')).toBe(coord3d);
   });
 
-  it('2D createCoordinateFrame.projectRoles 保留角色顺序投影', () => {
-    const frame2d = createCoordinateFrame('custom2d', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]);
+  it('2D createCoordinateFrame 保留规范前缀两段投影', () => {
+    const frame2d = createCoordinateFrame(
+      'custom2d',
+      { x: {}, y: {} },
+      {
+        mapRoles: ([x, y]) => [Number(x), Number(y)],
+        projectPoint: ([x, y]) => [x, y],
+      },
+    );
 
-    expect(frame2d.projectRoles([3, 4])).toEqual([3, 4]);
+    const mapped = frame2d.mapRoles([3, 4]);
+    expect(mapped).toEqual([3, 4]);
+    expect(frame2d.projectPoint(mapped!)).toEqual([3, 4]);
   });
 });

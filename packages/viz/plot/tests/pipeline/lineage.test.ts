@@ -566,7 +566,15 @@ describe('绘制血缘运行时间', () => {
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
         ranges: {},
       }),
-      createFrame: () => createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
+      createFrame: () =>
+        createCoordinateFrame(
+          'custom-bound',
+          { x: {}, y: {} },
+          {
+            mapRoles: ([x, y]) => [Number(x), Number(y)],
+            projectPoint: ([px, py]) => [px, py],
+          },
+        ),
     });
     const coordSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -638,9 +646,11 @@ describe('绘制血缘运行时间', () => {
       createFrame: (_op, _layout, ctx) =>
         createCoordinateFrame(
           'lineage-default-coord',
-          ['x', 'y'],
-          ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
-          { roleScales: ctx.scales },
+          { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
+          {
+            mapRoles: ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
+            projectPoint: ([px, py]) => [px, py],
+          },
         ),
     });
 

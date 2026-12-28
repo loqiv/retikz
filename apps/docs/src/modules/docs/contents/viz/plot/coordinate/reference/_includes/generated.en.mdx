@@ -6,17 +6,15 @@ React / Vanilla authoring preserves omitted fields. The single coordinate schema
 
 **Position projection constraints**
 
-A frame that supports Position Adjustment splits placement into two capabilities from the same projection model. `mapRoles(values)` performs position-scale mapping only, and `projectMappedRoles(values)` projects that mapped role tuple to screen space. `projectRoles(values)` remains the ordinary composed entry.
+Every coordinate frame combines a canonical-prefix `roles` capability table (`x`, `x/y`, or `x/y/z`) with the same two-stage projection model: `mapRoles(roleValues)` performs position-scale mapping, and `projectPoint(mappedValues)` projects that mapped value vector to a screen point.
 
-| Capability           | Purpose                                                        |
-| -------------------- | -------------------------------------------------------------- |
-| `roleScales`         | Read final `PositionScale`, range, bandwidth, and step by role |
-| `mapRoles`           | Raw role values → scale-output tuple                           |
-| `projectMappedRoles` | Scale-output tuple → screen position                           |
-| `projectRoles`       | One-step composed projection without adjustments               |
-| `adjustmentBoundary` | Cyclic roles, boundary normals, and glyph-to-role conversion   |
+| Capability     | Purpose                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `roles`        | Per-role `scale`, `cyclic`, `tangentAt`, `boundaryNormalAt`, and `screenExtentToRoleUnits` in canonical order (required) |
+| `mapRoles`     | Raw role values → scale-output value vector (required)                                                                   |
+| `projectPoint` | Scale-output value vector → screen point (required)                                                                      |
 
-A custom coordinate can keep only `projectRoles` when placement is unused. Point placement requires both split projection functions; automatic containment additionally requires `roleScales` and `adjustmentBoundary`, and missing capabilities fail loudly.
+Point placement additionally requires `roles.<role>.scale`; automatic containment for non-cyclic roles also requires `roles.<role>.boundaryNormalAt` and `roles.<role>.screenExtentToRoleUnits`, and missing capabilities fail loudly.
 
 ## Composition and facets
 
@@ -286,7 +284,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={173}>CoordinateDefinition</ApiSourceLink>
 
 Declares only per-role policies, two-stage pure geometric `layout → createFrame`, and static `guides`; data collection, scale derivation, immutable range rebuilding, tick resolution, and axis-overflow convergence are orchestrated centrally by `resolve/coordinate`
 
@@ -311,7 +309,7 @@ Declares only per-role policies, two-stage pure geometric `layout → createFram
 | `maxAxisReservePasses?`                 | `number`                                                                                                                                                                       | —       | Maximum outer axis-overflow convergence passes (validated eagerly at registration as a finite positive integer when provided); applies only when `refineAxisReserve` is provided, defaulting to `3` |
 | `projectionSchemas?`                    | `CoordinateProjectionSchemas`                                                                                                                                                  | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                                                                  |
 | `refineAxisReserve?`                    | `(operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —       | Computes additional four-sided reserve from the current pass’s laid-out axes; returns `null` when converged                                                                                         |
-| `roles`                                 | `ReadonlyArray<DimensionRole>`                                                                                                                                                 | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                                                                  |
+| `roles`                                 | `CoordinateRoleTuple`                                                                                                                                                          | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation                        |
 | `scaleBinding?`                         | `CoordinateScaleBinding<TCoordinateOperation>`                                                                                                                                 | —       | Optional binding between operation fields and position roles; defaults to fields with the same names as the roles                                                                                   |
 | `schema`                                | `ZodType<TCoordinateOperation>`                                                                                                                                                | —       | Complete coordinate operation schema whose `type` field must match the definition                                                                                                                   |
 | `type`                                  | `TType`                                                                                                                                                                        | —       | Unique registration key of the coordinate system, matching the literal `type` declared by `schema`                                                                                                  |
@@ -331,7 +329,7 @@ export type CoordinateDefinition<
   type: TType;
   domainPadding?: CoordinateDomainPaddingCapability;
   schema: ZodType<TCoordinateOperation>;
-  roles: ReadonlyArray<DimensionRole>;
+  roles: CoordinateRoleTuple;
   initialRanges?: (
     operation: TCoordinateOperation,
     size: Readonly<{
@@ -355,7 +353,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={43}>CoordinateLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={36}>CoordinateLayout</ApiSourceLink>
 
 Coordinates may extend this base with specialized geometric state (such as polar `center`/`outerRadius` or 1D `origin`/`angle`) and forward it safely via `TLayout` to `createFrame` and `guides`
 
@@ -387,7 +385,7 @@ export type CoordinateLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={51}>CoordinateLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={44}>CoordinateLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -442,7 +440,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={73}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={66}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -480,7 +478,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={165}>CoordinateProjectionSchemas</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={158}>CoordinateProjectionSchemas</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -510,7 +508,7 @@ export type CoordinateProjectionSchemas = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={221}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with heterogeneous operation and layout generics; each retrieved definition parses its operation with its schema and pairs its own `layout` result
 
@@ -532,7 +530,7 @@ The registry stores definitions with heterogeneous operation and layout generics
 | `maxAxisReservePasses?`   | `number`                                                                                                                                                        | —       | Maximum outer axis-overflow convergence passes (validated eagerly at registration as a finite positive integer when provided); applies only when `refineAxisReserve` is provided, defaulting to `3` |
 | `projectionSchemas?`      | `CoordinateProjectionSchemas`                                                                                                                                   | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                                                                  |
 | `refineAxisReserve?`      | `(operation: never, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —       | Optional axis-overflow reserve refinement hook with generic type erased; narrow `operation` with `schema` before invocation                                                                         |
-| `roles`                   | `ReadonlyArray<DimensionRole>`                                                                                                                                  | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                                                                  |
+| `roles`                   | `CoordinateRoleTuple`                                                                                                                                           | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation                        |
 | `scaleBinding?`           | `CoordinateScaleBinding<never>`                                                                                                                                 | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation                                                                                         |
 | `schema`                  | `ZodType`                                                                                                                                                       | —       | Definitions have different schema types; the registry only executes parse                                                                                                                           |
 | `type`                    | `string`                                                                                                                                                        | —       | Unique registration key of the coordinate system                                                                                                                                                    |
@@ -569,7 +567,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={310}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={316}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -607,7 +605,7 @@ export declare const defineCoordinate: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={24}>resolveCoordinateRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={27}>resolveCoordinateRegistry</ApiSourceLink>
 
 Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one compile pass: `coordinate.type` selects a definition, `definition.schema` parses the operation, and `resolve/coordinate` orchestrates `layout` and `createFrame` to construct the runtime coordinate frame.
 
@@ -617,11 +615,11 @@ Built-ins are registered first. Custom definitions cannot replace built-in types
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                         | Description                                                                                                       |
-| ---------- | --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Parameters | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | Custom coordinate definitions; omitted to register only built-ins                                                 |
-| Returns    | —         | `Map<string, AnyCoordinateDefinition>`   | Complete definition registry indexed by coordinate type                                                           |
-| Throws     | —         | —                                        | Position roles are duplicated, `maxAxisReservePasses` is not a positive integer, or the registered type conflicts |
+| Category   | Name      | Type / signature                         | Description                                                                                                                                           |
+| ---------- | --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | Custom coordinate definitions; omitted to register only built-ins                                                                                     |
+| Returns    | —         | `Map<string, AnyCoordinateDefinition>`   | Complete definition registry indexed by coordinate type                                                                                               |
+| Throws     | —         | —                                        | Duplicate position roles, non-canonical `[x, y, z]` prefix, non-positive-integer `maxAxisReservePasses`, or conflicting coordinate registration types |
 
 </ApiTable>
 
@@ -639,7 +637,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={121}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={114}>CoordinateResolution</ApiSourceLink>
 
 `frame` provides pure spatial projection, `plotArea` feeds layout, clipping, and locators, `logicalRanges` preserves logical spans for facet/multi-view guide reuse, and optional `guides` provides bound axis layout and grid projection
 
@@ -675,7 +673,7 @@ export type CoordinateResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={133}>CoordinateAxisReserveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateAxisReserveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -727,7 +725,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={149}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={142}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -755,7 +753,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={157}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={150}>CoordinateScaleBinding</ApiSourceLink>
 
 read maps operation-specific fields to position roles; bind writes roles back to those fields. When omitted, Plot reads and writes operation fields with the same names as the roles.
 
@@ -788,7 +786,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={219}>CoordinateScaleBindingDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={212}>CoordinateScaleBindingDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -796,10 +794,10 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 <ApiTable>
 
-| Member          | Type                            | Default | Description                                                                                                 |
-| --------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `roles`         | `ReadonlyArray<DimensionRole>`  | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions          |
-| `scaleBinding?` | `CoordinateScaleBinding<never>` | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation |
+| Member          | Type                            | Default | Description                                                                                                                                                                  |
+| --------------- | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles`         | `CoordinateRoleTuple`           | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation |
+| `scaleBinding?` | `CoordinateScaleBinding<never>` | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation                                                                  |
 
 </ApiTable>
 
@@ -815,7 +813,7 @@ export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'ro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={259}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -846,7 +844,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={282}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={288}>bindCoordinateScaleNames</ApiSourceLink>
 
 Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
@@ -883,7 +881,132 @@ export declare const bindCoordinateScaleNames: (
 
 ## Position projection
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={57}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateRoleTuple"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={10}>CoordinateRoleTuple</ApiSourceLink>
+
+```ts
+export type CoordinateRoleTuple =
+  | readonly [typeof DimensionRole.X]
+  | readonly [typeof DimensionRole.X, typeof DimensionRole.Y]
+  | readonly [typeof DimensionRole.X, typeof DimensionRole.Y, typeof DimensionRole.Z];
+```
+
+#### <ApiSourceLink label={"CoordinateRoleCapability"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={16}>CoordinateRoleCapability</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                              | Type                                                                            | Default | Description                                                                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly boundaryNormalAt?`        | `(mappedValues: ReadonlyArray<number>) => Readonly<Vector2> \| null`            | —       | Screen unit normal pointing along the positive direction of constant-role boundaries (used for domain padding and placement containment)                    |
+| `readonly cyclic?`                  | `boolean`                                                                       | —       | Whether this role wraps cyclically (such as a 360° closed polar angle); cyclic roles have no boundary seam and are treated periodically by grids and tracks |
+| `readonly scale?`                   | `PositionScale`                                                                 | —       | Optional position scale for this role, consumed by guides, interval marks, and position adjustments                                                         |
+| `readonly screenExtentToRoleUnits?` | `(mappedValues: ReadonlyArray<number>, screenExtent: number) => number \| null` | —       | Converts a screen glyph outer extent into this role’s scale output units; returns `null` when containment cannot be guaranteed                              |
+| `readonly tangentAt?`               | `(mappedValues: ReadonlyArray<number>) => Readonly<Vector2> \| null`            | —       | Screen tangent vector as this role’s mapped parameter increases while other roles stay fixed (finite nonzero vector, or `null` at singularities or cusps)   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CoordinateRoleCapability = Readonly<{
+  scale?: PositionScale;
+  cyclic?: boolean;
+  tangentAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
+  boundaryNormalAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
+  screenExtentToRoleUnits?: (mappedValues: ReadonlyArray<number>, screenExtent: number) => number | null;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateRoles"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={30}>CoordinateRoles</ApiSourceLink>
+
+**Common members**
+
+<ApiTable>
+
+| Member       | Type                       | Default | Description |
+| ------------ | -------------------------- | ------- | ----------- |
+| `readonly x` | `CoordinateRoleCapability` | —       | —           |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="1d">
+
+<DocTab value="1d" label="Members · 1D (x)">
+
+<ApiTable>
+
+| Member        | Type    | Default | Description |
+| ------------- | ------- | ------- | ----------- |
+| `readonly y?` | `never` | —       | —           |
+| `readonly z?` | `never` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="2d" label="Members · 2D (x, y)">
+
+<ApiTable>
+
+| Member        | Type                       | Default | Description |
+| ------------- | -------------------------- | ------- | ----------- |
+| `readonly y`  | `CoordinateRoleCapability` | —       | —           |
+| `readonly z?` | `never`                    | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="3d" label="Members · 3D (x, y, z)">
+
+<ApiTable>
+
+| Member       | Type                       | Default | Description |
+| ------------ | -------------------------- | ------- | ----------- |
+| `readonly y` | `CoordinateRoleCapability` | —       | —           |
+| `readonly z` | `CoordinateRoleCapability` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CoordinateRoles =
+  | Readonly<{
+      x: CoordinateRoleCapability;
+      y?: never;
+      z?: never;
+    }>
+  | Readonly<{
+      x: CoordinateRoleCapability;
+      y: CoordinateRoleCapability;
+      z?: never;
+    }>
+  | Readonly<{
+      x: CoordinateRoleCapability;
+      y: CoordinateRoleCapability;
+      z: CoordinateRoleCapability;
+    }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={86}>CoordinateFrame</ApiSourceLink>
 
 Unified pure-spatial contract implemented by both built-in and custom registered coordinates; each layout convergence pass constructs an independent immutable frame, and the converged final frame is shared by marks, guide geometry, position adjustments, and locators; projection returns `null` for non-finite inputs
 
@@ -893,26 +1016,16 @@ Unified pure-spatial contract implemented by both built-in and custom registered
 
 <ApiTable>
 
-| Member                       | Type                                                                                                                                                                                                                                                                                                         | Default | Description                                                                                                                                                                                                                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adjustmentBoundary?`        | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —       | Coordinate boundary metrics required for role-space adjustment containment; when omitted, adjustments requiring automatic containment are unsupported                                                                                                                                                                                  |
-| `defaultPathClosed?`         | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                                                                                                                                                                                                            |
-| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —       | Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling                                                                                                                                                                                                            |
-| `plotAreaGeometry?`          | `CellGeometry`                                                                                                                                                                                                                                                                                               | —       | Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`                                                                                                                                                                          |
-| `projectCell?`               | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null`                                                                                                                                                                                                                            | —       | Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback<br />Returns `null` for degenerate or unrenderable cells                                                                                                                                      |
-| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —       | Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling                                                                                                                                                                                                             |
-| `projectPolyline?`           | `(vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => ReadonlyArray<PathCommand> \| null`                                                                                                                                                                                | —       | Projects an ordered sequence of mapped role vertices along coordinate geometry as Core `PathCommand` curves (optional), supporting closure and coordinate-specific overrides; returns `null` when degenerate or unprojectable                                                                                                          |
-| `projectRoles`               | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —       | Projects raw role values in `roles` order to screen coordinates; returns `null` for non-finite inputs                                                                                                                                                                                                                                  |
-| `projectSegment?`            | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> \| null`                                                                                                                                                                         | —       | Connects two mapped role endpoints along coordinate geometry as Core `PathCommand` curves (optional), overriding default sampling and fitting; returns `null` when projection fails                                                                                                                                                    |
-| `roles`                      | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —       | Order of position roles determining how values are extracted from encodings and passed to `projectRoles`                                                                                                                                                                                                                               |
-| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —       | Optional position scales by role used by guides and interval mark construction<br />Generic curved axes sample ticks along the active role while anchoring other roles at their first tick (or zero if no scale exists); omitting this table disables generic curved axes                                                              |
-| `supportsAxisMonotoneCurve?` | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                                                                                                                                                                                                     |
-| `supportsCellProjection?`    | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback<br />When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection                                                                                                               |
-| `supportsClosedPath?`        | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                                                                                                                                                                                                          |
-| `supportsPlotArea?`          | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                                                                                                                                                                                               |
-| `supportsSegmentProjection?` | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether arbitrary-dimensional mapped-space segment and polyline projection (including 2D default orthogonal grids) is supported; set to `false` to disable the default sampling-and-fitting fallback<br />When omitted, frames with `projectSegment` or `projectMappedRoles` automatically support default segment/polyline projection |
-| `tangentAt?`                 | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —       | Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`<br />Returns a finite nonzero vector, or `null` at a singularity or cusp; required for explicit node orientation                                                                                |
-| `type`                       | `string`                                                                                                                                                                                                                                                                                                     | —       | Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)                                                                                                                                                                                                                               |
+| Member              | Type                                                                                                                                    | Default | Description                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapRoles`          | `(roleValues: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                 | —       | Maps raw role values through their position scales into a finite numeric vector; returns `null` on non-finite values                                                                                                                                                                                                                                                        |
+| `plotAreaGeometry?` | `CellGeometry \| null`                                                                                                                  | —       | Core node geometry describing the plot-area background and border (tri-state)<br />Omit to support a plot area defaulting to the axis-aligned `plotArea` rectangle; pass geometry to override the shape; set `null` to indicate no 2D plot area (disabling plot-area background, border, region anchors, and `PathMark`)                                                    |
+| `projectCell?`      | `((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null) \| null`                                             | —       | Closed-form or custom override projecting an orthogonal cell to Core node geometry (tri-state)<br />Omit to enable multi-point sampled contour fallback on 2D frames; pass a function to override default sampling (returning `null` for degenerate cells); set `null` to disable cell projection explicitly                                                                |
+| `projectPoint`      | `(mappedValues: ReadonlyArray<number>) => Position \| null`                                                                             | —       | Projects a mapped role numeric vector to a screen point; returns `null` for non-finite values                                                                                                                                                                                                                                                                               |
+| `projectPolyline?`  | `((vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => ReadonlyArray<PathCommand> \| null) \| null` | —       | Closed-form or custom override projecting an ordered sequence of mapped role vertices into Core `PathCommand` curves (tri-state)<br />Omit to stitch segments seamlessly via `projectSegment` or default sampling; pass a function to override full polyline projection (returning `null` when degenerate); set `null` to disable polyline projection explicitly            |
+| `projectSegment?`   | `((segment: CoordinateSegment, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> \| null) \| null`                      | —       | Closed-form or custom override projecting a mapped role-space segment into Core `PathCommand` curves (tri-state)<br />Omit to enable parametric sampling and curve fitting in any dimension (including 2D default orthogonal grids); pass a function to override default fitting (returning `null` when unprojectable); set `null` to disable segment projection explicitly |
+| `roles`             | `CoordinateRoles`                                                                                                                       | —       | Per-role capability table aggregated by canonical prefix (`x`, `x/y`, or `x/y/z`)<br />The key set determines coordinate dimensionality and the canonical slot order passed to `mapRoles` / `projectPoint` (always `x → y → z`); each role declares optional `scale`, `cyclic`, `tangentAt`, `boundaryNormalAt`, and `screenExtentToRoleUnits`                              |
+| `type`              | `string`                                                                                                                                | —       | Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)                                                                                                                                                                                                                                                                    |
 
 </ApiTable>
 
@@ -922,39 +1035,20 @@ Unified pure-spatial contract implemented by both built-in and custom registered
 
 ```ts
 export type CoordinateFrame = {
-  supportsPlotArea?: boolean;
-  plotAreaGeometry?: CellGeometry;
   type: string;
-  roles: ReadonlyArray<DimensionRole>;
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
-  adjustmentBoundary?: {
-    isCyclic: (role: DimensionRole) => boolean;
-    unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> | null;
-    glyphExtentInRoleUnits: (
-      role: DimensionRole,
-      mappedRoles: ReadonlyArray<number>,
-      screenExtent: number,
-    ) => number | null;
-  };
-  roleScales?: Partial<Record<DimensionRole, PositionScale>>;
-  tangentAt?: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position | null;
-  supportsClosedPath?: boolean;
-  defaultPathClosed?: boolean;
-  supportsAxisMonotoneCurve?: boolean;
-  supportsCellProjection?: boolean;
-  supportsSegmentProjection?: boolean;
-  projectCell?: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null;
-  projectSegment?: (
-    from: ReadonlyArray<number>,
-    to: ReadonlyArray<number>,
-    options?: SegmentProjectionOptions,
-  ) => ReadonlyArray<PathCommand> | null;
-  projectPolyline?: (
-    vertices: ReadonlyArray<ReadonlyArray<number>>,
-    options?: PolylineProjectionOptions,
-  ) => ReadonlyArray<PathCommand> | null;
+  roles: CoordinateRoles;
+  mapRoles: (roleValues: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
+  projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null;
+  plotAreaGeometry?: CellGeometry | null;
+  projectCell?: ((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null) | null;
+  projectSegment?:
+    ((segment: CoordinateSegment, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> | null) | null;
+  projectPolyline?:
+    | ((
+        vertices: ReadonlyArray<ReadonlyArray<number>>,
+        options?: PolylineProjectionOptions,
+      ) => ReadonlyArray<PathCommand> | null)
+    | null;
 };
 ```
 
@@ -962,13 +1056,13 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={222}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={215}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
-export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
+export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
 ```
 
-#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={21}>SegmentProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={69}>SegmentProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -996,7 +1090,7 @@ export type SegmentProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={27}>PolylineProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={75}>PolylineProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1026,9 +1120,9 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={327}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={332}>createCoordinateFrame</ApiSourceLink>
 
-Preserves the registered `type` and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required
+Preserves the registered `type`, aggregates per-role capabilities under canonical prefix `x` / `x, y` / `x, y, z`, and attaches required `mapRoles` / `projectPoint` projections plus four uniform tri-state geometry slots (`plotAreaGeometry`, `projectCell`, `projectSegment`, `projectPolyline`: omit for default fallback, pass a value/callback to override, or set `null` to disable)
 
 <DocTabs defaultValue="members">
 
@@ -1036,13 +1130,12 @@ Preserves the registered `type` and attaches optional spatial projection capabil
 
 <ApiTable variant="parameters">
 
-| Category   | Name           | Type / signature                                       | Description                                                                                       |
-| ---------- | -------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Parameters | `type`         | `string`                                               | Registered coordinate type name                                                                   |
-|            | `roles`        | `ReadonlyArray<DimensionRole>`                         | Order of position roles accepted by the projection function                                       |
-|            | `projectRoles` | `(values: ReadonlyArray<unknown>) => Position \| null` | Projection from raw role values to a screen position                                              |
-|            | `options?`     | `CoordinateFrameOptions`                               | Optional spatial capability configuration for the coordinate frame; see `CoordinateFrameOptions`  |
-| Returns    | —              | `CoordinateFrame`                                      | Pure spatial coordinate frame shared by marks, guide geometry, position adjustments, and locators |
+| Category   | Name      | Type / signature         | Description                                                                                                                                                                      |
+| ---------- | --------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `type`    | `string`                 | Registered coordinate type name                                                                                                                                                  |
+|            | `roles`   | `CoordinateRoles`        | Per-role capability table aggregated by canonical prefix; its keys determine dimensionality and the vector slot order passed to `mapRoles` / `projectPoint` (always `x → y → z`) |
+|            | `options` | `CoordinateFrameOptions` | Core projection callbacks and optional tri-state geometry slots for the frame; see `CoordinateFrameOptions`                                                                      |
+| Returns    | —         | `CoordinateFrame`        | Pure spatial coordinate frame shared by marks, guide geometry, position adjustments, and locators                                                                                |
 
 </ApiTable>
 
@@ -1053,9 +1146,8 @@ Preserves the registered `type` and attaches optional spatial projection capabil
 ```ts
 export declare const createCoordinateFrame: (
   type: string,
-  roles: ReadonlyArray<DimensionRole>,
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null,
-  options?: CoordinateFrameOptions,
+  roles: CoordinateRoles,
+  options: CoordinateFrameOptions,
 ) => CoordinateFrame;
 ```
 
@@ -1133,13 +1225,13 @@ export type CoordinateDomainPaddingExtents = {
 
 <ApiTable>
 
-| Member        | Type                             | Default | Description                                        |
-| ------------- | -------------------------------- | ------- | -------------------------------------------------- |
-| `clearance`   | `CoordinateDomainPaddingExtents` | —       | Additional clearance at both ends                  |
-| `extent`      | `number`                         | —       | Mark outer radius along the current role           |
-| `frame`       | `CoordinateFrame`                | —       | Current coordinate frame                           |
-| `mappedRoles` | `ReadonlyArray<number>`          | —       | Final mapped positions ordered by coordinate roles |
-| `role`        | `DimensionRole`                  | —       | Role currently being measured                      |
+| Member         | Type                             | Default | Description                                        |
+| -------------- | -------------------------------- | ------- | -------------------------------------------------- |
+| `clearance`    | `CoordinateDomainPaddingExtents` | —       | Additional clearance at both ends                  |
+| `extent`       | `number`                         | —       | Mark outer radius along the current role           |
+| `frame`        | `CoordinateFrame`                | —       | Current coordinate frame                           |
+| `mappedValues` | `ReadonlyArray<number>`          | —       | Final mapped positions ordered by coordinate roles |
+| `role`         | `DimensionRole`                  | —       | Role currently being measured                      |
 
 </ApiTable>
 
@@ -1151,7 +1243,7 @@ export type CoordinateDomainPaddingExtents = {
 export type CoordinateDomainPaddingMeasureContext = {
   frame: CoordinateFrame;
   role: DimensionRole;
-  mappedRoles: ReadonlyArray<number>;
+  mappedValues: ReadonlyArray<number>;
   extent: number;
   clearance: CoordinateDomainPaddingExtents;
 };
@@ -1163,7 +1255,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## Spatial guide geometry
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={93}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={86}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1516,7 +1608,7 @@ export type CoordinateGridProjectionContext = CoordinateGridLineContext &
 
 ## Curve projection
 
-#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={35}>SampleCurveCommandsOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={23}>SampleCurveCommandsOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1548,7 +1640,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={328}>sampleCurveCommands</ApiSourceLink>
+#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={345}>sampleCurveCommands</ApiSourceLink>
 
 Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; under `'smooth'`, collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains
 
@@ -1582,9 +1674,39 @@ export declare const sampleCurveCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={459}>canProjectSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateSegment"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={39}>CoordinateSegment</ApiSourceLink>
 
-Returns `true` when `projectSegment` is provided, or when `supportsSegmentProjection` is not `false` and `projectMappedRoles` is available (enabling default parameter sampling and curve fitting)
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member          | Type                    | Default | Description                                                                      |
+| --------------- | ----------------------- | ------- | -------------------------------------------------------------------------------- |
+| `readonly from` | `ReadonlyArray<number>` | —       | Start mapped role vector (length must match the dimensionality of `frame.roles`) |
+| `readonly to`   | `ReadonlyArray<number>` | —       | End mapped role vector (length must match the dimensionality of `frame.roles`)   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CoordinateSegment = Readonly<{
+  from: ReadonlyArray<number>;
+  to: ReadonlyArray<number>;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={477}>canProjectSegment</ApiSourceLink>
+
+Returns `false` when `projectSegment` is `null`; returns `true` when provided as a function or omitted (enabling default parametric sampling and curve fitting)
 
 <DocTabs defaultValue="members">
 
@@ -1611,9 +1733,9 @@ export declare const canProjectSegment: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={473}>projectCoordinateSegment</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={488}>projectCoordinateSegment</ApiSourceLink>
 
-Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly samples `projectMappedRoles`, collapsing collinear monotonic curves into a single `line` and fitting curved segments into smooth centripetal Catmull-Rom `cubic` chains
+Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly samples `projectPoint`, collapsing collinear monotonic curves into a single `line` and fitting curved segments into smooth centripetal Catmull-Rom `cubic` chains
 
 <DocTabs defaultValue="members">
 
@@ -1624,8 +1746,7 @@ Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly
 | Category   | Name       | Type / signature                     | Description                                                                                                             |
 | ---------- | ---------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | Parameters | `frame`    | `CoordinateFrame`                    | Active runtime coordinate frame                                                                                         |
-|            | `from`     | `ReadonlyArray<number>`              | Start mapped role vector (length must match `frame.roles`)                                                              |
-|            | `to`       | `ReadonlyArray<number>`              | End mapped role vector (length must match `frame.roles`)                                                                |
+|            | `segment`  | `CoordinateSegment`                  | Segment endpoints in mapped role space (`from` and `to` lengths must match `frame.roles`)                               |
 |            | `options?` | `SegmentProjectionOptions`           | Optional coordinate-specific segment projection override options                                                        |
 | Returns    | —          | `ReadonlyArray<PathCommand> \| null` | Projected Core `PathCommand` sequence, or `null` on dimension mismatch, unprojectable endpoints, or degenerate geometry |
 | Throws     | —          | —                                    | Throws when the coordinate frame does not support segment projection or when a custom projection callback throws        |
@@ -1639,8 +1760,7 @@ Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly
 ```ts
 export declare const projectCoordinateSegment: (
   frame: CoordinateFrame,
-  from: ReadonlyArray<number>,
-  to: ReadonlyArray<number>,
+  segment: CoordinateSegment,
   options?: SegmentProjectionOptions,
 ) => ReadonlyArray<PathCommand> | null;
 ```
@@ -1649,9 +1769,9 @@ export declare const projectCoordinateSegment: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={509}>canProjectPolyline</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={525}>canProjectPolyline</ApiSourceLink>
 
-Returns `true` when `projectPolyline` is provided or `canProjectSegment` holds
+Returns `false` when `projectPolyline` is `null`; returns `true` when a function is provided or `canProjectSegment` holds
 
 <DocTabs defaultValue="members">
 
@@ -1678,7 +1798,7 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={521}>projectCoordinatePolyline</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={537}>projectCoordinatePolyline</ApiSourceLink>
 
 Prefers the frame’s `projectPolyline`; otherwise projects each consecutive pair of distinct valid vertices and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`
 
@@ -1714,7 +1834,7 @@ export declare const projectCoordinatePolyline: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={605}>canProjectGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={612}>canProjectGridLine</ApiSourceLink>
 
 Returns `false` when `guides.projectGridLine === null`, `true` when a callback is provided, and `true` when omitted on a 2D frame satisfying `canProjectSegment`
 
@@ -1747,7 +1867,7 @@ export declare const canProjectGridLine: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={661}>projectCoordinateGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={668}>projectCoordinateGridLine</ApiSourceLink>
 
 Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback and wraps non-`RetikzPlotError` exceptions; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise
 
@@ -1785,13 +1905,13 @@ export declare const projectCoordinateGridLine: (
 
 ## Cell projection
 
-#### <ApiSourceLink label={"DEFAULT_CURVE_SAMPLES"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={17}>DEFAULT_CURVE_SAMPLES</ApiSourceLink>
+#### <ApiSourceLink label={"DEFAULT_CURVE_SAMPLES"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={30}>DEFAULT_CURVE_SAMPLES</ApiSourceLink>
 
 ```ts
 export const DEFAULT_CURVE_SAMPLES = 16;
 ```
 
-#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={13}>CoordinateCell</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={36}>CoordinateCell</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1819,7 +1939,7 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={16}>CellGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={47}>CellGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1832,7 +1952,7 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 | `anchor?`      | `Position`            | —       | Semantic anchor used by datum anchors and locators; defaults to `position` when omitted               |
 | `minimumSize?` | `number \| IRBoxSize` | —       | Optional minimum node size layout (such as closed-form rectangle width/height or uniform scalar size) |
 | `position`     | `Position`            | —       | Base position written to Core `IRNode.position`                                                       |
-| `shape?`       | `IRShapeValue`        | —       | Target Core node shape; defaults to Core’s default rectangle when omitted                             |
+| `shape`        | `IRShapeValue`        | —       | Target Core node shape                                                                                |
 
 </ApiTable>
 
@@ -1844,7 +1964,7 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 export type CellGeometry = {
   position: Position;
   anchor?: Position;
-  shape?: IRShapeValue;
+  shape: IRShapeValue;
   minimumSize?: number | IRBoxSize;
 };
 ```
@@ -1853,7 +1973,7 @@ export type CellGeometry = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={11}>CellProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={59}>CellProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1876,8 +1996,8 @@ export type CellGeometry = {
 ```ts
 export type CellProjectionOptions = {
   connection?: CoordinateConnection;
-  params?: JsonObject;
   cornerRadius?: number;
+  params?: JsonObject;
 };
 ```
 
@@ -1885,9 +2005,9 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={267}>canProjectCell</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={290}>canProjectCell</ApiSourceLink>
 
-Returns `true` when `projectCell` is provided, or when `supportsCellProjection` is not `false` and the frame is 2D with `projectMappedRoles` (enabling the default sampled-polygon fallback)
+Returns `false` when `projectCell` is `null`; returns `true` when a function is provided; when omitted, enables default multi-point sampled contour fallback on 2D frames
 
 <DocTabs defaultValue="members">
 
@@ -1914,7 +2034,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={280}>projectCoordinateCell</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={302}>projectCoordinateCell</ApiSourceLink>
 
 Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)
 
@@ -2455,7 +2575,7 @@ export type RolePositionAdjustmentEnvelope = {
 | ------------ | ------------------------ | ------- | -------------------------------------------------------------- |
 | `instance`   | `MarkInstance`           | —       | Valid data instance corresponding to this target               |
 | `key`        | `string`                 | —       | Unique deterministic target key within a single mark operation |
-| `roleValues` | `ReadonlyArray<unknown>` | —       | Raw role values ordered by `frame.roles`                       |
+| `roleValues` | `ReadonlyArray<unknown>` | —       | Raw role values ordered canonically (`x → y → z`)              |
 
 </ApiTable>
 
@@ -2483,12 +2603,12 @@ export type MarkAdjustmentTarget = {
 
 <ApiTable>
 
-| Member        | Type                            | Default | Description                                                                      |
-| ------------- | ------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `instance`    | `MarkInstance`                  | —       | Valid data instance corresponding to this target                                 |
-| `key`         | `string`                        | —       | Unique deterministic target key within a single mark operation                   |
-| `mappedRoles` | `ReadonlyArray<number> \| null` | —       | Mapped values ordered by frame roles, or `null` when raw role values are invalid |
-| `roleValues`  | `ReadonlyArray<unknown>`        | —       | Raw role values ordered by `frame.roles`                                         |
+| Member         | Type                            | Default | Description                                                                                 |
+| -------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `instance`     | `MarkInstance`                  | —       | Valid data instance corresponding to this target                                            |
+| `key`          | `string`                        | —       | Unique deterministic target key within a single mark operation                              |
+| `mappedValues` | `ReadonlyArray<number> \| null` | —       | Mapped values ordered canonically (`x → y → z`), or `null` when raw role values are invalid |
+| `roleValues`   | `ReadonlyArray<unknown>`        | —       | Raw role values ordered canonically (`x → y → z`)                                           |
 
 </ApiTable>
 
@@ -2498,7 +2618,7 @@ export type MarkAdjustmentTarget = {
 
 ```ts
 export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
-  mappedRoles: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<number> | null;
 };
 ```
 
@@ -2514,13 +2634,13 @@ export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
 
 <ApiTable>
 
-| Member        | Type                            | Default | Description                                                                      |
-| ------------- | ------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `instance`    | `MarkInstance`                  | —       | Valid data instance corresponding to this target                                 |
-| `key`         | `string`                        | —       | Unique deterministic target key within a single mark operation                   |
-| `mappedRoles` | `ReadonlyArray<number> \| null` | —       | Mapped values ordered by frame roles, or `null` when raw role values are invalid |
-| `position`    | `Position \| null`              | —       | Final screen position, or `null` when mapping or projection is invalid           |
-| `roleValues`  | `ReadonlyArray<unknown>`        | —       | Raw role values ordered by `frame.roles`                                         |
+| Member         | Type                            | Default | Description                                                                                 |
+| -------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `instance`     | `MarkInstance`                  | —       | Valid data instance corresponding to this target                                            |
+| `key`          | `string`                        | —       | Unique deterministic target key within a single mark operation                              |
+| `mappedValues` | `ReadonlyArray<number> \| null` | —       | Mapped values ordered canonically (`x → y → z`), or `null` when raw role values are invalid |
+| `position`     | `Position \| null`              | —       | Final screen position, or `null` when mapping or projection is invalid                      |
+| `roleValues`   | `ReadonlyArray<unknown>`        | —       | Raw role values ordered canonically (`x → y → z`)                                           |
 
 </ApiTable>
 
@@ -2546,10 +2666,10 @@ export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
 
 <ApiTable>
 
-| Member        | Type                            | Default | Description                                                                     |
-| ------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------- |
-| `key`         | `string`                        | —       | Stable key matching the input target                                            |
-| `mappedRoles` | `ReadonlyArray<number> \| null` | —       | Adjusted mapped values ordered by role, or `null` when no valid position exists |
+| Member         | Type                            | Default | Description                                                                     |
+| -------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `key`          | `string`                        | —       | Stable key matching the input target                                            |
+| `mappedValues` | `ReadonlyArray<number> \| null` | —       | Adjusted mapped values ordered by role, or `null` when no valid position exists |
 
 </ApiTable>
 
@@ -2560,7 +2680,7 @@ export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
 ```ts
 export type RolePositionAdjustmentResultTarget = {
   key: string;
-  mappedRoles: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<number> | null;
 };
 ```
 

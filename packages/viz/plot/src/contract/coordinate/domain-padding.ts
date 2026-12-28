@@ -16,7 +16,7 @@ export type CoordinateDomainPaddingMeasureContext = {
   /** 当前测量角色 */
   role: DimensionRole;
   /** 按坐标角色顺序排列的最终映射位置 */
-  mappedRoles: ReadonlyArray<number>;
+  mappedValues: ReadonlyArray<number>;
   /** 当前角色上的图元外缘半径 */
   extent: number;
   /** 两端额外净空 */

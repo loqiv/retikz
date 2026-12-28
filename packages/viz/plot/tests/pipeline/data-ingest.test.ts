@@ -334,7 +334,7 @@ describe('Plot 数据接入 — 恒归一化、bigint、invalid 策略与 coerce
       },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
-    const yScale = frameByScopeOf(lowered.plan).get('default')?.roleScales?.y;
+    const yScale = frameByScopeOf(lowered.plan).get('default')?.roles.y?.scale;
     expect(yScale?.domain()).toEqual([0, 8]);
   });
 });

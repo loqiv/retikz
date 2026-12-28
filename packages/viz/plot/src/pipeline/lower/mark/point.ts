@@ -108,12 +108,18 @@ export const lowerCompiledPointMark = (
       ? undefined
       : nodeDeliveries.map(entry => ({ entry, value: entry.evaluate(row) }));
 
+  const orientationTangentAt =
+    orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined
+      ? frame.roles[orientationRole]?.tangentAt
+      : undefined;
+  const staticRotate = getUnencodedMarkProperty(mark, 'rotate') ?? 0;
+
   const applyChannelDeliveries = (
     node: IRNode,
     deliveries: ReturnType<typeof evaluateChannelDeliveries>,
     row: DataRecord | undefined,
     key: string,
-    mappedRoles: ReadonlyArray<number> | null | undefined,
+    mappedValues: ReadonlyArray<number> | null | undefined,
   ): void => {
     staticNodeApplier?.applyBase(node);
     if (deliveries !== undefined && row !== undefined) {
@@ -125,16 +131,21 @@ export const lowerCompiledPointMark = (
     if (orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined) {
       let tangent;
       try {
-        tangent = mappedRoles ? frame.tangentAt?.(orientationRole, mappedRoles) : null;
+        tangent = mappedValues && orientationTangentAt ? orientationTangentAt(mappedValues) : null;
       } catch (cause) {
         throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" failed for target "${key}"`, {
           cause,
         });
       }
-      if (!tangent || !tangent.every(Number.isFinite) || Math.hypot(tangent[0], tangent[1]) === 0) {
+      if (
+        !tangent ||
+        !Number.isFinite(tangent[0]) ||
+        !Number.isFinite(tangent[1]) ||
+        Math.hypot(tangent[0], tangent[1]) === 0
+      ) {
         throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" is undefined for target "${key}"`);
       }
-      const rotateBase = node.rotate ?? getUnencodedMarkProperty(mark, 'rotate') ?? 0;
+      const rotateBase = node.rotate ?? staticRotate;
       node.rotate =
         (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI +
         (orientation.align === MarkOrientationAlign.Normal ? 90 : 0) +
@@ -143,7 +154,7 @@ export const lowerCompiledPointMark = (
   };
 
   for (const item of items) {
-    const { instance, key, occurrenceIndex, mappedRoles } = item;
+    const { instance, key, occurrenceIndex, mappedValues } = item;
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const position: Position = [item.position[0], item.position[1]];
@@ -168,7 +179,7 @@ export const lowerCompiledPointMark = (
           text,
           ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
         };
-        applyChannelDeliveries(base, deliveries, row, key, mappedRoles);
+        applyChannelDeliveries(base, deliveries, row, key, mappedValues);
         node =
           row === undefined || transformedIndex === undefined
             ? attachMarkAnchor(base, mark, instance, ctx)
@@ -182,7 +193,7 @@ export const lowerCompiledPointMark = (
         const deliveries = evaluateChannelDeliveries(row);
         const base: IRNode = { type: 'node', position };
         applyRowFillStroke(base, row, paintFallback);
-        applyChannelDeliveries(base, deliveries, row, key, mappedRoles);
+        applyChannelDeliveries(base, deliveries, row, key, mappedValues);
         node = finalizeDatumNode(base, mark, instance, ctx, { channels, deliveries: channelDeliveries });
       }
 

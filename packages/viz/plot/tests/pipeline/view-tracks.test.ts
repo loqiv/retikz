@@ -325,8 +325,8 @@ describe('轨道策略路由与比例尺冲突校验', () => {
     expect(outerXAxes).toHaveLength(1);
     expect(outerXAxes[0].meta?.track).toBe('t1');
     expect(localXAxes).toHaveLength(2);
-    expect(frameByScopeOf(outerLowered.plan).get('t1')?.roleScales?.y?.domain()).toEqual([0, 100]);
-    expect(frameByScopeOf(localLowered.plan).get('t1')?.roleScales?.y?.domain()).toEqual([0, 10]);
+    expect(frameByScopeOf(outerLowered.plan).get('t1')?.roles.y?.scale?.domain()).toEqual([0, 100]);
+    expect(frameByScopeOf(localLowered.plan).get('t1')?.roles.y?.scale?.domain()).toEqual([0, 10]);
 
     const topAxisSpec = PlotSchema.parse({
       namespace: 'plot',

@@ -12,14 +12,14 @@ import type {
   CoordinateFrame,
   CoordinateGuideCapability,
   PositionScale,
-  PositionScaleContinuity,
   TickSet,
 } from '../../contract';
 import {
+  coordinateRoleNames,
   getIntervalExtentBound,
   getPositionForRole,
   isScaleOperationOf,
-  PositionScaleContinuity as ContinuityEnum,
+  PositionScaleContinuity,
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
@@ -34,6 +34,7 @@ import type {
 } from '../../schemas';
 import { PlotDomainPaddingKind, PlotGuide, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
 import { assertUniqueAxisPlacement } from '../guide';
 import type { MarkDataView } from '../mark';
 import { collectMarkPositionInputs } from '../mark';
@@ -423,7 +424,7 @@ const collectPaddingConstraints = (
       height: context.height,
     });
     const targetClearance = participant?.clearance ?? clearance;
-    const currentRange = paddingFrame.roleScales?.[role]?.range();
+    const currentRange = paddingFrame.roles[role]?.scale?.range();
 
     for (const target of paddingContext.targetsOf(view, roles)) {
       const positions = roles.map(
@@ -436,22 +437,16 @@ const collectPaddingConstraints = (
         throw new RetikzPlotError(`mark "${id}" padding target must identify its placement target`);
       }
 
-      const effectiveMapped = placedTarget?.mappedRoles ?? paddingFrame.mapRoles?.(target.values);
+      const effectiveMapped = placedTarget?.mappedValues ?? paddingFrame.mapRoles(target.values);
       if (coordinateDefinition.domainPadding?.measure !== undefined && effectiveMapped == null) {
         throw new RetikzPlotError(
-          `coordinate "${coordinateOperation.type}" requires mapped roles for domainPadding measurement`,
+          `coordinate "${coordinateOperation.type}" requires mapped values for domainPadding measurement`,
         );
       }
 
-      if (
-        placedTarget !== undefined &&
-        placedTarget.position !== null &&
-        effectiveMapped !== undefined &&
-        effectiveMapped !== null
-      ) {
-        const expected = paddingFrame.projectMappedRoles?.(effectiveMapped);
+      if (placedTarget !== undefined && placedTarget.position !== null && effectiveMapped !== null) {
+        const expected = paddingFrame.projectPoint(effectiveMapped);
         if (
-          expected !== undefined &&
           expected !== null &&
           (Math.abs(expected[0] - placedTarget.position[0]) > 1e-9 ||
             Math.abs(expected[1] - placedTarget.position[1]) > 1e-9)
@@ -465,7 +460,7 @@ const collectPaddingConstraints = (
         if (target.screenOffset === undefined) return [radius, radius];
         const [dx, dy] = target.screenOffset;
         const unitNormal =
-          effectiveMapped == null ? null : (paddingFrame.adjustmentBoundary?.unitNormal(role, effectiveMapped) ?? null);
+          effectiveMapped == null ? null : (paddingFrame.roles[role]?.boundaryNormalAt?.(effectiveMapped) ?? null);
         if (unitNormal === null) {
           const isotropic = radius + Math.hypot(dx, dy);
           return [isotropic, isotropic];
@@ -482,7 +477,7 @@ const collectPaddingConstraints = (
           ? coordinateDefinition.domainPadding.measure({
               frame: paddingFrame,
               role,
-              mappedRoles: effectiveMapped,
+              mappedValues: effectiveMapped,
               extent: 0,
               clearance: {
                 lower: lowerScreenExtent + targetClearance.lower,
@@ -504,13 +499,13 @@ const collectPaddingConstraints = (
       }
 
       const position =
-        placedTarget?.mappedRoles != null && currentRange !== undefined
-          ? paddingContext.positionOf(group, placedTarget.mappedRoles[roleIndex], mapping, currentRange)
+        placedTarget?.mappedValues != null && currentRange !== undefined
+          ? paddingContext.positionOf(group, placedTarget.mappedValues[roleIndex], mapping, currentRange)
           : positions[roleIndex];
       constraints.push({
         value: target.values[roleIndex],
         position,
-        ...(placedTarget?.mappedRoles == null ? {} : { actual: placedTarget.mappedRoles[roleIndex] }),
+        ...(placedTarget?.mappedValues == null ? {} : { actual: placedTarget.mappedValues[roleIndex] }),
         lower: measured.lower - clearance.lower,
         upper: measured.upper - clearance.upper,
       });
@@ -663,7 +658,9 @@ export const resolveCoordinateFrame = (
   if (axisGuides.length > 0) {
     assertUniqueAxisPlacement(
       axisGuides,
-      axisRoleName === undefined ? undefined : dimension => axisRoleName(dimension as DimensionRole),
+      axisRoleName === undefined
+        ? undefined
+        : dimension => (isDimensionRole(dimension) ? axisRoleName(dimension) : dimension),
     );
   }
 
@@ -822,7 +819,7 @@ export const resolveCoordinateFrame = (
       const continuity = continuitiesByRole[role]!;
       const layoutRange = layout.ranges[role];
       const baseScale = provisionalBaseScales[role];
-      const keepExplicitRange = continuity === ContinuityEnum.Continuous && hasExplicitNumericRange(scaleOp);
+      const keepExplicitRange = continuity === PositionScaleContinuity.Continuous && hasExplicitNumericRange(scaleOp);
 
       let logicalScale: PositionScale;
       if (baseScale !== undefined) {
@@ -859,12 +856,55 @@ export const resolveCoordinateFrame = (
     if (frame.type !== coordinateOperation.type) {
       throw new RetikzPlotError(
         `plot: coordinate definition "${coordinateOperation.type}" returned frame type "${frame.type}"; frame type must match the registered coordinate type`,
+        {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: coordinateOperation.type, expected: coordinateOperation.type, received: frame.type },
+        },
       );
     }
 
-    if (frame.roles.length !== roles.length || frame.roles.some((role, index) => role !== roles[index])) {
+    const rawRoles: unknown = frame.roles;
+    let rolesValid = rawRoles !== null && typeof rawRoles === 'object' && !Array.isArray(rawRoles);
+    if (rolesValid) {
+      const rolesRecord = rawRoles as Readonly<Record<string, unknown>>;
+      let definedCount = 0;
+      for (const key in rolesRecord) {
+        if (!Object.hasOwn(rolesRecord, key)) continue;
+        const entry = rolesRecord[key];
+        if (entry === undefined) continue;
+        if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+          rolesValid = false;
+          break;
+        }
+        definedCount += 1;
+      }
+      if (rolesValid) {
+        const frameRoles = coordinateRoleNames(frame.roles);
+        if (definedCount !== roles.length || frameRoles.length !== roles.length) {
+          rolesValid = false;
+        } else {
+          for (const role of roles) {
+            if (rolesRecord[role] === undefined) {
+              rolesValid = false;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (!rolesValid) {
+      const receivedKeys =
+        rawRoles !== null && typeof rawRoles === 'object' && !Array.isArray(rawRoles)
+          ? Object.entries(rawRoles)
+              .filter(([, entry]) => entry !== undefined)
+              .map(([key]) => key)
+          : [];
       throw new RetikzPlotError(
-        `plot: coordinate definition "${coordinateOperation.type}" returned frame roles [${frame.roles.join(', ')}]; frame roles must match definition roles [${roles.join(', ')}]`,
+        `plot: coordinate definition "${coordinateOperation.type}" returned frame roles [${receivedKeys.join(', ')}]; frame roles must match definition roles [${roles.join(', ')}]`,
+        {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: coordinateOperation.type, expected: `[${roles.join(', ')}]`, received: receivedKeys },
+        },
       );
     }
 

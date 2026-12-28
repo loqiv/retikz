@@ -55,7 +55,7 @@ const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkC
 describe('坐标连接几何体', () => {
   it('在中间类别处插入映射半径并反转相同的路径', () => {
     const frame = polar();
-    const commands = frame.projectSegment!([0, 20], [120, 80])!;
+    const commands = frame.projectSegment!({ from: [0, 20], to: [120, 80] })!;
     const points = commands
       .filter(
         (cmd): cmd is Extract<typeof cmd, { kind: 'move' | 'line' }> => cmd.kind === 'move' || cmd.kind === 'line',
@@ -64,14 +64,14 @@ describe('坐标连接几何体', () => {
     expect(points).toHaveLength(3);
     expect(points[1][0]).toBeCloseTo(25);
     expect(points[1][1]).toBeCloseTo(50 * Math.sin(Math.PI / 3));
-    const reversedCommands = frame.projectSegment!([120, 80], [0, 20])!;
+    const reversedCommands = frame.projectSegment!({ from: [120, 80], to: [0, 20] })!;
     const reversedPoints = reversedCommands
       .filter(
         (cmd): cmd is Extract<typeof cmd, { kind: 'move' | 'line' }> => cmd.kind === 'move' || cmd.kind === 'line',
       )
       .map(cmd => cmd.to);
     expect(reversedPoints).toEqual([...points].reverse());
-    const full = frame.projectSegment!([0, 50], [360, 50])!;
+    const full = frame.projectSegment!({ from: [0, 50], to: [360, 50] })!;
     const fullPoints = full
       .filter(
         (cmd): cmd is Extract<typeof cmd, { kind: 'move' | 'line' }> => cmd.kind === 'move' || cmd.kind === 'line',
@@ -105,12 +105,12 @@ describe('坐标连接几何体', () => {
 
   it('保留连续的极弧（闭式 arc）和扇形，螺旋段拟合为 cubic，同时允许直线单元边界', () => {
     const frame = polar('polar');
-    const arcCommands = frame.projectSegment!([0, 50], [120, 50])!;
+    const arcCommands = frame.projectSegment!({ from: [0, 50], to: [120, 50] })!;
     expect(arcCommands).toEqual([
       { kind: 'move', to: [50, 0] },
       { kind: 'arc', center: [0, 0], radius: 50, startAngle: 0, endAngle: 120 },
     ]);
-    const spiralCommands = frame.projectSegment!([0, 20], [120, 80])!;
+    const spiralCommands = frame.projectSegment!({ from: [0, 20], to: [120, 80] })!;
     expect(spiralCommands[0]).toEqual({ kind: 'move', to: [20, 0] });
     expect(spiralCommands.some(cmd => cmd.kind === 'cubic')).toBe(true);
     const cell = { x: [0, 120] as [number, number], y: [20, 80] as [number, number] };
@@ -120,39 +120,43 @@ describe('坐标连接几何体', () => {
     );
   });
 
-  it('使用自定义坐标功能、默认采样兜底及 supportsSegmentProjection: false 显式退出', () => {
-    const frame = createCoordinateFrame('curved', ['x', 'y'], () => [0, 0], {
-      roleScales: { x: stubScale, y: stubScale },
-      projectMappedRoles: values => [values[0], values[1]],
-      projectSegment: (from, to) => [
-        { kind: 'move', to: [from[0], from[1]] },
-        { kind: 'line', to: [50, 90] },
-        { kind: 'line', to: [to[0], to[1]] },
-      ],
-      projectCell: (_cell, options) => ({
-        position: [50, 50],
-        shape: {
-          type: 'contour',
-          params: {
-            points:
-              options?.connection === 'straight'
-                ? [
-                    [0, 0],
-                    [100, 0],
-                    [100, 100],
-                    [0, 100],
-                  ]
-                : [
-                    [0, 0],
-                    [50, -30],
-                    [100, 0],
-                    [100, 100],
-                    [0, 100],
-                  ],
+  it('使用自定义坐标功能、默认采样兜底及 projectSegment: null 显式退出', () => {
+    const frame = createCoordinateFrame(
+      'curved',
+      { x: { scale: stubScale }, y: { scale: stubScale } },
+      {
+        mapRoles: values => [stubScale.coordinate(values[0]), stubScale.coordinate(values[1])],
+        projectPoint: values => [values[0], values[1]],
+        projectSegment: ({ from, to }) => [
+          { kind: 'move', to: [from[0], from[1]] },
+          { kind: 'line', to: [50, 90] },
+          { kind: 'line', to: [to[0], to[1]] },
+        ],
+        projectCell: (_cell, options) => ({
+          position: [50, 50],
+          shape: {
+            type: 'contour',
+            params: {
+              points:
+                options?.connection === 'straight'
+                  ? [
+                      [0, 0],
+                      [100, 0],
+                      [100, 100],
+                      [0, 100],
+                    ]
+                  : [
+                      [0, 0],
+                      [50, -30],
+                      [100, 0],
+                      [100, 100],
+                      [0, 100],
+                    ],
+            },
           },
-        },
-      }),
-    });
+        }),
+      },
+    );
     const link = LinkMarkSchema.parse({
       type: 'link',
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 100 }, y: { value: 0 } } },
@@ -161,13 +165,13 @@ describe('坐标连接几何体', () => {
     });
     const output = lowerGeometry(link, frame, {});
     expect(output).toMatchObject({ children: [{ children: [{ to: [0, 0] }, { to: [50, 90] }, { to: [100, 0] }] }] });
-    // 未提供 projectSegment 时默认基于 projectMappedRoles 自动采样折叠为直线段
+    // 未提供 projectSegment 时默认基于 projectPoint 自动采样折叠为直线段
     const { projectSegment: _segment, ...defaultFallbackFrame } = frame;
     expect(lowerGeometry(link, defaultFallbackFrame, {})).toMatchObject({
       children: [{ children: [{ to: [0, 0] }, { to: [100, 0] }] }],
     });
-    // 显式 supportsSegmentProjection: false 时禁止 coordinate 连线并 fail-loud，straight 仍可用
-    const disabledSegmentFrame: CoordinateFrame = { ...defaultFallbackFrame, supportsSegmentProjection: false };
+    // 显式 projectSegment: null 时禁止 coordinate 连线并 fail-loud，straight 仍可用
+    const disabledSegmentFrame: CoordinateFrame = { ...defaultFallbackFrame, projectSegment: null };
     expect(() => lowerGeometry(link, disabledSegmentFrame, {})).toThrow(/does not support coordinate connection/);
     expect(
       lowerGeometry({ ...link, properties: { ...link.properties, connection: 'straight' } }, disabledSegmentFrame, {}),
@@ -220,29 +224,29 @@ describe('映射角色局部切线', () => {
     const reversed = resolvePositionScale({ type: 'linear', name: 'r', domain: [0, 360] }, [0, 360], [360, 0], {
       registry,
     });
-    expect(createCartesianCoordinate(reversed, scale).tangentAt?.('x', [90, 50])).toEqual([1, 0]);
+    expect(createCartesianCoordinate(reversed, scale).roles.x.tangentAt([90, 50])).toEqual([1, 0]);
     const horizontal = createCartesian1DCoordinate(scale, 0, [0, 0]);
     expect(horizontal.angle).toBe(0);
     expect(horizontal.origin).toEqual([0, 0]);
-    expect(horizontal.tangentAt?.('x', [20])?.[0]).toBeCloseTo(1);
-    expect(horizontal.tangentAt?.('x', [20])?.[1]).toBeCloseTo(0);
+    expect(horizontal.roles.x.tangentAt([20])?.[0]).toBeCloseTo(1);
+    expect(horizontal.roles.x.tangentAt([20])?.[1]).toBeCloseTo(0);
 
     const verticalUp = createCartesian1DCoordinate(scale, -90, [10, 100]);
     expect(verticalUp.angle).toBe(-90);
     expect(verticalUp.origin).toEqual([10, 100]);
-    expect(verticalUp.projectMappedRoles([0])).toEqual([10, 100]);
-    expect(verticalUp.tangentAt?.('x', [20])?.[0]).toBeCloseTo(0);
-    expect(verticalUp.tangentAt?.('x', [20])?.[1]).toBeCloseTo(-1);
+    expect(verticalUp.projectPoint([0])).toEqual([10, 100]);
+    expect(verticalUp.roles.x.tangentAt([20])?.[0]).toBeCloseTo(0);
+    expect(verticalUp.roles.x.tangentAt([20])?.[1]).toBeCloseTo(-1);
 
     const slanted = createCartesian1DCoordinate(scale, 30, [5, 5]);
-    expect(slanted.tangentAt?.('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
-    expect(slanted.tangentAt?.('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
-    expect(slanted.adjustmentBoundary.unitNormal('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
-    expect(slanted.adjustmentBoundary.unitNormal('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
+    expect(slanted.roles.x.tangentAt([20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
+    expect(slanted.roles.x.tangentAt([20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
+    expect(slanted.roles.x.boundaryNormalAt([20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
+    expect(slanted.roles.x.boundaryNormalAt([20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
 
     const reversed1D = createCartesian1DCoordinate(scale, 180, [100, 0]);
-    expect(reversed1D.tangentAt?.('x', [20])?.[0]).toBeCloseTo(-1);
-    expect(reversed1D.tangentAt?.('x', [20])?.[1]).toBeCloseTo(0);
+    expect(reversed1D.roles.x.tangentAt([20])?.[0]).toBeCloseTo(-1);
+    expect(reversed1D.roles.x.tangentAt([20])?.[1]).toBeCloseTo(0);
   });
 
   it('一维极坐标与二维圆弧方向一致，圆心角向无定义', () => {
@@ -254,19 +258,19 @@ describe('映射角色局部切线', () => {
       continuousAngle: true,
       primary: scale,
     });
-    expect(frame.tangentAt?.('x', [90])?.[0]).toBeCloseTo(-10);
-    expect(frame.tangentAt?.('x', [90])?.[1]).toBeCloseTo(0);
-    expect(createPolarCoordinate({ ...polarInput, interpolation: 'polar' }).tangentAt?.('x', [90, 0])).toBeNull();
+    expect(frame.roles.x.tangentAt([90])?.[0]).toBeCloseTo(-10);
+    expect(frame.roles.x.tangentAt([90])?.[1]).toBeCloseTo(0);
+    expect(createPolarCoordinate({ ...polarInput, interpolation: 'polar' }).roles.x.tangentAt([90, 0])).toBeNull();
   });
 
   it('chord 段内使用弦切向，顶点与闭合接缝不冒充圆弧方向', () => {
     const frame = createPolarCoordinate(polarInput);
-    const tangent = frame.tangentAt?.('x', [30, 50]);
+    const tangent = frame.roles.x.tangentAt([30, 50]);
     expect(tangent?.[0]).toBeCloseTo(-Math.SQRT1_2);
     expect(tangent?.[1]).toBeCloseTo(Math.SQRT1_2);
-    expect(frame.tangentAt?.('x', [90, 50])).toBeNull();
-    expect(frame.tangentAt?.('x', [0, 50])).toBeNull();
-    const radial = frame.tangentAt?.('y', [30, 50]);
+    expect(frame.roles.x.tangentAt([90, 50])).toBeNull();
+    expect(frame.roles.x.tangentAt([0, 50])).toBeNull();
+    const radial = frame.roles.y.tangentAt([30, 50]);
     expect(radial?.[0]).toBeCloseTo(2 / 3);
     expect(radial?.[1]).toBeCloseTo(1 / 3);
   });
@@ -278,7 +282,7 @@ describe('映射角色局部切线', () => {
       endAngle: 0,
       angularSkeleton: [360, 270, 180, 90],
     });
-    expect(frame.tangentAt?.('x', [30, 50])?.[0]).toBeCloseTo(-Math.SQRT1_2);
-    expect(frame.tangentAt?.('x', [30, 50])?.[1]).toBeCloseTo(Math.SQRT1_2);
+    expect(frame.roles.x.tangentAt([30, 50])?.[0]).toBeCloseTo(-Math.SQRT1_2);
+    expect(frame.roles.x.tangentAt([30, 50])?.[1]).toBeCloseTo(Math.SQRT1_2);
   });
 });

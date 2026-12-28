@@ -127,8 +127,8 @@ const cartesian2DCoordinateDefinition = defineCoordinate({
       { axes, logicalRanges, fontSize, labelGap, textMeasurer, roleRanges }: CoordinateAxisLayoutContext,
     ): Array<CoordinateAxisLayout | null> => {
       const guideFrame = cartesianGuideFrameOf(logicalRanges, roleRanges, layout.plotArea);
-      const xScale = frame.roleScales!.x!;
-      const yScale = frame.roleScales!.y!;
+      const xScale = frame.roles.x.scale!;
+      const yScale = frame.roles.y!.scale!;
       return axes.map(({ guide, visibleTicks }) => {
         if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
         const isX = guide.dimension === 'x';
@@ -272,7 +272,7 @@ const cartesian1DCoordinateDefinition = defineCoordinate({
       layout,
       { axes, logicalRanges, fontSize, labelGap, textMeasurer, roleRanges }: CoordinateAxisLayoutContext,
     ): Array<CoordinateAxisLayout | null> => {
-      const scale = frame.roleScales!.x!;
+      const scale = frame.roles.x.scale!;
       const activeRange = scale.range();
       const guideRange = roleRanges?.x ?? logicalRanges.x ?? activeRange;
       const guideScale: PositionScale =

@@ -12,6 +12,7 @@ import type {
   PositionScale,
 } from '../../../contract';
 import {
+  coordinateRoleNames,
   getChannelValueEvaluator,
   getIntervalExtentBound,
   getIntervalGroupField,
@@ -42,21 +43,22 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-/** 构造区间图元分组子带摆放上下文供编译期单元投影使用（定位器直接消费下沉期正向事实）；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `roleScales` 或无正带宽时抛出 `RetikzPlotError` */
+/** 构造区间图元分组子带摆放上下文供编译期单元投影使用（定位器直接消费下沉期正向事实）；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `frame.roles.<role>.scale` 或无正带宽时抛出 `RetikzPlotError` */
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
   frame: CoordinateFrame,
   rows: Array<DataRecord>,
 ): IntervalContext | undefined => {
   const byRole: IntervalContext['byRole'] = {};
+  let hasRole = false;
 
-  for (const role of frame.roles) {
+  for (const role of coordinateRoleNames(frame.roles)) {
     const group = getIntervalGroupField(mark, role);
     if (group === undefined) continue;
-    const scale = frame.roleScales?.[role];
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) {
       throw new RetikzPlotError(
-        `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build grouped band cells`,
+        `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build grouped band cells`,
       );
     }
     if (!Number.isFinite(scale.bandwidth) || (scale.bandwidth <= 0 && (rows.length > 0 || scale.domain().length > 0))) {
@@ -66,15 +68,11 @@ export const buildIntervalContext = (
     }
 
     byRole[role] = buildBandContext(scale.bandwidth, group, rows);
+    hasRole = true;
   }
 
-  return Object.keys(byRole).length === 0 ? undefined : { byRole };
+  return hasRole ? { byRole } : undefined;
 };
-
-type RoleOutputIntervalOptions = Readonly<{
-  frame: CoordinateFrame;
-  ctx?: IntervalContext;
-}>;
 
 /** 将单轴区间编码与比例尺计算为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
 const roleOutputIntervalOf = (
@@ -82,7 +80,8 @@ const roleOutputIntervalOf = (
   scale: PositionScale,
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
-  { frame, ctx }: RoleOutputIntervalOptions,
+  frame: CoordinateFrame,
+  ctx: IntervalContext | undefined,
 ): NumericRange | null => {
   const extent = getIntervalExtentBound(mark, role);
   if (extent !== undefined) {
@@ -134,16 +133,15 @@ export const buildMarkCell = (
   if (mark.type !== PlotMark.Interval || !canProjectCell(frame)) return null;
 
   const cell: CoordinateCell = {};
-  const roleOptions: RoleOutputIntervalOptions = { frame, ctx };
-  for (const role of frame.roles) {
-    const scale = frame.roleScales?.[role];
+  for (const role of coordinateRoleNames(frame.roles)) {
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) {
       throw new RetikzPlotError(
-        `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build cells`,
+        `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build cells`,
       );
     }
 
-    const interval = roleOutputIntervalOf(role, scale, mark, row, roleOptions);
+    const interval = roleOutputIntervalOf(role, scale, mark, row, frame, ctx);
     if (interval === null) return null;
     cell[role] = interval;
   }
