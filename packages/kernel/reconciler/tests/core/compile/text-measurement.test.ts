@@ -90,7 +90,12 @@ describe('单次编译文字测量', () => {
           type: 'path',
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [100, 0], label: { text: 'same', font: { size: 10 } } },
+            {
+              type: 'step',
+              kind: 'line',
+              to: [100, 0],
+              label: { text: 'same', font: { size: 10, family: '$font.sans' } },
+            },
           ],
         },
       ],

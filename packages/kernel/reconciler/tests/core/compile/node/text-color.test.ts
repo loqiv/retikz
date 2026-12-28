@@ -88,8 +88,7 @@ describe('Node 自动对比度不透明度边界和对比度', () => {
     ['#ffffff', { style: { opacity: { fill: 0.5 } } }],
     ['transparent', {}],
     ['none', {}],
-    [undefined, {}],
-  ])('透明或缺省背景 %s 使用固定 fallback 并 warning', (fill, node) => {
+  ])('透明或无填充背景 %s 使用固定 fallback 并 warning', (fill, node) => {
     const result = resolvedTextColor(fill as never, node);
 
     expect(result.fill).toBe('currentColor');

@@ -474,7 +474,7 @@ describe('stroke IRPaint → 资源表 + resourceRef', () => {
     };
     const scene = compileTestResult(ir).scene;
 
-    expect(pathsOf(scene.primitives)[0].stroke).toBe('currentColor');
+    expect(pathsOf(scene.primitives)[0].stroke).toBe('#09090b');
     expect(scene.resources).toEqual({ paints: [], clips: [] });
   });
 

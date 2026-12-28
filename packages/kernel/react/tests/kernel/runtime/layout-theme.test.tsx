@@ -143,7 +143,7 @@ describe('<Layout 主题>', () => {
   it('children 模式允许 Text 行级 fill 使用 contextual color 权重', () => {
     const markup = mountedMarkup(
       <Layout theme={{ mode: ThemeMode.Dark }} width={100} height={100}>
-        <Node position={[0, 0]} style={{ color: '#336699' }}>
+        <Node position={[0, 0]} style={{ textColor: '#336699' }}>
           <Text fill={0.4}>A</Text>
         </Node>
       </Layout>,
@@ -433,6 +433,37 @@ describe('<Layout 主题>', () => {
       <Scope theme={{ mode: ThemeMode.Dark }} />
     );
     expect(invalidScope).toBeDefined();
+  });
+
+  it('T07-11：嵌套 ThemeProvider 递归合并 defaults 并保持跨通道优先级（内层 style.stroke 覆盖外层 node.style.stroke）', () => {
+    const markup = mountedMarkup(
+      <ThemeProvider
+        theme={{
+          defaults: {
+            node: { style: { fill: '#f1f5f9', stroke: '#111111' } },
+            path: { style: { stroke: '#222222' } },
+          },
+        }}
+      >
+        <ThemeProvider
+          theme={{
+            defaults: {
+              style: { stroke: '#ff0000' },
+            },
+          }}
+        >
+          <Layout width={120} height={80}>
+            <Node id="A" position={[40, 40]}>
+              A
+            </Node>
+          </Layout>
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+
+    expect(markup).toContain('fill="#f1f5f9"');
+    expect(markup).toContain('stroke="#ff0000"');
+    expect(markup).not.toContain('stroke="#111111"');
   });
 
   it('不同 Scope 内的匿名嵌入组件保持不同的内部 identity', () => {

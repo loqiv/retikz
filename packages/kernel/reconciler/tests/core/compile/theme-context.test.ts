@@ -45,7 +45,7 @@ describe('主题编译上下文', () => {
         },
         spacing: { base: 4, md: 8 },
         radius: { base: 6, md: 6 },
-        stroke: { base: 1.5, normal: 1.5 },
+        stroke: { base: 1, normal: 1 },
       },
     });
     expect(Object.isFrozen(observed[0])).toBe(true);

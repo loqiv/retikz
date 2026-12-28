@@ -78,7 +78,6 @@ const layoutBoundaryNode = (node: IRNode, namespaceStack: NamespaceStack) =>
       round: value => value,
       irPath: [],
       warn: () => {},
-      labelDistance: 12,
     });
 
     return {

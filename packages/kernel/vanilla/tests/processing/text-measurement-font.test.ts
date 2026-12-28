@@ -44,7 +44,16 @@ describe('默认文字测量器在浏览器端的字体与指标适配', () => {
     try {
       compileToScene({
         type: 'scene',
-        children: [{ type: 'node', position: [0, 0], text: [{ segments: [{ text: 'abc' }], font: { size: 14 } }] }],
+        children: [
+          {
+            type: 'path',
+            label: { text: [{ segments: [{ text: 'abc' }], font: { size: 14 } }] },
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: [40, 0] },
+            ],
+          },
+        ],
       });
 
       expect(context.font).toBe('normal normal 14px Inter, sans-serif');

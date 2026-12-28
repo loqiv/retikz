@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import type { IRScene } from '../../../../../core/src/schemas';
-import { compileTestResult } from '../../../helpers/compilation';
+import { compileTestResult as compileRawTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
 import { line, move } from '../../../helpers/path-command-factory';
 import { findPathPrim } from './helpers';
+
+const GEOMETRY_TEST_THEME: IRScene['theme'] = {
+  defaults: {
+    node: { shape: 'rectangle', layout: { padding: 8 } },
+    path: { style: { strokeWidth: 1 } },
+  },
+};
+
+const compileTestResult = (ir: IRScene, options?: Parameters<typeof compileRawTestResult>[1]) =>
+  compileRawTestResult(ir.theme === undefined ? { ...ir, theme: GEOMETRY_TEST_THEME } : ir, options);
 
 describe("compile path: 'step' 折角", () => {
   it("via '-|' 等价于 line(curr.x, prev.y) → line(curr) 拆解", () => {

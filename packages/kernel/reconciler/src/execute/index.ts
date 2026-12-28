@@ -59,6 +59,7 @@ export type {
 export {
   type ReferenceRead,
   doReferencesMatch,
+  isInheritanceEqual,
   isReferenceGeometryEqual,
   compileWarningOccurrenceOf,
   compileWarningPublishHookOf,

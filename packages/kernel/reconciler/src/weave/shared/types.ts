@@ -23,7 +23,7 @@ import type {
   SceneResources,
   Transform,
   LayoutProposal,
-  MergedScopeDefaults,
+  MergedStyleDefaults,
   ScopePlacementPreparation,
   CompiledReferenceGeometry,
   SceneClipPath,
@@ -112,7 +112,7 @@ export type WeaveNodeState = WeaveElementStateBase & {
     IRNode,
     {
       /** 确定化时实际继承的 Node 默认值 */
-      nodeDefaults: MergedScopeDefaults['node'];
+      nodeDefaults: MergedStyleDefaults['node'];
       /** 确定化时使用的全局规范化主题 */
       theme: CanonicalTheme;
     },
@@ -166,7 +166,7 @@ export type WeavePathState = WeaveElementStateBase & {
     IRPathBase,
     {
       /** 确定化时实际继承的 Path 默认值 */
-      pathDefaults: MergedScopeDefaults['path'];
+      pathDefaults: MergedStyleDefaults['path'];
       /** 确定化时使用的全局规范化主题 */
       theme: CanonicalTheme;
     },

@@ -30,7 +30,6 @@ const layoutSquare = (node: IRNode) => {
     round: value => value,
     irPath: [],
     warn: () => {},
-    labelDistance: 12,
   });
 
   return {

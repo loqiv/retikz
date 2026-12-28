@@ -511,9 +511,9 @@ describe('边界：scope transform 单变体对 relative 的影响', () => {
 
     expect(end).toBeDefined();
 
-    // B 全局 ≈ (20, 0)，boundary clip 偏移最多 ~半宽（注意 scale 后宽度也加倍）
-    expect(Math.abs(end![0] - 20)).toBeLessThan(30);
-    expect(Math.abs(end![1])).toBeLessThan(30);
+    // B 全局 ≈ (20, 0)，boundary clip 偏移最多 ~半宽（注意 scale(2) 后含默认 padding.x=12 宽度也加倍）
+    expect(Math.abs(end![0] - 20)).toBeLessThan(40);
+    expect(Math.abs(end![1])).toBeLessThan(35);
   });
 
   it('scope_rotate_zero_no_op：scope rotate(0) + relative (10, 0) → relative 不变', () => {

@@ -192,7 +192,7 @@ export type CanonicalScopeInheritance = Readonly<{
 | `@retikz/core`       | `CanonicalTheme.defaults` / `CanonicalScopeInheritance.scopeDefaults`                | `resolveTheme` 统一产出 `defaults`，`resolveScopeInheritance` 隔离 `reset`                           |
 | `@retikz/core`       | `Composite*Context.defaults`                                                         | 类型更新为 `MergedStyleDefaults`，始终反映 `theme.defaults + Scope.defaults` 有效结果                |
 | `@retikz/reconciler` | `CompileOptions.labelDistance`                                                       | **删除**；统一由 `theme.defaults.node.label.distance`（内置 `'$spacing.lg'`）驱动                    |
-| `@retikz/react`      | `LayoutProps.rootScope`                                                              | **删除**；同时移除隐式 `<Scope>` 包装；`<ThemeProvider>` 的 `mergeThemeOverlays` 递归合并 `defaults` |
+| `@retikz/react`      | `LayoutProps.rootScope`                                                              | **删除**；同时移除隐式 `<Scope>` 包装与冗余 `mergeThemeOverlays` 封装，直接使用 `@retikz/core` 的 `mergeThemes` 递归合并 `defaults` |
 
 ## 行为、失败语义与兼容性
 

@@ -21,10 +21,11 @@ import {
   selectCompositeInputScope,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { isJsonStructurallyEqual, encodePropertyPath, readPropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 
 import type { LayoutInstance, ProvidedInputs } from '../../runtime';
 import { readBinding } from '../../runtime';
+import { isInheritanceEqual } from '../../shared';
 import { attachCompileWarningPublishHook } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
@@ -271,7 +272,7 @@ export const createCompositeCallbackContext = (
       instance.markTransient();
       const known = instance.slotsByKey.get(key);
       if (known) {
-        if (!isJsonStructurallyEqual(known.inheritance, inheritance))
+        if (!isInheritanceEqual(known.inheritance, inheritance))
           throw createContractViolationError('Child already declared under a different entry environment: ' + key);
         return known.handle;
       }

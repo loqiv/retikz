@@ -39,14 +39,14 @@ describe('Node 颜色 / 不透明度', () => {
     expect(findText(ir)?.fill).toBe('red');
   });
 
-  it('未设 textColor 时 TextPrimitive.fill = currentColor', () => {
+  it('未设 textColor 时 TextPrimitive.fill 继承主题前景色 #09090b', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
       children: [{ type: 'node', position: [0, 0], text: 'A' }],
     };
 
-    expect(findText(ir)?.fill).toBe('currentColor');
+    expect(findText(ir)?.fill).toBe('#09090b');
   });
 
   it('opacity 同时挂在 shape 与 text primitive 上', () => {
@@ -225,7 +225,7 @@ describe('Node 尺寸约束', () => {
       ],
     };
 
-    expect(findRect(small)?.width).toBe(16);
+    expect(findRect(small)?.width).toBe(24);
     expect(findRect(wide)?.width).toBe(100);
 
     // 高度不受影响
@@ -246,7 +246,7 @@ describe('Node 尺寸约束', () => {
     };
 
     expect(findRect(ir)?.height).toBe(60);
-    expect(findRect(ir)?.width).toBe(16);
+    expect(findRect(ir)?.width).toBe(24);
   });
 
   it('minimumSize number 等价于同时设 width + height', () => {
@@ -395,8 +395,8 @@ describe('Node 缩放', () => {
     };
     const r = findRect(ir)!;
 
-    // 默认 16x16；scale.x=3 → 宽 48，高 16
-    expect(r.width).toBeCloseTo(48, 1);
+    // 默认 24×16；scale.x=3 → 宽 72，高 16
+    expect(r.width).toBeCloseTo(72, 1);
     expect(r.height).toBeCloseTo(16, 1);
   });
 
@@ -408,8 +408,8 @@ describe('Node 缩放', () => {
     };
     const r = findRect(ir)!;
 
-    // scale.x=4 覆盖 scale.default=2 影响 X；Y 仍走 scale.default=2
-    expect(r.width).toBeCloseTo(64, 1);
+    // 默认 24×16；scale.x=4 → 宽 96，scale.default=2 → 高 32
+    expect(r.width).toBeCloseTo(96, 1);
     expect(r.height).toBeCloseTo(32, 1);
   });
 
@@ -431,8 +431,8 @@ describe('Node 缩放', () => {
   });
 
   it('scale 影响 path 端点位置（boundary 跟随放大）', () => {
-    // A=(0,0) rectangle，scale=2 → bbox 32x32；
-    // path A → (100,0) 端点贴在 right = 16 处（之前是 8）
+    // A=(0,0) rectangle，默认 24×16，scale=2 → bbox 48×32；
+    // path A → (100,0) 端点贴在 right = 24 处
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -449,7 +449,7 @@ describe('Node 缩放', () => {
     };
     const linePath = flattenPrims(compileTestResult(ir).scene.primitives).find(p => p.type === 'path');
     if (linePath?.type === 'path') {
-      expect(linePath.commands).toEqual([move([16, 0]), line([100, 0])]);
+      expect(linePath.commands).toEqual([move([24, 0]), line([100, 0])]);
     }
   });
 });

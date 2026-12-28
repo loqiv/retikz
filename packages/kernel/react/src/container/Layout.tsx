@@ -1,4 +1,4 @@
-import { createCompositeInputBindings, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
+import { createCompositeInputBindings, mergeThemes, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
 import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { isJsonStructurallyEqual, isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
 import { ReconcilerMode, ReconcilerUpdateStrategy } from '@retikz/reconciler';
@@ -18,19 +18,16 @@ import type {
   ProcessOptions,
   SceneOptions,
   SceneViewOptions,
-  ScopeOptions,
 } from '@retikz/vanilla';
 import { bindInputCompileOptions, normalizeScene, SceneRuntime } from '@retikz/vanilla';
 import { createDomRenderTarget, toRenderWarningDiagnostic } from '@retikz/vanilla/dom';
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { Scope } from '../components';
 import { RetikzReactErrorCode } from '../error';
 import { KernelDisplayName } from '../shared';
 import {
   mergeThemeDefinitions,
-  mergeThemeOverlays,
   useDefaultAnimationEnabled,
   useRendererMode,
   useTheme,
@@ -96,14 +93,11 @@ type LayoutAdapterProps = (
       /** 完整的持久化场景 */
       ir: IRScene;
       children?: never;
-      rootScope?: never;
     }
   | {
       ir?: never;
       /** 通过 JSX 声明的图形内容 */
       children: ReactNode;
-      /** JSX 子图的隐式根 Scope 覆盖 */
-      rootScope?: Pick<ScopeOptions, 'defaults'>;
     }
 ) & {
   /** 宿主 className */
@@ -135,7 +129,6 @@ export const Layout: FC<LayoutProps> = props => {
   const {
     ir,
     children,
-    rootScope,
     theme,
     authoring,
     handlers,
@@ -162,16 +155,14 @@ export const Layout: FC<LayoutProps> = props => {
 
   const jsxConversion = useMemo(() => {
     if (ir !== undefined) return undefined;
-    return convertReactToInputSceneWithHandlers(
-      rootScope?.defaults === undefined ? children : <Scope defaults={rootScope.defaults}>{children}</Scope>,
-    );
-  }, [children, ir, rootScope]);
+    return convertReactToInputSceneWithHandlers(children);
+  }, [children, ir]);
 
   const prepared = useMemo<
     { readonly isInput: false; readonly scene: IRScene } | { readonly isInput: true; readonly scene: InputScene }
   >(() => {
     const applyOverrides = <TScene extends InputScene | IRScene>(scene: TScene): TScene => {
-      const mergedTheme = mergeThemeOverlays(ambientTheme, scene.theme, theme);
+      const mergedTheme = mergeThemes(ambientTheme, scene.theme, theme);
       const themed =
         mergedTheme === undefined || isJsonStructurallyEqual(scene.theme, mergedTheme)
           ? scene

@@ -1,5 +1,5 @@
 import type {
-  CanonicalTheme,
+  CanonicalScopeInheritance,
   CompileOccurrenceLocator,
   CompileWarning,
   CompiledReferenceGeometry,
@@ -19,7 +19,6 @@ import type {
   LayoutBoundsContribution,
   LayoutContribution,
   LayoutProposal,
-  MergedScopeDefaults,
   PathResolution,
   PreparedNodeLayout,
   PreparedPathCompilation,
@@ -47,8 +46,7 @@ export type SelectedPlacement = {
   placement?: { used: boolean };
   declaration: CompositeReplayDeclaration;
   nestedIds?: ReadonlyMap<string, number>;
-  defaults: MergedScopeDefaults;
-  theme: CanonicalTheme;
+  inheritance: CanonicalScopeInheritance;
   emit: (chain: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => CompositeReplayTransaction;
 };
 
@@ -99,10 +97,8 @@ export type CompositeReplayTransaction = {
   warnings: Array<CompileWarning>;
   /** 仅在 replay 时发布的 artifacts */
   artifacts: Array<CompositeArtifact>;
-  /** probe 时的有效样式，用于判断 replay 是否需要在新 Scope 中重新物化 */
-  defaults: MergedScopeDefaults;
-  /** probe 时的有效 Theme ，用于判断 replay 是否需要在新 Scope 中重新物化 */
-  theme: CanonicalTheme;
+  /** probe 时的完整继承上下文（theme + scopeDefaults + defaults），用于判断 replay 是否需要在新 Scope 中重新物化 */
+  inheritance: CanonicalScopeInheritance;
   /** replay transaction 是否已经在当前 Scope preliminary chain 中完成 layout publication 投影 */
   scopeChainApplied?: boolean;
 };

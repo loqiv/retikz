@@ -53,12 +53,6 @@ export type CompileLayoutOptions = {
    */
   nodeDistance?: number;
   /**
-   * 节点 label 视觉盒与节点边界的默认净距
-   * @description `Node.label.distance` 未设置时取此值，必须是 finite nonnegative number
-   * @default 12
-   */
-  labelDistance?: number;
-  /**
    * 默认字号
    * @description `font.size` 缺省时使用此值；同时作为字号 preset 与 `rem` 的根字号。不改变显式数字字号
    * @default 16

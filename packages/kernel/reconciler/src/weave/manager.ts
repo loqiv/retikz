@@ -1,5 +1,10 @@
 import type { AnyCompositeDefinition, CanonicalScopeInheritance, CanonicalTheme, IRChild, IRScene } from '@retikz/core';
-import { resolveScopeInheritance, resolveTheme, selectCompositeInputScope } from '@retikz/core';
+import {
+  createRootScopeInheritance,
+  resolveScopeInheritance,
+  resolveTheme,
+  selectCompositeInputScope,
+} from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { createIdAllocator, isPropertyPathEqual } from '@retikz/foundation';
 
@@ -171,10 +176,8 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       const changedNames = new Set<string>();
 
       // 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构
-      const rootInheritance: CanonicalScopeInheritance = {
-        defaults: {},
-        theme: this.getResolvedTheme(batch.source),
-      };
+      const resolvedTheme = this.getResolvedTheme(batch.source);
+      const rootInheritance = createRootScopeInheritance(resolvedTheme);
       for (const patch of input.patched) {
         const changes = editor.applyPatch(
           patch,
@@ -343,7 +346,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     // 仅首轮挂载需要从输入建立作者树；更新直接沿用前序操作已经编辑好的候选树和索引
     if (!batch.updating)
-      visit(batch.source.children, root, [], { defaults: {}, theme: runtime.context.theme }, new Map());
+      visit(batch.source.children, root, [], createRootScopeInheritance(runtime.context.theme), new Map());
     // ⚡首帧建树只建立声明；最终地址索引统一生成路径，不再逐条复制临时索引
     batch.addresses ??= new WeaveAddressIndex(root, transaction);
     const { paths } = batch.addresses;

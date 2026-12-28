@@ -505,7 +505,15 @@ describe('CompositeContext.defaults 作用域默认只读快照', () => {
     expect(snapshots.layout).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
     expect(snapshots.compose).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
     expect(snapshots.scoped).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 6 } } });
-    expect(snapshots.reset).toEqual({});
+    expect(snapshots.reset).toMatchObject({
+      path: {
+        style: {
+          color: '$color.foreground.primary',
+          dashOffset: 0,
+        },
+      },
+    });
+    expect(snapshots.reset).not.toMatchObject({ path: { style: { stroke: '#2563eb' } } });
     expect(() => expiredContext?.defaults).toThrowError(
       expect.objectContaining({ code: RetikzCoreErrorCode.ContractViolation }),
     );

@@ -321,7 +321,7 @@ it('普通标记保留嵌套样式和资源描边，并把完整内容计入边�
   expect(placementGroups(compile({ marks: [{ position: 0.5, ...custom }] }, [definition]))[1]).not.toBe(content[0]);
 });
 
-it('箭头默认不创建内容，端点片段不影响位于端点的标记', () => {
+it('箭头默认不创建内容，mark 默认与 arrow 端点片段隔离互不影响', () => {
   const input = pathIr(steps, { marks: [{ position: 1 }] });
   const shared = { shape: 'circle', scale: 2 };
   const scoped = compileTestResult({
@@ -330,7 +330,12 @@ it('箭头默认不创建内容，端点片段不影响位于端点的标记', (
     children: [
       {
         type: 'scope',
-        defaults: { path: { arrow: { ...shared, end: { shape: 'stealth', scale: 4, endpointOverlap: 1 } } } },
+        defaults: {
+          path: {
+            mark: shared,
+            arrow: { shape: 'normal', scale: 3, end: { shape: 'stealth', scale: 4, endpointOverlap: 1 } },
+          },
+        },
         children: input.children,
       },
     ],

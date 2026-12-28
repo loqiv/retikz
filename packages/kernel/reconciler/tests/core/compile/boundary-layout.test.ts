@@ -32,7 +32,6 @@ const layoutOf = (
     round: value => value,
     irPath: [],
     warn: () => {},
-    labelDistance: 12,
   });
 
   return {

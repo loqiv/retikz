@@ -36,9 +36,6 @@ import type { CompileLayoutOptions, CompileOptions } from '../types';
 /** 相对定位默认距离，只在编译配置入口补齐 */
 const DEFAULT_NODE_DISTANCE = 24;
 
-/** 节点标签与节点边界的默认净距，只在编译配置入口补齐 */
-const DEFAULT_LABEL_DISTANCE = 12;
-
 /** 复合组件递归深度上限 */
 const DEFAULT_MAX_COMPOSITE_DEPTH = 32;
 
@@ -73,7 +70,7 @@ export type CompileContextHost = {
 };
 
 /** 已补齐默认值的布局与输出配置 */
-export type CompileContextLayout = Required<Pick<CompileLayoutOptions, 'nodeDistance' | 'labelDistance'>> & {
+export type CompileContextLayout = Required<Pick<CompileLayoutOptions, 'nodeDistance'>> & {
   /** Scene 输出 rounder，由 precision 创建 */
   round: (n: number) => number;
   /** preset 与 rem 字号解析的根字号 */
@@ -122,13 +119,6 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
       `CompileOptions.nodeDistance '${nodeDistance}' must be a finite number`,
     );
   }
-  const labelDistance = options.labelDistance ?? DEFAULT_LABEL_DISTANCE;
-  if (!Number.isFinite(labelDistance) || labelDistance < 0) {
-    throw new RetikzReconcilerError(
-      RetikzReconcilerErrorCode.Contract,
-      `CompileOptions.labelDistance '${labelDistance}' must be a non-negative finite number`,
-    );
-  }
 
   const explicitFontSize = options.fontSize;
   const rootFontSize = explicitFontSize ?? DEFAULT_FONT_SIZE;
@@ -166,7 +156,6 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
     layout: {
       round: createRound(precision),
       nodeDistance,
-      labelDistance,
       rootFontSize,
       ...(explicitFontSize === undefined ? {} : { explicitFontSize }),
     },
