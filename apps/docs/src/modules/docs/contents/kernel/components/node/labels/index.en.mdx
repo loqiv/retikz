@@ -128,7 +128,7 @@ import { Node } from '@retikz/react';
 
 ## Spacing and placement
 
-`distance` is the net gap, along the placement direction, between the node boundary and the **rotated label visual box**. When omitted, it uses `<Layout compile={{ labelDistance: 12 }}>` (default `12`); `0` makes the visual box touch the boundary. `placement: 'inside'` turns the direction inward and preserves the same gap on the inner side. `align` (`'start' | 'middle' | 'end'`, default `'middle'`) aligns the label along the attachment tangent. Shapes that implement `computeEdgePoint` (such as `rectangle` and `ellipse`) can also use `position: { side, fraction }` to attach to a proportional point on a specific side. `position: 'center'` always uses the final node rectangle center and ignores `placement`, `distance`, and `align`.
+`distance` is the net gap, along the placement direction, between the node boundary and the **rotated label visual box**. It accepts a number or a `$spacing.*` token; when omitted, it falls back along `Scope.defaults.node.label.distance` → `theme.defaults.node.label.distance` (built-in default `'$spacing.lg'`, i.e., `12`). `0` makes the visual box touch the boundary. `placement: 'inside'` turns the direction inward and preserves the same gap on the inner side. `align` (`'start' | 'middle' | 'end'`, default `'middle'`) aligns the label along the attachment tangent. Shapes that implement `computeEdgePoint` (such as `rectangle` and `ellipse`) can also use `position: { side, fraction }` to attach to a proportional point on a specific side. `position: 'center'` always uses the final node rectangle center and ignores `placement`, `distance`, and `align`.
 
 - `side` accepts `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` is the 0..1 proportional position on that side and defaults to `0.5`
@@ -216,9 +216,10 @@ These members control label attachment, placement, and visual style. See the [AP
     {
       name: 'IRNodeLabel.distance',
       kind: 'property',
-      type: 'number',
-      defaultValue: 'CompileOptions.labelDistance (12 by default)',
-      description: 'Sets the user-unit gap from the node border to the rotated label visual box.',
+      type: 'SpacingScalar',
+      defaultValue: "theme.defaults.node.label.distance (built-in '$spacing.lg' = 12)",
+      description:
+        'Sets the user-unit gap (or `$spacing.*` token) from the node border to the rotated label visual box.',
     },
     {
       name: 'IRNodeLabel.rotate',

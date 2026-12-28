@@ -793,7 +793,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={47}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={48}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -844,7 +844,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -1030,7 +1030,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | 成员                    | 类型                           | 默认值 | 说明                                 |
 | ----------------------- | ------------------------------ | ------ | ------------------------------------ |
 | `TKind` (泛型)          | `extends 'stroke' \| 'labels'` | —      | 部件类别（`'stroke'` 或 `'labels'`） |
-| `__@pathPartBrand@829`  | `TKind`                        | —      | —                                    |
+| `__@pathPartBrand@853`  | `TKind`                        | —      | —                                    |
 | `readonly boundsPoints` | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集             |
 
 </ApiTable>
@@ -1178,7 +1178,7 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={54}>pathLabelPositionRatioOf</ApiSourceLink>
+#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={48}>pathLabelPositionRatioOf</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1205,7 +1205,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={143}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={160}>resolvePathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1213,11 +1213,13 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                        | 类型 / 签名                   | 说明 |
-| ------ | --------------------------- | ----------------------------- | ---- |
-| 参数   | `label`                     | `PathLabelGeometryOptions`    | —    |
-|        | `canAutomaticallyInterrupt` | `boolean`                     | —    |
-| 返回值 | —                           | `CanonicalPathLabelPlacement` | —    |
+| 类别   | 名称                        | 类型 / 签名                   | 说明                                                                       |
+| ------ | --------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| 参数   | `label`                     | `PathLabelGeometryOptions`    | 路径标签几何与放置配置                                                     |
+|        | `canAutomaticallyInterrupt` | `boolean`                     | 宿主路径是否允许 `side: 'center'` 自动断线                                 |
+|        | `options?`                  | `PathLabelPlacementOptions`   | 可选主题与字段路径上下文                                                   |
+| 返回值 | —                           | `CanonicalPathLabelPlacement` | 规范化后的路径标签放置配置                                                 |
+| 错误   | —                           | —                             | `distance` 或 `gap` 引用了非法 `$spacing.*` Token 时抛出 `RetikzCoreError` |
 
 </ApiTable>
 
@@ -1229,6 +1231,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 export declare const resolvePathLabelPlacement: (
   label: PathLabelGeometryOptions,
   canAutomaticallyInterrupt: boolean,
+  options?: PathLabelPlacementOptions,
 ) => CanonicalPathLabelPlacement;
 ```
 
@@ -1654,7 +1657,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={140}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={143}>PathSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1904,7 +1907,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"PathLabelSchema"} path={"packages/kernel/core/src/schemas/path/label.ts"} startLine={33}>PathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelSchema"} path={"packages/kernel/core/src/schemas/path/label.ts"} startLine={34}>PathLabelSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

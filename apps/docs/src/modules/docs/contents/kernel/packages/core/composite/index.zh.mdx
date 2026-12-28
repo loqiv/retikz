@@ -95,7 +95,7 @@ CompositeOutput
 
 在多次布局请求与父子协作之间，`CompositeLayoutContext` 还提供三项无副作用的只读能力：
 
-- **无槽位文本块测量**（`measureTextBlock(input)` / <ApiSourceLink label="TextBlockMeasurer" path="packages/kernel/core/src/contract/text.ts" startLine={67}>`TextBlockMeasurer`</ApiSourceLink>，独立原子入口见 <ApiSourceLink label="measureTextBlock" path="packages/kernel/core/src/compile/text/measure.ts" startLine={82}>`measureTextBlock`</ApiSourceLink>）：在当前编译环境与作用域继承下按 Core 文本排版语义返回未旋转逻辑宽高 `{ width, height }`，自动继承 `scope.defaults.node` 的字体与文本排版配置（并随 `withScope` 派生），支持多行、富文本分段、内联 TeX、`maxTextWidth` 折行与 `textOverflow`；不注册子槽位、不打断增量布局复用、不向诊断收集器发射试算警告，适合坐标系留白反推与标签避让等几何求解场景。
+- **无槽位文本块测量**（`measureTextBlock(input)` / <ApiSourceLink label="TextBlockMeasurer" path="packages/kernel/core/src/contract/text.ts" startLine={67}>`TextBlockMeasurer`</ApiSourceLink>，独立原子入口见 <ApiSourceLink label="measureTextBlock" path="packages/kernel/core/src/compile/text/measure.ts" startLine={81}>`measureTextBlock`</ApiSourceLink>）：在当前编译环境与作用域继承下按 Core 文本排版语义返回未旋转逻辑宽高 `{ width, height }`，自动继承 `scope.defaults.node` 的字体与文本排版配置（并随 `withScope` 派生），支持多行、富文本分段、内联 TeX、`maxTextWidth` 折行与 `textOverflow`；不注册子槽位、不打断增量布局复用、不向诊断收集器发射试算警告，适合坐标系留白反推与标签避让等几何求解场景。
 - **跨请求复用领域事实**（`getOrCreateLayoutFact(key, inputs, createFact)`）：按类型化键与显式参数列表缓存只读事实，避免同一组件在连续的 `contribution` / `layout` 请求间重复构建轨道表或中间解析结果。
 - **类型化布局投影**（`createLayoutProjection(key, value)` / <ApiSourceLink label="CompositeLayoutProjection" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={272}>`CompositeLayoutProjection`</ApiSourceLink> / `getChildProjection(layout, key)`）：子组件可在 `CompositeLayout.projection` 中向父级暴露类型化布局事实，父级在 `layout` 与 `compose` 阶段直接读取，不依赖正式产物 `artifact` 捕获开关。
 

@@ -83,8 +83,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '节点 id；路径端点和其他节点通过它引用本节点':
     'Node ID used by path endpoints and other nodes to reference this node',
   '节点附加标签，支持单对象或数组': 'Additional node labels, as one object or an array',
-  '标签可附着到命名方向、中心、角度或边界比例位置；支持内外侧摆放、旋转、切向对齐和外侧引线，不参与节点形状尺寸计算。缺省位置为 top，间距继承编译配置 labelDistance':
-    'Attach labels to named directions, center, angles, or boundary fractions. Supports inside/outside placement, rotation, tangent alignment, and outside leader lines without affecting shape size. Position defaults to top; distance inherits compile labelDistance',
+  '标签可附着到命名方向、中心、角度或边界比例位置；支持内外侧摆放、旋转、切向对齐和外侧引线，不参与节点形状尺寸计算。缺省位置为 top，间距继承 theme/scope 的 node.label.distance（内置 $spacing.lg = 12）':
+    'Attach labels to named directions, center, angles, or boundary fractions. Supports inside/outside placement, rotation, tangent alignment, and outside leader lines without affecting shape size. Position defaults to top; distance inherits theme/scope node.label.distance (built-in $spacing.lg = 12)',
   '节点尺寸、间距与文本布局': 'Node size, spacing, and text layout',
   '用户自定义元数据；可在事件 / 水合上下文中读取，不参与布局。须为 JSON 可序列化对象':
     'JSON-serializable user metadata available in event and hydration contexts; does not participate in layout',

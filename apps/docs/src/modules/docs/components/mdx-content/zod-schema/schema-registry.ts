@@ -192,7 +192,7 @@ export type SchemaRegistryEntry = {
   localizations?: Partial<Record<'zh' | 'en', SchemaRegistryLocalization>>;
 };
 
-const ThemeSchema = IR.SceneSchema.shape.theme.unwrap();
+const ThemeSchema = IR.ThemeSchema;
 const ViewBoxSchema = IR.SceneSchema.shape.viewBox.unwrap();
 const CompositeNodeSchema = (
   IR.ChildSchema as unknown as { unwrap: () => { options: readonly [z.ZodType, z.ZodType] } }
@@ -201,7 +201,7 @@ const TransformSchema = IR.ScopePropertiesSchema.shape.transforms.unwrap().eleme
 const ScopePositionSchema = IR.ScopePropertiesSchema.shape.position.unwrap();
 const ScopeAnchorPositionSchema = ScopePositionSchema.options[1];
 const ScopeSelfPointSchema = ScopeAnchorPositionSchema.shape.selfAnchor.unwrap();
-const ScopeDefaultsSchema = IR.ScopePropertiesSchema.shape.defaults.unwrap();
+const ScopeDefaultsSchema = IR.ScopeDefaultsSchema;
 const RectClipSchema = IR.ClipSchema.options[0];
 const NodeStyleSchema = IR.NodeSchema.shape.style.unwrap();
 const NodePositionSchema = IR.NodeSchema.shape.position.unwrap();
@@ -747,6 +747,14 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   PathDefaultSchema: {
     schema: IR.PathDefaultSchema,
     label: 'PathDefault',
+  },
+  PathMarkDefaultSchema: {
+    schema: IR.PathMarkDefaultSchema,
+    label: 'PathMarkDefault',
+  },
+  StyleDefaultsSchema: {
+    schema: IR.StyleDefaultsSchema,
+    label: 'StyleDefaults',
   },
   NodeLabelDefaultSchema: {
     schema: IR.NodeLabelDefaultSchema,

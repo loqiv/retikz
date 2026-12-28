@@ -3,7 +3,7 @@ title: 增量 / 状态事务
 description: 理解 Weave 如何用双槽条目维护作者树、顺序应用批次编辑、增量刷新地址索引并保障事务原子提交与回滚
 ---
 
-**Weave** 是 `@retikz/reconciler` 的增量编译引擎。单看最终 `Scene` 里的矩形和文字，无法分辨它们来自哪条声明，也无法知道移动节点 `B` 会波及哪条连线。因此，<ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={48}>`WeaveManager`</ApiSourceLink> 以作者 IR 元素为单位维护一棵持久化状态树，把每条元素的输入、依赖读取和阶段缓存挂在稳定条目上；每次收到批次编辑后，在隔离的候选事务里局部重算，最终既交付最新完整 `Scene` 快照，又为保留式渲染目标产出最小补丁（`SceneCommit`）。
+**Weave** 是 `@retikz/reconciler` 的增量编译引擎。单看最终 `Scene` 里的矩形和文字，无法分辨它们来自哪条声明，也无法知道移动节点 `B` 会波及哪条连线。因此，<ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={53}>`WeaveManager`</ApiSourceLink> 以作者 IR 元素为单位维护一棵持久化状态树，把每条元素的输入、依赖读取和阶段缓存挂在稳定条目上；每次收到批次编辑后，在隔离的候选事务里局部重算，最终既交付最新完整 `Scene` 快照，又为保留式渲染目标产出最小补丁（`SceneCommit`）。
 
 ## 一次批次编辑的事务主链
 

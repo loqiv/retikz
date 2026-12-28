@@ -37,7 +37,7 @@ import {
   StripChartSchema,
 } from '@retikz/chart/point';
 import type { IRChild, TextFont, TextMeasurer, ThemeDefinition } from '@retikz/core';
-import { fallbackMeasurer, mergeThemeTokens } from '@retikz/core';
+import { fallbackMeasurer, mergeThemes } from '@retikz/core';
 import type { Datasets, DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 import type { InputBranchDiagram } from '@retikz/lane-vanilla/branch';
@@ -198,36 +198,8 @@ const convertCoreChild = (child: IRChild): InputChild => {
   };
 };
 
-const mergePreviewTheme = (
-  base: PreviewIR['ir']['theme'],
-  override: BuildVanillaPreviewOptions['theme'],
-): BuildVanillaPreviewOptions['theme'] => {
-  if (base === undefined) return override;
-  if (override === undefined) return base;
-  const name = override.name ?? base.name;
-  const mode = override.mode ?? base.mode;
-  const tokens =
-    base.tokens === undefined
-      ? override.tokens
-      : override.tokens === undefined
-        ? base.tokens
-        : mergeThemeTokens(base.tokens, override.tokens);
-  const dark =
-    base.dark === undefined
-      ? override.dark
-      : override.dark === undefined
-        ? base.dark
-        : mergeThemeTokens(base.dark, override.dark);
-  return {
-    ...(name === undefined ? {} : { name }),
-    ...(mode === undefined ? {} : { mode }),
-    ...(tokens === undefined ? {} : { tokens }),
-    ...(dark === undefined ? {} : { dark }),
-  };
-};
-
 const buildCorePreview = (preview: PreviewIR, options: BuildVanillaPreviewOptions): VanillaPreviewArtifact => {
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
@@ -244,7 +216,13 @@ const buildCorePreview = (preview: PreviewIR, options: BuildVanillaPreviewOption
   const svg = renderToSvg(compileResult.scene, { output: outputSize(preview) });
 
   try {
-    return { code: irToVanillaCode(preview.sourceIr, preview.compile), svg };
+    return {
+      code: irToVanillaCode(preview.sourceIr, {
+        ...preview.compile,
+        ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
+      }),
+      svg,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { ...diagnostic(message), svg };
@@ -742,7 +720,7 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     flowOptions: flowOptions.runtime,
     branchOptions: branchOptions.runtime,
   };
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
@@ -850,7 +828,7 @@ const buildPlotPreview = (
   }
 
   const layout = outputSize(preview);
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
 
   return {
     code: buildPlotCode(spec, datasets, layout),
@@ -996,7 +974,7 @@ const buildChartCode = (
     const dataExpression =
       importedDataset ?? `${datasetImport?.expression ?? 'datasets'}[${formatVanillaValue(dataReference)}]`;
 
-    const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+    const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
     const inputCode = formatVanillaValue({
       ...typedChartAuthoringInput(typedSource, datasets),
       rows: '__DATASET__',
@@ -1033,7 +1011,7 @@ const buildChartPreview = (
   }
 
   const size = outputSize(preview);
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
   const input = {
     ...typedChartAuthoringInput(chart, datasets),
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
@@ -1119,7 +1097,7 @@ const buildTablePreview = (
   }
 
   const resolvedDatasets = datasets ?? {};
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
@@ -1362,7 +1340,7 @@ const buildFlowPreview = (
 ): VanillaPreviewArtifact => {
   const source = FlowDiagramSchema.parse(composite);
   const flowOptions = extractFlowProviderOptions(preview);
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),
@@ -1436,7 +1414,7 @@ const buildBranchPreview = (
 ): VanillaPreviewArtifact => {
   const source = BranchDiagramSchema.parse(composite);
   const branchOptions = extractBranchProviderOptions(preview);
-  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
+  const sceneTheme = mergeThemes(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),

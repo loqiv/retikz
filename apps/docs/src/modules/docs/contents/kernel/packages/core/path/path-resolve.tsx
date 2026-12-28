@@ -45,8 +45,8 @@ const PathResolve: FC<PathResolveProps> = props => {
                 description={t.ctxDesc}
                 sectionTitles={{ attributes: 'Attributes (part)' }}
                 attributes={[
-                  { name: 'scopeDefaults?', type: 'MergedScopeDefaults' },
-                  { name: 'mode', type: 'ThemeMode' },
+                  { name: 'scopeDefaults?', type: 'MergedStyleDefaults' },
+                  { name: 'theme?', type: 'CanonicalTheme' },
                   { name: 'pathRegistry', type: 'ProviderRegistry' },
                   { name: 'arrowRegistry', type: 'ProviderRegistry' },
                   { name: 'markRegistry?', type: 'ProviderRegistry' },

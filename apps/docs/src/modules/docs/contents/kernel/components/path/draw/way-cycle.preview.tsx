@@ -14,7 +14,7 @@ export const WayCyclePreview = (values: WayCyclePreviewValues) => {
   return (
     <Layout
       viewBox={{ x: -170, y: -110, width: 340, height: 220 }}
-      rootScope={{
+      theme={{
         defaults: {
           node: {
             style: { stroke: 'gray', dashed: true },

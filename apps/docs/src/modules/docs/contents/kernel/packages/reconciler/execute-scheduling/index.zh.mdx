@@ -37,7 +37,7 @@ description: 跟随一次全量编译，看 Reconciler 如何编排 Core 计算�
   type="illustration"
 />
 
-执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={125}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
+执行器先由 <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={122}>`compileRootChildren`</ApiSourceLink> 按声明顺序扫描子项，再在收尾阶段通过 `finishDrawing` 完成回填与排序，同一份图元列表会依次经历三次变化：
 
 | 时机      | 执行器的动作                                                                                                                                                                                                                                    | 图元列表（简写） |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |

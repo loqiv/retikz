@@ -13,7 +13,7 @@ export type LayoutDefaultsPreviewValues = {
 /** 绘制示例图形 */
 export const LayoutDefaultsPreview = (values: LayoutDefaultsPreviewValues) => (
   <Layout
-    rootScope={{
+    theme={{
       defaults: {
         style: { stroke: values.stroke, strokeWidth: values.strokeWidth, opacity: values.opacity },
         node: { style: { fill: values.fill, textColor: '#0f172a' }, layout: { padding: values.padding } },

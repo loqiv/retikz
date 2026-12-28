@@ -73,19 +73,23 @@ After sparse merging, declaration resolution finalizes themes, numeric colors, v
 
 ### Global Theme resolution
 
-Theme configuration lives exclusively at the scene root `IRScene.theme` (`IRScope` no longer carries `theme`). Starting from <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={21}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>, <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={65}>`resolveTheme`</ApiSourceLink> cascades `builtin[mode]` → external `ThemeDefinition` (`tokens` / `dark`) → inline `tokens` / `dark`, expands color aliases, and freezes the global `CanonicalTheme`.
+Theme configuration lives exclusively at the scene root `IRScene.theme` (`IRScope` no longer carries `theme`). Starting from <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>, <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> cascades both abstract tokens (`builtin[mode]` → external `tokens`/`dark` → inline `tokens`/`dark`) and scene-wide primitive defaults (`BUILTIN_DEFAULTS` → external `defaults` → inline `defaults`), expands color aliases, and freezes the global `CanonicalTheme`. Each Scope then layers its own `Scope.defaults` on top of `theme.defaults` (with `reset` clearing only enclosing Scope overrides back to `theme.defaults`).
 
 ```ts
-// Omitted theme: reuses frozen light default
+// Omitted theme: reuses frozen light default (with token-driven built-in defaults)
 resolveTheme(undefined) === DEFAULT_CANONICAL_THEME; // true
 
-// Mode change or inline overrides: resolves and freezes a new CanonicalTheme
-resolveTheme({ mode: 'dark', tokens: { color: { emphasis: { primary: '#38bdf8' } } } });
+// Mode change, token override, or scene-wide default override: resolves and freezes a new CanonicalTheme
+resolveTheme({
+  mode: 'dark',
+  tokens: { color: { emphasis: { primary: '#38bdf8' } } },
+  defaults: { node: { style: { stroke: '$color.emphasis.primary' } } },
+});
 ```
 
 ### Numeric color compositing
 
-When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={30}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against the active theme's `tokens.color.background.base` (default `#ffffff` in light mode, `#09090b` in dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
+When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={31}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against the active theme's `tokens.color.background.base` (default `#ffffff` in light mode, `#09090b` in dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
 
 ```ts
 // masterColor = '#2563eb', fill = 0.12
@@ -113,7 +117,7 @@ resolveDropShadow('none', tokens); // → undefined
 
 ### Capability binding
 
-String capability names bind from registries into runtime `{ name, definition, params }` objects, including mapping presets like `circle` and `diamond` onto base shape definitions; unknown names fail immediately. Node shapes, boundaries, and text blocks bind through <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={81}>`resolveNodeShape`</ApiSourceLink>, <ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={15}>`resolveNodeBoundary`</ApiSourceLink>, and <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={28}>`resolveNodeContent`</ApiSourceLink>.
+String capability names bind from registries into runtime `{ name, definition, params }` objects, including mapping presets like `circle` and `diamond` onto base shape definitions; unknown names fail immediately. Node shapes, boundaries, and text blocks bind through <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={80}>`resolveNodeShape`</ApiSourceLink>, <ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={15}>`resolveNodeBoundary`</ApiSourceLink>, and <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={28}>`resolveNodeContent`</ApiSourceLink>.
 
 ```ts
 // Input (IRNode)
@@ -123,7 +127,7 @@ String capability names bind from registries into runtime `{ name, definition, p
 { name: 'rectangle', definition: rectangleShapeDefinition, params: {} }
 ```
 
-Bringing all four rules together on node A, the key-value snapshot below compares sparse `IRNode` and its Scope context on the left with the <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={218}>`CanonicalNode`</ApiSourceLink> returned by <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={153}>`resolveNode`</ApiSourceLink> on the right—orange marks value expansion and blue marks runtime capability binding:
+Bringing all four rules together on node A, the key-value snapshot below compares sparse `IRNode` and its Scope context on the left with the <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={219}>`CanonicalNode`</ApiSourceLink> returned by <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={157}>`resolveNode`</ApiSourceLink> on the right—orange marks value expansion and blue marks runtime capability binding:
 
 <ComponentPreview files="resolution-canonical" mode="simple" type="illustration" />
 
@@ -143,7 +147,7 @@ At the field and validation level, the two stages split responsibilities as foll
 | Relative `position` / path `target`  | Fill static default distances (e.g. `nodeDistance`) while keeping named references        | Read published target geometry and evaluate coordinates            |
 | Declaration validation               | Check post-merge invariants (`width < minimumWidth`, unknown shape, missing master color) | Check layout/reference failures (text overflow, missing reference) |
 
-Nodes, Scopes, and Paths all follow this same "sparse merge → value expansion → capability binding" pattern (<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={153}>`resolveNode`</ApiSourceLink>, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={23}>`resolveScope`</ApiSourceLink>, and <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={533}>`resolvePath`</ApiSourceLink>). Elements without graphic styling—[Coordinate](/kernel/packages/core/coordinate) (static position defaults only) and [Composite](/kernel/packages/core/composite) (definition binding and domain schema validation only)—skip style inheritance and theme color compositing.
+Nodes, Scopes, and Paths all follow this same "sparse merge → value expansion → capability binding" pattern (<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={157}>`resolveNode`</ApiSourceLink>, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={64}>`resolveScope`</ApiSourceLink>, and <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={626}>`resolvePath`</ApiSourceLink>). Elements without graphic styling—[Coordinate](/kernel/packages/core/coordinate) (static position defaults only) and [Composite](/kernel/packages/core/composite) (definition binding and domain schema validation only)—skip style inheritance and theme color compositing.
 
 <ComponentAlert
   type="tip"

@@ -1,4 +1,4 @@
-import type { IRThemeTokens, PlainCssColorValue, ThemeMode, ThemeTokenOverrides } from '@retikz/core';
+import type { IRThemeTokens, PlainCssColorValue, ThemeMode, ThemeOverrides } from '@retikz/core';
 import { defineTheme } from '@retikz/core';
 
 import { PreviewTheme } from '../constants';
@@ -168,7 +168,7 @@ const statusPresets: Record<
   },
 };
 
-const resolveTokens = (style: ReferenceStyle, mode: ThemeMode): ThemeTokenOverrides => {
+const resolveTokens = (style: ReferenceStyle, mode: ThemeMode): ThemeOverrides => {
   const categorical = hues.map((hue, index): PlainCssColorValue => {
     const [saturation, lightness] = tonePresets[style][mode][index];
     return `hsl(${hue}, ${saturation}%, ${lightness}%)`;

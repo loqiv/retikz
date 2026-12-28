@@ -9,7 +9,7 @@ import { pathStartsI18n } from './path-starts.i18n';
 const PathStarts: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => (
   <Layout
     style={{ maxWidth: '100%', height: 'auto' }}
-    rootScope={{ defaults: { node: { style: { stroke: 'none', fill: 'none' } } } }}
+    theme={{ defaults: { node: { style: { stroke: 'none', fill: 'none' } } } }}
   >
     {(['center', 'boundary'] as const).map((read, index) => (
       <Scope key={read} position={[index * 224, 0]}>

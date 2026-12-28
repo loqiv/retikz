@@ -169,7 +169,7 @@ export type IRScope = IRScopeProperties & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={84}>IRScopeDefaults</ApiSourceLink> / <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={57}>ScopeDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={27}>IRScopeDefaults</ApiSourceLink> / <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={19}>ScopeDefaultsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -177,12 +177,12 @@ export type IRScope = IRScopeProperties & {
 
 <ApiTable>
 
-| Member   | Type                                                  | Default | Description                                                                                                                                   |
-| -------- | ----------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`  | —       | Default style applied to nodes in this scope. Independent from the other default channels.                                                    |
-| `path?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`  | —       | Default style applied to path-like drawables in this scope. Includes label and arrow defaults.                                                |
-| `reset?` | `false \| true \| Array<"node" \| "path">`            | —       | Inheritance barrier for style defaults. Use true for all channels, or list node and path host channels to reset, including their decorations. |
-| `style?` | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>` | —       | Shared graphic defaults inherited by descendants.                                                                                             |
+| Member   | Type                                                  | Default | Description                                                                                                                                                                           |
+| -------- | ----------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`  | —       | Default configuration applied to nodes. Independent from the path channel.                                                                                                            |
+| `path?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`  | —       | Default configuration applied to path-like drawables. Includes label, arrow, and mark defaults.                                                                                       |
+| `reset?` | `false \| true \| Array<"node" \| "path">`            | —       | Inheritance barrier for enclosing Scope.defaults only; clears accumulated Scope overrides for all or listed channels and falls back to theme.defaults (built-in + external + inline). |
+| `style?` | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>` | —       | Shared graphic defaults inherited by nodes and paths.                                                                                                                                 |
 
 </ApiTable>
 

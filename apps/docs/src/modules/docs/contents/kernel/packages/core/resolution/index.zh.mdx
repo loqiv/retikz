@@ -73,19 +73,23 @@ description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注�
 
 ### 全局 Theme 解析
 
-主题配置只在场景根级 `IRScene.theme` 生效（`IRScope` 不再承载 `theme`）。<ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={65}>`resolveTheme`</ApiSourceLink> 以默认基线 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={21}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> 为起点，按 `builtin[mode]` → 外部 `ThemeDefinition`（`tokens` / `dark`）→ 内联 `tokens` / `dark` 依次层叠，展开颜色别名并冻结全局 `CanonicalTheme`。
+主题配置只在场景根级 `IRScene.theme` 生效（`IRScope` 不再承载 `theme`）。<ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> 以默认基线 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> 为起点，将抽象 Token（`builtin[mode]` → 外部 `tokens`/`dark` → 内联 `tokens`/`dark`）与全图图元默认样式（`BUILTIN_DEFAULTS` → 外部 `defaults` → 内联 `defaults`）一并层叠、展开颜色别名并冻结全局 `CanonicalTheme`。随后各 Scope 在 `theme.defaults` 之上叠加自身 `Scope.defaults`（`reset` 仅清空外层 Scope 覆写并回落至 `theme.defaults`）。
 
 ```ts
-// 省略主题配置：复用冻结默认浅色主题
+// 省略主题配置：复用冻结默认浅色主题（含内置 Token 驱动 defaults）
 resolveTheme(undefined) === DEFAULT_CANONICAL_THEME; // true
 
-// 切换 mode 或内联覆写：解析并冻结新 CanonicalTheme
-resolveTheme({ mode: 'dark', tokens: { color: { emphasis: { primary: '#38bdf8' } } } });
+// 切换 mode、内联 Token 或全图默认覆写：解析并冻结新 CanonicalTheme
+resolveTheme({
+  mode: 'dark',
+  tokens: { color: { emphasis: { primary: '#38bdf8' } } },
+  defaults: { node: { style: { stroke: '$color.emphasis.primary' } } },
+});
 ```
 
 ### 数值混色
 
-`fill` 或 `stroke` 写成 `[0, 1]` 之间的数值时，<ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={30}>`resolveContextualColor`</ApiSourceLink> 将其视为主色 `masterColor` 的不透明度倍率，按当前主题的 `tokens.color.background.base`（浅色默认 `#ffffff`、深色默认 `#09090b`）静态预合成不透明 CSS 颜色；缺少主色或主色非法时直接抛出 `RetikzCoreErrorCode.Color`。
+`fill` 或 `stroke` 写成 `[0, 1]` 之间的数值时，<ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={31}>`resolveContextualColor`</ApiSourceLink> 将其视为主色 `masterColor` 的不透明度倍率，按当前主题的 `tokens.color.background.base`（浅色默认 `#ffffff`、深色默认 `#09090b`）静态预合成不透明 CSS 颜色；缺少主色或主色非法时直接抛出 `RetikzCoreErrorCode.Color`。
 
 ```ts
 // masterColor = '#2563eb'，fill = 0.12
@@ -113,7 +117,7 @@ resolveDropShadow('none', tokens); // → undefined
 
 ### 能力绑定
 
-声明中的字符串能力名会从注册表绑定为运行时 `{ name, definition, params }`，同时处理预设映射（如 `circle`、`diamond` 映射到基础形状定义）；未注册的名称在此阶段立刻报错。节点形状、连接面与正文块分别由 <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={81}>`resolveNodeShape`</ApiSourceLink>、<ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={15}>`resolveNodeBoundary`</ApiSourceLink> 与 <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={28}>`resolveNodeContent`</ApiSourceLink> 完成绑定。
+声明中的字符串能力名会从注册表绑定为运行时 `{ name, definition, params }`，同时处理预设映射（如 `circle`、`diamond` 映射到基础形状定义）；未注册的名称在此阶段立刻报错。节点形状、连接面与正文块分别由 <ApiSourceLink label="resolveNodeShape" path="packages/kernel/core/src/resolve/node/shape.ts" startLine={80}>`resolveNodeShape`</ApiSourceLink>、<ApiSourceLink label="resolveNodeBoundary" path="packages/kernel/core/src/resolve/node/boundary.ts" startLine={15}>`resolveNodeBoundary`</ApiSourceLink> 与 <ApiSourceLink label="resolveNodeContent" path="packages/kernel/core/src/resolve/node/content.ts" startLine={28}>`resolveNodeContent`</ApiSourceLink> 完成绑定。
 
 ```ts
 // 输入（IRNode）
@@ -123,7 +127,7 @@ resolveDropShadow('none', tokens); // → undefined
 { name: 'rectangle', definition: rectangleShapeDefinition, params: {} }
 ```
 
-把这四类规则综合落到节点 A 上，可以看到左侧稀疏 `IRNode` 与 Scope 上下文经 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={153}>`resolveNode`</ApiSourceLink> 变为右侧 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={218}>`CanonicalNode`</ApiSourceLink> 的关键字段变化——橙色表示值确定化，蓝色表示运行时能力绑定：
+把这四类规则综合落到节点 A 上，可以看到左侧稀疏 `IRNode` 与 Scope 上下文经 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={157}>`resolveNode`</ApiSourceLink> 变为右侧 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={219}>`CanonicalNode`</ApiSourceLink> 的关键字段变化——橙色表示值确定化，蓝色表示运行时能力绑定：
 
 <ComponentPreview files="resolution-canonical" mode="simple" type="illustration" />
 
@@ -143,7 +147,7 @@ resolveDropShadow('none', tokens); // → undefined
 | 相对 `position` / 路径 `target`      | 补齐静态默认距离（如 `nodeDistance`），保留命名引用                       | 读取已发布的目标几何并求坐标                         |
 | 声明校验                             | 检查合并后才暴露的不变量（如 `width < minimumWidth`、未知形状、缺失主色） | 检查布局与引用期失败（如文字放不下固定宽、引用缺失） |
 
-Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={153}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={23}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={533}>`resolvePath`</ApiSourceLink>）。不承载图形样式的 [Coordinate](/kernel/packages/core/coordinate)（仅做静态位置默认补全）与 [Composite](/kernel/packages/core/composite)（仅做定义绑定与领域 Schema 校验）则跳过样式继承与主题混色。
+Node、Scope 与 Path 共用同一套“稀疏合并 → 值展开 → 能力绑定”模式（对应入口分别为 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={157}>`resolveNode`</ApiSourceLink>、<ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={64}>`resolveScope`</ApiSourceLink> 与 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={626}>`resolvePath`</ApiSourceLink>）。不承载图形样式的 [Coordinate](/kernel/packages/core/coordinate)（仅做静态位置默认补全）与 [Composite](/kernel/packages/core/composite)（仅做定义绑定与领域 Schema 校验）则跳过样式继承与主题混色。
 
 <ComponentAlert
   type="tip"

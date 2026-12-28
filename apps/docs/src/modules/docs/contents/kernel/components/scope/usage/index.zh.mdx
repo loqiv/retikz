@@ -256,7 +256,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 主题（`theme`）统一配置在场景根级 `IRScene.theme` / `<Layout theme>`（见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)），`Scope` 不再承载局部 `theme`。局部样式复用与覆盖统一通过 `Scope.defaults` 完成，且支持直接引用全局 `$token`（如 `$color.*`、`$spacing.*`、`$shadow.*`）。
 
-**样式默认值。** Scope 同时提供 `defaults.style.color`、`defaults.style` 中的共享视觉属性（含 `lineCap`、`lineJoin`、`shadow` 与 `blendMode`，其中阴影和混合模式逐个作用于后代主体几何，不会把 Scope 合成为一张图层）以及 `defaults.node` / `defaults.path`。这些值逐字段向内继承，元素显式值优先；`defaults.reset` 只切断指定通道的外层继承。
+**样式默认值。** Scope 与 `theme.defaults` 共用同一套默认值通道：`defaults.style.color`、`defaults.style` 中的共享视觉属性（含 `lineCap`、`lineJoin`、`shadow` 与 `blendMode`，其中阴影和混合模式逐个作用于后代主体几何，不会把 Scope 合成为一张图层）以及 `defaults.node` / `defaults.path`（其中 `defaults.path.arrow` 只作用于端点箭头，`defaults.path.mark` 独立配置沿线标记 `path.marks`）。这些值逐字段向内继承，元素显式值优先；`defaults.reset` 只切断外层 Scope 链的累积覆写并回落到 `theme.defaults`。
 
 节点标签和路径标签分别通过 `defaults.node` 与 `defaults.path` 配置。下面的标签只提供内容，其位置、间距、字体和箭头外观从宿主默认继承；没有 label 或 arrow 的图元不会因此产生装饰：
 
@@ -276,7 +276,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 </Scope>
 ```
 
-`font` 在嵌套 Scope 与实例之间按字段继承，只改字号不会清除字体族或字重。`reset: ['node']` 同时切断节点与其标签默认；`reset: ['path']` 同时切断路径、标签和箭头默认；`true` 切断两个宿主通道，当前层配置仍然生效。
+`font` 在嵌套 Scope 与实例之间按字段继承，只改字号不会清除字体族或字重。`reset: ['node']` 只切断外层 Scope 累积的节点与其标签覆写并回落到 `theme.defaults.node`；`reset: ['path']` 切断外层 Scope 的路径、标签、箭头与标记覆写并回落到 `theme.defaults.path`；`true` 切断全部外层 Scope 覆写并回落到 `theme.defaults`，当前层配置仍然生效。
 
 共享描边包含 `stroke`、`strokeWidth`、`dashPattern` 和 `dashOffset`。例如 `defaults: { style: { dashPattern: [6, 2], dashOffset: -2 } }` 同时影响后代 Node 边框和 Path。当前层的通道默认覆盖共享默认，元素显式样式再覆盖通道默认；虚线数组整体替换，`dashOffset: 0` 可覆盖继承相位。省略字段继续继承，使用 `defaults: { reset: ['node'] }` 可切断 Node 通道的外层虚线而保留 Path 通道；空虚线数组不合法。
 

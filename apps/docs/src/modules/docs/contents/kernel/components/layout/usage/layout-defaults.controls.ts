@@ -31,7 +31,7 @@ export const createPreviewControlContract = (lang: Lang) => {
       ],
     }),
     canonicalValues: { stroke: '#3b82f6', strokeWidth: 2, opacity: 1, fill: '#dbeafe', padding: 12 },
-    relatedApis: ['Layout.rootScope'],
+    relatedApis: ['Layout.theme'],
   } satisfies PreviewControlContract;
 };
 

@@ -18,7 +18,7 @@ const ReadLifecycle: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => {
   return (
     <Layout
       style={{ maxWidth: '100%', height: 'auto' }}
-      rootScope={{ defaults: { node: { style: { stroke: 'none', fill: 'none' } } } }}
+      theme={{ defaults: { node: { style: { stroke: 'none', fill: 'none' } } } }}
     >
       {stages.map((stage, index) => (
         <Scope key={stage.field} position={[index * 225, 0]}>

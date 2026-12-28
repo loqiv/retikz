@@ -3,7 +3,7 @@ title: Weave / State & Transactions
 description: How Weave maintains dual-slot author entries, applies sequential batch edits, refreshes address indexes incrementally, and guarantees atomic commit or rollback
 ---
 
-**Weave** is the incremental compilation engine inside `@retikz/reconciler`. Looking at final rectangles and text in a `Scene` alone cannot reveal which declaration emitted them or which connector path depends on node `B`. <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={48}>`WeaveManager`</ApiSourceLink> therefore maintains a persistent tree keyed by authored IR elements, storing each element's inputs, reference reads, and stage caches on stable entries. On each batch update, Weave recomputes only affected parts inside an isolated candidate transaction—delivering both an up-to-date complete `Scene` snapshot and a minimal `SceneCommit` patch for retained render targets.
+**Weave** is the incremental compilation engine inside `@retikz/reconciler`. Looking at final rectangles and text in a `Scene` alone cannot reveal which declaration emitted them or which connector path depends on node `B`. <ApiSourceLink label="WeaveManager" path="packages/kernel/reconciler/src/weave/manager.ts" startLine={53}>`WeaveManager`</ApiSourceLink> therefore maintains a persistent tree keyed by authored IR elements, storing each element's inputs, reference reads, and stage caches on stable entries. On each batch update, Weave recomputes only affected parts inside an isolated candidate transaction—delivering both an up-to-date complete `Scene` snapshot and a minimal `SceneCommit` patch for retained render targets.
 
 ## Batch Edit & Transaction Pipeline
 

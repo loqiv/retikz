@@ -7,7 +7,7 @@ description: How CompileRuntime organizes cross-pass configuration, per-run scen
 
 ## Runtime Overview: CompileContext & CompileState
 
-Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={208}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
+Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={197}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
 
 <DocColumns cols={2}>
 <DocColumn title="CompileContext" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
@@ -110,7 +110,7 @@ state.composite
 
 ## Shared Context: Reusable Capabilities & Rules
 
-The shared context <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={94}>`SharedCompileContext`</ApiSourceLink> is built by <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={109}>`createSharedCompileContext`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision`, `nodeDistance`, `labelDistance`, `fontSize`, or depth limits throw a contract error immediately rather than failing deep inside traversal.
+The shared context <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={91}>`SharedCompileContext`</ApiSourceLink> is built by <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={106}>`createSharedCompileContext`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision`, `nodeDistance`, `fontSize`, or depth limits throw a contract error immediately rather than failing deep inside traversal.
 
 ```ts showLineNumbers={false}
 type SharedCompileContext = {
@@ -121,17 +121,17 @@ type SharedCompileContext = {
 };
 ```
 
-Among these four fields, <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={76}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={86}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
+Among these four fields, <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={73}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
 
 <DocColumns cols={2}>
-<DocColumn title="CompileContextLayout" description="Default spacing (24 / 12), root font size & rounding">
+<DocColumn title="CompileContextLayout" description="Default node distance (24), root font size & rounding">
 
 ```ts showLineNumbers={false}
 type CompileContextLayout = {
   nodeDistance: number;
-  labelDistance: number;
   round: (n: number) => number;
   rootFontSize: number;
+  explicitFontSize?: number;
 };
 ```
 
@@ -150,7 +150,7 @@ type CompileContextLimits = {
 
 ### registries: Resolving Declarations to Definitions
 
-The registry container <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={46}>`CompileContextRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
+The registry container <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={43}>`CompileContextRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
 
 ```ts showLineNumbers={false}
 type CompileContextRegistries = {
@@ -173,7 +173,7 @@ Note the distinction between `registries.clipRegistry` and `workspace.clipRegist
 
 ### host: Wrapping Host Services with a Per-Run Cache
 
-The host contract <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={68}>`CompileContextHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
+The host contract <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={65}>`CompileContextHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
 
 ```ts showLineNumbers={false}
 type CompileContextHost = {
@@ -193,7 +193,7 @@ When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measu
 
 ## Execution Context: Per-Run Scene Inputs
 
-Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={192}>`ExecutionCompileContext`</ApiSourceLink> combines with `SharedCompileContext` to form `CompileContext`, describing four per-scene inputs:
+Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={181}>`ExecutionCompileContext`</ApiSourceLink> combines with `SharedCompileContext` to form `CompileContext`, describing four per-scene inputs:
 
 ```ts showLineNumbers={false}
 type ExecutionCompileContext = {
@@ -208,17 +208,18 @@ type ExecutionCompileContext = {
 
 ### theme: Origin, Data Structure & Injection Flow
 
-The global read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={261}>`CanonicalTheme`</ApiSourceLink> holds the optional external theme name, color mode, and all 7 resolved abstract Token domains:
+The global read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={33}>`CanonicalTheme`</ApiSourceLink> holds the optional external theme name, color mode, all 7 resolved abstract Token domains, and the merged scene-wide defaults:
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
   name?: string;
   mode: 'light' | 'dark';
   tokens: ResolvedThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
+  defaults: MergedStyleDefaults; // builtin < external < inline
 }>;
 ```
 
-- **Root entry resolution**: `createCompileRuntime` resolves `ir.theme` (`name` / `mode` / `tokens` / `dark`) against `themeRegistry` via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={65}>`resolveTheme`</ApiSourceLink> and freezes the global `ExecutionCompileContext.theme` (reusing <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={21}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> when omitted).
+- **Root entry resolution**: `createCompileRuntime` resolves `ir.theme` (`name` / `mode` / `tokens` / `dark` / `defaults`) against `themeRegistry` via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> and freezes the global `ExecutionCompileContext.theme` (reusing <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> when omitted).
 - **Scene-wide sharing & local defaults**: `IRScope` no longer carries a local `theme`; the entire scene tree shares the single frozen `runtime.context.theme`. Leaves, paths, animation tracks, and composites read this global theme directly to materialize `$token` references and palettes, while local visual overrides belong to `Scope.defaults`.
 
 <ComponentPreview files="theme-injection" mode="simple" type="flow" />
@@ -351,7 +352,7 @@ type BoundaryStore = {
 
 ## Composite State: Session State Shared Across Probes
 
-The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={172}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={168}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

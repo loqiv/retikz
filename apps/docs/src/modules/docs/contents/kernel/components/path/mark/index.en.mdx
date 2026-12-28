@@ -181,7 +181,7 @@ Omit `rotate`, or use `'auto'`, to follow the path tangent. A number sets a fixe
 
 `scale` scales length and width together and defaults to 1. `length` / `width` come from the definition, falling back to 8. Actual dimensions also scale with the host stroke width, mapping local coordinates through the definition's `baseSize`. `times`, `plus`, and `check` draw lines using `stroke` and `strokeWidth`; `star` draws a closed shape using `fill`. Colors follow the host stroke unless overridden; explicit `stroke` / `fill` take precedence. Host opacity multiplies mark `opacity`.
 
-Shared appearance in `defaults.path.arrow` also applies to explicitly declared marks. Its `start` / `end` branches apply only to endpoint arrows. Defaults never create marks.
+Explicitly declared along-path marks inherit style and placement defaults (`positionMode`, `positionGeometry`, `rotate`) from `defaults.path.mark` (both scene-level `theme.defaults.path.mark` and local `Scope.defaults.path.mark`), decoupled from `defaults.path.arrow`. Defaults never create marks.
 
 Marks overlay primitives without shortening the path, cutting a gap, or avoiding labels. This also applies at `position: 0` and `position: 1`. Use [Arrows](/kernel/components/path/arrow) for endpoint contact and shortening. The playground above keeps an end arrow so you can move the mark to either endpoint and compare.
 

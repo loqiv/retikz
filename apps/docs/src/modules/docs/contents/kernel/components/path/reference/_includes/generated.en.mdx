@@ -793,7 +793,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={47}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={48}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -844,7 +844,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -1030,7 +1030,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@829`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@853`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1178,7 +1178,7 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={54}>pathLabelPositionRatioOf</ApiSourceLink>
+#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={48}>pathLabelPositionRatioOf</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1205,7 +1205,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={143}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={160}>resolvePathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1213,11 +1213,13 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 <ApiTable variant="parameters">
 
-| Category   | Name                        | Type / signature              | Description |
-| ---------- | --------------------------- | ----------------------------- | ----------- |
-| Parameters | `label`                     | `PathLabelGeometryOptions`    | —           |
-|            | `canAutomaticallyInterrupt` | `boolean`                     | —           |
-| Returns    | —                           | `CanonicalPathLabelPlacement` | —           |
+| Category   | Name                        | Type / signature              | Description                                                                                |
+| ---------- | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| Parameters | `label`                     | `PathLabelGeometryOptions`    | Path label geometry and placement options                                                  |
+|            | `canAutomaticallyInterrupt` | `boolean`                     | Whether the host path allows automatic interruption for `side: 'center'`                   |
+|            | `options?`                  | `PathLabelPlacementOptions`   | Optional theme and field-path context                                                      |
+| Returns    | —                           | `CanonicalPathLabelPlacement` | Canonicalized path label placement options                                                 |
+| Throws     | —                           | —                             | Throws `RetikzCoreError` when `distance` or `gap` references an invalid `$spacing.*` token |
 
 </ApiTable>
 
@@ -1229,6 +1231,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 export declare const resolvePathLabelPlacement: (
   label: PathLabelGeometryOptions,
   canAutomaticallyInterrupt: boolean,
+  options?: PathLabelPlacementOptions,
 ) => CanonicalPathLabelPlacement;
 ```
 
@@ -1654,7 +1657,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={140}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={143}>PathSchema</ApiSourceLink>
 
 A paint-only path can draw from existing anchors without publishing a name or affecting layout. Set `pointerEvents="none"` independently to disable pointer targeting.
 
@@ -1718,7 +1721,7 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="SmoothStepSchema" />
 
-#### <ApiSourceLink label={"PathLabelSchema"} path={"packages/kernel/core/src/schemas/path/label.ts"} startLine={33}>PathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelSchema"} path={"packages/kernel/core/src/schemas/path/label.ts"} startLine={34}>PathLabelSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathLabelSchema" />
 

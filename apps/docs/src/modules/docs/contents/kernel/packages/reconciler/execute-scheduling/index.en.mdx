@@ -37,7 +37,7 @@ Reusing the running scene, the root declares **path, node A, node B** in that or
   type="illustration"
 />
 
-The executor scans children in declaration order via <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={125}>`compileRootChildren`</ApiSourceLink>, then flushes pending paths and sorts primitives in `finishDrawing`, transforming the same primitive array across three moments:
+The executor scans children in declaration order via <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={122}>`compileRootChildren`</ApiSourceLink>, then flushes pending paths and sorts primitives in `finishDrawing`, transforming the same primitive array across three moments:
 
 | Moment        | Executor action                                                                                                                                                                                                                                                                            | Primitive list (shorthand) |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
