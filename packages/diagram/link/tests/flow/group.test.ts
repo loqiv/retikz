@@ -49,7 +49,6 @@ describe('Flow Group Graph 曲面', () => {
     const source = flow({
       caption,
       labels: [{ text: 'Boundary', position: 'bottom' }],
-      theme: { mode: 'dark' },
       defaults: { style: { opacity: 0.8 }, node: { style: { font: { size: 16 } } } },
       zIndex: 4,
       boundingShape: 'circle',
@@ -88,7 +87,7 @@ describe('Flow Group Graph 曲面', () => {
             direction: 'vertical' as const,
             bodyGap: 0,
             title: { font: { size: 30 } },
-            description: { textColor: 'red', font: { size: 18, family: 'Default' } },
+            description: { textColor: 'red' as const, font: { size: 18, family: 'Default' } },
           },
         },
       },
@@ -217,7 +216,7 @@ describe('Flow Group Graph 曲面', () => {
     );
   });
 
-  it('默认 Group 外壳背景与边界标签文字色均从 CanonicalTheme.colors.semantic.guide 派生', () => {
+  it('默认 Group 外壳背景与边界标签文字色均从 CanonicalTheme.tokens.color.foreground.muted 派生', () => {
     const customGuide = '#475569';
     const output = compileTestResultWithArtifacts(
       {
@@ -235,7 +234,9 @@ describe('Flow Group Graph 曲面', () => {
             }),
           ],
         }),
-        themeDefinitions: [{ name: 'slate', resolve: () => ({ semantic: { guide: customGuide } }) }],
+        themeDefinitions: [
+          { name: 'slate', resolve: () => ({ tokens: { color: { foreground: { muted: customGuide } } } }) },
+        ],
         padding: 0,
         measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
       },

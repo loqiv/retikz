@@ -15,6 +15,7 @@ export const laneLayoutHostPropKeys = [
   'className',
   'style',
   'renderer',
+  'theme',
   'animate',
   'snapshotAt',
   'animationRef',

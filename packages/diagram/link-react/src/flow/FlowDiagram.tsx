@@ -43,6 +43,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,
@@ -63,7 +64,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     themeDefinitions,
     // FlowDiagram 内容与扩展定义属性
     itemKey,
-    theme,
     id,
     localNamespace,
     transforms,
@@ -96,7 +96,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     const contentProps: FlowDiagramProps = {
       ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
       ...(itemKey === undefined ? {} : { itemKey }),
-      ...(theme === undefined ? {} : { theme }),
       ...(id === undefined ? {} : { id }),
       ...(localNamespace === undefined ? {} : { localNamespace }),
       ...(transforms === undefined ? {} : { transforms }),
@@ -146,7 +145,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     position,
     presentation,
     routing,
-    theme,
     transforms,
     zIndex,
   ]);
@@ -208,6 +206,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,

@@ -43,6 +43,7 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,
@@ -63,7 +64,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     themeDefinitions,
     // BranchDiagram 内容与扩展定义属性
     itemKey,
-    theme,
     id,
     localNamespace,
     transforms,
@@ -94,7 +94,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     const contentProps: BranchDiagramProps = {
       ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
       ...(itemKey === undefined ? {} : { itemKey }),
-      ...(theme === undefined ? {} : { theme }),
       ...(id === undefined ? {} : { id }),
       ...(localNamespace === undefined ? {} : { localNamespace }),
       ...(transforms === undefined ? {} : { transforms }),
@@ -140,7 +139,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     pointerEvents,
     position,
     presentation,
-    theme,
     transforms,
     zIndex,
   ]);
@@ -202,6 +200,7 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,

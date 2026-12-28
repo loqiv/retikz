@@ -15,6 +15,7 @@ export const linkLayoutHostPropKeys = [
   'className',
   'style',
   'renderer',
+  'theme',
   'animate',
   'snapshotAt',
   'animationRef',

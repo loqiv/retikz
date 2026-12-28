@@ -94,7 +94,6 @@ const context: InputEmbedContext = {
 
 const sourceInput = {
   id: 'architecture',
-  theme: { mode: 'dark' as const },
   nodes: [
     {
       id: 'jsx',

@@ -128,13 +128,13 @@ const warnBranchSegmentOverlaps = (
 const comparablePaint = (
   paint: IRPathStyle['fill'] | IRPathStyle['stroke'],
   masterColor: string | undefined,
-  mode: CompositeLayoutContext['theme']['mode'],
+  theme: CompositeLayoutContext['theme'],
   field: 'fill' | 'stroke',
 ): JsonValue => {
   if (paint === undefined) return null;
   if (typeof paint === 'number') {
     try {
-      return resolveContextualColor(paint, { masterColor, mode, fieldPath: ['style', field] });
+      return resolveContextualColor(paint, { masterColor, theme, fieldPath: ['style', field] });
     } catch (error) {
       if (error instanceof RetikzCoreError) return paint;
       throw error;
@@ -146,16 +146,16 @@ const comparablePaint = (
 const resolveMergedSegmentAppearance = (
   style: IRPathStyle | undefined,
   defaultStyle: IRPathStyle | undefined,
-  mode: CompositeLayoutContext['theme']['mode'],
+  theme: CompositeLayoutContext['theme'],
 ): JsonObject => {
   const merged = mergeGraphicStyle<IRPathStyle>(defaultStyle, style);
   const opacity = resolveGraphicOpacity(merged.opacity);
   const strokeSource = merged.stroke ?? merged.color;
-  const shadow = resolveDropShadow(merged.shadow);
+  const shadow = resolveDropShadow(merged.shadow, theme.tokens);
 
   return {
-    fill: comparablePaint(merged.fill, merged.color, mode, 'fill'),
-    stroke: comparablePaint(strokeSource, merged.color, mode, 'stroke'),
+    fill: comparablePaint(merged.fill, merged.color, theme, 'fill'),
+    stroke: comparablePaint(strokeSource, merged.color, theme, 'stroke'),
     strokeWidth: merged.strokeWidth ?? 1,
     isStrokeEnabled: strokeSource !== undefined || merged.strokeWidth !== undefined,
     fillRule: merged.fillRule ?? 'nonzero',
@@ -241,7 +241,7 @@ export const layoutBranchDiagram = (
           : Object.fromEntries(
               Object.entries(branch.style).filter(([, value]: [string, unknown]) => value !== undefined),
             );
-      const appearance = resolveMergedSegmentAppearance(branch.style, defaultSegmentStyle, context.theme.mode);
+      const appearance = resolveMergedSegmentAppearance(branch.style, defaultSegmentStyle, context.theme);
       const key = JSON.stringify([sourceId, targetId]);
       const previous = segmentStyles.get(key);
       if (previous === undefined) {
