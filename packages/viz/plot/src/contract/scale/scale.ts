@@ -17,6 +17,9 @@ export const PositionScaleContinuity = {
 /** position scale 拓扑连续性值 */
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
+/** 单个位置角色经比例尺映射后的值域数值（非原始数据值，也不必然等于屏幕像素，例如极坐标角向为角度） */
+export type MappedRoleValue = number;
+
 /** 刻度值 + 标签集（axis 与同维 grid 复用同一份） */
 export type TickSet = {
   /** 按显示顺序排列的刻度原始值 */
@@ -42,8 +45,8 @@ export type PositionScalePolicy = {
  * @description 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺
  */
 export type PositionScale = Readonly<{
-  /** 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` */
-  coordinate: (value: unknown) => number;
+  /** 将数据值映射为角色值域数值（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` */
+  map: (value: unknown) => MappedRoleValue;
   /** 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列 */
   domain: () => ReadonlyArray<IRDataScalarValue>;
   /** 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度） */

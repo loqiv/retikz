@@ -13,12 +13,12 @@ describe('Plot scale padding 映射适配', () => {
     const padding = createDomainPaddingScale(mapping, 'test', { continuity: 'continuous', allowsBaseline: true });
     expect(padding.normalize(20)).toBe(2);
     const padded = padding.createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
-    expect(padded.coordinate(0)).toBeCloseTo(10);
-    expect(padded.coordinate(10)).toBeCloseTo(90);
+    expect(padded.map(0)).toBeCloseTo(10);
+    expect(padded.map(10)).toBeCloseTo(90);
     expect(mapping.map(0)).toBe(0);
     const resized = rebuildPositionScale(padded, [0, 200]);
-    expect(padded.coordinate(0)).toBeCloseTo(10);
-    expect(resized.coordinate(0)).toBeCloseTo(20);
+    expect(padded.map(0)).toBeCloseTo(10);
+    expect(resized.map(0)).toBeCloseTo(20);
   });
 
   it('平方根留白保留非负域和屏幕外缘', () => {
@@ -28,11 +28,11 @@ describe('Plot scale padding 映射适配', () => {
       allowsBaseline: false,
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
     expect(padded.domain()[0]).toBe(0);
-    expect(padded.coordinate(0)).toBeCloseTo(10);
-    expect(padded.coordinate(100)).toBeCloseTo(90);
+    expect(padded.map(0)).toBeCloseTo(10);
+    expect(padded.map(100)).toBeCloseTo(90);
     const resized = rebuildPositionScale(padded, [0, 200]);
-    expect(padded.coordinate(0)).toBeCloseTo(10);
-    expect(resized.coordinate(0)).toBeCloseTo(20);
+    expect(padded.map(0)).toBeCloseTo(10);
+    expect(resized.map(0)).toBeCloseTo(20);
   });
 
   it('径向留白在面积参数空间求解', () => {
@@ -44,7 +44,7 @@ describe('Plot scale padding 映射适配', () => {
     });
     expect(padding.normalize(25)).toBe(0.25);
     expect(padding.parameter?.(50, [0, 100])).toBe(0.25);
-    expect(padding.createScale({ lower: 0.1, upper: 0.1 }, [0, 100]).coordinate(0)).toBeCloseTo(Math.sqrt(1000));
+    expect(padding.createScale({ lower: 0.1, upper: 0.1 }, [0, 100]).map(0)).toBeCloseTo(Math.sqrt(1000));
   });
 
   it('时间留白保留亚毫秒投影精度和 UTC 刻度语义', () => {
@@ -55,8 +55,8 @@ describe('Plot scale padding 映射适配', () => {
       tickKind: 'temporal',
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
     expect(padded.domain()).toEqual([-0.125, 1.125]);
-    expect(padded.coordinate(0)).toBeCloseTo(10);
-    expect(padded.coordinate(1)).toBeCloseTo(90);
+    expect(padded.map(0)).toBeCloseTo(10);
+    expect(padded.map(1)).toBeCloseTo(90);
     expect(padded.tickKind).toBe('temporal');
   });
 
@@ -67,7 +67,7 @@ describe('Plot scale padding 映射适配', () => {
       allowsBaseline: true,
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
     expect(padded.domain()).toEqual(['a', 'b']);
-    expect(padded.coordinate('a')).toBe(30);
+    expect(padded.map('a')).toBe(30);
     expect(padded.bandwidth).toBe(40);
   });
 });

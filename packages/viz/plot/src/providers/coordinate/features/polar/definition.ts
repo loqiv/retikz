@@ -38,9 +38,6 @@ import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../sh
 import { layoutPolarAxis } from './axis';
 import { layoutPolarCoordinate } from './layout';
 
-/** Polar2D 伴生单元投影通道到 `projectCell` 参数键的映射表 */
-const POLAR_CELL_PROJECTION_CHANNELS: Readonly<Record<string, string>> = { 'polar.pull': 'pull' };
-
 const EMPTY_TICKS = createEmptyTicks();
 
 type Polar2DLayout = CoordinateLayout &
@@ -55,18 +52,6 @@ type Polar1DLayout = CoordinateLayout &
     outerRadius: number;
     primaryAngularTicks?: TickSet;
   }>;
-
-/** 将 guide 维度映射为极坐标定位角色 */
-const axisRole = (dimension: string): string => {
-  switch (dimension) {
-    case 'x':
-      return 'angular';
-    case 'y':
-      return 'radial';
-    default:
-      return dimension;
-  }
-};
 
 const buildPolarSpokeGridLine = (
   guideFrame: Pick<PolarCoordinateFrame, 'projectPoint'>,
@@ -88,7 +73,7 @@ const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> =>
   const angles: Array<number> = [];
 
   for (const value of ticks.values) {
-    const angle = scale.coordinate(value);
+    const angle = scale.map(value);
     if (!isFiniteNumber(angle) || angles.some(existing => isPolarDirectionEqual(existing, angle))) continue;
     angles.push(angle);
   }
@@ -126,7 +111,7 @@ const polarAngularLayoutLabelsOf = (
   const style = guide.tickLabels || {};
   const radialOffset = edgeOffset + tickLength + tickLabelGap;
   return ticks.values.map((value, index) => ({
-    angle: scale.coordinate(value),
+    angle: scale.map(value),
     text: ticks.labels[index] ?? '',
     style,
     radialOffset,
@@ -229,12 +214,13 @@ const polar2DCoordinateDefinition = defineCoordinate({
     x: [source.startAngle, source.endAngle],
     y: null,
   }),
-  projectionSchemas: {
+  projection: {
     cell: Polar2DCellProjectionSchema,
     segment: Polar2DSegmentProjectionSchema,
+    cellChannels: {
+      pull: polarPullChannel,
+    },
   },
-  channels: [polarPullChannel],
-  cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
   domainPadding: {
     roles: ['x', 'y'],
     measure: ({ frame, role, mappedValues, extent, clearance }) => {
@@ -281,7 +267,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
   },
   layout: (source, ctx): Polar2DLayout => {
     const { startAngle, endAngle, innerRadius } = source;
-    const angleScale = ctx.roles.x!.scale;
+    const angleScale = ctx.scales.x!;
     const layoutAngularLabels = ctx.axes.flatMap(axis =>
       polarAngularLayoutLabelsOf(axis.guide, angleScale, axis.visibleTicks),
     );
@@ -314,7 +300,9 @@ const polar2DCoordinateDefinition = defineCoordinate({
       angleScale.ticks();
     const interpolation =
       source.interpolation ??
-      (ctx.continuities.x === PositionScaleContinuity.Continuous ? PolarInterpolation.Polar : PolarInterpolation.Chord);
+      (angleScale.continuity === PositionScaleContinuity.Continuous
+        ? PolarInterpolation.Polar
+        : PolarInterpolation.Chord);
     const skeletonAngles = angularSkeleton(angleScale, primaryAngularTicks);
     const [radiusRangeStart, radiusRangeEnd] = radiusScale.range();
     return createPolarCoordinate({
@@ -330,7 +318,6 @@ const polar2DCoordinateDefinition = defineCoordinate({
     });
   },
   guides: {
-    axisRoleName: axisRole,
     layoutAxes: (
       source,
       frame,
@@ -361,9 +348,9 @@ const polar2DCoordinateDefinition = defineCoordinate({
       source,
       frame,
       _layout,
-      { role, coordinate: projected, logicalRanges, roleRanges }: CoordinateGridProjectionContext,
+      { role, mappedValue, logicalRanges, roleRanges }: CoordinateGridProjectionContext,
     ): ReadonlyArray<PathCommand> | null => {
-      if (!isFiniteNumber(projected)) return null;
+      if (!isFiniteNumber(mappedValue)) return null;
       const guideFrame = polar2DGuideFrameOf(
         source.startAngle,
         source.endAngle,
@@ -373,11 +360,11 @@ const polar2DCoordinateDefinition = defineCoordinate({
       );
       if (role === 'x') {
         // 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆
-        return buildPolarSpokeGridLine(guideFrame, projected, guideFrame.innerRadius, guideFrame.outerRadius);
+        return buildPolarSpokeGridLine(guideFrame, mappedValue, guideFrame.innerRadius, guideFrame.outerRadius);
       }
       if (role === 'y') {
-        if (projected <= 0) return null;
-        return buildPolarFixedRadiusCurve(guideFrame, projected);
+        if (mappedValue <= 0) return null;
+        return buildPolarFixedRadiusCurve(guideFrame, mappedValue);
       }
       return null;
     },
@@ -418,7 +405,7 @@ const polar1DCoordinateDefinition = defineCoordinate({
   },
   layout: (coordinate, ctx): Polar1DLayout => {
     const { startAngle, endAngle } = coordinate;
-    const angleScale = ctx.roles.x!.scale;
+    const angleScale = ctx.scales.x!;
     const layoutAngularLabels = ctx.axes.flatMap(axis =>
       polarAngularLayoutLabelsOf(axis.guide, angleScale, axis.visibleTicks),
     );
@@ -442,7 +429,7 @@ const polar1DCoordinateDefinition = defineCoordinate({
   createFrame: (coordinate, layout, ctx) => {
     const { radius: radiusFraction, startAngle, endAngle } = coordinate;
     const radius = radiusFraction * layout.outerRadius;
-    const continuousAngle = ctx.continuities.x === PositionScaleContinuity.Continuous;
+    const continuousAngle = ctx.scales.x!.continuity === PositionScaleContinuity.Continuous;
     return createPolar1DCoordinate({
       center: layout.center,
       radius,
@@ -453,7 +440,6 @@ const polar1DCoordinateDefinition = defineCoordinate({
     });
   },
   guides: {
-    axisRoleName: axisRole,
     layoutAxes: (
       _coordinate,
       frame,
@@ -482,13 +468,13 @@ const polar1DCoordinateDefinition = defineCoordinate({
       _coordinate,
       frame,
       layout,
-      { role, coordinate: projected, logicalRanges, roleRanges }: CoordinateGridProjectionContext,
+      { role, mappedValue, logicalRanges, roleRanges }: CoordinateGridProjectionContext,
     ): ReadonlyArray<PathCommand> | null => {
-      if (role !== 'x' || !isFiniteNumber(projected)) return null;
+      if (role !== 'x' || !isFiniteNumber(mappedValue)) return null;
       const polar1DFrame = frame as Polar1DCoordinateFrame;
       const skeletonTicks = layout.primaryAngularTicks ?? polar1DFrame.roles.x.scale.ticks();
       const guideFrame = polar1DGuideFrameOf(polar1DFrame, skeletonTicks, logicalRanges, roleRanges);
-      return buildPolarSpokeGridLine(guideFrame, projected, 0, guideFrame.outerRadius);
+      return buildPolarSpokeGridLine(guideFrame, mappedValue, 0, guideFrame.outerRadius);
     },
   },
 });

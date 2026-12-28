@@ -4,7 +4,7 @@ import type { ZodType } from 'zod';
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
 import type { DimensionRole } from '../shared';
 import type { MarkChannels, MarkInstance } from './mark';
-import type { PositionScale } from './scale';
+import type { MappedRoleValue, PositionScale } from './scale';
 
 /** Mark 暴露给位置调整管线的稳定目标 */
 export type MarkAdjustmentTarget = {
@@ -19,7 +19,7 @@ export type MarkAdjustmentTarget = {
 /** 已完成 position scale 映射的位置调整目标 */
 export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
   /** 按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null */
-  mappedValues: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<MappedRoleValue> | null;
 };
 
 /** 已完成 coordinate projection 的位置调整目标 */
@@ -70,7 +70,7 @@ export type RolePositionAdjustmentResultTarget = {
   /** 与输入目标对应的稳定键 */
   key: string;
   /** 按角色顺序排列的调整后映射值；无有效位置时为 null */
-  mappedValues: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<MappedRoleValue> | null;
 };
 
 /** screen-space adjust 返回的单个目标 */

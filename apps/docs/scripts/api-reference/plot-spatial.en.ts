@@ -775,10 +775,6 @@ const translations: Partial<Record<string, string>> = {
     'Listed roles use these ranges for grid span, while omitted roles or an omitted object fall back to the coordinate system’s own layout ranges',
   '坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格曲线，不产出 Core IR）':
     'Spatial guide geometry capability provided by a coordinate system (outputs pure domain axis layouts and grid curves without Core IR)',
-  '将坐标位置角色映射为轴/网格批量判重使用的规范角色名（可选）':
-    'Maps a coordinate position role to the canonical role name used for axis/grid duplicate checks (optional)',
-  '例如极坐标将 `x` / `y` 分别映射为 `angular` / `radial`；省略时直接使用原位置角色名':
-    'For example, polar coordinates map `x` / `y` to `angular` / `radial`; uses the raw role name when omitted',
   '按当前坐标系几何计算坐标轴布局（可选）': 'Computes axis layouts in the active coordinate geometry (optional)',
   '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局':
     'Must return an array matching `context.guides` length and order, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted',
@@ -979,8 +975,6 @@ const translations: Partial<Record<string, string>> = {
     'Static coordinate guide definition declared on `CoordinateDefinition.guides`',
   坐标系操作配置类型: 'Coordinate operation configuration type',
   '`layout` 产出的自定义布局状态类型': 'Custom layout state type produced by `layout`',
-  '将坐标位置角色映射为轴/网格批量判重使用的规范角色名（如极坐标 `x -> angular`、`y -> radial`）':
-    'Maps a coordinate position role to its canonical name for axis/grid duplicate checks (such as `x -> angular` and `y -> radial` in polar coordinates)',
   '按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组':
     'Computes geometric layouts for each axis from the active layout state and coordinate frame; must return an array aligned one-to-one with `context.axes`',
   '将单条网格线投影为 Core `PathCommand`；设为 `null` 表示该坐标系显式不绘制网格':
@@ -1199,6 +1193,33 @@ const translations: Partial<Record<string, string>> = {
     'Returns `false` when `projectPolyline` is `null`; returns `true` when a function is provided or `canProjectSegment` holds',
   '坐标帧将 `projectSegment` 设为 `null` 时返回 `false`；提供函数或省略时返回 `true`（省略时启用默认参数采样与曲线拟合兜底）':
     'Returns `false` when `projectSegment` is `null`; returns `true` when provided as a function or omitted (enabling default parametric sampling and curve fitting)',
+  '单个位置角色经比例尺映射后的值域数值（非原始数据值，也不必然等于屏幕像素，例如极坐标角向为角度）':
+    'Range-space numeric value of a single position role after scale mapping (neither a raw domain datum nor necessarily screen pixels, e.g. degrees for polar angle)',
+  '将数据值映射为角色值域数值（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN`':
+    'Maps a data value to a role range-space numeric value (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values',
+  网格线在该角色比例尺映射空间中的值: 'Mapped role-space value of the grid line along this role',
+  '单条网格线的角色、角色映射值与可选跨度覆盖':
+    'Role, mapped role-space value, and optional span overrides for a single grid line',
+  '坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约':
+    'Declaration contract for mark `properties.projection` validation and companion cell-projection channels',
+  '该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）':
+    'Validation schemas for mark `properties.projection` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)',
+  '`projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用）':
+    'Map from `projectCell` parameter keys to companion cell-projection channel definitions (auto-registered and scoped to this coordinate and interval-like marks)',
+  '按规范角色名（`x` / `y` / `z`）读取已精确解析的 coordinate operation 的位置 scale 名称':
+    'Reads positional scale names from an already parsed coordinate operation by canonical role (`x` / `y` / `z`)',
+  包含位置角色声明的坐标定义: 'Coordinate definition declaring its position roles',
+  '按规范角色名（`x` / `y` / `z`）把位置 scale 名称写回 coordinate operation':
+    'Writes positional scale names back into a coordinate operation by canonical role (`x` / `y` / `z`)',
+  '消费原始 Source operation，保留其它配置并写入适用角色的比例尺名称，不重复解析':
+    'Consumes the raw Source operation, preserves unrelated config, and writes applicable role scale names without re-parsing',
+  '位置角色重复、非规范 `[x, y, z]` 前缀或注册类型冲突':
+    'Duplicate position roles, non-canonical `[x, y, z]` prefix, or conflicting coordinate registration types',
+  合并图例与布局装饰后的四边预留: 'Combined four-side reserve for legends and layout decorations',
+  '预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略）':
+    'Provisional read-only position scales by role (deferred roles where `initialRanges` returns `null` are omitted)',
+  '仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；\n数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排':
+    'Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

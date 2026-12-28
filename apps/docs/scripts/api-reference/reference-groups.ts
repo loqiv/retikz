@@ -26,7 +26,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
-      members: ['PositionScale', 'PositionScaleContinuity', 'PositionScalePolicy', 'TickSet'],
+      members: ['MappedRoleValue', 'PositionScale', 'PositionScaleContinuity', 'PositionScalePolicy', 'TickSet'],
     },
     {
       title: { zh: '连续位置比例尺', en: 'Continuous position scales' },
@@ -125,24 +125,15 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'CoordinateLayout',
         'CoordinateLayoutContext',
         'CoordinateFrameContext',
-        'CoordinateProjectionSchemas',
+        'CoordinateProjectionDefinition',
         'AnyCoordinateDefinition',
         'defineCoordinate',
         'resolveCoordinateRegistry',
-        'CoordinateResolution',
-        'CoordinateAxisReserveContext',
       ],
     },
     {
       title: { zh: '比例尺绑定', en: 'Scale bindings' },
-      members: [
-        'DimensionRole',
-        'CoordinateScaleNames',
-        'CoordinateScaleBinding',
-        'CoordinateScaleBindingDefinition',
-        'readCoordinateScaleNames',
-        'bindCoordinateScaleNames',
-      ],
+      members: ['DimensionRole', 'CoordinateScaleNames', 'readCoordinateScaleNames', 'bindCoordinateScaleNames'],
     },
     {
       title: { zh: '位置投影', en: 'Position projection' },

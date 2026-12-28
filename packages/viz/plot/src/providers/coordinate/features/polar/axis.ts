@@ -87,7 +87,7 @@ const layoutAngularAxis = (
     tickLineStyle === false || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const theta = scale.coordinate(value);
+          const theta = scale.map(value);
           return [
             finitePolarPoint(frame.center, theta, outer),
             finitePolarPoint(frame.center, theta, Math.max(0, outer + radialSign * tickLength)),
@@ -98,7 +98,7 @@ const layoutAngularAxis = (
     !shapeTickEnabled || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const theta = scale.coordinate(value);
+          const theta = scale.map(value);
           const point = finitePolarPoint(frame.center, theta, outer);
           const radians = theta * DEG_TO_RAD;
 
@@ -122,7 +122,7 @@ const layoutAngularAxis = (
     ? (() => {
         const tickTangents: Array<Vector2> = [];
         const items = ticks.values.map((value, index): AxisTextLayout => {
-          const theta = scale.coordinate(value);
+          const theta = scale.map(value);
           const thetaRadians = theta * DEG_TO_RAD;
           tickTangents.push([
             snapTrigZero(-Math.sin(thetaRadians) * tangentSign),
@@ -268,7 +268,7 @@ const layoutRadialAxis = (
     tickLineStyle === false || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const radius = scale.coordinate(value);
+          const radius = scale.map(value);
           const point = projectRadius(radius);
           return [point, [point[0] + outwardNormal[0] * tickLength, point[1] + outwardNormal[1] * tickLength]];
         });
@@ -277,7 +277,7 @@ const layoutRadialAxis = (
     !shapeTickEnabled || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const radius = scale.coordinate(value);
+          const radius = scale.map(value);
           const point = projectRadius(radius);
 
           return {
@@ -291,7 +291,7 @@ const layoutRadialAxis = (
     ? layoutTickLabels(
         guide,
         ticks.values.map((value, index): AxisTextLayout => {
-          const radius = scale.coordinate(value);
+          const radius = scale.map(value);
           const point = projectRadius(radius);
           const text = ticks.labels[index];
 

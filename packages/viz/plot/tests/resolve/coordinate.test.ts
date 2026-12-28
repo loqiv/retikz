@@ -153,7 +153,7 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
         { x: { scale } },
         {
           mapRoles: ([v]) => {
-            const sx = scale.coordinate(v);
+            const sx = scale.map(v);
             return Number.isFinite(sx) ? [sx] : null;
           },
           projectPoint: ([sx]) => (Number.isFinite(sx) ? [sx, 0] : null),

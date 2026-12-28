@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { PlotSchema } from '@retikz/plot';
+import { bindCoordinateScaleNames, PlotSchema, readCoordinateScaleNames } from '@retikz/plot';
 import type { FC, ReactNode } from 'react';
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -82,15 +82,15 @@ const horizontalAxisOf = (markup: string) =>
   ).find(points => points[0] !== points[2] && points[1] === points[3]);
 
 describe('二维坐标系文档 playground', () => {
-  it('自定义 coordinate definition 用 scaleBinding 映射非 role 同名字段', () => {
-    const operation = { type: 'bridge' as const, archHeight: 48, horizontalScale: 'horizontal' };
+  it('自定义 coordinate definition 按规范 x/y 角色读写命名比例尺并保留无关配置', () => {
+    const operation = { type: 'bridge' as const, archHeight: 48, x: 'horizontal' };
 
-    expect(bridgeCoordinate.scaleBinding?.read(operation)).toEqual({ x: 'horizontal', y: undefined });
-    expect(bridgeCoordinate.scaleBinding?.bind(operation, { x: 'x', y: 'y' })).toEqual({
+    expect(readCoordinateScaleNames(bridgeCoordinate, operation)).toEqual({ x: 'horizontal' });
+    expect(bindCoordinateScaleNames(bridgeCoordinate, operation, { x: 'x', y: 'y' })).toEqual({
       type: 'bridge',
       archHeight: 48,
-      horizontalScale: 'x',
-      verticalScale: 'y',
+      x: 'x',
+      y: 'y',
     });
   });
 

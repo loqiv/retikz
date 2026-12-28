@@ -94,7 +94,7 @@ export const mapMarkRoles = (
     const value =
       typeof fixed === 'object'
         ? (scale?.range()[fixed.edge === PositionEdge.Start ? 0 : 1] ?? NaN)
-        : (scale?.coordinate(values[index]) ?? NaN);
+        : (scale?.map(values[index]) ?? NaN);
     if (!Number.isFinite(value)) return null;
     mapped[index] = value;
   }

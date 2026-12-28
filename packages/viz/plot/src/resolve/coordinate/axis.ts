@@ -77,21 +77,14 @@ export const assertValidGuideDimensions = (
   }
 };
 
-/** 统一校验单批已路由的坐标轴 / 网格引导配置：核验坐标系合法维度并按规范角色名检查位置唯一性 */
+/** 统一校验单批已路由的坐标轴 / 网格引导配置：核验坐标系合法维度并检查同角色位置唯一性 */
 export const validateCoordinateGuideBatch = (
   frame: Pick<CoordinateFrame, 'type' | 'roles'>,
-  guidesCapability: Pick<CoordinateGuideCapability, 'axisRoleName'> | undefined,
   guides: ReadonlyArray<IRPlotAxisGuide>,
 ): void => {
   if (guides.length === 0) return;
   assertValidGuideDimensions(frame.type, coordinateRoleNames(frame.roles), guides);
-  const axisRoleName = guidesCapability?.axisRoleName;
-  assertUniqueAxisPlacement(
-    guides,
-    axisRoleName === undefined
-      ? undefined
-      : dimension => (isDimensionRole(dimension) ? axisRoleName(dimension) : dimension),
-  );
+  assertUniqueAxisPlacement(guides);
 };
 
 /** 为指定坐标轴配置按当轮比例尺按需预解析逐轴候选与可见刻度输入；缺失比例尺（如延迟角色）时返回空刻度而不报错 */
@@ -116,7 +109,7 @@ export const resolveCoordinateAxisInputs = (
       !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
         ? collected
         : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-    const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+    const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.map(value));
     return { guide, candidateTicks, visibleTicks };
   });
 };
@@ -161,7 +154,7 @@ export const layoutGenericAxis = (
   if (!scale) return null;
 
   const tickEntries = ticks.values
-    .map((raw, index) => ({ raw, mapped: scale.coordinate(raw), label: ticks.labels[index] ?? String(raw) }))
+    .map((raw, index) => ({ raw, mapped: scale.map(raw), label: ticks.labels[index] ?? String(raw) }))
     .filter(entry => Number.isFinite(entry.mapped));
   if (tickEntries.length === 0) return null;
 
@@ -180,7 +173,7 @@ export const layoutGenericAxis = (
     const roleScale = frame.roles[role]?.scale;
     const anchorValue = roleScale ? roleScale.ticks().values[0] : 0;
     anchorByRole.set(role, anchorValue);
-    const mappedAnchor = roleScale ? roleScale.coordinate(anchorValue) : 0;
+    const mappedAnchor = roleScale ? roleScale.map(anchorValue) : 0;
     mappedAnchorByRole.set(role, Number.isFinite(mappedAnchor) ? mappedAnchor : 0);
   }
 
@@ -423,7 +416,6 @@ export const resolveCoordinateAxes = (
   if (context.axes.length === 0) return [];
   validateCoordinateGuideBatch(
     frame,
-    guidesCapability,
     context.axes.map(axis => axis.guide),
   );
 

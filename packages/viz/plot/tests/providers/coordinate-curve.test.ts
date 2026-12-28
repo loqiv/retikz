@@ -41,7 +41,7 @@ const evalCubic = (p0: Position, c1: Position, c2: Position, p3: Position, u: nu
 };
 
 const stubScale = (range: [number, number]): PositionScale => ({
-  coordinate: value => (typeof value === 'number' ? value : Number.NaN),
+  map: value => (typeof value === 'number' ? value : Number.NaN),
   bandwidth: 0,
   step: 0,
   domain: () => [0, 10],
@@ -687,7 +687,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
 
       // 1. projectGridLine: null 显式关闭，优先于二维兜底
       expect(canProjectGridLine(frame2D, { projectGridLine: null })).toBe(false);
-      expect(projectCoordinateGridLine(frame2D, { projectGridLine: null }, { role: 'x', coordinate: 50 })).toBeNull();
+      expect(projectCoordinateGridLine(frame2D, { projectGridLine: null }, { role: 'x', mappedValue: 50 })).toBeNull();
 
       // 2. 自定义函数回调优先于二维兜底
       const customLine: ReadonlyArray<PathCommand> = [
@@ -696,10 +696,10 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       ];
       expect(canProjectGridLine(frame2D, { projectGridLine: () => customLine })).toBe(true);
       expect(
-        projectCoordinateGridLine(frame2D, { projectGridLine: () => customLine }, { role: 'x', coordinate: 50 }),
+        projectCoordinateGridLine(frame2D, { projectGridLine: () => customLine }, { role: 'x', mappedValue: 50 }),
       ).toBe(customLine);
       expect(
-        projectCoordinateGridLine(frame2D, { projectGridLine: () => null }, { role: 'x', coordinate: 50 }),
+        projectCoordinateGridLine(frame2D, { projectGridLine: () => null }, { role: 'x', mappedValue: 50 }),
       ).toBeNull();
 
       // 自定义 projectGridLine 抛出原始异常时统一包装为 RetikzPlotError 并保留 cause；已有 RetikzPlotError 原样透传
@@ -713,7 +713,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
               throw rawGridBoom;
             },
           },
-          { role: 'x', coordinate: 50 },
+          { role: 'x', mappedValue: 50 },
         );
       } catch (error) {
         wrappedErr = error;
@@ -729,16 +729,16 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
               throw plotErr;
             },
           },
-          { role: 'x', coordinate: 50 },
+          { role: 'x', mappedValue: 50 },
         ),
       ).toThrow(plotErr);
 
       // 3. 省略时二维坐标系自动兜底：正交角色 y 为循环角色时自动周期闭合，x 为非循环角色时开放直线折叠
       expect(canProjectGridLine(frame2D, undefined)).toBe(true);
-      const cyclicRing = projectCoordinateGridLine(frame2D, undefined, { role: 'x', coordinate: 50 })!;
+      const cyclicRing = projectCoordinateGridLine(frame2D, undefined, { role: 'x', mappedValue: 50 })!;
       expect(cyclicRing.at(-1)?.kind).toBe('close');
       expect(cyclicRing.some(command => command.kind === 'cubic')).toBe(true);
-      const radialSpoke = projectCoordinateGridLine(frame2D, undefined, { role: 'y', coordinate: 0 })!;
+      const radialSpoke = projectCoordinateGridLine(frame2D, undefined, { role: 'y', mappedValue: 0 })!;
       expect(radialSpoke).toEqual([
         { kind: 'move', to: [100, 100] },
         { kind: 'line', to: [200, 100] },
@@ -747,7 +747,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       // roleRanges 覆写正交跨度
       const clippedSpoke = projectCoordinateGridLine(frame2D, undefined, {
         role: 'y',
-        coordinate: 0,
+        mappedValue: 0,
         roleRanges: { x: [20, 60] },
       })!;
       expect(clippedSpoke).toEqual([
@@ -776,7 +776,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
           projectSegment: () => ellipticalSeg,
         },
       );
-      expect(projectCoordinateGridLine(frameWithSeg, undefined, { role: 'x', coordinate: 50 })).toBe(ellipticalSeg);
+      expect(projectCoordinateGridLine(frameWithSeg, undefined, { role: 'x', mappedValue: 50 })).toBe(ellipticalSeg);
 
       // 缺少正交跨度时返回 null
       const missingOtherScale = createCoordinateFrame(
@@ -787,7 +787,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
           projectPoint: ([u, v]) => [u, v],
         },
       );
-      expect(projectCoordinateGridLine(missingOtherScale, undefined, { role: 'x', coordinate: 50 })).toBeNull();
+      expect(projectCoordinateGridLine(missingOtherScale, undefined, { role: 'x', mappedValue: 50 })).toBeNull();
 
       // 4. 1D / 3D / projectSegment: null 无默认网格能力，调用抛 RetikzPlotError
       const frame1D = createCoordinateFrame(
@@ -812,10 +812,10 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       );
       expect(canProjectGridLine(frame1D, undefined)).toBe(false);
       expect(canProjectGridLine(frame3D, undefined)).toBe(false);
-      expect(() => projectCoordinateGridLine(frame1D, undefined, { role: 'x', coordinate: 20 })).toThrow(
+      expect(() => projectCoordinateGridLine(frame1D, undefined, { role: 'x', mappedValue: 20 })).toThrow(
         RetikzPlotError,
       );
-      expect(() => projectCoordinateGridLine(frame3D, undefined, { role: 'x', coordinate: 20 })).toThrow(
+      expect(() => projectCoordinateGridLine(frame3D, undefined, { role: 'x', mappedValue: 20 })).toThrow(
         RetikzPlotError,
       );
     });
@@ -867,10 +867,10 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         position: [5, 5],
         shape: 'rectangle',
       });
-      expect(projectCoordinateGridLine(frameWithMethods, guidesWithMethod, { role: 'x', coordinate: 5 })).toBe(
+      expect(projectCoordinateGridLine(frameWithMethods, guidesWithMethod, { role: 'x', mappedValue: 5 })).toBe(
         customCommands,
       );
-      expect(projectCoordinateGridLine(frameWithMethods, undefined, { role: 'x', coordinate: 5 })).toEqual([
+      expect(projectCoordinateGridLine(frameWithMethods, undefined, { role: 'x', mappedValue: 5 })).toEqual([
         { kind: 'move', to: [5, 0] },
         { kind: 'line', to: [5, 10] },
       ]);
@@ -892,7 +892,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         ]),
       ).toEqual(customCommands);
       expect(projectCoordinateCell(mappedOnlyFrame, { x: [0, 10], y: [0, 10] })).not.toBeNull();
-      expect(projectCoordinateGridLine(mappedOnlyFrame, undefined, { role: 'x', coordinate: 5 })).toEqual([
+      expect(projectCoordinateGridLine(mappedOnlyFrame, undefined, { role: 'x', mappedValue: 5 })).toEqual([
         { kind: 'move', to: [5, 0] },
         { kind: 'line', to: [5, 10] },
       ]);

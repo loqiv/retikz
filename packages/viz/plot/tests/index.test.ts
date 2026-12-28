@@ -18,11 +18,16 @@ import type {
   AxisTickShapePlacement,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
+  CoordinateDefinition,
   CoordinateFrame,
+  CoordinateFrameContext,
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
+  CoordinateLayoutContext,
+  CoordinateProjectionDefinition,
   DensifyCellContourOptions,
+  MappedRoleValue,
   MarkChannels,
   PlotLineageLowerResult,
   PositionScale,
@@ -559,6 +564,41 @@ describe('@retikz/plot 公开接口', () => {
       false
     >;
     type NoScaleSetRange = AssertEqual<'setRange' extends keyof PositionScale ? true : false, false>;
+    type NoScaleCoordinate = AssertEqual<'coordinate' extends keyof PositionScale ? true : false, false>;
+    type NoGridLineCoordinate = AssertEqual<'coordinate' extends keyof CoordinateGridLineContext ? true : false, false>;
+    type NoDefProjectionSchemas = AssertEqual<
+      'projectionSchemas' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoDefCellProjectionChannels = AssertEqual<
+      'cellProjectionChannels' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoDefChannels = AssertEqual<'channels' extends keyof CoordinateDefinition ? true : false, false>;
+    type NoDefScaleBinding = AssertEqual<'scaleBinding' extends keyof CoordinateDefinition ? true : false, false>;
+    type NoDefMaxAxisReservePasses = AssertEqual<
+      'maxAxisReservePasses' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoDefRefineAxisReserve = AssertEqual<
+      'refineAxisReserve' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoLayoutCtxRoles = AssertEqual<'roles' extends keyof CoordinateLayoutContext ? true : false, false>;
+    type NoFrameCtxPlotArea = AssertEqual<'plotArea' extends keyof CoordinateFrameContext ? true : false, false>;
+    type NoFrameCtxLogicalRanges = AssertEqual<
+      'logicalRanges' extends keyof CoordinateFrameContext ? true : false,
+      false
+    >;
+    type NoFrameCtxContinuities = AssertEqual<
+      'continuities' extends keyof CoordinateFrameContext ? true : false,
+      false
+    >;
+    type DefProjectionIsDefinition = AssertEqual<
+      CoordinateDefinition['projection'],
+      CoordinateProjectionDefinition | undefined
+    >;
+    type MappedRoleValueIsNumber = AssertEqual<MappedRoleValue, number>;
     const negativeTypeChecks: readonly [
       NoFrameProject,
       NoFrameParseCell,
@@ -583,7 +623,35 @@ describe('@retikz/plot 公开接口', () => {
       NoPathLabelDeliveries,
       NoStyleTextAlign,
       NoScaleSetRange,
+      NoScaleCoordinate,
+      NoGridLineCoordinate,
+      NoDefProjectionSchemas,
+      NoDefCellProjectionChannels,
+      NoDefChannels,
+      NoDefScaleBinding,
+      NoDefMaxAxisReservePasses,
+      NoDefRefineAxisReserve,
+      NoLayoutCtxRoles,
+      NoFrameCtxPlotArea,
+      NoFrameCtxLogicalRanges,
+      NoFrameCtxContinuities,
+      DefProjectionIsDefinition,
+      MappedRoleValueIsNumber,
     ] = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -762,7 +830,7 @@ describe('@retikz/plot 公开接口', () => {
     const lineageResult: PlotLineageLowerResult | undefined = undefined;
     expect(sampleOptions.samples).toBe(8);
     expect(densifyOptions.cornerRadius).toBe(4);
-    expect(capability.projectGridLine?.({ role: 'x', coordinate: 0 })).toEqual(commands);
+    expect(capability.projectGridLine?.({ role: 'x', mappedValue: 0 })).toEqual(commands);
     expect(noOpGridCapability.projectGridLine).toBeNull();
     expect(lineageResult).toBeUndefined();
   });

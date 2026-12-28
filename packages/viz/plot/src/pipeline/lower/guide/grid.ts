@@ -79,7 +79,7 @@ export const emitCoordinateGridLayers = (
   options?: CoordinateGridEmitOptions,
 ): Array<IRScope> => {
   if (context.guides.length === 0) return [];
-  validateCoordinateGuideBatch(frame, guidesCapability, context.guides);
+  validateCoordinateGuideBatch(frame, context.guides);
 
   const shouldRejectGrid = options?.shouldRejectGrid ?? (guide => guide.grid !== undefined && guide.grid !== false);
   if (guidesCapability?.projectGridLine === null) return [];
@@ -147,7 +147,7 @@ export const emitCoordinateGridLayers = (
           !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
             ? collectedTicks
             : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-        cachedVisibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+        cachedVisibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.map(value));
       }
       return cachedVisibleTicks;
     };
@@ -181,20 +181,20 @@ export const emitCoordinateGridLayers = (
 
       const entries: Array<Array<IRStep>> = [];
       let allStraightSegments = true;
-      for (const coordinate of coordinates) {
-        if (!Number.isFinite(coordinate)) continue;
+      for (const mappedValue of coordinates) {
+        if (!Number.isFinite(mappedValue)) continue;
         const commands =
           defaultGridSpan !== undefined
             ? projectDefaultCoordinateGridLine(
                 frame,
                 role,
-                coordinate,
+                mappedValue,
                 defaultGridSpan.otherRole,
                 defaultGridSpan.otherRange,
               )
             : projectCoordinateGridLine(frame, guidesCapability, {
                 role,
-                coordinate,
+                mappedValue,
                 ...(context.roleRanges !== undefined ? { roleRanges: context.roleRanges } : {}),
               });
         if (commands === null) continue;

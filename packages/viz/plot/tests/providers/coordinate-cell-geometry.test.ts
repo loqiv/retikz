@@ -80,7 +80,7 @@ const linearStub = (domain: [number, number], range: [number, number], bandwidth
   const [r0, r1] = range;
 
   return {
-    coordinate: (value: unknown) =>
+    map: (value: unknown) =>
       typeof value === 'number' && Number.isFinite(value) ? r0 + ((value - d0) / (d1 - d0)) * (r1 - r0) : NaN,
     domain: () => [d0, d1],
     get bandwidth() {
@@ -592,7 +592,7 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
       'warp-2d',
       { x: { scale: xScale }, y: { scale: yScale } },
       {
-        mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+        mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
         projectPoint: warp,
       },
     );
@@ -776,8 +776,8 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
                 { x: {}, y: {} },
                 {
                   mapRoles: values => {
-                    const x = xScale.coordinate(values[0]);
-                    const y = yScale.coordinate(values[1]);
+                    const x = xScale.map(values[0]);
+                    const y = yScale.map(values[1]);
                     return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
                   },
                   projectPoint: ([x, y]) => [x, y],
@@ -814,8 +814,8 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
           { x: { scale: xScale }, y: { scale: yScale } },
           {
             mapRoles: values => {
-              const x = xScale.coordinate(values[0]);
-              const y = yScale.coordinate(values[1]);
+              const x = xScale.map(values[0]);
+              const y = yScale.map(values[1]);
               return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
             },
             projectPoint: ([x, y]) => [x, y + 16 * Math.sin((x / width) * Math.PI)],
@@ -883,28 +883,27 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
     );
   });
 
-  it('自定义坐标系通过 projectionSchemas、伴生 channels 与 cellProjectionChannels 与内置坐标系走同一契约', () => {
+  it('自定义坐标系通过 projection 与内置坐标系走同一契约', () => {
     const liftCoordinate = defineCoordinate({
       type: 'lift-cell',
       schema: object({ type: literal('lift-cell') }),
       roles: ['x', 'y'],
-      projectionSchemas: {
+      projection: {
         cell: strictObject({
           lift: number().min(0).optional(),
         }),
-      },
-      channels: [
-        defineChannel<number>({
-          channel: 'lift.amount',
-          bind: ctx => ({
-            evaluate: row => {
-              const value = Number(ctx.read(row));
-              return Number.isFinite(value) && value >= 0 ? value : undefined;
-            },
+        cellChannels: {
+          lift: defineChannel<number>({
+            channel: 'lift.amount',
+            bind: ctx => ({
+              evaluate: row => {
+                const value = Number(ctx.read(row));
+                return Number.isFinite(value) && value >= 0 ? value : undefined;
+              },
+            }),
           }),
-        }),
-      ],
-      cellProjectionChannels: { 'lift.amount': 'lift' },
+        },
+      },
       layout: (_operation, ctx) => ({
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
         ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
@@ -917,8 +916,8 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
           { x: { scale: xScale }, y: { scale: yScale } },
           {
             mapRoles: values => {
-              const x = xScale.coordinate(values[0]);
-              const y = yScale.coordinate(values[1]);
+              const x = xScale.map(values[0]);
+              const y = yScale.map(values[1]);
               return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
             },
             projectPoint: ([x, y]) => [x, y],

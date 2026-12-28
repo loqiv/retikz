@@ -381,13 +381,13 @@ export const layoutCartesianAxis = (
   const originValue = originPlacement?.origin ?? 0;
   const axisY =
     originPlacement !== undefined && isX
-      ? projectY.coordinate(originValue) + (side === 'top' ? -offset : offset)
+      ? projectY.map(originValue) + (side === 'top' ? -offset : offset)
       : side === 'top'
         ? top - offset
         : bottom + offset;
   const axisX =
     originPlacement !== undefined && !isX
-      ? projectX.coordinate(originValue) + (side === 'left' ? -offset : offset)
+      ? projectX.map(originValue) + (side === 'left' ? -offset : offset)
       : side === 'right'
         ? right + offset
         : left - offset;
@@ -431,7 +431,7 @@ export const layoutCartesianAxis = (
     ? ticks.values.map((value, index) => ({
         value,
         label: ticks.labels[index],
-        projected: project.coordinate(value),
+        projected: project.map(value),
       }))
     : [];
   const visibleTickMarkEntries =
@@ -599,7 +599,7 @@ export const layoutCartesian1DAxis = (
     ? guideContext.xTicks.values.map((value, index) => ({
         value,
         label: guideContext.xTicks.labels[index],
-        projected: scale.coordinate(value),
+        projected: scale.map(value),
       }))
     : [];
   const visibleTickMarkEntries =

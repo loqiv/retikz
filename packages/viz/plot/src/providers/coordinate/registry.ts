@@ -22,7 +22,7 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
  *   operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧
  * @param custom 自定义坐标定义；省略时仅注册内置坐标系
  * @returns 按坐标类型索引的完整定义表
- * @throws {RetikzPlotError} 位置角色重复、非规范 `[x, y, z]` 前缀、`maxAxisReservePasses` 非正整数或注册类型冲突
+ * @throws {RetikzPlotError} 位置角色重复、非规范 `[x, y, z]` 前缀或注册类型冲突
  */
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
@@ -59,32 +59,17 @@ export const resolveCoordinateRegistry = (
     }
   };
 
-  const assertMaxAxisReservePasses = (type: string, maxPasses: number | undefined): void => {
-    if (maxPasses === undefined) return;
-    if (!Number.isInteger(maxPasses) || maxPasses < 1) {
-      throw new RetikzPlotError(
-        `plot: coordinate "${type}" maxAxisReservePasses must be a positive integer (got ${String(maxPasses)})`,
-        {
-          code: RetikzPlotErrorCode.LayoutInvalid,
-          details: { providerKey: type, received: maxPasses, expected: 'positive integer' },
-        },
-      );
-    }
-  };
-
   const registry = new Map<string, AnyCoordinateDefinition>();
 
   for (const def of BUILTIN_COORDINATES) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
-    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     registry.set(type, def);
   }
 
   for (const def of custom ?? []) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
-    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     if (registry.has(type)) {
       throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`, {
         code: RetikzPlotErrorCode.ProviderDuplicate,

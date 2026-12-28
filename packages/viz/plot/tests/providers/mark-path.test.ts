@@ -1245,12 +1245,8 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         x: literal('x'),
         y: literal('y'),
       }),
-      projectionSchemas: {
+      projection: {
         segment: strictObject({ mode: literal('arc') }),
-      },
-      scaleBinding: {
-        read: operation => ({ x: operation.x, y: operation.y }),
-        bind: (source, scaleNames) => ({ ...source, ...scaleNames }),
       },
       layout: (_operation, ctx) => ({
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
@@ -1264,8 +1260,8 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
           { x: { scale: xPos }, y: { scale: yPos } },
           {
             mapRoles: ([x, y]) => {
-              const px = xPos.coordinate(x);
-              const py = yPos.coordinate(y);
+              const px = xPos.map(x);
+              const py = yPos.map(y);
               return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
             },
             projectPoint: ([px, py]) => [px, py],

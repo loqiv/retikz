@@ -29,7 +29,7 @@ const archDefinition = defineCoordinate({
       { x: { scale } },
       {
         mapRoles: ([value]) => {
-          const x = scale.coordinate(value);
+          const x = scale.map(value);
           return Number.isFinite(x) ? [x] : null;
         },
         projectPoint: ([x]) => (Number.isFinite(x) ? [x, layout.plotArea.height - operation.archHeight] : null),
@@ -89,35 +89,6 @@ describe('坐标注册与比例尺绑定契约', () => {
 
     expect(bound).toMatchObject({ x: 'angle-scale', y: 'radius-scale' });
     expect(readCoordinateScaleNames(definition, bound)).toEqual({ x: 'angle-scale', y: 'radius-scale' });
-  });
-
-  it('自定义比例尺绑定拥有角色映射并保留无关操作字段', () => {
-    const definition = defineCoordinate({
-      type: 'named-scale',
-      schema: object({ type: literal('named-scale'), x: number(), horizontalScale: string().optional() }),
-      roles: ['x'],
-      scaleBinding: {
-        read: operation => ({ x: operation.horizontalScale }),
-        bind: (operation, scaleNames) => ({
-          ...operation,
-          ...(scaleNames.x === undefined ? {} : { horizontalScale: scaleNames.x }),
-        }),
-      },
-      layout: () => {
-        throw new Error('Scale binding contract test does not resolve coordinate geometry');
-      },
-      createFrame: () => {
-        throw new Error('Scale binding contract test does not resolve coordinate geometry');
-      },
-    });
-    const operation = { type: 'named-scale' as const, x: 42 };
-
-    expect(readCoordinateScaleNames(definition, operation)).toEqual({});
-    expect(bindCoordinateScaleNames(definition, operation, { x: 'horizontal' })).toEqual({
-      type: 'named-scale',
-      x: 42,
-      horizontalScale: 'horizontal',
-    });
   });
 
   it('resolveCoordinateRegistry 接受自定义 definition 数组并按 type 注册', () => {

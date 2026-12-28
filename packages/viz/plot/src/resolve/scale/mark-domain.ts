@@ -118,8 +118,8 @@ const calculateGroupPadding = (
       )
         continue;
 
-      const coordinate = sample.actual ?? finalScale.coordinate(sample.value);
-      const distance = (coordinate - start) * Math.sign(end - start);
+      const mappedValue = sample.actual ?? finalScale.map(sample.value);
+      const distance = (mappedValue - start) * Math.sign(end - start);
       if (
         !Number.isFinite(distance) ||
         (observation.fixed.lower === undefined && distance < sample.lower + observation.clearance.lower) ||
@@ -336,7 +336,7 @@ export const createMarkPaddingContext = ({
         const inner = mapping.createScale(frozenPadding, effectiveRange);
         const result: PositionScale = registerPositionScaleRebuilder(
           {
-            coordinate: inner.coordinate,
+            map: inner.map,
             domain: inner.domain,
             range: inner.range,
             ticks: inner.ticks,

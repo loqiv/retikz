@@ -133,7 +133,7 @@ export const createPositionScale = (
     (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous);
 
   const scale: PositionScale = {
-    coordinate: value => {
+    map: value => {
       const result = initial.map(parseScaleScalar(value));
       if (result === undefined) return NaN;
       if (typeof result !== 'number' || !Number.isFinite(result))

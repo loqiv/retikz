@@ -202,7 +202,7 @@ describe('独立注释', () => {
 
   it('使用声明的坐标角色和边缘的最终反转范围', () => {
     const scale: PositionScale = {
-      coordinate: value => Number(value) * 10,
+      map: value => Number(value) * 10,
       domain: () => [0, 10],
       bandwidth: 0,
       step: 0,

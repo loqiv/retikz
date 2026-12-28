@@ -69,7 +69,7 @@ const sineCoordinate = defineCoordinate({
       { x: {} },
       {
         mapRoles: roleValues => {
-          const screenX = scale.coordinate(roleValues[0]);
+          const screenX = scale.map(roleValues[0]);
           return Number.isFinite(screenX) ? [screenX] : null;
         },
         projectPoint: ([screenX]) =>
@@ -101,7 +101,7 @@ const bridgeCoordinate = defineCoordinate({
     const archHeight = operation.archHeight ?? ARCH_HEIGHT;
 
     const mapRoles = (values: ReadonlyArray<unknown>) => {
-      const mapped = [xScale.coordinate(values[0]), yScale.coordinate(values[1])];
+      const mapped = [xScale.map(values[0]), yScale.map(values[1])];
       return mapped.every(Number.isFinite) ? mapped : null;
     };
     const projectPoint = (values: ReadonlyArray<number>): [number, number] => {
@@ -173,8 +173,8 @@ const uvCoordinate = defineCoordinate({
       { x: { scale: uScale }, y: { scale: vScale } },
       {
         mapRoles: values => {
-          const u = uScale.coordinate(values[0]);
-          const v = vScale.coordinate(values[1]);
+          const u = uScale.map(values[0]);
+          const v = vScale.map(values[1]);
           return Number.isFinite(u) && Number.isFinite(v) ? [u, v] : null;
         },
         projectPoint: ([u, v]) => (Number.isFinite(u) && Number.isFinite(v) ? [u, v] : null),
@@ -215,7 +215,7 @@ const defineSineCoordinate = (
       const width = layout.plotArea.width;
 
       const mapRoles = (roleValues: ReadonlyArray<unknown>) => {
-        const sx = scale.coordinate(roleValues[0]);
+        const sx = scale.map(roleValues[0]);
         return Number.isFinite(sx) ? [sx] : null;
       };
       const projectPoint = (mappedValues: ReadonlyArray<number>): [number, number] => {
@@ -502,7 +502,7 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
             'bridge-no-area',
             { x: { scale: context.scales.x }, y: { scale: context.scales.y } },
             {
-              mapRoles: ([x, y]) => [context.scales.x!.coordinate(x), context.scales.y!.coordinate(y)],
+              mapRoles: ([x, y]) => [context.scales.x!.map(x), context.scales.y!.map(y)],
               projectPoint: ([px, py]) => [px, py],
               plotAreaGeometry: null,
             },
@@ -653,7 +653,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'diamond',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
             plotAreaGeometry: {
               position: [layout.plotArea.width / 2, layout.plotArea.height / 2],
@@ -664,11 +664,11 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         );
       },
       guides: {
-        projectGridLine: (_operation, _frame, layout, { role, coordinate }) =>
-          role === 'x' && Number.isFinite(coordinate)
+        projectGridLine: (_operation, _frame, layout, { role, mappedValue }) =>
+          role === 'x' && Number.isFinite(mappedValue)
             ? [
-                { kind: 'move', to: [coordinate, 0] },
-                { kind: 'line', to: [coordinate, layout.plotArea.height] },
+                { kind: 'move', to: [mappedValue, 0] },
+                { kind: 'line', to: [mappedValue, layout.plotArea.height] },
               ]
             : null,
       },
@@ -730,214 +730,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(customGridScopes.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('外层轴溢出收敛只迭代 layout/createFrame 与 guides.layoutAxes，收敛后仅投影发射一次 guides.projectGridLine', () => {
-    const events: Array<string> = [];
-    const seenReserves: Array<number> = [];
-    let gridLogged = false;
-
-    const convergentCoord = defineCoordinate({
-      type: 'convergent',
-      schema: object({ type: literal('convergent') }),
-      roles: ['x', 'y'],
-      maxAxisReservePasses: 3,
-      refineAxisReserve: (_op, context) => {
-        const needMore = context.plotArea.height === context.height;
-        events.push(`refine:${needMore ? 0 : 1}`);
-        return needMore ? { top: 0, right: 0, bottom: 20, left: 0 } : null;
-      },
-      layout: (_op, context) => {
-        const bottomReserve = context.reserve.bottom;
-        seenReserves.push(bottomReserve);
-        events.push(`layout:${bottomReserve}`);
-        const plotArea = {
-          x: 0,
-          y: 0,
-          width: context.size.width,
-          height: context.size.height - bottomReserve,
-        };
-        return {
-          plotArea,
-          ranges: { x: [0, plotArea.width], y: [plotArea.height, 0] },
-          bottomReserve,
-        };
-      },
-      createFrame: (_op, _layout, context) => {
-        const xScale = context.scales.x!;
-        const yScale = context.scales.y!;
-        return createCoordinateFrame(
-          'convergent',
-          { x: { scale: xScale }, y: { scale: yScale } },
-          {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-            projectPoint: ([px, py]) => [px, py],
-          },
-        );
-      },
-      guides: {
-        layoutAxes: (_op, _frame, layout, axisCtx) => {
-          events.push(`layoutAxes:${layout.bottomReserve}`);
-          return axisCtx.axes.map(() => ({
-            baseline: {
-              commands: [
-                { kind: 'move', to: [0, layout.plotArea.height] },
-                { kind: 'line', to: [layout.plotArea.width, layout.plotArea.height] },
-              ],
-            },
-            tickLabels: [],
-          }));
-        },
-        projectGridLine: (_op, _frame, layout, { role, coordinate }) => {
-          if (!gridLogged) {
-            gridLogged = true;
-            events.push(`projectGridLine:${layout.bottomReserve}`);
-          }
-          return role === 'x'
-            ? [
-                { kind: 'move', to: [coordinate, 0] },
-                { kind: 'line', to: [coordinate, layout.plotArea.height] },
-              ]
-            : null;
-        },
-      },
-    });
-
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'd' },
-      scales: [],
-      coordinate: { type: 'convergent' },
-      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-      guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 10] }, grid: true }],
-    });
-    const root = expandOf(
-      spec,
-      {
-        d: [
-          { x: 0, y: 0 },
-          { x: 10, y: 10 },
-        ],
-      },
-      { ...opts([convergentCoord]), provenance: true },
-    );
-
-    expect(seenReserves).toEqual([0, 20]);
-    expect(events).toEqual([
-      'layout:0',
-      'layoutAxes:0',
-      'refine:0',
-      'layout:20',
-      'layoutAxes:20',
-      'refine:1',
-      'projectGridLine:20',
-    ]);
-    const scopes = root.children.filter((child): child is IRScope => !('namespace' in child) && child.type === 'scope');
-    const axisScope = scopes.find(scope => scope.meta?.layer === 'axis');
-    const gridScope = scopes.find(scope => scope.meta?.layer === 'grid');
-    expect(axisScope).toBeDefined();
-    expect(gridScope).toBeDefined();
-    // 收敛后最终高度为 240 - 20 = 220，轴与网格均按最终帧发射
-    const axisPath = axisScope!.children[0] as { type: string; children: Array<{ to?: [number, number] }> };
-    expect(axisPath.children[0]?.to?.[1]).toBe(220);
-    const gridPath = gridScope!.children[0] as { type: string; children: Array<{ to?: [number, number] }> };
-    expect(gridPath.children[1]?.to?.[1]).toBe(220);
-  });
-
-  it('maxAxisReservePasses 校验非法值并遵守默认（3 轮）与显式轮数上限，且保留空轴 null 槽位对齐', () => {
-    const makeDef = (type: string, maxAxisReservePasses?: number) => {
-      const observedSlots: Array<Array<boolean>> = [];
-      let resolveCount = 0;
-      const def = defineCoordinate({
-        type,
-        schema: object({ type: literal(type) }),
-        roles: ['x', 'y'],
-        ...(maxAxisReservePasses !== undefined ? { maxAxisReservePasses } : {}),
-        refineAxisReserve: (_op, context) => {
-          observedSlots.push(context.axisLayouts.map(layout => layout !== null));
-          return { top: 0, right: 0, bottom: 5, left: 0 };
-        },
-        layout: (_op, context) => {
-          resolveCount += 1;
-          return {
-            plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
-            ranges: { x: [0, context.size.width], y: [context.size.height, 0] },
-          };
-        },
-        createFrame: (_op, _layout, context) => {
-          const xScale = context.scales.x!;
-          const yScale = context.scales.y!;
-          return createCoordinateFrame(
-            type,
-            { x: { scale: xScale }, y: { scale: yScale } },
-            {
-              mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-              projectPoint: ([px, py]) => [px, py],
-            },
-          );
-        },
-        guides: {
-          layoutAxes: (_op, _frame, layout, axisCtx) =>
-            axisCtx.axes.map((_axis, index) =>
-              index === 0
-                ? null
-                : {
-                    baseline: {
-                      commands: [
-                        { kind: 'move', to: [0, 0] },
-                        { kind: 'line', to: [0, layout.plotArea.height] },
-                      ],
-                    },
-                    tickLabels: [],
-                  },
-            ),
-        },
-      });
-      return { def, getResolveCount: () => resolveCount, observedSlots };
-    };
-
-    const runWith = (type: string, maxPasses?: number) => {
-      const built = makeDef(type, maxPasses);
-      const spec = PlotSchema.parse({
-        namespace: 'plot',
-        type: 'plot',
-        data: { reference: 'd' },
-        scales: [],
-        coordinate: { type },
-        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-        guides: [
-          { type: 'axis', dimension: 'x' },
-          { type: 'axis', dimension: 'y' },
-        ],
-      });
-      expandOf(
-        spec,
-        {
-          d: [
-            { x: 0, y: 0 },
-            { x: 10, y: 10 },
-          ],
-        },
-        opts([built.def]),
-      );
-      return built;
-    };
-
-    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1, 1.5]) {
-      expect(() => runWith('bad-passes', invalid)).toThrow(/bad-passes.*maxAxisReservePasses/);
-    }
-
-    const defaultCapped = runWith('default-cap');
-    expect(defaultCapped.getResolveCount()).toBe(3);
-    expect(defaultCapped.observedSlots).toEqual([
-      [false, true],
-      [false, true],
-    ]);
-
-    const explicitCapped = runWith('explicit-cap', 2);
-    expect(explicitCapped.getResolveCount()).toBe(2);
-    expect(explicitCapped.observedSlots).toEqual([[false, true]]);
-  });
-
   it('跨视图显式开启网格投放到无 lowerGrid 的自定义视图时报错，且校验目标坐标系角色', () => {
     const noGridCoord = defineCoordinate({
       type: 'no-grid-target',
@@ -954,7 +746,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'no-grid-target',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
             projectSegment: null,
           },
@@ -1062,7 +854,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'tracked-facet',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
           },
         );
@@ -1154,7 +946,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'mismatch-axes',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
           },
         );
@@ -1195,7 +987,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'facet-mismatch-axes',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
           },
         );
@@ -1256,15 +1048,15 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'no-role-scale-grid',
           { x: {}, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
           },
         );
       },
       guides: {
-        projectGridLine: (_op, _frame, layout, { coordinate }) => [
-          { kind: 'move', to: [coordinate, 0] },
-          { kind: 'line', to: [coordinate, layout.plotArea.height] },
+        projectGridLine: (_op, _frame, layout, { mappedValue }) => [
+          { kind: 'move', to: [mappedValue, 0] },
+          { kind: 'line', to: [mappedValue, layout.plotArea.height] },
         ],
       },
     });
@@ -1301,7 +1093,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       ),
     ).not.toThrow();
 
-    // 3. 退化网格曲线跳过，合法曲线仍正常发射；多视图路由到同帧的重复网格放置键按 axisRoleName fail-loud
+    // 3. 退化网格曲线跳过，合法曲线仍正常发射；多视图路由到同帧的重复网格放置键按角色与位置键 fail-loud
     let gridCallIndex = 0;
     const customGridCoord = defineCoordinate({
       type: 'degenerate-and-routed-grid',
@@ -1321,26 +1113,25 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'degenerate-and-routed-grid',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
           },
         );
       },
       guides: {
-        axisRoleName: role => (role === 'x' ? 'theta' : 'rho'),
-        projectGridLine: (_op, _frame, layout, { coordinate }) => {
+        projectGridLine: (_op, _frame, layout, { mappedValue }) => {
           const mode = gridCallIndex++;
-          if (mode === 0) return [{ kind: 'move', to: [coordinate, 0] }];
+          if (mode === 0) return [{ kind: 'move', to: [mappedValue, 0] }];
           if (mode === 1)
             return [
               { kind: 'move', to: [Number.NaN, 0] },
-              { kind: 'line', to: [coordinate, layout.plotArea.height] },
+              { kind: 'line', to: [mappedValue, layout.plotArea.height] },
             ];
           if (mode === 2) return [{ kind: 'arc', center: [100, 100], radius: 0, startAngle: 0, endAngle: 360 }];
           if (mode === 3) return [{ kind: 'arc', center: [100, 100], radius: 40, startAngle: 0, endAngle: Number.NaN }];
           return [
-            { kind: 'move', to: [coordinate, 0] },
-            { kind: 'line', to: [coordinate, layout.plotArea.height] },
+            { kind: 'move', to: [mappedValue, 0] },
+            { kind: 'line', to: [mappedValue, layout.plotArea.height] },
           ];
         },
       },
@@ -1380,7 +1171,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(degenerateGridScope!.children).toHaveLength(1);
     expect((degenerateGridScope!.children[0] as { children: Array<unknown> }).children).toHaveLength(2);
 
-    // 跨视图路由到同一目标帧的重复网格放置键应按 axisRoleName ('theta:auto') 报重
+    // 跨视图路由到同一目标帧的重复网格放置键应按角色与位置键 ('x:auto') 报重
     expect(() =>
       expandOf(
         PlotSchema.parse({
@@ -1425,7 +1216,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
         opts([customGridCoord]),
       ),
-    ).toThrow(/duplicate axis.*theta:auto/i);
+    ).toThrow(/duplicate axis.*x:auto/i);
   });
 
   it('反转 scaffold track + containment + includeDomain 下轴跨度、刻度坐标、网格跨度与域端点语义独立且准确', () => {
@@ -1525,7 +1316,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     }
     // 2. includeDomain 追加的端点严格对齐当前映射比例尺 activeTopXRange（含 5 的中点 + 收窄后的两端点）
     expect(gridXs).toHaveLength(3);
-    expect(gridXs[0]).toBeCloseTo(topFrame.roles.x.scale!.coordinate(5), 5);
+    expect(gridXs[0]).toBeCloseTo(topFrame.roles.x.scale!.map(5), 5);
     expect(gridXs[1]).toBeCloseTo(activeTopXRange[0], 5);
     expect(gridXs[2]).toBeCloseTo(activeTopXRange[1], 5);
     // 3. 正交 y 网格跨度对齐 top track 的完整 y band 跨度
@@ -1553,7 +1344,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(baselineSteps[0].to![0]).toBeCloseTo(unnarrowedXRange[0], 5);
     expect(baselineSteps[1].to![0]).toBeCloseTo(unnarrowedXRange[1], 5);
     const tickLineSteps = axisPaths[1].children as Array<{ to?: [number, number] }>;
-    expect(tickLineSteps[0].to![0]).toBeCloseTo(topFrame.roles.x.scale!.coordinate(5), 5);
+    expect(tickLineSteps[0].to![0]).toBeCloseTo(topFrame.roles.x.scale!.map(5), 5);
   });
 
   it('通用曲轴回退（省略 layoutAxes）在轨道与 containment 下按 roleRanges 采样轴基线并保留活跃刻度映射', () => {
@@ -1574,8 +1365,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         const yScale = context.scales.y!;
 
         const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-          const x = xScale.coordinate(values[0]);
-          const y = yScale.coordinate(values[1]);
+          const x = xScale.map(values[0]);
+          const y = yScale.map(values[1]);
           return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
         };
         const projectPoint = (values: ReadonlyArray<number>): [number, number] | null =>
@@ -1605,13 +1396,13 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       },
       // 仅提供 projectGridLine、省略 layoutAxes 以触发通用曲轴回退
       guides: {
-        projectGridLine: (_operation, _frame, layout, { role, coordinate, roleRanges, logicalRanges }) => {
-          if (!Number.isFinite(coordinate)) return null;
+        projectGridLine: (_operation, _frame, layout, { role, mappedValue, roleRanges, logicalRanges }) => {
+          if (!Number.isFinite(mappedValue)) return null;
           if (role === 'x') {
             const [y0, y1] = roleRanges?.y ?? logicalRanges.y ?? layout.ranges.y;
             return [
-              { kind: 'move', to: [coordinate, y0] },
-              { kind: 'line', to: [coordinate, y1] },
+              { kind: 'move', to: [mappedValue, y0] },
+              { kind: 'line', to: [mappedValue, y1] },
             ];
           }
           return null;
@@ -1701,86 +1492,15 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       (child): child is IRPath => !('namespace' in child) && child.type === 'path',
     );
     const baselineSteps = axisPaths[0].children as Array<{ to?: [number, number] }>;
-    // 通用曲轴基线使用未收窄的 sharedX roleRanges 覆盖，而首刻度点落在收窄后的活跃 scale.coordinate(0)
+    // 通用曲轴基线使用未收窄的 sharedX roleRanges 覆盖，而首刻度点落在收窄后的活跃 scale.map(0)
     expect(baselineSteps[0].to![0]).toBeCloseTo(sharedX[0], 5);
     expect(baselineSteps[baselineSteps.length - 1].to![0]).toBeCloseTo(sharedX[1], 5);
     const tickLineSteps = axisPaths[1].children as Array<{ to?: [number, number] }>;
-    expect(tickLineSteps[0].to![0]).toBeCloseTo(topFrame.roles.x.scale!.coordinate(0), 5);
+    expect(tickLineSteps[0].to![0]).toBeCloseTo(topFrame.roles.x.scale!.map(0), 5);
   });
 
-  it('分面合并可见轴跨复用与增量批次按 axisRoleName 碰撞时 fail-loud，且同维对侧无 ID 轴的未派发显式网格不误伤主题默认网格', () => {
-    // 1. 分面跨复用（y）与增量批次（x）经 axisRoleName 映射到同一规范名并均用 auto 时应报重复放置
-    const collidingRoleCoord = defineCoordinate({
-      type: 'colliding-facet-role',
-      schema: strictObject({ type: literal('colliding-facet-role') }),
-      roles: ['x', 'y'],
-      layout: (_op, context) => ({
-        plotArea: { x: 20, y: 20, width: context.size.width - 40, height: context.size.height - 40 },
-        ranges: { x: [20, context.size.width - 20], y: [context.size.height - 20, 20] },
-      }),
-      createFrame: (_op, _layout, context) => {
-        const xScale = context.scales.x!;
-        const yScale = context.scales.y!;
-        return createCoordinateFrame(
-          'colliding-facet-role',
-          { x: { scale: xScale }, y: { scale: yScale } },
-          {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-            projectPoint: ([px, py]) => [px, py],
-          },
-        );
-      },
-      guides: {
-        axisRoleName: () => 'shared',
-        layoutAxes: (_op, _frame, _layout, axisContext) =>
-          axisContext.axes.map(() => ({
-            baseline: {
-              commands: [
-                { kind: 'move', to: [20, 20] },
-                { kind: 'line', to: [100, 20] },
-              ],
-            },
-            tickLabels: [],
-          })),
-      },
-    });
-    const facetCollideSpec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'd' },
-      scales: [],
-      view: {
-        defaultView: 'main',
-        arrangements: [
-          {
-            kind: 'facet',
-            id: 'f',
-            view: 'main',
-            coordinate: { type: 'colliding-facet-role' },
-            column: { field: 'panel' },
-          },
-        ],
-      },
-      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-      guides: [
-        { type: 'axis', dimension: 'x' },
-        { type: 'axis', dimension: 'y' },
-      ],
-    });
-    expect(() =>
-      expandOf(
-        facetCollideSpec,
-        {
-          d: [
-            { panel: 'A', x: 1, y: 2 },
-            { panel: 'B', x: 3, y: 4 },
-          ],
-        },
-        opts([collidingRoleCoord]),
-      ),
-    ).toThrow(/duplicate axis.*shared:auto/i);
-
-    // 2. 同维对侧无 ID 轴：底轴显式 grid: { applyTo: 'none' }，顶轴仅继承主题默认网格；目标帧缺 roleScales 或缺 projectGridLine 时均不应误报
+  it('同维对侧无 ID 轴的未派发显式网格不误伤主题默认网格', () => {
+    // 同维对侧无 ID 轴：底轴显式 grid: { applyTo: 'none' }，顶轴仅继承主题默认网格；目标帧缺 roleScales 或缺 projectGridLine 时均不应误报
     const missingScaleCoord = defineCoordinate({
       type: 'missing-scale-opposite-grid',
       schema: strictObject({ type: literal('missing-scale-opposite-grid') }),
@@ -2030,8 +1750,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         const xScale = context.scales.x!;
         const yScale = context.scales.y!;
         const mapRoles = ([a, r]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-          const ma = xScale.coordinate(a);
-          const mr = yScale.coordinate(r);
+          const ma = xScale.map(a);
+          const mr = yScale.map(r);
           return Number.isFinite(ma) && Number.isFinite(mr) ? [ma, mr] : null;
         };
         const projectPoint = ([angleDeg, radius]: ReadonlyArray<number>): [number, number] =>
@@ -2063,14 +1783,14 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         );
       },
       guides: {
-        projectGridLine: (_op, _frame, _layout, { role, coordinate }) =>
-          role === 'y' && coordinate > 0
+        projectGridLine: (_op, _frame, _layout, { role, mappedValue }) =>
+          role === 'y' && mappedValue > 0
             ? [
                 {
                   kind: 'ellipseArc',
                   center: [cx, cy],
-                  radiusX: coordinate,
-                  radiusY: coordinate * 0.6,
+                  radiusX: mappedValue,
+                  radiusY: mappedValue * 0.6,
                   rotation: rotDeg,
                   startAngle: 0,
                   endAngle: 180,
@@ -2160,9 +1880,9 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         const yScale = context.scales.y!;
         const zScale = context.scales.z!;
         const mapRoles = ([x, y, z]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-          const mx = xScale.coordinate(x);
-          const my = yScale.coordinate(y);
-          const mz = zScale.coordinate(z);
+          const mx = xScale.map(x);
+          const my = yScale.map(y);
+          const mz = zScale.map(z);
           return Number.isFinite(mx) && Number.isFinite(my) && Number.isFinite(mz) ? [mx, my, mz] : null;
         };
         const projectPoint = ([mx, my, mz]: ReadonlyArray<number>): [number, number] => [
@@ -2277,7 +1997,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'only-x-scale',
           { x: { scale: xScale }, y: {} },
           {
-            mapRoles: ([x, y]) => [xScale.coordinate(x), Number(y) * 10],
+            mapRoles: ([x, y]) => [xScale.map(x), Number(y) * 10],
             projectPoint: ([mx, my]) => [mx, my],
           },
         );
@@ -2321,7 +2041,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'no-seg',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: ([x, y]) => [xScale.coordinate(x), yScale.coordinate(y)],
+            mapRoles: ([x, y]) => [xScale.map(x), yScale.map(y)],
             projectPoint: ([mx, my]) => [mx, my],
             projectSegment: null,
           },
@@ -2419,7 +2139,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
             `bad-ribbon-${label}`,
             { x: { scale: xScale }, y: { scale: yScale } },
             {
-              mapRoles: ([x, y]) => [xScale.coordinate(x), yScale.coordinate(y)],
+              mapRoles: ([x, y]) => [xScale.map(x), yScale.map(y)],
               projectPoint: ([mx, my]) => [mx, my],
               projectSegment: () => badCommands,
             },
@@ -2497,7 +2217,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'sparse-discrete',
           { x: { scale } },
           {
-            mapRoles: ([cat]) => (cat === 'SKIP' ? null : [scale.coordinate(cat)]),
+            mapRoles: ([cat]) => (cat === 'SKIP' ? null : [scale.map(cat)]),
             projectPoint: ([px]) => (Number.isFinite(px) ? [px, 120] : null),
             projectSegment: null,
           },
@@ -2645,7 +2365,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'layout-state-coord',
           { x: {} },
           {
-            mapRoles: ([v]) => [scale.coordinate(v)],
+            mapRoles: ([v]) => [scale.map(v)],
             projectPoint: ([y]) => [layout.plotArea.x + layout.effectiveRadius, y],
           },
         );
@@ -2791,7 +2511,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const pass1 = resolvePass();
     const oldXScale = pass1.frame.roles.x.scale!;
     const snapshot = {
-      coord0: oldXScale.coordinate(0),
+      coord0: oldXScale.map(0),
       domain: [...oldXScale.domain()],
       range: [...oldXScale.range()],
       step: oldXScale.step,
@@ -2803,8 +2523,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const pass2 = resolvePass();
     const newXScale = pass2.frame.roles.x.scale!;
     // 新帧比例尺已反映留白更新，旧帧比例尺完全保持原快照不变
-    expect(newXScale.coordinate(0)).not.toBeCloseTo(snapshot.coord0, 3);
-    expect(oldXScale.coordinate(0)).toBe(snapshot.coord0);
+    expect(newXScale.map(0)).not.toBeCloseTo(snapshot.coord0, 3);
+    expect(oldXScale.map(0)).toBe(snapshot.coord0);
     expect(oldXScale.domain()).toEqual(snapshot.domain);
     expect(oldXScale.range()).toEqual(snapshot.range);
     expect(oldXScale.step).toBe(snapshot.step);
@@ -2857,8 +2577,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       roles: ['x', 'y'],
       initialRanges: () => ({ x: undefined }),
       layout: (_op, ctx) => {
-        observed.x = ctx.roles.x?.scale.range();
-        observed.y = ctx.roles.y?.scale.range();
+        observed.x = ctx.scales.x?.range();
+        observed.y = ctx.scales.y?.range();
         return {
           plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
           ranges: {},
@@ -2869,7 +2589,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'minimal-2d',
           { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
           {
-            mapRoles: ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
+            mapRoles: ([x, y]) => [ctx.scales.x!.map(x), ctx.scales.y!.map(y)],
             projectPoint: ([mx, my]) => [mx, my],
           },
         ),
@@ -2923,8 +2643,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       roles: ['x', 'y'],
       domainPadding: { roles: ['x', 'y'], screenAxes: { x: 'y', y: 'x' } },
       layout: (_op, ctx) => {
-        observed.x = ctx.roles.x?.scale.range();
-        observed.y = ctx.roles.y?.scale.range();
+        observed.x = ctx.scales.x?.range();
+        observed.y = ctx.scales.y?.range();
         return {
           plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
           ranges: { x: [ctx.size.height, 0], y: [0, ctx.size.width] },
@@ -2935,7 +2655,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           'transposed-2d',
           { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
           {
-            mapRoles: ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
+            mapRoles: ([x, y]) => [ctx.scales.x!.map(x), ctx.scales.y!.map(y)],
             projectPoint: ([mx, my]) => [my, mx],
           },
         ),
@@ -2997,18 +2717,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       type: 'default-bound-2d',
       schema: strictObject({
         type: literal('default-bound-2d'),
-        u: string().default('sx'),
-        v: string().default('sy'),
+        x: string().default('sx'),
+        y: string().default('sy'),
       }),
       roles: ['x', 'y'],
-      scaleBinding: {
-        read: op => ({ x: op.u, y: op.v }),
-        bind: (op, names) => ({
-          ...op,
-          ...(names.x !== undefined ? { u: names.x } : {}),
-          ...(names.y !== undefined ? { v: names.y } : {}),
-        }),
-      },
       layout: (_op, ctx) => ({
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
         ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
@@ -3019,8 +2731,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
           {
             mapRoles: ([x, y]) => {
-              const mx = ctx.scales.x!.coordinate(x);
-              const my = ctx.scales.y!.coordinate(y);
+              const mx = ctx.scales.x!.map(x);
+              const my = ctx.scales.y!.map(y);
               return Number.isFinite(mx) && Number.isFinite(my) ? [mx, my] : null;
             },
             projectPoint: ([mx, my]) => [mx, my],
@@ -3037,7 +2749,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         ),
     });
 
-    // 1. scaffold 坐标省略显式 u/v，依赖 schema 默认绑定反向比例尺 sx(reverse: true)
+    // 1. scaffold 坐标省略显式 x/y，依赖 schema 默认绑定反向比例尺 sx(reverse: true)
     const trackSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',

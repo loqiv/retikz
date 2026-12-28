@@ -11,7 +11,7 @@ const scaleOf = (
   domain: ReadonlyArray<string | number>,
   ticks: Array<string | number>,
 ): PositionScale => ({
-  coordinate: value => (typeof value === 'number' ? value : domain.indexOf(value as string) * 10),
+  map: value => (typeof value === 'number' ? value : domain.indexOf(value as string) * 10),
   domain: () => domain,
   bandwidth: 0,
   step: 0,

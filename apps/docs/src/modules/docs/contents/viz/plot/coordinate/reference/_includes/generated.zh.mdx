@@ -442,10 +442,10 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## 定义与注册
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={173}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={153}>CoordinateDefinition</ApiSourceLink>
 
 仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；
-数据收集、比例尺推导、不可变范围重建、刻度解析与轴溢出收敛统一由 `resolve/coordinate` 编排
+数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排
 
 <DocTabs defaultValue="members">
 
@@ -458,18 +458,13 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 | `TCoordinateOperation` (泛型) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                                                                                                | —      | 坐标系 schema 解析的操作类型                                                                                                    |
 | `TLayout` (泛型)              | `extends CoordinateLayout = CoordinateLayout`                                                                                                                                  | —      | `layout` 返回并透传给 `createFrame` / `guides` 的布局状态类型                                                                   |
 | `TType` (泛型)                | `extends string = TCoordinateOperation['type']`                                                                                                                                | —      | 坐标系注册键，默认取操作的 `type`                                                                                               |
-| `cellProjectionChannels?`     | `Readonly<Record<string, string>>`                                                                                                                                             | —      | 伴生单元投影通道名到 `projectCell` 投影参数键的映射表                                                                           |
-| `channels?`                   | `ReadonlyArray<AnyChannelDefinition>`                                                                                                                                          | —      | 该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用）                          |
 | `createFrame`                 | `(operation: TCoordinateOperation, layout: TLayout, context: CoordinateFrameContext) => CoordinateFrame`                                                                       | —      | 第二段纯空间帧构造：基于最终不可变比例尺与 `layout` 状态构造 `CoordinateFrame`                                                  |
 | `domainPadding?`              | `CoordinateDomainPaddingCapability`                                                                                                                                            | —      | 位置角色的输出空间边界度量能力                                                                                                  |
 | `guides?`                     | `CoordinateGuideDefinition<TCoordinateOperation, TLayout>`                                                                                                                     | —      | 可选的静态空间引导几何定义；由 `resolve` 层绑定 `operation`/`frame`/`layout` 产出 `CoordinateGuideCapability`                   |
 | `initialRanges?`              | `(operation: TCoordinateOperation, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —      | 预建阶段各角色的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回该角色范围后再建尺                                    |
 | `layout`                      | `(operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout`                                                                                               | —      | 第一段纯几何布局：根据预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义布局状态                                   |
-| `maxAxisReservePasses?`       | `number`                                                                                                                                                                       | —      | 外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3`             |
-| `projectionSchemas?`          | `CoordinateProjectionSchemas`                                                                                                                                                  | —      | 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约）                                              |
-| `refineAxisReserve?`          | `(operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —      | 根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛                                                        |
+| `projection?`                 | `CoordinateProjectionDefinition`                                                                                                                                               | —      | 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）                           |
 | `roles`                       | `CoordinateRoleTuple`                                                                                                                                                          | —      | 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 |
-| `scaleBinding?`               | `CoordinateScaleBinding<TCoordinateOperation>`                                                                                                                                 | —      | operation 字段与统一位置 role 之间的可选 scale binding；默认使用 role 同名字段                                                  |
 | `schema`                      | `ZodType<TCoordinateOperation>`                                                                                                                                                | —      | 完整 coordinate operation schema，其 `type` 字段须与定义一致                                                                    |
 | `type`                        | `TType`                                                                                                                                                                        | —      | 坐标系唯一注册键，须与 `schema` 声明的 `type` 字面量一致                                                                        |
 
@@ -496,12 +491,7 @@ export type CoordinateDefinition<
       height: number;
     }>,
   ) => Readonly<Partial<Record<DimensionRole, NumericRange | null>>>;
-  scaleBinding?: CoordinateScaleBinding<TCoordinateOperation>;
-  projectionSchemas?: CoordinateProjectionSchemas;
-  channels?: ReadonlyArray<AnyChannelDefinition>;
-  cellProjectionChannels?: Readonly<Record<string, string>>;
-  maxAxisReservePasses?: number;
-  refineAxisReserve?: (operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets | null;
+  projection?: CoordinateProjectionDefinition;
   layout: (operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout;
   createFrame: (operation: TCoordinateOperation, layout: TLayout, context: CoordinateFrameContext) => CoordinateFrame;
   guides?: CoordinateGuideDefinition<TCoordinateOperation, TLayout>;
@@ -512,7 +502,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={36}>CoordinateLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayout"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={34}>CoordinateLayout</ApiSourceLink>
 
 坐标系可在此基础上扩展专属几何状态（如极坐标 `center`/`outerRadius`、一维轴 `origin`/`angle`）并通过泛型 `TLayout` 类型安全地透传给 `createFrame` 与 `guides`
 
@@ -544,7 +534,7 @@ export type CoordinateLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={44}>CoordinateLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={42}>CoordinateLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -552,16 +542,17 @@ export type CoordinateLayout = Readonly<{
 
 <ApiTable>
 
-| 成员                         | 类型                                                                                                                                      | 默认值 | 说明                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `readonly axes`              | `ReadonlyArray<InputAxisLayout>`                                                                                                          | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`） |
-| `readonly fontSize`          | `number`                                                                                                                                  | —      | guide / label 使用的基础字号                                                             |
-| `readonly margin?`           | `Partial<BoundsInsets>`                                                                                                                   | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                         |
-| `readonly plotAreaOverride?` | `BoundsRect`                                                                                                                              | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                        |
-| `readonly reserve`           | `BoundsInsets`                                                                                                                            | —      | 合并图例、布局装饰与外层轴溢出收敛后的四边预留                                           |
-| `readonly roles`             | `Readonly<Partial<Record<DimensionRole, Readonly<{`<br />`continuity: PositionScaleContinuity;`<br />`scale: PositionScale;`<br />`}>>>>` | —      | 预建好的各角色比例尺与连续性信息（`initialRanges` 返回 `null` 的延迟角色此时省略）       |
-| `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>`                                                                       | —      | 画布逻辑尺寸                                                                             |
-| `readonly textMeasurer`      | `TextBlockMeasurer`                                                                                                                       | —      | Core 无槽位文本块逻辑尺寸测量器                                                          |
+| 成员                         | 类型                                                                | 默认值 | 说明                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `readonly axes`              | `ReadonlyArray<InputAxisLayout>`                                    | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`） |
+| `readonly fontSize`          | `number`                                                            | —      | guide / label 使用的基础字号                                                             |
+| `readonly labelGap?`         | `number`                                                            | —      | 坐标轴标题与刻度标签之间的固定间距                                                       |
+| `readonly margin?`           | `Partial<BoundsInsets>`                                             | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                         |
+| `readonly plotAreaOverride?` | `BoundsRect`                                                        | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                        |
+| `readonly reserve`           | `BoundsInsets`                                                      | —      | 合并图例与布局装饰后的四边预留                                                           |
+| `readonly scales`            | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —      | 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略）           |
+| `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —      | 画布逻辑尺寸                                                                             |
+| `readonly textMeasurer`      | `TextBlockMeasurer`                                                 | —      | Core 无槽位文本块逻辑尺寸测量器                                                          |
 
 </ApiTable>
 
@@ -576,20 +567,11 @@ export type CoordinateLayoutContext = Readonly<{
     height: number;
   }>;
   fontSize: number;
+  labelGap?: number;
   margin?: Partial<BoundsInsets>;
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
-  roles: Readonly<
-    Partial<
-      Record<
-        DimensionRole,
-        Readonly<{
-          continuity: PositionScaleContinuity;
-          scale: PositionScale;
-        }>
-      >
-    >
-  >;
+  scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   axes: ReadonlyArray<InputAxisLayout>;
   textMeasurer: TextBlockMeasurer;
 }>;
@@ -599,7 +581,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={66}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={64}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -607,14 +589,11 @@ export type CoordinateLayoutContext = Readonly<{
 
 <ApiTable>
 
-| 成员                                | 类型                                                                | 默认值 | 说明                                                                    |
-| ----------------------------------- | ------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `readonly axes`                     | `ReadonlyArray<InputAxisLayout>`                                    | —      | 按最终不可变比例尺刷新后的逐轴候选与可见刻度输入                        |
-| `readonly collectedAxisTicksByRole` | `Readonly<Partial<Record<DimensionRole, TickSet>>>`                 | —      | 由图元领域收集的按角色自定义刻度（如区间边界居中刻度）                  |
-| `readonly continuities`             | `Readonly<Partial<Record<DimensionRole, PositionScaleContinuity>>>` | —      | 各角色位置比例尺的拓扑连续性                                            |
-| `readonly logicalRanges`            | `Readonly<Partial<Record<DimensionRole, NumericRange>>>`            | —      | 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） |
-| `readonly plotArea`                 | `BoundsRect`                                                        | —      | `layout` 产出的绘图区矩形                                               |
-| `readonly scales`                   | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —      | 应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺    |
+| 成员                                | 类型                                                      | 默认值 | 说明                                                                 |
+| ----------------------------------- | --------------------------------------------------------- | ------ | -------------------------------------------------------------------- |
+| `readonly axes`                     | `ReadonlyArray<InputAxisLayout>`                          | —      | 按最终不可变比例尺刷新后的逐轴候选与可见刻度输入                     |
+| `readonly collectedAxisTicksByRole` | `Readonly<Partial<Record<DimensionRole, TickSet>>>`       | —      | 由图元领域收集的按角色自定义刻度（如区间边界居中刻度）               |
+| `readonly scales`                   | `Readonly<Partial<Record<DimensionRole, PositionScale>>>` | —      | 应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺 |
 
 </ApiTable>
 
@@ -624,10 +603,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 ```ts
 export type CoordinateFrameContext = Readonly<{
-  plotArea: BoundsRect;
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
-  continuities: Readonly<Partial<Record<DimensionRole, PositionScaleContinuity>>>;
   axes: ReadonlyArray<InputAxisLayout>;
   collectedAxisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>>;
 }>;
@@ -637,7 +613,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={158}>CoordinateProjectionSchemas</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={136}>CoordinateProjectionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -645,10 +621,11 @@ export type CoordinateFrameContext = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                  | 默认值 | 说明                                                                                             |
-| ------------------- | --------------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `readonly cell?`    | `ZodType<JsonObject>` | —      | 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`                             |
-| `readonly segment?` | `ZodType<JsonObject>` | —      | 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` |
+| 成员                     | 类型                                             | 默认值 | 说明                                                                                             |
+| ------------------------ | ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------ |
+| `readonly cell?`         | `ZodType<JsonObject>`                            | —      | 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`                             |
+| `readonly cellChannels?` | `Readonly<Record<string, AnyChannelDefinition>>` | —      | `projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用）   |
+| `readonly segment?`      | `ZodType<JsonObject>`                            | —      | 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` |
 
 </ApiTable>
 
@@ -657,9 +634,10 @@ export type CoordinateFrameContext = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type CoordinateProjectionSchemas = Readonly<{
+export type CoordinateProjectionDefinition = Readonly<{
   cell?: ZodType<JsonObject>;
   segment?: ZodType<JsonObject>;
+  cellChannels?: Readonly<Record<string, AnyChannelDefinition>>;
 }>;
 ```
 
@@ -667,7 +645,7 @@ export type CoordinateProjectionSchemas = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={221}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={188}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同操作与布局泛型的 definition；取出后由具体 schema parse 与布局结果配对调用
 
@@ -677,22 +655,17 @@ registry 需要存放不同操作与布局泛型的 definition；取出后由具
 
 <ApiTable>
 
-| 成员                      | 类型                                                                                                                                                            | 默认值 | 说明                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `cellProjectionChannels?` | `Readonly<Record<string, string>>`                                                                                                                              | —      | 伴生单元投影通道名到 `projectCell` 投影参数键的映射表                                                                           |
-| `channels?`               | `ReadonlyArray<AnyChannelDefinition>`                                                                                                                           | —      | 该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用）                          |
-| `createFrame`             | `(operation: never, layout: never, context: CoordinateFrameContext) => CoordinateFrame`                                                                         | —      | 泛型擦除后的第二段纯空间帧构造钩子                                                                                              |
-| `domainPadding?`          | `CoordinateDomainPaddingCapability`                                                                                                                             | —      | 位置角色的输出空间边界度量能力                                                                                                  |
-| `guides?`                 | `CoordinateGuideDefinition<never, never>`                                                                                                                       | —      | 泛型擦除后的静态引导几何定义                                                                                                    |
-| `initialRanges?`          | `(operation: never, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —      | 泛型擦除后的预建初始范围声明                                                                                                    |
-| `layout`                  | `(operation: never, context: CoordinateLayoutContext) => CoordinateLayout`                                                                                      | —      | 泛型擦除后的第一段纯几何布局钩子                                                                                                |
-| `maxAxisReservePasses?`   | `number`                                                                                                                                                        | —      | 外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3`             |
-| `projectionSchemas?`      | `CoordinateProjectionSchemas`                                                                                                                                   | —      | 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约）                                              |
-| `refineAxisReserve?`      | `(operation: never, context: CoordinateAxisReserveContext) => BoundsInsets \| null`                                                                             | —      | 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation`                                                    |
-| `roles`                   | `CoordinateRoleTuple`                                                                                                                                           | —      | 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 |
-| `scaleBinding?`           | `CoordinateScaleBinding<never>`                                                                                                                                 | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation                                                            |
-| `schema`                  | `ZodType`                                                                                                                                                       | —      | 不同 definition 的 schema 泛型不同，registry 只负责执行 parse                                                                   |
-| `type`                    | `string`                                                                                                                                                        | —      | 坐标系唯一注册键                                                                                                                |
+| 成员             | 类型                                                                                                                                                            | 默认值 | 说明                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `createFrame`    | `(operation: never, layout: never, context: CoordinateFrameContext) => CoordinateFrame`                                                                         | —      | 泛型擦除后的第二段纯空间帧构造钩子                                                                                              |
+| `domainPadding?` | `CoordinateDomainPaddingCapability`                                                                                                                             | —      | 位置角色的输出空间边界度量能力                                                                                                  |
+| `guides?`        | `CoordinateGuideDefinition<never, never>`                                                                                                                       | —      | 泛型擦除后的静态引导几何定义                                                                                                    |
+| `initialRanges?` | `(operation: never, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —      | 泛型擦除后的预建初始范围声明                                                                                                    |
+| `layout`         | `(operation: never, context: CoordinateLayoutContext) => CoordinateLayout`                                                                                      | —      | 泛型擦除后的第一段纯几何布局钩子                                                                                                |
+| `projection?`    | `CoordinateProjectionDefinition`                                                                                                                                | —      | 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）                           |
+| `roles`          | `CoordinateRoleTuple`                                                                                                                                           | —      | 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 |
+| `schema`         | `ZodType`                                                                                                                                                       | —      | 不同 definition 的 schema 泛型不同，registry 只负责执行 parse                                                                   |
+| `type`           | `string`                                                                                                                                                        | —      | 坐标系唯一注册键                                                                                                                |
 
 </ApiTable>
 
@@ -703,7 +676,7 @@ registry 需要存放不同操作与布局泛型的 definition；取出后由具
 ```ts
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation, CoordinateLayout>,
-  'type' | 'initialRanges' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'layout' | 'createFrame' | 'guides'
+  'type' | 'initialRanges' | 'schema' | 'layout' | 'createFrame' | 'guides'
 > & {
   type: string;
   schema: ZodType;
@@ -714,8 +687,6 @@ export type AnyCoordinateDefinition = Omit<
       height: number;
     }>,
   ) => Readonly<Partial<Record<DimensionRole, NumericRange | null>>>;
-  scaleBinding?: CoordinateScaleBinding<never>;
-  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => BoundsInsets | null;
   layout: (operation: never, context: CoordinateLayoutContext) => CoordinateLayout;
   createFrame: (operation: never, layout: never, context: CoordinateFrameContext) => CoordinateFrame;
   guides?: CoordinateGuideDefinition<never, never>;
@@ -726,7 +697,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={316}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={273}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -776,11 +747,11 @@ operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                              | 说明                                                                                 |
-| ------ | --------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | 自定义坐标定义；省略时仅注册内置坐标系                                               |
-| 返回值 | —         | `Map<string, AnyCoordinateDefinition>`   | 按坐标类型索引的完整定义表                                                           |
-| 错误   | —         | —                                        | 位置角色重复、非规范 `[x, y, z]` 前缀、`maxAxisReservePasses` 非正整数或注册类型冲突 |
+| 类别   | 名称      | 类型 / 签名                              | 说明                                                |
+| ------ | --------- | ---------------------------------------- | --------------------------------------------------- |
+| 参数   | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | 自定义坐标定义；省略时仅注册内置坐标系              |
+| 返回值 | —         | `Map<string, AnyCoordinateDefinition>`   | 按坐标类型索引的完整定义表                          |
+| 错误   | —         | —                                        | 位置角色重复、非规范 `[x, y, z]` 前缀或注册类型冲突 |
 
 </ApiTable>
 
@@ -792,80 +763,6 @@ operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到
 export declare const resolveCoordinateRegistry: (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
 ) => Map<string, AnyCoordinateDefinition>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={114}>CoordinateResolution</ApiSourceLink>
-
-`frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，`logicalRanges` 供分面/多视图补算轴与网格复用，可选 `guides` 提供已绑定的轴布局与网格曲线投影能力
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员            | 类型                                                     | 默认值 | 说明                                                                                                                      |
-| --------------- | -------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `frame`         | `CoordinateFrame`                                        | —      | mark、位置调整与定位器共用的纯空间坐标帧                                                                                  |
-| `guides?`       | `CoordinateGuideCapability`                              | —      | 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 |
-| `logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —      | 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）                                                   |
-| `plotArea`      | `BoundsRect`                                             | —      | 当前坐标系计算出的绘图区                                                                                                  |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type CoordinateResolution = {
-  frame: CoordinateFrame;
-  plotArea: BoundsRect;
-  logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
-  guides?: CoordinateGuideCapability;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateAxisReserveContext</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                   | 类型                                          | 默认值 | 说明                                                                  |
-| ---------------------- | --------------------------------------------- | ------ | --------------------------------------------------------------------- |
-| `readonly axisLayouts` | `ReadonlyArray<CoordinateAxisLayout \| null>` | —      | 当前轮次计算出的坐标轴布局结果（与 `guides` 一一对应，空轴为 `null`） |
-| `readonly frame`       | `CoordinateFrame`                             | —      | 当前轮次已解析的纯空间坐标帧                                          |
-| `readonly guides`      | `ReadonlyArray<IRPlotAxisGuide>`              | —      | 当前轮次参与布局的坐标轴配置列表                                      |
-| `readonly height`      | `number`                                      | —      | 画布高度                                                              |
-| `readonly plotArea`    | `BoundsRect`                                  | —      | 当前轮次已解析的绘图区                                                |
-| `readonly width`       | `number`                                      | —      | 画布宽度                                                              |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type CoordinateAxisReserveContext = Readonly<{
-  frame: CoordinateFrame;
-  plotArea: BoundsRect;
-  guides: ReadonlyArray<IRPlotAxisGuide>;
-  axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
-  width: number;
-  height: number;
-}>;
 ```
 
 </DocTab>
@@ -886,7 +783,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={142}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={101}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -914,68 +811,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={150}>CoordinateScaleBinding</ApiSourceLink>
-
-read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回 operation 自有字段。
-省略该契约时，Plot 默认读取和写入与 role 同名的 operation 字段
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                          | 类型                                                                                                 | 默认值 | 说明                                                      |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------- |
-| `TCoordinateOperation` (泛型) | `extends IRPlotCoordinateOperation`                                                                  | —      | 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析      |
-| `readonly bind`               | `(source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation` | —      | 将按 role 命名的 scale 写入坐标 operation，并保留其它配置 |
-| `readonly read`               | `(operation: TCoordinateOperation) => CoordinateScaleNames`                                          | —      | 从坐标 operation 读取按 role 命名的 scale                 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinateOperation> = Readonly<{
-  read: (operation: TCoordinateOperation) => CoordinateScaleNames;
-  bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={212}>CoordinateScaleBindingDefinition</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员            | 类型                            | 默认值 | 说明                                                                                                                            |
-| --------------- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `roles`         | `CoordinateRoleTuple`           | —      | 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 |
-| `scaleBinding?` | `CoordinateScaleBinding<never>` | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation                                                            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'roles' | 'scaleBinding'>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -983,11 +819,11 @@ export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'ro
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                        | 说明                               |
-| ------ | ------------ | ---------------------------------- | ---------------------------------- |
-| 参数   | `definition` | `CoordinateScaleBindingDefinition` | 坐标定义及其位置角色和可选绑定钩子 |
-|        | `operation`  | `IRPlotCoordinateOperation`        | 已按该定义解析的坐标操作           |
-| 返回值 | —            | `CoordinateScaleNames`             | 当前定义角色上的具名比例尺绑定     |
+| 类别   | 名称         | 类型 / 签名                              | 说明                           |
+| ------ | ------------ | ---------------------------------------- | ------------------------------ |
+| 参数   | `definition` | `Pick<AnyCoordinateDefinition, 'roles'>` | 包含位置角色声明的坐标定义     |
+|        | `operation`  | `IRPlotCoordinateOperation`              | 已按该定义解析的坐标操作       |
+| 返回值 | —            | `CoordinateScaleNames`                   | 当前定义角色上的具名比例尺绑定 |
 
 </ApiTable>
 
@@ -997,7 +833,7 @@ export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'ro
 
 ```ts
 export declare const readCoordinateScaleNames: (
-  definition: CoordinateScaleBindingDefinition,
+  definition: Pick<AnyCoordinateDefinition, 'roles'>,
   operation: IRPlotCoordinateOperation,
 ) => CoordinateScaleNames;
 ```
@@ -1006,9 +842,9 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={288}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={250}>bindCoordinateScaleNames</ApiSourceLink>
 
-消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
+消费原始 Source operation，保留其它配置并写入适用角色的比例尺名称，不重复解析
 
 <DocTabs defaultValue="members">
 
@@ -1016,12 +852,12 @@ export declare const readCoordinateScaleNames: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                        | 说明                                 |
-| ------ | ------------ | ---------------------------------- | ------------------------------------ |
-| 参数   | `definition` | `CoordinateScaleBindingDefinition` | 坐标定义及其位置角色和可选绑定钩子   |
-|        | `operation`  | `IRPlotCoordinateOperation`        | 尚未应用字段转换的 Source 坐标操作   |
-|        | `scaleNames` | `CoordinateScaleNames`             | 待写入的位置角色与比例尺名称         |
-| 返回值 | —            | `IRPlotCoordinateOperation`        | 保留其它配置并写入适用绑定的坐标操作 |
+| 类别   | 名称         | 类型 / 签名                              | 说明                                 |
+| ------ | ------------ | ---------------------------------------- | ------------------------------------ |
+| 参数   | `definition` | `Pick<AnyCoordinateDefinition, 'roles'>` | 包含位置角色声明的坐标定义           |
+|        | `operation`  | `IRPlotCoordinateOperation`              | 尚未应用字段转换的 Source 坐标操作   |
+|        | `scaleNames` | `CoordinateScaleNames`                   | 待写入的位置角色与比例尺名称         |
+| 返回值 | —            | `IRPlotCoordinateOperation`              | 保留其它配置并写入适用绑定的坐标操作 |
 
 </ApiTable>
 
@@ -1031,7 +867,7 @@ export declare const readCoordinateScaleNames: (
 
 ```ts
 export declare const bindCoordinateScaleNames: (
-  definition: CoordinateScaleBindingDefinition,
+  definition: Pick<AnyCoordinateDefinition, 'roles'>,
   operation: IRPlotCoordinateOperation,
   scaleNames: CoordinateScaleNames,
 ) => IRPlotCoordinateOperation;
@@ -1060,13 +896,13 @@ export type CoordinateRoleTuple =
 
 <ApiTable>
 
-| 成员                                | 类型                                                                            | 默认值 | 说明                                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------- |
-| `readonly boundaryNormalAt?`        | `(mappedValues: ReadonlyArray<number>) => Readonly<Vector2> \| null`            | —      | 该角色等值边界正向的屏幕单位法向量（用于留白与位置调整边界约束）                             |
-| `readonly cyclic?`                  | `boolean`                                                                       | —      | 该角色是否首尾循环闭合（如 360° 闭合极角）；循环角色不产生首尾边界接缝，网格与分轨按周期处理 |
-| `readonly scale?`                   | `PositionScale`                                                                 | —      | 该角色的位置比例尺（可选），供引导组件、区间图元与位置调整使用                               |
-| `readonly screenExtentToRoleUnits?` | `(mappedValues: ReadonlyArray<number>, screenExtent: number) => number \| null` | —      | 将屏幕图元外缘尺寸换算为该角色比例尺输出单位；无法保证约束时返回 `null`                      |
-| `readonly tangentAt?`               | `(mappedValues: ReadonlyArray<number>) => Readonly<Vector2> \| null`            | —      | 固定其他角色时，该角色映射参数递增方向的屏幕切向量（有限非零向量，奇点或尖点返回 `null`）    |
+| 成员                                | 类型                                                                                     | 默认值 | 说明                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `readonly boundaryNormalAt?`        | `(mappedValues: ReadonlyArray<MappedRoleValue>) => Readonly<Vector2> \| null`            | —      | 该角色等值边界正向的屏幕单位法向量（用于留白与位置调整边界约束）                             |
+| `readonly cyclic?`                  | `boolean`                                                                                | —      | 该角色是否首尾循环闭合（如 360° 闭合极角）；循环角色不产生首尾边界接缝，网格与分轨按周期处理 |
+| `readonly scale?`                   | `PositionScale`                                                                          | —      | 该角色的位置比例尺（可选），供引导组件、区间图元与位置调整使用                               |
+| `readonly screenExtentToRoleUnits?` | `(mappedValues: ReadonlyArray<MappedRoleValue>, screenExtent: number) => number \| null` | —      | 将屏幕图元外缘尺寸换算为该角色比例尺输出单位；无法保证约束时返回 `null`                      |
+| `readonly tangentAt?`               | `(mappedValues: ReadonlyArray<MappedRoleValue>) => Readonly<Vector2> \| null`            | —      | 固定其他角色时，该角色映射参数递增方向的屏幕切向量（有限非零向量，奇点或尖点返回 `null`）    |
 
 </ApiTable>
 
@@ -1078,9 +914,9 @@ export type CoordinateRoleTuple =
 export type CoordinateRoleCapability = Readonly<{
   scale?: PositionScale;
   cyclic?: boolean;
-  tangentAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
-  boundaryNormalAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
-  screenExtentToRoleUnits?: (mappedValues: ReadonlyArray<number>, screenExtent: number) => number | null;
+  tangentAt?: (mappedValues: ReadonlyArray<MappedRoleValue>) => Readonly<Vector2> | null;
+  boundaryNormalAt?: (mappedValues: ReadonlyArray<MappedRoleValue>) => Readonly<Vector2> | null;
+  screenExtentToRoleUnits?: (mappedValues: ReadonlyArray<MappedRoleValue>, screenExtent: number) => number | null;
 }>;
 ```
 
@@ -1178,16 +1014,16 @@ export type CoordinateRoles =
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                    | 默认值 | 说明                                                                                                                                                                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mapRoles`          | `(roleValues: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                 | —      | 原始角色值经各角色位置比例尺映射为有限数值向量；遇到非有限值时返回 `null`                                                                                                                                                                               |
-| `plotAreaGeometry?` | `CellGeometry \| null`                                                                                                                  | —      | 当前坐标系绘图区背景与边框的 Core 节点几何描述（三态）<br />省略时默认支持绘图区并回退为 `plotArea` 轴对齐矩形；提供几何时覆写绘图区形状；设为 `null` 表示该坐标系无二维绘图区（关闭绘图区背景、边框、区域锚点与 `PathMark`）                           |
-| `projectCell?`      | `((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null) \| null`                                             | —      | 正交单元投影为 Core 节点几何的闭式或自定义覆写（三态）<br />省略时对二维坐标帧自动启用多点采样多边形兜底；提供函数时覆写默认采样（退化单元返回 `null`）；设为 `null` 时显式禁用单元投影                                                                 |
-| `projectPoint`      | `(mappedValues: ReadonlyArray<number>) => Position \| null`                                                                             | —      | 已映射角色数值向量投影为屏幕点坐标；遇到非有限值时返回 `null`                                                                                                                                                                                           |
-| `projectPolyline?`  | `((vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => ReadonlyArray<PathCommand> \| null) \| null` | —      | 有序映射角色顶点序列投影为 Core `PathCommand` 曲线的闭式或自定义覆写（三态）<br />省略时沿用 `projectSegment` 或默认采样逐段无缝拼接；提供函数时覆写整条折线投影（退化时返回 `null`）；设为 `null` 时显式禁用折线投影                                   |
-| `projectSegment?`   | `((segment: CoordinateSegment, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> \| null) \| null`                      | —      | 映射角色空间线段投影为 Core `PathCommand` 曲线的闭式或自定义覆写（三态）<br />省略时对任意维度自动启用参数采样与曲线拟合兜底（含二维默认正交网格）；提供函数时覆写默认拟合（不可投影时返回 `null`）；设为 `null` 时显式禁用线段投影                     |
-| `roles`             | `CoordinateRoles`                                                                                                                       | —      | 按规范前缀 `x` / `x, y` / `x, y, z` 聚合的位置角色能力表<br />键集合决定坐标系维度以及传入 `mapRoles` / `projectPoint` 的规范顺序（恒为 `x → y → z`）；每个角色按需声明 `scale`、`cyclic`、`tangentAt`、`boundaryNormalAt` 与 `screenExtentToRoleUnits` |
-| `type`              | `string`                                                                                                                                | —      | 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）                                                                                                                                                                                     |
+| 成员                | 类型                                                                                                                                             | 默认值 | 说明                                                                                                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapRoles`          | `(roleValues: ReadonlyArray<unknown>) => ReadonlyArray<MappedRoleValue> \| null`                                                                 | —      | 原始角色值经各角色位置比例尺映射为有限数值向量；遇到非有限值时返回 `null`                                                                                                                                                                               |
+| `plotAreaGeometry?` | `CellGeometry \| null`                                                                                                                           | —      | 当前坐标系绘图区背景与边框的 Core 节点几何描述（三态）<br />省略时默认支持绘图区并回退为 `plotArea` 轴对齐矩形；提供几何时覆写绘图区形状；设为 `null` 表示该坐标系无二维绘图区（关闭绘图区背景、边框、区域锚点与 `PathMark`）                           |
+| `projectCell?`      | `((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null) \| null`                                                      | —      | 正交单元投影为 Core 节点几何的闭式或自定义覆写（三态）<br />省略时对二维坐标帧自动启用多点采样多边形兜底；提供函数时覆写默认采样（退化单元返回 `null`）；设为 `null` 时显式禁用单元投影                                                                 |
+| `projectPoint`      | `(mappedValues: ReadonlyArray<MappedRoleValue>) => Position \| null`                                                                             | —      | 已映射角色数值向量投影为屏幕点坐标；遇到非有限值时返回 `null`                                                                                                                                                                                           |
+| `projectPolyline?`  | `((vertices: ReadonlyArray<ReadonlyArray<MappedRoleValue>>, options?: PolylineProjectionOptions) => ReadonlyArray<PathCommand> \| null) \| null` | —      | 有序映射角色顶点序列投影为 Core `PathCommand` 曲线的闭式或自定义覆写（三态）<br />省略时沿用 `projectSegment` 或默认采样逐段无缝拼接；提供函数时覆写整条折线投影（退化时返回 `null`）；设为 `null` 时显式禁用折线投影                                   |
+| `projectSegment?`   | `((segment: CoordinateSegment, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> \| null) \| null`                               | —      | 映射角色空间线段投影为 Core `PathCommand` 曲线的闭式或自定义覆写（三态）<br />省略时对任意维度自动启用参数采样与曲线拟合兜底（含二维默认正交网格）；提供函数时覆写默认拟合（不可投影时返回 `null`）；设为 `null` 时显式禁用线段投影                     |
+| `roles`             | `CoordinateRoles`                                                                                                                                | —      | 按规范前缀 `x` / `x, y` / `x, y, z` 聚合的位置角色能力表<br />键集合决定坐标系维度以及传入 `mapRoles` / `projectPoint` 的规范顺序（恒为 `x → y → z`）；每个角色按需声明 `scale`、`cyclic`、`tangentAt`、`boundaryNormalAt` 与 `screenExtentToRoleUnits` |
+| `type`              | `string`                                                                                                                                         | —      | 坐标系注册类型标识（内置如 `cartesian2D`，自定义为其注册的 `type`）                                                                                                                                                                                     |
 
 </ApiTable>
 
@@ -1199,15 +1035,15 @@ export type CoordinateRoles =
 export type CoordinateFrame = {
   type: string;
   roles: CoordinateRoles;
-  mapRoles: (roleValues: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null;
+  mapRoles: (roleValues: ReadonlyArray<unknown>) => ReadonlyArray<MappedRoleValue> | null;
+  projectPoint: (mappedValues: ReadonlyArray<MappedRoleValue>) => Position | null;
   plotAreaGeometry?: CellGeometry | null;
   projectCell?: ((cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null) | null;
   projectSegment?:
     ((segment: CoordinateSegment, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> | null) | null;
   projectPolyline?:
     | ((
-        vertices: ReadonlyArray<ReadonlyArray<number>>,
+        vertices: ReadonlyArray<ReadonlyArray<MappedRoleValue>>,
         options?: PolylineProjectionOptions,
       ) => ReadonlyArray<PathCommand> | null)
     | null;
@@ -1218,7 +1054,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={215}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={182}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
@@ -1282,7 +1118,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={332}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={289}>createCoordinateFrame</ApiSourceLink>
 
 保留注册的真实 `type`，按规范前缀 `x` / `x, y` / `x, y, z` 聚合单角色能力表，并挂载必填的 `mapRoles` / `projectPoint` 两段投影及四个统一三态几何槽位（`plotAreaGeometry`、`projectCell`、`projectSegment`、`projectPolyline`：省略启用默认兜底、传值覆写、`null` 显式禁用）
 
@@ -1317,7 +1153,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/domain-padding.ts"} startLine={27}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1349,7 +1185,7 @@ export type CoordinateDomainPaddingCapability = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/coordinate/domain-padding.ts"} startLine={5}>CoordinateDomainPaddingExtents</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={104}>CoordinateDomainPaddingExtents</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1379,7 +1215,7 @@ export type CoordinateDomainPaddingExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/domain-padding.ts"} startLine={13}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={112}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1392,7 +1228,7 @@ export type CoordinateDomainPaddingExtents = {
 | `clearance`    | `CoordinateDomainPaddingExtents` | —      | 两端额外净空                     |
 | `extent`       | `number`                         | —      | 当前角色上的图元外缘半径         |
 | `frame`        | `CoordinateFrame`                | —      | 当前坐标帧                       |
-| `mappedValues` | `ReadonlyArray<number>`          | —      | 按坐标角色顺序排列的最终映射位置 |
+| `mappedValues` | `ReadonlyArray<MappedRoleValue>` | —      | 按坐标角色顺序排列的最终映射位置 |
 | `role`         | `DimensionRole`                  | —      | 当前测量角色                     |
 
 </ApiTable>
@@ -1405,7 +1241,7 @@ export type CoordinateDomainPaddingExtents = {
 export type CoordinateDomainPaddingMeasureContext = {
   frame: CoordinateFrame;
   role: DimensionRole;
-  mappedValues: ReadonlyArray<number>;
+  mappedValues: ReadonlyArray<MappedRoleValue>;
   extent: number;
   clearance: CoordinateDomainPaddingExtents;
 };
@@ -1417,7 +1253,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## 空间引导几何
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={86}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={78}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1425,13 +1261,12 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 <ApiTable>
 
-| 成员                        | 类型                                                                                                                                                         | 默认值 | 说明                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
-| `TOperation` (泛型)         | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                                                                              | —      | 坐标系操作配置类型                                                                            |
-| `TLayout` (泛型)            | `extends CoordinateLayout = CoordinateLayout`                                                                                                                | —      | `layout` 产出的自定义布局状态类型                                                             |
-| `readonly axisRoleName?`    | `(role: DimensionRole) => string`                                                                                                                            | —      | 将坐标位置角色映射为轴/网格批量判重使用的规范角色名（如极坐标 `x -> angular`、`y -> radial`） |
-| `readonly layoutAxes?`      | `(operation: TOperation, frame: CoordinateFrame, layout: TLayout, context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout \| null>`              | —      | 按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组          |
-| `readonly projectGridLine?` | `((operation: TOperation, frame: CoordinateFrame, layout: TLayout, context: CoordinateGridProjectionContext) => ReadonlyArray<PathCommand> \| null) \| null` | —      | 将单条网格线投影为 Core `PathCommand`；设为 `null` 表示该坐标系显式不绘制网格                 |
+| 成员                        | 类型                                                                                                                                                         | 默认值 | 说明                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------ |
+| `TOperation` (泛型)         | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                                                                              | —      | 坐标系操作配置类型                                                                   |
+| `TLayout` (泛型)            | `extends CoordinateLayout = CoordinateLayout`                                                                                                                | —      | `layout` 产出的自定义布局状态类型                                                    |
+| `readonly layoutAxes?`      | `(operation: TOperation, frame: CoordinateFrame, layout: TLayout, context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout \| null>`              | —      | 按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组 |
+| `readonly projectGridLine?` | `((operation: TOperation, frame: CoordinateFrame, layout: TLayout, context: CoordinateGridProjectionContext) => ReadonlyArray<PathCommand> \| null) \| null` | —      | 将单条网格线投影为 Core `PathCommand`；设为 `null` 表示该坐标系显式不绘制网格        |
 
 </ApiTable>
 
@@ -1444,7 +1279,6 @@ export type CoordinateGuideDefinition<
   TOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
   TLayout extends CoordinateLayout = CoordinateLayout,
 > = Readonly<{
-  axisRoleName?: (role: DimensionRole) => string;
   layoutAxes?: (
     operation: TOperation,
     frame: CoordinateFrame,
@@ -1466,7 +1300,7 @@ export type CoordinateGuideDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateGuideCapability"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={113}>CoordinateGuideCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideCapability"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={113}>CoordinateGuideCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1476,7 +1310,6 @@ export type CoordinateGuideDefinition<
 
 | 成员                        | 类型                                                                                   | 默认值 | 说明                                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------- | -------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly axisRoleName?`    | `(role: DimensionRole) => string`                                                      | —      | 将坐标位置角色映射为轴/网格批量判重使用的规范角色名（可选）<br />例如极坐标将 `x` / `y` 分别映射为 `angular` / `radial`；省略时直接使用原位置角色名                                                                                                                                                                                                  |
 | `readonly layoutAxes?`      | `(context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout \| null>`        | —      | 按当前坐标系几何计算坐标轴布局（可选）<br />须按 `context.axes` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局                                                                                                                                                                                                                     |
 | `readonly projectGridLine?` | `((context: CoordinateGridLineContext) => ReadonlyArray<PathCommand> \| null) \| null` | —      | 将单条网格线投影为 Core `PathCommand` 二维几何路径（可选）<br />设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；省略（`undefined`）时，满足 `canProjectSegment` 的二维坐标系自动启用正交参数采样拟合兜底，一维或三维及以上坐标系在作者显式启用 `guide.grid` 时 fail-loud；提供函数时返回 `null` 表示该位置无可绘网格线 |
 
@@ -1488,7 +1321,6 @@ export type CoordinateGuideDefinition<
 
 ```ts
 export type CoordinateGuideCapability = Readonly<{
-  axisRoleName?: (role: DimensionRole) => string;
   layoutAxes?: (context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout | null>;
   projectGridLine?: ((context: CoordinateGridLineContext) => ReadonlyArray<PathCommand> | null) | null;
 }>;
@@ -1498,7 +1330,7 @@ export type CoordinateGuideCapability = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputAxisLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={16}>InputAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"InputAxisLayout"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={16}>InputAxisLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1530,7 +1362,7 @@ export type InputAxisLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={74}>CoordinateAxisLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={74}>CoordinateAxisLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1568,7 +1400,7 @@ export type CoordinateAxisLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={60}>CoordinateAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={60}>CoordinateAxisLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1604,7 +1436,7 @@ export type CoordinateAxisLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisBaselineLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={26}>AxisBaselineLayout</ApiSourceLink>
+#### <ApiSourceLink label={"AxisBaselineLayout"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={26}>AxisBaselineLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1634,7 +1466,7 @@ export type AxisBaselineLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickShapePlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={34}>AxisTickShapePlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickShapePlacement"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={34}>AxisTickShapePlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1666,7 +1498,7 @@ export type AxisTickShapePlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTextLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={44}>AxisTextLayout</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTextLayout"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={44}>AxisTextLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1704,7 +1536,7 @@ export type AxisTextLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateGridLineContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={93}>CoordinateGridLineContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGridLineContext"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={93}>CoordinateGridLineContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1714,7 +1546,7 @@ export type AxisTextLayout = Readonly<{
 
 | 成员                   | 类型                                           | 默认值 | 说明                                                                                                                   |
 | ---------------------- | ---------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `readonly coordinate`  | `number`                                       | —      | 网格线在该角色输出空间中的投影坐标值                                                                                   |
+| `readonly mappedValue` | `MappedRoleValue`                              | —      | 网格线在该角色比例尺映射空间中的值                                                                                     |
 | `readonly role`        | `DimensionRole`                                | —      | 网格线对应的坐标位置角色                                                                                               |
 | `readonly roleRanges?` | `Partial<Record<DimensionRole, NumericRange>>` | —      | 可选的角色视觉跨度范围覆盖<br />显式给出的角色以该范围决定网格跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围 |
 
@@ -1727,7 +1559,7 @@ export type AxisTextLayout = Readonly<{
 ```ts
 export type CoordinateGridLineContext = Readonly<{
   role: DimensionRole;
-  coordinate: number;
+  mappedValue: MappedRoleValue;
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;
 ```
@@ -1736,7 +1568,7 @@ export type CoordinateGridLineContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateGridProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={106}>CoordinateGridProjectionContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGridProjectionContext"} path={"packages/viz/plot/src/contract/coordinate/guide.ts"} startLine={106}>CoordinateGridProjectionContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1746,8 +1578,8 @@ export type CoordinateGridLineContext = Readonly<{
 
 | 成员                     | 类型                                                     | 默认值 | 说明                                                                                                                   |
 | ------------------------ | -------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `readonly coordinate`    | `number`                                                 | —      | 网格线在该角色输出空间中的投影坐标值                                                                                   |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —      | 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）                                        |
+| `readonly mappedValue`   | `MappedRoleValue`                                        | —      | 网格线在该角色比例尺映射空间中的值                                                                                     |
 | `readonly role`          | `DimensionRole`                                          | —      | 网格线对应的坐标位置角色                                                                                               |
 | `readonly roleRanges?`   | `Partial<Record<DimensionRole, NumericRange>>`           | —      | 可选的角色视觉跨度范围覆盖<br />显式给出的角色以该范围决定网格跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围 |
 
@@ -1770,7 +1602,7 @@ export type CoordinateGridProjectionContext = CoordinateGridLineContext &
 
 ## 曲线投影
 
-#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={23}>SampleCurveCommandsOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={24}>SampleCurveCommandsOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1802,7 +1634,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={345}>sampleCurveCommands</ApiSourceLink>
+#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={346}>sampleCurveCommands</ApiSourceLink>
 
 遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；`'smooth'` 模式下开放单调共线段自动折叠为单段 `line`，非共线段以向心 Catmull-Rom 拟合为 `cubic` 链
 
@@ -1844,10 +1676,10 @@ export declare const sampleCurveCommands: (
 
 <ApiTable>
 
-| 成员            | 类型                    | 默认值 | 说明                                                |
-| --------------- | ----------------------- | ------ | --------------------------------------------------- |
-| `readonly from` | `ReadonlyArray<number>` | —      | 起点映射角色向量（长度须与 `frame.roles` 维度一致） |
-| `readonly to`   | `ReadonlyArray<number>` | —      | 终点映射角色向量（长度须与 `frame.roles` 维度一致） |
+| 成员            | 类型                             | 默认值 | 说明                                                |
+| --------------- | -------------------------------- | ------ | --------------------------------------------------- |
+| `readonly from` | `ReadonlyArray<MappedRoleValue>` | —      | 起点映射角色向量（长度须与 `frame.roles` 维度一致） |
+| `readonly to`   | `ReadonlyArray<MappedRoleValue>` | —      | 终点映射角色向量（长度须与 `frame.roles` 维度一致） |
 
 </ApiTable>
 
@@ -1857,8 +1689,8 @@ export declare const sampleCurveCommands: (
 
 ```ts
 export type CoordinateSegment = Readonly<{
-  from: ReadonlyArray<number>;
-  to: ReadonlyArray<number>;
+  from: ReadonlyArray<MappedRoleValue>;
+  to: ReadonlyArray<MappedRoleValue>;
 }>;
 ```
 
@@ -1866,7 +1698,7 @@ export type CoordinateSegment = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={477}>canProjectSegment</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={478}>canProjectSegment</ApiSourceLink>
 
 坐标帧将 `projectSegment` 设为 `null` 时返回 `false`；提供函数或省略时返回 `true`（省略时启用默认参数采样与曲线拟合兜底）
 
@@ -1895,7 +1727,7 @@ export declare const canProjectSegment: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={488}>projectCoordinateSegment</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={489}>projectCoordinateSegment</ApiSourceLink>
 
 优先调用坐标帧自带的闭式或自定义 `projectSegment`；未提供时对满足 `canProjectSegment` 的坐标帧执行线性参数插值采样，共线时自动折叠为单段 `line`，非共线时以向心 Catmull-Rom 拟合为平滑 `cubic` 链
 
@@ -1931,7 +1763,7 @@ export declare const projectCoordinateSegment: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={525}>canProjectPolyline</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={526}>canProjectPolyline</ApiSourceLink>
 
 坐标帧将 `projectPolyline` 设为 `null` 时返回 `false`；提供函数或满足 `canProjectSegment` 时返回 `true`
 
@@ -1960,7 +1792,7 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={537}>projectCoordinatePolyline</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={538}>projectCoordinatePolyline</ApiSourceLink>
 
 优先调用坐标帧自带的 `projectPolyline`；未提供时逐段投影相邻非重合有效顶点并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`
 
@@ -1970,13 +1802,13 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                            | 说明                                                                   |
-| ------ | ---------- | -------------------------------------- | ---------------------------------------------------------------------- |
-| 参数   | `frame`    | `CoordinateFrame`                      | 当前运行时坐标帧                                                       |
-|        | `vertices` | `ReadonlyArray<ReadonlyArray<number>>` | 有序映射角色顶点序列                                                   |
-|        | `options?` | `PolylineProjectionOptions`            | 可选闭合标志与坐标系投影覆盖参数                                       |
-| 返回值 | —          | `ReadonlyArray<PathCommand> \| null`   | 投影后的 Core `PathCommand` 序列；顶点不足 2 个或无可绘段时返回 `null` |
-| 错误   | —          | —                                      | 当坐标帧不支持折线投影或自定义投影回调抛错时抛出                       |
+| 类别   | 名称       | 类型 / 签名                                     | 说明                                                                   |
+| ------ | ---------- | ----------------------------------------------- | ---------------------------------------------------------------------- |
+| 参数   | `frame`    | `CoordinateFrame`                               | 当前运行时坐标帧                                                       |
+|        | `vertices` | `ReadonlyArray<ReadonlyArray<MappedRoleValue>>` | 有序映射角色顶点序列                                                   |
+|        | `options?` | `PolylineProjectionOptions`                     | 可选闭合标志与坐标系投影覆盖参数                                       |
+| 返回值 | —          | `ReadonlyArray<PathCommand> \| null`            | 投影后的 Core `PathCommand` 序列；顶点不足 2 个或无可绘段时返回 `null` |
+| 错误   | —          | —                                               | 当坐标帧不支持折线投影或自定义投影回调抛错时抛出                       |
 
 </ApiTable>
 
@@ -1987,7 +1819,7 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 ```ts
 export declare const projectCoordinatePolyline: (
   frame: CoordinateFrame,
-  vertices: ReadonlyArray<ReadonlyArray<number>>,
+  vertices: ReadonlyArray<ReadonlyArray<MappedRoleValue>>,
   options?: PolylineProjectionOptions,
 ) => ReadonlyArray<PathCommand> | null;
 ```
@@ -1996,7 +1828,7 @@ export declare const projectCoordinatePolyline: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={612}>canProjectGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={613}>canProjectGridLine</ApiSourceLink>
 
 `guides.projectGridLine === null` 返回 `false`；提供函数时返回 `true`；省略时对满足 `canProjectSegment` 的二维坐标帧返回 `true`
 
@@ -2029,7 +1861,7 @@ export declare const canProjectGridLine: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={668}>projectCoordinateGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={673}>projectCoordinateGridLine</ApiSourceLink>
 
 按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`
 
@@ -2043,7 +1875,7 @@ export declare const canProjectGridLine: (
 | ------ | --------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | 参数   | `frame`   | `CoordinateFrame`                                                 | 当前运行时坐标帧                                                              |
 |        | `guides`  | `Pick<CoordinateGuideCapability, 'projectGridLine'> \| undefined` | 可选的坐标系空间引导几何能力                                                  |
-|        | `context` | `CoordinateGridLineContext`                                       | 单条网格线的角色、输出空间投影坐标与可选跨度覆盖                              |
+|        | `context` | `CoordinateGridLineContext`                                       | 单条网格线的角色、角色映射值与可选跨度覆盖                                    |
 | 返回值 | —         | `ReadonlyArray<PathCommand> \| null`                              | 网格线 Core `PathCommand` 序列；该位置无可绘网格线或缺少正交跨度时返回 `null` |
 | 错误   | —         | —                                                                 | 当坐标系不具备网格线投影能力或自定义回调抛错时抛出                            |
 
@@ -2765,12 +2597,12 @@ export type MarkAdjustmentTarget = {
 
 <ApiTable>
 
-| 成员           | 类型                            | 默认值 | 说明                                                             |
-| -------------- | ------------------------------- | ------ | ---------------------------------------------------------------- |
-| `instance`     | `MarkInstance`                  | —      | 目标对应的有效数据行                                             |
-| `key`          | `string`                        | —      | 同一 Mark operation 内唯一且确定的目标键                         |
-| `mappedValues` | `ReadonlyArray<number> \| null` | —      | 按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null |
-| `roleValues`   | `ReadonlyArray<unknown>`        | —      | 按规范角色顺序（`x → y → z`）排列的原始角色值                    |
+| 成员           | 类型                                     | 默认值 | 说明                                                             |
+| -------------- | ---------------------------------------- | ------ | ---------------------------------------------------------------- |
+| `instance`     | `MarkInstance`                           | —      | 目标对应的有效数据行                                             |
+| `key`          | `string`                                 | —      | 同一 Mark operation 内唯一且确定的目标键                         |
+| `mappedValues` | `ReadonlyArray<MappedRoleValue> \| null` | —      | 按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null |
+| `roleValues`   | `ReadonlyArray<unknown>`                 | —      | 按规范角色顺序（`x → y → z`）排列的原始角色值                    |
 
 </ApiTable>
 
@@ -2780,7 +2612,7 @@ export type MarkAdjustmentTarget = {
 
 ```ts
 export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
-  mappedValues: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<MappedRoleValue> | null;
 };
 ```
 
@@ -2796,13 +2628,13 @@ export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
 
 <ApiTable>
 
-| 成员           | 类型                            | 默认值 | 说明                                                             |
-| -------------- | ------------------------------- | ------ | ---------------------------------------------------------------- |
-| `instance`     | `MarkInstance`                  | —      | 目标对应的有效数据行                                             |
-| `key`          | `string`                        | —      | 同一 Mark operation 内唯一且确定的目标键                         |
-| `mappedValues` | `ReadonlyArray<number> \| null` | —      | 按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null |
-| `position`     | `Position \| null`              | —      | 最终屏幕位置；映射或投影无效时为 null                            |
-| `roleValues`   | `ReadonlyArray<unknown>`        | —      | 按规范角色顺序（`x → y → z`）排列的原始角色值                    |
+| 成员           | 类型                                     | 默认值 | 说明                                                             |
+| -------------- | ---------------------------------------- | ------ | ---------------------------------------------------------------- |
+| `instance`     | `MarkInstance`                           | —      | 目标对应的有效数据行                                             |
+| `key`          | `string`                                 | —      | 同一 Mark operation 内唯一且确定的目标键                         |
+| `mappedValues` | `ReadonlyArray<MappedRoleValue> \| null` | —      | 按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null |
+| `position`     | `Position \| null`                       | —      | 最终屏幕位置；映射或投影无效时为 null                            |
+| `roleValues`   | `ReadonlyArray<unknown>`                 | —      | 按规范角色顺序（`x → y → z`）排列的原始角色值                    |
 
 </ApiTable>
 
@@ -2828,10 +2660,10 @@ export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
 
 <ApiTable>
 
-| 成员           | 类型                            | 默认值 | 说明                                              |
-| -------------- | ------------------------------- | ------ | ------------------------------------------------- |
-| `key`          | `string`                        | —      | 与输入目标对应的稳定键                            |
-| `mappedValues` | `ReadonlyArray<number> \| null` | —      | 按角色顺序排列的调整后映射值；无有效位置时为 null |
+| 成员           | 类型                                     | 默认值 | 说明                                              |
+| -------------- | ---------------------------------------- | ------ | ------------------------------------------------- |
+| `key`          | `string`                                 | —      | 与输入目标对应的稳定键                            |
+| `mappedValues` | `ReadonlyArray<MappedRoleValue> \| null` | —      | 按角色顺序排列的调整后映射值；无有效位置时为 null |
 
 </ApiTable>
 
@@ -2842,7 +2674,7 @@ export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
 ```ts
 export type RolePositionAdjustmentResultTarget = {
   key: string;
-  mappedValues: ReadonlyArray<number> | null;
+  mappedValues: ReadonlyArray<MappedRoleValue> | null;
 };
 ```
 

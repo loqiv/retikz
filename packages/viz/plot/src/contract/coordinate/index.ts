@@ -1,3 +1,3 @@
 export * from './define';
-export * from './domain-padding';
+export * from './guide';
 export * from './types';

@@ -18,7 +18,7 @@ import { IntervalMarkSchema, LinkMarkSchema } from '../../src/schemas';
 import { compileAndLowerMark } from '../helpers/mark';
 
 const stubScale: PositionScale = {
-  coordinate: value => Number(value),
+  map: value => Number(value),
   domain: () => [0, 60, 120, 180, 240, 300],
   bandwidth: 60,
   step: 60,
@@ -125,7 +125,7 @@ describe('坐标连接几何体', () => {
       'curved',
       { x: { scale: stubScale }, y: { scale: stubScale } },
       {
-        mapRoles: values => [stubScale.coordinate(values[0]), stubScale.coordinate(values[1])],
+        mapRoles: values => [stubScale.map(values[0]), stubScale.map(values[1])],
         projectPoint: values => [values[0], values[1]],
         projectSegment: ({ from, to }) => [
           { kind: 'move', to: [from[0], from[1]] },

@@ -4,7 +4,7 @@ import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateConnection } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import type { PositionScale } from '../scale';
+import type { MappedRoleValue, PositionScale } from '../scale';
 
 /** 坐标系位置角色规范前缀元组：1D 为 `['x']`，2D 为 `['x', 'y']`，3D 为 `['x', 'y', 'z']` */
 export type CoordinateRoleTuple =
@@ -19,11 +19,11 @@ export type CoordinateRoleCapability = Readonly<{
   /** 该角色是否首尾循环闭合（如 360° 闭合极角）；循环角色不产生首尾边界接缝，网格与分轨按周期处理 */
   cyclic?: boolean;
   /** 固定其他角色时，该角色映射参数递增方向的屏幕切向量（有限非零向量，奇点或尖点返回 `null`） */
-  tangentAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
+  tangentAt?: (mappedValues: ReadonlyArray<MappedRoleValue>) => Readonly<Vector2> | null;
   /** 该角色等值边界正向的屏幕单位法向量（用于留白与位置调整边界约束） */
-  boundaryNormalAt?: (mappedValues: ReadonlyArray<number>) => Readonly<Vector2> | null;
+  boundaryNormalAt?: (mappedValues: ReadonlyArray<MappedRoleValue>) => Readonly<Vector2> | null;
   /** 将屏幕图元外缘尺寸换算为该角色比例尺输出单位；无法保证约束时返回 `null` */
-  screenExtentToRoleUnits?: (mappedValues: ReadonlyArray<number>, screenExtent: number) => number | null;
+  screenExtentToRoleUnits?: (mappedValues: ReadonlyArray<MappedRoleValue>, screenExtent: number) => number | null;
 }>;
 
 /** 运行时坐标帧按规范前缀 `x` / `x, y` / `x, y, z` 聚合的位置角色能力表 */
@@ -38,9 +38,9 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 /** 映射角色空间中的单段线段（起止端点向量长度须与 `frame.roles` 维度一致），供 `projectSegment` 投影为 Core `PathCommand` 曲线 */
 export type CoordinateSegment = Readonly<{
   /** 起点映射角色向量（长度须与 `frame.roles` 维度一致） */
-  from: ReadonlyArray<number>;
+  from: ReadonlyArray<MappedRoleValue>;
   /** 终点映射角色向量（长度须与 `frame.roles` 维度一致） */
-  to: ReadonlyArray<number>;
+  to: ReadonlyArray<MappedRoleValue>;
 }>;
 
 /** 坐标单元投影得到的 Core 节点几何描述 */
@@ -92,9 +92,9 @@ export type CoordinateFrame = {
    */
   roles: CoordinateRoles;
   /** 原始角色值经各角色位置比例尺映射为有限数值向量；遇到非有限值时返回 `null` */
-  mapRoles: (roleValues: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
+  mapRoles: (roleValues: ReadonlyArray<unknown>) => ReadonlyArray<MappedRoleValue> | null;
   /** 已映射角色数值向量投影为屏幕点坐标；遇到非有限值时返回 `null` */
-  projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null;
+  projectPoint: (mappedValues: ReadonlyArray<MappedRoleValue>) => Position | null;
   /**
    * 当前坐标系绘图区背景与边框的 Core 节点几何描述（三态）
    * @description 省略时默认支持绘图区并回退为 `plotArea` 轴对齐矩形；提供几何时覆写绘图区形状；设为 `null` 表示该坐标系无二维绘图区（关闭绘图区背景、边框、区域锚点与 `PathMark`）
@@ -118,7 +118,7 @@ export type CoordinateFrame = {
    */
   projectPolyline?:
     | ((
-        vertices: ReadonlyArray<ReadonlyArray<number>>,
+        vertices: ReadonlyArray<ReadonlyArray<MappedRoleValue>>,
         options?: PolylineProjectionOptions,
       ) => ReadonlyArray<PathCommand> | null)
     | null;

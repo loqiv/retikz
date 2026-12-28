@@ -1453,7 +1453,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
           'custom-anchor',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
             projectCell: cell => {
               const x = cell.x ?? [0, 0];

@@ -48,8 +48,8 @@ export const createCartesianCoordinate = (
   secondary: PositionScale,
 ): CartesianCoordinateFrame => {
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const x = primary.coordinate(values[0]);
-    const y = secondary.coordinate(values[1]);
+    const x = primary.map(values[0]);
+    const y = secondary.map(values[1]);
     return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
   };
 
@@ -107,7 +107,7 @@ export const createCartesian1DCoordinate = (
   const returnDirection = (): Readonly<Vector2> => direction;
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const position = scale.coordinate(values[0]);
+    const position = scale.map(values[0]);
     return Number.isFinite(position) ? [position] : null;
   };
 

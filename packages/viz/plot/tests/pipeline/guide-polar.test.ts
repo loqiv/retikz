@@ -91,11 +91,11 @@ const ROWS = [
 ];
 
 const fakeScale = (
-  coordinate: (value: number) => number,
+  map: (value: number) => number,
   domain: ReadonlyArray<number> = [0, 1],
   scaleRange: readonly [number, number] = [0, 0],
 ): PositionScale => ({
-  coordinate: value => coordinate(value as number),
+  map: value => map(value as number),
   domain: () => domain,
   bandwidth: 0,
   step: 0,
@@ -121,12 +121,11 @@ const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
   const gridLayers = emitCoordinateGridLayers(
     input.frame,
     {
-      axisRoleName: role => (role === 'x' ? 'angular' : role === 'y' ? 'radial' : role),
-      projectGridLine: ({ role, coordinate }) => {
-        if (!Number.isFinite(coordinate)) return null;
+      projectGridLine: ({ role, mappedValue }) => {
+        if (!Number.isFinite(mappedValue)) return null;
         if (role === 'x') {
-          const start = input.frame.projectPoint([coordinate, input.frame.innerRadius]);
-          const end = input.frame.projectPoint([coordinate, input.frame.outerRadius]);
+          const start = input.frame.projectPoint([mappedValue, input.frame.innerRadius]);
+          const end = input.frame.projectPoint([mappedValue, input.frame.outerRadius]);
           return start !== null && end !== null
             ? [
                 { kind: 'move', to: start },
@@ -135,8 +134,8 @@ const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
             : null;
         }
         if (role === 'y') {
-          if (coordinate <= 0) return null;
-          return buildPolarFixedRadiusCurve(input.frame, coordinate);
+          if (mappedValue <= 0) return null;
+          return buildPolarFixedRadiusCurve(input.frame, mappedValue);
         }
         return null;
       },
@@ -413,13 +412,13 @@ describe('极轴下沉 — 角度轴、径向轴与网格（契约）', () => {
     ).toBe(true);
   });
 
-  it('重复极坐标角度轴抛出 duplicate axis 与 angular 错误', () => {
+  it('重复极坐标角度轴抛出 duplicate axis 与 x:auto 错误', () => {
     const spec = polarSpec([
       { type: 'axis', dimension: 'x' },
       { type: 'axis', dimension: 'x' },
     ]);
 
-    expect(() => expandOf(spec, { d: ROWS }, opts)).toThrow(/duplicate axis.*angular/i);
+    expect(() => expandOf(spec, { d: ROWS }, opts)).toThrow(/duplicate axis.*x:auto/i);
   });
 });
 

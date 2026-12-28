@@ -8,6 +8,7 @@ import type {
   CoordinateGridLineContext,
   CoordinateGuideCapability,
   CoordinateSegment,
+  MappedRoleValue,
   PolylineProjectionOptions,
   SegmentProjectionOptions,
 } from '../../contract';
@@ -536,7 +537,7 @@ export const canProjectPolyline = (frame: CoordinateFrame): boolean =>
  */
 export const projectCoordinatePolyline = (
   frame: CoordinateFrame,
-  vertices: ReadonlyArray<ReadonlyArray<number>>,
+  vertices: ReadonlyArray<ReadonlyArray<MappedRoleValue>>,
   options?: PolylineProjectionOptions,
 ): ReadonlyArray<PathCommand> | null => {
   if (!canProjectPolyline(frame)) {
@@ -622,15 +623,19 @@ export const canProjectGridLine = (
 export const projectDefaultCoordinateGridLine = (
   frame: CoordinateFrame,
   role: DimensionRole,
-  coordinate: number,
+  mappedValue: MappedRoleValue,
   otherRole: DimensionRole,
   otherRange: NumericRange,
 ): ReadonlyArray<PathCommand> | null => {
   const isFirstRole = role === DimensionRole.X;
   if (typeof frame.projectSegment === 'function') {
     const projectSegment = frame.projectSegment;
-    const from: ReadonlyArray<number> = isFirstRole ? [coordinate, otherRange[0]] : [otherRange[0], coordinate];
-    const to: ReadonlyArray<number> = isFirstRole ? [coordinate, otherRange[1]] : [otherRange[1], coordinate];
+    const from: ReadonlyArray<MappedRoleValue> = isFirstRole
+      ? [mappedValue, otherRange[0]]
+      : [otherRange[0], mappedValue];
+    const to: ReadonlyArray<MappedRoleValue> = isFirstRole
+      ? [mappedValue, otherRange[1]]
+      : [otherRange[1], mappedValue];
     return runCoordinateCallback(frame.type, 'projectSegment', () => projectSegment.call(frame, { from, to }));
   }
 
@@ -643,11 +648,11 @@ export const projectDefaultCoordinateGridLine = (
       t => {
         const otherValue = otherRange[0] + span * t;
         if (isFirstRole) {
-          scratch[0] = coordinate;
+          scratch[0] = mappedValue;
           scratch[1] = otherValue;
         } else {
           scratch[0] = otherValue;
-          scratch[1] = coordinate;
+          scratch[1] = mappedValue;
         }
         return frame.projectPoint(scratch);
       },
@@ -661,7 +666,7 @@ export const projectDefaultCoordinateGridLine = (
  * @description 按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`
  * @param frame 当前运行时坐标帧
  * @param guides 可选的坐标系空间引导几何能力
- * @param context 单条网格线的角色、输出空间投影坐标与可选跨度覆盖
+ * @param context 单条网格线的角色、角色映射值与可选跨度覆盖
  * @returns 网格线 Core `PathCommand` 序列；该位置无可绘网格线或缺少正交跨度时返回 `null`
  * @throws {RetikzPlotError} 当坐标系不具备网格线投影能力或自定义回调抛错时抛出
  */
@@ -679,7 +684,7 @@ export const projectCoordinateGridLine = (
   if (coordinateRoleNames(frame.roles).length !== 2 || !canProjectSegment(frame)) {
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support grid line projection`);
   }
-  if (!isFiniteNumber(context.coordinate)) return null;
+  if (!isFiniteNumber(context.mappedValue)) return null;
 
   const spanResolution = defaultGridSpanOf(frame, context.role, context.roleRanges);
   if (spanResolution === null || spanResolution.otherRange === null) return null;
@@ -687,7 +692,7 @@ export const projectCoordinateGridLine = (
   return projectDefaultCoordinateGridLine(
     frame,
     context.role,
-    context.coordinate,
+    context.mappedValue,
     spanResolution.otherRole,
     spanResolution.otherRange,
   );

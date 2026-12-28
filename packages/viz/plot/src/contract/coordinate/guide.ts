@@ -10,7 +10,7 @@ import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import type { TickSet } from '../scale';
+import type { MappedRoleValue, TickSet } from '../scale';
 
 /** 单条坐标轴经 `resolve` 层预解析后的候选与可见刻度输入 */
 export type InputAxisLayout = Readonly<{
@@ -93,8 +93,8 @@ export type CoordinateAxisLayoutContext = Readonly<{
 export type CoordinateGridLineContext = Readonly<{
   /** 网格线对应的坐标位置角色 */
   role: DimensionRole;
-  /** 网格线在该角色输出空间中的投影坐标值 */
-  coordinate: number;
+  /** 网格线在该角色比例尺映射空间中的值 */
+  mappedValue: MappedRoleValue;
   /**
    * 可选的角色视觉跨度范围覆盖
    * @description 显式给出的角色以该范围决定网格跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围
@@ -111,13 +111,6 @@ export type CoordinateGridProjectionContext = CoordinateGridLineContext &
 
 /** 坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格路径命令，不产出 Core 场景树 IR） */
 export type CoordinateGuideCapability = Readonly<{
-  /**
-   * 将坐标位置角色映射为轴/网格批量判重使用的规范角色名（可选）
-   * @description 例如极坐标将 `x` / `y` 分别映射为 `angular` / `radial`；省略时直接使用原位置角色名
-   * @param role 待规范化的坐标位置角色
-   * @returns 批量位置唯一性校验使用的规范角色名
-   */
-  axisRoleName?: (role: DimensionRole) => string;
   /**
    * 按当前坐标系几何计算坐标轴布局（可选）
    * @description 须按 `context.axes` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局

@@ -118,7 +118,7 @@ const roleOutputIntervalOf = (
     return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
   }
 
-  const base = scale.coordinate(0);
+  const base = scale.map(0);
   const value = mapRoleValue(mark, role, row, scale);
   return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
 };

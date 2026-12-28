@@ -7,18 +7,10 @@ export const bridgeCoordinate = defineCoordinate({
   schema: z.strictObject({
     type: z.literal('bridge').describe('Discriminator: bridge custom coordinate operation'),
     archHeight: z.number().optional().describe('Arch height in user units'),
-    horizontalScale: z.string().optional().describe('Named scale for the canonical x role'),
-    verticalScale: z.string().optional().describe('Named scale for the canonical y role'),
+    x: z.string().optional().describe('Named scale for the canonical x role'),
+    y: z.string().optional().describe('Named scale for the canonical y role'),
   }),
   roles: ['x', 'y'],
-  scaleBinding: {
-    read: operation => ({ x: operation.horizontalScale, y: operation.verticalScale }),
-    bind: (operation, scaleNames) => ({
-      ...operation,
-      ...(scaleNames.x === undefined ? {} : { horizontalScale: scaleNames.x }),
-      ...(scaleNames.y === undefined ? {} : { verticalScale: scaleNames.y }),
-    }),
-  },
   layout: (_operation, context) => ({
     plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
     ranges: {
@@ -40,8 +32,8 @@ export const bridgeCoordinate = defineCoordinate({
       },
       {
         mapRoles: values => {
-          const screenX = xScale.coordinate(values[0]);
-          const yOffset = yScale.coordinate(values[1]);
+          const screenX = xScale.map(values[0]);
+          const yOffset = yScale.map(values[1]);
           return Number.isFinite(screenX) && Number.isFinite(yOffset) ? [screenX, yOffset] : null;
         },
         projectPoint: ([screenX, yOffset]) => {

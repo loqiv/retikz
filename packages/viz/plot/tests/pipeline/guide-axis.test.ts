@@ -19,11 +19,11 @@ import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const fakeScale = (
-  coordinate: (value: number) => number,
+  map: (value: number) => number,
   domain: ReadonlyArray<number> = [0, 1],
   scaleRange: readonly [number, number] = [0, 0],
 ): PositionScale => ({
-  coordinate: value => coordinate(value as number),
+  map: value => map(value as number),
   domain: () => domain,
   bandwidth: 0,
   step: 0,
@@ -31,13 +31,13 @@ const fakeScale = (
   range: () => [scaleRange[0], scaleRange[1]],
 });
 
-const fakeTickScale = (coordinate: (value: number) => number, values: Array<number>): PositionScale => ({
-  coordinate: value => coordinate(value as number),
+const fakeTickScale = (map: (value: number) => number, values: Array<number>): PositionScale => ({
+  map: value => map(value as number),
   domain: () => [values[0], values[values.length - 1]],
   bandwidth: 0,
   step: 0,
   ticks: () => ({ values, labels: values.map(value => String(value)) }),
-  range: () => [coordinate(values[0]), coordinate(values[values.length - 1])],
+  range: () => [map(values[0]), map(values[values.length - 1])],
 });
 
 const fakeBandScale = (
@@ -48,7 +48,7 @@ const fakeBandScale = (
     Math.max(...Object.values(coordinates)),
   ],
 ): PositionScale => ({
-  coordinate: value => coordinates[String(value)] ?? Number.NaN,
+  map: value => coordinates[String(value)] ?? Number.NaN,
   domain: () => Object.keys(coordinates),
   bandwidth,
   step: bandwidth,
@@ -64,18 +64,18 @@ const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext)
   const gridLayers = emitCoordinateGridLayers(
     frame,
     {
-      projectGridLine: ({ role, coordinate }) => {
-        if (!Number.isFinite(coordinate)) return null;
+      projectGridLine: ({ role, mappedValue }) => {
+        if (!Number.isFinite(mappedValue)) return null;
         if (role === 'x') {
           return [
-            { kind: 'move', to: [coordinate, plotArea.y] },
-            { kind: 'line', to: [coordinate, plotArea.y + plotArea.height] },
+            { kind: 'move', to: [mappedValue, plotArea.y] },
+            { kind: 'line', to: [mappedValue, plotArea.y + plotArea.height] },
           ];
         }
         if (role === 'y') {
           return [
-            { kind: 'move', to: [plotArea.x, coordinate] },
-            { kind: 'line', to: [plotArea.x + plotArea.width, coordinate] },
+            { kind: 'move', to: [plotArea.x, mappedValue] },
+            { kind: 'line', to: [plotArea.x + plotArea.width, mappedValue] },
           ];
         }
         return null;
@@ -267,7 +267,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
       { x: { scale } },
       {
         mapRoles: values => {
-          const value = scale.coordinate(values[0]);
+          const value = scale.map(values[0]);
           return Number.isFinite(value) ? [value] : null;
         },
         projectPoint: ([px]) => (Number.isFinite(px) ? [px, 0] : null),
@@ -935,8 +935,8 @@ describe('管线导轨编排与自定义坐标轴', () => {
         const xScale = coordCtx.scales.x!;
         const yScale = coordCtx.scales.y!;
         const mapRoles = ([x, y]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-          const px = xScale.coordinate(x);
-          const py = yScale.coordinate(y);
+          const px = xScale.map(x);
+          const py = yScale.map(y);
           return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
         };
         const projectPoint = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
@@ -1138,7 +1138,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
     const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roles.x.scale?.range();
     expect(rangeWith).toEqual(rangeWithout);
 
-    // 验证 cartesian2D refineAxisReserve 直接消费 AxisTextLayout.size，不额外调用 textMeasurer
+    // 验证 cartesian2D 内部溢出收敛与缓存复用直接消费 AxisTextLayout.size，不额外调用 textMeasurer
     let measureCalls = 0;
     const countingMeasurer = (input: Parameters<typeof measureLabel>[0]) => {
       measureCalls += 1;
@@ -1171,7 +1171,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       layout: { width: 320, height: 220 },
       textMeasurer: countingMeasurer,
     });
-    // layoutPlotArea（4 次：x 2 刻度 + y 2 刻度）+ layoutCartesianAxis（4 次：x 2 刻度 + y 2 刻度）= 8 次；refineAxisReserve 为 0 次
+    // layoutPlotArea（4 次：x 2 刻度 + y 2 刻度）+ layoutCartesianAxis（4 次：x 2 刻度 + y 2 刻度）= 8 次；内部溢出检测与缓存复用为 0 次
     expect(measureCalls).toBe(8);
   });
 

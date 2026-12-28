@@ -558,7 +558,7 @@ const compileFacetPanel = (
 
   const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const visibleAxisGuides = panelAxisGuides.filter(isAxisGuide);
-  validateCoordinateGuideBatch(frameResolution.frame, frameResolution.guides, visibleAxisGuides);
+  validateCoordinateGuideBatch(frameResolution.frame, visibleAxisGuides);
 
   const frameAxisGuides = panelFrameGuides.filter(isAxisGuide);
   const frameAxisLayoutByGuide = new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(

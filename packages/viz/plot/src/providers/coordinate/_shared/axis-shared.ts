@@ -262,9 +262,9 @@ export const calculateGridCoordinate = (
   value: IRDataScalarValue,
   bandPosition: number | undefined,
 ): number => {
-  const coordinate = scale.coordinate(value);
-  if (!Number.isFinite(coordinate) || !Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0) return coordinate;
-  return coordinate + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
+  const mappedValue = scale.map(value);
+  if (!Number.isFinite(mappedValue) || !Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0) return mappedValue;
+  return mappedValue + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
 };
 
 /** 在保留既有顺序的前提下，按最终投影位置追加缺失的映射 `scale.range()` 首尾边界 */

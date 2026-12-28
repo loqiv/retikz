@@ -369,7 +369,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
           'customProbeCoord',
           { x: { scale: xScale }, y: { scale: yScale } },
           {
-            mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
             projectPoint: ([px, py]) => [px, py],
           },
         );

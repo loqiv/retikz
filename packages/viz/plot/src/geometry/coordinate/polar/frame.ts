@@ -423,8 +423,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     polarPoint(input.center, thetaDeg, radius);
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const theta = input.primary.coordinate(values[0]);
-    const radius = input.secondary.coordinate(values[1]);
+    const theta = input.primary.map(values[0]);
+    const radius = input.secondary.map(values[1]);
     return Number.isFinite(theta) && Number.isFinite(radius) ? [theta, radius] : null;
   };
 
@@ -718,7 +718,7 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
     polarPoint(input.center, thetaDeg, radius);
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const theta = input.primary.coordinate(values[0]);
+    const theta = input.primary.map(values[0]);
     return Number.isFinite(theta) ? [theta] : null;
   };
 
@@ -764,7 +764,7 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
       }
 
       const angles = polarSegmentAngles(
-        input.primary.domain().map(value => input.primary.coordinate(value)),
+        input.primary.domain().map(value => input.primary.map(value)),
         theta0,
         theta1,
       );

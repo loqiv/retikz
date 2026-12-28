@@ -109,7 +109,7 @@ describe('标记放置管线', () => {
 
   it('抖动随机采样与迁移前逐比特等价（含 uniform、normal、null 槽位顺序与 2 ** 32 环绕）', () => {
     const scale: PositionScale = {
-      coordinate: value => Number(value),
+      map: value => Number(value),
       domain: () => [0, 1, 2],
       bandwidth: 0,
       step: 100,
@@ -199,7 +199,7 @@ describe('标记放置管线', () => {
 
     expect(xScale).toBeDefined();
 
-    const centers = sampleRows.map(row => xScale?.coordinate(row.category) ?? Number.NaN);
+    const centers = sampleRows.map(row => xScale?.map(row.category) ?? Number.NaN);
     const normalOffsets = normal.map((position, index) => position[0] - centers[index]);
     const uniformOffsets = uniform.map((position, index) => position[0] - centers[index]);
     const halfStep = (xScale?.step ?? 0) / 2;
@@ -720,7 +720,7 @@ describe('标记放置管线', () => {
       createFrame: (_operation, _layout, context) => {
         const scale = context.scales.x!;
         const mapRoles = (roleValues: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-          const x = scale.coordinate(roleValues[0]);
+          const x = scale.map(roleValues[0]);
           return Number.isFinite(x) ? [x] : null;
         };
         const projectPoint = (mappedValues: ReadonlyArray<number>): [number, number] | null =>
@@ -811,7 +811,7 @@ describe('标记放置管线', () => {
           { x: {} },
           {
             mapRoles: roleValues => {
-              const x = scale.coordinate(roleValues[0]);
+              const x = scale.map(roleValues[0]);
               return Number.isFinite(x) ? [x] : null;
             },
             projectPoint: ([x]) => (Number.isFinite(x) ? [x, 10] : null),
@@ -865,7 +865,7 @@ describe('标记放置管线', () => {
             { x: { scale, cyclic } },
             {
               mapRoles: roleValues => {
-                const x = scale.coordinate(roleValues[0]);
+                const x = scale.map(roleValues[0]);
                 return Number.isFinite(x) ? [x] : null;
               },
               projectPoint: ([x]) => (Number.isFinite(x) ? [x, 20] : null),
@@ -1140,7 +1140,7 @@ describe('标记放置管线', () => {
 
   it('jitter 延迟角色推断覆盖 0/1/多离散候选，且同一绑定句柄随动态 step 变化实时更新包络与位移', () => {
     const makeScale = (step: number): PositionScale => ({
-      coordinate: value => Number(value),
+      map: value => Number(value),
       domain: () => [0, 1],
       bandwidth: step,
       step,

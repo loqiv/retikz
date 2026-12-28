@@ -277,7 +277,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
             },
           },
           {
-            mapRoles: values => [scale.coordinate(values[0])],
+            mapRoles: values => [scale.map(values[0])],
             projectPoint: values => [100 + 100 * Math.cos(values[0]), 100 + 100 * Math.sin(values[0])],
           },
         );

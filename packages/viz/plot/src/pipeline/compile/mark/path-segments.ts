@@ -85,7 +85,7 @@ const mapBaselineRoles = (
     const role = roles[index];
     const scale = frame.roles[role]?.scale;
     if (scale === undefined) return null;
-    const value = index === 1 ? scale.coordinate(baseline) : mapRoleValue(mark, role, row, scale);
+    const value = index === 1 ? scale.map(baseline) : mapRoleValue(mark, role, row, scale);
     if (!Number.isFinite(value)) return null;
     mapped[index] = value;
   }
