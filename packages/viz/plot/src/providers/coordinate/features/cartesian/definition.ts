@@ -79,7 +79,7 @@ const remapProvisionalScale = (
   defaultInitialRange: NumericRange,
   targetRange: NumericRange,
 ): PositionScale => {
-  const [p0, p1] = scale.range();
+  const [p0, p1] = scale.range;
   const [d0, d1] = defaultInitialRange;
   const matchesInitial =
     (Math.abs(p0 - d0) <= 1e-6 && Math.abs(p1 - d1) <= 1e-6) ||
@@ -98,7 +98,7 @@ const remapProvisionalScale = (
     map: value => t0 + (scale.map(value) - p0) * ratio,
     bandwidth: scale.bandwidth * absRatio,
     step: scale.step * absRatio,
-    range: () => [t0, t1],
+    range: [t0, t1],
   };
 };
 
@@ -220,7 +220,7 @@ const cartesian2DCoordinateDefinition = defineCoordinate({
 
       const projectX = remapProvisionalScale(xProvisional, [0, ctx.size.width], xRange);
       const projectY = remapProvisionalScale(yProvisional, [ctx.size.height, 0], yRange);
-      const guideFrame = cartesianGuideFrameOf({ x: projectX.range(), y: projectY.range() }, undefined, plotArea);
+      const guideFrame = cartesianGuideFrameOf({ x: projectX.range, y: projectY.range }, undefined, plotArea);
       const entries: Array<CachedCartesianAxisEntry> = ctx.axes.map(axis => {
         const { guide, visibleTicks } = axis;
         if (guide.dimension !== 'x' && guide.dimension !== 'y') {
@@ -251,8 +251,8 @@ const cartesian2DCoordinateDefinition = defineCoordinate({
         : {
             entries,
             labelGap: ctx.labelGap,
-            xRange: projectX.range(),
-            yRange: projectY.range(),
+            xRange: projectX.range,
+            yRange: projectY.range,
           };
 
       if (pass + 1 >= MAX_GUIDE_LAYOUT_PASSES) {
@@ -287,8 +287,8 @@ const cartesian2DCoordinateDefinition = defineCoordinate({
         cached !== undefined &&
         roleRanges === undefined &&
         labelGap === cached.labelGap &&
-        rangesClose(xScale.range(), cached.xRange) &&
-        rangesClose(yScale.range(), cached.yRange) &&
+        rangesClose(xScale.range, cached.xRange) &&
+        rangesClose(yScale.range, cached.yRange) &&
         matchesCachedCartesianAxes(cached.entries, axes, dim =>
           dim === 'x' ? xScale : dim === 'y' ? yScale : undefined,
         )
@@ -368,7 +368,7 @@ const cartesian1DCoordinateDefinition = defineCoordinate({
     const baseInsets = addMarginReserve(ctx.margin, ctx.reserve);
 
     // 初始端标签沿轴预留：按标签最终固定旋转角后的包围盒及比例尺实际首尾方向计算，在收敛前即响应宿主文本测量宽度且避免旋转标签误触发溢出
-    const [provisionalStart, provisionalEnd] = xProvisional.range();
+    const [provisionalStart, provisionalEnd] = xProvisional.range;
     const rangeSign = provisionalEnd >= provisionalStart ? 1 : -1;
     const effectiveDirectionX = directionX * rangeSign;
     const effectiveDirectionY = directionY * rangeSign;
@@ -455,7 +455,7 @@ const cartesian1DCoordinateDefinition = defineCoordinate({
       const cachedAxes = {
         entries,
         labelGap: ctx.labelGap,
-        xRange: guideScale.range(),
+        xRange: guideScale.range,
       };
 
       if (pass + 1 >= MAX_1D_GUIDE_LAYOUT_PASSES) {
@@ -490,7 +490,7 @@ const cartesian1DCoordinateDefinition = defineCoordinate({
       { axes, logicalRanges, fontSize, labelGap, textMeasurer, roleRanges }: CoordinateAxisLayoutContext,
     ): Array<CoordinateAxisLayout | null> => {
       const scale = frame.roles.x.scale!;
-      const activeRange = scale.range();
+      const activeRange = scale.range;
       const guideRange = roleRanges?.x ?? logicalRanges.x ?? activeRange;
       const cached = layout.cachedAxes;
       if (
@@ -506,7 +506,7 @@ const cartesian1DCoordinateDefinition = defineCoordinate({
       const guideScale: PositionScale =
         guideRange[0] === activeRange[0] && guideRange[1] === activeRange[1]
           ? scale
-          : { ...scale, range: () => [guideRange[0], guideRange[1]] };
+          : { ...scale, range: [guideRange[0], guideRange[1]] };
       const guideFrame = createCartesian1DCoordinate(guideScale, layout.angle, layout.origin);
       return axes.map(({ guide, visibleTicks }) => {
         if (guide.dimension !== 'x') return null;

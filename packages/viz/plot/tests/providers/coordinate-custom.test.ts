@@ -1290,8 +1290,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
 
     const topFrame = frameByScopeOf(lowered.plan).get('top')!;
     const bottomFrame = frameByScopeOf(lowered.plan).get('bottom')!;
-    const activeTopXRange = topFrame.roles.x.scale!.range();
-    const unnarrowedXRange = bottomFrame.roles.x.scale!.range();
+    const activeTopXRange = topFrame.roles.x.scale!.range;
+    const unnarrowedXRange = bottomFrame.roles.x.scale!.range;
     // 1. containment 收窄了 top 的活跃 x 映射范围，且反转方向保持 [high, low]
     expect(activeTopXRange[0]).toBeGreaterThan(activeTopXRange[1]);
     expect(Math.abs(activeTopXRange[0] - activeTopXRange[1])).toBeLessThan(
@@ -1320,7 +1320,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(gridXs[1]).toBeCloseTo(activeTopXRange[0], 5);
     expect(gridXs[2]).toBeCloseTo(activeTopXRange[1], 5);
     // 3. 正交 y 网格跨度对齐 top track 的完整 y band 跨度
-    const topYRange = topFrame.roles.y!.scale!.range();
+    const topYRange = topFrame.roles.y!.scale!.range;
     const expectedMinY = Math.min(topYRange[0], topYRange[1]);
     const expectedMaxY = Math.max(topYRange[0], topYRange[1]);
     for (const [y0, y1] of gridYSpans) {
@@ -1476,8 +1476,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     );
     const topFrame = frameByScopeOf(lowered.plan).get('top')!;
     const bottomFrame = frameByScopeOf(lowered.plan).get('bottom')!;
-    const activeTopX = topFrame.roles.x.scale!.range();
-    const sharedX = bottomFrame.roles.x.scale!.range();
+    const activeTopX = topFrame.roles.x.scale!.range;
+    const sharedX = bottomFrame.roles.x.scale!.range;
     expect(Math.abs(activeTopX[1] - activeTopX[0])).toBeLessThan(Math.abs(sharedX[1] - sharedX[0]));
 
     const root = lowered.child as IRScope;
@@ -2512,8 +2512,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const oldXScale = pass1.frame.roles.x.scale!;
     const snapshot = {
       coord0: oldXScale.map(0),
-      domain: [...oldXScale.domain()],
-      range: [...oldXScale.range()],
+      domain: [...oldXScale.domain],
+      range: [...oldXScale.range],
       step: oldXScale.step,
       bandwidth: oldXScale.bandwidth,
     };
@@ -2525,8 +2525,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     // 新帧比例尺已反映留白更新，旧帧比例尺完全保持原快照不变
     expect(newXScale.map(0)).not.toBeCloseTo(snapshot.coord0, 3);
     expect(oldXScale.map(0)).toBe(snapshot.coord0);
-    expect(oldXScale.domain()).toEqual(snapshot.domain);
-    expect(oldXScale.range()).toEqual(snapshot.range);
+    expect(oldXScale.domain).toEqual(snapshot.domain);
+    expect(oldXScale.range).toEqual(snapshot.range);
     expect(oldXScale.step).toBe(snapshot.step);
     expect(oldXScale.bandwidth).toBe(snapshot.bandwidth);
   });
@@ -2577,8 +2577,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       roles: ['x', 'y'],
       initialRanges: () => ({ x: undefined }),
       layout: (_op, ctx) => {
-        observed.x = ctx.scales.x?.range();
-        observed.y = ctx.scales.y?.range();
+        observed.x = ctx.scales.x?.range;
+        observed.y = ctx.scales.y?.range;
         return {
           plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
           ranges: {},
@@ -2631,8 +2631,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     // 未声明 screenAxes：多角色默认 x -> [0, 640]，y -> [300, 0]；initialRanges.x = undefined 不提前叠加 roleRangeOverrides
     expect(observed.x).toEqual([0, 640]);
     expect(observed.y).toEqual([300, 0]);
-    expect(resolution.frame.roles.y?.scale?.range()).toEqual([300, 0]);
-    expect(resolution.frame.roles.x.scale?.range()).toEqual([12, 34]);
+    expect(resolution.frame.roles.y?.scale?.range).toEqual([300, 0]);
+    expect(resolution.frame.roles.x.scale?.range).toEqual([12, 34]);
   });
 
   it('自定义坐标通过 domainPadding.screenAxes 声明屏幕轴向并自动按次角色纳入 Path 基线', () => {
@@ -2643,8 +2643,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       roles: ['x', 'y'],
       domainPadding: { roles: ['x', 'y'], screenAxes: { x: 'y', y: 'x' } },
       layout: (_op, ctx) => {
-        observed.x = ctx.scales.x?.range();
-        observed.y = ctx.scales.y?.range();
+        observed.x = ctx.scales.x?.range;
+        observed.y = ctx.scales.y?.range;
         return {
           plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
           ranges: { x: [ctx.size.height, 0], y: [0, ctx.size.width] },
@@ -2703,8 +2703,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(observed.x).toEqual([200, 0]);
     expect(observed.y).toEqual([0, 400]);
     // 次角色 roles[1] ('y') 自动纳入 Path 0 基线，x 角色不纳入 0 基线
-    const xDomain = frame.roles.x.scale!.domain() as [number, number];
-    const yDomain = frame.roles.y!.scale!.domain() as [number, number];
+    const xDomain = frame.roles.x.scale!.domain as [number, number];
+    const yDomain = frame.roles.y!.scale!.domain as [number, number];
     expect(yDomain[0]).toBeLessThanOrEqual(0);
     expect(xDomain[0]).toBeGreaterThan(0);
     // x 映射到屏幕 y 轴（递减），top: 20 扩宽数据上界（20 以上）幅度明显大于 bottom: 0 对下界（10 以下）的扩宽
@@ -2804,7 +2804,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     );
     const topFrame = frameByScopeOf(trackLowered.plan).get('top')!;
     // scaffold 反向 x 正确还原逻辑范围后再由 track 反向，最终保持 [400, 0] 而非双重反转为 [0, 400]
-    expect(topFrame.roles.x.scale?.range()).toEqual([400, 0]);
+    expect(topFrame.roles.x.scale?.range).toEqual([400, 0]);
 
     // 2. 路径首段仅返回 move 时在编译期即被过滤，剩余唯一有效段不生成偏移的 .segment.2 ID
     polylineCalls = 0;

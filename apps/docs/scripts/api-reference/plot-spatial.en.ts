@@ -85,10 +85,10 @@ const translations: Partial<Record<string, string>> = {
     'Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales)',
   '将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN`':
     'Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values',
-  '返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列':
-    'Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales',
-  '返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）':
-    'Returns the effective output range `[start, end]` after applying `reverse`',
+  '当前输入定义域；连续比例尺为 `[min, max]`，分类比例尺为类别序列':
+    'Current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales',
+  '当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）':
+    'Effective output range `[start, end]` after applying `reverse`',
   '返回当前输出范围 `[start, end]`': 'Returns the current output range `[start, end]`',
   '指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围':
     'Logical layout range overrides per role (before applying the target scale’s `reverse`), used by scaffold tracks and placement containment',
@@ -557,9 +557,9 @@ const translations: Partial<Record<string, string>> = {
   数学映射在位置坐标轴上被消费时的几何与刻度策略:
     'Geometry and tick consumption policy when a mathematical scale mapping drives a positional axis',
   映射在位置空间中的连续性: 'Continuity of the mapping in positional space',
-  '是否允许 interval 或闭合面积使用零基线': 'Whether interval marks or closed areas may use a zero baseline',
+  '是否允许 interval 或闭合面积使用零基线；省略时默认允许':
+    'Whether interval marks or closed areas may use a zero baseline; allowed by default when omitted',
   轴刻度的测量类型: 'Measurement type used for axis ticks',
-  在半径平方空间处理留白: 'Applies domain padding in squared-radius space',
   '发散色阶比例尺 IR，以中点为基准向高低两侧连续渐变':
     'Diverging color scale IR interpolating continuously from a midpoint toward low and high ends',
   '分位数分箱比例尺 IR，按样本分位数等量切分档位并映射离散输出':

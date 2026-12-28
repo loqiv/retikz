@@ -197,10 +197,10 @@ export const layoutGenericAxis = (
   const lo = useContinuousRawDomain ? numericTicks[0] : 0;
   const hi = useContinuousRawDomain ? numericTicks[numericTicks.length - 1] : 0;
   const span = hi - lo;
-  const [rangeStart, rangeEnd] = roleRanges?.[dimension] ?? logicalRanges[dimension] ?? scale.range();
+  const [rangeStart, rangeEnd] = roleRanges?.[dimension] ?? logicalRanges[dimension] ?? scale.range;
   const hasMappedRange = Number.isFinite(rangeStart) && Number.isFinite(rangeEnd);
   const mappedSpan = hasMappedRange ? rangeEnd - rangeStart : 0;
-  const [activeRangeStart, activeRangeEnd] = scale.range();
+  const [activeRangeStart, activeRangeEnd] = scale.range;
   const activeSpan =
     Number.isFinite(activeRangeStart) && Number.isFinite(activeRangeEnd)
       ? activeRangeEnd - activeRangeStart

@@ -57,7 +57,7 @@ describe('mark padding 编译闭环', () => {
 
     expect(scale).toBeDefined();
 
-    const [left, right] = scale!.range();
+    const [left, right] = scale!.range;
 
     expect(scale!.map(0) - left).toBeGreaterThanOrEqual(2);
     expect(scale!.map(0) - left).toBeLessThan(2.1);
@@ -110,18 +110,18 @@ describe('共享标记填充', () => {
 
     expect(frames.length).toBeGreaterThanOrEqual(2);
 
-    const domains = frames.map(frame => frame.roles.x.scale?.domain());
+    const domains = frames.map(frame => frame.roles.x.scale?.domain);
 
     expect(domains.every(domain => JSON.stringify(domain) === JSON.stringify(domains[0]))).toBe(true);
 
     for (const frame of frames) {
       const scale = frame.roles.x.scale!;
 
-      expect(scale.map(0) - scale.range()[0]).toBeGreaterThanOrEqual(10);
-      expect(scale.range()[1] - scale.map(10)).toBeGreaterThanOrEqual(17);
+      expect(scale.map(0) - scale.range[0]).toBeGreaterThanOrEqual(10);
+      expect(scale.range[1] - scale.map(10)).toBeGreaterThanOrEqual(17);
     }
 
-    expect(frames[0].roles.y!.scale!.domain()).not.toEqual(frames[1].roles.y!.scale!.domain());
+    expect(frames[0].roles.y!.scale!.domain).not.toEqual(frames[1].roles.y!.scale!.domain);
   });
 
   it.each(['log', 'pow', 'sqrt', 'symlog', 'radial'])('使用 %s 位置映射保护字形', type => {
@@ -136,8 +136,8 @@ describe('共享标记填充', () => {
     const scale = frame.roles.x.scale!;
 
     for (const row of data) {
-      expect(scale.map(row.x) - scale.range()[0]).toBeGreaterThanOrEqual(radiusOf(row.r));
-      expect(scale.range()[1] - scale.map(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r));
+      expect(scale.map(row.x) - scale.range[0]).toBeGreaterThanOrEqual(radiusOf(row.r));
+      expect(scale.range[1] - scale.map(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r));
     }
   });
 });
@@ -153,9 +153,9 @@ describe('标记填充最终几何形状', () => {
     });
     const scale = frameOf(spec).roles.x.scale!;
 
-    expect(scale.domain()[0]).toBe(0);
+    expect(scale.domain[0]).toBe(0);
     expect(scale.ticks().values.every(value => typeof value === 'number' && value >= 0)).toBe(true);
-    expect(scale.map(0) - scale.range()[0]).toBeGreaterThanOrEqual(2);
+    expect(scale.map(0) - scale.range[0]).toBeGreaterThanOrEqual(2);
   });
 
   it.each(['log', 'radial'])('通过方向间隙保护反向 %s 范围', type => {
@@ -187,8 +187,8 @@ describe('标记填充最终几何形状', () => {
     const scale = frameOf(spec).roles.y!.scale!;
 
     for (const row of rows) {
-      expect(scale.map(row.y) - scale.range()[0]).toBeGreaterThanOrEqual(radiusOf(row.r) + 4);
-      expect(scale.range()[1] - scale.map(row.y)).toBeGreaterThanOrEqual(radiusOf(row.r) + 4);
+      expect(scale.map(row.y) - scale.range[0]).toBeGreaterThanOrEqual(radiusOf(row.r) + 4);
+      expect(scale.range[1] - scale.map(row.y)).toBeGreaterThanOrEqual(radiusOf(row.r) + 4);
     }
   });
 
@@ -206,11 +206,11 @@ describe('标记填充最终几何形状', () => {
     const frame = framesOf(lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan)[0];
     const scale = frame.roles.x.scale!;
 
-    expect(scale.domain()).toEqual(['a', 'b', 'c']);
+    expect(scale.domain).toEqual(['a', 'b', 'c']);
 
     for (const row of data) {
-      expect(scale.map(row.x) - scale.range()[0]).toBeGreaterThanOrEqual(radiusOf(row.r));
-      expect(scale.range()[1] - scale.map(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r));
+      expect(scale.map(row.x) - scale.range[0]).toBeGreaterThanOrEqual(radiusOf(row.r));
+      expect(scale.range[1] - scale.map(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r));
     }
   });
 
@@ -229,7 +229,7 @@ describe('标记填充最终几何形状', () => {
     for (const row of rows) {
       const radius = radial.map(row.y);
 
-      expect(radial.range()[1] - radius).toBeGreaterThanOrEqual(radiusOf(row.r));
+      expect(radial.range[1] - radius).toBeGreaterThanOrEqual(radiusOf(row.r));
 
       if (endAngle !== 360) {
         const angle = (Math.abs(angular.map(row.x)) * Math.PI) / 180;
@@ -240,7 +240,7 @@ describe('标记填充最终几何形状', () => {
       }
     }
 
-    if (endAngle === 360) expect(angular.domain()).toEqual([0, 10]);
+    if (endAngle === 360) expect(angular.domain).toEqual([0, 10]);
   });
 
   it('在其弦边界内包含离散极点', () => {
@@ -262,10 +262,10 @@ describe('标记填充最终几何形状', () => {
       const mapped = frame.mapRoles([row.x, row.y])!;
       const extent = frame.roles.y!.screenExtentToRoleUnits!(mapped, radiusOf(row.r) + 3)!;
 
-      expect(radial.range()[1] - mapped[1]).toBeGreaterThanOrEqual(extent);
+      expect(radial.range[1] - mapped[1]).toBeGreaterThanOrEqual(extent);
     }
 
-    expect(frame.roles.x.scale!.domain()).toEqual(data.map(row => row.x));
+    expect(frame.roles.x.scale!.domain).toEqual(data.map(row => row.x));
   });
 
   it('忽略域外目标而不过滤渲染数据', () => {
@@ -278,7 +278,7 @@ describe('标记填充最终几何形状', () => {
     };
     const outside = [...rows, { x: -1, y: 5, r: 30 }];
 
-    expect(frameOf(spec, outside).roles.x.scale!.domain()).toEqual(frameOf(spec).roles.x.scale!.domain());
+    expect(frameOf(spec, outside).roles.x.scale!.domain).toEqual(frameOf(spec).roles.x.scale!.domain);
     expect(
       lowerPlotCandidate(PlotSchema.parse(spec), { rows: outside }, { textMeasurer: measureLabel }).plan,
     ).toBeDefined();
@@ -289,9 +289,9 @@ describe('标记填充最终几何形状', () => {
     const narrow = frameOf(base).roles.x.scale!;
     const wide = frameOf({ ...base, width: 300 }).roles.x.scale!;
 
-    expect(wide.domain()).not.toEqual(narrow.domain());
-    expect(wide.map(0) - wide.range()[0]).toBeGreaterThanOrEqual(2);
-    expect(wide.map(0) - wide.range()[0]).toBeLessThan(2.02);
+    expect(wide.domain).not.toEqual(narrow.domain);
+    expect(wide.map(0) - wide.range[0]).toBeGreaterThanOrEqual(2);
+    expect(wide.map(0) - wide.range[0]).toBeLessThan(2.02);
   });
 
   it('保留低于一毫秒的小数时间填充', () => {
@@ -303,8 +303,8 @@ describe('标记填充最终几何形状', () => {
     const scale = frameOf(spec).roles.x.scale!;
 
     expect(scale.tickKind).toBe('temporal');
-    expect(scale.map(0) - scale.range()[0]).toBeGreaterThanOrEqual(2);
-    expect(scale.range()[1] - scale.map(10)).toBeGreaterThanOrEqual(2);
+    expect(scale.map(0) - scale.range[0]).toBeGreaterThanOrEqual(2);
+    expect(scale.range[1] - scale.map(10)).toBeGreaterThanOrEqual(2);
   });
 
   it('为空的可见样本集不添加填充', () => {
@@ -316,7 +316,7 @@ describe('标记填充最终几何形状', () => {
       ),
     };
 
-    expect(frameOf(spec, []).roles.x.scale!.domain()).toEqual([0, 10]);
+    expect(frameOf(spec, []).roles.x.scale!.domain).toEqual([0, 10]);
   });
 
   it('报告不可能的范围或过大间隙，而不是渲染剪裁的自动边缘', () => {
@@ -350,7 +350,7 @@ describe('标记填充功能', () => {
     const frame = framesOf(result.plan)[0];
     const scale = frame.roles.x.scale!;
 
-    expect(scale.map(0) - scale.range()[0]).toBeGreaterThanOrEqual(2);
+    expect(scale.map(0) - scale.range[0]).toBeGreaterThanOrEqual(2);
   });
 
   it.each([
@@ -385,8 +385,8 @@ describe('标记填充功能', () => {
     expect(positions.some((position, index) => position[0] !== scale.map(rows[index].x))).toBe(true);
 
     positions.forEach((position, index) => {
-      expect(position[0] - scale.range()[0]).toBeGreaterThanOrEqual(radiusOf(rows[index].r));
-      expect(scale.range()[1] - position[0]).toBeGreaterThanOrEqual(radiusOf(rows[index].r));
+      expect(position[0] - scale.range[0]).toBeGreaterThanOrEqual(radiusOf(rows[index].r));
+      expect(scale.range[1] - position[0]).toBeGreaterThanOrEqual(radiusOf(rows[index].r));
     });
   });
 });
@@ -418,9 +418,7 @@ describe('标记填充有效观测值', () => {
       { x: 10, y: 10, r: 2 },
     ];
     const domainOf = (spec: IRPlot, data: typeof rows) =>
-      framesOf(
-        lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan,
-      )[0].roles.x.scale!.domain();
+      framesOf(lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan)[0].roles.x.scale!.domain;
 
     expect(domainOf(transformed, duplicateRows)).toEqual(domainOf(base, compactRows));
   });
@@ -428,9 +426,7 @@ describe('标记填充有效观测值', () => {
   it('忽略缺失的位置，并为缺失映射大小的保留点应用默认半径留白', () => {
     const base = plotOf();
     const getDomain = (data: Array<Record<string, number | null>>) =>
-      framesOf(
-        lowerPlotCandidate(base, { rows: data }, { textMeasurer: measureLabel }).plan,
-      )[0].roles.x.scale!.domain();
+      framesOf(lowerPlotCandidate(base, { rows: data }, { textMeasurer: measureLabel }).plan)[0].roles.x.scale!.domain;
 
     expect(getDomain([...rows, { x: null, y: 0, r: 30 }])).toEqual(getDomain(rows));
     const withNullSize = getDomain([...rows, { x: 0, y: 0, r: null }]);
@@ -470,10 +466,10 @@ describe('标记填充共享坐标视图', () => {
     const frames = framesOf(result.plan);
 
     expect(frames.length).toBe(2);
-    expect(frames[0].roles.x.scale!.domain()).toEqual(frames[1].roles.x.scale!.domain());
+    expect(frames[0].roles.x.scale!.domain).toEqual(frames[1].roles.x.scale!.domain);
 
     for (const frame of frames)
-      expect(frame.roles.x.scale!.map(0) - frame.roles.x.scale!.range()[0]).toBeGreaterThanOrEqual(8);
+      expect(frame.roles.x.scale!.map(0) - frame.roles.x.scale!.range[0]).toBeGreaterThanOrEqual(8);
   });
 });
 
@@ -481,16 +477,16 @@ describe('标记填充间隙与方向净空', () => {
   it('通过附加间隙保护最终范围并遵循固定的零端', () => {
     const scale = frameOf(plotOf({ kind: 'mark', marks: ['dots'], clearance: 8, lower: 0 })).roles.x.scale!;
 
-    expect(scale.map(0)).toBe(scale.range()[0]);
+    expect(scale.map(0)).toBe(scale.range[0]);
 
-    for (const row of rows) expect(scale.range()[1] - scale.map(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r) + 8);
+    for (const row of rows) expect(scale.range[1] - scale.map(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r) + 8);
   });
 
   it('默认省略的间隙端为零并保留固定端', () => {
     const scale = frameOf(plotOf({ kind: 'mark', marks: ['dots'], clearance: { upper: 8 }, lower: 0 })).roles.x.scale!;
 
-    expect(scale.map(0)).toBe(scale.range()[0]);
-    expect(scale.range()[1] - scale.map(10)).toBeGreaterThanOrEqual(10);
+    expect(scale.map(0)).toBe(scale.range[0]);
+    expect(scale.range[1] - scale.map(10)).toBeGreaterThanOrEqual(10);
   });
 
   it.each([
@@ -505,10 +501,10 @@ describe('标记填充间隙与方向净空', () => {
     const scale = frameOf(plot).roles.x.scale!;
 
     for (const row of rows) {
-      expect(Math.abs(scale.map(row.x) - scale.range()[0])).toBeGreaterThanOrEqual(radiusOf(row.r) + 3);
-      expect(Math.abs(scale.range()[1] - scale.map(row.x))).toBeGreaterThanOrEqual(radiusOf(row.r) + 15);
+      expect(Math.abs(scale.map(row.x) - scale.range[0])).toBeGreaterThanOrEqual(radiusOf(row.r) + 3);
+      expect(Math.abs(scale.range[1] - scale.map(row.x))).toBeGreaterThanOrEqual(radiusOf(row.r) + 15);
     }
 
-    expect(Math.abs(scale.map(0) - scale.range()[0])).toBeLessThan(5.02);
+    expect(Math.abs(scale.map(0) - scale.range[0])).toBeLessThan(5.02);
   });
 });

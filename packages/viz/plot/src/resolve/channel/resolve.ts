@@ -9,20 +9,18 @@ import type {
   ChannelScaleDescriptor,
   ChannelValueEvaluator,
 } from '../../contract';
-import {
-  ChannelTarget,
-  collectLabelEncodingBindings,
-  expandLabelEntries,
-  getChannelField,
-  getChannelScale,
-  getMarkChannelEncoding,
-  getUnencodedMarkProperty,
-} from '../../contract';
+import { ChannelTarget, getChannelField, getChannelScale } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import type { ChannelRegistry, MarkCoreHost } from '../../providers';
 import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import { isBuiltinChannelName, PlotMark } from '../../schemas';
-import { resolveMarkOperation } from '../mark';
+import {
+  collectLabelEncodingBindings,
+  expandLabelEntries,
+  getMarkChannelEncoding,
+  getUnencodedMarkProperty,
+  resolveMarkOperation,
+} from '../mark';
 import { reportChannelRowFailure } from './diagnostics';
 import { createChannelMappingCapabilities } from './mapping';
 import { createLabelTextEvaluator } from './text';

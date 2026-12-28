@@ -72,9 +72,7 @@ describe('LinkMark 色带', () => {
       ...spec,
       scales: [...spec.scales, { name: 'width', type: 'linear', domain: [0, 20], range: [0, 10] }],
     });
-    const [path] = paths(
-      lowerPlotCandidate(parsed, { rows: [{ width: 12 }] }, { textMeasurer: measureLabel }).child,
-    );
+    const [path] = paths(lowerPlotCandidate(parsed, { rows: [{ width: 12 }] }, { textMeasurer: measureLabel }).child);
     expect(path.kindOptions?.width).toEqual({ kind: 'fixed', value: 6 });
     expect(path.children[0]).toMatchObject({ to: [0, 0] });
   });
@@ -277,8 +275,7 @@ describe('LinkMark 投影路径步骤构建', () => {
         },
       ],
     });
-    const output = paths(lowerPlotCandidate(source, { data: [] }, { textMeasurer: measureLabel }).child)[0]
-      .children;
+    const output = paths(lowerPlotCandidate(source, { data: [] }, { textMeasurer: measureLabel }).child)[0].children;
     expect(output).toHaveLength(2);
     const start = output[0];
     const curve = output[1];

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotLayerZIndex } from '../../src/pipeline/layer';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { DEFAULT_FONT_SIZE } from '../../src/shared';

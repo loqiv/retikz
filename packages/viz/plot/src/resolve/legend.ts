@@ -4,8 +4,8 @@ import type { JsonValue } from '@retikz/foundation';
 import type {
   AnyChannelDefinition,
   ChannelScaleDescriptor,
-  ChannelScaleResolution,
   ColorChannelScaleDescriptor,
+  ColorScale,
   ValueChannelScaleDescriptor,
 } from '../contract';
 import { RetikzPlotError } from '../error';
@@ -22,7 +22,7 @@ export type LegendChannelEntry = Readonly<{
 /** 叠加分类颜色图例中的单层符号绑定 */
 export type LegendColorOverlayLayer = Readonly<{
   symbol: NonNullable<IRPlotLegendGuide['symbols']>[number];
-  colors: ChannelScaleResolution | undefined;
+  colors: ColorScale | undefined;
 }>;
 
 /** 图例解析后的绑定结果：颜色比例尺或普通非位置通道 */
@@ -145,7 +145,7 @@ export const resolveLegendBinding = (
   if (descriptor !== undefined && 'colorScale' in descriptor) {
     if (guide.symbols === undefined) return { kind: 'color', descriptor } as const;
     const primary = descriptor.colorScale;
-    if (primary.legendForm !== LegendForm.Swatch || primary.edges !== undefined) {
+    if (primary.legendForm !== LegendForm.Swatch || primary.thresholds !== undefined) {
       throw new RetikzPlotError('Composite legend symbols require a categorical color scale');
     }
 
@@ -169,7 +169,7 @@ export const resolveLegendBinding = (
 
       if (
         colors.legendForm !== LegendForm.Swatch ||
-        colors.edges !== undefined ||
+        colors.thresholds !== undefined ||
         !isDescriptorValueEqual(primary.domain, colors.domain)
       ) {
         throw new RetikzPlotError('Composite legend symbols must share the same ordered categorical domain');

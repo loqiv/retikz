@@ -222,7 +222,7 @@ The intensity example uses `ctx.mapping.attribute` for linear mapping and clampi
 
 ## Custom position consumption
 
-Custom mathematical mappings declare positional policies by scale type name through `definitions.positionScalePolicies`. `continuity` specifies continuous or discrete positions; `allowsBaseline` grants zero-baseline permission. A custom mapping without a policy cannot drive a coordinate role. Once declared, the policy applies across all position roles. Register the mathematical definition through `definitions.scales` and its positional policy through `definitions.positionScalePolicies`.
+Custom mathematical mappings declare positional policies by scale type name through `definitions.positionScalePolicies`. `continuity` specifies continuous or discrete positions, while optional `allowsBaseline` controls zero-baseline permission (allowed by default; nonlinear scales may explicitly set `false`). A custom mapping without a policy cannot drive a coordinate role. Once declared, the policy applies across all position roles. Register the mathematical definition through `definitions.scales` and its positional policy through `definitions.positionScalePolicies`.
 
 The ease-position mapping adjusts positions with an exponent. `easePositionScalePolicies` explicitly accepts it as a continuous position mapping. The existing color channel consumes the brand-color mapping without an additional channel definition. Change the exponent to observe the position mapping.
 

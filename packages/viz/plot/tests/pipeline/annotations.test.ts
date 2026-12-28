@@ -203,10 +203,10 @@ describe('独立注释', () => {
   it('使用声明的坐标角色和边缘的最终反转范围', () => {
     const scale: PositionScale = {
       map: value => Number(value) * 10,
-      domain: () => [0, 10],
+      domain: [0, 10],
       bandwidth: 0,
       step: 0,
-      range: () => [100, -20],
+      range: [100, -20],
       ticks: () => ({ values: [], labels: [] }),
     };
     const base = createCartesianCoordinate(scale, scale);

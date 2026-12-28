@@ -267,9 +267,9 @@ export const calculateGridCoordinate = (
   return mappedValue + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
 };
 
-/** 在保留既有顺序的前提下，按最终投影位置追加缺失的映射 `scale.range()` 首尾边界 */
+/** 在保留既有顺序的前提下，按最终投影位置追加缺失的映射 `scale.range` 首尾边界 */
 export const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Array<number>): Array<number> => {
-  const range = scale.range();
+  const range = scale.range;
   const boundaries = range[0] === range[1] ? [range[0]] : [range[0], range[1]];
   const result = [...coordinates];
 

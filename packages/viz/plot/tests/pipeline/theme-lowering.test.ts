@@ -17,11 +17,8 @@ const ROWS = [
 ];
 
 const expandOf = (spec: IRPlot, extra: PlotsLoweringOptions = {}): IRScope =>
-  lowerPlotCandidate(
-    spec,
-    { d: ROWS },
-    { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, ...extra },
-  ).child as IRScope;
+  lowerPlotCandidate(spec, { d: ROWS }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, ...extra })
+    .child as IRScope;
 
 const baseSpec = (override: Partial<IRPlot> = {}): IRPlot =>
   PlotSchema.parse({

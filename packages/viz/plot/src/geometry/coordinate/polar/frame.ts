@@ -546,7 +546,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         if (!alreadyCoincident) {
           let closureTheta: number | null = first[0];
           if (cyclicAngle) {
-            const [angleStart, angleEnd] = input.primary.range();
+            const [angleStart, angleEnd] = input.primary.range;
             closureTheta = computePolarClosureAngle(first[0], last[0], angleEnd > angleStart);
           }
           if (closureTheta !== null) {
@@ -764,7 +764,7 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
       }
 
       const angles = polarSegmentAngles(
-        input.primary.domain().map(value => input.primary.map(value)),
+        input.primary.domain.map(value => input.primary.map(value)),
         theta0,
         theta1,
       );

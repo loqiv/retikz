@@ -82,7 +82,7 @@ const linearStub = (domain: [number, number], range: [number, number], bandwidth
   return {
     map: (value: unknown) =>
       typeof value === 'number' && Number.isFinite(value) ? r0 + ((value - d0) / (d1 - d0)) * (r1 - r0) : NaN,
-    domain: () => [d0, d1],
+    domain: [d0, d1],
     get bandwidth() {
       return bandwidth;
     },
@@ -90,7 +90,7 @@ const linearStub = (domain: [number, number], range: [number, number], bandwidth
       return bandwidth;
     },
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
-    range: () => [r0, r1],
+    range: [r0, r1],
   };
 };
 

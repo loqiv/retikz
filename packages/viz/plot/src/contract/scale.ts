@@ -1,10 +1,8 @@
-import type { BuiltinDataScale, FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
-import { isBuiltinDataScale } from '@retikz/data';
+import type { FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 
-import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import type { LegendForm } from '../../shared';
+import type { LegendForm } from '../shared';
 
 /** position scale 的拓扑连续性 */
 export const PositionScaleContinuity = {
@@ -32,12 +30,13 @@ export type TickSet = {
 export type PositionScalePolicy = {
   /** 映射在位置空间中的连续性 */
   continuity: PositionScaleContinuity;
-  /** 是否允许 interval 或闭合面积使用零基线 */
-  allowsBaseline: boolean;
+  /**
+   * 是否允许 interval 或闭合面积使用零基线；省略时默认允许
+   * @default true
+   */
+  allowsBaseline?: boolean;
   /** 轴刻度的测量类型 */
   tickKind?: FieldMeasurementType;
-  /** 在半径平方空间处理留白 */
-  padding?: 'radial';
 };
 
 /**
@@ -47,8 +46,10 @@ export type PositionScalePolicy = {
 export type PositionScale = Readonly<{
   /** 将数据值映射为角色值域数值（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` */
   map: (value: unknown) => MappedRoleValue;
-  /** 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列 */
-  domain: () => ReadonlyArray<IRDataScalarValue>;
+  /** 当前输入定义域；连续比例尺为 `[min, max]`，分类比例尺为类别序列 */
+  domain: ReadonlyArray<IRDataScalarValue>;
+  /** 当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） */
+  range: NumericRange;
   /** 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度） */
   bandwidth: number;
   /** 当前值域下的离散刻度步长；连续比例尺为 `0` */
@@ -59,38 +60,22 @@ export type PositionScale = Readonly<{
   ticks: (count?: number) => TickSet;
   /** 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签 */
   tickKind?: FieldMeasurementType;
-  /** 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） */
-  range: () => NumericRange;
 }>;
 
 /**
- * 通道比例尺解析结果，同时供图元着色与图例呈现读取，保证两者同源
+ * 颜色比例尺解析结果，同时供图元着色与颜色图例呈现读取，保证两者同源
  */
-export type ChannelScaleResolution = {
+export type ColorScale = Readonly<{
   /** 将原始字段值映射为颜色字符串；无效输入返回 `undefined` 以回退默认颜色 */
   map: (value: unknown) => string | undefined;
-  /** 图例呈现形态：`ramp` 表示连续色带，`swatch` 表示离散色块 */
-  legendForm: typeof LegendForm.Ramp | typeof LegendForm.Swatch;
-  /** 映射定义域：连续色带为 `[lo, hi]`，序数比例尺为类别列表，分箱比例尺以 `edges` 为准 */
+  /** 映射定义域：连续色带为 `[lo, hi]`，序数比例尺为类别列表，分箱比例尺以 `thresholds` 为准 */
   domain: ReadonlyArray<IRDataScalarValue>;
   /** 离散档位颜色或连续色带端点颜色 */
   range: ReadonlyArray<string>;
+  /** 图例呈现形态：`ramp` 表示连续色带，`swatch` 表示离散色块 */
+  legendForm: typeof LegendForm.Ramp | typeof LegendForm.Swatch;
   /** 分箱比例尺（`quantize`、`threshold`、`quantile`）的内部切分边界；其他类型省略 */
-  edges?: Array<number>;
+  thresholds?: ReadonlyArray<number>;
   /** 比例尺类型标识 */
   scaleType: string;
-};
-
-/**
- * 判断比例尺操作是否为内置比例尺类型
- * @param operation 待判断的比例尺操作配置
- * @returns 当 `operation.type` 属于内置比例尺类型时返回 `true`
- */
-export const isBuiltinScaleOperation = (operation: IRPlotScaleOperation): operation is IRPlotScale =>
-  isBuiltinDataScale(operation.type);
-
-/** 判断比例尺操作的类型是否满足给定内置映射族守卫，并将操作对象窄化至对应内置分支 */
-export const isScaleOperationOf = <TType extends BuiltinDataScale>(
-  operation: IRPlotScaleOperation,
-  guard: (type: string) => type is TType,
-): operation is Extract<IRPlotScale, { type: TType }> => guard(operation.type);
+}>;

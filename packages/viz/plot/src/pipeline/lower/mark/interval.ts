@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core'
 import type { Position } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
-import { getUnencodedMarkProperty } from '../../../contract';
+import { getUnencodedMarkProperty } from '../../../resolve';
 import type { CompiledIntervalMark } from '../../compile';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';

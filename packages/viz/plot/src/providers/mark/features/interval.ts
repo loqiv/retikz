@@ -74,7 +74,7 @@ export const buildIntervalContext = (
         `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build grouped band cells`,
       );
     }
-    if (!Number.isFinite(scale.bandwidth) || (scale.bandwidth <= 0 && (rows.length > 0 || scale.domain().length > 0))) {
+    if (!Number.isFinite(scale.bandwidth) || (scale.bandwidth <= 0 && (rows.length > 0 || scale.domain.length > 0))) {
       throw new RetikzPlotError(
         `plot: interval mark bounds.${role}.group requires a band scale with positive bandwidth on role "${role}"`,
       );

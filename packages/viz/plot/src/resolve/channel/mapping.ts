@@ -19,9 +19,9 @@ import type {
   NumericChannelOptions,
   PaintChannelOptions,
 } from '../../contract';
-import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
+import { isScaleOperationOf } from '../scale';
 import type { ChannelResolveContext } from './types';
 
 type MappingFactoryInput = Readonly<{

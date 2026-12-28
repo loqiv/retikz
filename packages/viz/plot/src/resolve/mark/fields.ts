@@ -1,14 +1,7 @@
 import { getPathStepSlots } from '@retikz/core';
 
 import type { PlotFieldCollector } from '../../contract';
-import {
-  collectLabelEncodingBindings,
-  expandLabelEntries,
-  getChannelField,
-  getIntervalExtentBound,
-  getMarkChannelEncoding,
-  isPlotChannel,
-} from '../../contract';
+import { getChannelField, getIntervalExtentBound, isPlotChannel } from '../../contract';
 import type {
   IRPlotAnchorId,
   IRPlotIntervalMark,
@@ -18,7 +11,9 @@ import type {
 } from '../../schemas';
 import { PlotMark } from '../../schemas';
 import { DimensionRole } from '../../shared';
+import { collectLabelEncodingBindings, expandLabelEntries } from './label';
 import { forEachLinkMarkTarget } from './link';
+import { getMarkChannelEncoding } from './properties';
 
 const INTERVAL_ROLES = [DimensionRole.X, DimensionRole.Y] as const;
 

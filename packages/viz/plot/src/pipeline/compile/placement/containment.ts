@@ -183,7 +183,7 @@ export const calculateMarkPlacementRangeOverrides = (
       glyphExtent = Math.max(glyphExtent, roleExtent);
     }
 
-    const [rangeStart, rangeEnd] = scale.range();
+    const [rangeStart, rangeEnd] = scale.range;
     const [boundaryStart, boundaryEnd] = boundaryRanges?.[role] ?? [rangeStart, rangeEnd];
     const rangeLow = Math.min(rangeStart, rangeEnd);
     const rangeHigh = Math.max(rangeStart, rangeEnd);

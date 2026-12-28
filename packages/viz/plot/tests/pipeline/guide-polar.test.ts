@@ -96,11 +96,11 @@ const fakeScale = (
   scaleRange: readonly [number, number] = [0, 0],
 ): PositionScale => ({
   map: value => map(value as number),
-  domain: () => domain,
+  domain,
   bandwidth: 0,
   step: 0,
   ticks: () => ({ values: [], labels: [] }),
-  range: () => [scaleRange[0], scaleRange[1]],
+  range: [scaleRange[0], scaleRange[1]],
 });
 
 const fakePolarRoleCapability = (scale: PositionScale): Required<CoordinateFrame['roles']['x']> => ({

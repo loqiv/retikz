@@ -44,8 +44,8 @@ const stubScale = (range: [number, number]): PositionScale => ({
   map: value => (typeof value === 'number' ? value : Number.NaN),
   bandwidth: 0,
   step: 0,
-  domain: () => [0, 10],
-  range: () => [...range],
+  domain: [0, 10],
+  range: [...range],
   ticks: () => ({ values: [0, 5, 10], labels: ['0', '5', '10'] }),
 });
 

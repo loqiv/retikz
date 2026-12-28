@@ -463,7 +463,7 @@ export const defaultGridSpanOf = (
   const [firstRole, secondRole] = roles;
   if (role !== firstRole && role !== secondRole) return null;
   const otherRole = role === firstRole ? secondRole : firstRole;
-  const candidate = roleRanges?.[otherRole] ?? frame.roles[otherRole]?.scale?.range();
+  const candidate = roleRanges?.[otherRole] ?? frame.roles[otherRole]?.scale?.range;
   const otherRange =
     candidate !== undefined && isFiniteNumber(candidate[0]) && isFiniteNumber(candidate[1]) ? candidate : null;
   return { otherRole, otherRange };

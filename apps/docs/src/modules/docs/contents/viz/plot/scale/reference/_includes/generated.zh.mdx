@@ -374,13 +374,13 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 ## 位置映射
 
-#### <ApiSourceLink label={"MappedRoleValue"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={21}>MappedRoleValue</ApiSourceLink>
+#### <ApiSourceLink label={"MappedRoleValue"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={19}>MappedRoleValue</ApiSourceLink>
 
 ```ts
 export type MappedRoleValue = number;
 ```
 
-#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={47}>PositionScale</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={46}>PositionScale</ApiSourceLink>
 
 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺
 
@@ -390,16 +390,16 @@ export type MappedRoleValue = number;
 
 <ApiTable>
 
-| 成员                   | 类型                                     | 默认值 | 说明                                                                                              |
-| ---------------------- | ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth`   | `number`                                 | —      | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）                                        |
-| `readonly continuity?` | `PositionScaleContinuity`                | —      | 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导     |
-| `readonly domain`      | `() => ReadonlyArray<IRDataScalarValue>` | —      | 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列                           |
-| `readonly map`         | `(value: unknown) => MappedRoleValue`    | —      | 将数据值映射为角色值域数值（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
-| `readonly range`       | `() => NumericRange`                     | —      | 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）                                     |
-| `readonly step`        | `number`                                 | —      | 当前值域下的离散刻度步长；连续比例尺为 `0`                                                        |
-| `readonly tickKind?`   | `FieldMeasurementType`                   | —      | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签                        |
-| `readonly ticks`       | `(count?: number) => TickSet`            | —      | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度                |
+| 成员                   | 类型                                  | 默认值 | 说明                                                                                              |
+| ---------------------- | ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `readonly bandwidth`   | `number`                              | —      | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）                                        |
+| `readonly continuity?` | `PositionScaleContinuity`             | —      | 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导     |
+| `readonly domain`      | `ReadonlyArray<IRDataScalarValue>`    | —      | 当前输入定义域；连续比例尺为 `[min, max]`，分类比例尺为类别序列                                   |
+| `readonly map`         | `(value: unknown) => MappedRoleValue` | —      | 将数据值映射为角色值域数值（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
+| `readonly range`       | `NumericRange`                        | —      | 当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）                                         |
+| `readonly step`        | `number`                              | —      | 当前值域下的离散刻度步长；连续比例尺为 `0`                                                        |
+| `readonly tickKind?`   | `FieldMeasurementType`                | —      | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签                        |
+| `readonly ticks`       | `(count?: number) => TickSet`         | —      | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度                |
 
 </ApiTable>
 
@@ -410,13 +410,13 @@ export type MappedRoleValue = number;
 ```ts
 export type PositionScale = Readonly<{
   map: (value: unknown) => MappedRoleValue;
-  domain: () => ReadonlyArray<IRDataScalarValue>;
+  domain: ReadonlyArray<IRDataScalarValue>;
+  range: NumericRange;
   bandwidth: number;
   step: number;
   continuity?: PositionScaleContinuity;
   ticks: (count?: number) => TickSet;
   tickKind?: FieldMeasurementType;
-  range: () => NumericRange;
 }>;
 ```
 
@@ -424,7 +424,7 @@ export type PositionScale = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={10}>PositionScaleContinuity</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={8}>PositionScaleContinuity</ApiSourceLink>
 
 ```ts
 export const PositionScaleContinuity = {
@@ -435,7 +435,7 @@ export const PositionScaleContinuity = {
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 ```
 
-#### <ApiSourceLink label={"PositionScalePolicy"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={32}>PositionScalePolicy</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScalePolicy"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={30}>PositionScalePolicy</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -443,12 +443,11 @@ export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
 <ApiTable>
 
-| 成员             | 类型                      | 默认值 | 说明                                   |
-| ---------------- | ------------------------- | ------ | -------------------------------------- |
-| `allowsBaseline` | `boolean`                 | —      | 是否允许 interval 或闭合面积使用零基线 |
-| `continuity`     | `PositionScaleContinuity` | —      | 映射在位置空间中的连续性               |
-| `padding?`       | `'radial'`                | —      | 在半径平方空间处理留白                 |
-| `tickKind?`      | `FieldMeasurementType`    | —      | 轴刻度的测量类型                       |
+| 成员              | 类型                      | 默认值 | 说明                                                   |
+| ----------------- | ------------------------- | ------ | ------------------------------------------------------ |
+| `allowsBaseline?` | `boolean`                 | `true` | 是否允许 interval 或闭合面积使用零基线；省略时默认允许 |
+| `continuity`      | `PositionScaleContinuity` | —      | 映射在位置空间中的连续性                               |
+| `tickKind?`       | `FieldMeasurementType`    | —      | 轴刻度的测量类型                                       |
 
 </ApiTable>
 
@@ -459,9 +458,8 @@ export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 ```ts
 export type PositionScalePolicy = {
   continuity: PositionScaleContinuity;
-  allowsBaseline: boolean;
+  allowsBaseline?: boolean;
   tickKind?: FieldMeasurementType;
-  padding?: 'radial';
 };
 ```
 
@@ -469,7 +467,7 @@ export type PositionScalePolicy = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={24}>TickSet</ApiSourceLink>
+#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={22}>TickSet</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

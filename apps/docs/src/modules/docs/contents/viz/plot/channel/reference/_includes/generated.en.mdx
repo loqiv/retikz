@@ -101,7 +101,7 @@ Unencoded font leaves retain fixed settings and inheritance. Row-level missing o
 
 ## Channel definitions
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={56}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={57}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -145,7 +145,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={16}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -189,7 +189,7 @@ export const LegendForm = {
 export type LegendForm = ValueOf<typeof LegendForm>;
 ```
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={33}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={34}>ChannelDefinition</ApiSourceLink>
 
 Built-in and custom visual channels share the same registration, binding, and delivery contract. Omitting `deliver` defines a semantic channel whose evaluator is stored in `MarkChannels.values` for mark or coordinate consumption; declaring host keys in `deliver` determines which mark and label hosts the channel accepts.
 
@@ -226,7 +226,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={45}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={46}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -572,7 +572,7 @@ export type ChannelValueEvaluator<T extends JsonValue = JsonValue> = (row: DataR
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/mark/label.ts"} startLine={11}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={8}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -580,10 +580,10 @@ export type ChannelValueEvaluator<T extends JsonValue = JsonValue> = (row: DataR
 
 <ApiTable variant="parameters">
 
-| Category   | Name  | Type / signature | Description             |
-| ---------- | ----- | ---------------- | ----------------------- |
-| Parameters | `row` | `DataRecord`     | —                       |
-| Returns    | —     | `string`         | Label text for this row |
+| Category   | Name  | Type / signature | Description |
+| ---------- | ----- | ---------------- | ----------- |
+| Parameters | `row` | `DataRecord`     | —           |
+| Returns    | —     | `string`         | —           |
 
 </ApiTable>
 
@@ -638,13 +638,13 @@ export type ChannelResolution<T> = {
 
 <ApiTable>
 
-| Member       | Type                     | Default | Description                                                                               |
-| ------------ | ------------------------ | ------- | ----------------------------------------------------------------------------------------- |
-| `channel`    | `string`                 | —       | Registered visual channel name                                                            |
-| `colorScale` | `ChannelScaleResolution` | —       | Resolved color scale for a color channel                                                  |
-| `field?`     | `string`                 | —       | Bound data field name                                                                     |
-| `fieldType?` | `FieldMeasurementType`   | —       | Measurement type of the bound field; omitted when unknown                                 |
-| `scaleName?` | `string`                 | —       | Bound scale name used to disambiguate legends when multiple scales drive the same channel |
+| Member       | Type                   | Default | Description                                                                               |
+| ------------ | ---------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `channel`    | `string`               | —       | Registered visual channel name                                                            |
+| `colorScale` | `ColorScale`           | —       | Resolved color scale for a color channel                                                  |
+| `field?`     | `string`               | —       | Bound data field name                                                                     |
+| `fieldType?` | `FieldMeasurementType` | —       | Measurement type of the bound field; omitted when unknown                                 |
+| `scaleName?` | `string`               | —       | Bound scale name used to disambiguate legends when multiple scales drive the same channel |
 
 </ApiTable>
 
@@ -654,7 +654,7 @@ export type ChannelResolution<T> = {
 
 ```ts
 export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
-  colorScale: ChannelScaleResolution;
+  colorScale: ColorScale;
 };
 ```
 
@@ -723,9 +723,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member       | Type                     | Default | Description                              |
-| ------------ | ------------------------ | ------- | ---------------------------------------- |
-| `colorScale` | `ChannelScaleResolution` | —       | Resolved color scale for a color channel |
+| Member       | Type         | Default | Description                              |
+| ------------ | ------------ | ------- | ---------------------------------------- |
+| `colorScale` | `ColorScale` | —       | Resolved color scale for a color channel |
 
 </ApiTable>
 
@@ -756,7 +756,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={63}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={62}>MarkChannels</ApiSourceLink>
 
 `values` holds per-row evaluators for all resolved mark-level channels (both semantic and deliverable); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound
 
@@ -773,7 +773,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>` | —       | Attached label text evaluators indexed by original label position                                                                 |
 | `scopeStyle?`   | `IRGraphicStyle`                                               | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
 | `text?`         | `ChannelValueEvaluator<IRTextBlock>`                           | —       | Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)         |
-| `values?`       | `Readonly<Partial<Record<string, ChannelValueEvaluator>>>`     | —       | Per-row visual value evaluators indexed by channel name                                                                           |
+| `values?`       | `MarkChannels["values"]`                                       | —       | Per-row visual value evaluators indexed by channel name                                                                           |
 
 </ApiTable>
 
@@ -787,7 +787,17 @@ export type MarkChannels = {
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueEvaluator<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
-  values?: Readonly<Partial<Record<string, ChannelValueEvaluator>>>;
+  values?: Readonly<
+    {
+      color?: ChannelValueEvaluator<string>;
+      fill?: ChannelValueEvaluator<IRPaintValue>;
+      stroke?: ChannelValueEvaluator<IRPaintValue>;
+      size?: ChannelValueEvaluator<number>;
+      strokeWidth?: ChannelValueEvaluator<number>;
+      'ribbon.width'?: ChannelValueEvaluator<number>;
+      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
+    } & Record<string, ChannelValueEvaluator | undefined>
+  >;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -905,7 +915,7 @@ export declare const createColorChannelDefinition: (
 
 ## Fields and values
 
-#### <ApiSourceLink label={"getChannelField"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={8}>getChannelField</ApiSourceLink>
+#### <ApiSourceLink label={"getChannelField"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={66}>getChannelField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -932,7 +942,7 @@ export declare const getChannelField: (channel: IRPlotChannel) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"getChannelScale"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={16}>getChannelScale</ApiSourceLink>
+#### <ApiSourceLink label={"getChannelScale"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={74}>getChannelScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

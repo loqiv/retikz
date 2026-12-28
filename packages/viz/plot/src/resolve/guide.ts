@@ -115,7 +115,7 @@ const createLabelFormatter = (
 };
 
 const requireIntervalDomain = (scale: PositionScale): NumericRange => {
-  const domain = scale.domain();
+  const domain = scale.domain;
   const start = Number(domain[0]);
   const end = Number(domain[domain.length - 1]);
   if (!Number.isFinite(start) || !Number.isFinite(end)) {
@@ -323,8 +323,7 @@ const calculateCategoryIntervalTicks = (
     );
   }
 
-  const values = scale
-    .domain()
+  const values = scale.domain
     .filter((value): value is string | number => typeof value === 'string' || typeof value === 'number')
     .filter((_, index) => index >= (offset ?? 0) && (index - (offset ?? 0)) % step === 0);
   if (values.length > MAX_INTERVAL_TICKS) {

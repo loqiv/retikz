@@ -160,7 +160,7 @@ function assertSupportedRole(
 }
 
 const requireRoleRange = (frame: CoordinateFrame, role: DimensionRole, scopeDescription: string): NumericRange => {
-  const range = frame.roles[role]?.scale?.range();
+  const range = frame.roles[role]?.scale?.range;
   if (range === undefined) {
     throw new RetikzPlotError(`plot: ${scopeDescription} does not expose a scale range for role "${role}"`);
   }

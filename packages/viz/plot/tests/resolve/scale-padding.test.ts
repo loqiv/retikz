@@ -27,7 +27,7 @@ describe('Plot scale padding 映射适配', () => {
       continuity: 'continuous',
       allowsBaseline: false,
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
-    expect(padded.domain()[0]).toBe(0);
+    expect(padded.domain[0]).toBe(0);
     expect(padded.map(0)).toBeCloseTo(10);
     expect(padded.map(100)).toBeCloseTo(90);
     const resized = rebuildPositionScale(padded, [0, 200]);
@@ -37,11 +37,7 @@ describe('Plot scale padding 映射适配', () => {
 
   it('径向留白在面积参数空间求解', () => {
     const mapping = resolveScale({ kind: 'radial', domain: [0, 100], range: [0, 100] }, { values: [] });
-    const padding = createDomainPaddingScale(mapping, 'test', {
-      continuity: 'continuous',
-      allowsBaseline: true,
-      padding: 'radial',
-    });
+    const padding = createDomainPaddingScale(mapping, 'test', { continuity: 'continuous' }, { scaleType: 'radial' });
     expect(padding.normalize(25)).toBe(0.25);
     expect(padding.parameter?.(50, [0, 100])).toBe(0.25);
     expect(padding.createScale({ lower: 0.1, upper: 0.1 }, [0, 100]).map(0)).toBeCloseTo(Math.sqrt(1000));
@@ -54,7 +50,7 @@ describe('Plot scale padding 映射适配', () => {
       allowsBaseline: true,
       tickKind: 'temporal',
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
-    expect(padded.domain()).toEqual([-0.125, 1.125]);
+    expect(padded.domain).toEqual([-0.125, 1.125]);
     expect(padded.map(0)).toBeCloseTo(10);
     expect(padded.map(1)).toBeCloseTo(90);
     expect(padded.tickKind).toBe('temporal');
@@ -66,7 +62,7 @@ describe('Plot scale padding 映射适配', () => {
       continuity: 'discrete',
       allowsBaseline: true,
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
-    expect(padded.domain()).toEqual(['a', 'b']);
+    expect(padded.domain).toEqual(['a', 'b']);
     expect(padded.map('a')).toBe(30);
     expect(padded.bandwidth).toBe(40);
   });

@@ -47,10 +47,10 @@ export const readPositionValue = (input: IRPlotPositionBinding, row?: DataRecord
   return readFieldPath(row, input.field);
 };
 
-/** 将位置输入映射为坐标角色值域空间中的数值；边界直接取 `scale.range()` 端点，字段缺少 `row` 时抛出 `RetikzPlotError` */
+/** 将位置输入映射为坐标角色值域空间中的数值；边界直接取 `scale.range` 端点，字段缺少 `row` 时抛出 `RetikzPlotError` */
 export const mapPositionInput = (
   input: IRPlotPositionBinding,
   scale: PositionScale,
   row?: DataRecord,
 ): MappedRoleValue =>
-  'edge' in input ? scale.range()[input.edge === PositionEdge.Start ? 0 : 1] : scale.map(readPositionValue(input, row));
+  'edge' in input ? scale.range[input.edge === PositionEdge.Start ? 0 : 1] : scale.map(readPositionValue(input, row));

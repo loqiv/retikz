@@ -3,13 +3,7 @@ import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
-import type {
-  ChannelScaleResolution,
-  PositionScale,
-  PositionScaleContinuity,
-  PositionScalePolicy,
-} from '../../contract';
-import { isBuiltinScaleOperation } from '../../contract';
+import type { ColorScale, PositionScale, PositionScaleContinuity, PositionScalePolicy } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
@@ -17,12 +11,13 @@ import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas'
 import { resolvePathClosure } from '../mark';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
-  createPositionScale,
-  registerPositionScaleRebuilder,
-  resolvePositionMapping,
   createDomainPaddingScale,
+  createPositionScale,
+  isBuiltinScaleOperation,
   orientNumericRange,
+  registerPositionScaleRebuilder,
   resolveColorMapping,
+  resolvePositionMapping,
 } from './mapping';
 import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
 
@@ -318,7 +313,10 @@ export const resolvePositionScale = (
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     if (lower > 0 || upper > 0) {
       const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
-      const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
+      const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, {
+        reverse: operation.reverse,
+        scaleType: operation.type,
+      });
       const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
         const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
         if (divisor <= 0 || lower + upper >= divisor) {
@@ -359,7 +357,10 @@ export const resolvePositionScale = (
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
-    const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
+    const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, {
+      reverse: operation.reverse,
+      scaleType: operation.type,
+    });
     const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
       if (divisor <= 0 || lower + upper >= divisor)
@@ -444,7 +445,7 @@ export const resolveChannelScale = (
   values: Array<unknown>,
   context: ChannelScaleResolveContext,
   scaleContext: ScaleResolveContext,
-): ChannelScaleResolution => {
+): ColorScale => {
   const def = requireScaleDefinition(operation, scaleContext.registry);
   if (!def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(

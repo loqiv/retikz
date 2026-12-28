@@ -11,7 +11,7 @@ import type { JsonValue, ValueOf } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 
 import type { IRPlotMark, IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
-import type { ChannelScaleResolution } from '../scale';
+import type { ColorScale } from '../scale';
 
 /** 视觉通道绑定时的消费目标 */
 export const ChannelTarget = {
@@ -62,7 +62,7 @@ type ChannelScaleDescriptorBase = {
 /** 颜色通道的比例尺描述符，直接携带解析后的颜色比例尺结果 */
 export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
   /** 颜色通道的比例尺解析结果 */
-  colorScale: ChannelScaleResolution;
+  colorScale: ColorScale;
 };
 
 /** 通用视觉通道的比例尺描述符，携带定义域、值域与可选底层数学映射 */

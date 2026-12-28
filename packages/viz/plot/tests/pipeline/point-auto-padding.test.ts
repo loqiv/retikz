@@ -63,8 +63,8 @@ describe('Point 自动留白', () => {
       point(10, { kind: 'point-aware', clearance: 4 }),
       point(20, 'max-radius', { id: '__padding.0' }),
     ])[0].roles.x.scale!;
-    expect(scale.map(0) - scale.range()[0]).toBeCloseTo(20);
-    expect(scale.range()[1] - scale.map(10)).toBeCloseTo(20);
+    expect(scale.map(0) - scale.range[0]).toBeCloseTo(20);
+    expect(scale.range[1] - scale.map(10)).toBeCloseTo(20);
   });
 
   it.each(['max-radius', 'point-aware'])('共享分面以同一域满足不同绘图区的 %s 约束', strategy => {
@@ -93,11 +93,11 @@ describe('Point 自动留白', () => {
       [...rows.map(row => ({ ...row, group: 'A' })), ...rows.map(row => ({ ...row, y: row.y * 100000, group: 'B' }))],
     );
     expect(frames).toHaveLength(2);
-    expect(frames[0].roles.x.scale!.domain()).toEqual(frames[1].roles.x.scale!.domain());
+    expect(frames[0].roles.x.scale!.domain).toEqual(frames[1].roles.x.scale!.domain);
     for (const frame of frames) {
       const scale = frame.roles.x.scale!;
-      expect(scale.map(0) - scale.range()[0]).toBeGreaterThanOrEqual(10 - 1e-9);
-      expect(scale.range()[1] - scale.map(10)).toBeGreaterThanOrEqual(10 - 1e-9);
+      expect(scale.map(0) - scale.range[0]).toBeGreaterThanOrEqual(10 - 1e-9);
+      expect(scale.range[1] - scale.map(10)).toBeGreaterThanOrEqual(10 - 1e-9);
     }
   });
 
@@ -112,7 +112,7 @@ describe('Point 自动留白', () => {
         { type: 'sqrt', name: 'size', range: [start, end] },
       ],
     })[0].roles.x.scale!;
-    expect(scale.map(0) - scale.range()[0]).toBeCloseTo(Math.max(start, end));
+    expect(scale.map(0) - scale.range[0]).toBeCloseTo(Math.max(start, end));
   });
 
   it.each(['max-radius', 'point-aware'])('%s 保留方向净空、反向轴和显式零', strategy => {
@@ -158,7 +158,7 @@ describe('Point 自动留白', () => {
     expect(frames).toHaveLength(2);
     for (const [index, radius] of [4, 20].entries()) {
       const scale = frames[index].roles.x.scale!;
-      expect(scale.map(0) - scale.range()[0]).toBeCloseTo(radius);
+      expect(scale.map(0) - scale.range[0]).toBeCloseTo(radius);
     }
   });
 
@@ -169,21 +169,21 @@ describe('Point 自动留白', () => {
     })[0];
     const x = frame.roles.x.scale!;
     const y = frame.roles.y!.scale!;
-    expect(x.range()[1]).toBeGreaterThan(x.range()[0]);
-    expect(y.range()[0]).toBeGreaterThan(y.range()[1]);
-    expect(x.map(0) - x.range()[0]).toBeCloseTo(10);
-    expect(y.range()[0] - y.map(0)).toBeCloseTo(10);
+    expect(x.range[1]).toBeGreaterThan(x.range[0]);
+    expect(y.range[0]).toBeGreaterThan(y.range[1]);
+    expect(x.map(0) - x.range[0]).toBeCloseTo(10);
+    expect(y.range[0] - y.map(0)).toBeCloseTo(10);
   });
 
   it.each(['max-radius', 'point-aware'])('%s 字符串与零净空对象具有相同映射', kind => {
-    expect(resolveFrame(kind).roles.x.scale!.domain()).toEqual(
-      resolveFrame({ kind, clearance: 0 }).roles.x.scale!.domain(),
+    expect(resolveFrame(kind).roles.x.scale!.domain).toEqual(
+      resolveFrame({ kind, clearance: 0 }).roles.x.scale!.domain,
     );
   });
 
   it('默认按半径保护两端', () => {
     const scale = resolveFrame().roles.x.scale!;
-    const [start, end] = scale.range();
+    const [start, end] = scale.range;
     expect(scale.map(0) - start).toBeCloseTo(10);
     expect(end - scale.map(10)).toBeCloseTo(10);
   });
@@ -191,26 +191,26 @@ describe('Point 自动留白', () => {
   it('图元关闭与显式尺度零均不补留白', () => {
     for (const frame of [resolveFrame(false), resolveFrame(undefined, 0)]) {
       const scale = frame.roles.x.scale!;
-      expect(scale.map(0)).toBeCloseTo(scale.range()[0]);
-      expect(scale.map(10)).toBeCloseTo(scale.range()[1]);
+      expect(scale.map(0)).toBeCloseTo(scale.range[0]);
+      expect(scale.map(10)).toBeCloseTo(scale.range[1]);
     }
   });
 
   it('没有显式图元 id 也可逐点保护并增加净空', () => {
     const scale = resolveFrame({ kind: 'point-aware', clearance: 4 }).roles.x.scale!;
-    expect(scale.map(0) - scale.range()[0]).toBeGreaterThanOrEqual(14);
-    expect(scale.range()[1] - scale.map(10)).toBeGreaterThanOrEqual(14);
+    expect(scale.map(0) - scale.range[0]).toBeGreaterThanOrEqual(14);
+    expect(scale.range[1] - scale.map(10)).toBeGreaterThanOrEqual(14);
   });
 
   it('range 缺省端自动补齐而 ratio 缺省端保持零', () => {
     const range = resolveFrame(undefined, { lower: 0 }).roles.x.scale!;
-    expect(range.map(0)).toBeCloseTo(range.range()[0]);
-    expect(range.range()[1] - range.map(10)).toBeCloseTo(10);
+    expect(range.map(0)).toBeCloseTo(range.range[0]);
+    expect(range.range[1] - range.map(10)).toBeCloseTo(10);
     const upper = resolveFrame(undefined, { upper: 0 }).roles.x.scale!;
-    expect(upper.map(10)).toBeCloseTo(upper.range()[1]);
-    expect(upper.map(0) - upper.range()[0]).toBeCloseTo(10);
+    expect(upper.map(10)).toBeCloseTo(upper.range[1]);
+    expect(upper.map(0) - upper.range[0]).toBeCloseTo(10);
     const ratio = resolveFrame(undefined, { kind: 'ratio', lower: 0 }).roles.x.scale!;
-    expect(ratio.map(10)).toBeCloseTo(ratio.range()[1]);
+    expect(ratio.map(10)).toBeCloseTo(ratio.range[1]);
   });
 
   it('默认 max-radius 留白计入 dx/dy 且 point-aware 按方向法向投影不跨轴挤占', () => {

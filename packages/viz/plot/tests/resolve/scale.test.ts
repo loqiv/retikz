@@ -68,11 +68,11 @@ describe('resolvePositionScale 线性与连续家族', () => {
   it('nice 开关控制域取整', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7], nice: true }, [], [0, 100]);
 
-    expect(scale.domain()).toEqual([0, 10]);
+    expect(scale.domain).toEqual([0, 10]);
 
     const plain = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7] }, [], [0, 100]);
 
-    expect(plain.domain()).toEqual([0, 9.7]);
+    expect(plain.domain).toEqual([0, 9.7]);
   });
 
   it('clamp 开关控制域外输入钳位', () => {
@@ -135,7 +135,7 @@ describe('resolvePositionScale 域填充单元', () => {
         [],
         fallbackRange,
       );
-      const [rangeStart, rangeEnd] = scale.range();
+      const [rangeStart, rangeEnd] = scale.range;
       const direction = Math.sign(rangeEnd - rangeStart);
 
       expect(scale.map(lowerValue)).toBeCloseTo(rangeStart + direction * 10, 6);
@@ -161,7 +161,7 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.domain()).toEqual([7.5, 20]);
+    expect(scale.domain).toEqual([7.5, 20]);
   });
 
   it('值域反转时 lower 与 upper 仍对应定义域端点', () => {
@@ -200,7 +200,7 @@ describe('resolvePositionScale 域填充单元', () => {
   it('将零填充保留为折叠范围的无操作', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 }, [], [5, 5]);
 
-    expect(scale.domain()).toEqual([0, 10]);
+    expect(scale.domain).toEqual([0, 10]);
   });
 
   it.each([
@@ -248,7 +248,7 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.domain()).toEqual([3.75, 6.25]);
+    expect(scale.domain).toEqual([3.75, 6.25]);
   });
 
   it('反转域的非负比例尺按比例留白时同时钳位上端至 0，线性比例尺仍允许负向扩展', () => {
@@ -257,21 +257,21 @@ describe('resolvePositionScale 域填充单元', () => {
       [],
       [0, 100],
     );
-    expect(sqrtScale.domain()).toEqual([10, 0]);
+    expect(sqrtScale.domain).toEqual([10, 0]);
 
     const radialScale = resolvePositionScale(
       { type: 'radial', name: 'r', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.2 } },
       [],
       [0, 100],
     );
-    expect(radialScale.domain()).toEqual([10, 0]);
+    expect(radialScale.domain).toEqual([10, 0]);
 
     const linearScale = resolvePositionScale(
       { type: 'linear', name: 'y', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.1 } },
       [],
       [0, 100],
     );
-    expect(linearScale.domain()).toEqual([10, -1]);
+    expect(linearScale.domain).toEqual([10, -1]);
   });
 
   it('先在未限幅的原始映射上反算留白，再对最终定义域取整并限幅', () => {
@@ -288,7 +288,7 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.domain()).toEqual([0, 11]);
+    expect(scale.domain).toEqual([0, 11]);
     expect(scale.map(-1)).toBe(0);
     expect(scale.map(12)).toBe(100);
   });

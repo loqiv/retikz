@@ -97,6 +97,12 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
         positionScalePolicies,
       }),
     ).not.toThrow();
+    expect(() =>
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], {
+        registry,
+        positionScalePolicies: { 'scaled-unit': { continuity: 'continuous' } },
+      }),
+    ).not.toThrow();
   });
 
   it('未声明位置策略的数值定义不能隐式成为坐标角色', () => {

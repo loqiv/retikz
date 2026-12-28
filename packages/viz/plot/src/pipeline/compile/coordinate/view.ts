@@ -42,11 +42,11 @@ const areRangesEqual = (left: NumericRange, right: NumericRange): boolean =>
 /** 从坐标帧提取各位置角色当前生效的范围表 */
 export const extractFrameRoleRanges = (frame: CoordinateFrame): Partial<Record<DimensionRole, NumericRange>> => {
   const ranges: Partial<Record<DimensionRole, NumericRange>> = {};
-  const xRange = frame.roles.x.scale?.range();
+  const xRange = frame.roles.x.scale?.range;
   if (xRange !== undefined) ranges.x = xRange;
-  const yRange = frame.roles.y?.scale?.range();
+  const yRange = frame.roles.y?.scale?.range;
   if (yRange !== undefined) ranges.y = yRange;
-  const zRange = frame.roles.z?.scale?.range();
+  const zRange = frame.roles.z?.scale?.range;
   if (zRange !== undefined) ranges.z = zRange;
   return ranges;
 };

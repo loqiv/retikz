@@ -95,7 +95,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
     );
     const frameY = scopeFrameOf(reversedY);
     const yScale = frameY.roles.y!.scale!;
-    const [yStart, yEnd] = yScale.range();
+    const [yStart, yEnd] = yScale.range;
     expect(yStart).toBeLessThan(yEnd);
     expect(yScale.map(0)).toBeCloseTo(yStart);
     expect(yScale.map(100)).toBeCloseTo(yEnd);
@@ -116,7 +116,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       { d: rows },
     );
     const xScale = scopeFrameOf(reversedX).roles.x.scale!;
-    const [xStart, xEnd] = xScale.range();
+    const [xStart, xEnd] = xScale.range;
     expect(xStart).toBeGreaterThan(xEnd);
     expect(xScale.map(0)).toBeCloseTo(xStart);
     expect(xScale.map(100)).toBeCloseTo(xEnd);
@@ -141,7 +141,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(scopeFrameOf(singleFlip).roles.x.scale!.range()).toEqual([300, 20]);
+    expect(scopeFrameOf(singleFlip).roles.x.scale!.range).toEqual([300, 20]);
 
     const doubleFlip = lowerOf(
       {
@@ -157,7 +157,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(scopeFrameOf(doubleFlip).roles.x.scale!.range()).toEqual([20, 300]);
+    expect(scopeFrameOf(doubleFlip).roles.x.scale!.range).toEqual([20, 300]);
   });
 
   it('P-05: Cartesian1D 任意方向 + reverse 保持倒序 range 且端标签不越界', () => {
@@ -175,7 +175,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         { d: [{ v: 0 }, { v: 100 }] },
       );
       const scale = scopeFrameOf(result).roles.x.scale!;
-      const [start, end] = scale.range();
+      const [start, end] = scale.range;
       expect(start).toBeGreaterThan(end);
       expect(end).toBeCloseTo(0);
     }
@@ -244,7 +244,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       { d: [{ a: 0 }, { a: 100 }] },
     );
     const p1Scale = scopeFrameOf(polar1D).roles.x.scale!;
-    expect(p1Scale.range()).toEqual([180, 0]);
+    expect(p1Scale.range).toEqual([180, 0]);
   });
 
   it('P-07: band / point 反转保持非负 bandwidth/step，兼容 jitter 与 bandPosition 网格', () => {
@@ -608,7 +608,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const radialScale = scopeFrameOf(radialPad).roles.y!.scale!;
-    expect(radialScale.range()).toEqual([100, 0]);
+    expect(radialScale.range).toEqual([100, 0]);
     expect(radialScale.map(50)).toBeCloseTo(90, 4);
     expect(radialScale.map(100)).toBeCloseTo(10, 4);
 
@@ -639,7 +639,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const yAutoScale = scopeFrameOf(dirAutoPad).roles.y!.scale!;
-    const [topEdge, bottomEdge] = yAutoScale.range();
+    const [topEdge, bottomEdge] = yAutoScale.range;
     expect(topEdge).toBeLessThan(bottomEdge);
     const topGap = yAutoScale.map(0) - topEdge;
     const bottomGap = bottomEdge - yAutoScale.map(100);
@@ -673,7 +673,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const prScale = scopeFrameOf(polarAutoPad).roles.y!.scale!;
-    const [pr0, pr1] = prScale.range();
+    const [pr0, pr1] = prScale.range;
     expect(pr0).toBeGreaterThan(pr1);
     expect(prScale.map(0)).toBeGreaterThan(prScale.map(100));
     expect(pr0 - prScale.map(0)).toBeGreaterThanOrEqual(5.9);
@@ -712,7 +712,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
     );
     const rbFrame = scopeFrameOf(ratioAndBandPad);
     expect(rbFrame.roles.x.scale!.map('A')).toBeGreaterThan(rbFrame.roles.x.scale!.map('B'));
-    expect(rbFrame.roles.y!.scale!.domain()).toEqual([-20, 110]);
+    expect(rbFrame.roles.y!.scale!.domain).toEqual([-20, 110]);
     expect(rbFrame.roles.y!.scale!.map(0)).toBeLessThan(rbFrame.roles.y!.scale!.map(100));
 
     const explicitMarkAndXClearance = lowerOf(
@@ -748,12 +748,12 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const xmFrame = scopeFrameOf(explicitMarkAndXClearance);
-    const [xrRight, xrLeft] = xmFrame.roles.x.scale!.range();
+    const [xrRight, xrLeft] = xmFrame.roles.x.scale!.range;
     expect(xrRight).toBeGreaterThan(xrLeft);
     // 反转 X 轴：0 在右侧、100 在左侧；clearance.right(24) 落在低端(右侧)、clearance.left(2) 落在高端(左侧)
     expect(xrRight - xmFrame.roles.x.scale!.map(0)).toBeCloseTo(28, 1);
     expect(xmFrame.roles.x.scale!.map(100) - xrLeft).toBeCloseTo(6, 1);
-    const [yrTop, yrBottom] = xmFrame.roles.y!.scale!.range();
+    const [yrTop, yrBottom] = xmFrame.roles.y!.scale!.range;
     expect(yrTop).toBeLessThan(yrBottom);
     expect(xmFrame.roles.y!.scale!.map(0) - yrTop).toBeGreaterThanOrEqual(9.9);
   });
@@ -935,8 +935,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const frame = scopeFrameOf(c2d);
-    const [xHigh, xLow] = frame.roles.x.scale!.range(); // xHigh > xLow
-    const [yTop, yBottom] = frame.roles.y!.scale!.range(); // yTop < yBottom
+    const [xHigh, xLow] = frame.roles.x.scale!.range; // xHigh > xLow
+    const [yTop, yBottom] = frame.roles.y!.scale!.range; // yTop < yBottom
 
     const xScope = findScope(c2d.child, s => s.id === 'xAxis')!;
     const xLine = collectPaths(xScope).find(p => p.arrow !== undefined)!;

@@ -109,7 +109,7 @@ const layoutAngularAxis = (
           };
         });
 
-  const [angleRangeStart, angleRangeEnd] = scale.range();
+  const [angleRangeStart, angleRangeEnd] = scale.range;
   const frameAngularSign = frame.endAngle >= frame.startAngle ? 1 : -1;
   const isAngularReversed =
     angleRangeStart !== angleRangeEnd && (angleRangeEnd >= angleRangeStart ? 1 : -1) !== frameAngularSign;
@@ -318,7 +318,7 @@ const layoutRadialAxis = (
     const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
-    const [radiusRangeStart, radiusRangeEnd] = scale.range();
+    const [radiusRangeStart, radiusRangeEnd] = scale.range;
     const isRadialReversed = radiusRangeStart > radiusRangeEnd;
     const [radiusStart, radiusEnd] = isRadialReversed
       ? [frame.outerRadius, frame.innerRadius]

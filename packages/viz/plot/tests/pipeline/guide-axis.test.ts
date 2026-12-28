@@ -24,20 +24,20 @@ const fakeScale = (
   scaleRange: readonly [number, number] = [0, 0],
 ): PositionScale => ({
   map: value => map(value as number),
-  domain: () => domain,
+  domain,
   bandwidth: 0,
   step: 0,
   ticks: () => ({ values: [], labels: [] }),
-  range: () => [scaleRange[0], scaleRange[1]],
+  range: [scaleRange[0], scaleRange[1]],
 });
 
 const fakeTickScale = (map: (value: number) => number, values: Array<number>): PositionScale => ({
   map: value => map(value as number),
-  domain: () => [values[0], values[values.length - 1]],
+  domain: [values[0], values[values.length - 1]],
   bandwidth: 0,
   step: 0,
   ticks: () => ({ values, labels: values.map(value => String(value)) }),
-  range: () => [map(values[0]), map(values[values.length - 1])],
+  range: [map(values[0]), map(values[values.length - 1])],
 });
 
 const fakeBandScale = (
@@ -49,12 +49,12 @@ const fakeBandScale = (
   ],
 ): PositionScale => ({
   map: value => coordinates[String(value)] ?? Number.NaN,
-  domain: () => Object.keys(coordinates),
+  domain: Object.keys(coordinates),
   bandwidth,
   step: bandwidth,
   ticks: () => ({ values: Object.keys(coordinates), labels: Object.keys(coordinates) }),
   tickKind: 'categorical',
-  range: () => [scaleRange[0], scaleRange[1]],
+  range: [scaleRange[0], scaleRange[1]],
 });
 
 const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) => {
@@ -282,7 +282,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
           layoutGenericAxis(
             frame,
             { guide: axisGuide, candidateTicks: ticks, visibleTicks: ticks },
-            { logicalRanges: { x: scale.range() }, fontSize: 11, textMeasurer: measureLabel },
+            { logicalRanges: { x: scale.range }, fontSize: 11, textMeasurer: measureLabel },
           ),
         ],
         { fontSize: 11 },
@@ -1134,8 +1134,8 @@ describe('管线导轨编排与自定义坐标轴', () => {
     });
 
     // 与刻度标签同文 ("10") 的轴标题即使被向右 shift 120px 超出画布，也不应收缩 plotArea（严格仅检测 tickLabels）
-    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roles.x.scale?.range();
-    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roles.x.scale?.range();
+    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roles.x.scale?.range;
+    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roles.x.scale?.range;
     expect(rangeWith).toEqual(rangeWithout);
 
     // 验证 cartesian2D 内部溢出收敛与缓存复用直接消费 AxisTextLayout.size，不额外调用 textMeasurer

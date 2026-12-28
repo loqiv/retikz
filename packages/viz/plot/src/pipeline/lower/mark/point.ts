@@ -3,9 +3,9 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
-import { getUnencodedMarkProperty } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { POINT_DEFAULT_RADIUS } from '../../../providers';
+import { getUnencodedMarkProperty } from '../../../resolve';
 import type { IRPlotPointMark } from '../../../schemas';
 import { MarkOrientationAlign, MarkOrientationKind } from '../../../schemas';
 import type { CompiledPointMark } from '../../compile';

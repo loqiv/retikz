@@ -49,9 +49,9 @@ export const resolveDefaultPathBaseline = (frame: CoordinateFrame): number => {
   const secondaryScale = frame.roles.y?.scale;
   if (secondaryScale === undefined) return ZERO_BASELINE;
 
-  const numericDomain = secondaryScale
-    .domain()
-    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  const numericDomain = secondaryScale.domain.filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
   if (numericDomain.length < 2) return ZERO_BASELINE;
 
   const min = Math.min(...numericDomain);

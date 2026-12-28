@@ -394,7 +394,7 @@ export const layoutCartesianAxis = (
   const tickDirection = side === 'top' || side === 'left' ? -1 : 1;
 
   const axisLine: Segment = (() => {
-    const [rangeStart, rangeEnd] = project.range();
+    const [rangeStart, rangeEnd] = project.range;
 
     return isX
       ? rangeStart <= rangeEnd
@@ -586,7 +586,7 @@ export const layoutCartesian1DAxis = (
     shiftedOrigin[1] + tangent[1] * scalar,
   ];
 
-  const [rangeStart, rangeEnd] = scale.range();
+  const [rangeStart, rangeEnd] = scale.range;
   const axisRange: readonly [number, number] = [rangeStart, rangeEnd];
   const geometry: Cartesian1DGeometry = { tangent, normal, shiftedOrigin, axisRange, pointAtScalar };
 

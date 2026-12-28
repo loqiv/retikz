@@ -12,7 +12,7 @@ const scaleOf = (
   ticks: Array<string | number>,
 ): PositionScale => ({
   map: value => (typeof value === 'number' ? value : domain.indexOf(value as string) * 10),
-  domain: () => domain,
+  domain,
   bandwidth: 0,
   step: 0,
   ticks: count => {
@@ -20,7 +20,7 @@ const scaleOf = (
     return { values, labels: values.map(String) };
   },
   tickKind,
-  range: () => [0, 100],
+  range: [0, 100],
 });
 
 describe('resolveGuideTicks 间隔和密度', () => {

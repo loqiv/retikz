@@ -18,7 +18,6 @@ import {
   coordinateRoleNames,
   getIntervalExtentBound,
   getPositionForRole,
-  isScaleOperationOf,
   PositionScaleContinuity,
   readCoordinateScaleNames,
 } from '../../contract';
@@ -43,6 +42,7 @@ import {
   assertScaleFieldCompatible,
   createDomainPaddingScale,
   derivePositionScale,
+  isScaleOperationOf,
   markDomainPaddingOf,
   parseScaleScalar,
   rebuildPositionScale,
@@ -345,7 +345,7 @@ const initializeDomainPaddingMappings = (
             resolvePositionMapping(effective, values, [0, 1], scaleRegistry),
             operation.name,
             positionPolicy,
-            operation.reverse,
+            { reverse: operation.reverse, scaleType: operation.type },
           );
         }),
       );
@@ -423,7 +423,7 @@ const collectPaddingConstraints = (
       height: context.height,
     });
     const targetClearance = participant?.clearance ?? clearance;
-    const currentRange = paddingFrame.roles[role]?.scale?.range();
+    const currentRange = paddingFrame.roles[role]?.scale?.range;
 
     for (const target of paddingContext.targetsOf(view, roles)) {
       const positions = roles.map(
@@ -806,7 +806,7 @@ export const resolveCoordinateFrame = (
       );
     }
 
-    logicalRanges[role] = logicalScale.range();
+    logicalRanges[role] = logicalScale.range;
     const rangeOverride = roleRangeOverrides?.[role];
     finalScales[role] = rangeOverride !== undefined ? rebuildPositionScale(logicalScale, rangeOverride) : logicalScale;
   }

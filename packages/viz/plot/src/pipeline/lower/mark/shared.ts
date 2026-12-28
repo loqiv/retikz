@@ -16,9 +16,13 @@ import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CellGeometry, ChannelValueEvaluator, MarkChannels, MarkInstance } from '../../../contract';
-import { expandLabelEntries, getMarkChannelEncoding, getUnencodedMarkProperty } from '../../../contract';
 import type { MarkLabelFieldSource } from '../../../resolve';
-import { resolveLabelText } from '../../../resolve';
+import {
+  expandLabelEntries,
+  getMarkChannelEncoding,
+  getUnencodedMarkProperty,
+  resolveLabelText,
+} from '../../../resolve';
 import type {
   IRPlotIntervalMark,
   IRPlotMark,

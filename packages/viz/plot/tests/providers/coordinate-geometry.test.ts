@@ -19,10 +19,10 @@ import { compileAndLowerMark } from '../helpers/mark';
 
 const stubScale: PositionScale = {
   map: value => Number(value),
-  domain: () => [0, 60, 120, 180, 240, 300],
+  domain: [0, 60, 120, 180, 240, 300],
   bandwidth: 60,
   step: 60,
-  range: () => [0, 360],
+  range: [0, 360],
   ticks: () => ({ values: [], labels: [] }),
 };
 

@@ -109,7 +109,7 @@ const calculateGroupPadding = (
 
   for (const [scope, observation] of observations) {
     const finalScale = observation.mapping.createScale(padding, observation.range);
-    const [start, end] = finalScale.range();
+    const [start, end] = finalScale.range;
 
     for (const sample of observation.samples) {
       if (

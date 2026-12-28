@@ -110,11 +110,11 @@ describe('标记放置管线', () => {
   it('抖动随机采样与迁移前逐比特等价（含 uniform、normal、null 槽位顺序与 2 ** 32 环绕）', () => {
     const scale: PositionScale = {
       map: value => Number(value),
-      domain: () => [0, 1, 2],
+      domain: [0, 1, 2],
       bandwidth: 0,
       step: 100,
       ticks: () => ({ values: [0, 1, 2], labels: ['0', '1', '2'] }),
-      range: () => [0, 300],
+      range: [0, 300],
     };
     const context: RoleAdjustmentContext = {
       width: 300,
@@ -230,7 +230,7 @@ describe('标记放置管线', () => {
     ]);
 
     expect(positionsOf(narrow)).not.toEqual(positionsOf(wide));
-    expect(defaultFrameOf(narrow).roles.x.scale?.range()).toEqual(defaultFrameOf(wide).roles.x.scale?.range());
+    expect(defaultFrameOf(narrow).roles.x.scale?.range).toEqual(defaultFrameOf(wide).roles.x.scale?.range);
   });
 
   it.each(['uniform', 'normal'] as const)('当空目标占据较早随机槽时保持后续 %s 抖动样本稳定', distribution => {
@@ -378,7 +378,7 @@ describe('标记放置管线', () => {
     const baselineAxes = axisLinesOf(baseline.child as IRScope);
     expect(baselineAxes).toHaveLength(2);
     expect(axisLinesOf(jittered.child as IRScope)).toEqual(baselineAxes);
-    const boundary = framesOf(baseline.plan)[0].roles.x.scale?.range();
+    const boundary = framesOf(baseline.plan)[0].roles.x.scale?.range;
     expect(boundary).toBeDefined();
     const markNodesOf = (scope: IRScope): Array<IRNode> =>
       scope.children.flatMap(child => {
@@ -412,7 +412,7 @@ describe('标记放置管线', () => {
     });
     const frame = defaultFrameOf(spec);
 
-    expect(frame.roles.x.scale?.range()).toEqual([12, 188]);
+    expect(frame.roles.x.scale?.range).toEqual([12, 188]);
     expect(frame.roles.x.scale?.step).toBe(88);
   });
 
@@ -420,7 +420,7 @@ describe('标记放置管线', () => {
     const spec = specOf([{ kind: 'jitter', role: 'y', span: 20, seed: 1 }]);
     const frame = defaultFrameOf(spec);
 
-    expect(frame.roles.y?.scale?.range()).toEqual([85, 15]);
+    expect(frame.roles.y?.scale?.range).toEqual([85, 15]);
   });
 
   it('失败而不是重写显式连续范围以进行遏制', () => {
@@ -429,7 +429,7 @@ describe('标记放置管线', () => {
       type: 'plot',
       data: { reference: 'd' },
       scales: [
-        { type: 'linear', name: 'x', domain: () => [0, 1], range: [20, 180], domainPadding: 0 },
+        { type: 'linear', name: 'x', domain: [0, 1], range: [20, 180], domainPadding: 0 },
         { type: 'linear', name: 'y', domainPadding: 0 },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
@@ -659,7 +659,7 @@ describe('标记放置管线', () => {
         ],
       });
 
-    expect(defaultFrameOf(polarSpec(360), [{ category: 'A', value: 10 }]).roles.x.scale?.range()).toEqual([0, 360]);
+    expect(defaultFrameOf(polarSpec(360), [{ category: 'A', value: 10 }]).roles.x.scale?.range).toEqual([0, 360]);
     expect(() => defaultFrameOf(polarSpec(180), [{ category: 'A', value: 0 }])).toThrow(/cannot contain glyph extent/);
   });
 
@@ -1041,7 +1041,7 @@ describe('标记放置管线', () => {
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
     const combinedFrame = framesOf(combinedLowered.plan)[0];
-    const combinedRange = combinedFrame.roles.x.scale?.range();
+    const combinedRange = combinedFrame.roles.x.scale?.range;
     expect(combinedRange).toBeDefined();
     expect(combinedRange![0]).toBeGreaterThan(0);
     expect(combinedRange![1]).toBeLessThan(300);
@@ -1089,11 +1089,11 @@ describe('标记放置管线', () => {
   it('jitter 延迟角色推断覆盖 0/1/多离散候选，且随动态 step 变化实时更新包络与位移', () => {
     const makeScale = (step: number): PositionScale => ({
       map: value => Number(value),
-      domain: () => [0, 1],
+      domain: [0, 1],
       bandwidth: step,
       step,
       ticks: () => ({ values: [0, 1], labels: ['0', '1'] }),
-      range: () => [0, 200],
+      range: [0, 200],
     });
     const targets = [{ key: '0', instance: { kind: 'single' as const }, roleValues: [0, 0], mappedValues: [100, 50] }];
     const operation: IRPlotJitterPositionAdjustment = { kind: 'jitter', span: { kind: 'ratio', value: 0.5 }, seed: 7 };

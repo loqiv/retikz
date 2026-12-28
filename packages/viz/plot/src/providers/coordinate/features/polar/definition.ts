@@ -127,8 +127,8 @@ const polar2DGuideFrameOf = (
 ): PolarCoordinateFrame => {
   const angleScale = polarFrame.roles.x.scale;
   const radiusScale = polarFrame.roles.y.scale;
-  const activeAngleRange = angleScale.range();
-  const activeRadiusRange = radiusScale.range();
+  const activeAngleRange = angleScale.range;
+  const activeRadiusRange = radiusScale.range;
   const guideAngleRange = roleRanges?.x ?? logicalRanges.x ?? activeAngleRange;
   const guideRadiusRange = roleRanges?.y ?? logicalRanges.y ?? activeRadiusRange;
   const guideStartAngle = roleRanges?.x !== undefined ? roleRanges.x[0] : startAngle;
@@ -156,11 +156,11 @@ const polar2DGuideFrameOf = (
     primary:
       guideAngleRange[0] === activeAngleRange[0] && guideAngleRange[1] === activeAngleRange[1]
         ? angleScale
-        : { ...angleScale, range: () => [guideAngleRange[0], guideAngleRange[1]] },
+        : { ...angleScale, range: [guideAngleRange[0], guideAngleRange[1]] },
     secondary:
       guideRadiusRange[0] === activeRadiusRange[0] && guideRadiusRange[1] === activeRadiusRange[1]
         ? radiusScale
-        : { ...radiusScale, range: () => [guideRadiusRange[0], guideRadiusRange[1]] },
+        : { ...radiusScale, range: [guideRadiusRange[0], guideRadiusRange[1]] },
   });
 };
 
@@ -171,14 +171,14 @@ const polar1DGuideFrameOf = (
   roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined,
 ): PolarCoordinateFrame => {
   const angleScale = polar1DFrame.roles.x.scale;
-  const activeAngleRange = angleScale.range();
+  const activeAngleRange = angleScale.range;
   const guideAngleRange = roleRanges?.x ?? logicalRanges.x ?? activeAngleRange;
   const guideStartAngle = roleRanges?.x !== undefined ? roleRanges.x[0] : polar1DFrame.startAngle;
   const guideEndAngle = roleRanges?.x !== undefined ? roleRanges.x[1] : polar1DFrame.endAngle;
   const guideAngleScale: PositionScale =
     guideAngleRange[0] === activeAngleRange[0] && guideAngleRange[1] === activeAngleRange[1]
       ? angleScale
-      : { ...angleScale, range: () => [guideAngleRange[0], guideAngleRange[1]] };
+      : { ...angleScale, range: [guideAngleRange[0], guideAngleRange[1]] };
 
   return createPolarCoordinate({
     center: polar1DFrame.center,
@@ -227,7 +227,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
       const roleCapability = frame.roles[role]!;
       if (roleCapability.cyclic === true) return null;
 
-      const range = roleCapability.scale!.range();
+      const range = roleCapability.scale!.range;
 
       const measure = (screenExtent: number): number => {
         if (screenExtent === 0) return 0;
@@ -242,7 +242,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
       };
 
       if (role === 'y') {
-        const angularRange = frame.roles.x.scale!.range();
+        const angularRange = frame.roles.x.scale!.range;
         const sweep = Math.abs(angularRange[1] - angularRange[0]);
         const closed = frame.roles.x.cyclic === true;
         const nearCenter = Math.min(...range) === 0;
@@ -304,7 +304,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
         ? PolarInterpolation.Polar
         : PolarInterpolation.Chord);
     const skeletonAngles = angularSkeleton(angleScale, primaryAngularTicks);
-    const [radiusRangeStart, radiusRangeEnd] = radiusScale.range();
+    const [radiusRangeStart, radiusRangeEnd] = radiusScale.range;
     return createPolarCoordinate({
       center: layout.center,
       innerRadius: Math.min(radiusRangeStart, radiusRangeEnd),

@@ -135,7 +135,7 @@ x、y、z 全部必填。
 
 ## 通道定义
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={56}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={57}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -179,7 +179,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={16}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -223,7 +223,7 @@ export const LegendForm = {
 export type LegendForm = ValueOf<typeof LegendForm>;
 ```
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={33}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={34}>ChannelDefinition</ApiSourceLink>
 
 内置与自定义视觉通道共用同一注册、绑定和投递契约。
 省略 `deliver` 表示纯语义通道，求值器存入 `MarkChannels.values` 由图元或坐标系按语义消费；
@@ -262,7 +262,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={45}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={46}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -612,7 +612,7 @@ export type ChannelValueEvaluator<T extends JsonValue = JsonValue> = (row: DataR
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/mark/label.ts"} startLine={11}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={8}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -620,10 +620,10 @@ export type ChannelValueEvaluator<T extends JsonValue = JsonValue> = (row: DataR
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名  | 说明           |
-| ------ | ----- | ------------ | -------------- |
-| 参数   | `row` | `DataRecord` | —              |
-| 返回值 | —     | `string`     | 该行的标签文本 |
+| 类别   | 名称  | 类型 / 签名  | 说明 |
+| ------ | ----- | ------------ | ---- |
+| 参数   | `row` | `DataRecord` | —    |
+| 返回值 | —     | `string`     | —    |
 
 </ApiTable>
 
@@ -678,13 +678,13 @@ export type ChannelResolution<T> = {
 
 <ApiTable>
 
-| 成员         | 类型                     | 默认值 | 说明                                                 |
-| ------------ | ------------------------ | ------ | ---------------------------------------------------- |
-| `channel`    | `string`                 | —      | 对应的视觉通道注册名                                 |
-| `colorScale` | `ChannelScaleResolution` | —      | 颜色通道的比例尺解析结果                             |
-| `field?`     | `string`                 | —      | 绑定的数据字段名                                     |
-| `fieldType?` | `FieldMeasurementType`   | —      | 绑定字段的测量类型；类型未知时省略                   |
-| `scaleName?` | `string`                 | —      | 绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧 |
+| 成员         | 类型                   | 默认值 | 说明                                                 |
+| ------------ | ---------------------- | ------ | ---------------------------------------------------- |
+| `channel`    | `string`               | —      | 对应的视觉通道注册名                                 |
+| `colorScale` | `ColorScale`           | —      | 颜色通道的比例尺解析结果                             |
+| `field?`     | `string`               | —      | 绑定的数据字段名                                     |
+| `fieldType?` | `FieldMeasurementType` | —      | 绑定字段的测量类型；类型未知时省略                   |
+| `scaleName?` | `string`               | —      | 绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧 |
 
 </ApiTable>
 
@@ -694,7 +694,7 @@ export type ChannelResolution<T> = {
 
 ```ts
 export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
-  colorScale: ChannelScaleResolution;
+  colorScale: ColorScale;
 };
 ```
 
@@ -763,9 +763,9 @@ export type ValueChannelScaleDescriptor = ChannelScaleDescriptorBase & {
 
 <ApiTable>
 
-| 成员         | 类型                     | 默认值 | 说明                     |
-| ------------ | ------------------------ | ------ | ------------------------ |
-| `colorScale` | `ChannelScaleResolution` | —      | 颜色通道的比例尺解析结果 |
+| 成员         | 类型         | 默认值 | 说明                     |
+| ------------ | ------------ | ------ | ------------------------ |
+| `colorScale` | `ColorScale` | —      | 颜色通道的比例尺解析结果 |
 
 </ApiTable>
 
@@ -796,7 +796,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={63}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={62}>MarkChannels</ApiSourceLink>
 
 `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；
 `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
@@ -816,7 +816,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>` | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
 | `scopeStyle?`   | `IRGraphicStyle`                                               | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
 | `text?`         | `ChannelValueEvaluator<IRTextBlock>`                           | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
-| `values?`       | `Readonly<Partial<Record<string, ChannelValueEvaluator>>>`     | —      | 按通道名称索引的逐行视觉值求值函数                                                             |
+| `values?`       | `MarkChannels["values"]`                                       | —      | 按通道名称索引的逐行视觉值求值函数                                                             |
 
 </ApiTable>
 
@@ -830,7 +830,17 @@ export type MarkChannels = {
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueEvaluator<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
-  values?: Readonly<Partial<Record<string, ChannelValueEvaluator>>>;
+  values?: Readonly<
+    {
+      color?: ChannelValueEvaluator<string>;
+      fill?: ChannelValueEvaluator<IRPaintValue>;
+      stroke?: ChannelValueEvaluator<IRPaintValue>;
+      size?: ChannelValueEvaluator<number>;
+      strokeWidth?: ChannelValueEvaluator<number>;
+      'ribbon.width'?: ChannelValueEvaluator<number>;
+      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
+    } & Record<string, ChannelValueEvaluator | undefined>
+  >;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -948,7 +958,7 @@ export declare const createColorChannelDefinition: (
 
 ## 字段与取值
 
-#### <ApiSourceLink label={"getChannelField"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={8}>getChannelField</ApiSourceLink>
+#### <ApiSourceLink label={"getChannelField"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={66}>getChannelField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -975,7 +985,7 @@ export declare const getChannelField: (channel: IRPlotChannel) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"getChannelScale"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={16}>getChannelScale</ApiSourceLink>
+#### <ApiSourceLink label={"getChannelScale"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={74}>getChannelScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
