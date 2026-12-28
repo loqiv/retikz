@@ -41,7 +41,9 @@ export const ViewBoxSchema = strictObject({
 export const SceneSchema = strictObject({
   type: literal('scene').describe('Discriminator marking this object as the root scene'),
   version: literal(CURRENT_IR_VERSION).describe('Scene format version, independent of package version.'),
-  theme: ThemeSchema.optional().describe('Root theme selection; sets only the name and mode fields to override.'),
+  theme: ThemeSchema.optional().describe(
+    'Global scene theme: external name/mode selector and optional inline tokens / dark overrides.',
+  ),
   children: array(ChildSchema).describe('Ordered top-level scene children; an empty array is allowed.'),
   viewBox: ViewBoxSchema.optional().describe(
     'Explicit framing; when omitted, bounds are computed from content plus padding.',

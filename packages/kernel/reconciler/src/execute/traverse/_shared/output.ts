@@ -91,7 +91,6 @@ export type CompositeElementDispatcher = {
     runtime: CompileRuntime,
     target: { occurrence: CompileOccurrenceLocator; ir: IRScope; path: PropertyPath },
     frame: SubtreeCompileContext,
-    themePath: string,
   ) => CanonicalScope;
   compileScope: (
     runtime: CompileRuntime,

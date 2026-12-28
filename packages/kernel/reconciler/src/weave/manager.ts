@@ -1,5 +1,5 @@
-import type { AnyCompositeDefinition, IRChild, IRScene, CanonicalScopeInheritance } from '@retikz/core';
-import { selectCompositeInputScope, resolveScopeInheritance } from '@retikz/core';
+import type { AnyCompositeDefinition, CanonicalScopeInheritance, CanonicalTheme, IRChild, IRScene } from '@retikz/core';
+import { resolveScopeInheritance, resolveTheme, selectCompositeInputScope } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { createIdAllocator, isPropertyPathEqual } from '@retikz/foundation';
 
@@ -51,6 +51,16 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   private readonly context: WeaveCompileContext;
   /** 跨批次事实源与当前候选状态 */
   private readonly state: WeaveCompileState<TComposite>;
+  /** 场景根级已解析主题缓存（`source.theme` 在单会话生命周期内不变） */
+  private resolvedTheme?: CanonicalTheme;
+
+  /** 按会话懒解析并缓存场景根级主题，保证增量更新期间引用身份稳定 */
+  private getResolvedTheme(source: IRScene): CanonicalTheme {
+    if (this.resolvedTheme === undefined) {
+      this.resolvedTheme = resolveTheme(source.theme, ['theme'], this.context.shared.registries.themeRegistry);
+    }
+    return this.resolvedTheme;
+  }
 
   /** 读取此会话持有的稳定声明根 */
   get root(): WeaveRoot {
@@ -161,10 +171,14 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       const changedNames = new Set<string>();
 
       // 此处只编辑声明，不编译图元；每步同步候选输入和索引，保证后续操作看到最新结构
+      const rootInheritance: CanonicalScopeInheritance = {
+        defaults: {},
+        theme: this.getResolvedTheme(batch.source),
+      };
       for (const patch of input.patched) {
         const changes = editor.applyPatch(
           patch,
-          resolveScopeInheritance(batch.source, this.context.shared.registries.themeRegistry),
+          rootInheritance,
           !forceFull && completed.compilation.diagnostics.length === 0,
         );
         if (changes === undefined) continue;
@@ -278,6 +292,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       this.publication ? { ...this.context.execution, shouldCaptureProvenance: true } : this.context.execution,
       this.context.shared,
       deferPathTargets,
+      this.getResolvedTheme(batch.source),
     );
     const output =
       revision === undefined
@@ -321,26 +336,14 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         if (!('namespace' in child) && child.type === 'node') for (const id of child.aliasIds ?? []) ids.set(id, entry);
         if (entry.type === 'scope' && !('namespace' in child) && child.type === 'scope') {
           const path = createCompileChildPath(prefix, index);
-          visit(
-            child.children,
-            entry,
-            path,
-            resolveScopeInheritance(child, this.context.shared.registries.themeRegistry, style, path),
-            ids,
-          );
+          visit(child.children, entry, path, resolveScopeInheritance(child, style), ids);
         }
       }
     };
 
     // 仅首轮挂载需要从输入建立作者树；更新直接沿用前序操作已经编辑好的候选树和索引
     if (!batch.updating)
-      visit(
-        batch.source.children,
-        root,
-        [],
-        resolveScopeInheritance(batch.source, this.context.shared.registries.themeRegistry),
-        new Map(),
-      );
+      visit(batch.source.children, root, [], { defaults: {}, theme: runtime.context.theme }, new Map());
     // ⚡首帧建树只建立声明；最终地址索引统一生成路径，不再逐条复制临时索引
     batch.addresses ??= new WeaveAddressIndex(root, transaction);
     const { paths } = batch.addresses;

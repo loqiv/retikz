@@ -3,6 +3,9 @@ import { PositiveNumberSchema } from '@retikz/foundation';
 import { string, union, enum as zodEnum, number, strictObject } from 'zod';
 import type { infer as ZodInfer, ZodType } from 'zod';
 
+import type { FontFamilyValue } from '../../shared';
+import { FontFamilyTokenRefSchema, PlainFontFamilySchema } from '../style/tokens';
+
 /** CSS font-weight 关键字 */
 export const FontWeightKeyword = {
   /** 常规字重 */
@@ -82,8 +85,11 @@ export const FontSizeSchema = union([
   RelativeFontSizeSchema,
 ]).describe('Font size as user units, web preset, or relative `em` / `rem` value.');
 
-/** CSS 字体族字符串 */
-export const FontFamilySchema = string().describe('CSS font family or fallback list.');
+/** CSS 字体族字符串或主题字体族 Token 引用（普通字面量分支置首以减少热路径分配） */
+export const FontFamilySchema: ZodType<FontFamilyValue, FontFamilyValue> = union([
+  PlainFontFamilySchema,
+  FontFamilyTokenRefSchema,
+]).describe('CSS font family or $font.* token.');
 
 /** 字重关键字或数值字重 */
 export const FontWeightSchema = union([zodEnum(FontWeightKeyword), number()]);
@@ -93,9 +99,9 @@ export const FontStyleSchema = zodEnum(FontStyle);
 
 /** 字体样式配置 */
 export const FontSchema = strictObject({
-  family: FontFamilySchema.optional().describe('CSS font family or fallback list.'),
+  family: FontFamilySchema.optional().describe('CSS font family or $font.* token.'),
   size: FontSizeSchema.optional().describe(
-    'Font size in user units, presets, or relative units. Omitted fields use inherited text defaults.',
+    'Font size in user units, web presets (scaled from theme.tokens.font.size), or relative units. Omitted fields use inherited text defaults.',
   ),
   weight: FontWeightSchema.optional(),
   style: FontStyleSchema.optional(),

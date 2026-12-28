@@ -27,7 +27,6 @@ const resolve = (source: IRNode, scopeDefaults: MergedScopeDefaults = {}, rootFo
     rootFontSize,
     isInlineMathEnabled: false,
     scopeDefaults,
-    mode: 'light',
     shapeRegistry: resolveShapeRegistry(),
     boundaryRegistry: resolveBoundaryRegistry(),
     patternRegistry: resolvePatternRegistry(),

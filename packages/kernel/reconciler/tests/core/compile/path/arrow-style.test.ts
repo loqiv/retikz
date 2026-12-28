@@ -51,7 +51,7 @@ describe('箭头有效样式', () => {
   });
 
   it('Path 主色覆盖 mark 主色，具体填充仍然优先', () => {
-    const style = { color: 'blue', stroke: 'red' };
+    const style = { color: 'blue' as const, stroke: 'red' as const };
     expect(compileArrow({ color: 'green' }, style)[0]).toMatchObject({ fill: 'blue' });
     expect(compileArrow({ color: 'green', fill: 'orange' }, style)[0]).toMatchObject({ fill: 'orange' });
     expect(compileArrow({ color: 'green' }, { stroke: 'red' })[0]).toMatchObject({ fill: 'green' });

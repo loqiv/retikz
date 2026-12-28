@@ -118,11 +118,11 @@ export const makeSceneInput = (family: Family, count: number, change?: Change): 
       }));
     }
     if (family === '共享渐变' || family === '独立渐变' || (family === '末个渐变消费者' && i === mid && !edited)) {
-      const color =
+      const color: `#${string}` =
         change === '资源变色' || (edited && change === '单项改色')
           ? '#ef4121'
           : family === '独立渐变'
-            ? '#' + (0x286800 + i).toString(16)
+            ? `#${(0x286800 + i).toString(16)}`
             : '#286893';
       node.style = {
         fill: {

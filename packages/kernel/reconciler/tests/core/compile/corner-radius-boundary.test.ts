@@ -24,7 +24,6 @@ const layoutSquare = (node: IRNode) => {
     rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
-    mode: 'light',
     shapeRegistry: BUILTIN_SHAPES,
     boundaryRegistry: boundaries,
     patternRegistry: resolvePatternRegistry(),

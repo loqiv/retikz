@@ -2,6 +2,9 @@
 import type { IRScene, IRTheme } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme, ThemeMode } from '@retikz/core';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -13,8 +16,13 @@ const testThemeDefinitions = ['academic', 'vibrant', 'clean'].map(name =>
   defineTheme({
     name,
     resolve: () => ({
-      semantic: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00', guide: '#666666' },
-      categorical: ['#112233'],
+      tokens: {
+        color: {
+          foreground: { muted: '#666666' },
+          status: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00' },
+        },
+        palette: { categorical: ['#112233'] },
+      },
     }),
   }),
 );
@@ -103,14 +111,14 @@ const themeProbe = defineComposite({
           type: 'node',
           id: 'palette',
           position: [30, 0],
-          style: { fill: context.theme.colors.categorical[0] },
+          style: { fill: context.theme.tokens.palette.categorical[0] },
           layout: { minimumSize: 20, padding: 0 },
         },
         {
           type: 'node',
           id: 'error',
           position: [60, 0],
-          style: { stroke: context.theme.colors.semantic.error, strokeWidth: 2 },
+          style: { stroke: context.theme.tokens.color.status.error, strokeWidth: 2 },
           layout: { minimumSize: 20, padding: 0 },
         },
       ],
@@ -128,8 +136,8 @@ describe('<Layout 主题>', () => {
       </Layout>,
     );
 
-    expect(markup).toContain('#0a141f');
-    expect(markup).toContain('#29527a');
+    expect(markup).toContain('#111c27');
+    expect(markup).toContain('#2b537d');
   });
 
   it('children 模式允许 Text 行级 fill 使用 contextual color 权重', () => {
@@ -141,7 +149,7 @@ describe('<Layout 主题>', () => {
       </Layout>,
     );
 
-    expect(markup).toContain('#14293d');
+    expect(markup).toContain('#1a2e44');
   });
 
   it('ir 模式把 contextual color 按 Layout 最终 Dark Theme 确定后再渲染', () => {
@@ -164,7 +172,7 @@ describe('<Layout 主题>', () => {
       />,
     );
 
-    expect(markup).toContain('#0a141f');
+    expect(markup).toContain('#111c27');
     expect(markup).not.toContain('fill="0.2"');
   });
 
@@ -295,21 +303,136 @@ describe('<Layout 主题>', () => {
     expect(markup).toContain('#123456');
   });
 
-  it('Core 编译嵌入项时应用所在 Scope 的主题', () => {
-    const markup = mountedMarkup(
-      <Layout
-        theme={{ name: 'academic', mode: ThemeMode.Light }}
-        compile={{ themeDefinitions: testThemeDefinitions }}
-        width={100}
-        height={100}
-      >
-        <Scope theme={{ mode: ThemeMode.Dark }}>
-          <ThemedBox />
-        </Scope>
-      </Layout>,
+  it('T05-09 & T06-11：嵌套 ThemeProvider 叠加 tokens/dark 与全套 6 类 $token 引用在 React 与 Vanilla 产出等价 Scene 与 SVG，且 Scope 不再支持 theme', async () => {
+    let reactCompiledScene: unknown;
+    const mergedTheme: IRTheme = {
+      name: 'academic',
+      mode: ThemeMode.Dark,
+      tokens: {
+        color: { custom: { brand: '#22aa88' } },
+        spacing: 6,
+        radius: 8,
+        stroke: 2,
+      },
+      dark: {
+        color: { custom: { brand: '#33ccaa' } },
+      },
+    };
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    let markup = '';
+    try {
+      flushSync(() => {
+        root.render(
+          <ThemeProvider
+            theme={{
+              name: 'academic',
+              mode: ThemeMode.Dark,
+              tokens: {
+                color: { custom: { brand: '#22aa88' } },
+                spacing: 6,
+                radius: 8,
+                stroke: 2,
+              },
+            }}
+          >
+            <ThemeProvider
+              theme={{
+                dark: {
+                  color: { custom: { brand: '#33ccaa' } },
+                },
+              }}
+            >
+              <Layout
+                compile={{ themeDefinitions: testThemeDefinitions }}
+                onCompileResult={result => {
+                  reactCompiledScene = result.scene;
+                }}
+                width={200}
+                height={120}
+              >
+                <Scope>
+                  <ThemedBox />
+                  <Node
+                    id="tokenized"
+                    position={[40, 0]}
+                    shape={{ type: 'rectangle', params: { cornerRadius: '$radius.md' } }}
+                    layout={{ padding: { x: '$spacing.lg', y: '$spacing.sm' } }}
+                    style={{
+                      fill: '$color.custom.brand',
+                      stroke: '$palette.categorical.0',
+                      strokeWidth: '$stroke.thick',
+                      font: { family: '$font.mono' },
+                      shadow: '$shadow.sm',
+                    }}
+                  >
+                    OK
+                  </Node>
+                </Scope>
+              </Layout>
+            </ThemeProvider>
+          </ThemeProvider>,
+        );
+      });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      markup = container.innerHTML;
+    } finally {
+      flushSync(() => {
+        root.unmount();
+      });
+    }
+
+    const vanillaResult = compileToScene(
+      {
+        type: 'scene',
+        theme: mergedTheme,
+        children: [
+          {
+            type: 'scope',
+            children: [
+              { namespace: 'theme-test', type: 'box' },
+              {
+                type: 'node',
+                id: 'tokenized',
+                position: [40, 0],
+                shape: { type: 'rectangle', params: { cornerRadius: '$radius.md' } },
+                layout: { padding: { x: '$spacing.lg', y: '$spacing.sm' } },
+                style: {
+                  fill: '$color.custom.brand',
+                  stroke: '$palette.categorical.0',
+                  strokeWidth: '$stroke.thick',
+                  font: { family: '$font.mono' },
+                  shadow: '$shadow.sm',
+                },
+                text: 'OK',
+              },
+            ],
+          },
+        ],
+      },
+      { compile: { composites: [themedBox], themeDefinitions: testThemeDefinitions } },
+    );
+    const vanillaSvg = renderToSvg(vanillaResult.scene, { output: { width: 200, height: 120 } });
+
+    expect(reactCompiledScene).toEqual(vanillaResult.scene);
+    expect(markup).toContain('#123456');
+    expect(markup).toContain('#33ccaa');
+    expect(markup).toContain('#112233');
+    expect(markup).toContain('stroke-width="3"');
+    expect(vanillaSvg).toContain('#33ccaa');
+    expect(vanillaSvg).toContain('#112233');
+    expect(vanillaSvg).toContain('stroke-width="3"');
+    // 确认编译后的 Scene 不含任何未物化 `$` Token 引用
+    expect(JSON.stringify(vanillaResult.scene)).not.toMatch(
+      /\$color\.|\$palette\.|\$spacing\.|\$radius\.|\$stroke\.|\$font\.|\$shadow\./,
     );
 
-    expect(markup).toContain('#123456');
+    // 验证 <Scope> 静态类型已彻底移除 theme 属性
+    const invalidScope = (
+      // @ts-expect-error ADR-005: Scope 不再接受 theme 属性
+      <Scope theme={{ mode: ThemeMode.Dark }} />
+    );
+    expect(invalidScope).toBeDefined();
   });
 
   it('不同 Scope 内的匿名嵌入组件保持不同的内部 identity', () => {

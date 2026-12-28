@@ -13,7 +13,6 @@ import {
   resolveShapeRegistry,
   RetikzCoreError,
   RetikzCoreErrorCode,
-  ThemeMode,
 } from '../../src';
 import { mergeScopeDefaults } from '../../src/resolve/style';
 
@@ -60,7 +59,6 @@ const measureEquivalentNodeContent = (
     patternRegistry,
     boundaryRegistry,
     scopeDefaults,
-    mode: ThemeMode.Light,
     rootFontSize,
     nodeDistance: 20,
     labelDistance: 6,

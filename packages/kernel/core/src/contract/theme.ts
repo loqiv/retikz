@@ -1,6 +1,5 @@
-import type { NonEmptyReadonlyArray } from '@retikz/foundation';
-
-import type { CoreSemanticColors, CssColorValue, ThemeMode } from '../shared';
+import type { IRThemeTokens } from '../schemas';
+import type { ThemeMode } from '../shared';
 
 /** 主题解析函数接收的环境上下文 */
 export type ThemeResolveContext = Readonly<{
@@ -8,25 +7,28 @@ export type ThemeResolveContext = Readonly<{
   mode: ThemeMode;
 }>;
 
-/** 主题相对当前明暗模式默认颜色的稀疏覆盖 */
-export type ThemeColorOverrides = Readonly<{
-  /** 跨领域语义颜色的逐角色覆盖 */
-  semantic?: Readonly<Partial<CoreSemanticColors>>;
-  /** 显式提供时整体替换默认分类调色板 */
-  categorical?: NonEmptyReadonlyArray<CssColorValue>;
+/**
+ * 外部主题相对 Core 内置基线的稀疏 Token 覆写，与 `IRScene.theme` 抽象层同构
+ * @description 推荐以 `{ tokens, dark }` 无模式分支地同时声明明暗覆写；`context.mode` 仅用于算法派生场景
+ */
+export type ThemeTokenOverrides = Readonly<{
+  /** 默认（light）抽象视觉 Token 覆写 */
+  tokens?: IRThemeTokens;
+  /** 暗色（dark）抽象视觉 Token 覆写 */
+  dark?: IRThemeTokens;
 }>;
 
-/** 可注册的主题样式定义 */
+/** 可注册的外部主题定义 */
 export type ThemeDefinition = Readonly<{
-  /** 供主题声明引用的名称 */
+  /** 供 `IRScene.theme.name` 引用的唯一名称 */
   name: string;
-  /** 根据当前明暗模式返回相对默认颜色的稀疏覆盖 */
-  resolve: (context: ThemeResolveContext) => ThemeColorOverrides;
+  /** 返回相对 Core 内置基线的稀疏 `tokens` / `dark` 覆写 */
+  resolve: (context: ThemeResolveContext) => ThemeTokenOverrides;
 }>;
 
 /**
- * 声明主题定义，提供静态类型检查
- * @param definition 主题名称与颜色解析函数
+ * 声明外部主题定义，提供静态类型检查
+ * @param definition 主题名称与 Token 解析函数
  * @returns 原样返回主题定义
  */
 export const defineTheme = (definition: ThemeDefinition): ThemeDefinition => definition;

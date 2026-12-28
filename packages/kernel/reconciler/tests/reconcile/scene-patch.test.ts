@@ -1,5 +1,5 @@
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
-import type { IRNode, IRPath, IRScene, ScenePrimitive } from '@retikz/core';
+import type { CssColorValue, IRNode, IRPath, IRScene, ScenePrimitive } from '@retikz/core';
 import { expect, it } from 'vitest';
 import { boolean, literal } from 'zod';
 
@@ -10,7 +10,7 @@ import { emptyFixtureLayout } from '../helpers/layout-fixture';
 const viewBox = { x: -50, y: -50, width: 200, height: 150 };
 const untouched: IRNode = { type: 'node', id: 'untouched', position: [80, 0] };
 const node = (props: Partial<IRNode> = {}): IRNode => ({ type: 'node', id: 'a', position: [0, 0], ...props });
-const path = (x: number, stroke: string): IRPath => ({
+const path = (x: number, stroke: CssColorValue): IRPath => ({
   type: 'path',
   id: 'line',
   style: { stroke },
@@ -150,7 +150,7 @@ it.each(cases)('$name：只提交必要的图元和根变化', ({ before, after,
 });
 
 it('嵌套 Scope 默认色只更新继承该色的叶子', () => {
-  const defaults = (fill: string) => ({ node: { style: { fill } } });
+  const defaults = (fill: CssColorValue) => ({ node: { style: { fill } } });
   const source: IRScene = {
     type: 'scene',
     version: 1,
@@ -181,7 +181,7 @@ it('嵌套 Scope 默认色只更新继承该色的叶子', () => {
 });
 
 it('共享渐变改色时更新资源集合与两个变化的引用，不触及纯色兄弟', () => {
-  const paintNode = (id: string, color: string): IRNode =>
+  const paintNode = (id: string, color: CssColorValue): IRNode =>
     node({
       id,
       style: {

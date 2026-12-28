@@ -202,10 +202,10 @@ export const createCompositeElementDispatcher = (
       slot.next.path = result;
       return result.compile.value;
     },
-    resolveScope(local, { occurrence, ir: { children: _children, ...props }, path: irPath }, frame, themePath) {
+    resolveScope(local, { occurrence, ir: { children: _children, ...props }, path: irPath }, frame) {
       return resolveWeaveScope(
         local,
-        { child: props, path: irPath, themePath },
+        { child: props, path: irPath },
         frame,
         getOrCreateSlot(occurrence).current?.scope,
       );

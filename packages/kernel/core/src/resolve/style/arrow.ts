@@ -1,4 +1,5 @@
 import type { IRArrowDetail, IRMarkStyle, IRPathArrow, IRPathArrowEnd, IRPathMark } from '../../schemas';
+import type { CssColorValue } from '../../shared';
 import { mergeGraphicStyle } from './merge';
 import type { MergedScopeDefaults } from './types';
 
@@ -29,7 +30,7 @@ type MarkAppearanceMergeContext = {
   /** 当前作用域的有效默认配置 */
   scopeDefaults: MergedScopeDefaults;
   /** 路径主色，提供时覆盖标记主色 */
-  masterColor: string | undefined;
+  masterColor: CssColorValue | undefined;
 };
 
 /** 合并共用、端点和标记自身的外观；提供路径主色时以该色覆盖标记主色 */
@@ -53,7 +54,7 @@ const mergeMarkAppearance = (
 export const mergePathMarks = (
   marks: Array<IRPathMark> | undefined,
   scopeDefaults: MergedScopeDefaults,
-  masterColor: string | undefined,
+  masterColor: CssColorValue | undefined,
 ): Array<IRPathMark> | undefined => {
   if (marks === undefined) return undefined;
   return marks.map(item => ({
@@ -69,7 +70,7 @@ export const mergePathMarks = (
 export const mergePathArrows = (
   arrow: IRPathArrow | undefined,
   scopeDefaults: MergedScopeDefaults,
-  masterColor: string | undefined,
+  masterColor: CssColorValue | undefined,
 ): IRPathArrow | undefined => {
   if (arrow === undefined) return undefined;
   const result: IRPathArrow = {};

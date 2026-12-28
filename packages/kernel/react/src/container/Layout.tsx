@@ -1,6 +1,6 @@
 import { createCompositeInputBindings, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
 import type { IRScene, CompositeArtifact } from '@retikz/core';
-import { isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
+import { isJsonStructurallyEqual, isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
 import { ReconcilerMode, ReconcilerUpdateStrategy } from '@retikz/reconciler';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import { mergeRenderHandlers } from '@retikz/render';
@@ -173,7 +173,7 @@ export const Layout: FC<LayoutProps> = props => {
     const applyOverrides = <TScene extends InputScene | IRScene>(scene: TScene): TScene => {
       const mergedTheme = mergeThemeOverlays(ambientTheme, scene.theme, theme);
       const themed =
-        mergedTheme === undefined || (scene.theme?.name === mergedTheme.name && scene.theme?.mode === mergedTheme.mode)
+        mergedTheme === undefined || isJsonStructurallyEqual(scene.theme, mergedTheme)
           ? scene
           : { ...scene, theme: mergedTheme };
       const viewed = viewBox === undefined ? themed : { ...themed, viewBox };

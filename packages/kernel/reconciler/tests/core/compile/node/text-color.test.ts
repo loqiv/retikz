@@ -53,7 +53,7 @@ describe('Node 自动对比静态不透明颜色解析', () => {
     ['hsl(0.5turn 100% 50%)', '#000000'],
     ['hsl(3.141592653589793rad 100% 50%)', '#000000'],
   ])('把 %s 解析为稳定的 %s 前景', (fill, expected) => {
-    const result = resolvedTextColor(fill);
+    const result = resolvedTextColor(fill as never);
 
     expect(result.fill).toBe(expected);
     expect(result.warnings).toHaveLength(0);
@@ -73,7 +73,7 @@ describe('Node 自动对比静态不透明颜色解析', () => {
     'color(display-p3 1 0 0)',
     'constructor',
   ])('拒绝不在静态支持集内的 %s 并使用固定 fallback', fill => {
-    const result = resolvedTextColor(fill);
+    const result = resolvedTextColor(fill as never);
 
     expect(result.fill).toBe('currentColor');
     expect(result.warnings).toHaveLength(1);
@@ -90,7 +90,7 @@ describe('Node 自动对比度不透明度边界和对比度', () => {
     ['none', {}],
     [undefined, {}],
   ])('透明或缺省背景 %s 使用固定 fallback 并 warning', (fill, node) => {
-    const result = resolvedTextColor(fill, node);
+    const result = resolvedTextColor(fill as never, node);
 
     expect(result.fill).toBe('currentColor');
     expect(result.warnings).toHaveLength(1);

@@ -10,6 +10,7 @@ import type {
 import {
   createContractViolationError,
   mergePathLabel,
+  resolveColorToken,
   resolvePathLabelColors,
   resolvePathLabelContent,
 } from '../../../resolve';
@@ -39,17 +40,21 @@ export const createPathLabelCallbacks = (
   const { scopeDefaults, theme, measureText, round, rootFontSize, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
   const sources = new WeakMap<object, IRPathLabel>();
-  const resolveHostLabelWithWarn = (label: IRPathLabel, warn?: (code: string, message: string) => void) =>
-    resolvePathLabelContent(
+  const resolveHostLabelWithWarn = (label: IRPathLabel, warn?: (code: string, message: string) => void) => {
+    const rawMaster = scopeDefaults.path?.label?.color ?? canonicalPath.color;
+    const labelMaster =
+      rawMaster === undefined ? undefined : resolveColorToken(rawMaster, theme.tokens, [...irPath, 'label', 'color']);
+    return resolvePathLabelContent(
       resolvePathLabelColors(
         mergePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
-        scopeDefaults.path?.label?.color ?? canonicalPath.color,
-        theme.mode,
+        labelMaster,
+        theme,
         [...irPath, 'label'],
       ),
       false,
-      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn },
+      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
     );
+  };
   const resolveHostLabel: PathDefinitionLayoutContext['resolveHostLabel'] = label => {
     const resolved = resolveHostLabelWithWarn(label, targetWarn);
     sources.set(resolved, label);
@@ -61,10 +66,15 @@ export const createPathLabelCallbacks = (
   });
   const resolveBoundary = (request: InputPathBoundaryLabel, emitWarnings = true) => {
     const defaults = scopeDefaults.path?.label ?? {};
+    const rawMaster = defaults.color ?? canonicalPath.color;
+    const labelMaster =
+      rawMaster === undefined
+        ? undefined
+        : resolveColorToken(rawMaster, theme.tokens, [...irPath, ...request.sourcePath, 'color']);
     const styled = resolvePathLabelColors(
       mergePathLabel(request.label, defaults, canonicalPath.color),
-      defaults.color ?? canonicalPath.color,
-      theme.mode,
+      labelMaster,
+      theme,
       [...irPath, ...request.sourcePath],
     );
     return resolvePathLabelContent(
@@ -83,6 +93,8 @@ export const createPathLabelCallbacks = (
         rootFontSize,
         isInlineMathEnabled: lowerTex !== undefined,
         warn: emitWarnings ? tex(request.sourcePath).warn : undefined,
+        theme,
+        irPath,
       },
     );
   };

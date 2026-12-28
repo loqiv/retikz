@@ -1,6 +1,7 @@
 import type { IRTextFlow, IRFont } from '../../schemas';
 import { resolveFont, resolveTextBlock } from '../text';
 import type { TextLineColorSource } from '../text';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
 import type { NodeLabelColorSource, NodeResolveContext } from './types';
 
 /** 节点字体和已确定颜色的正文、标签输入 */
@@ -26,7 +27,7 @@ type InputNodeContent = IRTextFlow & {
 /** 解析节点正文与标签的字体和分段，在单位求值后统一应用宿主缩放 */
 export const resolveNodeContent = (
   input: InputNodeContent,
-  context: Pick<NodeResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn'>,
+  context: Pick<NodeResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
 ) => {
   const {
     font: sourceFont,
@@ -40,9 +41,24 @@ export const resolveNodeContent = (
     label,
     textColor,
   } = input;
-  const { rootFontSize, isInlineMathEnabled, warn } = context;
-  const baseFont = resolveFont(sourceFont, { rootFontSize, inheritedFont: { size: rootFontSize } });
-  const textContext = { rootFontSize, isInlineMathEnabled, warn, inheritedFont: baseFont, scale };
+  const { rootFontSize, isInlineMathEnabled, warn, irPath } = context;
+  const fontTokens = (context.theme ?? DEFAULT_CANONICAL_THEME).tokens.font;
+  const baseFont = resolveFont(sourceFont, {
+    rootFontSize,
+    inheritedFont: { size: rootFontSize },
+    fontTokens,
+    fieldPath: [...irPath, 'style'],
+  });
+  const textContext = {
+    rootFontSize,
+    isInlineMathEnabled,
+    warn,
+    inheritedFont: baseFont,
+    scale,
+    fontTokens,
+    lineHeightFactor: fontTokens.lineHeight,
+    fieldPath: irPath,
+  };
   return {
     text:
       text === undefined

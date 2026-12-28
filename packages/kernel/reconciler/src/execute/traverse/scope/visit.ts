@@ -15,11 +15,10 @@ import {
   projectScopeOutputBounds,
   resolveScope,
 } from '@retikz/core';
-import { formatPropertyPath } from '@retikz/foundation';
 
 import { sceneOutputCapture } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
-import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
+import { createCompileChildPath } from '../../shared';
 import { createTreePositionContext, filterUnambiguousAlignmentGuides, transformAlignmentGuides } from '../_shared';
 import type { TreeOutputState } from '../_shared';
 import { flushPendingPathEmissions } from '../leaf';
@@ -104,13 +103,6 @@ export const prepareScopeExecution = (
   } = frame;
 
   const irPath = createCompileChildPath(locatorPrefix, index);
-  // 未指定主题时直接继承，不展开整条诊断路径。
-  const themePath =
-    ir.theme === undefined
-      ? 'theme'
-      : generatedOccurrence === undefined
-        ? formatPropertyPath([...irPath, 'theme'])
-        : `${formatCompileOccurrence(generatedOccurrence)}.scope.theme`;
   // 生成 Scope 在此仅核对自身属性，不因外壳命中而跳过子项
   const canon =
     resolvedScope ??
@@ -119,14 +111,12 @@ export const prepareScopeExecution = (
         runtime,
         { occurrence: generatedOccurrence, ir, path: irPath },
         frame.context,
-        themePath,
       )) ??
     resolveScope(ir, {
       nodeDistance: runtime.context.layout.nodeDistance,
       parent: inheritedStyle,
       ...runtime.context.registries,
       irPath,
-      themePath,
     });
   const style = canon.inheritance;
   const scopeGeometryContext = {
@@ -317,13 +307,19 @@ export const prepareScopeExecution = (
 
   const publish = () => {
     if (canon.animations.length > 0 || (compiledScope!.emit.overall.animations?.length ?? 0) > 0) {
-      const bound = bindScopeOutputAnimations(canon, compiledScope!, state.primitives.length, {
-        ...scopeGeometryContext,
-        layouts: state.geometries,
-        resolvedClipPath: preResolvedClipPath,
-        registerClip: runtime.state.workspace.clipRegistry.register,
-        registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
-      });
+      const bound = bindScopeOutputAnimations(
+        canon,
+        compiledScope!,
+        state.primitives.length,
+        {
+          ...scopeGeometryContext,
+          layouts: state.geometries,
+          resolvedClipPath: preResolvedClipPath,
+          registerClip: runtime.state.workspace.clipRegistry.register,
+          registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
+        },
+        runtime.context.theme.tokens,
+      );
       compiledScope = bound.compiled;
       for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
     }

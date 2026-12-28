@@ -1,31 +1,22 @@
-import type { PropertyPath } from '@retikz/foundation';
-import { formatPropertyPath } from '@retikz/foundation';
-
-import type { ThemeDefinition } from '../../contract';
-import type { ProviderRegistry } from '../../providers';
 import type { IRScope } from '../../schemas';
 import { ScopePropertiesSchema, ScopeBoundingShape } from '../../schemas';
 import { resolveNodeShape } from '../node';
 import { resolveAbsoluteTarget, resolvePolarPosition } from '../position';
 import { resolveClip } from '../resource';
 import { mergeScopeDefaults } from '../style';
-import { DEFAULT_CANONICAL_THEME, resolveTheme } from '../theme';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
 import type { CanonicalScope, CanonicalScopeInheritance, ScopeResolveContext } from './types';
 
 const DEFAULT_SCOPE_POSITION = ScopePropertiesSchema.shape.position.parse(undefined);
 
-/** 确定作用域向子元素传递的默认配置与主题，不编译子元素或聚合几何 */
+/** 确定作用域向子元素传递的默认配置与全局主题，不编译子元素或聚合几何 */
 export const resolveScopeInheritance = (
-  scope: Pick<IRScope, 'defaults' | 'theme'>,
-  themeRegistry: ProviderRegistry<ThemeDefinition>,
+  scope: Pick<IRScope, 'defaults'>,
   parent?: CanonicalScopeInheritance,
-  irPath: PropertyPath = [],
-  themePath = formatPropertyPath([...irPath, 'theme']),
 ): CanonicalScopeInheritance => {
   const defaults = mergeScopeDefaults(scope.defaults, parent?.defaults);
-  const theme = resolveTheme(parent?.theme ?? DEFAULT_CANONICAL_THEME, scope.theme, themePath, themeRegistry);
-  // 默认配置与主题各自保留父级引用；没有覆盖时也保留继承外壳
-  return parent !== undefined && defaults === parent.defaults && theme === parent.theme ? parent : { defaults, theme };
+  const theme = parent?.theme ?? DEFAULT_CANONICAL_THEME;
+  return parent !== undefined && defaults === parent.defaults ? parent : { defaults, theme };
 };
 
 /** 在子树执行前确定继承、包络能力及分组配置 */
@@ -41,7 +32,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
     animations = [],
     position: inputPosition,
   } = input;
-  const { parent, themeRegistry, shapeRegistry, clipRegistry, irPath, themePath, nodeDistance } = context;
+  const { parent, shapeRegistry, clipRegistry, irPath, nodeDistance } = context;
   const position = inputPosition ?? DEFAULT_SCOPE_POSITION;
   const shape = resolveNodeShape({
     node: {
@@ -56,7 +47,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
     irPath,
   });
   return {
-    inheritance: resolveScopeInheritance(input, themeRegistry, parent, irPath, themePath),
+    inheritance: resolveScopeInheritance(input, parent),
     localNamespace,
     envelope: { kind: boundingShape, shape },
     transform: {

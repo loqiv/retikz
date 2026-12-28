@@ -194,7 +194,7 @@ export const executeWeavePath = (
   reused: boolean;
 } => {
   // 排队只在过滤动画时改写 path；解析不依赖 Node 默认值或主题外壳
-  const resolveInputs = { path: pending.path, pathDefaults: pending.scopeDefaults.path, mode: pending.theme.mode };
+  const resolveInputs = { path: pending.path, pathDefaults: pending.scopeDefaults.path, theme: pending.theme };
   const compileInputs = { scopeChain: pending.scopeChain };
   const previousCompile = previous?.compile;
   const previousReads = previous?.referenceReads ?? [];
@@ -203,11 +203,15 @@ export const executeWeavePath = (
   let observation: WeaveObservation | undefined;
   let canon = before;
 
+  const sameTheme =
+    priorResolve?.context.theme === resolveInputs.theme ||
+    isJsonStructurallyEqual(priorResolve?.context.theme, resolveInputs.theme);
+
   // 1. 未命中解析阶段时才创建资源与诊断收集器
   if (
     priorResolve?.value == null ||
     previousCompile?.diagnostics.length !== 0 ||
-    priorResolve.context.mode !== resolveInputs.mode ||
+    !sameTheme ||
     !isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults) ||
     !isJsonStructurallyEqual(priorResolve.input, resolveInputs.path)
   ) {
@@ -225,13 +229,14 @@ export const executeWeavePath = (
     previousCompile !== undefined && doReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
   const canPrepare =
     previousCompile?.diagnostics.length === 0 &&
-    priorResolve?.context.mode === resolveInputs.mode &&
+    sameTheme &&
     isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain);
   // 派生 Path 与手工标签可独立读取宿主默认值，外层显式颜色相同不能证明这些部件仍有效
   const canRetain =
     canPrepare &&
     (canon.stroke !== undefined ||
-      isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults));
+      (priorResolve !== undefined &&
+        isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults)));
   // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
   let placed: CompiledPath | undefined;
   if (
@@ -266,7 +271,7 @@ export const executeWeavePath = (
     return {
       resolve: {
         input: pending.path,
-        context: { pathDefaults: resolveInputs.pathDefaults, mode: resolveInputs.mode },
+        context: { pathDefaults: resolveInputs.pathDefaults, theme: resolveInputs.theme },
         value: canon,
       },
       compile: { ...previousCompile, context: compileInputs, value: placed ?? previousCompile.value },
@@ -302,7 +307,7 @@ export const executeWeavePath = (
   return {
     resolve: {
       input: pending.path,
-      context: { pathDefaults: resolveInputs.pathDefaults, mode: resolveInputs.mode },
+      context: { pathDefaults: resolveInputs.pathDefaults, theme: resolveInputs.theme },
       value: current?.resolution ?? canon,
     },
     compile: {

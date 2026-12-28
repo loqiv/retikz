@@ -5,13 +5,21 @@ import { isReferenceGeometryEqual } from '../../../execute';
 import type { WeaveScopeCompileContext } from '../../shared';
 
 /** 继承来自父级和局部默认合并；只比较默认通道及主题字段，不深扫整个继承树 */
-export const isInheritanceEqual = (previous: CanonicalScopeInheritance, current: CanonicalScopeInheritance): boolean =>
-  isObjectPropertiesEqual(previous, current) ||
-  (isObjectPropertiesEqual(previous.defaults, current.defaults) &&
-    previous.theme.name === current.theme.name &&
-    previous.theme.mode === current.theme.mode &&
-    isObjectPropertiesEqual(previous.theme.colors.semantic, current.theme.colors.semantic) &&
-    isObjectPropertiesEqual(previous.theme.colors.categorical, current.theme.colors.categorical));
+export const isInheritanceEqual = (
+  previous: CanonicalScopeInheritance | undefined,
+  current: CanonicalScopeInheritance | undefined,
+): boolean => {
+  if (previous === current) return true;
+  if (previous === undefined || current === undefined) return false;
+  return (
+    isObjectPropertiesEqual(previous, current) ||
+    (isObjectPropertiesEqual(previous.defaults, current.defaults) &&
+      (previous.theme === current.theme ||
+        (previous.theme.name === current.theme.name &&
+          previous.theme.mode === current.theme.mode &&
+          isJsonStructurallyEqual(previous.theme.tokens, current.theme.tokens))))
+  );
+};
 
 /** 变换内可能含嵌套目标表达式；域内值比较用于消除显式默认值与省略值的差异 */
 const isTransformEqual = (previous: CanonicalScopeTransform, current: CanonicalScopeTransform): boolean =>

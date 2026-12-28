@@ -24,7 +24,7 @@ const fixedMeasurer: TextMeasurer = text => ({
   descent: 2,
 });
 
-const gradient = (first: string, second: string): IRPaint => ({
+const gradient = (first: `#${string}`, second: `#${string}`): IRPaint => ({
   kind: 'linearGradient',
   stops: [
     { offset: 0, color: first },

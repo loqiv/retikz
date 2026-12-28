@@ -63,7 +63,7 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
     rootFontSize,
     isInlineMathEnabled: lowerTex !== undefined,
     warn: targetWarn,
-    mode: theme.mode,
+    theme,
     ...registries,
     round,
     irPath,

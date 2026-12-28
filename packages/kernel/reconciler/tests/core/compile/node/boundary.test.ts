@@ -72,7 +72,6 @@ const layoutBoundaryNode = (node: IRNode, namespaceStack: NamespaceStack) =>
       rootFontSize: 16,
       isInlineMathEnabled: false,
       scopeDefaults: {},
-      mode: 'light',
       shapeRegistry: BUILTIN_SHAPES,
       boundaryRegistry: boundaries,
       patternRegistry: resolvePatternRegistry(),

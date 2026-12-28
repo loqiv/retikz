@@ -58,7 +58,7 @@ export type CompositeReplayDeclaration = {
   environment?: InputLayoutChildEnvironment;
   child: IRChild;
   proposal: LayoutProposal;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
 };
 
 /** 单个 layout-aware composite callback 的 context owner */

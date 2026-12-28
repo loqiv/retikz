@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 
 import { isAutoplayTrigger, isTransformTrack, sampleAnimationTrack } from '../../../_animation';
 import { toSafeSvgToken } from '../_shared';
@@ -23,7 +23,7 @@ type SvgAnimationCollectorOptions = {
 };
 
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
-const shorthandTiming = (track: IRAnimationTrack): string =>
+const shorthandTiming = (track: CanonicalAnimationTrack): string =>
   [
     `${track.duration}ms`,
     'linear',
@@ -34,7 +34,7 @@ const shorthandTiming = (track: IRAnimationTrack): string =>
   ].join(' ');
 
 /** 将场景镜头 `viewBox` 动画轨道换算为等效的分组变换帧序列 */
-const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): ExpandedTrack | undefined => {
+const expandCameraTrack = (track: CanonicalAnimationTrack, layout: Scene['layout']): ExpandedTrack | undefined => {
   const frames: ExpandedTrack['frames'] = [];
   for (const kf of sampleAnimationTrack(track)) {
     const [vx, vy, vw, vh] = kf.value as Array<number>;
@@ -185,7 +185,7 @@ export class SvgAnimationCollector {
     return this.rules.length > 0 ? { tag: 'style', attrs: {}, children: [this.rules.join('')] } : undefined;
   }
 
-  private shouldSkipStaticTrack(track: IRAnimationTrack): boolean {
+  private shouldSkipStaticTrack(track: CanonicalAnimationTrack): boolean {
     if (!this.isStatic || isAutoplayTrigger(track)) return false;
     const { onWarn } = this;
     onWarn(`SVG animation: skipped interactive/manual track on "${track.property}" in static mode; rendering base.`);
@@ -226,7 +226,7 @@ export class SvgAnimationCollector {
   private wrapTransform(
     current: SvgNode,
     expanded: ExpandedTrack,
-    track: IRAnimationTrack,
+    track: CanonicalAnimationTrack,
     ownerId: string | undefined,
   ): SvgNode {
     const owner: SvgAttrs = !this.isStatic && ownerId !== undefined ? { 'data-retikz-animation-owner': ownerId } : {};

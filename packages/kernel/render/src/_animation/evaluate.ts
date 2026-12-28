@@ -1,4 +1,4 @@
-import type { AnimationEasing, IRAnimationTrack, IRKeyframe } from '@retikz/core';
+import type { AnimationEasing, CanonicalAnimationTrack, CanonicalKeyframeValue } from '@retikz/core';
 import { clamp } from '@retikz/math';
 
 import { createColorOklchInterpolator, lerpColorOklch } from './oklch';
@@ -67,7 +67,7 @@ const NAMED_EASING_FN: Record<NamedCubicEasing, EasingFunction> = {
 };
 
 /** 将缓动预设或贝塞尔控制点转换为缓动函数 */
-const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFunction => {
+const resolveEasingFn = (easing: CanonicalAnimationTrack['easing']): EasingFunction => {
   if (easing === undefined || easing === 'linear') return LINEAR;
   if (Array.isArray(easing)) return cubicBezier(easing[0], easing[1], easing[2], easing[3]);
   return NAMED_EASING_FN[easing];
@@ -75,11 +75,11 @@ const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFunction => 
 
 /** 按属性约束和段缓动计算相邻关键帧之间的值 */
 const interpolateTrackSegment = (
-  track: IRAnimationTrack,
+  track: CanonicalAnimationTrack,
   index: number,
   progress: number,
   easingFn: EasingFunction = resolveEasingFn(track.keyframes[index].easing ?? track.easing),
-): IRKeyframe['value'] => {
+): CanonicalKeyframeValue => {
   const eased = easingFn(progress);
   switch (track.property) {
     case 'fill':
@@ -117,7 +117,7 @@ const interpolateTrackSegment = (
 };
 
 /** 在一次迭代的归一化进度上读取轨道值 */
-const valueAtProgress = (track: IRAnimationTrack, p: number): IRKeyframe['value'] => {
+const valueAtProgress = (track: CanonicalAnimationTrack, p: number): CanonicalKeyframeValue => {
   const frames = track.keyframes;
   if (p < frames[0].at) return frames[0].value;
   const last = frames[frames.length - 1];
@@ -130,10 +130,10 @@ const valueAtProgress = (track: IRAnimationTrack, p: number): IRKeyframe['value'
 
 /** 按段采样缓动后的值，供 SVG 在样本之间线性插值 */
 export const sampleAnimationTrack = (
-  track: IRAnimationTrack,
-): Array<{ offset: number; value: IRKeyframe['value'] }> => {
+  track: CanonicalAnimationTrack,
+): Array<{ offset: number; value: CanonicalKeyframeValue }> => {
   const first = track.keyframes[0];
-  const samples = [{ offset: 0, value: first.value }];
+  const samples: Array<{ offset: number; value: CanonicalKeyframeValue }> = [{ offset: 0, value: first.value }];
   if (first.at > 0) samples.push({ offset: first.at, value: first.value });
   for (let index = 0; index < track.keyframes.length - 1; index++) {
     const from = track.keyframes[index];
@@ -161,7 +161,10 @@ export const sampleAnimationTrack = (
 };
 
 /** 计算动画轨道在指定绝对时刻的属性值；轨道在当前时刻未激活时返回 `null` */
-export const evaluateTrack = (track: IRAnimationTrack, timeMs: number): { value: IRKeyframe['value'] } | null => {
+export const evaluateTrack = (
+  track: CanonicalAnimationTrack,
+  timeMs: number,
+): { value: CanonicalKeyframeValue } | null => {
   const dur = track.duration;
   const iterCount = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);
   const fill = track.fill ?? 'forwards';

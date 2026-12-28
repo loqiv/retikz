@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, IRNode, IRPath, IRScene, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, IRNode, IRPath, IRScene, Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
 import { compileFrame } from './_frames';
@@ -113,8 +113,8 @@ export const makeStaticAnimatedScene = (count: number): Scene => {
               property: 'fill' as const,
               duration: 400,
               keyframes: [
-                { at: 0, value: '#2563eb' },
-                { at: 1, value: '#ef4444' },
+                { at: 0, value: '#2563eb' as const },
+                { at: 1, value: '#ef4444' as const },
               ],
             },
           ]
@@ -229,12 +229,12 @@ export const makeHydrationGeometryWorkload = (count: number) => {
 
 /** 供静态动画求值与采样基准使用的确定性轨道集合 */
 export const makeAnimationTrackWorkloads = (): Readonly<{
-  scalarLinear2: IRAnimationTrack;
-  scalarBezier2: IRAnimationTrack;
-  scalarCustomBezier16: IRAnimationTrack;
-  viewBoxTrack: IRAnimationTrack;
-  colorHexTrack: IRAnimationTrack;
-  colorOklchTrack: IRAnimationTrack;
+  scalarLinear2: CanonicalAnimationTrack;
+  scalarBezier2: CanonicalAnimationTrack;
+  scalarCustomBezier16: CanonicalAnimationTrack;
+  viewBoxTrack: CanonicalAnimationTrack;
+  colorHexTrack: CanonicalAnimationTrack;
+  colorOklchTrack: CanonicalAnimationTrack;
 }> => {
   const frames16 = Array.from({ length: 16 }, (_, index) => ({
     at: index / 15,

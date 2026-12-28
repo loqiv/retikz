@@ -1,4 +1,4 @@
-import type { AnimationTransformProperty, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
+import type { AnimationTransformProperty, CanonicalAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
@@ -81,7 +81,7 @@ export const iterationsToCss = (iterations: number | 'infinite' | undefined): st
   iterations === undefined ? '1' : iterations === 'infinite' ? 'infinite' : String(iterations);
 
 /** 将动画轨道展开为归一化帧序列；不适用于当前图元时返回跳过原因 */
-export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): ExpandedTrack | ExpandSkip => {
+export const expandTrack = (track: CanonicalAnimationTrack, prim: ScenePrimitive): ExpandedTrack | ExpandSkip => {
   const reason = animationSkipReason(prim, track);
   if (reason !== undefined) return { skip: reason };
 

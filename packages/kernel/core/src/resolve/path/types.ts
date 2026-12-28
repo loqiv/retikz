@@ -3,6 +3,7 @@ import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
   AnyPathDefinition,
   ArrowDefinition,
+  CanonicalAnimationTrack,
   CanonicalDropShadow,
   MarkDefinition,
   PathDefinitionConfig,
@@ -12,7 +13,6 @@ import type { ProviderRegistry } from '../../providers';
 import type {
   BendDirection,
   CirclePathCloseMode,
-  IRArrowStyle,
   IRMarkStyle,
   IRPaint,
   IRPathBase,
@@ -27,7 +27,7 @@ import type {
   PathPositionMode,
   StrokeDashPattern,
 } from '../../schemas';
-import type { ThemeMode } from '../../shared';
+import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
 import type { InputPaintResolution } from '../resource';
 import type { GraphicOpacityResolution, MergedScopeDefaults } from '../style';
 import type { LabelTextColorSource, CanonicalTextBlock } from '../text';
@@ -35,7 +35,7 @@ import type { LabelTextColorSource, CanonicalTextBlock } from '../text';
 /** 已解析文字主色与行内片段颜色的路径标签 */
 export type PathLabelColorSource = Omit<IRPathLabel, 'textColor' | 'text'> & {
   /** 已确定的标签文字主色 */
-  textColor?: string;
+  textColor?: PlainCssColorValue;
   /** 已解析行级与片段颜色的标签正文 */
   text: LabelTextColorSource;
 };
@@ -116,11 +116,11 @@ export type StepColorSource = WithStepLabelColors<IRStep>;
 /** 已解析上下文颜色的标记外观 */
 export type MarkColorSource = Omit<IRMarkStyle, 'color' | 'fill' | 'stroke'> & {
   /** 已确定的标记主色 */
-  color?: string;
+  color?: PlainCssColorValue;
   /** 已确定的标记填充 */
-  fill?: string | IRPaint;
+  fill?: PlainCssColorValue | IRPaint;
   /** 已解析的描边 */
-  stroke?: string | IRPaint;
+  stroke?: PlainCssColorValue | IRPaint;
 };
 
 /** 已解析路径、标签、箭头和标记数值颜色的路径输入 */
@@ -128,9 +128,9 @@ export type PathColorSource = Omit<IRPathBase, 'style' | 'children' | 'label' | 
   /** 已确定上下文颜色的路径样式 */
   style?: Omit<IRPathStyle, 'fill' | 'stroke'> & {
     /** 已确定的路径填充 */
-    fill?: string | IRPaint;
+    fill?: PlainCssColorValue | IRPaint;
     /** 已确定的路径描边 */
-    stroke?: string | IRPaint;
+    stroke?: PlainCssColorValue | IRPaint;
   };
   /** 已解析步骤标签颜色的路径步骤 */
   children?: Array<StepColorSource>;
@@ -172,7 +172,9 @@ type CompleteCanonicalStep<TStep extends StepColorSource> = TStep extends {
         ? TStep extends { startAngle: number }
           ? Omit<WithCanonicalStepLabel<TStep>, 'closed'> & { closed: Exclude<CirclePathCloseMode, 'closed'> }
           : Omit<WithCanonicalStepLabel<TStep>, 'closed'> & { closed: 'closed' }
-        : WithCanonicalStepLabel<TStep>;
+        : TStep extends { kind: 'rectangle' }
+          ? Omit<TStep, 'cornerRadius'> & { cornerRadius?: number }
+          : WithCanonicalStepLabel<TStep>;
 
 /** 已补齐路径步骤及其标签静态默认值的结果 */
 export type CanonicalPathStep = CompleteCanonicalStep<StepColorSource>;
@@ -180,7 +182,16 @@ export type CanonicalPathStep = CompleteCanonicalStep<StepColorSource>;
 /** 已补齐静态默认值并解析绘制资源的待编译路径 */
 export type CanonicalPath = Omit<
   Omit<PathColorSource, 'style'> & NonNullable<PathColorSource['style']>,
-  'children' | 'label' | 'marks' | 'shadow' | 'fill' | 'stroke' | 'strokeWidth' | 'opacity'
+  | 'animations'
+  | 'children'
+  | 'label'
+  | 'marks'
+  | 'shadow'
+  | 'fill'
+  | 'stroke'
+  | 'strokeWidth'
+  | 'opacity'
+  | 'cornerRadius'
 > &
   Required<GraphicOpacityResolution> &
   Required<
@@ -189,10 +200,14 @@ export type CanonicalPath = Omit<
       'fillRule' | 'dashPattern' | 'dashOffset' | 'lineCap' | 'lineJoin' | 'blendMode'
     >
   > & {
+    /** 已校验并物化 Token 的路径动画 */
+    animations?: Array<CanonicalAnimationTrack>;
     /** 是否存在宿主描边意图，补默认线宽前确定 */
     isStrokeEnabled: boolean;
     /** 已确定的路径种类 */
     kind: string;
+    /** 已物化的路径几何圆角半径 */
+    cornerRadius?: number;
     /** 已补齐缺省值的描边宽度 */
     strokeWidth: number;
     /** 已解析的路径填充输入 */
@@ -291,8 +306,8 @@ export type PathResolveContext = {
   warn?: (code: string, message: string) => void;
   /** 当前作用域的默认配置，省略时不执行作用域样式合并 */
   scopeDefaults?: MergedScopeDefaults;
-  /** 当前路径使用的主题明暗模式 */
-  mode: ThemeMode;
+  /** 当前路径使用的全局规范化主题（省略时回退默认主题） */
+  theme?: CanonicalTheme;
   /** 路径定义能力注册表 */
   pathRegistry: ProviderRegistry<AnyPathDefinition>;
   /** 箭头能力注册表 */
@@ -332,9 +347,9 @@ export type CanonicalPathMark = {
 /** 标准描边使用的端点和沿线装饰定义 */
 export type StrokeProviderBindings = {
   /** 以路径端点箭头声明对象为键的解析结果 */
-  arrowMap: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
+  arrowMap: ReadonlyMap<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow>;
   /** 以沿线标记声明对象为键的解析结果 */
-  markMap: ReadonlyMap<IRPathMark, CanonicalPathMark>;
+  markMap: ReadonlyMap<NonNullable<PathColorSource['marks']>[number], CanonicalPathMark>;
 };
 
 /** 路径输入经样式解析、定义绑定与默认值补全后的结果 */

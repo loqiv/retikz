@@ -13,6 +13,7 @@ import type {
   CompiledScope,
   CanonicalScope,
   CanonicalScopeInheritance,
+  CanonicalTheme,
   IRComposite,
   IRCoordinate,
   IRNode,
@@ -23,7 +24,6 @@ import type {
   Transform,
   LayoutProposal,
   MergedScopeDefaults,
-  ThemeMode,
   ScopePlacementPreparation,
   CompiledReferenceGeometry,
   SceneClipPath,
@@ -113,8 +113,8 @@ export type WeaveNodeState = WeaveElementStateBase & {
     {
       /** 确定化时实际继承的 Node 默认值 */
       nodeDefaults: MergedScopeDefaults['node'];
-      /** 确定化时使用的主题模式 */
-      mode: ThemeMode;
+      /** 确定化时使用的全局规范化主题 */
+      theme: CanonicalTheme;
     },
     CanonicalNode
   >;
@@ -167,8 +167,8 @@ export type WeavePathState = WeaveElementStateBase & {
     {
       /** 确定化时实际继承的 Path 默认值 */
       pathDefaults: MergedScopeDefaults['path'];
-      /** 确定化时使用的主题模式 */
-      mode: ThemeMode;
+      /** 确定化时使用的全局规范化主题 */
+      theme: CanonicalTheme;
     },
     PathResolution
   >;

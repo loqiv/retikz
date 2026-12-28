@@ -48,3 +48,4 @@ export {
 } from './text';
 export type { CanonicalTextBlock, CanonicalTextLine, LabelTextColorSource, TextLineColorSource } from './text';
 export * from './theme';
+export * from './theme-tokens';

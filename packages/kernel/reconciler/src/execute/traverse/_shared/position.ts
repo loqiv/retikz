@@ -43,6 +43,7 @@ export const createTreePositionContext = (
         shapeRegistry,
         boundaryRegistry,
         irPath: referenceContext.irPath,
+        theme: runtime.context.theme,
       }),
     composedTransform,
   });

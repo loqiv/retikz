@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
@@ -43,7 +43,7 @@ export const applyPrimitiveAnimations = (
   const rawTracks = primitive.animations;
   if (rawTracks === undefined || rawTracks.length === 0) return primitive;
 
-  const activeEntries: Array<{ track: IRAnimationTrack; trackTime: number }> = [];
+  const activeEntries: Array<{ track: CanonicalAnimationTrack; trackTime: number }> = [];
   for (const track of rawTracks) {
     const triggerKey = animationTriggerKey(track.trigger);
     if (triggerKey === undefined) {

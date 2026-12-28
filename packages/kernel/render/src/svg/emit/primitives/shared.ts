@@ -1,4 +1,10 @@
-import type { CanonicalDropShadow, IRAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import type {
+  CanonicalDropShadow,
+  CanonicalAnimationTrack,
+  PaintValue,
+  PathPrimitive,
+  ScenePrimitive,
+} from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
 import { isAutoplayTrigger } from '../../../_animation';
@@ -80,7 +86,7 @@ export const isContextDependentFont = (value: string | undefined): boolean =>
 
 /** 收集图元在当前输出模式、动画开关与截帧设置下实际生效的动画状态；无动画或禁用动画时零分配返回空单例 */
 export const collectActiveAnimationState = (
-  animations: ReadonlyArray<IRAnimationTrack> | undefined,
+  animations: ReadonlyArray<CanonicalAnimationTrack> | undefined,
   context: SvgPrimitiveBuildContext,
 ): ActiveAnimationState => {
   if (!animations || animations.length === 0) return EMPTY_ANIMATION_STATE;

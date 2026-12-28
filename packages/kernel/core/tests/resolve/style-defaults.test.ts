@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getDefaultCoreThemeTokens } from '../../src/providers/theme';
 import {
   mergeGraphicStyle,
   mergeNodeStyle,
@@ -8,7 +9,6 @@ import {
   resolveDropShadow,
   mergeScopeDefaults,
 } from '../../src/resolve/style';
-import { SHADOW_PRESETS } from '../../src/resolve/style';
 import type { IRPathBase, IRScopeDefaults } from '../../src/schemas';
 import { NodeSchema, PathLabelSchema, PathSchema } from '../../src/schemas';
 
@@ -143,17 +143,20 @@ describe('resolveDashPattern', () => {
 });
 
 describe('resolveDropShadow', () => {
+  const defaultShadows = getDefaultCoreThemeTokens('light').shadow;
+
   it('将预设字符串和预设对象扩展为相同的规范阴影', () => {
-    expect(resolveDropShadow('md')).toEqual(SHADOW_PRESETS.md);
-    expect(resolveDropShadow({ preset: 'md' })).toEqual(SHADOW_PRESETS.md);
+    expect(resolveDropShadow('$shadow.md')).toEqual(defaultShadows.md);
+    expect(resolveDropShadow({ preset: '$shadow.md' })).toEqual(defaultShadows.md);
   });
 
   it('在预设后应用显式字段，同时保留虚假值', () => {
-    expect(resolveDropShadow({ preset: 'sm', offsetY: 0, blur: 0, opacity: 0 })).toEqual({
-      offsetX: SHADOW_PRESETS.sm!.offsetX,
+    const sm = defaultShadows.sm!;
+    expect(resolveDropShadow({ preset: '$shadow.sm', offsetY: 0, blur: 0, opacity: 0 })).toEqual({
+      offsetX: sm.offsetX,
       offsetY: 0,
       blur: 0,
-      color: SHADOW_PRESETS.sm!.color,
+      color: sm.color,
       opacity: 0,
     });
   });
@@ -179,7 +182,7 @@ describe('路径主色的延迟消费', () => {
       { style: { color: 'gold' }, path: { style: { color: 'purple' } } },
       'teal',
     ],
-  ])('保持 %s 颜色有效，直到所选路径消费它', (_, style, defaults, color) => {
+  ] as const)('保持 %s 颜色有效，直到所选路径消费它', (_, style, defaults, color) => {
     const resolved = mergePathStyle(
       { type: 'path', kind: 'custom', children: [], style },
       mergeScopeDefaults(defaults),

@@ -1,10 +1,5 @@
 import type { ValueOf } from '@retikz/foundation';
-import {
-  PositiveNumberSchema,
-  NonNegativeNumberSchema,
-  createOpenStringSchema,
-  JsonObjectSchema,
-} from '@retikz/foundation';
+import { PositiveNumberSchema, createOpenStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { strictObject, union, literal, number, array, never } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -17,7 +12,7 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
-import { PathFillRuleSchema } from '../style/primitives';
+import { CornerRadiusSchema, PathFillRuleSchema } from '../style/primitives';
 import { PathArrowSchema } from './arrow';
 import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';
@@ -74,8 +69,8 @@ const PathStepsSchema = array(StepSchema, { error: 'Stroke paths require `childr
 /** 路径步骤、圆角与几何变换配置 */
 export const PathGeometrySchema = strictObject({
   ...PathTransformSchema.shape,
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.',
+  cornerRadius: CornerRadiusSchema.optional().describe(
+    'Geometric corner radius in user units or theme radius token ($radius.none..full) applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.',
   ),
   children: PathStepsSchema.optional(),
 });

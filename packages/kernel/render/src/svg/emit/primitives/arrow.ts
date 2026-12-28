@@ -1,5 +1,5 @@
 import { AnimationProperty, calculateArrowMarkerTransforms, getPathArrowPlacement } from '@retikz/core';
-import type { IRAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
 
 import { evaluateTrack, isAutoplayTrigger } from '../../../_animation';
 import { compactSvgAttrs } from '../_shared';
@@ -7,7 +7,7 @@ import type { SvgNode } from '../_shared';
 import { buildTransform } from './transform';
 
 type ColorAnimationTrack = Extract<
-  IRAnimationTrack,
+  CanonicalAnimationTrack,
   { property: typeof AnimationProperty.Fill | typeof AnimationProperty.Stroke }
 >;
 
@@ -62,7 +62,7 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
     if (liveStrokeTracks.length === 0) return child;
     if (child.type === 'group') return { ...child, children: child.children.map(syncArrowAnimations) };
     if (child.type === 'text') return child;
-    const inherited: Array<IRAnimationTrack> = [];
+    const inherited: Array<CanonicalAnimationTrack> = [];
     if (typeof child.fill === 'object' && child.fill.kind === 'contextStroke') {
       for (const track of liveStrokeTracks) {
         inherited.push({ ...track, property: AnimationProperty.Fill });

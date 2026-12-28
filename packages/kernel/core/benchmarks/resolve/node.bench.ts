@@ -13,7 +13,6 @@ for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as c
         nodeDistance: 24,
         rootFontSize: 16,
         isInlineMathEnabled: false,
-        mode: 'light',
         scopeDefaults:
           kind === 'inherited'
             ? mergeScopeDefaults({

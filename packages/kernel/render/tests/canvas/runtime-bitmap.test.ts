@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ScenePrimitive, IRScene } from '@retikz/core';
+import type { CssColorValue, ScenePrimitive, IRScene } from '@retikz/core';
 import { createSceneIdentity } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -221,7 +221,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
   });
 
   it('Canvas 局部更新重放覆盖受影响区域的稳定上层图元', () => {
-    const overlapScene = (fill: string): IRScene => ({
+    const overlapScene = (fill: CssColorValue): IRScene => ({
       version: 1,
       type: 'scene',
       children: [
@@ -289,7 +289,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
   });
 
   it('Canvas entity update 只复制 dirty region，不做全画布 drawImage', () => {
-    const simpleScene = (fill: string): IRScene => ({
+    const simpleScene = (fill: CssColorValue): IRScene => ({
       version: 1,
       type: 'scene',
       children: [
@@ -376,7 +376,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
   });
 
   it('Canvas 完全离屏的 entity update 只提交逻辑状态，不交换像素', () => {
-    const offscreenScene = (fill: string): IRScene => ({
+    const offscreenScene = (fill: CssColorValue): IRScene => ({
       version: 1,
       type: 'scene',
       children: [

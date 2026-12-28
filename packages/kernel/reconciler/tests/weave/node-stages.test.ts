@@ -234,7 +234,7 @@ describe('Node 阶段复用', () => {
     const layout = readWeaveCurrent(entry).compile?.value.layout.overall;
     expect(layout).toBeDefined();
     const before = measurements;
-    const repainted = { ...body, style: { textColor: 'blue' } };
+    const repainted = { ...body, style: { textColor: 'blue' as const } };
     const paint = session.prepareUpdate({
       patched: [
         { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'body' }, input: repainted },

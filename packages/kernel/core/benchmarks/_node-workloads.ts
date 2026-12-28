@@ -105,7 +105,6 @@ export const resolveNodeBenchmarkSource = (source: IRNode) =>
     rootFontSize: 10,
     labelDistance: 12,
     isInlineMathEnabled: true,
-    mode: 'light',
     scopeDefaults: {},
     shapeRegistry: resolveShapeRegistry(),
     boundaryRegistry: resolveBoundaryRegistry(),

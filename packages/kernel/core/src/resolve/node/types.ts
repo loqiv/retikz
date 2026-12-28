@@ -1,12 +1,17 @@
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
-import type { BoundaryDefinition, CanonicalDropShadow, PatternDefinition, ShapeDefinition } from '../../contract';
+import type {
+  BoundaryDefinition,
+  CanonicalAnimationTrack,
+  CanonicalDropShadow,
+  PatternDefinition,
+  ShapeDefinition,
+} from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type {
   BlendMode,
   IRAnchorPosition,
-  IRAnimationTrack,
   IRBoundary,
   IRNode,
   IRNodeLabel,
@@ -21,16 +26,21 @@ import type {
   PathLineJoin,
   StrokeDashPattern,
 } from '../../schemas';
-import type { ThemeMode } from '../../shared';
+import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
 import type { CanonicalPosition } from '../position';
 import type { InputPaintResolution } from '../resource';
 import type { MergedScopeDefaults } from '../style';
 import type { CanonicalTextBlock, LabelTextColorSource, TextLineColorSource } from '../text';
 
 /** 已解析描边颜色与绘制资源的节点标签引线 */
-export type CanonicalNodeLabelPin = Omit<Exclude<IRNodeLabel['pin'], boolean | undefined>, 'stroke' | 'shadow'> & {
+export type CanonicalNodeLabelPin = Omit<
+  Exclude<IRNodeLabel['pin'], boolean | undefined>,
+  'stroke' | 'strokeWidth' | 'shadow'
+> & {
   /** 已解析的引线描边，可为颜色或绘制资源 */
   stroke?: InputPaintResolution;
+  /** 已解析的引线线宽 */
+  strokeWidth?: number;
   shadow?: CanonicalDropShadow;
 };
 
@@ -39,11 +49,11 @@ export type NodePrimaryColorSource = Omit<IRNode, 'style'> & {
   /** 已确定上下文颜色的节点样式 */
   style?: Omit<IRNodeStyle, 'fill' | 'stroke' | 'textColor'> & {
     /** 已确定的节点填充 */
-    fill?: string | IRPaint;
+    fill?: PlainCssColorValue | IRPaint;
     /** 已确定的节点描边 */
-    stroke?: string | IRPaint;
+    stroke?: PlainCssColorValue | IRPaint;
     /** 已确定的节点正文主色 */
-    textColor?: string;
+    textColor?: PlainCssColorValue | 'contrast';
   };
 };
 
@@ -143,6 +153,8 @@ export type NodeBoundaryResolveContext = {
   boundaryRegistry: ProviderRegistry<BoundaryDefinition>;
   /** 当前节点的 IR 路径，用于参数校验错误定位 */
   irPath?: PropertyPath;
+  /** 当前场景生效的全局主题（用于解析边界形状中的 `$radius.*`） */
+  theme?: CanonicalTheme;
 };
 
 /** 结合节点视觉形状解析连接面定义与参数的回调 */
@@ -224,8 +236,8 @@ export type CanonicalNode = {
   text?: CanonicalTextBlock;
   /** 已解析的附属标签 */
   labels: Array<CanonicalNodeLabel>;
-  /** 已校验的元素动画 */
-  animations: Array<IRAnimationTrack>;
+  /** 已校验并物化 Token 的元素动画 */
+  animations: Array<CanonicalAnimationTrack>;
 };
 
 /** 节点解析所需的默认配置、扩展定义与诊断能力 */
@@ -238,8 +250,8 @@ export type NodeResolveContext = {
   isInlineMathEnabled: boolean;
   /** 当前节点所在作用域的有效默认配置 */
   scopeDefaults: MergedScopeDefaults;
-  /** 当前节点使用的主题明暗模式 */
-  mode: ThemeMode;
+  /** 当前节点使用的全局规范化主题（省略时回退默认主题） */
+  theme?: CanonicalTheme;
   /** 形状定义注册表 */
   shapeRegistry: ProviderRegistry<ShapeDefinition>;
   /** 连接面定义注册表 */

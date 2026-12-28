@@ -204,20 +204,17 @@ export const createCompositeCallbackContext = (
   type View = CompositeLayoutContext | CompositeStructureContext | CompositeOutputContext;
   const createLayoutContext = (
     inheritance = frame.context.inheritance,
-    scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>> = [],
+    scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>> = [],
   ): View => {
-    const withScope = ({ theme, defaults }: Pick<IRScopeProperties, 'theme' | 'defaults'>): View => {
+    const withScope = ({ defaults }: Pick<IRScopeProperties, 'defaults'>): View => {
       check();
-      if (theme === undefined && defaults === undefined) return view;
-      const override = { theme, defaults };
-      return createLayoutContext(
-        resolveScopeInheritance(override, runtime.context.registries.themeRegistry, inheritance, compositeIrPath),
-        [...scopes, override],
-      );
+      if (defaults === undefined) return view;
+      const override = { defaults };
+      return createLayoutContext(resolveScopeInheritance(override, inheritance), [...scopes, override]);
     };
     const common: Omit<
       CompositeStructureContext,
-      'getOrCreateChild' | 'theme' | 'defaults' | 'runtimeInput' | 'withTheme' | 'withScope'
+      'getOrCreateChild' | 'theme' | 'defaults' | 'runtimeInput' | 'withScope'
     > = {
       selectSourceChild: runtimeInputContext.selectSourceChild,
       transferChild: runtimeInputContext.transferChild,
@@ -318,8 +315,6 @@ export const createCompositeCallbackContext = (
       view = Object.assign(properties(), common, {
         getOrCreateChild,
         withScope: withScope as CompositeStructureContext['withScope'],
-        withTheme: (theme: Parameters<CompositeStructureContext['withTheme']>[0]) =>
-          withScope({ theme }) as CompositeStructureContext,
       });
     else if (phase === 'output') {
       const outputView: Omit<CompositeOutputContext, keyof OutputProperties | SharedKeys> = {
@@ -332,7 +327,6 @@ export const createCompositeCallbackContext = (
           return queries!.output.measureVisualBounds(handle);
         },
         withScope: withScope as CompositeOutputContext['withScope'],
-        withTheme: theme => withScope({ theme }) as CompositeOutputContext,
 
         keyed: (key, output) => {
           check();
@@ -376,11 +370,11 @@ export const createCompositeCallbackContext = (
             measureText: runtime.context.host.measureText,
             lowerTex: runtime.context.host.lowerTex,
             rootFontSize: runtime.context.layout.rootFontSize,
+            theme: inheritance.theme,
             scopeDefaults: inheritance.defaults,
           });
         },
         withScope: withScope as CompositeLayoutContext['withScope'],
-        withTheme: theme => withScope({ theme }) as CompositeLayoutContext,
         createLayoutProjection: (key, value) => {
           check();
           assertCompositeContextKey(key);

@@ -53,7 +53,7 @@ export type ImageFit = ValueOf<typeof ImageFit>;
 /** 渐变色标配置 */
 export const GradientStopSchema = strictObject({
   offset: NormalizedFractionSchema.describe('Stop position along the gradient axis.'),
-  color: CssColorSchema.describe('CSS color for this stop.'),
+  color: CssColorSchema.describe('CSS color or $color.*/$palette.* token for this stop.'),
   opacity: OpacitySchema.optional().describe('Opacity of this stop.'),
 });
 
@@ -91,8 +91,10 @@ const PatternLineFieldsSchema = strictObject({
   opacity: OpacitySchema.optional(),
   shadow: GraphicEffectsSchema.shape.shadow,
   blendMode: GraphicEffectsSchema.shape.blendMode,
-  color: CssColorSchema.optional().describe('Line motif color override.'),
-  strokeWidth: StrokeWidthSchema.optional().describe('Line motif stroke width override in user units.'),
+  color: CssColorSchema.optional().describe('Line motif color override (CSS color or $color.*/$palette.* token).'),
+  strokeWidth: StrokeWidthSchema.optional().describe(
+    'Line motif stroke width override in user units or $stroke.* token.',
+  ),
   dashed: boolean().optional().describe('Dashed preset override. Explicit `dashPattern` takes precedence.'),
   dotted: boolean().optional().describe('Dotted preset override. Explicit `dashPattern` and `dashed` take precedence.'),
   dashPattern: StrokeDashPatternSchema.optional().describe(
@@ -110,13 +112,17 @@ const PatternFieldsSchema = strictObject({
   shadow: PatternLineFieldsSchema.shape.shadow,
   blendMode: PatternLineFieldsSchema.shape.blendMode,
   kind: literal('pattern'),
-  color: PatternLineFieldsSchema.shape.color.describe('Motif color; any CSS color, defaults to `currentColor`'),
-  background: CssColorSchema.optional().describe('Tile background fill; omitted = transparent'),
+  color: PatternLineFieldsSchema.shape.color.describe(
+    'Motif color (CSS color or $color.*/$palette.* token); defaults to `currentColor`.',
+  ),
+  background: CssColorSchema.optional().describe(
+    'Tile background fill (CSS color or $color.*/$palette.* token); omitted = transparent.',
+  ),
   size: PositiveNumberSchema.optional().describe(
     'Base motif size or spacing in user units; the definition may emit a different final tile size. Defaults to the definition value or 8.',
   ),
   strokeWidth: PatternLineFieldsSchema.shape.strokeWidth.describe(
-    'Motif stroke width in user units; independent of the dot radius.',
+    'Motif stroke width in user units or $stroke.* token; independent of the dot radius.',
   ),
   dashed: PatternLineFieldsSchema.shape.dashed.describe(
     'Dashed line-motif preset. Explicit `dashPattern` takes precedence.',

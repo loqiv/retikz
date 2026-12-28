@@ -25,7 +25,7 @@ const scopeLayout = (
     {
       nodeDistance: 24,
       ...shared.registries,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({}),
       irPath: [],
     },
   );

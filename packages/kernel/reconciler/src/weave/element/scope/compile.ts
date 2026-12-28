@@ -7,7 +7,7 @@ import {
 } from '@retikz/core';
 import type { IRScope, CompileWarning } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { isJsonStructurallyEqual, formatPropertyPath } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
 import { doReferencesMatch } from '../../../execute';
@@ -26,11 +26,11 @@ import { updateWeaveScopeEnvelope } from './envelope';
 /** 在后代执行前，按自身输入与继承上下文复用或解析 Scope 配置 */
 export const resolveWeaveScope = (
   runtime: CompileRuntime,
-  target: { child: Omit<IRScope, 'children'>; path: PropertyPath; themePath?: string },
+  target: { child: Omit<IRScope, 'children'>; path: PropertyPath },
   context: SubtreeCompileContext,
   previous?: WeaveStages<WeaveScopeState>,
 ) => {
-  const { child, path, themePath } = target;
+  const { child, path } = target;
   // 1. 输入与继承上下文相同且旧编译无诊断时，复用供后代继承的 canon
   if (
     previous?.resolve?.value !== undefined &&
@@ -48,7 +48,6 @@ export const resolveWeaveScope = (
       parent: context.inheritance,
       ...runtime.context.registries,
       irPath: path,
-      themePath: themePath ?? `${formatPropertyPath(path)}.theme`,
     }),
   );
 };

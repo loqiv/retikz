@@ -55,7 +55,7 @@ describe('Core 上下文颜色编译', () => {
 
   it.each([
     [ThemeMode.Light, '#d6e0eb', '#5c85ad'],
-    [ThemeMode.Dark, '#0a141f', '#29527a'],
+    [ThemeMode.Dark, '#111c27', '#2b537d'],
   ] as const)('Node 在 %s mode 下把 fill / stroke 数值解析为不透明颜色', (mode, fill, stroke) => {
     const rect = rectOf(
       sceneOf(
@@ -163,30 +163,32 @@ describe('Core 上下文颜色编译', () => {
     expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: '#ccd9e6' });
   });
 
-  it('延迟 Path 捕获其所在 nested Theme mode，且 Scene 颜色槽位不残留 number', () => {
+  it('延迟 Path 捕获场景根级 Theme mode，且 Scene 颜色槽位不残留 number', () => {
     const compiled = compileTestResult(
-      sceneOf([
-        {
-          type: 'scope',
-          theme: { mode: ThemeMode.Dark },
-          children: [
-            {
-              type: 'path',
-              children: [
-                { type: 'step', kind: 'move', to: [0, 0] },
-                { type: 'step', kind: 'line', to: [40, 0] },
-              ],
-              style: { color: '#336699', stroke: 0.2 },
-            },
-          ],
-        },
-      ]),
+      sceneOf(
+        [
+          {
+            type: 'scope',
+            children: [
+              {
+                type: 'path',
+                children: [
+                  { type: 'step', kind: 'move', to: [0, 0] },
+                  { type: 'step', kind: 'line', to: [40, 0] },
+                ],
+                style: { color: '#336699', stroke: 0.2 },
+              },
+            ],
+          },
+        ],
+        ThemeMode.Dark,
+      ),
     ).scene;
     const path = flattenPrims(compiled.primitives).find(
       (primitive): primitive is PathPrimitive => primitive.type === 'path',
     )!;
 
-    expect(path.stroke).toBe('#0a141f');
+    expect(path.stroke).toBe('#111c27');
 
     const contextualKeys = new Set(['color', 'fill', 'stroke', 'textColor']);
 

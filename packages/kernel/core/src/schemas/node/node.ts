@@ -19,7 +19,7 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
-import { PathFillRuleSchema } from '../style/primitives';
+import { PathFillRuleSchema, SpacingScalarSchema } from '../style/primitives';
 import { TextVisualSchema, TextLayoutSchema, TextBlockSchema } from '../text/text';
 import { BoundarySchema } from './boundary';
 import { NodeLabelSchema } from './label';
@@ -35,18 +35,18 @@ export type NodeTextColor = ValueOf<typeof NodeTextColor>;
 
 /** 按边、轴或统一值指定的盒间距 */
 export const BoxSpacingSchema = strictObject({
-  default: NonNegativeNumberSchema.optional(),
-  x: NonNegativeNumberSchema.optional(),
-  y: NonNegativeNumberSchema.optional(),
-  left: NonNegativeNumberSchema.optional(),
-  right: NonNegativeNumberSchema.optional(),
-  top: NonNegativeNumberSchema.optional(),
-  bottom: NonNegativeNumberSchema.optional(),
+  default: SpacingScalarSchema.optional(),
+  x: SpacingScalarSchema.optional(),
+  y: SpacingScalarSchema.optional(),
+  left: SpacingScalarSchema.optional(),
+  right: SpacingScalarSchema.optional(),
+  top: SpacingScalarSchema.optional(),
+  bottom: SpacingScalarSchema.optional(),
 }).describe('Each side uses its own value, then x (left/right) or y (top/bottom), then default.');
 
 /** 统一或分方向的盒间距值 */
 export const BoxSpacingValueSchema = union([
-  NonNegativeNumberSchema.describe('Applies the same spacing to all four sides.'),
+  SpacingScalarSchema.describe('Applies the same spacing (user units or $spacing.* token) to all four sides.'),
   BoxSpacingSchema,
 ]);
 
@@ -78,7 +78,7 @@ const NodePositionSchema = union([
 export const NodeStrokeSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   strokeWidth: GraphicStrokeSchema.shape.strokeWidth.describe(
-    'Stroke width in user units. Defaults to 1 if no width is inherited.',
+    'Stroke width in user units or theme stroke token ($stroke.thin|normal|thick). Defaults to 1 if no width is inherited.',
   ),
   dashPattern: GraphicStrokeSchema.shape.dashPattern.describe(
     'Dash lengths in user units. Overrides both presets; if both are enabled, dashed wins over dotted.',

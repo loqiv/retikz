@@ -311,4 +311,56 @@ describe('[canvas-effects] 真实 napi 光栅化', () => {
 
     expect(svg).toContain('mix-blend-mode:multiply');
   });
+
+  it('T06-11：6 类 $token 原语编译后在 SVG 与 Canvas 渲染后端均无残留引用且输出一致', () => {
+    const compiled = compileTestResult({
+      type: 'scene',
+      version: 1,
+      theme: {
+        mode: 'dark',
+        tokens: {
+          color: { custom: { brand: '#22aa88' } },
+          palette: { categorical: ['#ff5500', '#0055ff'] },
+          spacing: 6,
+          radius: 8,
+          stroke: 2,
+        },
+        dark: {
+          color: { custom: { brand: '#33ccaa' } },
+        },
+      },
+      children: [
+        {
+          type: 'node',
+          id: 'box',
+          position: [40, 40],
+          shape: { type: 'rectangle', params: { cornerRadius: '$radius.md' } },
+          layout: { padding: { x: '$spacing.lg', y: '$spacing.sm' } },
+          style: {
+            fill: '$color.custom.brand',
+            stroke: '$palette.categorical.0',
+            strokeWidth: '$stroke.thick',
+            font: { family: '$font.mono' },
+            shadow: '$shadow.md',
+          },
+          text: 'Token',
+        },
+      ],
+    });
+
+    expect(JSON.stringify(compiled.scene)).not.toMatch(
+      /\$color\.|\$palette\.|\$spacing\.|\$radius\.|\$stroke\.|\$font\.|\$shadow\./,
+    );
+
+    const svg = renderToSvgString(compiled.scene, { idPrefix: 'tok' });
+    expect(svg).toContain('#33ccaa');
+    expect(svg).toContain('#ff5500');
+    expect(svg).toContain('stroke-width="3"');
+    expect(svg).toContain('feDropShadow');
+
+    const snaps: Array<{ key: string; value: unknown }> = [];
+    const ctx = makeRecordingCtx(snaps);
+    expect(() => drawScene(ctx, compiled.scene, {})).not.toThrow();
+    expect(snaps.some(s => s.key === 'shadowBlur' && s.value === 6)).toBe(true);
+  });
 });

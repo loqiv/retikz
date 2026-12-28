@@ -1,10 +1,4 @@
-import {
-  resolveClipRegistry,
-  resolveScope,
-  resolveScopeInheritance,
-  resolveShapeRegistry,
-  resolveThemeRegistry,
-} from '@retikz/core';
+import { resolveClipRegistry, resolveScope, resolveScopeInheritance, resolveShapeRegistry } from '@retikz/core';
 import type { IRScope } from '@retikz/core';
 import { expect } from 'vitest';
 
@@ -18,20 +12,15 @@ for (const kind of ['simple', 'inherited', 'reset', 'transforms', 'clip-envelope
       dimensions: ['Scope 解析', kind, kind === 'transforms' ? '单作用域，4 个变换' : '单作用域，不含子树'],
     },
     () => {
-      const themeRegistry = resolveThemeRegistry();
-      const parent = resolveScopeInheritance(
-        {
-          defaults: {
-            style: { stroke: 'blue' },
-            node: { layout: { padding: 3 } },
-            path: { style: { strokeWidth: 2 } },
-          },
+      const parent = resolveScopeInheritance({
+        defaults: {
+          style: { stroke: 'blue' },
+          node: { layout: { padding: 3 } },
+          path: { style: { strokeWidth: 2 } },
         },
-        themeRegistry,
-      );
+      });
       const context: ScopeResolveContext = {
         parent,
-        themeRegistry,
         shapeRegistry: resolveShapeRegistry(),
         clipRegistry: resolveClipRegistry(),
         irPath: [],

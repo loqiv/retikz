@@ -45,8 +45,13 @@ const ir: IRScene = {
 const academicTheme = defineTheme({
   name: 'academic',
   resolve: () => ({
-    semantic: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00', guide: '#666666' },
-    categorical: ['#112233'],
+    tokens: {
+      color: {
+        foreground: { muted: '#666666' },
+        status: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00' },
+      },
+      palette: { categorical: ['#112233'] },
+    },
   }),
 });
 

@@ -61,7 +61,8 @@ it('按同父 key 更新嵌套正文；回滚后仍基于上次成功输出', ()
     prepare: source => source,
     layout: emptyFixtureLayout,
     compose: ({ red }, _layout, ctx) => {
-      const body = { type: 'node' as const, text: 'B', style: { fill: red ? 'red' : 'blue' } };
+      const fill: 'red' | 'blue' = red ? 'red' : 'blue';
+      const body = { type: 'node' as const, text: 'B', style: { fill } };
       if (ctx.canPatch) return { patches: [{ kind: 'replace', parent: 'B', target: 'body', content: body }] };
       return {
         children: [
@@ -217,11 +218,14 @@ it.each(['context', 'raw-keyed', 'raw-index'])('%s：首次深层替换只访问
     prepare: source => source,
     layout: emptyFixtureLayout,
     compose: ({ red }, _layout, ctx) => {
-      const node = (i: number) => ({
-        type: 'node' as const,
-        text: String(i),
-        style: { fill: i === middle && red ? 'red' : 'blue' },
-      });
+      const node = (i: number) => {
+        const fill: 'red' | 'blue' = i === middle && red ? 'red' : 'blue';
+        return {
+          type: 'node' as const,
+          text: String(i),
+          style: { fill },
+        };
+      };
       const parent = 'cells-address';
       const target = String(middle);
       if (ctx.canPatch) return { patches: [{ kind: 'replace', parent, target, content: node(middle) }] };
@@ -734,12 +738,15 @@ it('空补丁保留子输出但提交新的 artifact，显式布局变化或后�
     }),
     compose: ({ step }, _layout, ctx) => {
       const common = { artifact: step };
-      const item = (i: number) => ({
-        type: 'node' as const,
-        key: String(i),
-        position: [i, 0] as [number, number],
-        style: { fill: step === 'paint' && i === 40 ? 'red' : 'blue' },
-      });
+      const item = (i: number) => {
+        const fill: 'red' | 'blue' = step === 'paint' && i === 40 ? 'red' : 'blue';
+        return {
+          type: 'node' as const,
+          key: String(i),
+          position: [i, 0] as [number, number],
+          style: { fill },
+        };
+      };
       if (ctx.canPatch)
         return { ...common, patches: step === 'paint' ? [{ kind: 'replace', target: '40', content: item(40) }] : [] };
       return { ...common, children: Array.from({ length: 66 }, (_, i) => item(i)) };

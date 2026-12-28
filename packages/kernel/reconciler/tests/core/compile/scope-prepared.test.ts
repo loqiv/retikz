@@ -31,7 +31,7 @@ const fixture = () => {
     resolveScope(input, {
       ...shared.registries,
       nodeDistance: 10,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({}),
       irPath: [],
     });
   const source: IRScope = {

@@ -49,7 +49,7 @@ it('端点与标记共享外观和参数上下文，标记缩放只应用一次'
       return [{ type: 'ellipse', cx: 5, cy: 5, rx: 3, ry: 3, fill: context.fill }];
     },
   });
-  const appearance = { shape: 'shared', length: 10, width: 20, scale: 2, fill: 'red', params: { radius: 3 } };
+  const appearance = { shape: 'shared', length: 10, width: 20, scale: 2, fill: 'red' as const, params: { radius: 3 } };
   const scene = compileTestResult(
     pathIr(steps, {
       style: { strokeWidth: 3 },

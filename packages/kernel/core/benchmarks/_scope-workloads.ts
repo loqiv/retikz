@@ -7,13 +7,12 @@ import {
   resolveScope,
   resolveScopeInheritance,
   resolveShapeRegistry,
-  resolveThemeRegistry,
 } from '@retikz/core';
 import type {
+  CanonicalAnimationTrack,
   CompiledReferenceGeometry,
   CompiledScope,
   GroupPrimitive,
-  IRAnimationTrack,
   IRPosition,
   IRTransform,
   PathCommand,
@@ -49,17 +48,14 @@ export const scopeBenchmarkReuseLabels: Record<ScopeBenchmarkReuse, string> = {
 };
 
 /** 使用真实resolver准备Canonical，不把解析计入Scope编译 */
-export const resolveScopeBenchmarkSource = (source: InputScopeCompile) => {
-  const themeRegistry = resolveThemeRegistry();
-  return resolveScope(source, {
+export const resolveScopeBenchmarkSource = (source: InputScopeCompile) =>
+  resolveScope(source, {
     nodeDistance: 24,
-    themeRegistry,
-    parent: resolveScopeInheritance({}, themeRegistry),
+    parent: resolveScopeInheritance({}),
     shapeRegistry: resolveShapeRegistry(),
     clipRegistry: resolveClipRegistry(),
     irPath: [],
   });
-};
 
 /** 三项IR变换含真实引用；包络pivot在子布局完成后才能求解 */
 export const createScopeBenchmarkTransforms = (count: 3 | 24, envelopePivot: boolean): Array<IRTransform> =>
@@ -230,7 +226,7 @@ export const createScopeBenchmarkUpdate = (kind: 'move' | 'children' | 'animatio
   const fixture = createScopeBenchmarkFixture('rectangle', 32, kind === 'animation');
   const source: InputScopeCompile = kind === 'move' ? { ...fixture.source, position: [80, 100] } : fixture.source;
   const canon = resolveScopeBenchmarkSource(source);
-  const animations: Array<IRAnimationTrack> = [
+  const animations: Array<CanonicalAnimationTrack> = [
     {
       property: 'opacity',
       keyframes: [

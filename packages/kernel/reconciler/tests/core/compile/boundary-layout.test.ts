@@ -26,7 +26,6 @@ const layoutOf = (
     rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
-    mode: 'light',
     shapeRegistry: shapes,
     boundaryRegistry: boundaries,
     patternRegistry: resolvePatternRegistry(),

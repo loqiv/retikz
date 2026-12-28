@@ -131,7 +131,7 @@ export const createPathResolveContext = (
   isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
   warn: (code, message) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path: pending.irPath }),
   scopeDefaults: pending.scopeDefaults,
-  mode: pending.theme.mode,
+  theme: pending.theme,
   irPath: pending.irPath,
 });
 

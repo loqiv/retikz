@@ -1,4 +1,4 @@
-import type { PaintResource, PathPrimitive, RectPrimitive } from '@retikz/core';
+import type { CssColorValue, PaintResource, PathPrimitive, RectPrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../src/svg';
@@ -135,7 +135,7 @@ describe('buildPaintDefinition — 渐变、图案与图片物化', () => {
     expect(quarter[8]).toBeGreaterThan(0.5);
     expect(wedges[0].attrs.stroke).toBeUndefined();
 
-    const buildConic = (start: string, end: string) =>
+    const buildConic = (start: CssColorValue, end: CssColorValue) =>
       buildPaintDefinition(
         {
           kind: 'paint',

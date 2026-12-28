@@ -1,7 +1,10 @@
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import type { IRBoundary } from '../../schemas';
+import { BuiltinShape } from '../../schemas';
 import { parseProviderPayload } from '../provider';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveRadiusToken } from '../theme-tokens';
 import { resolveNodeShapePreset } from './shape';
 import type { CanonicalNodeBoundary, NodeBoundaryResolveContext } from './types';
 
@@ -45,6 +48,18 @@ export const resolveNodeBoundary = (
   const resolvedShape = resolveNodeShapePreset(boundary);
   const shapeDef = context.shapeRegistry.get(resolvedShape.type);
   if (shapeDef !== undefined) {
+    const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+    const materializedParams =
+      (resolvedShape.type === BuiltinShape.Rectangle || resolvedShape.type === BuiltinShape.Polygon) &&
+      typeof resolvedShape.params.cornerRadius === 'string'
+        ? {
+            ...resolvedShape.params,
+            cornerRadius: resolveRadiusToken(resolvedShape.params.cornerRadius, theme.tokens.radius, [
+              ...paramsPath,
+              'cornerRadius',
+            ]),
+          }
+        : resolvedShape.params;
     return {
       name: resolvedShape.type,
       definition: shapeDef,
@@ -54,7 +69,7 @@ export const resolveNodeBoundary = (
         irPath: paramsPath,
         payloadName: 'params',
         schema: shapeDef.paramsSchema,
-        value: resolvedShape.params,
+        value: materializedParams,
       }),
       isShape: true,
     };

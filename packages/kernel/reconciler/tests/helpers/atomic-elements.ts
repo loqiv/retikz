@@ -62,7 +62,7 @@ export const compileWeaveNode = (input: IRNode, runtime: WeaveElementRuntime): W
     ...shared.layout,
     isInlineMathEnabled: shared.host.lowerTex !== undefined,
     scopeDefaults: style.defaults,
-    mode: style.theme.mode,
+    theme: style.theme,
     irPath,
     warn,
   });
@@ -116,7 +116,7 @@ export const compileWeavePath = (input: IRPathBase, runtime: WeaveElementRuntime
     ...shared.registries,
     ...shared.layout,
     scopeDefaults: style.defaults,
-    mode: style.theme.mode,
+    theme: style.theme,
     irPath,
   });
   const compiled = compilePath(canon, {
@@ -157,7 +157,7 @@ export type WeaveScopePreparation = ScopePlacementPreparation &
 export const prepareWeaveScope = (input: InputScopeCompile, runtime: WeaveElementRuntime): WeaveScopePreparation => {
   const { options, workspace, positionContext } = runtime;
   return Object.freeze({
-    scope: resolveScopeInheritance(input, options.shared.registries.themeRegistry, options.style, options.irPath),
+    scope: resolveScopeInheritance(input, options.style),
     ...prepareScopePlacement(input, {
       positionContext,
       irPath: options.irPath,

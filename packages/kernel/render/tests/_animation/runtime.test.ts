@@ -1,4 +1,4 @@
-import type { GroupPrimitive, IRAnimationTrack, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
+import type { GroupPrimitive, CanonicalAnimationTrack, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AnimationClock, prefersReducedMotion, shouldEnableAnimation, hasSceneAnimations } from '../../src/_animation';
@@ -11,7 +11,7 @@ import { AnimationClock, prefersReducedMotion, shouldEnableAnimation, hasSceneAn
 
 const layout = { x: 0, y: 0, width: 100, height: 100 };
 
-const scene = (primitives: Array<ScenePrimitive>, animations?: Array<IRAnimationTrack>): Scene => ({
+const scene = (primitives: Array<ScenePrimitive>, animations?: Array<CanonicalAnimationTrack>): Scene => ({
   resources: { paints: [], clips: [] },
   primitives,
   layout,
@@ -36,9 +36,9 @@ const group = (children: Array<ScenePrimitive>, extra: Partial<GroupPrimitive> =
 
 const track = (
   extra: Partial<
-    Extract<IRAnimationTrack, { property: 'opacity' | 'fillOpacity' | 'strokeOpacity' | 'pathDraw' }>
+    Extract<CanonicalAnimationTrack, { property: 'opacity' | 'fillOpacity' | 'strokeOpacity' | 'pathDraw' }>
   > = {},
-): IRAnimationTrack => ({
+): CanonicalAnimationTrack => ({
   property: 'opacity',
   keyframes: [
     { at: 0, value: 0 },
@@ -48,7 +48,9 @@ const track = (
   ...extra,
 });
 
-const cameraTrack = (extra: Partial<Extract<IRAnimationTrack, { property: 'viewBox' }>> = {}): IRAnimationTrack => ({
+const cameraTrack = (
+  extra: Partial<Extract<CanonicalAnimationTrack, { property: 'viewBox' }>> = {},
+): CanonicalAnimationTrack => ({
   property: 'viewBox',
   keyframes: [
     { at: 0, value: [0, 0, 100, 100] },

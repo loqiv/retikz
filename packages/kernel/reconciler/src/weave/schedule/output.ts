@@ -150,14 +150,20 @@ export const assembleWeaveOutput = (run: WeaveExecutionRuntime, entry: WeaveEntr
   let outputDiagnostics = scope.compile?.outputDiagnostics ?? [];
   if (changedOutputs.has(entry)) {
     const context = buildParentContext(run, scope.parent);
-    const bound = bindScopeOutputAnimations(scope.resolve!.value, compiled, childState.primitives.length, {
-      layouts: childState.geometries,
-      positionContext: createTreePositionContext(runtime, context.transformChains),
-      irPath: paths.get(entry)!,
-      onWarn: runtime.state.workspace.diagnosticCollector.collect,
-      registerClip: runtime.state.workspace.clipRegistry.register,
-      registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
-    });
+    const bound = bindScopeOutputAnimations(
+      scope.resolve!.value,
+      compiled,
+      childState.primitives.length,
+      {
+        layouts: childState.geometries,
+        positionContext: createTreePositionContext(runtime, context.transformChains),
+        irPath: paths.get(entry)!,
+        onWarn: runtime.state.workspace.diagnosticCollector.collect,
+        registerClip: runtime.state.workspace.clipRegistry.register,
+        registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
+      },
+      runtime.context.theme.tokens,
+    );
     if (bound.compiled !== compiled || !isObjectPropertiesEqual(outputDiagnostics, bound.diagnostics)) {
       transaction.editState(entry).compile = { ...scope.compile!, value: bound.compiled };
       recordComputed(

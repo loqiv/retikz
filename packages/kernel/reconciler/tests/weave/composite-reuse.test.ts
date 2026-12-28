@@ -1,5 +1,5 @@
 import * as core from '@retikz/core';
-import type { IRCoordinate, IRNode, IRPath, IRScene } from '@retikz/core';
+import type { CssColorValue, IRCoordinate, IRNode, IRPath, IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 import { boolean, literal, string } from 'zod';
@@ -10,7 +10,7 @@ import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 describe('Composite 增量贡献', () => {
   it('生成 Path 保留引用时只编译变化项，目标移动仍使同一条 Path 失效', () => {
-    const makePath = (color: string): IRPath => ({
+    const makePath = (color: CssColorValue): IRPath => ({
       type: 'path',
       style: { stroke: color },
       children: [

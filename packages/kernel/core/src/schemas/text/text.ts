@@ -1,11 +1,14 @@
 import type { ValueOf } from '@retikz/foundation';
 import { PositiveIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
-import { enum as zodEnum, strictObject, string, boolean, array, union } from 'zod';
+import { enum as zodEnum, literal, strictObject, string, boolean, array, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { ContextualColorSchema } from '../style/graphic';
 import { OpacitySchema } from '../style/primitives';
 import { FontSchema, FontSizeSchema } from './font';
+
+/** Node 文字颜色的宿主专用关键字 */
+const NODE_TEXT_COLOR_CONTRAST = 'contrast' as const;
 
 /** 节点与多行文本共享的文字对齐关键字 */
 export const NodeTextAlign = {
@@ -26,7 +29,7 @@ export const LineHeightSchema = PositiveNumberSchema.describe('Text line height 
 export const TextSegmentSchema = strictObject({
   text: string(),
   fill: ContextualColorSchema.optional().describe(
-    'Per-segment text color: an exact CSS color or a weight derived from the effective host text color.',
+    'Per-segment text color: CSS color, $color.*/$palette.* token, or weight derived from effective host text color.',
   ),
   opacity: OpacitySchema.optional(),
   font: FontSchema.optional().describe(
@@ -44,7 +47,7 @@ export const MathSegmentSchema = strictObject({
       'Display (block) vs inline TeX metrics; default inline (false). The `$$...$$` sugar sets this true, `$...$` leaves it false.',
     ),
   fill: ContextualColorSchema.optional().describe(
-    'Glyph color for this formula segment: an exact CSS color or a weight derived from the effective host text color.',
+    'Glyph color for this formula segment: CSS color, $color.*/$palette.* token, or weight derived from effective host text color.',
   ),
   opacity: OpacitySchema.optional(),
 }).describe(
@@ -63,7 +66,7 @@ export const SegmentedLineSchema = strictObject({
 export const TextLineSchema = strictObject({
   text: string(),
   fill: ContextualColorSchema.optional().describe(
-    'Per-line text color: an exact CSS color or a weight derived from the effective block text color.',
+    'Per-line text color: CSS color, $color.*/$palette.* token, or weight derived from effective block text color.',
   ),
   opacity: OpacitySchema.optional(),
   font: FontSchema.optional().describe('Per-line font overrides; missing fields inherit from block-level `font`'),
@@ -82,9 +85,11 @@ export const TextBlockSchema = union([
 
 /** 文本颜色与字体样式配置 */
 export const TextVisualSchema = strictObject({
-  textColor: ContextualColorSchema.optional().describe(
-    'Node text color. A number derives from the effective node color; `contrast` selects black or white from the resolved static fill. Defaults to `currentColor`.',
-  ),
+  textColor: union([ContextualColorSchema, literal(NODE_TEXT_COLOR_CONTRAST)])
+    .optional()
+    .describe(
+      'Node text color: CSS color, theme color token ($color.* / $palette.*), [0, 1] master-color weight, or `contrast` (black/white from resolved static fill). Defaults to `currentColor`.',
+    ),
   font: FontSchema.optional().describe('Font spec for the inner text label. Missing fields use text defaults.'),
 });
 
@@ -94,7 +99,7 @@ export const TextLayoutSchema = strictObject({
     'Multi-line text alignment within the text block. Omitted fields use middle.',
   ),
   lineHeight: LineHeightSchema.optional().describe(
-    'Line height in user units; falls back to `font.size × 1.2` when omitted.',
+    'Line height in user units; falls back to `font.size × theme.tokens.font.lineHeight` when omitted.',
   ),
   textWrap: zodEnum(['wrap', 'nowrap'])
     .optional()

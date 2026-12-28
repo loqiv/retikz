@@ -350,7 +350,7 @@ export const labelCases: Array<NodeEvalCase> = [
   },
   {
     id: 'NH019',
-    task: '给外标签 L 加引线，只让引线使用 md 阴影和正片叠底混合。',
-    expected: { type: 'node', label: { text: 'L', pin: { shadow: 'md', blendMode: 'multiply' } } },
+    task: '给外标签 L 加引线，只让引线使用 $shadow.md 阴影和正片叠底混合。',
+    expected: { type: 'node', label: { text: 'L', pin: { shadow: '$shadow.md', blendMode: 'multiply' } } },
   },
 ];

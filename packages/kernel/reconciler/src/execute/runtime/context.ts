@@ -78,6 +78,8 @@ export type CompileContextLayout = Required<Pick<CompileLayoutOptions, 'nodeDist
   round: (n: number) => number;
   /** preset 与 rem 字号解析的根字号 */
   rootFontSize: number;
+  /** 调用方经 `CompileOptions.fontSize` 显式指定的根字号（优先于 `theme.tokens.font.size`） */
+  explicitFontSize?: number;
 };
 
 /** 编译展开与资源转换的遍历限制 */
@@ -128,7 +130,8 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
     );
   }
 
-  const rootFontSize = options.fontSize ?? DEFAULT_FONT_SIZE;
+  const explicitFontSize = options.fontSize;
+  const rootFontSize = explicitFontSize ?? DEFAULT_FONT_SIZE;
   if (!Number.isFinite(rootFontSize) || rootFontSize <= 0) {
     throw new RetikzReconcilerError(
       RetikzReconcilerErrorCode.Contract,
@@ -165,6 +168,7 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
       nodeDistance,
       labelDistance,
       rootFontSize,
+      ...(explicitFontSize === undefined ? {} : { explicitFontSize }),
     },
     limits: {
       maxCompositeDepth,

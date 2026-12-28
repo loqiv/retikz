@@ -1,18 +1,46 @@
-export * from './effects';
-export * from './primitives';
+export {
+  BlendMode,
+  CustomDropShadowSchema,
+  DropShadowSchema,
+  PresetDropShadowSchema,
+  ShadowValueSchema,
+} from './effects';
+export type { IRCustomDropShadow, IRDropShadow, IRShadowValue } from './effects';
+export {
+  CascadingGraphicStyleSchema,
+  ContextualColorSchema,
+  GraphicColorSchema,
+  GraphicEffectsSchema,
+  GraphicElementOpacitySchema,
+  GraphicFillSchema,
+  GraphicOpacitySchema,
+  GraphicOpacityValueSchema,
+  GraphicStrokeSchema,
+  GraphicStyleSchema,
+  PaintValueSchema,
+  PathLineCap,
+  PathLineCapSchema,
+  PathLineJoin,
+  PathLineJoinSchema,
+  StrokeDashOffsetSchema,
+  StrokeDashPatternSchema,
+  StrokeWidthSchema,
+} from './graphic';
+export type { IRContextualColor, IRGraphicStyle, IRPaintValue, IRStrokeWidth, StrokeDashPattern } from './graphic';
 export {
   BuiltinPatternShape,
   ConicGradientPaintSchema,
   CustomPatternPaintSchema,
-  DotsPatternPaintSchema,
   DotsPatternParamsSchema,
-  GridPatternPaintSchema,
+  DotsPatternPaintSchema,
+  GradientStopSchema,
   GridPatternParamsSchema,
+  GridPatternPaintSchema,
   ImageFit,
   ImagePaintSchema,
   LinearGradientPaintSchema,
-  LinesPatternPaintSchema,
   LinesPatternParamsSchema,
+  LinesPatternPaintSchema,
   PaintSchema,
   PatternLineStyleCycleSchema,
   PatternLineStyleOverrideSchema,
@@ -34,23 +62,26 @@ export type {
   IRPatternPaint,
 } from './paint';
 export {
-  CascadingGraphicStyleSchema,
-  ContextualColorSchema,
-  GraphicColorSchema,
-  GraphicEffectsSchema,
-  GraphicElementOpacitySchema,
-  GraphicFillSchema,
-  GraphicOpacitySchema,
-  GraphicOpacityValueSchema,
-  GraphicStrokeSchema,
-  GraphicStyleSchema,
-  PaintValueSchema,
-  PathLineCap,
-  PathLineCapSchema,
-  PathLineJoin,
-  PathLineJoinSchema,
-  StrokeDashOffsetSchema,
-  StrokeDashPatternSchema,
-  StrokeWidthSchema,
-} from './graphic';
-export type { IRContextualColor, IRGraphicStyle, IRPaintValue, StrokeDashPattern } from './graphic';
+  CornerRadiusSchema,
+  CssColorSchema,
+  OpacitySchema,
+  PathFillRule,
+  PathFillRuleSchema,
+  SpacingScalarSchema,
+} from './primitives';
+export type { IRCornerRadius, IRSpacingScalar } from './primitives';
+export {
+  BuiltinColorTokenRefSchema,
+  CUSTOM_TOKEN_KEY_PATTERN,
+  ColorTokenRefSchema,
+  CustomColorTokenRefSchema,
+  CustomTokenKeySchema,
+  FontFamilyTokenRefSchema,
+  PaletteColorTokenRefSchema,
+  PlainCssColorSchema,
+  PlainFontFamilySchema,
+  RadiusTokenRefSchema,
+  ShadowTokenRefSchema,
+  SpacingTokenRefSchema,
+  StrokeTokenRefSchema,
+} from './tokens';

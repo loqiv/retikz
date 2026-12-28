@@ -95,7 +95,7 @@ export type ChildSlot = {
   inputs: ProvidedInputs;
   placement: object;
   inheritance: CanonicalScopeInheritance;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults' | 'theme'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
   first?: ChildVariant;
   origin?: CompileOccurrenceLocator;
   locator?: CompileOccurrenceLocator;

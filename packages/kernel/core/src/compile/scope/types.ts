@@ -1,8 +1,8 @@
 import type { PropertyPath, WithRequiredProperties } from '@retikz/foundation';
 import type { BoundsInsets, CenteredBox } from '@retikz/math';
 
-import type { GroupPrimitive, SceneClipPath, Transform } from '../../contract';
-import type { IRPosition, IRScope, IRAnimationTrack } from '../../schemas';
+import type { CanonicalAnimationTrack, GroupPrimitive, SceneClipPath, Transform } from '../../contract';
+import type { IRPosition, IRScope } from '../../schemas';
 import type { CompileWarning } from '../_shared';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import type { CompiledReferenceGeometry, PositionTargetEvaluateContext } from '../reference';
@@ -86,7 +86,7 @@ export type ScopeCompileContext = {
   /** 登记已生成的裁剪路径 */
   registerClipPath: ClipRegistry['registerPath'];
   /** 调用方在真实子输出收尾后解析的动画；省略表示尚无动画 */
-  animations?: Array<IRAnimationTrack>;
+  animations?: Array<CanonicalAnimationTrack>;
   /** 当前诊断位置 */
   irPath: PropertyPath;
   /** 当前诊断接收器 */

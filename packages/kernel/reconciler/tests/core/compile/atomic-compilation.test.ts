@@ -25,7 +25,6 @@ describe('原子编译阶段', () => {
         ...shared.registries,
         ...shared.layout,
         scopeDefaults: {},
-        mode: 'light',
         isInlineMathEnabled: false,
         irPath: [],
         warn: () => {},
@@ -63,7 +62,7 @@ describe('原子编译阶段', () => {
     const canon = resolveScope(input, {
       ...shared.registries,
       nodeDistance: shared.layout.nodeDistance,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({}),
       irPath: [],
     });
     const context: ScopeCompileContext = {
@@ -92,7 +91,6 @@ describe('原子编译阶段', () => {
         ...shared.registries,
         ...shared.layout,
         scopeDefaults: {},
-        mode: 'light',
         isInlineMathEnabled: true,
         irPath: [],
         warn: code => warnings.push(code),
@@ -129,7 +127,6 @@ describe('原子编译阶段', () => {
         ...shared.layout,
         isInlineMathEnabled: shared.host.lowerTex !== undefined,
         scopeDefaults: {},
-        mode: 'light',
         irPath: ['children', 0],
         warn: (_code, message) => warnings.push(message),
       },

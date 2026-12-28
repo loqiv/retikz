@@ -47,7 +47,7 @@ describe('Weave 批次更新', () => {
     expect(rejected.compilation.result).toEqual(compileTestResult({ ...source, children: children.with(75, changed) }));
     rejected.commit();
     rejected.rollback();
-    const next = { ...children[0], style: { fill: '#ff0000' } };
+    const next = { ...children[0], style: { fill: '#ff0000' as const } };
     const accepted = update(0, next);
     expect(accepted.compilation.result).toEqual(compileTestResult({ ...source, children: children.with(0, next) }));
     accepted.commit();

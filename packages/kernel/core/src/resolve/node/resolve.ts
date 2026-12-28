@@ -4,7 +4,8 @@ import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRAxisScale, IRBoxSize, IRNode, IRPaintValue } from '../../schemas';
-import { NodeSchema } from '../../schemas';
+import { NodeSchema, NodeTextColor } from '../../schemas';
+import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
 import { resolveAnimations } from '../animation';
 import { resolvePosition } from '../position';
 import { resolvePaint } from '../resource';
@@ -16,6 +17,8 @@ import {
   resolveDropShadow,
   mergeNodeStyle,
 } from '../style';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveColorToken, resolveStrokeToken } from '../theme-tokens';
 import { resolveNodeBoundary } from './boundary';
 import { resolveNodeContent } from './content';
 import { resolveNodeShape } from './shape';
@@ -57,72 +60,88 @@ const expandBoxSize = (value: number | IRBoxSize | undefined): { width: number; 
 
 const DEFAULT_NODE_POSITION = NodeSchema.shape.position.parse(undefined);
 
-/** 展开节点简写与默认值，将样式、布局字段合入节点结果，绘制资源随后解析 */
-const expandNodeFields = (node: NodeColorSource) => {
+/** 展开节点简写与默认值，将样式、布局字段与 Token 合入节点结果，绘制资源随后解析 */
+const expandNodeFields = (node: NodeColorSource, theme: CanonicalTheme, irPath: PropertyPath) => {
   const { style, layout, ...structure } = node;
   const { scale, text, label, rotate } = structure;
   const { dashed, dotted, opacity, ...visual } = style ?? {};
   const source = { ...structure, ...visual, ...resolveGraphicOpacity(opacity), ...layout };
+  const resolvedStrokeWidth =
+    source.strokeWidth === undefined
+      ? undefined
+      : resolveStrokeToken(source.strokeWidth, theme.tokens.stroke, [...irPath, 'style', 'strokeWidth']);
 
   return {
     ...source,
     position: source.position ?? DEFAULT_NODE_POSITION,
-    padding: resolveBoxSpacing(source.padding, DEFAULT_NODE_PADDING),
-    margin: resolveBoxSpacing(source.margin, 0),
+    padding: resolveBoxSpacing(source.padding, DEFAULT_NODE_PADDING, theme.tokens.spacing, [
+      ...irPath,
+      'layout',
+      'padding',
+    ]),
+    margin: resolveBoxSpacing(source.margin, 0, theme.tokens.spacing, [...irPath, 'layout', 'margin']),
     minimumSize: expandBoxSize(source.minimumSize),
     scale: expandAxisScale(scale),
     text: expandNodeText(text),
     label,
     textAlign: source.textAlign ?? ('middle' as const),
     rotate: rotate ?? 0,
+    strokeWidth: resolvedStrokeWidth,
     dashPattern: resolveDashPattern(source.dashPattern, dashed, dotted),
-    shadow: resolveDropShadow(source.shadow),
+    shadow: resolveDropShadow(source.shadow, theme.tokens, [...irPath, 'style', 'shadow']),
   };
 };
 
-/** 节点颜色解析使用的主题模式与错误定位信息 */
+/** 节点颜色解析使用的全局主题与错误定位信息 */
 type NodeColorContext = Readonly<{
-  /** 当前主题明暗模式 */
-  mode: NodeResolveContext['mode'];
+  /** 当前全局规范化主题 */
+  theme: CanonicalTheme;
   /** 当前节点的 IR 路径 */
   irPath: PropertyPath;
 }>;
 
-/** 将数值颜色按节点主色与主题混色，字符串和绘制资源配置保持不变 */
+/** 将字符串颜色 Token 或数值颜色权重解析为最终颜色，复杂绘制资源配置留交 resolvePaint */
 const resolveNodePaint = (
   value: IRPaintValue | undefined,
-  masterColor: string | undefined,
+  masterColor: PlainCssColorValue | undefined,
   context: NodeColorContext,
   field: 'fill' | 'stroke',
-): Exclude<IRPaintValue, number> | undefined =>
-  typeof value === 'number'
+): PlainCssColorValue | Exclude<IRPaintValue, string | number> | undefined =>
+  typeof value === 'number' || typeof value === 'string'
     ? resolveContextualColor(value, {
         masterColor,
-        mode: context.mode,
+        theme: context.theme,
         fieldPath: [...context.irPath, 'style', field],
       })
     : value;
 
-/** 先解析节点填充、描边和文字的数值颜色，供后续自动对比色计算使用 */
+/** 先解析节点主色、填充、描边和文字的颜色 Token 与数值权重，供后续自动对比色计算使用 */
 const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorContext): NodeLabelPrimaryColorSource => {
   const { style, ...source } = node;
-  const { fill, stroke, textColor, ...visual } = style ?? {};
+  const { color, fill, stroke, textColor, ...visual } = style ?? {};
+  const resolvedMasterColor =
+    color === undefined
+      ? undefined
+      : resolveColorToken(color, context.theme.tokens, [...context.irPath, 'style', 'color']);
+  const resolvedTextColor =
+    textColor === undefined
+      ? undefined
+      : textColor === NodeTextColor.Contrast
+        ? NodeTextColor.Contrast
+        : resolveContextualColor(textColor, {
+            masterColor: resolvedMasterColor,
+            theme: context.theme,
+            fieldPath: [...context.irPath, 'style', 'textColor'],
+          });
 
   return {
     ...source,
     style: {
       ...visual,
-      ...(fill === undefined ? {} : { fill: resolveNodePaint(fill, style?.color, context, 'fill') }),
-      ...(stroke === undefined ? {} : { stroke: resolveNodePaint(stroke, style?.color, context, 'stroke') }),
-      ...(textColor === undefined
-        ? {}
-        : {
-            textColor: resolveContextualColor(textColor, {
-              masterColor: style?.color,
-              mode: context.mode,
-              fieldPath: [...context.irPath, 'style', 'textColor'],
-            }),
-          }),
+      ...(resolvedMasterColor === undefined ? {} : { color: resolvedMasterColor }),
+      ...(fill === undefined ? {} : { fill: resolveNodePaint(fill, resolvedMasterColor, context, 'fill') }),
+      ...(stroke === undefined ? {} : { stroke: resolveNodePaint(stroke, resolvedMasterColor, context, 'stroke') }),
+      ...(resolvedTextColor === undefined ? {} : { textColor: resolvedTextColor }),
     },
   };
 };
@@ -132,22 +151,27 @@ const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorConte
  * @description 补齐静态默认值、展开简写并完成输入尺寸缩放；位置引用、文本测量与最终尺寸由布局阶段处理
  */
 export const resolveNode = (source: IRNode, context: NodeResolveContext): CanonicalNode => {
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
   const mergedNode = mergeNodeStyle(source, context.scopeDefaults);
   const mergedLabelDefault = context.scopeDefaults.node?.label ?? {};
+  const resolvedDefaultLabelColor =
+    mergedLabelDefault.color === undefined
+      ? undefined
+      : resolveColorToken(mergedLabelDefault.color, theme.tokens, [...context.irPath, 'label', 'color']);
   const labelWasArray = Array.isArray(mergedNode.label);
   const labelsMaterialized: NodeLabelSource = {
     ...mergedNode,
     label: expandNodeLabels(mergedNode.label, mergedLabelDefault, context.labelDistance),
   };
-  const primaryColorsResolved = resolveNodePrimaryColors(labelsMaterialized, context);
+  const primaryColorsResolved = resolveNodePrimaryColors(labelsMaterialized, { theme, irPath: context.irPath });
   const contrastResolved = resolveNodeTextColor(primaryColorsResolved, mergedLabelDefault.textColor, context.warn);
   const dependentColorsResolved = resolveNodeDependentColors(
     contrastResolved,
-    mergedLabelDefault.color,
-    context,
+    resolvedDefaultLabelColor,
+    { ...context, theme },
     labelWasArray,
   );
-  const node = expandNodeFields(dependentColorsResolved);
+  const node = expandNodeFields(dependentColorsResolved, theme, context.irPath);
   if (node.width !== undefined && node.width < node.minimumSize.width) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Resolve,
@@ -161,6 +185,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     scaleX: node.scale.x,
     scaleY: node.scale.y,
     irPath: context.irPath,
+    theme,
   });
   const boundary = resolveNodeBoundary(node.boundary, {
     visualDefinition: shape.definition,
@@ -168,20 +193,27 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     shapeRegistry: context.shapeRegistry,
     boundaryRegistry: context.boundaryRegistry,
     irPath: context.irPath,
+    theme,
   });
-  const fill = resolvePaint(node.fill, {
-    patternRegistry: context.patternRegistry,
-    round: context.round,
-    mode: context.mode,
-    irPath: context.irPath,
-  });
-  const stroke = resolvePaint(node.stroke, {
-    patternRegistry: context.patternRegistry,
-    round: context.round,
-    mode: context.mode,
-    irPath: context.irPath,
-  });
-  const content = resolveNodeContent(node, context);
+  const fill =
+    node.fill === undefined || typeof node.fill === 'string'
+      ? node.fill
+      : resolvePaint(node.fill, {
+          patternRegistry: context.patternRegistry,
+          round: context.round,
+          theme,
+          irPath: [...context.irPath, 'style', 'fill'],
+        });
+  const stroke =
+    node.stroke === undefined || typeof node.stroke === 'string'
+      ? node.stroke
+      : resolvePaint(node.stroke, {
+          patternRegistry: context.patternRegistry,
+          round: context.round,
+          theme,
+          irPath: [...context.irPath, 'style', 'stroke'],
+        });
+  const content = resolveNodeContent(node, { ...context, theme });
   const { x: scaleX, y: scaleY } = node.scale;
 
   // 将完整四边间距转换为节点缩放后的有效值
@@ -231,6 +263,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
       resolveAnimations(node.animations, {
         target: 'element',
         irPath: context.irPath,
+        tokens: theme.tokens,
         onWarn: warning => context.warn(warning.code, warning.message, warning.path),
       }) ?? [],
   };

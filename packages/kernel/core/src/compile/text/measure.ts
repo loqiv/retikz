@@ -1,10 +1,16 @@
 import type { InputTextBlockMeasurement, TextBlockMetrics, TextMeasurer } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import { createContractViolationError, mergeFont, resolveFont, resolveTextBlock } from '../../resolve';
+import {
+  DEFAULT_CANONICAL_THEME,
+  createContractViolationError,
+  mergeFont,
+  resolveFont,
+  resolveTextBlock,
+} from '../../resolve';
 import type { LabelTextColorSource, MergedScopeDefaults, TextLineColorSource } from '../../resolve';
 import type { IRTextBlock } from '../../schemas';
+import type { CanonicalTheme } from '../../shared';
 import { layoutTextBlock } from './layout';
-import { DEFAULT_FONT_SIZE } from './metrics';
 import type { TexLowerer } from './tex';
 
 /** 原子文本块测量阶段所需的宿主测量、公式降级与作用域默认上下文 */
@@ -13,8 +19,10 @@ export type TextBlockMeasureContext = Readonly<{
   measureText: TextMeasurer;
   /** 可选 LaTeX 行内公式降级函数；省略时不解析 `$...$` 简写并跳过公式片段 */
   lowerTex?: TexLowerer;
-  /** 字号预设与 `rem` 的基准字号；省略时使用 `DEFAULT_FONT_SIZE` */
+  /** 字号预设与 `rem` 的基准字号；省略时使用 `theme.tokens.font.size`（默认 `DEFAULT_FONT_SIZE`） */
   rootFontSize?: number;
+  /** 当前场景生效的全局主题（用于解析 `$font.*`、缺省基准字号与行高倍率） */
+  theme?: CanonicalTheme;
   /** 当前作用域合并后的默认值；仅消费其中的 `node.style.font` 与 `node.layout` 文本排版字段 */
   scopeDefaults?: MergedScopeDefaults;
 }>;
@@ -75,7 +83,9 @@ export const measureTextBlock = (
   input: InputTextBlockMeasurement,
   context: TextBlockMeasureContext,
 ): TextBlockMetrics => {
-  const rootFontSize = context.rootFontSize ?? DEFAULT_FONT_SIZE;
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  const fontTokens = theme.tokens.font;
+  const rootFontSize = context.rootFontSize ?? fontTokens.size;
   const nodeDefaults = context.scopeDefaults?.node;
   const lineHeight = input.lineHeight ?? nodeDefaults?.layout.lineHeight;
   const maxTextWidth = input.maxTextWidth ?? nodeDefaults?.layout.maxTextWidth;
@@ -95,7 +105,11 @@ export const measureTextBlock = (
   }
 
   const mergedFont = mergeFont(nodeDefaults?.style.font, input.font);
-  const baseFont = resolveFont(mergedFont, { rootFontSize, inheritedFont: { size: rootFontSize } });
+  const baseFont = resolveFont(mergedFont, {
+    rootFontSize,
+    inheritedFont: { size: rootFontSize },
+    fontTokens,
+  });
 
   const neutralText = neutralizeTextBlock(input.text);
   const block = resolveTextBlock(
@@ -104,6 +118,8 @@ export const measureTextBlock = (
       rootFontSize,
       inheritedFont: baseFont,
       isInlineMathEnabled: context.lowerTex !== undefined,
+      fontTokens,
+      lineHeightFactor: fontTokens.lineHeight,
     },
   );
 
