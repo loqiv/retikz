@@ -46,7 +46,7 @@ const StrokeCapJoinSchema = strictObject({
 /** 图形主色配置 */
 export const GraphicColorSchema = strictObject({
   color: CssColorSchema.optional().describe(
-    'Master color for primary geometry. Stroke, fill, labels, and arrows may inherit it unless individually overridden.',
+    'Master color anchor for [0, 1] numeric tint weights and unset fallback colors (e.g. path stroke, arrows, marks, and labels); does not override fields already set by defaults.',
   ),
 });
 

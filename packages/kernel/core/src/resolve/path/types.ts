@@ -5,6 +5,7 @@ import type {
   ArrowDefinition,
   CanonicalAnimationTrack,
   CanonicalDropShadow,
+  CanonicalTheme,
   MarkDefinition,
   PathDefinitionConfig,
   PatternDefinition,
@@ -27,9 +28,9 @@ import type {
   PathPositionMode,
   StrokeDashPattern,
 } from '../../schemas';
-import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
+import type { PlainCssColorValue } from '../../shared';
 import type { InputPaintResolution } from '../resource';
-import type { GraphicOpacityResolution, MergedScopeDefaults } from '../style';
+import type { GraphicOpacityResolution, MergedStyleDefaults } from '../style';
 import type { LabelTextColorSource, CanonicalTextBlock } from '../text';
 
 /** 已解析文字主色与行内片段颜色的路径标签 */
@@ -304,8 +305,8 @@ export type PathResolveContext = {
   isInlineMathEnabled: boolean;
   /** 文本解析诊断出口 */
   warn?: (code: string, message: string) => void;
-  /** 当前作用域的默认配置，省略时不执行作用域样式合并 */
-  scopeDefaults?: MergedScopeDefaults;
+  /** 当前作用域的默认配置；省略时使用 `theme.defaults`，传 `EMPTY_STYLE_DEFAULTS` 可显式禁用继承 */
+  scopeDefaults?: MergedStyleDefaults;
   /** 当前路径使用的全局规范化主题（省略时回退默认主题） */
   theme?: CanonicalTheme;
   /** 路径定义能力注册表 */

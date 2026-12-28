@@ -78,7 +78,7 @@ const NodePositionSchema = union([
 export const NodeStrokeSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   strokeWidth: GraphicStrokeSchema.shape.strokeWidth.describe(
-    'Stroke width in user units or theme stroke token ($stroke.thin|normal|thick). Defaults to 1 if no width is inherited.',
+    'Stroke width in user units or theme stroke token ($stroke.thin|normal|thick). Defaults to $stroke.normal via theme.defaults.',
   ),
   dashPattern: GraphicStrokeSchema.shape.dashPattern.describe(
     'Dash lengths in user units. Overrides both presets; if both are enabled, dashed wins over dotted.',
@@ -90,6 +90,9 @@ export const NodeStrokeSchema = strictObject({
 /** 节点视觉样式配置 */
 export const NodeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
+  color: GraphicColorSchema.shape.color.describe(
+    'Master color anchor for [0, 1] numeric tint weights on fill/stroke/textColor (e.g. fill: 0.12, stroke: 1); built-in node defaults already set fill, stroke, and textColor so setting color alone does not recolor them.',
+  ),
   ...GraphicFillSchema.shape,
   fillRule: PathFillRuleSchema.optional().describe(
     'Fill rule for path-based node shapes. Rectangles and ellipses ignore it.',
@@ -121,7 +124,9 @@ export const NodeSchema = strictObject({
   aliasIds: array(NonBlankStringSchema)
     .optional()
     .describe('Aliases for the same node. They require id and must differ from it and from each other.'),
-  shape: ShapeValueSchema.optional().describe('Defaults to rectangle.'),
+  shape: ShapeValueSchema.optional().describe(
+    'Defaults to rounded rectangle with cornerRadius $radius.md via theme.defaults.',
+  ),
   boundary: BoundarySchema.optional().describe(
     'Default connection surface; individual path endpoints can override it.',
   ),

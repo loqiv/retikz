@@ -26,7 +26,6 @@ for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as c
         round: value => value,
         irPath: [],
         warn: () => {},
-        labelDistance: 12,
       };
       const source: IRNode = {
         type: 'node',

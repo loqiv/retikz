@@ -1,13 +1,12 @@
 import { assertPlainDataContainers, mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 
-import type { ShapeDefinition } from '../../contract';
+import type { CanonicalTheme, ShapeDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
 import type { IRNode, IRShapeRef } from '../../schemas';
 import { BuiltinShape } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import { parseProviderPayload, guardProviderOutput } from '../provider';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveRadiusToken } from '../theme-tokens';

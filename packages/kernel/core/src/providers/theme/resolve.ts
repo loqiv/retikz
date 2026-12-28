@@ -1,7 +1,7 @@
 import type { NonEmptyReadonlyArray, PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { ThemeTokenOverrides } from '../../contract';
+import type { ThemeOverrides } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRCustomDropShadow, IRThemeTokens } from '../../schemas';
 import type {
@@ -441,8 +441,8 @@ const recordLayerOrigins = (
  */
 export const resolveCoreThemeTokens = (
   mode: ThemeMode,
-  external?: ThemeTokenOverrides,
-  inline?: ThemeTokenOverrides,
+  external?: ThemeOverrides,
+  inline?: ThemeOverrides,
   themePath: PropertyPath = ['theme'],
 ): ResolvedThemeTokens => {
   const colorOrigins = new Map<string, TokenLayerSegment>();

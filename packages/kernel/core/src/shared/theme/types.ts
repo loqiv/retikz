@@ -196,15 +196,15 @@ export type ResolvedThemeFontTokens = Readonly<{
 export type ResolvedSpacingScale = Readonly<{
   /** 基准间距 Seed */
   base: number;
-  /** 超小间距档位（`base × 1`） */
+  /** 超小间距档位（`base × 0.5`） */
   xs: number;
-  /** 小间距档位（`base × 2`） */
+  /** 小间距档位（`base × 1`） */
   sm: number;
-  /** 中等间距档位（`base × 3`） */
+  /** 中等间距档位（`base × 2`） */
   md: number;
-  /** 大间距档位（`base × 4`） */
+  /** 大间距档位（`base × 3`） */
   lg: number;
-  /** 超大间距档位（`base × 6`） */
+  /** 超大间距档位（`base × 4`） */
   xl: number;
 }>;
 
@@ -255,14 +255,4 @@ export type ResolvedThemeTokens = Readonly<{
   stroke: ResolvedStrokeScale;
   /** 投影档位域 */
   shadow: ResolvedThemeShadowTokens;
-}>;
-
-/** 编译期间当前场景生效的完整只读主题 */
-export type CanonicalTheme = Readonly<{
-  /** 当前主题风格名称 */
-  name?: ThemeName;
-  /** 当前明暗模式 */
-  mode: ThemeMode;
-  /** 解析并展开档位后的完整只读 Token 集 */
-  tokens: ResolvedThemeTokens;
 }>;

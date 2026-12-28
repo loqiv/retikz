@@ -1,6 +1,7 @@
 import type { PropertyPath, ParsedCssColor } from '@retikz/foundation';
 import { parseStaticCssColor } from '@retikz/foundation';
 
+import type { CanonicalTheme } from '../../contract';
 import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
 import { NodeLabelPlacement, NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
@@ -8,7 +9,7 @@ import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resol
 import type { TextLineColorSource } from '../text';
 import { DEFAULT_BOUNDARY_LABEL, resolveTextLineColors } from '../text';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
-import { resolveStrokeToken } from '../theme-tokens';
+import { resolveColorToken, resolveSpacingToken, resolveStrokeToken } from '../theme-tokens';
 import type {
   NodePrimaryColorSource,
   NodeColorSource,
@@ -141,13 +142,18 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
 export const expandNodeText = (text: NodeColorSource['text']): Array<TextLineColorSource> | undefined =>
   text === undefined ? undefined : typeof text === 'string' ? [text] : text;
 
-/** 用标签默认配置补齐单个标签，内部放置时忽略引线配置 */
+/** 用标签默认配置补齐单个标签并物化距离 Token，内部放置时忽略引线配置 */
 const expandNodeLabel = (
   label: IRNodeLabel,
   labelDefault: IRNodeLabelDefault,
-  labelDistance: number,
+  theme: CanonicalTheme,
+  labelPath: PropertyPath,
 ): NodeLabelPlacementSource => {
   const { color, ...configuration } = mergeNodeLabelDefaults(labelDefault, label);
+  const distance =
+    configuration.distance === undefined
+      ? theme.tokens.spacing.lg
+      : resolveSpacingToken(configuration.distance, theme.tokens.spacing, [...labelPath, 'distance']);
   const normalized: NodeLabelPlacementSource = {
     ...configuration,
     text: label.text,
@@ -159,7 +165,7 @@ const expandNodeLabel = (
           ? { ...configuration.position, fraction: configuration.position.fraction ?? 0.5 }
           : configuration.position,
     placement: configuration.placement ?? DEFAULT_BOUNDARY_LABEL.placement,
-    distance: configuration.distance ?? labelDistance,
+    distance,
   };
   if (normalized.textColor === undefined && color !== undefined) normalized.textColor = color;
   if (normalized.placement === NodeLabelPlacement.Inside) normalized.pin = undefined;
@@ -171,24 +177,35 @@ const expandNodeLabel = (
 export const expandNodeLabels = (
   label: IRNode['label'],
   labelDefault: IRNodeLabelDefault,
-  labelDistance: number,
+  theme: CanonicalTheme,
+  irPath: PropertyPath,
 ): Array<NodeLabelPlacementSource> | undefined =>
   label === undefined
     ? undefined
     : Array.isArray(label)
-      ? label.map(item => expandNodeLabel(item, labelDefault, labelDistance))
-      : [expandNodeLabel(label, labelDefault, labelDistance)];
+      ? label.map((item, index) => expandNodeLabel(item, labelDefault, theme, [...irPath, 'label', index]))
+      : [expandNodeLabel(label, labelDefault, theme, [...irPath, 'label'])];
+
+type NodeLabelColorContext = Readonly<{
+  rawDefaultLabelColor: IRNodeLabelDefault['color'];
+  nodeMasterColor: string | undefined;
+  inheritedTextColor: string | undefined;
+  resolveContext: NodeResolveContext;
+}>;
 
 /** 解析节点标签的文字主色、行内片段颜色与引线绘制配置 */
 const resolveNodeLabelColors = (
   label: NodeLabelPlacementSource,
-  labelMasterColor: string | undefined,
-  inheritedTextColor: string | undefined,
-  context: NodeResolveContext,
+  colorContext: NodeLabelColorContext,
   fieldPath: PropertyPath,
 ): NodeLabelColorSource => {
+  const { rawDefaultLabelColor, nodeMasterColor, inheritedTextColor, resolveContext: context } = colorContext;
   const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
   const { textColor, text, pin, ...source } = label;
+  const labelMasterColor =
+    typeof textColor === 'number' && rawDefaultLabelColor !== undefined
+      ? resolveColorToken(rawDefaultLabelColor, theme.tokens, [...fieldPath, 'textColor'])
+      : nodeMasterColor;
   const resolvedTextColor =
     textColor === undefined
       ? inheritedTextColor
@@ -272,9 +289,12 @@ export const resolveNodeDependentColors = (
           label: label.map((item, index) =>
             resolveNodeLabelColors(
               item,
-              defaultLabelColor ?? style?.color,
-              textMaster,
-              context,
+              {
+                rawDefaultLabelColor: defaultLabelColor,
+                nodeMasterColor: style?.color,
+                inheritedTextColor: textMaster,
+                resolveContext: context,
+              },
               labelWasArray ? [...context.irPath, 'label', index] : [...context.irPath, 'label'],
             ),
           ),

@@ -1,7 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { CanonicalTheme } from '../../contract';
 import type { IRLine } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import { resolveContextualColor } from '../style';
 import type { InlineSegmentColorSource, TextLineColorSource } from './types';
 

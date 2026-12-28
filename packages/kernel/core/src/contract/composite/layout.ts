@@ -11,10 +11,10 @@ import type {
   IRTarget,
   IRTransform,
 } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import type { Transform } from '../scene';
-import type { MergedScopeDefaults } from '../scope';
+import type { MergedStyleDefaults } from '../scope';
 import type { TextBlockMeasurer } from '../text';
+import type { CanonicalTheme } from '../theme';
 import type { CompositeContextKey } from './context-key';
 import type { CompositeBoundChild, CompositeRuntimeInputContext } from './input';
 
@@ -215,8 +215,8 @@ export type CompositeWarnOptions = Readonly<{
 export type CompositeContext = Readonly<{
   /** 当前作用域生效的规范化主题 */
   theme: CanonicalTheme;
-  /** 当前作用域合并后的只读默认配置快照（含祖先与 `withScope` 叠加后的 `node` / `path` 默认值） */
-  defaults: Readonly<MergedScopeDefaults>;
+  /** 当前作用域合并后的只读默认配置快照（含全局 `theme.defaults` 与祖先、`withScope` 叠加后的 `node` / `path` 默认值） */
+  defaults: Readonly<MergedStyleDefaults>;
   /** 读取最近祖先提供的子树上下文值，未提供时返回 `undefined` */
   readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
   /** 发出组件诊断告警，`subPath` 省略时定位到当前组件来源路径 */

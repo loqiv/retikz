@@ -1,9 +1,10 @@
 import { RetikzFoundationError, compositeOpaqueColor, formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRContextualColor } from '../../schemas';
-import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
+import type { PlainCssColorValue } from '../../shared';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken } from '../theme-tokens';
 

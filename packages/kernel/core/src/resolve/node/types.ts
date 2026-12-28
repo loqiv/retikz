@@ -5,6 +5,7 @@ import type {
   BoundaryDefinition,
   CanonicalAnimationTrack,
   CanonicalDropShadow,
+  CanonicalTheme,
   PatternDefinition,
   ShapeDefinition,
 } from '../../contract';
@@ -26,10 +27,10 @@ import type {
   PathLineJoin,
   StrokeDashPattern,
 } from '../../schemas';
-import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
+import type { PlainCssColorValue } from '../../shared';
 import type { CanonicalPosition } from '../position';
 import type { InputPaintResolution } from '../resource';
-import type { MergedScopeDefaults } from '../style';
+import type { MergedStyleDefaults } from '../style';
 import type { CanonicalTextBlock, LabelTextColorSource, TextLineColorSource } from '../text';
 
 /** 已解析描边颜色与绘制资源的节点标签引线 */
@@ -248,8 +249,8 @@ export type NodeResolveContext = {
   rootFontSize: number;
   /** 是否启用公式简写解析 */
   isInlineMathEnabled: boolean;
-  /** 当前节点所在作用域的有效默认配置 */
-  scopeDefaults: MergedScopeDefaults;
+  /** 当前节点所在作用域的有效默认配置；省略时使用 `theme.defaults` */
+  scopeDefaults?: MergedStyleDefaults;
   /** 当前节点使用的全局规范化主题（省略时回退默认主题） */
   theme?: CanonicalTheme;
   /** 形状定义注册表 */
@@ -264,6 +265,4 @@ export type NodeResolveContext = {
   irPath: PropertyPath;
   /** 接收节点解析警告的回调 */
   warn: (code: string, message: string, path?: PropertyPath) => void;
-  /** 节点标签缺省距离 */
-  labelDistance: number;
 };

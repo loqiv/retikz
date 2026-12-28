@@ -28,7 +28,6 @@ export {
 } from './types';
 export type {
   BuiltinColorTokenRef,
-  CanonicalTheme,
   ColorTokenRef,
   CssColorValue,
   CustomColorTokenRef,

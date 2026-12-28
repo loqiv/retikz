@@ -23,7 +23,7 @@ const pathOf = (properties: Partial<IRPathBase> = {}): IRPathBase =>
   });
 
 describe('Scope 有效默认值', () => {
-  it('按层合并共同样式与通道样式，实例主色在继承完成后展开', () => {
+  it('按层合并共同样式与通道样式，节点主色不再覆写显式/默认通道字段', () => {
     const parent = mergeScopeDefaults({
       style: { color: 'red' },
       node: { style: { stroke: 'blue', opacity: 0.8 } },
@@ -37,16 +37,18 @@ describe('Scope 有效默认值', () => {
       parent,
     );
     const node = mergeNodeStyle({ type: 'node', position: [0, 0], style: { color: 'gold' } }, child);
-    expect(node.style).toMatchObject({ stroke: 'green', opacity: { overall: 0 }, fill: 'gold', textColor: 'gold' });
+    expect(node.style).toMatchObject({ color: 'gold', stroke: 'green', opacity: { overall: 0 } });
+    expect(node.style?.fill).toBeUndefined();
+    expect(node.style?.textColor).toBeUndefined();
     expect(mergePathStyle(pathOf(), child).style?.stroke).toBe('green');
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, parent).style).toMatchObject({
+      color: 'red',
       stroke: 'blue',
       opacity: { overall: 0.8 },
-      fill: 'red',
     });
   });
 
-  it('子层 reset 和元素箭头主色不污染兄弟使用的配置', () => {
+  it('子层 reset 和元素箭头主色不污染兄弟使用的配置，显式箭头默认色不被路径主色覆盖', () => {
     const parent = mergeScopeDefaults({
       style: { color: 'red' },
       node: { style: { fill: 'blue' }, label: { textColor: 'orange' } },
@@ -55,14 +57,21 @@ describe('Scope 有效默认值', () => {
     const child = mergeScopeDefaults({ reset: ['node', 'path'], path: { arrow: {} } }, parent);
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, child).style).toEqual({});
     expect(child.node?.label).toBeUndefined();
-    expect(child.path?.label).toEqual({});
+    expect(child.path?.label).toBeUndefined();
     expect(child.path?.arrow).toEqual({});
     const arrow = { end: {} };
     expect(mergePathStyle(pathOf({ style: { color: 'gold' }, arrow }), parent).arrow?.end).toMatchObject({
-      color: 'gold',
+      color: 'green',
       scale: 2,
     });
-    expect(mergePathStyle(pathOf({ arrow }), parent).arrow?.end).toMatchObject({ color: 'red', scale: 2 });
+    expect(mergePathStyle(pathOf({ arrow }), parent).arrow?.end).toMatchObject({ color: 'green', scale: 2 });
+    const uncoloredArrowParent = mergeScopeDefaults({
+      style: { color: 'red' },
+      path: { arrow: { end: { scale: 2 } } },
+    });
+    expect(mergePathStyle(pathOf({ style: { color: 'gold' }, arrow }), uncoloredArrowParent).arrow?.end).toEqual({
+      scale: 2,
+    });
     expect(parent.path?.arrow).toEqual({ color: 'purple', end: { color: 'green', scale: 2 } });
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, parent).style?.fill).toBe('blue');
   });
@@ -82,13 +91,17 @@ describe('Scope 有效默认值', () => {
     expect(child.path).toEqual(keepPath ? parent.path : undefined);
   });
 
-  it('将范围主颜色传播到节点和路径通道', () => {
+  it('将范围主颜色作为独立 color 字段传播到节点和路径通道', () => {
     const frame = mergeScopeDefaults({ style: { color: 'red' } });
     const node = NodeSchema.parse({ type: 'node', position: [0, 0] });
 
-    expect(mergeNodeStyle(node, frame)).toMatchObject({
-      style: { fill: 'red', stroke: 'red', textColor: 'red' },
+    const mergedNode = mergeNodeStyle(node, frame);
+    expect(mergedNode).toMatchObject({
+      style: { color: 'red' },
     });
+    expect(mergedNode.style?.fill).toBeUndefined();
+    expect(mergedNode.style?.stroke).toBeUndefined();
+    expect(mergedNode.style?.textColor).toBeUndefined();
     expect(mergePathStyle(pathOf(), frame)).toMatchObject({
       style: { color: 'red' },
     });

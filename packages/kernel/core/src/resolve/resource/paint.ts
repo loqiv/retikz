@@ -1,12 +1,11 @@
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { strictObject } from 'zod';
 
-import type { PatternDefinition } from '../../contract';
+import type { CanonicalTheme, PatternDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
 import type { IRPaint, IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import { parseProviderPayload } from '../provider';
 import { resolveContextualColor } from '../style';
 import { DEFAULT_CANONICAL_THEME } from '../theme';

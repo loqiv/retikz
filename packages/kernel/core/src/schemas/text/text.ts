@@ -88,7 +88,7 @@ export const TextVisualSchema = strictObject({
   textColor: union([ContextualColorSchema, literal(NODE_TEXT_COLOR_CONTRAST)])
     .optional()
     .describe(
-      'Node text color: CSS color, theme color token ($color.* / $palette.*), [0, 1] master-color weight, or `contrast` (black/white from resolved static fill). Defaults to `currentColor`.',
+      'Node text color: CSS color, theme color token ($color.* / $palette.*), [0, 1] master-color weight, or `contrast` (black/white from resolved static fill). Defaults to `$color.foreground.primary` via theme.defaults.',
     ),
   font: FontSchema.optional().describe('Font spec for the inner text label. Missing fields use text defaults.'),
 });

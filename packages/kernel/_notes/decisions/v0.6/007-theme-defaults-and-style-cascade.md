@@ -77,7 +77,7 @@ ADR-005 与 ADR-006 确立了全局单一视觉入口 `IRScene.theme`、7 个闭
   - 因内置 `node.style` 已设定 `fill` / `stroke` / `textColor`，节点仅写 `color` 不会出现底色与文字同色不可见的事故；内置 `path.style` 设定 `color` 而省略 `stroke`，使 `<Path style={{ color }} />` 仍可一键同步着色线条与所有装饰。
 - **描边开关统一与自定义路径保护**：
   - 内置 `stroke` 路径与 `Node` 行为统一：默认描边，关闭描边统一显式声明 `stroke: 'none'`；
-  - 自定义 `PathDefinition`（如面状流带 `ribbon`）的 `isStrokeEnabled` 仅在非内置来源（外部/内联 `theme.defaults`、`Scope.defaults` 或路径实例自身）显式声明非 `'none'` 的 `stroke` 或显式 `strokeWidth` 时为 `true`，不因内置 `path.style` 意外激活面状路径描边。
+  - 自定义 `PathDefinition`（如面状流带 `ribbon`）的 `isStrokeEnabled` 在默认值通道上仅看显式非 `'none'` 的 `stroke`（不因内置或主题默认值中的 `strokeWidth` 意外激活面状路径描边），路径实例自身显式声明非 `'none'` 的 `stroke` 或 `strokeWidth` 仍照常开启描边。
 
 理由：
 
@@ -157,8 +157,6 @@ export type MergedStyleDefaults = {
     label?: IRPathLabelDefault;
     arrow?: IRArrowDetail;
     mark?: IRPathMarkDefault;
-    /** 是否由非内置来源（外部/内联 `theme.defaults` 或 `Scope.defaults`）显式声明了描边或线宽（供自定义 `PathDefinition` 判定 `isStrokeEnabled`） */
-    hasExplicitStroke?: boolean;
   };
 };
 

@@ -64,7 +64,6 @@ const resolveTestNode = (
     round: Math.round,
     irPath: ['children', 0],
     warn: () => {},
-    labelDistance: 8,
   });
 };
 
@@ -435,7 +434,7 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
           },
         },
       },
-      { theme, defaults: {} },
+      { theme, scopeDefaults: {}, defaults: theme.defaults },
     );
     const inner = resolveScopeInheritance(
       {
@@ -456,8 +455,8 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     expect(nodeFromInner.layout.padding).toEqual({ top: 10, right: 10, bottom: 10, left: 10 });
 
     const nodeFromReset = resolveTestNode({ type: 'node' }, { theme, scopeDefaults: resetScope.defaults });
-    expect(nodeFromReset.style.fill).toBe('transparent');
-    expect(nodeFromReset.style.strokeWidth).toBe(1);
+    expect(nodeFromReset.style.fill).toBe(theme.tokens.color.background.surface);
+    expect(nodeFromReset.style.strokeWidth).toBe(theme.tokens.stroke.normal);
   });
 
   it('T06-08：上下文色权重基于 background.base 预合成并与 contrast 联动；半透明 background.base fail-loud', () => {

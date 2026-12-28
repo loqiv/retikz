@@ -42,6 +42,9 @@ export const resolveNodeContent = (
     textColor,
   } = input;
   const { rootFontSize, isInlineMathEnabled, warn, irPath } = context;
+  if (text === undefined && label === undefined) {
+    return { text: undefined, label: undefined };
+  }
   const fontTokens = (context.theme ?? DEFAULT_CANONICAL_THEME).tokens.font;
   const baseFont = resolveFont(sourceFont, {
     rootFontSize,

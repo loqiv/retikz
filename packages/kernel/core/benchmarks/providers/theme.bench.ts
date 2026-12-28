@@ -1,5 +1,5 @@
 import { getDefaultCoreThemeTokens } from '@retikz/core';
-import type { ThemeTokenOverrides } from '@retikz/core';
+import type { ThemeOverrides } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
@@ -24,7 +24,7 @@ for (const mode of ['light', 'dark'] as const) {
         dimensions: ['Theme tokens', `${mode}/稀疏覆盖`, count ? `${count}色` : '保留默认palette'],
       },
       () => {
-        const overrides: ThemeTokenOverrides = {
+        const overrides: ThemeOverrides = {
           tokens: {
             color: { status: { error: '#ff0000' } },
             ...(count

@@ -1,4 +1,4 @@
-import type { InputTextBlockMeasurement, TextBlockMetrics, TextMeasurer } from '../../contract';
+import type { CanonicalTheme, InputTextBlockMeasurement, TextBlockMetrics, TextMeasurer } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import {
   DEFAULT_CANONICAL_THEME,
@@ -7,9 +7,8 @@ import {
   resolveFont,
   resolveTextBlock,
 } from '../../resolve';
-import type { LabelTextColorSource, MergedScopeDefaults, TextLineColorSource } from '../../resolve';
+import type { LabelTextColorSource, MergedStyleDefaults, TextLineColorSource } from '../../resolve';
 import type { IRTextBlock } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import { layoutTextBlock } from './layout';
 import type { TexLowerer } from './tex';
 
@@ -23,8 +22,8 @@ export type TextBlockMeasureContext = Readonly<{
   rootFontSize?: number;
   /** 当前场景生效的全局主题（用于解析 `$font.*`、缺省基准字号与行高倍率） */
   theme?: CanonicalTheme;
-  /** 当前作用域合并后的默认值；仅消费其中的 `node.style.font` 与 `node.layout` 文本排版字段 */
-  scopeDefaults?: MergedScopeDefaults;
+  /** 当前作用域合并后的默认值；省略时回退 `theme.defaults`，仅消费其中的 `node.style.font` 与 `node.layout` 文本排版字段 */
+  scopeDefaults?: MergedStyleDefaults;
 }>;
 
 /** 校验配置数值为正有限数 */
@@ -86,7 +85,7 @@ export const measureTextBlock = (
   const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
   const fontTokens = theme.tokens.font;
   const rootFontSize = context.rootFontSize ?? fontTokens.size;
-  const nodeDefaults = context.scopeDefaults?.node;
+  const nodeDefaults = (context.scopeDefaults ?? theme.defaults).node;
   const lineHeight = input.lineHeight ?? nodeDefaults?.layout.lineHeight;
   const maxTextWidth = input.maxTextWidth ?? nodeDefaults?.layout.maxTextWidth;
   const textWrap = input.textWrap ?? nodeDefaults?.layout.textWrap;

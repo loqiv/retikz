@@ -11,6 +11,7 @@ import {
   PlainCssColorSchema,
   PlainFontFamilySchema,
 } from '../style/tokens';
+import { StyleDefaultsSchema } from './defaults';
 
 const NonEmptyStaticPaletteSchema = array(PlainCssColorSchema).min(1);
 const MultiStopStaticPaletteSchema = array(PlainCssColorSchema).min(2);
@@ -124,8 +125,11 @@ export const ThemeSchema = strictObject({
   dark: ThemeTokensSchema.optional().describe(
     'Inline dark-mode abstract visual token overrides; validated in all modes and layered when mode is "dark".',
   ),
+  defaults: StyleDefaultsSchema.optional().describe(
+    'Scene-root default styles (forbids reset); layered over built-in/external defaults and preserved across Scope.defaults.reset.',
+  ),
 }).describe(
-  'Global scene theme configuration: external name/mode selection with optional inline tokens and dark overrides.',
+  'Global scene theme configuration: external name/mode selection with optional inline tokens, dark, and defaults overrides.',
 );
 
 export type IRThemeForegroundColors = ZodInfer<typeof ThemeForegroundColorsSchema>;

@@ -4,6 +4,7 @@ import type {
   AnyPathDefinition,
   ArrowDefinition,
   CanonicalDropShadow,
+  CanonicalTheme,
   MarkDefinition,
   PatternDefinition,
   ScenePrimitive,
@@ -11,9 +12,8 @@ import type {
   TextMeasurer,
   Transform,
 } from '../../contract';
-import type { CanonicalNodeBoundary, MergedScopeDefaults, PathResolution } from '../../resolve';
+import type { CanonicalNodeBoundary, MergedStyleDefaults, PathResolution } from '../../resolve';
 import type { IRPathBase, IRPosition, IRTarget } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import type { ComposedScopeTransform, CompileWarning } from '../_shared';
 import type { BoundaryStore, CompiledBoundaryGeometry } from '../boundary';
 import type { ClipRegistry, RegisterPaint } from '../resource';
@@ -29,7 +29,7 @@ export type InputPathCompilation = {
   /** 诊断位置 */
   irPath: PropertyPath;
   /** 有效样式默认值 */
-  scopeDefaults: MergedScopeDefaults;
+  scopeDefaults: MergedStyleDefaults;
   /** 当前主题 */
   theme: CanonicalTheme;
 };

@@ -100,6 +100,9 @@ const PathStructureSchema = strictObject({
 /** 路径视觉样式配置 */
 export const PathStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
+  color: GraphicColorSchema.shape.color.describe(
+    'Master color for [0, 1] tint weights and fallback for unset path stroke, arrows, marks, and labels (built-in path defaults omit stroke, so setting color recolors the whole path).',
+  ),
   ...GraphicFillSchema.shape,
   ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,

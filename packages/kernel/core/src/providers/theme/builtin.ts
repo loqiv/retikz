@@ -1,6 +1,19 @@
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
-import type { IRThemeTokens } from '../../schemas';
+import {
+  BlendMode,
+  BuiltinArrowShape,
+  BuiltinShape,
+  NodeLabelPlacement,
+  NodeLabelPosition,
+  NodeTextAlign,
+  PathFillRule,
+  PathLabelPosition,
+  PathLineCap,
+  PathLineJoin,
+  PathPositionMode,
+} from '../../schemas';
+import type { IRStyleDefaults, IRThemeTokens } from '../../schemas';
 import type { PlainCssColorValue } from '../../shared';
 import { ThemeMode } from '../../shared';
 
@@ -155,5 +168,63 @@ export const BUILTIN_DARK_TOKENS: IRThemeTokens = {
     lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.42)' },
     xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.46)' },
     '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.52)' },
+  },
+};
+
+/** Core 内置图元默认样式基线（直接引用抽象 Token，随 `mode` 自动响应明暗主题） */
+export const BUILTIN_DEFAULTS: IRStyleDefaults = {
+  style: {
+    opacity: 1,
+    lineCap: PathLineCap.Butt,
+    lineJoin: PathLineJoin.Miter,
+    blendMode: BlendMode.Normal,
+    dashOffset: 0,
+  },
+  node: {
+    shape: { type: BuiltinShape.Rectangle, params: { cornerRadius: '$radius.md' } },
+    style: {
+      fill: '$color.background.surface',
+      stroke: '$color.foreground.muted',
+      strokeWidth: '$stroke.normal',
+      textColor: '$color.foreground.primary',
+      font: { family: '$font.sans' },
+    },
+    layout: {
+      padding: { x: '$spacing.lg', y: '$spacing.md' },
+      margin: 0,
+      textAlign: NodeTextAlign.Middle,
+      textWrap: 'wrap',
+    },
+    label: {
+      position: NodeLabelPosition.Top,
+      placement: NodeLabelPlacement.Outside,
+      align: NodeTextAlign.Middle,
+      rotate: 'none',
+      keepUpright: false,
+      distance: '$spacing.lg',
+    },
+  },
+  path: {
+    style: {
+      color: '$color.foreground.primary',
+      strokeWidth: '$stroke.normal',
+      fillRule: PathFillRule.NonZero,
+    },
+    label: {
+      position: PathLabelPosition.Midway,
+      positionMode: PathPositionMode.Step,
+      distance: '$spacing.sm',
+      gap: '$spacing.sm',
+      keepUpright: true,
+    },
+    arrow: {
+      shape: BuiltinArrowShape.Stealth,
+      scale: 1,
+    },
+    mark: {
+      shape: BuiltinArrowShape.Stealth,
+      scale: 1,
+      positionMode: PathPositionMode.Length,
+    },
   },
 };

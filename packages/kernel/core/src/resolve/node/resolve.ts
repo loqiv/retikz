@@ -2,10 +2,11 @@ import { formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
+import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRAxisScale, IRBoxSize, IRNode, IRPaintValue } from '../../schemas';
 import { NodeSchema, NodeTextColor } from '../../schemas';
-import type { CanonicalTheme, PlainCssColorValue } from '../../shared';
+import type { PlainCssColorValue } from '../../shared';
 import { resolveAnimations } from '../animation';
 import { resolvePosition } from '../position';
 import { resolvePaint } from '../resource';
@@ -30,9 +31,6 @@ import type {
   NodeLabelSource,
   NodeLabelPrimaryColorSource,
 } from './types';
-
-/** 节点缺省内边距 */
-const DEFAULT_NODE_PADDING = 8;
 
 /** 将节点缩放展开为 x、y 两轴系数，未指定时为 1 */
 const expandAxisScale = (value: number | IRAxisScale | undefined): { x: number; y: number } => {
@@ -74,12 +72,15 @@ const expandNodeFields = (node: NodeColorSource, theme: CanonicalTheme, irPath: 
   return {
     ...source,
     position: source.position ?? DEFAULT_NODE_POSITION,
-    padding: resolveBoxSpacing(source.padding, DEFAULT_NODE_PADDING, theme.tokens.spacing, [
+    padding: resolveBoxSpacing(source.padding, theme.tokens.spacing.md, theme.tokens.spacing, [
       ...irPath,
       'layout',
       'padding',
     ]),
-    margin: resolveBoxSpacing(source.margin, 0, theme.tokens.spacing, [...irPath, 'layout', 'margin']),
+    margin:
+      typeof source.margin === 'number'
+        ? { top: source.margin, right: source.margin, bottom: source.margin, left: source.margin }
+        : resolveBoxSpacing(source.margin, 0, theme.tokens.spacing, [...irPath, 'layout', 'margin']),
     minimumSize: expandBoxSize(source.minimumSize),
     scale: expandAxisScale(scale),
     text: expandNodeText(text),
@@ -88,7 +89,10 @@ const expandNodeFields = (node: NodeColorSource, theme: CanonicalTheme, irPath: 
     rotate: rotate ?? 0,
     strokeWidth: resolvedStrokeWidth,
     dashPattern: resolveDashPattern(source.dashPattern, dashed, dotted),
-    shadow: resolveDropShadow(source.shadow, theme.tokens, [...irPath, 'style', 'shadow']),
+    shadow:
+      source.shadow === undefined || source.shadow === 'none'
+        ? undefined
+        : resolveDropShadow(source.shadow, theme.tokens, [...irPath, 'style', 'shadow']),
   };
 };
 
@@ -152,22 +156,19 @@ const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorConte
  */
 export const resolveNode = (source: IRNode, context: NodeResolveContext): CanonicalNode => {
   const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
-  const mergedNode = mergeNodeStyle(source, context.scopeDefaults);
-  const mergedLabelDefault = context.scopeDefaults.node?.label ?? {};
-  const resolvedDefaultLabelColor =
-    mergedLabelDefault.color === undefined
-      ? undefined
-      : resolveColorToken(mergedLabelDefault.color, theme.tokens, [...context.irPath, 'label', 'color']);
+  const effectiveDefaults = context.scopeDefaults ?? theme.defaults;
+  const mergedNode = mergeNodeStyle(source, effectiveDefaults);
+  const mergedLabelDefault = effectiveDefaults.node?.label ?? {};
   const labelWasArray = Array.isArray(mergedNode.label);
   const labelsMaterialized: NodeLabelSource = {
     ...mergedNode,
-    label: expandNodeLabels(mergedNode.label, mergedLabelDefault, context.labelDistance),
+    label: expandNodeLabels(mergedNode.label, mergedLabelDefault, theme, context.irPath),
   };
   const primaryColorsResolved = resolveNodePrimaryColors(labelsMaterialized, { theme, irPath: context.irPath });
   const contrastResolved = resolveNodeTextColor(primaryColorsResolved, mergedLabelDefault.textColor, context.warn);
   const dependentColorsResolved = resolveNodeDependentColors(
     contrastResolved,
-    resolvedDefaultLabelColor,
+    mergedLabelDefault.color,
     { ...context, theme },
     labelWasArray,
   );

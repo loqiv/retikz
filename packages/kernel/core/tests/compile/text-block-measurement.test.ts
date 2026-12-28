@@ -61,7 +61,6 @@ const measureEquivalentNodeContent = (
     scopeDefaults,
     rootFontSize,
     nodeDistance: 20,
-    labelDistance: 6,
     isInlineMathEnabled: options.lowerTex !== undefined,
     round: value => value,
     irPath: ['children', 0],

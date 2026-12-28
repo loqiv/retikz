@@ -1,19 +1,20 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { ShapeDefinition, ClipDefinition } from '../../contract';
+import type { CanonicalTheme, ClipDefinition, ShapeDefinition } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
-import type { IRScope, IRScopePosition, IRTransform, ScopeBoundingShape, IRAnimationTrack } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
+import type { IRAnimationTrack, IRScope, IRScopePosition, IRTransform, ScopeBoundingShape } from '../../schemas';
 import type { CanonicalNodeShape } from '../node';
-import type { CanonicalPolarPosition, CanonicalBetweenPosition, CanonicalOffsetPosition } from '../position';
+import type { CanonicalBetweenPosition, CanonicalOffsetPosition, CanonicalPolarPosition } from '../position';
 import type { ClipResolution } from '../resource';
-import type { MergedScopeDefaults } from '../style';
+import type { MergedStyleDefaults } from '../style';
 
-/** Scope 向下传递的已确定默认配置与全局主题 */
+/** Scope 向下传递的已确定默认配置与全局主题（分离 `theme.defaults` 与 Scope 链路覆写） */
 export type CanonicalScopeInheritance = {
-  /** 合并后的子元素默认配置 */
-  defaults: MergedScopeDefaults;
-  /** 场景全局生效的主题 */
+  /** 合并 `theme.defaults` 与 `scopeDefaults` 后的当前有效子元素默认配置 */
+  defaults: MergedStyleDefaults;
+  /** 仅累积 Scope 链路自身的局部默认覆写（受 `Scope.defaults.reset` 隔离） */
+  scopeDefaults: MergedStyleDefaults;
+  /** 场景全局生效的主题（含不可被 `Scope.defaults.reset` 清空的 `theme.defaults`） */
   theme: CanonicalTheme;
 };
 
