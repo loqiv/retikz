@@ -26,6 +26,7 @@ type SpyCanvasContext = Pick<
   | 'createLinearGradient'
   | 'createPattern'
   | 'fill'
+  | 'fillRect'
   | 'fillText'
   | 'lineTo'
   | 'moveTo'
@@ -35,6 +36,7 @@ type SpyCanvasContext = Pick<
   | 'setLineDash'
   | 'setTransform'
   | 'stroke'
+  | 'strokeRect'
   | 'transform'
 > & {
   /** 按调用顺序记录的绘制 API 及状态快照 */
@@ -82,6 +84,7 @@ const createSpyCanvasContext = (): SpyCanvasContext => {
       return { setTransform: vi.fn() };
     },
     fill: record('fill'),
+    fillRect: record('fillRect'),
     fillText: record('fillText'),
     lineTo: record('lineTo'),
     moveTo: record('moveTo'),
@@ -91,6 +94,7 @@ const createSpyCanvasContext = (): SpyCanvasContext => {
     setLineDash: record('setLineDash'),
     setTransform: record('setTransform'),
     stroke: record('stroke'),
+    strokeRect: record('strokeRect'),
     transform: record('transform'),
   };
 
@@ -130,9 +134,7 @@ describe('renderToCanvas 规格', () => {
       'setTransform',
       'clearRect',
       'setTransform',
-      'beginPath',
-      'rect',
-      'fill',
+      'fillRect',
     ]);
     expect(context.calls[0].args).toEqual([1, 0, 0, 1, 0, 0]);
     expect(context.calls[1].args).toEqual([0, 0, 300, 150]);

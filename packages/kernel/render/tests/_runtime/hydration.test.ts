@@ -363,6 +363,10 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
           if (key === 'isPointInPath')
             return (x: number, y: number) => x >= state.currentX && x <= state.currentX + 20 && y >= 0 && y <= 20;
           if (key === 'isPointInStroke') return () => false;
+          if (key === 'fillRect')
+            return (x: number) => {
+              if (this.isConnected) fills.push(Object.freeze({ x, alpha: target.globalAlpha }));
+            };
           if (key === 'fill')
             return () => {
               if (this.isConnected) fills.push(Object.freeze({ x: state.currentX, alpha: target.globalAlpha }));

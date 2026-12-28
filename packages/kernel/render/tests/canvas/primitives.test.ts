@@ -44,11 +44,9 @@ describe('drawScene 规格', () => {
     drawScene(context as unknown as CanvasRenderingContext2D, scene);
 
     expect(context.calls.map(call => call.name).filter(name => name !== 'save' && name !== 'restore')).toEqual([
-      'beginPath',
-      'rect',
-      'fill',
+      'fillRect',
       'setLineDash',
-      'stroke',
+      'strokeRect',
       'beginPath',
       'ellipse',
       'fill',
@@ -63,12 +61,10 @@ describe('drawScene 规格', () => {
       'stroke',
       'fillText',
       'translate',
-      'beginPath',
-      'rect',
       'setLineDash',
-      'stroke',
+      'strokeRect',
     ]);
-    expect(context.calls.find(call => call.name === 'rect')?.args).toEqual([1, 2, 30, 20]);
+    expect(context.calls.find(call => call.name === 'fillRect')?.args).toEqual([1, 2, 30, 20]);
     expect(context.calls.find(call => call.name === 'ellipse')?.args.slice(0, 4)).toEqual([50, 20, 10, 5]);
     expect(context.calls.find(call => call.name === 'fillText')?.args).toEqual(['Hello', 4, 6]);
     expect(context.lineWidth).toBe(1);
@@ -90,7 +86,7 @@ describe('drawScene 规格', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, isolatedScene);
 
-    const strokeCalls = context.calls.filter(call => call.name === 'stroke');
+    const strokeCalls = context.calls.filter(call => call.name === 'stroke' || call.name === 'strokeRect');
 
     expect(strokeCalls.map(call => call.lineWidth)).toEqual([20, 1]);
   });
@@ -323,8 +319,8 @@ describe('drawScene 填充/描边 "none"', () => {
     drawScene(context as unknown as CanvasRenderingContext2D, s);
 
     // 只有第一个 rect 填充 / 描边；fill="none" / stroke="none" 的 ellipse 一律不画
-    expect(context.calls.filter(c => c.name === 'fill').length).toBe(1);
-    expect(context.calls.filter(c => c.name === 'stroke').length).toBe(1);
+    expect(context.calls.filter(c => c.name === 'fill' || c.name === 'fillRect').length).toBe(1);
+    expect(context.calls.filter(c => c.name === 'stroke' || c.name === 'strokeRect').length).toBe(1);
   });
 
   it('显式非正线宽只填充，不描边且跳过零缩放箭头', () => {
@@ -358,8 +354,8 @@ describe('drawScene 填充/描边 "none"', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, zeroWidthScene);
 
-    expect(context.calls.filter(call => call.name === 'fill')).toHaveLength(1);
-    expect(context.calls.filter(call => call.name === 'stroke')).toHaveLength(0);
+    expect(context.calls.filter(call => call.name === 'fill' || call.name === 'fillRect')).toHaveLength(1);
+    expect(context.calls.filter(call => call.name === 'stroke' || call.name === 'strokeRect')).toHaveLength(0);
     expect(context.calls.filter(call => call.name === 'scale')).toHaveLength(0);
   });
 
@@ -519,8 +515,12 @@ describe('Canvas 图片描边与 CSS var() 统一解析', () => {
       onWarn: warning => warnings.push(warning.message),
     });
 
-    const fills = ctx.calls.filter(call => call.name === 'fill').map(call => call.fillStyle);
-    const strokes = ctx.calls.filter(call => call.name === 'stroke').map(call => call.strokeStyle);
+    const fills = ctx.calls
+      .filter(call => call.name === 'fill' || call.name === 'fillRect')
+      .map(call => call.fillStyle);
+    const strokes = ctx.calls
+      .filter(call => call.name === 'stroke' || call.name === 'strokeRect')
+      .map(call => call.strokeStyle);
     const texts = ctx.calls.filter(call => call.name === 'fillText').map(call => call.fillStyle);
 
     expect(fills).toEqual(['#2563eb', '#0f172a']);

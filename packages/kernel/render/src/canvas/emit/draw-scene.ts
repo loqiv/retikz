@@ -4,6 +4,7 @@ import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../../_s
 import type { CanvasDrawRuntime, DrawOptions, InternalDrawOptions } from './_shared';
 import { applySceneCamera } from './animate';
 import { drawPrimitive } from './primitives';
+import { createCanvasStateTracker } from './state';
 
 /** 带内部虚拟时钟覆盖能力的 Canvas 场景绘制入口（包内供 Canvas 运行时与测试消费） */
 export const drawSceneWithClock = (
@@ -13,6 +14,7 @@ export const drawSceneWithClock = (
 ): void => {
   const runtime: CanvasDrawRuntime = {
     context2d,
+    state: createCanvasStateTracker(context2d),
     options,
     resources: getSceneResourceMap(scene),
     gradientPatternCache: new Map(),
@@ -24,22 +26,23 @@ export const drawSceneWithClock = (
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
   const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   let visited = 0;
-  if (hasCamera) {
+  if (scene.primitives.length > 0) {
+    // 外围以单次 save/restore 保护调用方传入的宿主上下文状态与变换
     context2d.save();
     try {
-      applySceneCamera(
-        context2d,
-        scene,
-        rootAnimationTime,
-        options.includeManualCamera,
-        options.resolveCameraTriggerTime,
-      );
+      if (hasCamera) {
+        applySceneCamera(
+          context2d,
+          scene,
+          rootAnimationTime,
+          options.includeManualCamera,
+          options.resolveCameraTriggerTime,
+        );
+      }
       for (const primitive of scene.primitives) visited += drawPrimitive(runtime, primitive);
     } finally {
       context2d.restore();
     }
-  } else {
-    for (const primitive of scene.primitives) visited += drawPrimitive(runtime, primitive);
   }
 
   if (options.trace !== undefined) {

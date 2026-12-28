@@ -53,7 +53,9 @@ const createCtx = (): SpyCtx => {
     'arc',
     'ellipse',
     'fill',
+    'fillRect',
     'stroke',
+    'strokeRect',
     'setLineDash',
     'translate',
     'scale',
@@ -119,9 +121,11 @@ describe('Happy：drawScene({time}) 应用通道', () => {
     ];
     const ctx = createCtx();
     drawScene(ctx, scene([rect({ opacity: 0.5, stroke: '#000', dashPattern: [4, 2], animations })]), { time: 200 });
-    expect(ctx.calls.find(call => call.name === 'fill')?.globalAlpha).toBeCloseTo(0.25);
-    expect(ctx.calls.find(call => call.name === 'stroke')?.globalAlpha).toBeCloseTo(0.125);
-    expect(ctx.calls.find(call => call.name === 'stroke')?.lineDashOffset).toBe(0);
+    expect(ctx.calls.find(call => call.name === 'fill' || call.name === 'fillRect')?.globalAlpha).toBeCloseTo(0.25);
+    expect(ctx.calls.find(call => call.name === 'stroke' || call.name === 'strokeRect')?.globalAlpha).toBeCloseTo(
+      0.125,
+    );
+    expect(ctx.calls.find(call => call.name === 'stroke' || call.name === 'strokeRect')?.lineDashOffset).toBe(0);
   });
 
   it.each([false, true])('pathDraw 优先于 dashOffset，与声明顺序无关：%s', reverse => {
@@ -147,7 +151,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       time: 200,
       onWarn: warn,
     });
-    expect(ctx.calls.find(call => call.name === 'stroke')?.lineDashOffset).toBe(20);
+    expect(ctx.calls.find(call => call.name === 'stroke' || call.name === 'strokeRect')?.lineDashOffset).toBe(20);
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({ message: expect.stringContaining('dashOffset conflicts with pathDraw') }),
     );
@@ -305,7 +309,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       ]),
       { time: 200 },
     );
-    const fillCall = ctx.calls.find(c => c.name === 'fill');
+    const fillCall = ctx.calls.find(c => c.name === 'fill' || c.name === 'fillRect');
 
     expect(fillCall?.globalAlpha).toBeCloseTo(0.5);
     expect(ctx.globalAlpha).toBe(1);
@@ -620,7 +624,9 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
     { resolvePrimitiveAnimation: resolve },
   );
   expect(resolve.mock.calls.map(call => call[0])).toEqual(['A', 'B']);
-  expect(ctx.calls.filter(call => call.name === 'fill').map(call => call.globalAlpha)).toEqual([0.25, 0.75]);
+  expect(
+    ctx.calls.filter(call => call.name === 'fill' || call.name === 'fillRect').map(call => call.globalAlpha),
+  ).toEqual([0.25, 0.75]);
 });
 
 it('pathDraw 完成态（v >= 1）清空原始 dashPattern，与 SVG 实线完成态对齐', () => {

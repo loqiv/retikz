@@ -119,7 +119,7 @@ const makeRecordingCtx = (
 
   return new Proxy(state, {
     get(target, prop) {
-      if (prop === 'fill' || prop === 'stroke') {
+      if (prop === 'fill' || prop === 'stroke' || prop === 'fillRect' || prop === 'strokeRect') {
         return () => {
           for (const key of [
             'shadowOffsetX',

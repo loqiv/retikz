@@ -941,6 +941,11 @@ describe('Canvas 事务回滚与宿主样式失效守卫（L-03 / L-07）', () =
               lastRectX = x;
             };
           }
+          if (key === 'fillRect') {
+            return (x: number) => {
+              filledRects.push({ x, fillStyle: state.fillStyle });
+            };
+          }
           if (key === 'fill') {
             return () => {
               filledRects.push({ x: lastRectX, fillStyle: state.fillStyle });

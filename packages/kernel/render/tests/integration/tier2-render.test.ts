@@ -61,6 +61,8 @@ describe('Tier 2 composite —— renderer 对照', () => {
     expect(scene).not.toHaveProperty('theme');
     expect(svg).toContain('<rect');
     expect(svg).toContain('fill="#123456"');
-    expect(ctx.calls).toContainEqual(expect.objectContaining({ name: 'fill', fillStyle: '#123456' }));
+    expect(
+      ctx.calls.some(call => (call.name === 'fill' || call.name === 'fillRect') && call.fillStyle === '#123456'),
+    ).toBe(true);
   });
 });

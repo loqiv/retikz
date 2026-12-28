@@ -11,7 +11,7 @@ export const drawPathArrows = (runtime: CanvasDrawRuntime, primitive: PathPrimit
   const strokeWidth = primitive.strokeWidth ?? 1;
   if (!(strokeWidth > 0)) return;
 
-  const { context2d } = runtime;
+  const { context2d, state } = runtime;
   for (const [spec, end] of [
     [primitive.arrowStart, 'start'],
     [primitive.arrowEnd, 'end'],
@@ -20,13 +20,12 @@ export const drawPathArrows = (runtime: CanvasDrawRuntime, primitive: PathPrimit
     const placement = getPathArrowPlacement(primitive.commands, end);
     if (!placement) continue;
 
-    context2d.save();
-    try {
+    state.withScope(() => {
       if (spec.opacity !== undefined) context2d.globalAlpha *= spec.opacity;
       // marker 在独立坐标系渲染（如 SVG defs marker），描边样式不继承 path 的 lineCap / lineJoin / lineWidth
-      context2d.lineCap = 'butt';
-      context2d.lineJoin = 'miter';
-      context2d.lineWidth = 1;
+      state.setLineCap('butt');
+      state.setLineJoin('miter');
+      state.setLineWidth(1);
       applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, strokeWidth));
 
       const markerRuntime: CanvasDrawRuntime = {
@@ -35,8 +34,6 @@ export const drawPathArrows = (runtime: CanvasDrawRuntime, primitive: PathPrimit
         contextStroke: primitive.stroke,
       };
       for (const child of spec.marker) runtime.drawPrimitive(markerRuntime, child);
-    } finally {
-      context2d.restore();
-    }
+    });
   }
 };
