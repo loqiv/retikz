@@ -1,10 +1,11 @@
+import type { CssColorValue } from '@retikz/core';
 import { extensionArrowDefinitions } from '@retikz/extension';
 import { Draw, Layout, Node, Text } from '@retikz/react';
 import type { FC } from 'react';
 
 type ArrowSample = Readonly<{
   name: string;
-  color: string;
+  color: CssColorValue;
 }>;
 
 const SAMPLES: ReadonlyArray<ArrowSample> = [

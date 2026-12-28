@@ -1,6 +1,5 @@
-import type { CssColorValue, ThemeMode, ThemeColorOverrides } from '@retikz/core';
+import type { IRThemeTokens, PlainCssColorValue, ThemeMode, ThemeTokenOverrides } from '@retikz/core';
 import { defineTheme } from '@retikz/core';
-import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import { PreviewTheme } from '../constants';
 
@@ -127,7 +126,10 @@ const tonePresets: Record<ReferenceStyle, Record<ThemeMode, ReadonlyArray<Tone>>
   },
 };
 
-const semanticPresets: Record<ReferenceStyle, Record<ThemeMode, NonNullable<ThemeColorOverrides['semantic']>>> = {
+const statusPresets: Record<
+  ReferenceStyle,
+  Record<ThemeMode, NonNullable<NonNullable<IRThemeTokens['color']>['status']>>
+> = {
   academic: {
     light: {
       error: 'hsl(0, 68%, 42%)',
@@ -166,15 +168,20 @@ const semanticPresets: Record<ReferenceStyle, Record<ThemeMode, NonNullable<Them
   },
 };
 
-const resolveColors = (style: ReferenceStyle, mode: ThemeMode): ThemeColorOverrides => {
-  const categorical = hues.map((hue, index) => {
+const resolveTokens = (style: ReferenceStyle, mode: ThemeMode): ThemeTokenOverrides => {
+  const categorical = hues.map((hue, index): PlainCssColorValue => {
     const [saturation, lightness] = tonePresets[style][mode][index];
     return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-  }) as unknown as NonEmptyReadonlyArray<CssColorValue>;
-  return { semantic: semanticPresets[style][mode], categorical };
+  });
+  return {
+    tokens: {
+      color: { status: statusPresets[style][mode] },
+      palette: { categorical },
+    },
+  };
 };
 
 /** docs 维护的三个 Core reference Theme definitions */
 export const PreviewCoreThemeDefinitions = [PreviewTheme.Academic, PreviewTheme.Vibrant, PreviewTheme.Clean].map(
-  style => defineTheme({ name: style, resolve: ({ mode }) => resolveColors(style, mode) }),
+  style => defineTheme({ name: style, resolve: ({ mode }) => resolveTokens(style, mode) }),
 );

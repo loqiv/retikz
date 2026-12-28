@@ -16,7 +16,7 @@ export type ScopeTransformResolutionProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示直接中心与固有包络中心两条 pivot 来源汇入自身变换，再推导最终平移 */

@@ -16,7 +16,7 @@ export type BlendBoundaryProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 对照当前逐图元合成与离屏隔离组合成的边界差异 */

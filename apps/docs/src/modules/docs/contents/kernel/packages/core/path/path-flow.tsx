@@ -16,7 +16,7 @@ export type PathFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 IRPath → PathResolution → CompiledPath 横向主链、上下游上下文与 compilePath 分组步骤 */

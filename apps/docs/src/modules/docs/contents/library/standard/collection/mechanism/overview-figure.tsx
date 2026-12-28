@@ -11,7 +11,7 @@ export type OverviewFigureProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示集合从输入解析、自然测量到分配与回放的六步主链 */

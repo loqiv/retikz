@@ -18,7 +18,7 @@ Source omits positions and routes derived by layout. Runtime Definition defaults
 
 ## Component declarations
 
-#### <ApiSourceLink label={"FlowDiagram"} path={"packages/diagram/link-react/src/flow/FlowDiagram.tsx"} startLine={234}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/diagram/link-react/src/flow/authoring.ts"} startLine={174}>FlowDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagram"} path={"packages/diagram/link-react/src/flow/FlowDiagram.tsx"} startLine={233}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/diagram/link-react/src/flow/authoring.ts"} startLine={168}>FlowDiagramProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -327,17 +327,17 @@ export declare const FlowNode: {
                   dashOffset?: number | undefined;
                   stroke?: IRPaintValue | undefined;
                   shadow?:
-                    | '2xl'
-                    | 'lg'
-                    | 'md'
+                    | '$shadow.2xl'
+                    | '$shadow.lg'
+                    | '$shadow.md'
+                    | '$shadow.sm'
+                    | '$shadow.xl'
                     | 'none'
-                    | 'sm'
-                    | 'xl'
                     | {
                         blur?: number | undefined;
                         color?: string | undefined;
                         opacity?: number | undefined;
-                        preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                        preset: '$shadow.2xl' | '$shadow.lg' | '$shadow.md' | '$shadow.sm' | '$shadow.xl';
                         offsetX?: number | undefined;
                         offsetY?: number | undefined;
                       }
@@ -506,17 +506,17 @@ export declare const FlowNode: {
               | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
               | undefined;
             shadow?:
-              | '2xl'
-              | 'lg'
-              | 'md'
+              | '$shadow.2xl'
+              | '$shadow.lg'
+              | '$shadow.md'
+              | '$shadow.sm'
+              | '$shadow.xl'
               | 'none'
-              | 'sm'
-              | 'xl'
               | {
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
-                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  preset: '$shadow.2xl' | '$shadow.lg' | '$shadow.md' | '$shadow.sm' | '$shadow.xl';
                   offsetX?: number | undefined;
                   offsetY?: number | undefined;
                 }
@@ -696,7 +696,6 @@ export type FlowNodesProps = Readonly<{
 | `pointerEvents?`       | `"none"`                                                                                                                                                                                                           | —       | Disable pointer targeting without changing layout.                                                                         |
 | `rank?`                | `number`                                                                                                                                                                                                           | —       | Optional rank constraint within the nearest Flow scope.                                                                    |
 | `routing?`             | `FlowGroupProps["routing"]`                                                                                                                                                                                        | —       | Routing default for Edges in this Group scope.                                                                             |
-| `theme?`               | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                 |
 | `zIndex?`              | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it. |
 | `props` (Parameter)    | `P`                                                                                                                                                                                                                | —       | —                                                                                                                          |
 | `context?` (Parameter) | `any`                                                                                                                                                                                                              | —       | —                                                                                                                          |
@@ -1213,17 +1212,17 @@ export declare const FlowEdge: {
               | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
               | undefined;
             shadow?:
-              | '2xl'
-              | 'lg'
-              | 'md'
+              | '$shadow.2xl'
+              | '$shadow.lg'
+              | '$shadow.md'
+              | '$shadow.sm'
+              | '$shadow.xl'
               | 'none'
-              | 'sm'
-              | 'xl'
               | {
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
-                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  preset: '$shadow.2xl' | '$shadow.lg' | '$shadow.md' | '$shadow.sm' | '$shadow.xl';
                   offsetX?: number | undefined;
                   offsetY?: number | undefined;
                 }
@@ -1270,17 +1269,17 @@ export declare const FlowEdge: {
               | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
               | undefined;
             shadow?:
-              | '2xl'
-              | 'lg'
-              | 'md'
+              | '$shadow.2xl'
+              | '$shadow.lg'
+              | '$shadow.md'
+              | '$shadow.sm'
+              | '$shadow.xl'
               | 'none'
-              | 'sm'
-              | 'xl'
               | {
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
-                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  preset: '$shadow.2xl' | '$shadow.lg' | '$shadow.md' | '$shadow.sm' | '$shadow.xl';
                   offsetX?: number | undefined;
                   offsetY?: number | undefined;
                 }
@@ -1345,17 +1344,17 @@ export declare const FlowEdge: {
               | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
               | undefined;
             shadow?:
-              | '2xl'
-              | 'lg'
-              | 'md'
+              | '$shadow.2xl'
+              | '$shadow.lg'
+              | '$shadow.md'
+              | '$shadow.sm'
+              | '$shadow.xl'
               | 'none'
-              | 'sm'
-              | 'xl'
               | {
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
-                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  preset: '$shadow.2xl' | '$shadow.lg' | '$shadow.md' | '$shadow.sm' | '$shadow.xl';
                   offsetX?: number | undefined;
                   offsetY?: number | undefined;
                 }
@@ -1801,7 +1800,6 @@ export type FlowEdgesProps = Readonly<{
 | `position?`                      | `InputFlowDiagram['position']`                                                                                                                | `[0,0]`                            | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 | `presentation?`                  | `InputFlowDiagram['presentation']`                                                                                                            | —                                  | Optional complete Link Presentation.                                                                                                           |
 | `routing?`                       | `InputFlowDiagram['routing']`                                                                                                                 | —                                  | Root Flow edge routing default.                                                                                                                |
-| `theme?`                         | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —                                  | Sparse Theme override inherited by this Scope descendants.                                                                                     |
 | `transforms?`                    | `InputFlowDiagram['transforms']`                                                                                                              | —                                  | Local transforms on all children; the last item acts first.                                                                                    |
 | `zIndex?`                        | `number`                                                                                                                                      | —                                  | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
 | `input` (Parameter)              | `FlowDiagramOptions`                                                                                                                          | —                                  | Flow nodes, groups, layouts, edges, presentation frame, and optional extension definitions                                                     |
@@ -2604,7 +2602,7 @@ export type FlowSmoothRouting = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildFlowLayoutCatalog"} path={"packages/diagram/link/src/flow/providers/layout/registry.ts"} startLine={143}>buildFlowLayoutCatalog</ApiSourceLink>
+#### <ApiSourceLink label={"buildFlowLayoutCatalog"} path={"packages/diagram/link/src/flow/providers/layout/registry.ts"} startLine={138}>buildFlowLayoutCatalog</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2832,7 +2830,6 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | `position?`       | `IRFlowDiagram["position"]`                                                                                                                   | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 | `presentation?`   | `IRFlowDiagram["presentation"]`                                                                                                               | —       | Optional complete Link Presentation.                                                                                                           |
 | `routing?`        | `IRFlowDiagram["routing"]`                                                                                                                    | —       | Root Flow edge routing default.                                                                                                                |
-| `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                     |
 | `transforms?`     | `IRFlowDiagram["transforms"]`                                                                                                                 | —       | Local transforms on all children; the last item acts first.                                                                                    |
 | `type`            | `"flow"`                                                                                                                                      | —       | Flow Diagram Source discriminator.                                                                                                             |
 | `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |

@@ -2,7 +2,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Star"} path={"packages/library/standard-react/src/shape/Star.tsx"} startLine={26}>Star</ApiSourceLink> / <ApiSourceLink label={"StarProps"} path={"packages/library/standard-react/src/shape/Star.tsx"} startLine={14}>StarProps</ApiSourceLink>
+#### <ApiSourceLink label={"Star"} path={"packages/library/standard-react/src/shape/Star.tsx"} startLine={26}>Star</ApiSourceLink> / <ApiSourceLink label={"StarProps"} path={"packages/library/standard-react/src/shape/Star.tsx"} startLine={13}>StarProps</ApiSourceLink>
 
 **公共属性**
 
@@ -83,7 +83,7 @@ export type StarProps = InputStar &
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputStar"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={13}>InputStar</ApiSourceLink>
+#### <ApiSourceLink label={"InputStar"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={14}>InputStar</ApiSourceLink>
 
 **公共属性**
 
@@ -146,7 +146,7 @@ export type InputStar = InputShape<IRStar>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"starInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={19}>starInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"starInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={20}>starInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const starInputEmbedAdapter: InputEmbedAdapter<InputStar & { id?: string }>;
@@ -154,7 +154,7 @@ export declare const starInputEmbedAdapter: InputEmbedAdapter<InputStar & { id?:
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRStar"} path={"packages/library/standard/src/shape/star/schema.ts"} startLine={60}>IRStar</ApiSourceLink>
+#### <ApiSourceLink label={"IRStar"} path={"packages/library/standard/src/shape/star/schema.ts"} startLine={54}>IRStar</ApiSourceLink>
 
 **公共属性**
 
@@ -219,13 +219,13 @@ export type IRStar = ZodInput<typeof StarSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StarSchema"} path={"packages/library/standard/src/shape/star/schema.ts"} startLine={40}>StarSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StarSchema"} path={"packages/library/standard/src/shape/star/schema.ts"} startLine={34}>StarSchema</ApiSourceLink>
 
 <ZodSchema name="StarSchema" />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"starDefinition"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={12}>starDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"starDefinition"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={13}>starDefinition</ApiSourceLink>
 
 ```ts
 export const starDefinition = defineComposite({
@@ -238,7 +238,7 @@ export const starDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"starProvider"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={33}>starProvider</ApiSourceLink>
+#### <ApiSourceLink label={"starProvider"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={34}>starProvider</ApiSourceLink>
 
 ```ts
 export const starProvider: CoreDependencyProvider = Object.freeze({
@@ -249,7 +249,7 @@ export const starProvider: CoreDependencyProvider = Object.freeze({
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createStar"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={26}>createStar</ApiSourceLink>
+#### <ApiSourceLink label={"createStar"} path={"packages/library/standard/src/shape/star/composite.ts"} startLine={27}>createStar</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

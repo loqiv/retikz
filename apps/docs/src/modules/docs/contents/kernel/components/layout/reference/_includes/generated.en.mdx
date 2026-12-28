@@ -6,7 +6,7 @@ For initial setup, see [Basic usage](/kernel/components/layout/usage). React pro
 **Additional notes**
 
 - **Required and omitted fields**: `type`, `version`, and `children` are required; `theme`, `viewBox`, and `animations` may be omitted. Validation does not fill in the latter three fields; automatic framing and theme inheritance are handled during compilation.
-- **Theme inheritance**: When the scene root specifies no theme, it starts from the default light environment. A child Scope overrides only explicitly supplied theme fields and inherits the rest.
+- **Theme resolution**: When the scene root specifies no theme, it starts from the default light environment. The entire scene shares one resolved theme; Scopes only manage style defaults.
 - **Framing and size**: Coordinates increase rightward and downward, using scene coordinate units rather than host CSS dimensions. An explicit viewport receives no additional automatic padding; when omitted, framing is derived from content bounds and the padding in the compile options.
 - **Camera animation**: Animation may change framing during playback; static layout retains the framing at the end of the animation.
 - **Child nodes**: Node, Path, Coordinate, Scope, and composite nodes are supported.
@@ -21,27 +21,29 @@ Renders either JSX children or a complete IR scene as SVG or Canvas; exactly one
 
 <ApiTable>
 
-| Member                 | Type                                                                     | Default                 | Description                                                                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animate?`             | `boolean`                                                                | `shouldEnableAnimation` | Enable playback; defaults to the system reduced-motion preference                                                                                                    |
-| `animationRef?`        | `Ref<AnimationControls \| null>`                                         | —                       | Animation controller ref                                                                                                                                             |
-| `animations?`          | `SceneOptions['animations']`                                             | —                       | —                                                                                                                                                                    |
-| `authoring?`           | `unknown`                                                                | —                       | Authoring metadata retained during normalization; excluded from Core IR                                                                                              |
-| `className?`           | `string`                                                                 | —                       | Host className                                                                                                                                                       |
-| `readonly compile?`    | `CompileOptions`                                                         | —                       | Compile options                                                                                                                                                      |
-| `handlers?`            | `HydrationHandlers`                                                      | —                       | Initial event handlers keyed by drawing element ID                                                                                                                   |
-| `height?`              | `number`                                                                 | `calculateDisplaySize`  | Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio |
-| `idPrefix?`            | `string`                                                                 | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
-| `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`                  | —                       | Fires after artifacts have been committed, only when explicitly enabled with `reconciler={{ shouldCaptureArtifacts: true }}`.                                        |
-| `onCompileResult?`     | `(result: CompileResult) => void`                                        | —                       | Notification of the complete Core compilation result                                                                                                                 |
-| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`                             | —                       | Receives structured reconciler and render diagnostics                                                                                                                |
-| `readonly reconciler?` | `LayerReconcilerOptions`                                                 | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
-| `renderer?`            | `RenderMode`                                                             | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
-| `snapshotAt?`          | `number`                                                                 | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |
-| `style?`               | `CSSProperties`                                                          | —                       | Host inline styles                                                                                                                                                   |
-| `theme?`               | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | —                       | —                                                                                                                                                                    |
-| `viewBox?`             | `{ x: number; y: number; width: number; height: number; }`               | —                       | —                                                                                                                                                                    |
-| `width?`               | `number`                                                                 | `calculateDisplaySize`  | Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio  |
+| Member                 | Type                                                       | Default                 | Description                                                                                                                                                          |
+| ---------------------- | ---------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animate?`             | `boolean`                                                  | `shouldEnableAnimation` | Enable playback; defaults to the system reduced-motion preference                                                                                                    |
+| `animationRef?`        | `Ref<AnimationControls \| null>`                           | —                       | Animation controller ref                                                                                                                                             |
+| `animations?`          | `SceneOptions['animations']`                               | —                       | —                                                                                                                                                                    |
+| `authoring?`           | `unknown`                                                  | —                       | Authoring metadata retained during normalization; excluded from Core IR                                                                                              |
+| `className?`           | `string`                                                   | —                       | Host className                                                                                                                                                       |
+| `readonly compile?`    | `CompileOptions`                                           | —                       | Compile options                                                                                                                                                      |
+| `handlers?`            | `HydrationHandlers`                                        | —                       | Initial event handlers keyed by drawing element ID                                                                                                                   |
+| `height?`              | `number`                                                   | `calculateDisplaySize`  | Default display height of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio |
+| `idPrefix?`            | `string`                                                   | —                       | SVG resource ID prefix; supplied by the host when omitted                                                                                                            |
+| `onArtifacts?`         | `(artifacts: ReadonlyArray<CompositeArtifact>) => void`    | —                       | Fires after artifacts have been committed, only when explicitly enabled with `reconciler={{ shouldCaptureArtifacts: true }}`.                                        |
+| `onCompileResult?`     | `(result: CompileResult) => void`                          | —                       | Notification of the complete Core compilation result                                                                                                                 |
+| `onDiagnostic?`        | `(diagnostic: ReconcilerDiagnostic) => void`               | —                       | Receives structured reconciler and render diagnostics                                                                                                                |
+| `readonly reconciler?` | `LayerReconcilerOptions`                                   | —                       | Reconciler execution options; the host supplies the commit target                                                                                                    |
+| `renderer?`            | `RenderMode`                                               | `'svg'`                 | Renderer; defaults to SVG and may be inherited from framework context                                                                                                |
+| `snapshotAt?`          | `number`                                                   | —                       | Animation sampling time in milliseconds; freezes the drawing at that time without playback and takes precedence over animate                                         |
+| `style?`               | `CSSProperties`                                            | —                       | Host inline styles                                                                                                                                                   |
+| `theme?`               | `SceneOptions['theme']`                                    | —                       | —                                                                                                                                                                    |
+| `viewBox?`             | `{ x: number; y: number; width: number; height: number; }` | —                       | —                                                                                                                                                                    |
+| `width?`               | `number`                                                   | `calculateDisplaySize`  | Default display width of SVG or Canvas; derived from content dimensions when omitted. A single numeric dimension determines the other from the content aspect ratio  |
+| `props` (Parameter)    | `P`                                                        | —                       | —                                                                                                                                                                    |
+| `context?` (Parameter) | `any`                                                      | —                       | —                                                                                                                                                                    |
 
 </ApiTable>
 
@@ -91,7 +93,7 @@ export type LayoutProps = Omit<SceneOptions, 'children'> & SceneViewOptions & La
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"SceneViewOptions"} path={"packages/kernel/vanilla/src/runtime/view-options.ts"} startLine={7}>SceneViewOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SceneViewOptions"} path={"packages/kernel/vanilla/src/runtime/view-options.ts"} startLine={6}>SceneViewOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -133,7 +135,7 @@ export type SceneViewOptions = ProcessOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"scene"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={56}>scene</ApiSourceLink>
+#### <ApiSourceLink label={"scene"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={60}>scene</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -141,10 +143,10 @@ export type SceneViewOptions = ProcessOptions & {
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                            | Description |
-| ---------- | ------- | ------------------------------------------- | ----------- |
-| Parameters | `input` | `ReadonlyArray<InputChild> \| SceneOptions` | —           |
-| Returns    | —       | `InputScene`                                | —           |
+| Category   | Name    | Type / signature                            | Description                                                       |
+| ---------- | ------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| Parameters | `input` | `ReadonlyArray<InputChild> \| SceneOptions` | List of child primitives or full scene authoring configuration    |
+| Returns    | —       | `InputScene`                                | Authoring scene input with type `scene` and without an IR version |
 
 </ApiTable>
 
@@ -266,13 +268,13 @@ export type InputLayer = {
 
 <ApiTable>
 
-| Member        | Type                                                                     | Default | Description                                                                    |
-| ------------- | ------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| `animations?` | `InputScene['animations']`                                               | —       | Root tracks can animate the viewBox.                                           |
-| `authoring?`  | `unknown`                                                                | —       | Authoring metadata retained during normalization; excluded from Core IR        |
-| `children`    | `ReadonlyArray<InputChild>`                                              | —       | Children normalized in declaration order                                       |
-| `theme?`      | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | —       | Root theme selection; sets only the name and mode fields to override.          |
-| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }`               | —       | Explicit framing; when omitted, bounds are computed from content plus padding. |
+| Member        | Type                                                       | Default | Description                                                                                  |
+| ------------- | ---------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `animations?` | `InputScene['animations']`                                 | —       | Root tracks animate the scene viewBox.                                                       |
+| `authoring?`  | `unknown`                                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                      |
+| `children`    | `ReadonlyArray<InputChild>`                                | —       | Children normalized in declaration order                                                     |
+| `theme?`      | `InputScene['theme']`                                      | —       | Global scene theme: external name/mode selector and optional inline tokens / dark overrides. |
+| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.               |
 
 </ApiTable>
 
@@ -296,15 +298,15 @@ export type SceneOptions = Omit<InputScene, 'type' | 'version'>;
 
 <ApiTable>
 
-| Member        | Type                                                                     | Default | Description                                                                       |
-| ------------- | ------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `animations?` | `IRScene['animations']`                                                  | —       | Root tracks can animate the viewBox.                                              |
-| `authoring?`  | `unknown`                                                                | —       | Authoring metadata retained during normalization; excluded from Core IR           |
-| `children`    | `ReadonlyArray<InputChild>`                                              | —       | Children normalized in declaration order                                          |
-| `theme?`      | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | —       | Root theme selection; sets only the name and mode fields to override.             |
-| `type`        | `"scene"`                                                                | —       | Discriminator marking this object as the root scene                               |
-| `version?`    | `never`                                                                  | —       | Authoring input excludes a version; normalization supplies the current IR version |
-| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }`               | —       | Explicit framing; when omitted, bounds are computed from content plus padding.    |
+| Member        | Type                                                       | Default | Description                                                                                  |
+| ------------- | ---------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `animations?` | `IRScene['animations']`                                    | —       | Root tracks animate the scene viewBox.                                                       |
+| `authoring?`  | `unknown`                                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                      |
+| `children`    | `ReadonlyArray<InputChild>`                                | —       | Children normalized in declaration order                                                     |
+| `theme?`      | `IRScene['theme']`                                         | —       | Global scene theme: external name/mode selector and optional inline tokens / dark overrides. |
+| `type`        | `"scene"`                                                  | —       | Discriminator marking this object as the root scene                                          |
+| `version?`    | `never`                                                    | —       | Authoring input excludes a version; normalization supplies the current IR version            |
+| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.               |
 
 </ApiTable>
 
@@ -326,7 +328,7 @@ export type InputScene = Omit<IRScene, 'version' | 'children'> & {
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRScene"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={64}>IRScene</ApiSourceLink> / <ApiSourceLink label={"SceneSchema"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={43}>SceneSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScene"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={64}>IRScene</ApiSourceLink> / <ApiSourceLink label={"SceneSchema"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={41}>SceneSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -334,14 +336,14 @@ export type InputScene = Omit<IRScene, 'version' | 'children'> & {
 
 <ApiTable>
 
-| Member        | Type                                                                     | Default | Description                                                                    |
-| ------------- | ------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| `animations?` | `ZodInfer<typeof SceneSchema.shape["animations"]>`                       | —       | Root tracks can animate the viewBox.                                           |
-| `children`    | `Array<IRChild>`                                                         | —       | Ordered top-level scene children; an empty array is allowed.                   |
-| `theme?`      | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }` | —       | Root theme selection; sets only the name and mode fields to override.          |
-| `type`        | `"scene"`                                                                | —       | Discriminator marking this object as the root scene                            |
-| `version`     | `1`                                                                      | —       | Scene format version, independent of package version.                          |
-| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }`               | —       | Explicit framing; when omitted, bounds are computed from content plus padding. |
+| Member        | Type                                                       | Default | Description                                                                                  |
+| ------------- | ---------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `animations?` | `ZodInfer<typeof SceneSchema.shape["animations"]>`         | —       | Root tracks animate the scene viewBox.                                                       |
+| `children`    | `Array<IRChild>`                                           | —       | Ordered top-level scene children; an empty array is allowed.                                 |
+| `theme?`      | `ZodInfer<typeof SceneSchema.shape["theme"]>`              | —       | Global scene theme: external name/mode selector and optional inline tokens / dark overrides. |
+| `type`        | `"scene"`                                                  | —       | Discriminator marking this object as the root scene                                          |
+| `version`     | `1`                                                        | —       | Scene format version, independent of package version.                                        |
+| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.               |
 
 </ApiTable>
 
@@ -363,7 +365,7 @@ export type IRScene = ZodInfer<typeof SceneSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRViewBox"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={61}>IRViewBox</ApiSourceLink> / <ApiSourceLink label={"ViewBoxSchema"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={35}>ViewBoxSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRViewBox"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={61}>IRViewBox</ApiSourceLink> / <ApiSourceLink label={"ViewBoxSchema"} path={"packages/kernel/core/src/schemas/scene/scene.ts"} startLine={33}>ViewBoxSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

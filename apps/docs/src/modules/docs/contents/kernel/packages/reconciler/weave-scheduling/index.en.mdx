@@ -101,7 +101,7 @@ Once compilation finishes, <ApiSourceLink label="WeaveTracker.updateEntryReadDep
 
 ## Synchronous Task Queue & On-Demand Pull
 
-The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={9}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink>, and <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink>:
+The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `compile` (setting `bindingsReady` once name bindings are readable), Scope envelope/transform reconciliation runs in `project`, and pushing primitives to the parent runs in `output`. Below is the contract connecting <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={9}>`WeaveTaskQueue`</ApiSourceLink>, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={191}>`lookupWeaveReference`</ApiSourceLink>, and <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink>:
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
@@ -114,7 +114,7 @@ The scheduling unit is an **`(entry, phase)`** pair: leaf preparation runs in `c
 | `require(address)`    | Synchronously completes an unready upstream producer on the current stack; returns immediately if complete; throws a `cycle` compile error if `address` is already in `active` |
 | `flush()`             | Drains `ready` via a cursor including newly queued tasks; skips stages already completed early by `require`; seals the batch on any stage failure                              |
 
-If a consumer runs before its producer and looks up `a`, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink> calls `prepareWeaveEntry(run, A)` to check whether `A` or its upstream may change; if `A` is still pending, it synchronously runs `A`'s preparation stage on the current stack until `bindingsReady` is set. `projectBinding` then applies post-transform projections for closed ancestor Scopes (controlled by the `closed` visibility flag), waiting only for `A`'s geometry to become ready.
+If a consumer runs before its producer and looks up `a`, <ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={191}>`lookupWeaveReference`</ApiSourceLink> calls `prepareWeaveEntry(run, A)` to check whether `A` or its upstream may change; if `A` is still pending, it synchronously runs `A`'s preparation stage on the current stack until `bindingsReady` is set. `projectBinding` then applies post-transform projections for closed ancestor Scopes (controlled by the `closed` visibility flag), waiting only for `A`'s geometry to become ready.
 
 ## Granular Propagation & Early Cutoff
 

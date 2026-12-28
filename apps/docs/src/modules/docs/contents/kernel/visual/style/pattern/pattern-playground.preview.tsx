@@ -1,4 +1,4 @@
-import type { IRLinesPatternParams, IRPatternLineStyle, IRPatternPaint } from '@retikz/core';
+import type { IRLinesPatternParams, IRPatternLineStyle, IRPatternPaint, CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
 const lineStyleOverrideOf = (value: string): IRPatternLineStyle =>
@@ -16,7 +16,7 @@ export type PatternPlaygroundPreviewValues = {
   gridHorizontalStyle: 'dashed' | 'dotted' | 'inherit';
   gridVerticalStyle: 'dashed' | 'dotted' | 'inherit';
   rotation: number;
-  color: string;
+  color: CssColorValue;
 };
 
 /** 绘制示例图形 */

@@ -1,6 +1,6 @@
 ---
 title: 使用指南
-description: 使用 Scope 组织局部坐标、变换、整体引用、裁剪、局部主题与样式默认值
+description: 使用 Scope 组织局部坐标、变换、整体引用、裁剪与样式默认值
 ---
 
 用 Scope 让一组图元一起移动、共享默认值或接受裁剪。它放在 Layout 容器内，也可以嵌套；每个 Scope 只改变自己包含的子树。
@@ -166,7 +166,6 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 |            | `id` + `boundingShape`        | 让整组可从外部引用；包络不计入 path 走线                   |
 | 子树上下文 | `transforms`                  | 整体变换子图；不计算子元素原始位置                         |
 |            | `localNamespace`              | 隔离可复用子图 id；`scope.id` 仍注册到外层                 |
-|            | `theme`                       | 切换局部领域主题；Core 图元不会自动着色                    |
 |            | `defaults`                    | 统一默认值；元素显式值仍然优先                             |
 |            | `clip`                        | 限制子树可见区域；不定义 renderer 专属语义                 |
 |            | `zIndex`                      | 调整整组相对父级内容的栈序；不重排组内 children            |
@@ -175,7 +174,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 <ComponentAlert
   type="warn"
   title="不要为代码层级组织而包 Scope"
-  description="没有局部 Theme、共享变换、引用、命名空间、默认值或裁剪时，Scope 只会增加不必要的上下文边界。"
+  description="没有共享变换、引用、命名空间、默认值或裁剪时，Scope 只会增加不必要的上下文边界。"
 />
 
 ### 局部坐标与变换
@@ -253,11 +252,9 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
   defaultSourceFile="scope-z-index.preview.tsx"
 />
 
-### 局部主题与样式默认值
+### 样式默认值
 
-**局部 Theme。** `<Scope theme>` 把稀疏的 `name` / `mode` selector 写入 `IRScope.theme`，只影响其后代 Composite。字段逐项继承：例如 `{ mode: 'dark' }` 只切换明暗环境，仍保留外层的 `name`。编译时 Core 根据当前 theme registry 重新生成 shared colors；未注册的主题会立即报错。完整示例见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)。
-
-Theme 与样式默认值是两条独立通道：`defaults.reset` 不重置 Theme，Theme 也不直接填充 Node / Path 的颜色。省略 `name` 时使用所属包的默认基线；在嵌套 `Scope` 中省略 `name` 会继承外层主题，不能重置为基线。
+主题（`theme`）统一配置在场景根级 `IRScene.theme` / `<Layout theme>`（见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)），`Scope` 不再承载局部 `theme`。局部样式复用与覆盖统一通过 `Scope.defaults` 完成，且支持直接引用全局 `$token`（如 `$color.*`、`$spacing.*`、`$shadow.*`）。
 
 **样式默认值。** Scope 同时提供 `defaults.style.color`、`defaults.style` 中的共享视觉属性（含 `lineCap`、`lineJoin`、`shadow` 与 `blendMode`，其中阴影和混合模式逐个作用于后代主体几何，不会把 Scope 合成为一张图层）以及 `defaults.node` / `defaults.path`。这些值逐字段向内继承，元素显式值优先；`defaults.reset` 只切断指定通道的外层继承。
 
@@ -369,12 +366,6 @@ Scope 保留内容包络与引用，但不绘制自身外框。需要背景、�
       kind: 'property',
       type: 'IRScopeDefaults',
       description: '设置子树共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`）。',
-    },
-    {
-      name: 'theme',
-      kind: 'property',
-      type: 'IRTheme',
-      description: '提供由后代组合图元（Composite）继承的局部 Theme 覆盖；未声明字段继续沿用外层 Theme。',
     },
     {
       name: 'paintOnly',

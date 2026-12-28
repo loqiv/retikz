@@ -12,7 +12,7 @@ export type DefinitionOverviewProps = { lang?: Lang };
 
 const lines = (parts: readonly [string, ...Array<string>]) => [
   { text: parts[0] },
-  ...parts.slice(1).map(text => ({ text, font: { size: 12 }, fill: 'gray' })),
+  ...parts.slice(1).map(text => ({ text, font: { size: 12 }, fill: 'gray' as const })),
 ];
 
 /** 展示内置与自定义定义汇入同一注册表并经绑定后受控消费 */

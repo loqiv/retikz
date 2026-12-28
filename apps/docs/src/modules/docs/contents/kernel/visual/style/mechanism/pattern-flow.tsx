@@ -16,7 +16,7 @@ export type VisualFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示图案从规格解析、注册表查表生成重复单元到去重入资源表与后端渲染的过程 */

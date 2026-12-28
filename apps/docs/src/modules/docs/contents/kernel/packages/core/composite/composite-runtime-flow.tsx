@@ -16,7 +16,7 @@ export type CompositeRuntimeFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Composite 的运行时输入分离绑定、三种子图转交方式与 withScope 试算派生 */

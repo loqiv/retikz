@@ -1,4 +1,4 @@
-import type { IRNodeLabel } from '@retikz/core';
+import type { IRNodeLabel, CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
 /** 图形参数 */
@@ -6,7 +6,7 @@ export type NodeLabelRotatePinPreviewValues = {
   rotateMode: 'angle' | 'none' | 'radial' | 'tangent';
   rotateAngle: number;
   pinStyle: 'none' | 'solid' | 'dashed';
-  pinColor: string;
+  pinColor: CssColorValue;
   pinWidth: number;
   pinDashOffset: number;
   keepUpright: boolean;

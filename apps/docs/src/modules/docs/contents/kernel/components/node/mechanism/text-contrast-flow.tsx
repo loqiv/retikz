@@ -16,7 +16,7 @@ export type TextContrastFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 NodeTextColor.Contrast 根据最终背景填充判定黑白对比色或回退 currentColor 的分支 */

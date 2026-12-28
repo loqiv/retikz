@@ -16,7 +16,7 @@ export type KernelOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示宿主适配层、Reconciler 与 Core 计算层、Scene 快照及 Render 层的跨包协作 */

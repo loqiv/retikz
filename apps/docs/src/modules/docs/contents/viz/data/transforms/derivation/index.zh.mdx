@@ -9,7 +9,7 @@ description: 保留数据行，派生堆叠边界、组内占比、单行区间�
 
 `stack` 在相同 `x` 值内累计 `y`，为每行写入片段起止字段（默认 `y0`、`y1`）并保持原行序。省略 `x` 时全部行共用一条累计链；这里的 `groupBy` 是单个系列字段名，决定组内片段的堆叠顺序。
 
-#### <ApiSourceLink label={"IRDataStackTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={206}>IRDataStackTransform</ApiSourceLink> / <ApiSourceLink label={"StackTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={71}>StackTransformSchema</ApiSourceLink> / <ApiSourceLink label={"StackParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={51}>StackParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataStackTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={183}>IRDataStackTransform</ApiSourceLink> / <ApiSourceLink label={"StackTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={71}>StackTransformSchema</ApiSourceLink> / <ApiSourceLink label={"StackParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={51}>StackParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -84,7 +84,7 @@ export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;
 
 两个 `1e308` 的和超出有限数值范围时，`normalize` 仍会给每行分配 `0.5`（百分比为 `50`）。`stack` 使用 `offset: 'normalize'` 时，两段的区间依次为 `[0, 0.5]` 和 `[0.5, 1]`。
 
-#### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={209}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={97}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={76}>NormalizeParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={186}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={97}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={76}>NormalizeParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -151,7 +151,7 @@ export type IRDataNormalizeTransform = ZodInfer<typeof NormalizeTransformSchema>
 
 `derive-interval` 逐行为每条记录生成起止区间（默认写入 `y0`、`y1`），保留行数与原行序。同时传入 `startFrom` 和 `endFrom` 时走双字段模式，否则按 `from` 与 `baseline`（默认 `0`）构造基线区间；非有限端点回退到 `baseline`。
 
-#### <ApiSourceLink label={"IRDataDeriveIntervalTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={212}>IRDataDeriveIntervalTransform</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={167}>DeriveIntervalTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={103}>DeriveIntervalParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataDeriveIntervalTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={189}>IRDataDeriveIntervalTransform</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={134}>DeriveIntervalTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={112}>DeriveIntervalParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -222,7 +222,7 @@ export type IRDataDeriveIntervalTransform = ZodInfer<typeof DeriveIntervalTransf
 
 `jitter` 在数据空间中为连续数值字段添加可复现的伪随机偏移（范围 `[-amount, amount]`，非像素距离），常用于分散重叠散点。相同输入行序、方向、种子与幅度总能产出一致结果；非有限数值保持原值。
 
-#### <ApiSourceLink label={"IRDataJitterTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={215}>IRDataJitterTransform</ApiSourceLink> / <ApiSourceLink label={"JitterTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={201}>JitterTransformSchema</ApiSourceLink> / <ApiSourceLink label={"JitterParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={175}>JitterParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataJitterTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={192}>IRDataJitterTransform</ApiSourceLink> / <ApiSourceLink label={"JitterTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={178}>JitterTransformSchema</ApiSourceLink> / <ApiSourceLink label={"JitterParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={154}>JitterParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

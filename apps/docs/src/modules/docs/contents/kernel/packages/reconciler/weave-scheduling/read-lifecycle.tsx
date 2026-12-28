@@ -9,7 +9,7 @@ import { readLifecycleI18n } from './read-lifecycle.i18n';
 /** 保持节点中心和路径终点固定，对照索引通知前后的边界路径 */
 const ReadLifecycle: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => {
   const t = readLifecycleI18n[lang];
-  const note = { textColor: 'gray', font: { size: 12 } };
+  const note = { textColor: 'gray' as const, font: { size: 12 } };
   const stages = [
     { title: t.before, size: 40, start: 20, field: 'P.referenceReads', detail: t.read },
     { title: t.changed, size: 80, start: 20, field: 'A.consumers', detail: t.find },

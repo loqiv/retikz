@@ -16,7 +16,7 @@ export type PolygonNodeFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示多边形 Node 从内容内框计算外接半径、应用圆角并同时服务绘制与边界求交的过程 */

@@ -23,7 +23,7 @@ const pipeline = defineComposite({
         position: [i * STAGE_GAP, 0] as [number, number],
         shape: 'rectangle',
         text: label,
-        style: { stroke: 'none' },
+        style: { stroke: 'none' as const },
       }));
       const edges = node.stages.slice(1).map((_label, i) => ({
         type: 'path' as const,
@@ -34,7 +34,7 @@ const pipeline = defineComposite({
             type: 'step' as const,
             kind: 'line' as const,
             to: { id: `stage-${i + 1}` },
-            label: { text: node.arrows[i] ?? '', textColor: 'gray', font: { size: 'xs' as const } },
+            label: { text: node.arrows[i] ?? '', textColor: 'gray' as const, font: { size: 'xs' as const } },
           },
         ],
       }));

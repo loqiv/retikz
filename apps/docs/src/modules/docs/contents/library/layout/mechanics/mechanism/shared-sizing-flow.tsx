@@ -16,7 +16,7 @@ export type SharedSizingFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示从容器单轴尺寸求解、扣除内边距到有界加权分配与剩余空间分布的衔接主链 */

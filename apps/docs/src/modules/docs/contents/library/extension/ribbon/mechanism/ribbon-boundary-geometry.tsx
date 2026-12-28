@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { IRRibbonPathOptions } from '@retikz/extension';
 import { ribbonPathDefinition } from '@retikz/extension';
 import type { CubicBezierCurveSegment } from '@retikz/math';
@@ -16,7 +17,7 @@ export type RibbonBoundaryGeometryProps = { lang?: Lang };
 const RibbonBoundaryGeometry: FC<RibbonBoundaryGeometryProps> = props => {
   const { lang = 'zh' } = props;
   const t = ribbonBoundaryGeometryI18n[lang];
-  const sides: Array<CubicBezierCurveSegment & { color: string }> = [
+  const sides: Array<CubicBezierCurveSegment & { color: CssColorValue }> = [
     { kind: 'cubicBezier', from: [0, 35], control1: [55, 35], control2: [100, 0], to: [155, 0], color: 'dodgerblue' },
     {
       kind: 'cubicBezier',

@@ -13,7 +13,7 @@ import { measurementCacheI18n } from './measurement-cache.i18n';
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示同一测量请求命中 LRU 短路与未命中隔离试算写回的两条路径 */

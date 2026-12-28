@@ -16,7 +16,7 @@ export type CoordinateResolutionFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Coordinate 从位置输入、查表求值到登记零尺寸记录并供后续引用的过程 */

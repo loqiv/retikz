@@ -16,7 +16,7 @@ export type ScopePlacementFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Scope 跨子树两段放置的四步执行顺序、锚点 pivot 延后与 placement 缓存短路 */

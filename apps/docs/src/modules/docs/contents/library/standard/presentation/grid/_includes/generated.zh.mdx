@@ -2,7 +2,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Grid"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={21}>Grid</ApiSourceLink> / <ApiSourceLink label={"GridProps"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={13}>GridProps</ApiSourceLink>
+#### <ApiSourceLink label={"Grid"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={20}>Grid</ApiSourceLink> / <ApiSourceLink label={"GridProps"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={12}>GridProps</ApiSourceLink>
 
 支持通过双角点或中心点加宽高定义网格范围，并可分别配置横纵网格线间距、对齐基准、主网格线以及外框绘制顺序
 
@@ -14,25 +14,26 @@
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                                                   | 默认值  | 说明                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `animations?`       | `GridProps["animations"]`                                                                                                                                                                                                              | —       | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
-| `border?`           | `GridProps["border"]`                                                                                                                                                                                                                  | —       | 可选的外扩边框及其绘制顺序                                                                    |
-| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                                              | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `bounds`            | `{ start: [number, number]; end: [number, number]; } \| { position: [number, number] \| { angle: number; radius: number; origin?: string \| SharedPolarPosition \| [number, number] \| undefined; }; width: number; height: number; }` | —       | 无序笛卡尔角点，或中心位置与非负尺寸                                                          |
-| `clip?`             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                                          | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
-| `defaults?`         | `GridProps["defaults"]`                                                                                                                                                                                                                | —       | 后代默认值通道及继承屏障                                                                      |
-| `id?`               | `string`                                                                                                                                                                                                                               | —       | 可选引用 id；非纯绘制时注册到父级命名空间                                                     |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                                               | —       | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性 |
-| `line?`             | `GridProps["line"]`                                                                                                                                                                                                                    | `true`  | 关闭、共享或按方向独立配置格线                                                                |
-| `localNamespace?`   | `false \| true`                                                                                                                                                                                                                        | —       | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级             |
-| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                                            | —       | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
-| `paintOnly?`        | `true`                                                                                                                                                                                                                                 | —       | 绘制子树但不发布名称或布局贡献                                                                |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                                               | —       | 禁用子树命中，独立于布局                                                                      |
-| `position?`         | `GridProps["position"]`                                                                                                                                                                                                                | `[0,0]` | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                                   |
-| `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                                               | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
-| `transforms?`       | `GridProps["transforms"]`                                                                                                                                                                                                              | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
-| `zIndex?`           | `number`                                                                                                                                                                                                                               | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
+| 成员                | 类型                                                                                                                                                                                                                                   | 默认值  | 说明                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `animations?`       | `GridProps["animations"]`                                                                                                                                                                                                              | —       | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `border?`           | `GridProps["border"]`                                                                                                                                                                                                                  | —       | 可选的外扩边框及其绘制顺序                                                           |
+| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                                              | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
+| `bounds`            | `{ start: [number, number]; end: [number, number]; } \| { position: { origin?: string \| SharedPolarPosition \| [number, number] \| undefined; angle: number; radius: number; } \| [number, number]; width: number; height: number; }` | —       | 无序笛卡尔角点，或中心位置与非负尺寸                                                 |
+| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                                          | —       | 以 scope 局部坐标描述的裁剪区域                                                      |
+| `defaults?`         | `GridProps["defaults"]`                                                                                                                                                                                                                | —       | 后代默认值通道及继承屏障                                                             |
+| `id?`               | `string`                                                                                                                                                                                                                               | —       | 可选引用 id；非纯绘制时注册到父级命名空间                                            |
+| `readonly itemKey?` | `string`                                                                                                                                                                                                                               | —       | —                                                                                    |
+| `line?`             | `GridProps["line"]`                                                                                                                                                                                                                    | `true`  | 关闭、共享或按方向独立配置格线                                                       |
+| `localNamespace?`   | `false \| true`                                                                                                                                                                                                                        | —       | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
+| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                                            | —       | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
+| `paintOnly?`        | `true`                                                                                                                                                                                                                                 | —       | 绘制子树但不发布名称或布局贡献                                                       |
+| `pointerEvents?`    | `"none"`                                                                                                                                                                                                                               | —       | 禁用子树命中，独立于布局                                                             |
+| `position?`         | `GridProps["position"]`                                                                                                                                                                                                                | `[0,0]` | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                          |
+| `transforms?`       | `GridProps["transforms"]`                                                                                                                                                                                                              | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `zIndex?`           | `number`                                                                                                                                                                                                                               | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
+| `props` (参数)      | `P`                                                                                                                                                                                                                                    | —       | —                                                                                    |
+| `context?` (参数)   | `any`                                                                                                                                                                                                                                  | —       | —                                                                                    |
 
 </ApiTable>
 
@@ -42,7 +43,7 @@
 
 ```ts
 export declare const Grid: {
-  (props: Omit<InputGrid, 'key'> & Readonly<{ itemKey?: string }>, context?: any): React.ReactNode;
+  (props: Omit<InputGrid, 'key'> & { readonly itemKey?: string | undefined }, context?: any): React.ReactNode;
 };
 
 export type GridProps = WithReactItemKey<InputGrid>;
@@ -59,7 +60,13 @@ export type GridProps = WithReactItemKey<InputGrid>;
 在场景归一化阶段将 `InputGrid` 转为网格复合节点，并自动附带网格编译能力所需的依赖提供器
 
 ```ts
-export declare const gridInputEmbedAdapter: InputEmbedAdapter<InputGrid>;
+export declare const gridInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputGrid,
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 **执行与辅助契约**
@@ -93,13 +100,13 @@ export declare const grid: (input: InputGrid) => InputEmbed<InputGrid>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={11}>InputGrid</ApiSourceLink>
+#### <ApiSourceLink label={"InputGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={12}>InputGrid</ApiSourceLink>
 
 ```ts
 export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={159}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineDirectionSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={69}>GridLineDirectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={142}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineDirectionSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={59}>GridLineDirectionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -135,7 +142,7 @@ export type IRGridLine = ZodInput<typeof GridLineDirectionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={42}>createGrid</ApiSourceLink>
+#### <ApiSourceLink label={"createGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={43}>createGrid</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -164,7 +171,7 @@ export declare const createGrid: (input: InputGrid) => IRGrid;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={162}>IRGrid</ApiSourceLink>
+#### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={145}>IRGrid</ApiSourceLink>
 
 ```ts
 export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties | 'bounds'> &
@@ -172,13 +179,13 @@ export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties |
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;
 ```
 
-#### <ApiSourceLink label={"GridSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={102}>GridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={89}>GridSchema</ApiSourceLink>
 
 <ZodSchema name="GridSchema" />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"gridDefinition"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={14}>gridDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"gridDefinition"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={15}>gridDefinition</ApiSourceLink>
 
 ```ts
 export const gridDefinition = defineComposite({
@@ -205,7 +212,7 @@ export const gridDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"gridProvider"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={49}>gridProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridProvider"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={50}>gridProvider</ApiSourceLink>
 
 ```ts
 export const gridProvider: CoreDependencyProvider = Object.freeze({

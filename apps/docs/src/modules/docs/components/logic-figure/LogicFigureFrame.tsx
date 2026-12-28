@@ -1,4 +1,4 @@
-import type { IRFont, IRTextBlock } from '@retikz/core';
+import type { IRFont, IRNodeStyle, IRTextBlock } from '@retikz/core';
 import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
 import type { ScopeProps } from '@retikz/react';
 import { Node, Scope } from '@retikz/react';
@@ -9,7 +9,7 @@ import { Children, Fragment, isValidElement } from 'react';
 
 type LogicFigureFrameCaptionText = Readonly<{
   text: IRTextBlock;
-  textColor?: string;
+  textColor?: IRNodeStyle['textColor'];
   opacity?: number;
   font?: IRFont;
 }>;
@@ -43,8 +43,8 @@ type LogicFigureFrameParts = Readonly<{
 }>;
 
 const logicFigureFrameDefaults = {
-  background: { fill: 'lightgray', opacity: { fill: 0.04 } },
-  border: { stroke: 'lightgray', dashPattern: [4, 3] as [number, number] },
+  background: { fill: 'lightgray' as const, opacity: { fill: 0.04 } },
+  border: { stroke: 'lightgray' as const, dashPattern: [4, 3] as [number, number] },
   cornerRadius: 4,
   padding: 10,
 };

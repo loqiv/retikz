@@ -20,7 +20,7 @@ import type { FC } from 'react';
 
 const Demo: FC = () => (
   <Layout>
-    <Node position={[0, 0]} layout={{ minimumSize: 80 }} style={{ fill: 'steelblue', shadow: 'md' }} />
+    <Node position={[0, 0]} layout={{ minimumSize: 80 }} style={{ fill: 'steelblue', shadow: '$shadow.md' }} />
   </Layout>
 );
 export default Demo;
@@ -38,7 +38,7 @@ const ir: IRScene = {
   version: 1,
   type: 'scene',
   children: [
-    { type: 'node', position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: 'md' } },
+    { type: 'node', position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: '$shadow.md' } },
   ],
 };
 const Demo: FC = () => <Layout ir={ir} />;
@@ -53,7 +53,9 @@ import { node, scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
 const input = scene({
-  children: [node({ position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: 'md' } })],
+  children: [
+    node({ position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: '$shadow.md' } }),
+  ],
 });
 const view = mountSceneView(document.getElementById('diagram')!, input);
 ```
@@ -69,7 +71,7 @@ const ir: IRScene = {
   version: 1,
   type: 'scene',
   children: [
-    { type: 'node', position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: 'md' } },
+    { type: 'node', position: [0, 0], layout: { minimumSize: 80 }, style: { fill: 'steelblue', shadow: '$shadow.md' } },
   ],
 };
 const view = mountSceneView(document.getElementById('diagram')!, ir);
@@ -78,19 +80,19 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 </DocTab>
 </DocTabs>
 
-## 选择预设
+## 选择投影 Token
 
-`none`、`sm`、`md`、`lg`、`xl` 与 `2xl` 提供由近到远、由硬到柔的常用投影。`none` 可显式关闭 Scope 继承的默认值。
+`'none'` 与 `'$shadow.sm'`、`'$shadow.md'`、`'$shadow.lg'`、`'$shadow.xl'`、`'$shadow.2xl'` 提供由近到远、由硬到柔的常用投影（取自 `theme.tokens.shadow`）。`'none'` 可显式关闭 Scope 继承的默认值。
 
 <ComponentPreview files="shadow-presets" size="sm" />
 
 ## 对象配置
 
-需要单独控制投影时，向 `style.shadow` 传对象。对象先从可选 `preset` 取得初值，再以显式 `offsetX`、`offsetY`、`blur`、`color` 和 `opacity` 覆盖；不提供 `preset` 时必须同时提供 `offsetX` 与 `offsetY`。
+需要单独控制投影时，向 `style.shadow` 传对象。对象先从可选 `preset`（`'$shadow.sm'` 至 `'$shadow.2xl'`）取得初值，再以显式 `offsetX`、`offsetY`、`blur`、`color` 和 `opacity` 覆盖；不提供 `preset` 时必须同时提供 `offsetX` 与 `offsetY`。
 
-### 覆盖预设或完全指定投影
+### 覆盖投影 Token 或完全指定投影
 
-下面左侧在 `md` 预设上修改颜色和透明度，右侧不使用预设并给出完整偏移与模糊。关闭继承投影只使用字符串简写 `shadow: 'none'`；对象形态的 `preset` 仅接受有效档位（`sm` 至 `2xl`），不包含 `'none'`。
+下面左侧在 `'$shadow.md'` 上修改颜色和透明度，右侧不使用 `preset` 并给出完整偏移与模糊。关闭继承投影只使用字符串简写 `shadow: 'none'`；对象形态的 `preset` 仅接受有效投影 Token（`'$shadow.sm'` 至 `'$shadow.2xl'`），不包含 `'none'`。
 
 <ComponentPreview files="shadow-object" size="sm" />
 
@@ -148,16 +150,16 @@ Path 的路径和箭头属于同一主几何，因此共享一份投影；路径
     {
       name: 'style.shadow',
       kind: 'property',
-      type: 'ShadowPreset | IRDropShadow',
+      type: "'none' | ShadowTokenRef | IRDropShadow",
       description:
-        '预设为 `none`、`sm`、`md`、`lg`、`xl`、`2xl`；对象使用 `preset` 或同时提供 `offsetX` 与 `offsetY`，可覆盖 `blur`、`color`、`opacity`。',
+        "支持 `'none'`、投影 Token（`'$shadow.sm'`–`'$shadow.2xl'`）；对象使用 `preset` 或同时提供 `offsetX` 与 `offsetY`，可覆盖 `blur`、`color`、`opacity`。",
     },
     {
       name: 'preset',
       kind: 'property',
-      type: 'ShadowPreset',
+      type: 'ShadowTokenRef',
       description:
-        '对象形态的可选基础档位（`none` / `sm` / `md` / `lg` / `xl` / `2xl`）；省略时必须同时提供 `offsetX` 与 `offsetY`。',
+        "对象形态的可选基础投影 Token（`'$shadow.sm'`–`'$shadow.2xl'`）；省略时必须同时提供 `offsetX` 与 `offsetY`。",
     },
     {
       name: 'offsetX',

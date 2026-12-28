@@ -1,6 +1,6 @@
 ---
 title: Usage
-description: Use Scope for local coordinates, transforms, group references, clipping, local themes, and defaults
+description: Use Scope for local coordinates, transforms, group references, clipping, and defaults
 ---
 
 Use Scope to move a group, share defaults, or clip children. Place it inside Layout or another Scope; each Scope affects only its own subtree.
@@ -166,7 +166,6 @@ Call `view.dispose()` before removing the container to release mounted resources
 |                 | `id` + `boundingShape`        | Make the group referenceable externally; path routes stay out of bounds     |
 | Subtree context | `transforms`                  | Transform the whole subfigure; does not place raw children                  |
 |                 | `localNamespace`              | Isolate reusable child ids; `scope.id` stays in the parent                  |
-|                 | `theme`                       | Switch a local domain theme; Core primitives are not recolored              |
 |                 | `defaults`                    | Share defaults; explicit element values win                                 |
 |                 | `clip`                        | Limit the subtree's visible area; no renderer-specific semantics            |
 |                 | `zIndex`                      | Move the group among parent-level content; child order stays unchanged      |
@@ -175,7 +174,7 @@ Call `view.dispose()` before removing the container to release mounted resources
 <ComponentAlert
   type="warn"
   title="Do not wrap Scope for code structure alone"
-  description="Without a local Theme, shared transforms, references, namespaces, defaults, or clipping, Scope only adds an unnecessary context boundary."
+  description="Without shared transforms, references, namespaces, defaults, or clipping, Scope only adds an unnecessary context boundary."
 />
 
 ### Local coordinates and transforms
@@ -253,11 +252,9 @@ All clips use `{ kind, params }`: `kind` selects the clip definition, and the re
   defaultSourceFile="scope-z-index.preview.tsx"
 />
 
-### Local theme and style defaults
+### Style defaults
 
-**Local Theme.** `<Scope theme>` writes sparse `name` / `mode` selectors to `IRScope.theme` and affects descendant composites only. Fields inherit independently: `{ mode: 'dark' }` changes the light/dark environment while retaining the outer `name`. During compilation, Core regenerates shared colors through the current theme registry; an unregistered theme fails immediately. See [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration) for the complete example.
-
-Theme and style defaults are independent channels. `defaults.reset` does not reset Theme, and Theme does not fill Node or Path colors. Omitting `name` uses the owning package's default baseline; within a nested `Scope`, omitting `name` inherits the outer name and cannot reset to that baseline.
+Theme configuration lives globally at the scene root (`IRScene.theme` / `<Layout theme>`, see [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration)); `Scope` no longer carries a local `theme`. Local visual reuse and overrides belong to `Scope.defaults`, which can directly reference global `$token` values (`$color.*`, `$spacing.*`, `$shadow.*`, etc.).
 
 **Style defaults.** Scope also exposes `defaults.style.color`, shared visual properties (including `lineCap`, `lineJoin`, `shadow`, and `blendMode`, where shadows and blend modes apply to each descendant's primary geometry rather than compositing the Scope as a single layer), and `defaults.node` / `defaults.path`. Values cascade per field, explicit element values win, and `defaults.reset` cuts only selected outer channels.
 
@@ -377,13 +374,6 @@ The following are the props most relevant to this page. See the [API reference](
       type: 'IRScopeDefaults',
       description:
         'Configure shared subtree styles (`style`), host defaults (`node` / `path`), and inheritance barriers (`reset`).',
-    },
-    {
-      name: 'theme',
-      kind: 'property',
-      type: 'IRTheme',
-      description:
-        'Provide a local Theme override inherited by descendant composite elements; omitted fields continue using the outer Theme.',
     },
     {
       name: 'paintOnly',

@@ -12,7 +12,7 @@ export type SchedulingOverviewProps = { lang?: Lang };
 
 const lines = (title: string, subtitle: string) => [
   { text: title, font: { size: 13 } },
-  { text: subtitle, font: { size: 11 }, fill: 'gray' },
+  { text: subtitle, font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示完整场景声明到编译快照的执行顺序 */

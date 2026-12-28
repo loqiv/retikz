@@ -300,8 +300,8 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
 
     if (r.kind !== 'object') throw new Error('expected object');
 
-    expect(r.description).toMatch(/Sparse Theme override/);
-    expect(r.fields.map(field => field.name)).toEqual(['name', 'mode']);
+    expect(r.description).toMatch(/theme/i);
+    expect(r.fields.map(field => field.name)).toEqual(['name', 'mode', 'tokens', 'dark']);
   });
 
   it('字段包装器的描述优先于引用 schema 的描述', async () => {
@@ -312,7 +312,9 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
     if (scene.kind !== 'object' || scope.kind !== 'object') throw new Error('expected objects');
 
     expect(scene.fields.find(field => field.name === 'theme')?.description).toBe(SceneSchema.shape.theme.description);
-    expect(scope.fields.find(field => field.name === 'theme')?.description).toBe(ScopeSchema.shape.theme.description);
+    expect(scope.fields.find(field => field.name === 'defaults')?.description).toBe(
+      ScopeSchema.shape.defaults.description,
+    );
   });
 });
 

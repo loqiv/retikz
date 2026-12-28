@@ -1,4 +1,4 @@
-import type { IRNode } from '@retikz/core';
+import type { CssColorValue, IRNode } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, ThemeMode } from '@retikz/core';
 import { z } from 'zod';
 
@@ -27,7 +27,7 @@ const cardFills = {
 const isCardFillStyle = (style: string | undefined): style is keyof typeof cardFills =>
   style !== undefined && style in cardFills;
 
-const resolveCardFill = (style: string | undefined, mode: ThemeMode): string => {
+const resolveCardFill = (style: string | undefined, mode: ThemeMode): CssColorValue => {
   const fills = isCardFillStyle(style) ? cardFills[style] : cardFills.default;
   return fills[mode];
 };
@@ -43,8 +43,8 @@ export const themeCardComposite = defineComposite({
   }),
   prepare: (node, context) =>
     context.getOrCreateChild('card', () => {
-      const colors = context.theme.colors;
-      const visibleCategorical = colors.categorical.slice(0, 3);
+      const tokens = context.theme.tokens;
+      const visibleCategorical = tokens.palette.categorical.slice(0, 3);
       const swatchStartX = -((visibleCategorical.length - 1) * 18) / 2;
       const card: IRNode = {
         type: 'node',
@@ -53,9 +53,9 @@ export const themeCardComposite = defineComposite({
         shape: { type: 'rectangle', params: { cornerRadius: 10 } },
         style: {
           fill: resolveCardFill(context.theme.name, context.theme.mode),
-          stroke: colors.semantic.warning,
+          stroke: tokens.color.status.warning,
           strokeWidth: 2,
-          textColor: colors.semantic.error,
+          textColor: tokens.color.status.error,
         },
         layout: { minimumSize: { width: 132, height: 54 }, padding: 8 },
       };

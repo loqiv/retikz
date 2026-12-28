@@ -16,7 +16,7 @@ export type RuntimeOverviewProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 横向展示同步管线与异步执行器如何共用 DataTransformResolution 与按需溯源血缘层 */

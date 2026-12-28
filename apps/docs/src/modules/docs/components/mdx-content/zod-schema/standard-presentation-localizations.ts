@@ -40,7 +40,6 @@ export const GridSchemaZhLocalization = {
     pointerEvents: '指针命中行为，可设为 auto 或 none',
     position: '父坐标系中的原点位置或作用域变换后的锚点对齐',
     'defaults.style': '向后代提供的共享图形样式默认值',
-    theme: '后代复合组件的主题覆盖',
     transforms: '作用域局部变换',
     zIndex: '作用域整体在同级中的绘制次序',
     'border.padding': '均匀外扩距离',

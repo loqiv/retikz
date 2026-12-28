@@ -94,7 +94,7 @@ The owner factories merge the five definition categories and composites by stabl
 | `themeDefinitions?` | `ReadonlyArray<ThemeDefinition>` | `[]`    | Standalone Core theme definitions; supplied by the outer host                                            |
 | `defaultTable?`     | `IRTable['defaultTable']`        | `{}`    | Sparse defaults fragment (`defaultCellStyle` / `defaultCellLayout` / `layout.borders` / `defaultVisual`) |
 
-`theme.name` / `theme.mode` select the Core environment and the same-named Table theme definition. Core `colors.categorical` projects into Table `defaultVisual.categorical`, after which Source defaults and explicit layout fields can replace default leaves. Host `containerStyle` remains CSS and is outside this cascade. Custom styles enter standalone mode through `themeDefinitions` and `tableThemeDefinitions`; React subtrees may instead combine the Core `ThemeProvider` with `TableThemeProvider`. In embedded mode the outer Layout supplies the Core definition.
+`theme.name` / `theme.mode` select the Core environment and the same-named Table theme definition. Core `tokens.palette.categorical` projects into Table `defaultVisual.categorical`, after which Source defaults and explicit layout fields can replace default leaves. Host `containerStyle` remains CSS and is outside this cascade. Custom styles enter standalone mode through `themeDefinitions` and `tableThemeDefinitions`; React subtrees may instead combine the Core `ThemeProvider` with `TableThemeProvider`. In embedded mode the outer Layout supplies the Core definition.
 
 ### Embedded
 

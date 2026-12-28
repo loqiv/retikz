@@ -37,7 +37,7 @@ import {
   StripChartSchema,
 } from '@retikz/chart/point';
 import type { IRChild, TextFont, TextMeasurer, ThemeDefinition } from '@retikz/core';
-import { fallbackMeasurer } from '@retikz/core';
+import { fallbackMeasurer, mergeThemeTokens } from '@retikz/core';
 import type { Datasets, DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 import type { InputBranchDiagram } from '@retikz/lane-vanilla/branch';
@@ -198,15 +198,48 @@ const convertCoreChild = (child: IRChild): InputChild => {
   };
 };
 
+const mergePreviewTheme = (
+  base: PreviewIR['ir']['theme'],
+  override: BuildVanillaPreviewOptions['theme'],
+): BuildVanillaPreviewOptions['theme'] => {
+  if (base === undefined) return override;
+  if (override === undefined) return base;
+  const name = override.name ?? base.name;
+  const mode = override.mode ?? base.mode;
+  const tokens =
+    base.tokens === undefined
+      ? override.tokens
+      : override.tokens === undefined
+        ? base.tokens
+        : mergeThemeTokens(base.tokens, override.tokens);
+  const dark =
+    base.dark === undefined
+      ? override.dark
+      : override.dark === undefined
+        ? base.dark
+        : mergeThemeTokens(base.dark, override.dark);
+  return {
+    ...(name === undefined ? {} : { name }),
+    ...(mode === undefined ? {} : { mode }),
+    ...(tokens === undefined ? {} : { tokens }),
+    ...(dark === undefined ? {} : { dark }),
+  };
+};
+
 const buildCorePreview = (preview: PreviewIR, options: BuildVanillaPreviewOptions): VanillaPreviewArtifact => {
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
   const input = scene({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
     children: preview.ir.children.map(convertCoreChild),
   });
   const compileResult = compileToScene(input, {
-    compile: { ...preview.compile, measureText: preview.compile?.measureText ?? options.measureText },
+    compile: {
+      ...preview.compile,
+      themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
+      measureText: preview.compile?.measureText ?? options.measureText,
+    },
   });
   const svg = renderToSvg(compileResult.scene, { output: outputSize(preview) });
 
@@ -709,7 +742,7 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     flowOptions: flowOptions.runtime,
     branchOptions: branchOptions.runtime,
   };
-  const sceneTheme = options.theme ?? preview.ir.theme;
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
@@ -817,6 +850,7 @@ const buildPlotPreview = (
   }
 
   const layout = outputSize(preview);
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
 
   return {
     code: buildPlotCode(spec, datasets, layout),
@@ -824,7 +858,7 @@ const buildPlotPreview = (
       layout,
       themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
       definitions: { plotThemeDefinitions: PreviewThemeDefinitionBundle.plot },
-      ...(options.theme === undefined ? {} : { theme: options.theme }),
+      ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     }),
   };
 };
@@ -962,10 +996,11 @@ const buildChartCode = (
     const dataExpression =
       importedDataset ?? `${datasetImport?.expression ?? 'datasets'}[${formatVanillaValue(dataReference)}]`;
 
+    const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
     const inputCode = formatVanillaValue({
       ...typedChartAuthoringInput(typedSource, datasets),
       rows: '__DATASET__',
-      ...(options.theme === undefined ? {} : { theme: options.theme }),
+      ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
       themeDefinitions: '__CORE_THEME_STYLES__',
       chartThemeDefinitions: '__CHART_THEME_STYLES__',
       lowerOptions: { definitions: { plotThemeDefinitions: '__PLOT_THEME_STYLES__' } },
@@ -998,10 +1033,11 @@ const buildChartPreview = (
   }
 
   const size = outputSize(preview);
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
   const input = {
     ...typedChartAuthoringInput(chart, datasets),
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
-    themeDefinitions: PreviewThemeDefinitionBundle.core,
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
+    themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
     chartThemeDefinitions: PreviewThemeDefinitionBundle.chart,
     lowerOptions: { definitions: { plotThemeDefinitions: PreviewThemeDefinitionBundle.plot } },
   };
@@ -1083,15 +1119,24 @@ const buildTablePreview = (
   }
 
   const resolvedDatasets = datasets ?? {};
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
   const input = scene({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
-    children: [embedTable(spec, Object.keys(resolvedDatasets).length > 0 ? { datasets: resolvedDatasets } : {})],
+    children: [
+      embedTable(spec, {
+        ...(Object.keys(resolvedDatasets).length > 0 ? { datasets: resolvedDatasets } : {}),
+        lowerOptions: { tableThemeDefinitions: PreviewThemeDefinitionBundle.table },
+      }),
+    ],
   });
 
   const compileResult = compileToScene(input, {
-    compile: { measureText: options.measureText },
+    compile: {
+      measureText: options.measureText,
+      themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
+    },
   });
   return {
     code: buildTableCode(spec, resolvedDatasets, preview, options),
@@ -1317,7 +1362,7 @@ const buildFlowPreview = (
 ): VanillaPreviewArtifact => {
   const source = FlowDiagramSchema.parse(composite);
   const flowOptions = extractFlowProviderOptions(preview);
-  const sceneTheme = options.theme ?? preview.ir.theme;
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),
@@ -1391,7 +1436,7 @@ const buildBranchPreview = (
 ): VanillaPreviewArtifact => {
   const source = BranchDiagramSchema.parse(composite);
   const branchOptions = extractBranchProviderOptions(preview);
-  const sceneTheme = options.theme ?? preview.ir.theme;
+  const sceneTheme = mergePreviewTheme(preview.ir.theme, options.theme);
   const input = scene({
     ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),

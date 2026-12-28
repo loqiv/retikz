@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 import { Legend, LegendItem, LegendRamp, LegendTick, LegendTitle } from '@retikz/standard-react/presentation';
 import { LegendContentKind } from '@retikz/standard/presentation';
@@ -24,7 +25,7 @@ export type LegendPlaygroundValues = {
   overflow: 'visible' | 'clip';
 };
 
-const sample = (id: string, color: string, height: number) => (
+const sample = (id: string, color: CssColorValue, height: number) => (
   <Node
     id={id}
     position={[0, 0]}

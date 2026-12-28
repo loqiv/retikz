@@ -21,13 +21,17 @@ import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { ReactElement, ReactNode } from 'react';
 import { createElement, Fragment, isValidElement } from 'react';
 
-type PlotStandaloneProps = Pick<LayoutProps & CompileOptions, 'className' | 'style' | 'renderer' | 'themeDefinitions'> &
+type PlotStandaloneProps = Pick<
+  LayoutProps & CompileOptions,
+  'className' | 'style' | 'renderer' | 'theme' | 'themeDefinitions'
+> &
   PlotLineageProps;
 
 const PLOT_STANDALONE_PROP_KEYS = [
   'className',
   'style',
   'renderer',
+  'theme',
   'themeDefinitions',
   'lineage',
   'onLineage',
@@ -53,6 +57,7 @@ const FLOW_HOST_PROP_KEYS = [
   'className',
   'style',
   'renderer',
+  'theme',
   'animate',
   'snapshotAt',
   'animationRef',

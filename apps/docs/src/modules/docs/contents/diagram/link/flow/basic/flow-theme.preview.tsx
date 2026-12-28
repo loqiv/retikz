@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { FlowNode, FlowEdge } from '@retikz/link-react/flow';
 
 import type { Lang } from '@/i18n';
@@ -7,10 +8,10 @@ import { flowThemeI18n } from './flow-theme.i18n';
 
 /** 图形参数 */
 export type FlowThemePreviewValues = {
-  entityColor: string;
+  entityColor: CssColorValue;
   entityFillOpacity: number;
   entityStrokeWidth: number;
-  relationStroke: string;
+  relationStroke: CssColorValue;
   relationStrokeWidth: number;
   relationStrokeOpacity: number;
 };

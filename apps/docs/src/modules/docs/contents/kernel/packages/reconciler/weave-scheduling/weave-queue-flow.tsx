@@ -16,7 +16,7 @@ export type WeaveQueueFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 WeaveTaskQueue 同步推进、读取点拉起、按粒度止停传播与根分块组装主链 */

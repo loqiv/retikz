@@ -613,10 +613,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
 
     localizations: {
       zh: {
-        description: 'Scene 或 Scope 的稀疏 Theme 环境选择；name 与 mode 分别继承',
+        description: 'Scene 全局抽象 Theme 配置，包含外部主题名、明暗模式与内联 Token 覆盖',
         descriptions: {
-          name: '显式主题名称；省略时继承外层值，根级省略时使用 owner 默认 baseline',
-          mode: '明暗环境：light 或 dark；省略时继承外层值',
+          name: '引用的外部主题定义名称；省略时使用默认内置基线',
+          mode: '明暗模式：light 或 dark；省略时默认为 light',
+          tokens: '内联默认态（浅色）抽象视觉 Token 稀疏覆盖',
+          dark: '暗色模式（mode: "dark"）下叠加的抽象视觉 Token 稀疏覆盖',
         },
       },
     },
@@ -1113,7 +1115,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   DropShadowSchema: {
     schema: IR.DropShadowSchema,
     label: 'DropShadow',
-    url: '/kernel/visual/style/reference#irdropshadow--dropshadowschema',
+    url: '/kernel/visual/style/reference#dropshadowschema',
   },
   GradientStopSchema: {
     schema: LinearGradientPaintSchema.shape.stops.element,

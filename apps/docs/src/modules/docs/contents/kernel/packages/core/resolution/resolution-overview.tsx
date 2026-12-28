@@ -16,7 +16,7 @@ export type ResolutionOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0] },
-  { text: pair[1], font: { size: 12 }, fill: 'gray' },
+  { text: pair[1], font: { size: 12 }, fill: 'gray' as const },
 ];
 
 /** 展示 IRXxx 与解析上下文汇入 resolve 产出 CanonicalXxx 的主链 */

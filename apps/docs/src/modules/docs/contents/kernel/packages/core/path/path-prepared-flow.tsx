@@ -17,7 +17,7 @@ export type PathPreparedFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 compilePath 与内置 compileStrokePath 的顶层整体短路、阶段 overall 短路与全部局部切片命中路径 */

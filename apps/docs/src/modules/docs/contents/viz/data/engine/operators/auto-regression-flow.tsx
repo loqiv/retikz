@@ -16,7 +16,7 @@ export type AutoRegressionFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 auto 回归从候选展开、异常剔除到原始空间 Kahan MSE 择优的完整链路 */

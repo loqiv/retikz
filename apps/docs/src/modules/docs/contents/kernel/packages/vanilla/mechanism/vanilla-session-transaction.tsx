@@ -15,7 +15,7 @@ export type VanillaSessionTransactionProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 SceneRuntime 与 SceneView 的两阶段提交、失败回滚、订阅者异常隔离及宿主后置同步 */

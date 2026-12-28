@@ -16,7 +16,7 @@ export type DataPipelineProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 `@retikz/data` 的行处理主流程、规则与扩展汇入以及独立比例尺路径 */

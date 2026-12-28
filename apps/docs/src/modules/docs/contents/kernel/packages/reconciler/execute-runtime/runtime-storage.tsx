@@ -12,7 +12,7 @@ export type RuntimeStorageProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 区分本次执行读取的只读上下文与写入的三组隔离状态 */

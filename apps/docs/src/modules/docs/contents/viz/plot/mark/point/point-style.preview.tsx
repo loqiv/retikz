@@ -1,4 +1,4 @@
-import type { IRPaint } from '@retikz/core';
+import type { CssColorValue, IRPaint } from '@retikz/core';
 import { PlotAxis, PointMark } from '@retikz/plot-react';
 import type { PointMarkProps } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -27,8 +27,8 @@ export type PointStylePreviewValues = {
   shape: 'circle' | 'rectangle';
   weight: number;
   scalarOpacity: boolean;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
   fillOpacity: number;
   strokeOpacity: number;
@@ -37,7 +37,7 @@ export type PointStylePreviewValues = {
   sizeMode: 'fixed' | 'population' | 'minimum';
   minimumSize: number;
   dashed: boolean;
-  shadow: 'none' | 'md' | 'xl';
+  shadow: 'none' | '$shadow.md' | '$shadow.xl';
   /** 点线描边 */
   dotted: boolean;
   /** 自定义虚线 */

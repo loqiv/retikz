@@ -11,7 +11,7 @@ These transforms preserve row count while deriving bounds, shares or perturbed v
 
 Its Schema is `StackTransformSchema`; parameters are listed below:
 
-#### <ApiSourceLink label={"IRDataStackTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={206}>IRDataStackTransform</ApiSourceLink> / <ApiSourceLink label={"StackTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={71}>StackTransformSchema</ApiSourceLink> / <ApiSourceLink label={"StackParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={51}>StackParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataStackTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={183}>IRDataStackTransform</ApiSourceLink> / <ApiSourceLink label={"StackTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={71}>StackTransformSchema</ApiSourceLink> / <ApiSourceLink label={"StackParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={51}>StackParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -68,7 +68,7 @@ export type IRDataStackTransform = ZodInfer<typeof StackTransformSchema>;
 
 For two values of `1e308`, the sum exceeds the finite number range. Each row still receives a share of `0.5` or `50` percent. With `offset: 'normalize'`, `stack` produces intervals `[0, 0.5]` and `[0.5, 1]`.
 
-#### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={209}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={97}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={76}>NormalizeParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataNormalizeTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={186}>IRDataNormalizeTransform</ApiSourceLink> / <ApiSourceLink label={"NormalizeTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={97}>NormalizeTransformSchema</ApiSourceLink> / <ApiSourceLink label={"NormalizeParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={76}>NormalizeParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -119,7 +119,7 @@ export type IRDataNormalizeTransform = ZodInfer<typeof NormalizeTransformSchema>
 
 `derive-interval` builds a baseline-to-value interval per row, or reads both endpoints from fields. It preserves rows, fields and input order without accumulating other records. When both startFrom and endFrom are set, they take precedence; otherwise from is required. Non-finite endpoints fall back to the baseline, and reversed endpoints are not automatically swapped. Its Schema is `DeriveIntervalTransformSchema`; parameters are listed below:
 
-#### <ApiSourceLink label={"IRDataDeriveIntervalTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={212}>IRDataDeriveIntervalTransform</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={167}>DeriveIntervalTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={103}>DeriveIntervalParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataDeriveIntervalTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={189}>IRDataDeriveIntervalTransform</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={134}>DeriveIntervalTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DeriveIntervalParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={112}>DeriveIntervalParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -172,7 +172,7 @@ export type IRDataDeriveIntervalTransform = ZodInfer<typeof DeriveIntervalTransf
 
 `jitter` adds deterministic pseudo-random offsets to continuous fields, often to separate overlapping observations. Offsets use data units in [-amount, amount], rather than pixels. The same input order, axis, seed and amount reproduce the same result; non-finite values are preserved. Rows and order stay intact, and specified fields are overwritten. Its Schema is `JitterTransformSchema`; parameters are listed below:
 
-#### <ApiSourceLink label={"IRDataJitterTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={215}>IRDataJitterTransform</ApiSourceLink> / <ApiSourceLink label={"JitterTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={201}>JitterTransformSchema</ApiSourceLink> / <ApiSourceLink label={"JitterParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={175}>JitterParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataJitterTransform"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={192}>IRDataJitterTransform</ApiSourceLink> / <ApiSourceLink label={"JitterTransformSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={178}>JitterTransformSchema</ApiSourceLink> / <ApiSourceLink label={"JitterParamsSchema"} path={"packages/viz/data/src/transform/derivation/schema.ts"} startLine={154}>JitterParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -17,7 +17,7 @@ export type PathStrokeGeometryProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 lowerStrokePathGeometry 的游标降级、连接面裁剪、圆角双命令缓冲与按需弧长定位模型 */

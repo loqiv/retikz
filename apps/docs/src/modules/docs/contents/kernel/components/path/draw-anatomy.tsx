@@ -16,7 +16,7 @@ export type DrawAnatomyProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Draw/way 与 Step 汇入统一 Path，以及随路径附着的箭头、标记与标签 */

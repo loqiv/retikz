@@ -12,7 +12,7 @@ For initial setup, see [Basic usage](/kernel/components/layout/usage). React pro
 ## Additional notes
 
 - **Required and omitted fields**: `type`, `version`, and `children` are required; `theme`, `viewBox`, and `animations` may be omitted. Validation does not fill in the latter three fields; automatic framing and theme inheritance are handled during compilation.
-- **Theme inheritance**: When the scene root specifies no theme, it starts from the default light environment. A child Scope overrides only explicitly supplied theme fields and inherits the rest.
+- **Theme resolution**: When the scene root specifies no theme, it starts from the default light environment. The entire scene shares one resolved theme; Scopes only manage style defaults.
 - **Framing and size**: Coordinates increase rightward and downward, using scene coordinate units rather than host CSS dimensions. An explicit viewport receives no additional automatic padding; when omitted, framing is derived from content bounds and the padding in the compile options.
 - **Camera animation**: Animation may change framing during playback; static layout retains the framing at the end of the animation.
 - **Child nodes**: Node, Path, Coordinate, Scope, and composite nodes are supported.

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout, Node, Text } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -52,7 +53,7 @@ export type StageProps = Readonly<{
   /** 当前语言下的节点文本 */
   label: TablePresentationFlowStageLabel;
   /** 职责类别使用的描边与浅底颜色 */
-  color?: string;
+  color?: CssColorValue;
   /** 节点的最小宽度 */
   width?: number;
 }>;

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -9,7 +10,7 @@ export type MarkPlacementPreviewProps = {
   positionGeometry: 'default' | 'original' | 'rounded';
   cornerRadius: number;
   scale: number;
-  color: string;
+  color: CssColorValue;
   autoRotate: boolean;
   angle: number;
 };

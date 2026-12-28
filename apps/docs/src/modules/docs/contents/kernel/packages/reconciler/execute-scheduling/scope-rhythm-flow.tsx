@@ -16,7 +16,7 @@ export type ScopeRhythmFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示嵌套 Scope 中进入建帧、先定包络变换再回填路径、最后弹栈上交的三步节奏 */

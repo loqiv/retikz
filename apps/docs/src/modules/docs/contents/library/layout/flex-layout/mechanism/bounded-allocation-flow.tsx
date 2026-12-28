@@ -16,7 +16,7 @@ export type BoundedAllocationFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示单条 Flex 行内有界加权分配、触界冻结与收敛终止的循环过程 */

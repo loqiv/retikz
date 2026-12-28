@@ -40,7 +40,7 @@ const OutputOverview: FC<OutputOverviewProps> = props => {
             layout: { width: 290 },
             text: [
               { text: item.name, font: { size: 12 } },
-              { text: text[item.id], font: { size: 12 }, fill: 'gray' },
+              { text: text[item.id], font: { size: 12 }, fill: 'gray' as const },
             ],
           }))}
         />
@@ -50,7 +50,7 @@ const OutputOverview: FC<OutputOverviewProps> = props => {
             layout: { width: 230 },
             text: [
               { text: item.name, font: { size: 12 } },
-              { text: text[item.id], font: { size: 12 }, fill: 'gray' },
+              { text: text[item.id], font: { size: 12 }, fill: 'gray' as const },
             ],
           }))}
         />

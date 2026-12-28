@@ -36,7 +36,6 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   setDescription(descriptions, [field('defaults')], '后代默认值通道与继承屏障');
   setDescription(descriptions, [field('namespace')], 'Standard 绘图能力使用的 composite 命名空间');
   setDescription(descriptions, [field('type')], '已解析视觉图例使用的 composite 类型');
-  setDescription(descriptions, [field('theme')], '由当前 Scope 后代继承的稀疏 Theme 覆盖');
   setDescription(descriptions, [field('id')], '用于引用整个图例 Scope 的可选标识');
   setDescription(descriptions, [field('localNamespace')], '是否将子级标识保持在当前 Scope 的本地命名空间');
   setDescription(descriptions, [field('transforms')], '按编写顺序应用于所有图例子级的局部变换');

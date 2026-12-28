@@ -11,7 +11,7 @@ export type RectangleLoweringFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** Rectangle 四种输入形式收敛到 rectangle Step 与闭合 Path 的流程 */

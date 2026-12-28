@@ -21,7 +21,9 @@ export type BarPositionPreviewValues = {
 export const BarPositionPreview = (values: BarPositionPreviewValues) => {
   const isPolar = values.coordinate === 'polar2D';
   const isHorizontal = !isPolar && values.direction === 'horizontal';
-  const shadow = values.shadow ? { preset: 'sm' as const, color: '#0f172a', opacity: 0.24 } : undefined;
+  const shadow = values.shadow
+    ? { preset: '$shadow.sm' as const, color: '#0f172a' as const, opacity: 0.24 }
+    : undefined;
 
   return (
     <Layout viewBox={{ x: -16, y: -16, width: 412, height: 312 }}>

@@ -1,86 +1,81 @@
 ---
 title: Theme
-description: Theme carries a name, light or dark mode, and shared colors that higher-level composites translate into explicit primitive styles.
+description: Theme defines the global mode, external theme selection, and 7 primitive-agnostic abstract Token domains at the scene root for `$token` references and composites.
 ---
 
-When figures share a visual style, pass a theme environment instead of repeating colors on every object. Theme describes the environment; primitive styles describe the final drawing. They are separate channels.
+When a figure needs shared visual semantics or light/dark mode switching, declare a global `theme` at the scene root instead of hardcoding colors and sizes on every element. Theme describes primitive-agnostic visual tokens; local reuse and primitive bindings belong to `Scope.defaults` and instance fields.
 
 ## Theme and styles
 
-In the figure, a composite reads the theme and converts it into explicit styles for basic nodes and paths. The renderer executes the result without interpreting the theme again.
+At the scene root, the theme resolver produces a single frozen global `CanonicalTheme`, consumed by both Core `$token` resolution on primitives and higher-level composites. Renderers execute the materialized result without re-interpreting the theme.
 
 <ComponentPreview files="theme-flow" mode="simple" type="flow" />
 
-| Content          | Responsibility                         | Consumer       |
-| ---------------- | -------------------------------------- | -------------- |
-| `name`           | Select theme name                      | Theme resolver |
-| `mode`           | Select light or dark mode              | Theme resolver |
-| `colors`         | Shared semantic and categorical colors | Composite      |
-| Primitive styles | Explicit fill, stroke, etc.            | Renderer       |
+| Content           | Responsibility                                       | Consumer                         |
+| ----------------- | ---------------------------------------------------- | -------------------------------- |
+| `name`            | Selects a registered external `ThemeDefinition`      | Theme resolver                   |
+| `mode`            | Selects `light` or `dark` mode                       | Theme resolver                   |
+| `tokens` / `dark` | Inline base tokens and dark-mode overrides           | Theme resolver                   |
+| `CanonicalTheme`  | Frozen, fully resolved 7 abstract Token domains      | `$token` resolver and Composites |
+| Primitive styles  | Explicit fills, strokes, spacing, shadows, and fonts | Renderer                         |
 
-Changing a theme therefore does not guarantee that handwritten Node or Path elements change color. Their explicit styles remain in effect; composites that consume the theme turn it into visible differences.
+## Seven Abstract Token Domains
 
-## Shared Theme
+Kernel provides a default neutral Token baseline through Core supporting `light` and `dark` modes. It applies whenever `name` is omitted; the root defaults to `light`.
 
-Kernel provides a default neutral color baseline through Core, supporting `light` and `dark` modes. It applies when no theme name (`name`) is inherited or explicitly selected. The root defaults to `light`; there is no need to specify `name: 'neutral'`.
+| Domain    | Built-in structure                                                                                                  | Reference examples                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `color`   | 4 semantic groups (`foreground`, `background`, `emphasis`, `status` — 13 built-in keys) plus open `custom` map      | `$color.foreground.primary`, `$color.custom.brand` |
+| `palette` | Non-empty color arrays (built-in 16-color `categorical` plus custom palette keys)                                   | `$palette.categorical.0`                           |
+| `spacing` | Single-seed `base` (default `4`) expanded into 5 closed tiers (`xs`, `sm`, `md`, `lg`, `xl`)                        | `$spacing.md`                                      |
+| `radius`  | Single-seed `base` (default `4`) expanded into 5 closed tiers (`none`, `sm`, `md`, `lg`, `full`)                    | `$radius.md`                                       |
+| `stroke`  | Single-seed `base` (default `1`) expanded into 3 closed tiers (`thin`, `normal`, `thick`)                           | `$stroke.normal`                                   |
+| `font`    | Font families (`sans`, `serif`, `mono`), root `size` (default `16`), and default `lineHeight` ratio (default `1.2`) | `$font.sans`, `$font.mono`                         |
+| `shadow`  | 5 elevation tiers (`sm`, `md`, `lg`, `xl`, `2xl`) whose `color` may reference `$color.*`                            | `$shadow.md`                                       |
 
-| Shared content     | Purpose                                     |
-| ------------------ | ------------------------------------------- |
-| `semantic.error`   | Errors                                      |
-| `semantic.success` | Success                                     |
-| `semantic.warning` | Warnings                                    |
-| `semantic.guide`   | Low-emphasis supporting content             |
-| `categorical`      | A non-empty palette for distinct categories |
+The default `palette.categorical` contains 16 colors preserving category index and hue order across light and dark modes. Scalar domains (`spacing`, `radius`, `stroke`) derive closed tiers from a single base seed so primitives reference discrete tokens without arithmetic micro-syntax.
 
-The default categorical palette contains 16 colors. Light and dark modes preserve category indices and hue order while adjusting lightness and saturation. It provides reusable colors without deciding how charts, tables, or flow diagrams assign them.
+## Data Structure and Resolution
 
-## Data Structure
+Theme has two representations: `IRTheme` persists at the scene root (`IRScene.theme`), while `CanonicalTheme` is the globally frozen compile-time snapshot.
 
-Theme has two data representations with different purposes: `IRTheme` stores author selections, while `CanonicalTheme` is the effective environment available to composites at the current compilation location.
-
-| Data                   | Fields                    | Meaning                                               |
-| ---------------------- | ------------------------- | ----------------------------------------------------- |
-| `IRTheme`              | `name?`, `mode?`          | Sparse selections; omitted fields inherit             |
-| `CanonicalTheme`       | `name?`, `mode`, `colors` | Read-only result of inheritance and theme resolution  |
-| `CanonicalThemeColors` | `semantic`, `categorical` | Shared semantic colors and active categorical palette |
-
-This outline shows only the data shape. `Color` means a CSS color string, not an additional public type:
+| Data                  | Fields                               | Meaning                                                                           |
+| --------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| `IRTheme`             | `name?`, `mode?`, `tokens?`, `dark?` | Sparse scene-root theme configuration (100% JSON-serializable)                    |
+| `CanonicalTheme`      | `name?`, `mode`, `tokens`            | Frozen result after cascading external definitions, inline overrides, and aliases |
+| `ResolvedThemeTokens` | All 7 resolved Token domains         | Consumed by Core `$token` materialization and higher-level Composites             |
 
 ```text
 IRTheme
   name?: string
   mode?: 'light' | 'dark'
+  tokens?: IRThemeTokens   // :root base overrides
+  dark?: IRThemeTokens     // .dark overrides applied when mode === 'dark'
 
 CanonicalTheme
   name?: string
   mode: 'light' | 'dark'
-  colors
-    semantic: { error: Color, success: Color, warning: Color, guide: Color }
-    categorical: non-empty array of Color
+  tokens: ResolvedThemeTokens
 ```
 
-`colors` is not stored in `IRTheme`; it is generated from the current mode and theme resolver. Custom themes can override individual semantic colors. An explicit categorical palette replaces the default palette as a whole and need not contain 16 colors. A theme definition's `resolve` function belongs to the runtime environment, not persistable IR.
+Cascading mirrors CSS `:root` / `.dark`: `builtin[mode]` → `external.tokens` → (`external.dark` when dark) → `inline.tokens` → (`inline.dark` when dark), so inline always overrides external. Color tokens inside `tokens.color` may alias other `$color.*` / `$palette.*` tokens (resolved after full cascading with cycle detection). A `ThemeDefinition`'s `resolve` function stays in the runtime environment and never enters persistable IR.
 
-## Inheritance
+## Global Scope and Local Defaults
 
-IRScene is the persistable root drawing declaration, and Scope is a local group within it; the compiled Scene is the result consumed by renderers. Theme inherits field by field: an inner `mode` override keeps the outer `name`, and an inner `name` override keeps the outer `mode`.
-
-For example, if the root uses Academic/light and a child group only selects dark mode, that child gets Academic/dark rather than resetting to another theme. Theme inheritance is distinct from inheritance of node style defaults.
-
-Theme choices can be saved with drawing declarations, while custom theme implementations must be supplied by the runtime environment. Only components that consume that theme change appearance; missing required theme implementations report an error.
+`IRScene.theme` is the single global theme entry for the whole figure; `IRScope` no longer carries a local `theme`. Local visual reuse and overrides belong to `IRScope.defaults`, where both defaults and instance fields can reference `$token` values directly—cascading runs first, and tokens materialize against `CanonicalTheme.tokens` afterward with equal override precedence between literals and `$token` references.
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Theme resolution',
-      description: 'Follow inheritance, color resolution, and layout-result reuse',
+      title: 'Theme and declaration resolution',
+      description: 'Follow token resolution, contextual colors, and drop-shadow materialization',
       url: '/kernel/packages/core/resolution',
     },
     {
       title: 'Scope',
-      description: 'Understand how the shared environment affects components',
+      description: 'Understand how local defaults combine with the global theme',
       url: '/kernel/components/scope/usage',
     },
   ]}

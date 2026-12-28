@@ -1,11 +1,12 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout, Node } from '@retikz/react';
 
 /** 图形参数 */
 export type LayoutDefaultsPreviewValues = {
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   opacity: number;
-  fill: string;
+  fill: CssColorValue;
   padding: number;
 };
 

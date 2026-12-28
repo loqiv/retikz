@@ -32,7 +32,7 @@ export const visualApiSymbols = {
     'PatternEmitResult',
     'PatternEmitOutput',
   ],
-  shadow: ['ShadowPreset', 'IRDropShadow'],
+  shadow: ['ShadowTokenRef', 'IRDropShadow'],
   blend: ['BlendMode'],
   animation: [
     'IRAnimationTrack',
