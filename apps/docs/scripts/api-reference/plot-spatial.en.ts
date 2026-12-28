@@ -844,8 +844,8 @@ const translations: Partial<Record<string, string>> = {
   '沿坐标几何投影有序映射角色顶点序列并输出 Core `PathCommand` 曲线（可选），支持闭合回连与坐标系专属投影覆盖；退化或不可投影时返回 `null`':
     'Projects an ordered sequence of mapped role vertices along coordinate geometry as Core `PathCommand` curves (optional), supporting closure and coordinate-specific overrides; returns `null` when degenerate or unprojectable',
   坐标曲线采样与拟合选项: 'Options for coordinate curve sampling and fitting',
-  '起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）':
-    'Number of interior sample points between endpoints (integer between `0` and `4096`)',
+  '起止端点之间的内部采样点数（`0` 到 `256` 之间的整数）':
+    'Number of interior sample points between endpoints (integer between `0` and `256`)',
   "采样点列的拟合策略：`'smooth'` 在非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链、共线时折叠为单段 `line`；`'polyline'` 直接输出折线 `line` 序列":
     "Fitting strategy for sampled points: `'smooth'` fits non-collinear samples into centripetal Catmull-Rom `cubic` chains and collapses collinear monotonic samples into a single `line`; `'polyline'` emits `line` segments directly",
   '是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）':
@@ -859,8 +859,8 @@ const translations: Partial<Record<string, string>> = {
   '可选内部采样数、拟合策略与周期闭合标志': 'Optional sample count, fitting strategy, and periodic closure flag',
   'Core `PathCommand` 序列；无可绘几何时返回 `null`':
     'Core `PathCommand` sequence, or `null` when no drawable geometry is produced',
-  '当 `options.samples` 不是 `0..4096` 范围内的整数时抛出':
-    'Throws when `options.samples` is not an integer between `0` and `4096`',
+  '当 `options.samples` 不是 `0..256` 范围内的整数时抛出':
+    'Throws when `options.samples` is not an integer between `0` and `256`',
   判断坐标帧是否支持任意维度映射空间线段投影:
     'Checks whether a coordinate frame supports arbitrary-dimensional mapped-space segment projection',
   '坐标帧显式提供 `projectSegment` 时返回 `true`；否则在未显式禁用 `supportsSegmentProjection: false` 且具备 `projectMappedRoles` 时启用默认参数采样与曲线拟合兜底':

@@ -1,3 +1,4 @@
+import { pathLabelPositionRatioOf } from '@retikz/core';
 import { FieldMeasurementType } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
@@ -16,15 +17,7 @@ import type {
 } from '../../contract';
 import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import {
-  axisTitlePlacementRatioOf,
-  calculateShiftedAxisTitlePosition,
-  canProjectSegment,
-  createEmptyTicks,
-  pointsToLineCommands,
-  projectCoordinateSegment,
-  sampleCurveCommands,
-} from '../../geometry';
+import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../geometry';
 import type { Segment } from '../../providers';
 import {
   assertNoCartesianOnlyAxisLineGeometry,
@@ -36,6 +29,7 @@ import {
   axisTitleRotationOf,
   axisTitleTextStyleOf,
   calculateAxisTickLength,
+  calculateShiftedAxisTitlePosition,
   finalizeAxisLayout,
   hasAxisTickShape,
   layoutTickLabels,
@@ -51,7 +45,7 @@ import {
 } from '../../shared';
 import { assertUniqueAxisPlacement, resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
 
-const EMPTY_TICKS = createEmptyTicks();
+const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 
 type GenericAxisLayoutOptions = Pick<
   CoordinateAxisLayoutContext,
@@ -363,7 +357,7 @@ export const layoutGenericAxis = (
     const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
-    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
+    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
     const resolved = titlePointAndTangent(placementRatio);
     if (!resolved) return undefined;
 

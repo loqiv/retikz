@@ -1614,7 +1614,7 @@ export type CoordinateGridProjectionContext = CoordinateGridLineContext &
 | ------------------- | ------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readonly closed?`  | `boolean`                | `false`    | 是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）                                                                                                             |
 | `readonly fit?`     | `'smooth' \| 'polyline'` | `'smooth'` | 采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列 |
-| `readonly samples?` | `number`                 | `16`       | 起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）                                                                                                                  |
+| `readonly samples?` | `number`                 | `16`       | 起止端点之间的内部采样点数（`0` 到 `256` 之间的整数）                                                                                                                   |
 
 </ApiTable>
 
@@ -1649,7 +1649,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 | 参数   | `samplePoint` | `(t: number) => Position \| null` | 接收归一化参数 `t ∈ [0, 1]` 并返回屏幕坐标或 `null` 的采样函数 |
 |        | `options?`    | `SampleCurveCommandsOptions`      | 可选内部采样数、拟合策略与周期闭合标志                         |
 | 返回值 | —             | `Array<PathCommand> \| null`      | Core `PathCommand` 序列；无可绘几何时返回 `null`               |
-| 错误   | —             | —                                 | 当 `options.samples` 不是 `0..4096` 范围内的整数时抛出         |
+| 错误   | —             | —                                 | 当 `options.samples` 不是 `0..256` 范围内的整数时抛出          |
 
 </ApiTable>
 

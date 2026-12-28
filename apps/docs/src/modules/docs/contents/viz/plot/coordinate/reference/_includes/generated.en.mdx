@@ -1453,7 +1453,7 @@ export type CoordinateGridProjectionContext = CoordinateGridLineContext &
 | ------------------- | ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `readonly closed?`  | `boolean`                | `false`    | Whether to fit as a periodic closed loop (wrapping endpoint tangents and appending `close`)                                                                                                                                                                  |
 | `readonly fit?`     | `'smooth' \| 'polyline'` | `'smooth'` | Fitting strategy for sampled points: `'smooth'` collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains; `'polyline'` emits `line` segments through all sampled points directly |
-| `readonly samples?` | `number`                 | `16`       | Number of interior sample points between endpoints (integer between `0` and `4096`)                                                                                                                                                                          |
+| `readonly samples?` | `number`                 | `16`       | Number of interior sample points between endpoints (integer between `0` and `256`)                                                                                                                                                                           |
 
 </ApiTable>
 
@@ -1488,7 +1488,7 @@ Splits interior non-finite or `null` samples into separate open subpaths without
 | Parameters | `samplePoint` | `(t: number) => Position \| null` | Sampling callback receiving normalized parameter `t ∈ [0, 1]` and returning a screen point or `null` |
 |            | `options?`    | `SampleCurveCommandsOptions`      | Optional sample count, fitting strategy, and periodic closure flag                                   |
 | Returns    | —             | `Array<PathCommand> \| null`      | Core `PathCommand` sequence, or `null` when no drawable geometry is produced                         |
-| Throws     | —             | —                                 | Throws when `options.samples` is not an integer between `0` and `4096`                               |
+| Throws     | —             | —                                 | Throws when `options.samples` is not an integer between `0` and `256`                                |
 
 </ApiTable>
 

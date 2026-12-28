@@ -450,12 +450,12 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
     expect(densifyCellContour(cell, (px, py) => [px, py], { samples: 4 })).toHaveLength(20);
     expect(densifyCellContour(cell, (px, py) => [px, py], { samples: { primary: 8, secondary: 2 } })).toHaveLength(24);
 
-    for (const invalid of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 4097]) {
+    for (const invalid of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 257]) {
       expect(() => densifyCellContour(cell, (px, py) => [px, py], { samples: invalid })).toThrow(
-        /samples must be an integer between 0 and 4096/,
+        /samples must be an integer between 0 and 256/,
       );
       expect(() => densifyCellContour(cell, (px, py) => [px, py], { samples: { secondary: invalid } })).toThrow(
-        /secondary samples must be an integer between 0 and 4096/,
+        /secondary samples must be an integer between 0 and 256/,
       );
     }
   });

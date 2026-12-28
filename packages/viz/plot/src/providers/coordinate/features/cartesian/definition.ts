@@ -9,6 +9,7 @@ import type {
   CoordinateLayout,
   InputAxisLayout,
   PositionScale,
+  TickSet,
 } from '../../../../contract';
 import { defineCoordinate } from '../../../../contract';
 import type { Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
@@ -18,7 +19,6 @@ import {
   calculateGuideOverflow,
   createCartesian1DCoordinate,
   createCartesianCoordinate,
-  createEmptyTicks,
 } from '../../../../geometry';
 import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../../schemas';
 import {
@@ -34,7 +34,7 @@ import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirect
 import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
 import { layoutPlotArea, rectFromInsets } from './layout';
 
-const EMPTY_TICKS = createEmptyTicks();
+const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 
 /** tick label 视觉外延反馈到 plotArea 的最大收敛轮数 */
 const MAX_GUIDE_LAYOUT_PASSES = 3;

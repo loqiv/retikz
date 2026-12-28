@@ -1,4 +1,5 @@
 import type { Side } from '@retikz/core';
+import { pathLabelPositionRatioOf } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
@@ -11,11 +12,6 @@ import type {
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
-import {
-  axisTitlePlacementRatioOf,
-  calculateShiftedAxisTitlePosition,
-  defaultOriginAxisTickSideOf,
-} from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisCrossingCorner,
@@ -43,6 +39,7 @@ import {
   axisTitleOf,
   axisTitleRotationOf,
   axisTitleTextStyleOf,
+  calculateShiftedAxisTitlePosition,
   finalizeAxisLayout,
   fixedAxisTickLabelRotationOf,
   hasAxisTickShape,
@@ -156,7 +153,7 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
     placement.kind === AxisPlacementKind.Edge
       ? cartesianAxisSideFromEdge(placement.edge)
       : placement.kind === AxisPlacementKind.Origin
-        ? (placement.tickSide ?? defaultOriginAxisTickSideOf(isX ? 'x' : 'y'))
+        ? (placement.tickSide ?? (isX ? 'bottom' : 'left'))
         : placement.side;
   if (placement.kind === AxisPlacementKind.Origin) {
     if (isX && side !== 'top' && side !== 'bottom') {
@@ -331,7 +328,7 @@ const buildCartesian1DTitleLayout = (
   const titleSupport =
     (Math.abs(geometry.normal[0]) * titleSize.width + Math.abs(geometry.normal[1]) * titleSize.height) / 2;
   const labelOffset = Math.max(tickLength, labelBand) + titlePadding + titleSupport;
-  const placementRatio = axisTitlePlacementRatioOf(title.placement);
+  const placementRatio = pathLabelPositionRatioOf(title.placement);
   const baseScalar = geometry.axisRange[0] + (geometry.axisRange[1] - geometry.axisRange[0]) * placementRatio;
   const basePoint = geometry.pointAtScalar(baseScalar);
   const basePosition: Position = [
@@ -539,7 +536,7 @@ export const layoutCartesianAxis = (
       }),
     );
     const labelOffset = Math.max(tickLength, labelBand) + titlePadding + (isX ? titleSize.height : titleSize.width) / 2;
-    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
+    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
     const baseX = axisLine[0][0] + (axisLine[1][0] - axisLine[0][0]) * placementRatio;
     const baseY = axisLine[0][1] + (axisLine[1][1] - axisLine[0][1]) * placementRatio;
     const axisNormal: Vector2 = isX ? [0, tickDirection] : [tickDirection, 0];

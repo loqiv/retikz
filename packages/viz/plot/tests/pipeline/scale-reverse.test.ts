@@ -916,7 +916,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             dimension: 'x',
             line: { arrow: { positive: true, negative: true } },
             tickLabels: { orientation: 'axis' },
-            title: { text: 'XTitle', placement: 'at-end', anchor: 'end', orientation: 'axis', shift: { along: 10 } },
+            title: { text: 'XTitle', placement: 'at-end', anchor: 'end', orientation: 'axis', shift: { tangent: 10 } },
           },
           {
             type: 'axis',
@@ -1006,7 +1006,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
     expect(oxTo[0]).toBeCloseTo(oxFrame.roles.x.scale!.map(10));
     expect(oxFrom[0]).toBeGreaterThan(oxTo[0]);
 
-    // Cartesian1D 反转轴：atEnd 在左端，shift.along 沿数据递增方向（向左）偏移
+    // Cartesian1D 反转轴：atEnd 在左端，shift.tangent 沿数据递增方向（向左）偏移
     const c1d = lowerOf(
       {
         namespace: 'plot',
@@ -1020,7 +1020,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             type: 'axis',
             id: 'c1dAxis',
             dimension: 'x',
-            title: { text: '1DTitle', placement: 'at-end', anchor: 'end', shift: { along: 12 } },
+            title: { text: '1DTitle', placement: 'at-end', anchor: 'end', shift: { tangent: 12 } },
           },
         ],
       },

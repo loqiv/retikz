@@ -254,7 +254,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     rotate: '绕标题中心的显式旋转角，优先级高于 orientation。',
     anchor: '相对标题位置的锚点。',
     shift: '轴切向 / 法向局部偏移。',
-    'shift.along': '沿轴正方向的附加偏移，单位为用户坐标。',
+    'shift.tangent': '沿轴切向（正方向）的附加偏移，单位为用户坐标。',
     'shift.normal': '沿轴外法线方向的附加偏移，单位为用户坐标。',
     font: '轴标题字体。',
     textColor: '轴标题颜色。',

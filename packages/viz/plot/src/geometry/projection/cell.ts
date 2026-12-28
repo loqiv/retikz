@@ -16,7 +16,7 @@ export type DistinctRolePair =
 /** `densifyCellContour` 的采样选项，控制两轴每条边的内部采样点数、逻辑角点圆角与角色顺序 */
 export type DensifyCellContourOptions = Readonly<{
   /**
-   * 每条边起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数；`0` 表示单段直线，省略默认 `0`）。
+   * 每条边起止端点之间的内部采样点数（`0` 到 `256` 之间的整数；`0` 表示单段直线，省略默认 `0`）。
    * 传入标量时同时应用于两轴；传入对象时可分别指定 `primary` 与 `secondary` 轴，省略的轴默认 `0`
    */
   samples?: number | Readonly<{ primary?: number; secondary?: number }>;
@@ -30,7 +30,7 @@ export type DensifyCellContourOptions = Readonly<{
 export const DEFAULT_CURVE_SAMPLES = 16;
 
 /** 单条曲线边允许的最大内部采样点数，防止极大安全整数触发非终止循环或同步卡死 */
-export const MAX_CURVE_SAMPLES = 4096;
+export const MAX_CURVE_SAMPLES = 256;
 
 /** 单个圆角按 90° 对应的最小细分段数 */
 const CORNER_ARC_BASE_SEGMENTS = 6;
@@ -209,7 +209,7 @@ export const buildContourCellGeometry = (points: Array<Position>, cornerRadius?:
  * @param projectFn 将输出空间 `(primary, secondary)` 投影为屏幕坐标的函数；返回 `null` 时跳过该点
  * @param options 指定两轴每边内部采样点数、可选逻辑角点圆角半径及采样角色顺序
  * @returns 按边界顺序排列的闭合轮廓顶点列表
- * @throws {RetikzPlotError} 当 `cell` 缺少所需角色区间或 `samples` 不是 `0..4096` 之间的整数时抛出
+ * @throws {RetikzPlotError} 当 `cell` 缺少所需角色区间或 `samples` 不是 `0..256` 之间的整数时抛出
  */
 export const densifyCellContour = (
   cell: CoordinateCell,

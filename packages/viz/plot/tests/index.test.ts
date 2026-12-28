@@ -67,11 +67,8 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
 const CHANNEL_DEFINE_ALLOWED_SCENE_SYMBOLS = new Set(['IRNode', 'IRPath', 'IRNodeLabel', 'IRPathLabel']);
 const LINEAGE_ALLOWED_SCENE_SYMBOLS = new Set(['IRChild']);
 
-const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set([
-  'commandArcPointAt',
-  'commandArcSweep',
-  'pathLabelPositionRatioOf',
-]);
+const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['commandArcPointAt', 'commandArcSweep']);
+const PROVIDERS_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['pathLabelPositionRatioOf']);
 
 type ParsedModuleDependencies = Readonly<{
   coreSceneViolations: ReadonlyArray<string>;
@@ -1028,9 +1025,14 @@ describe('@retikz/plot 公开接口', () => {
         }
       }
 
-      // 2. geometry/ 仅允许 3 个 Core 纯值几何原语；零 Core 运行时区域（含 pipeline/compile/**、locator、lineage 与 error.ts）禁止直接 Core 运行时导入
+      // 2. geometry/ 仅允许 Core 纯值弧几何原语，providers/ 仅允许纯值原语 pathLabelPositionRatioOf；其余零 Core 运行时区域禁止直接 Core 运行时导入
       if (topLayer === 'geometry') {
         const disallowed = coreRuntimeImports.filter(symbol => !GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
+        if (disallowed.length > 0) {
+          coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
+        }
+      } else if (topLayer === 'providers') {
+        const disallowed = coreRuntimeImports.filter(symbol => !PROVIDERS_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
         if (disallowed.length > 0) {
           coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
         }

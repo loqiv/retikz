@@ -23,7 +23,7 @@ const COLLINEAR_TOLERANCE = 1e-3;
 /** 坐标曲线采样与拟合选项 */
 export type SampleCurveCommandsOptions = Readonly<{
   /**
-   * 起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）
+   * 起止端点之间的内部采样点数（`0` 到 `256` 之间的整数）
    * @default 16
    */
   samples?: number;
@@ -341,7 +341,7 @@ export const pointsToLineCommands = buildLineCommands;
  * @param samplePoint 接收归一化参数 `t ∈ [0, 1]` 并返回屏幕坐标或 `null` 的采样函数
  * @param options 可选内部采样数、拟合策略与周期闭合标志
  * @returns Core `PathCommand` 序列；无可绘几何时返回 `null`
- * @throws {RetikzPlotError} 当 `options.samples` 不是 `0..4096` 范围内的整数时抛出
+ * @throws {RetikzPlotError} 当 `options.samples` 不是 `0..256` 范围内的整数时抛出
  */
 export const sampleCurveCommands = (
   samplePoint: (t: number) => Position | null,

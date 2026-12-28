@@ -74,7 +74,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(closedRing!.some(command => command.kind === 'cubic')).toBe(true);
       expect(closedRing!.at(-1)?.kind).toBe('close');
 
-      for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 4097, Number.MAX_SAFE_INTEGER]) {
+      for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 257, Number.MAX_SAFE_INTEGER]) {
         expect(() => sampleCurveCommands(t => [t * 10, t * 10], { samples: bad })).toThrow(RetikzPlotError);
       }
     });

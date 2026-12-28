@@ -244,7 +244,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
             text: 'x',
             padding: 10,
             placement: 'at-end',
-            shift: { along: -6, normal: 2 },
+            shift: { tangent: -6, normal: 2 },
             anchor: 'end',
           },
         },
@@ -1112,7 +1112,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
                   title: {
                     text: '10',
                     placement: 'at-end',
-                    shift: { along: 120 },
+                    shift: { tangent: 120 },
                   },
                 }
               : {}),

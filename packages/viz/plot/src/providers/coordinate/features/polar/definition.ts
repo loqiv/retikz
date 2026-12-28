@@ -17,7 +17,6 @@ import { RetikzPlotError } from '../../../../error';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame, PolarGuideContext } from '../../../../geometry';
 import {
   buildPolarFixedRadiusCurve,
-  createEmptyTicks,
   createPolar1DCoordinate,
   createPolarCoordinate,
   isPolarDirectionEqual,
@@ -38,7 +37,7 @@ import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../sh
 import { layoutPolarAxis } from './axis';
 import { layoutPolarCoordinate } from './layout';
 
-const EMPTY_TICKS = createEmptyTicks();
+const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 
 type Polar2DLayout = CoordinateLayout &
   Readonly<{

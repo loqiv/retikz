@@ -5,7 +5,6 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
-import { defaultOriginAxisTickSideOf } from '../geometry';
 import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
 import { createScalarFormatter } from '../shared';
@@ -19,7 +18,7 @@ const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
     case AxisPlacementKind.Side:
       return `${role}:side:${placement.side}`;
     case AxisPlacementKind.Origin:
-      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
     default:
       return `${role}:edge:${placement.edge}`;
   }
