@@ -110,8 +110,8 @@ defineBenchmark(
       padding: { top: 6, right: 8, bottom: 6, left: 8 },
       cornerRadius: 12,
       overflow: 'clip' as const,
-      background: { fill: '#ffffff' },
-      border: { stroke: '#0f172a', strokeWidth: 1.5 },
+      background: { fill: '#ffffff' as const },
+      border: { stroke: '#0f172a' as const, strokeWidth: 1.5 },
     };
     const content = {
       allocationBounds: { x: -4, y: 2, width: 120, height: 48 },

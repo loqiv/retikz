@@ -77,7 +77,7 @@ export const hostCases: Array<Task> = [
           stroke: 'blue',
           fillRule: 'evenodd',
           opacity: 0.6,
-          shadow: 'sm',
+          shadow: '$shadow.sm',
           blendMode: 'multiply',
         },
       },
@@ -113,7 +113,7 @@ export const hostCases: Array<Task> = [
         fill: {
           kind: 'pattern',
           shape: 'grid',
-          params: { horizontalStyle: { stroke: 'red', opacity: 0.4, shadow: 'sm', blendMode: 'multiply' } },
+          params: { horizontalStyle: { stroke: 'red', opacity: 0.4, shadow: '$shadow.sm', blendMode: 'multiply' } },
         },
       },
     },

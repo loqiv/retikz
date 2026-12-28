@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, IRLayoutSelfPoint } from '../_layout';
@@ -48,14 +49,17 @@ export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
   };
 
 /** 解析叠放布局输入节点并补齐盒模型、默认对齐及各子项的定位、支点、偏移、尺寸参与与层级默认值 */
-export const resolveOverlayLayout = (source: IROverlayLayout): CanonicalOverlayLayout => ({
+export const resolveOverlayLayout = (
+  source: IROverlayLayout,
+  spacing?: ResolvedSpacingScale,
+): CanonicalOverlayLayout => ({
   ...source,
-  ...resolveLayoutContainerBox(source),
+  ...resolveLayoutContainerBox(source, spacing),
   justifyItems: source.justifyItems ?? DEFAULT_OVERLAY_JUSTIFY_ITEMS,
   alignItems: source.alignItems ?? DEFAULT_OVERLAY_ALIGN_ITEMS,
   children: (source.children ?? DEFAULT_OVERLAY_CHILDREN).map(item => ({
     ...item,
-    margin: resolveLayoutItemMargin(item.margin),
+    margin: resolveLayoutItemMargin(item.margin, spacing),
     placement:
       item.placement === undefined
         ? DEFAULT_OVERLAY_PLACEMENT

@@ -8,9 +8,9 @@ import type { IRCodeBlock } from '../schema';
 export type CodeBlockTokens = Readonly<{
   /** 标题、成员名称与逻辑正文使用的文字颜色；未自定义时回退为 `'currentColor'` */
   textColor: IRContextualColor;
-  /** 辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `colors.semantic.guide` */
+  /** 辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `tokens.color.foreground.muted` */
   mutedTextColor: IRContextualColor;
-  /** 默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `colors.categorical[0]` */
+  /** 默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `tokens.palette.categorical[0]` */
   accentColor: IRContextualColor;
   /** 签名与方法名称等代码片段使用的字体族；未自定义时回退为 `'monospace'` */
   codeFontFamily: string;

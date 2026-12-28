@@ -26,7 +26,7 @@ it('通过两个适配器保留具有显式 JSX 单元 ID 和数据的索引标�
   );
 });
 it('在 React 和 Vanilla 中保留混合的 Array 字符串和对象项', () => {
-  const items = ['A', { content: 'B', id: 'custom', style: { fill: 'blue' } }];
+  const items = ['A', { content: 'B', id: 'custom', style: { fill: 'blue' as const } }];
   const input = convertReactToInputScene(<Array items={items} />);
   const react = normalizeScene(input);
   const vanilla = normalizeScene(scene({ children: [array({ items })] }));
@@ -78,7 +78,7 @@ describe('Array / Map 适配器等价性', () => {
     true,
     false,
     {},
-    { position: 'after' as const, start: 7, style: { font: { size: 24 }, textColor: 'red', opacity: 0.5 } },
+    { position: 'after' as const, start: 7, style: { font: { size: 24 }, textColor: 'red' as const, opacity: 0.5 } },
   ])('保留跨适配器的索引配置：%j', index => {
     const items = ['A', 'B1'];
     const input = convertReactToInputScene(<Array items={items} index={index} />);

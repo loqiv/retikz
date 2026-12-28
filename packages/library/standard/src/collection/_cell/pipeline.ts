@@ -102,10 +102,14 @@ const cellContentDefaults = (
 ): NonNullable<CompositeCompileScopeProperties['defaults']> => {
   const { font, textColor, color } = style;
   const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
+  const labelTextStyle = {
+    ...(font === undefined ? {} : { font }),
+    ...(textColor === undefined || textColor === 'contrast' ? {} : { textColor }),
+  };
   return {
     ...(color === undefined ? {} : { style: { color } }),
-    node: { style: textStyle, label: textStyle },
-    path: { label: textStyle },
+    node: { style: textStyle, label: labelTextStyle },
+    path: { label: labelTextStyle },
   };
 };
 

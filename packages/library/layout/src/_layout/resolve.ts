@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 import type { WithRequiredProperties } from '@retikz/foundation';
 import { resolveUniqueId } from '@retikz/foundation';
@@ -44,20 +45,26 @@ export const createKeyedLayoutItems = <TItem extends { key?: string }>(
 };
 
 /** 按子项默认值补全外边距，部分指定时未覆盖的边取零 */
-export const resolveLayoutItemMargin = (margin: IRLayoutItemBase['margin']): BoundsInsets =>
-  resolveBoxSpacing(margin ?? DEFAULT_LAYOUT_MARGIN, 0);
+export const resolveLayoutItemMargin = (
+  margin: IRLayoutItemBase['margin'],
+  spacing?: ResolvedSpacingScale,
+): BoundsInsets => resolveBoxSpacing(margin ?? DEFAULT_LAYOUT_MARGIN, 0, spacing);
 
 /**
  * 补全布局容器的默认双轴尺寸策略、溢出策略，并将内边距展开为四边数值
  * @description 未指定轴尺寸策略时默认采用内容驱动尺寸，未指定内边距时四边默认为 `0`，未指定溢出策略时默认为可见
  * @param source 作者声明的布局容器盒模型配置
+ * @param spacing 可选主题间距比例尺，供 `$spacing.*` 令牌解析
  * @returns 补全全部默认值并展开内边距后的规范化容器盒模型配置
  */
-export const resolveLayoutContainerBox = (source: IRLayoutContainerBox): CanonicalLayoutContainerBox => ({
+export const resolveLayoutContainerBox = (
+  source: IRLayoutContainerBox,
+  spacing?: ResolvedSpacingScale,
+): CanonicalLayoutContainerBox => ({
   size: {
     x: source.size?.x ?? DEFAULT_LAYOUT_BOX_SIZE.x,
     y: source.size?.y ?? DEFAULT_LAYOUT_BOX_SIZE.y,
   },
-  padding: resolveBoxSpacing(source.padding ?? DEFAULT_LAYOUT_PADDING, 0),
+  padding: resolveBoxSpacing(source.padding ?? DEFAULT_LAYOUT_PADDING, 0, spacing),
   overflow: source.overflow ?? DEFAULT_LAYOUT_OVERFLOW,
 });
