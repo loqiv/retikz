@@ -2066,7 +2066,7 @@ export declare const projectCoordinateCell: (
 
 ## 位置调整扩展
 
-#### <ApiSourceLink label={"PositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={159}>PositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={120}>PositionAdjustmentDefinition</ApiSourceLink>
 
 **公共属性**
 
@@ -2074,7 +2074,7 @@ export declare const projectCoordinateCell: (
 
 | 成员                | 类型                                                                            | 默认值 | 说明                                                       |
 | ------------------- | ------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| `TOperation` (泛型) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation` | —      | 位移定义 schema 与绑定回调共享的操作类型                   |
+| `TOperation` (泛型) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation` | —      | 位移定义 schema 与回调共享的操作类型                       |
 | `TKind` (泛型)      | `extends string = TOperation['kind']`                                           | —      | 位置调整注册键，默认取操作的 `kind`                        |
 | `kind`              | `TKind`                                                                         | —      | 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 |
 | `schema`            | `PositionAdjustmentDefinition["schema"]`                                        | —      | 解析调整操作的 schema，其 `kind` 字段须与定义一致          |
@@ -2089,10 +2089,11 @@ export declare const projectCoordinateCell: (
 
 <ApiTable>
 
-| 成员    | 类型                                                                                             | 默认值 | 说明                                                                  |
-| ------- | ------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------- |
-| `bind`  | `(operation: TOperation, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment` | —      | 结合稳定角色拓扑绑定当前操作，返回可选 `measure` 与 `adjust` 执行句柄 |
-| `space` | `'role'`                                                                                         | —      | 将调整安排在尺度映射之后、坐标投影之前                                |
+| 成员       | 类型                                                                                                               | 默认值 | 说明                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------- |
+| `adjust`   | `(operation: TOperation, context: RoleAdjustmentContext) => ReadonlyArray<ReadonlyArray<MappedRoleValue> \| null>` | —      | 按 `context.targets` 原顺序返回等长的调整后映射值数组（无效目标保留 `null`）  |
+| `measure?` | `(operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope`                        | —      | 测量当轮角色坐标中调整可能产生的保守偏移包络；提供即声明参与 containment 收敛 |
+| `space`    | `'role'`                                                                                                           | —      | 将调整安排在尺度映射之后、坐标投影之前                                        |
 
 </ApiTable>
 
@@ -2102,10 +2103,10 @@ export declare const projectCoordinateCell: (
 
 <ApiTable>
 
-| 成员    | 类型                                                                                               | 默认值 | 说明                                                         |
-| ------- | -------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------ |
-| `bind`  | `(operation: TOperation, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment` | —      | 结合稳定角色拓扑绑定当前操作，返回屏幕空间 `adjust` 执行句柄 |
-| `space` | `'screen'`                                                                                         | —      | 将调整安排在坐标投影之后、图元生成之前                       |
+| 成员     | 类型                                                                                           | 默认值 | 说明                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `adjust` | `(operation: TOperation, context: ScreenAdjustmentContext) => ReadonlyArray<Position \| null>` | —      | 按 `context.targets` 原顺序返回等长的调整后屏幕位置数组（无效目标保留 `null`） |
+| `space`  | `'screen'`                                                                                     | —      | 将调整安排在坐标投影之后、图元生成之前                                         |
 
 </ApiTable>
 
@@ -2124,7 +2125,7 @@ export type PositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RolePositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={121}>RolePositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RolePositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={77}>RolePositionAdjustmentDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2132,14 +2133,15 @@ export type PositionAdjustmentDefinition<
 
 <ApiTable>
 
-| 成员                | 类型                                                                                             | 默认值 | 说明                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------- |
-| `TOperation` (泛型) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation`                  | —      | schema 校验后用于绑定角色空间调整的操作类型                           |
-| `TKind` (泛型)      | `extends string = TOperation['kind']`                                                            | —      | 位置调整注册键，默认取操作的 `kind`                                   |
-| `bind`              | `(operation: TOperation, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment` | —      | 结合稳定角色拓扑绑定当前操作，返回可选 `measure` 与 `adjust` 执行句柄 |
-| `kind`              | `TKind`                                                                                          | —      | 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致            |
-| `schema`            | `ZodType<TOperation>`                                                                            | —      | 解析调整操作的 schema，其 `kind` 字段须与定义一致                     |
-| `space`             | `'role'`                                                                                         | —      | 将调整安排在尺度映射之后、坐标投影之前                                |
+| 成员                | 类型                                                                                                               | 默认值 | 说明                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------- |
+| `TOperation` (泛型) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation`                                    | —      | schema 校验后传入 `measure` / `adjust` 的操作类型                             |
+| `TKind` (泛型)      | `extends string = TOperation['kind']`                                                                              | —      | 位置调整注册键，默认取操作的 `kind`                                           |
+| `adjust`            | `(operation: TOperation, context: RoleAdjustmentContext) => ReadonlyArray<ReadonlyArray<MappedRoleValue> \| null>` | —      | 按 `context.targets` 原顺序返回等长的调整后映射值数组（无效目标保留 `null`）  |
+| `kind`              | `TKind`                                                                                                            | —      | 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致                    |
+| `measure?`          | `(operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope`                        | —      | 测量当轮角色坐标中调整可能产生的保守偏移包络；提供即声明参与 containment 收敛 |
+| `schema`            | `ZodType<TOperation>`                                                                                              | —      | 解析调整操作的 schema，其 `kind` 字段须与定义一致                             |
+| `space`             | `'role'`                                                                                                           | —      | 将调整安排在尺度映射之后、坐标投影之前                                        |
 
 </ApiTable>
 
@@ -2155,7 +2157,11 @@ export type RolePositionAdjustmentDefinition<
   kind: TKind;
   space: 'role';
   schema: ZodType<TOperation>;
-  bind: (operation: TOperation, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment;
+  measure?: (operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope;
+  adjust: (
+    operation: TOperation,
+    context: RoleAdjustmentContext,
+  ) => ReadonlyArray<ReadonlyArray<MappedRoleValue> | null>;
 };
 ```
 
@@ -2163,7 +2169,7 @@ export type RolePositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScreenPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={140}>ScreenPositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScreenPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={101}>ScreenPositionAdjustmentDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2171,14 +2177,14 @@ export type RolePositionAdjustmentDefinition<
 
 <ApiTable>
 
-| 成员                | 类型                                                                                               | 默认值 | 说明                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------ |
-| `TOperation` (泛型) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation`                    | —      | schema 校验后用于绑定屏幕空间调整的操作类型                  |
-| `TKind` (泛型)      | `extends string = TOperation['kind']`                                                              | —      | 位置调整注册键，默认取操作的 `kind`                          |
-| `bind`              | `(operation: TOperation, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment` | —      | 结合稳定角色拓扑绑定当前操作，返回屏幕空间 `adjust` 执行句柄 |
-| `kind`              | `TKind`                                                                                            | —      | 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致   |
-| `schema`            | `ZodType<TOperation>`                                                                              | —      | 解析调整操作的 schema，其 `kind` 字段须与定义一致            |
-| `space`             | `'screen'`                                                                                         | —      | 将调整安排在坐标投影之后、图元生成之前                       |
+| 成员                | 类型                                                                                           | 默认值 | 说明                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `TOperation` (泛型) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation`                | —      | schema 校验后传入 `adjust` 的操作类型                                          |
+| `TKind` (泛型)      | `extends string = TOperation['kind']`                                                          | —      | 位置调整注册键，默认取操作的 `kind`                                            |
+| `adjust`            | `(operation: TOperation, context: ScreenAdjustmentContext) => ReadonlyArray<Position \| null>` | —      | 按 `context.targets` 原顺序返回等长的调整后屏幕位置数组（无效目标保留 `null`） |
+| `kind`              | `TKind`                                                                                        | —      | 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致                     |
+| `schema`            | `ZodType<TOperation>`                                                                          | —      | 解析调整操作的 schema，其 `kind` 字段须与定义一致                              |
+| `space`             | `'screen'`                                                                                     | —      | 将调整安排在坐标投影之后、图元生成之前                                         |
 
 </ApiTable>
 
@@ -2194,7 +2200,7 @@ export type ScreenPositionAdjustmentDefinition<
   kind: TKind;
   space: 'screen';
   schema: ZodType<TOperation>;
-  bind: (operation: TOperation, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment;
+  adjust: (operation: TOperation, context: ScreenAdjustmentContext) => ReadonlyArray<Position | null>;
 };
 ```
 
@@ -2202,7 +2208,7 @@ export type ScreenPositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={165}>AnyPositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={126}>AnyPositionAdjustmentDefinition</ApiSourceLink>
 
 **公共属性**
 
@@ -2223,10 +2229,11 @@ export type ScreenPositionAdjustmentDefinition<
 
 <ApiTable>
 
-| 成员    | 类型                                                                                        | 默认值 | 说明                                   |
-| ------- | ------------------------------------------------------------------------------------------- | ------ | -------------------------------------- |
-| `bind`  | `(operation: never, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment` | —      | 绑定角色空间位置调整句柄               |
-| `space` | `'role'`                                                                                    | —      | 决定调整发生在角色映射后还是屏幕投影后 |
+| 成员       | 类型                                                                                                          | 默认值 | 说明                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
+| `adjust`   | `(operation: never, context: RoleAdjustmentContext) => ReadonlyArray<ReadonlyArray<MappedRoleValue> \| null>` | —      | 计算角色空间调整后的映射值数组               |
+| `measure?` | `(operation: never, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope`                        | —      | 测量当轮角色坐标中调整可能产生的保守偏移包络 |
+| `space`    | `'role'`                                                                                                      | —      | 决定调整发生在角色映射后还是屏幕投影后       |
 
 </ApiTable>
 
@@ -2236,10 +2243,10 @@ export type ScreenPositionAdjustmentDefinition<
 
 <ApiTable>
 
-| 成员    | 类型                                                                                          | 默认值 | 说明                                   |
-| ------- | --------------------------------------------------------------------------------------------- | ------ | -------------------------------------- |
-| `bind`  | `(operation: never, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment` | —      | 绑定屏幕空间位置调整句柄               |
-| `space` | `'screen'`                                                                                    | —      | 决定调整发生在角色映射后还是屏幕投影后 |
+| 成员     | 类型                                                                                      | 默认值 | 说明                                   |
+| -------- | ----------------------------------------------------------------------------------------- | ------ | -------------------------------------- |
+| `adjust` | `(operation: never, context: ScreenAdjustmentContext) => ReadonlyArray<Position \| null>` | —      | 计算屏幕空间调整后的位置数组           |
+| `space`  | `'screen'`                                                                                | —      | 决定调整发生在角色映射后还是屏幕投影后 |
 
 </ApiTable>
 
@@ -2253,13 +2260,17 @@ export type AnyPositionAdjustmentDefinition =
       kind: string;
       space: 'role';
       schema: ZodType;
-      bind: (operation: never, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment;
+      measure?: (operation: never, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope;
+      adjust: (
+        operation: never,
+        context: RoleAdjustmentContext,
+      ) => ReadonlyArray<ReadonlyArray<MappedRoleValue> | null>;
     }
   | {
       kind: string;
       space: 'screen';
       schema: ZodType;
-      bind: (operation: never, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment;
+      adjust: (operation: never, context: ScreenAdjustmentContext) => ReadonlyArray<Position | null>;
     };
 ```
 
@@ -2267,7 +2278,7 @@ export type AnyPositionAdjustmentDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={204}>definePositionAdjustment</ApiSourceLink>
+#### <ApiSourceLink label={"definePositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={170}>definePositionAdjustment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2278,11 +2289,11 @@ export type AnyPositionAdjustmentDefinition =
 | 重载 | 类别   | 名称         | 类型 / 签名                                                            | 说明                                                   |
 | ---- | ------ | ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1    | 泛型   | `TKind`      | `extends string`                                                       | 定义角色空间的位置调整能力<br />位置调整的唯一注册名称 |
-|      |        | `TOperation` | `extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }` | 该空间的 schema 与绑定回调共同消费的操作类型           |
+|      |        | `TOperation` | `extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }` | 该空间的 schema 与回调共同消费的操作类型               |
 |      | 参数   | `definition` | `RolePositionAdjustmentDefinition<TOperation, TKind>`                  | 角色空间位置调整定义                                   |
 |      | 返回值 | —            | `RolePositionAdjustmentDefinition<TOperation, TKind>`                  | 原样返回传入的角色空间位置调整定义                     |
 | 2    | 泛型   | `TKind`      | `extends string`                                                       | 定义屏幕空间的位置调整能力<br />位置调整的唯一注册名称 |
-|      |        | `TOperation` | `extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }` | 该空间的 schema 与绑定回调共同消费的操作类型           |
+|      |        | `TOperation` | `extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }` | 该空间的 schema 与回调共同消费的操作类型               |
 |      | 参数   | `definition` | `ScreenPositionAdjustmentDefinition<TOperation, TKind>`                | 屏幕空间位置调整定义                                   |
 |      | 返回值 | —            | `ScreenPositionAdjustmentDefinition<TOperation, TKind>`                | 原样返回传入的屏幕空间位置调整定义                     |
 
@@ -2331,93 +2342,7 @@ export declare const resolvePositionAdjustmentRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionAdjustmentBindContext"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={32}>PositionAdjustmentBindContext</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员             | 类型                           | 默认值 | 说明                         |
-| ---------------- | ------------------------------ | ------ | ---------------------------- |
-| `readonly roles` | `ReadonlyArray<DimensionRole>` | —      | 当前坐标系声明的位置角色顺序 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type PositionAdjustmentBindContext = Readonly<{
-  roles: ReadonlyArray<DimensionRole>;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"BoundRolePositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={103}>BoundRolePositionAdjustment</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                | 类型                                                                                             | 默认值 | 说明                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------ |
-| `readonly adjust`   | `(context: RoleAdjustmentExecutionContext) => ReadonlyArray<RolePositionAdjustmentResultTarget>` | —      | 计算目标的最终角色映射值，并按稳定键返回                                 |
-| `readonly measure?` | `(context: RoleAdjustmentMeasureContext) => RolePositionAdjustmentEnvelope`                      | —      | 测量当轮角色坐标中调整可能产生的保守偏移范围；省略表示不参与 containment |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type BoundRolePositionAdjustment = Readonly<{
-  measure?: (context: RoleAdjustmentMeasureContext) => RolePositionAdjustmentEnvelope;
-  adjust: (context: RoleAdjustmentExecutionContext) => ReadonlyArray<RolePositionAdjustmentResultTarget>;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"BoundScreenPositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={111}>BoundScreenPositionAdjustment</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员              | 类型                                                                                                 | 默认值 | 说明                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------- | ------ | -------------------------------------- |
-| `readonly adjust` | `(context: ScreenAdjustmentExecutionContext) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>` | —      | 计算目标的最终屏幕位置，并按稳定键返回 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type BoundScreenPositionAdjustment = Readonly<{
-  adjust: (context: ScreenAdjustmentExecutionContext) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"RoleAdjustmentMeasureContext"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={38}>RoleAdjustmentMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"RoleAdjustmentContext"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={32}>RoleAdjustmentContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2430,7 +2355,7 @@ export type BoundScreenPositionAdjustment = Readonly<{
 | `readonly height`     | `number`                                                  | —      | 当前绘图区高度                   |
 | `readonly roles`      | `ReadonlyArray<DimensionRole>`                            | —      | 映射值数组采用的位置角色顺序     |
 | `readonly roleScales` | `Readonly<Partial<Record<DimensionRole, PositionScale>>>` | —      | 当轮各位置角色绑定的有效只读尺度 |
-| `readonly targets`    | `ReadonlyArray<MappedMarkAdjustmentTarget>`               | —      | 包含原始角色映射结果的待测量目标 |
+| `readonly targets`    | `ReadonlyArray<MappedMarkAdjustmentTarget>`               | —      | 包含角色映射结果的待处理目标     |
 | `readonly width`      | `number`                                                  | —      | 当前绘图区宽度                   |
 
 </ApiTable>
@@ -2440,7 +2365,7 @@ export type BoundScreenPositionAdjustment = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RoleAdjustmentMeasureContext = Readonly<{
+export type RoleAdjustmentContext = Readonly<{
   roles: ReadonlyArray<DimensionRole>;
   roleScales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   targets: ReadonlyArray<MappedMarkAdjustmentTarget>;
@@ -2453,37 +2378,7 @@ export type RoleAdjustmentMeasureContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RoleAdjustmentExecutionContext"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={52}>RoleAdjustmentExecutionContext</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                  | 类型                                                      | 默认值 | 说明                             |
-| --------------------- | --------------------------------------------------------- | ------ | -------------------------------- |
-| `readonly height`     | `number`                                                  | —      | 当前绘图区高度                   |
-| `readonly roles`      | `ReadonlyArray<DimensionRole>`                            | —      | 映射值数组采用的位置角色顺序     |
-| `readonly roleScales` | `Readonly<Partial<Record<DimensionRole, PositionScale>>>` | —      | 当轮各位置角色绑定的有效只读尺度 |
-| `readonly targets`    | `ReadonlyArray<MappedMarkAdjustmentTarget>`               | —      | 包含原始角色映射结果的待测量目标 |
-| `readonly width`      | `number`                                                  | —      | 当前绘图区宽度                   |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type RoleAdjustmentExecutionContext = RoleAdjustmentMeasureContext;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"ScreenAdjustmentExecutionContext"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={55}>ScreenAdjustmentExecutionContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScreenAdjustmentContext"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={46}>ScreenAdjustmentContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2506,7 +2401,7 @@ export type RoleAdjustmentExecutionContext = RoleAdjustmentMeasureContext;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ScreenAdjustmentExecutionContext = Readonly<{
+export type ScreenAdjustmentContext = Readonly<{
   roles: ReadonlyArray<DimensionRole>;
   targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>;
   channels: MarkChannels;
@@ -2519,7 +2414,7 @@ export type ScreenAdjustmentExecutionContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RolePositionAdjustmentEnvelope"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={85}>RolePositionAdjustmentEnvelope</ApiSourceLink>
+#### <ApiSourceLink label={"RolePositionAdjustmentEnvelope"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={60}>RolePositionAdjustmentEnvelope</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2527,10 +2422,11 @@ export type ScreenAdjustmentExecutionContext = Readonly<{
 
 <ApiTable>
 
-| 成员     | 类型                                                                                     | 默认值 | 说明                               |
-| -------- | ---------------------------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `byRole` | `Partial<Record<DimensionRole, {`<br />`lower: number;`<br />`upper: number;`<br />`}>>` | —      | 各角色向数值两侧可能产生的最大偏移 |
-| `space`  | `'role'`                                                                                 | —      | 标识包络使用尺度输出后的角色坐标   |
+| 成员 | 类型                                | 默认值 | 说明 |
+| ---- | ----------------------------------- | ------ | ---- |
+| `x?` | `{ lower: number; upper: number; }` | —      | —    |
+| `y?` | `{ lower: number; upper: number; }` | —      | —    |
+| `z?` | `{ lower: number; upper: number; }` | —      | —    |
 
 </ApiTable>
 
@@ -2539,50 +2435,15 @@ export type ScreenAdjustmentExecutionContext = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RolePositionAdjustmentEnvelope = {
-  space: 'role';
-  byRole: Partial<
-    Record<
-      DimensionRole,
-      {
-        lower: number;
-        upper: number;
-      }
-    >
-  >;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"MarkAdjustmentTarget"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={10}>MarkAdjustmentTarget</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员         | 类型                     | 默认值 | 说明                                          |
-| ------------ | ------------------------ | ------ | --------------------------------------------- |
-| `instance`   | `MarkInstance`           | —      | 目标对应的有效数据行                          |
-| `key`        | `string`                 | —      | 同一 Mark operation 内唯一且确定的目标键      |
-| `roleValues` | `ReadonlyArray<unknown>` | —      | 按规范角色顺序（`x → y → z`）排列的原始角色值 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type MarkAdjustmentTarget = {
-  key: string;
-  instance: MarkInstance;
-  roleValues: ReadonlyArray<unknown>;
-};
+export type RolePositionAdjustmentEnvelope = Partial<
+  Record<
+    DimensionRole,
+    {
+      lower: number;
+      upper: number;
+    }
+  >
+>;
 ```
 
 </DocTab>
@@ -2644,66 +2505,6 @@ export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
 
 ```ts
 export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
-  position: Position | null;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"RolePositionAdjustmentResultTarget"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={69}>RolePositionAdjustmentResultTarget</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员           | 类型                                     | 默认值 | 说明                                              |
-| -------------- | ---------------------------------------- | ------ | ------------------------------------------------- |
-| `key`          | `string`                                 | —      | 与输入目标对应的稳定键                            |
-| `mappedValues` | `ReadonlyArray<MappedRoleValue> \| null` | —      | 按角色顺序排列的调整后映射值；无有效位置时为 null |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type RolePositionAdjustmentResultTarget = {
-  key: string;
-  mappedValues: ReadonlyArray<MappedRoleValue> | null;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"ScreenPositionAdjustmentResultTarget"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={77}>ScreenPositionAdjustmentResultTarget</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员       | 类型               | 默认值 | 说明                                  |
-| ---------- | ------------------ | ------ | ------------------------------------- |
-| `key`      | `string`           | —      | 与输入目标对应的稳定键                |
-| `position` | `Position \| null` | —      | 调整后的屏幕坐标；无有效位置时为 null |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type ScreenPositionAdjustmentResultTarget = {
-  key: string;
   position: Position | null;
 };
 ```

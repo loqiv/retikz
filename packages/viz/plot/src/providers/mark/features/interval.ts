@@ -7,13 +7,11 @@ import type {
   CellProjectionOptions,
   CoordinateCell,
   CoordinateFrame,
-  IntervalContext,
   MarkChannels,
   PositionScale,
 } from '../../../contract';
 import {
   coordinateRoleNames,
-  getChannelValueEvaluator,
   getIntervalExtentBound,
   getIntervalGroupField,
   mapPositionInput,
@@ -27,7 +25,22 @@ import type { DimensionRole } from '../../../shared';
 import { mapRoleValue } from '../roles';
 import type { MarkDefinition } from '../types';
 
-type IntervalRoleContext = NonNullable<IntervalContext['byRole'][DimensionRole]>;
+type IntervalRoleContext = {
+  /** 当前角色的类别带宽 */
+  bandwidth: number;
+  /** 分组子带字段；配置 `group` 分组时存在，否则使用整条带宽 */
+  group?: string;
+  /** 分组取值到子带序号的映射，按数据首次出现顺序排列 */
+  seriesRank: Map<string | number, number>;
+  /** 单个子带宽度；无分组时等于 `bandwidth` */
+  subWidth: number;
+};
+
+/** 区间图元摆放上下文；每个区间图元构造一次并逐行复用，提供分类带宽与子带划分信息 */
+export type IntervalContext = {
+  /** 按坐标角色保存的分类带宽与子带划分上下文 */
+  byRole: Partial<Record<DimensionRole, IntervalRoleContext>>;
+};
 
 /** 为 band role 构建摆放上下文并按 group 切分等分子带，供 lowering 与 locator 共用 */
 const buildBandContext = (
@@ -166,7 +179,7 @@ export const collectCellProjectionResolvers = (
 
   for (const channelName in cellProjectionChannels) {
     if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const resolver = getChannelValueEvaluator(channels, channelName);
+    const resolver = channels.values?.[channelName];
     if (resolver !== undefined) projectionResolvers.push([cellProjectionChannels[channelName], resolver]);
   }
   return projectionResolvers;

@@ -3,7 +3,7 @@ import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 
 import type { MarkChannels, MarkInstance } from '../../../contract';
-import { getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
+import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotLinkMark } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';
@@ -67,18 +67,18 @@ export const lowerCompiledLinkMark = (
   const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, context) : undefined;
   const { host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
 
-  const fillResolver = getChannelValueEvaluator(channels, 'fill');
+  const fillResolver = channels.values?.fill;
   const fillDefault = mark.properties?.fill;
-  const strokeResolver = getChannelValueEvaluator(channels, 'stroke');
+  const strokeResolver = channels.values?.stroke;
   const strokeDefault = mark.properties?.stroke;
-  const colorResolver = getChannelValueEvaluator(channels, 'color');
+  const colorResolver = channels.values?.color;
   const colorDefault = mark.properties?.color ?? channels.defaultColor;
 
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
   const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;
   const ribbonSourceWidth = ribbonOptions?.width;
-  const ribbonWidthResolver = isRibbon ? getChannelValueEvaluator(channels, 'ribbon.width') : undefined;
-  const ribbonEndWidthResolver = isRibbon ? getChannelValueEvaluator(channels, 'ribbon.endWidth') : undefined;
+  const ribbonWidthResolver = isRibbon ? channels.values?.['ribbon.width'] : undefined;
+  const ribbonEndWidthResolver = isRibbon ? channels.values?.['ribbon.endWidth'] : undefined;
 
   const evaluateRibbonWidth = (row: DataRecord | undefined): IRRibbonWidth | null => {
     const widthValue = row === undefined ? undefined : ribbonWidthResolver?.(row);

@@ -3,7 +3,7 @@ import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
-import { getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
+import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { assertFixedRolesMapped, projectRoleAnchor } from '../../../providers';
 import { parseCoordinateProjection, resolvePathClosure, resolvePathSeriesField } from '../../../resolve';
@@ -30,7 +30,7 @@ export const evaluateMarkPaint = (
   rows: Array<DataRecord>,
   fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
-  const evaluator = getChannelValueEvaluator(channels, channel);
+  const evaluator = channels.values?.[channel];
   if (evaluator !== undefined) return evaluator(rows[0] ?? {}) ?? mark.properties?.[channel];
   const staticPaint = mark.properties?.[channel];
   if (staticPaint !== undefined) return staticPaint;

@@ -2,7 +2,6 @@ import type { IRGraphicStyle, IRPaintValue, IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 
 import type { IRPlotChannel } from '../../schemas';
-import type { DimensionRole } from '../../shared';
 import type { ChannelScaleDescriptor, ChannelValueEvaluator } from '../channel';
 
 /** 下沉、位置调整与域留白共同消费的实例来源 */
@@ -33,26 +32,6 @@ export type MarkInstance =
       transformedIndex: number;
     };
 
-/** 区间图元摆放上下文；每个区间图元构造一次并逐行复用，提供分类带宽与子带划分信息 */
-export type IntervalContext = {
-  /** 按坐标角色保存的分类带宽与子带划分上下文 */
-  byRole: Partial<
-    Record<
-      DimensionRole,
-      {
-        /** 当前角色的类别带宽 */
-        bandwidth: number;
-        /** 分组子带字段；配置 `group` 分组时存在，否则使用整条带宽 */
-        group?: string;
-        /** 分组取值到子带序号的映射，按数据首次出现顺序排列 */
-        seriesRank: Map<string | number, number>;
-        /** 单个子带宽度；无分组时等于 `bandwidth` */
-        subWidth: number;
-      }
-    >
-  >;
-};
-
 /**
  * 一个 mark 解析后可供位置调整、自动留白、图例与下沉共用的纯语义通道集合
  * @description `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；
@@ -70,30 +49,20 @@ export type MarkChannels = {
   /** 按原始标签索引保存的附属标签文本求值器 */
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
   /** 按通道名称索引的逐行视觉值求值函数 */
-  values?: Readonly<Partial<Record<string, ChannelValueEvaluator>>>;
+  values?: Readonly<
+    {
+      color?: ChannelValueEvaluator<string>;
+      fill?: ChannelValueEvaluator<IRPaintValue>;
+      stroke?: ChannelValueEvaluator<IRPaintValue>;
+      size?: ChannelValueEvaluator<number>;
+      strokeWidth?: ChannelValueEvaluator<number>;
+      'ribbon.width'?: ChannelValueEvaluator<number>;
+      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
+    } & Record<string, ChannelValueEvaluator | undefined>
+  >;
   /** 与实际通道映射同源的图例尺度描述 */
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
-
-type KnownChannelValueMap = {
-  color: string;
-  fill: IRPaintValue;
-  stroke: IRPaintValue;
-  size: number;
-  strokeWidth: number;
-  'ribbon.width': number;
-  'ribbon.endWidth': number;
-};
-
-/** 按内置已知通道名或扩展通道名读取逐行视觉值求值器；未绑定该通道时返回 `undefined` */
-export function getChannelValueEvaluator<TKey extends keyof KnownChannelValueMap>(
-  channels: MarkChannels,
-  channel: TKey,
-): ChannelValueEvaluator<KnownChannelValueMap[TKey]> | undefined;
-export function getChannelValueEvaluator(channels: MarkChannels, channel: string): ChannelValueEvaluator | undefined;
-export function getChannelValueEvaluator(channels: MarkChannels, channel: string): ChannelValueEvaluator | undefined {
-  return channels.values?.[channel];
-}
 
 /** 字段收集器：把 mark 声明中引用外部数据源的字段加入集合 */
 export type PlotFieldCollector = {

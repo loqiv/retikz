@@ -1,7 +1,7 @@
 import type { IRAxisScale, IRBoxSize } from '@retikz/core';
 import type { Vector2 } from '@retikz/math';
 
-import { expandMarkInstances, formatMarkInstanceKey, getChannelValueEvaluator } from '../../../contract';
+import { expandMarkInstances, formatMarkInstanceKey } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPointMark } from '../../../schemas';
 import { getFixedRoleValue, readRoleValue, readRoleValues } from '../roles';
@@ -33,7 +33,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
     if (mark.encodings.text !== undefined || mark.properties?.text !== undefined)
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
 
-    const sizeOf = getChannelValueEvaluator(channels, 'size');
+    const sizeOf = channels.values?.size;
     const dx = mark.properties?.dx ?? 0;
     const dy = mark.properties?.dy ?? 0;
     const screenOffset: Readonly<Vector2> | undefined = dx === 0 && dy === 0 ? undefined : [dx, dy];
@@ -69,8 +69,8 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       if (mark.encodings.text !== undefined || mark.properties?.text !== undefined) return undefined;
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
-      const sizeOf = getChannelValueEvaluator(channels, 'size');
-      const strokeWidthOf = getChannelValueEvaluator(channels, 'strokeWidth');
+      const sizeOf = channels.values?.size;
+      const strokeWidthOf = channels.values?.strokeWidth;
       const size = (row === undefined ? undefined : sizeOf?.(row)) ?? mark.properties?.size;
       const minimumSize = mark.properties?.minimumSize;
       const radius =

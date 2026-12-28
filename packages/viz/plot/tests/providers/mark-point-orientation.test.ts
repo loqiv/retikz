@@ -147,13 +147,8 @@ describe('PointMark 坐标方向与偏移', () => {
       kind: 'nudge',
       space: 'screen',
       schema: strictObject({ kind: literal('nudge') }),
-      bind: () => ({
-        adjust: context =>
-          context.targets.map(target => ({
-            key: target.key,
-            position: target.position && [target.position[0] + 80, target.position[1] - 25],
-          })),
-      }),
+      adjust: (_operation, context) =>
+        context.targets.map(target => target.position && [target.position[0] + 80, target.position[1] - 25]),
     };
     const orientation = { kind: 'coordinate', role: 'y', align: 'tangent' } as const;
     const base = render({ properties: { orientation } })[0];
@@ -462,13 +457,8 @@ describe('PointMark 坐标方向与偏移', () => {
       kind: 'shift-x',
       space: 'screen',
       schema: strictObject({ kind: literal('shift-x') }),
-      bind: () => ({
-        adjust: ({ targets }) =>
-          targets.map(target => ({
-            key: target.key,
-            position: target.position === null ? null : [target.position[0] + 5, target.position[1]],
-          })),
-      }),
+      adjust: (_operation, { targets }) =>
+        targets.map(target => (target.position === null ? null : [target.position[0] + 5, target.position[1]])),
     };
     const mutatePosAndRotate = defineChannel<number>({
       channel: 'mutateNode',

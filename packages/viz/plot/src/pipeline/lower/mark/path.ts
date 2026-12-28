@@ -5,7 +5,6 @@ import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
-import { getChannelValueEvaluator } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPathMark } from '../../../schemas';
 import { DEFAULT_CONNECT_NULLS_DASH_PATTERN } from '../../../schemas';
@@ -139,7 +138,7 @@ export const lowerCompiledPathMark = (
   const offset = ctx?.offset ?? ZERO_OFFSET;
   const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, ctx) : undefined;
 
-  const colorOf = getChannelValueEvaluator(channels, 'color');
+  const colorOf = channels.values?.color;
   const authoredColor = mark.properties?.color;
   const defaultColor = authoredColor ?? channels.defaultColor;
   const staticStroke = mark.properties?.stroke ?? defaultColor ?? DEFAULT_FILL;

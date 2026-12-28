@@ -12,13 +12,16 @@ import {
 import type { DimensionRole } from '../../shared';
 import { isDimensionRole } from '../../shared';
 
-/** 在调用期按当轮 `roleScales` 确定 jitter 作用 role；省略时仅允许唯一具有正 `step` 的离散 role */
+/** 按当轮 `roles` 与 `roleScales` 确定 jitter 作用 role；省略时仅允许唯一具有正 `step` 的离散 role */
 const selectJitterRole = (
-  explicitRole: DimensionRole | undefined,
+  explicitRole: string | undefined,
   roles: ReadonlyArray<DimensionRole>,
   roleScales: Readonly<Partial<Record<DimensionRole, PositionScale>>>,
 ): DimensionRole => {
   if (explicitRole !== undefined) {
+    if (!isDimensionRole(explicitRole) || !roles.includes(explicitRole)) {
+      throw new RetikzPlotError(`plot: jitter role "${explicitRole}" is not provided by the coordinate frame`);
+    }
     if (roleScales[explicitRole] === undefined) {
       throw new RetikzPlotError(`plot: jitter role "${explicitRole}" does not expose a position scale`);
     }
@@ -56,47 +59,33 @@ const jitterDefinition = {
   kind: BuiltinPlotPositionAdjustment.Jitter,
   space: 'role',
   schema: JitterPositionAdjustmentSchema,
-  bind: (operation, { roles }) => {
-    let explicitRole: DimensionRole | undefined;
-    if (operation.role !== undefined) {
-      if (!isDimensionRole(operation.role) || !roles.includes(operation.role)) {
-        throw new RetikzPlotError(`plot: jitter role "${operation.role}" is not provided by the coordinate frame`);
-      }
-      explicitRole = operation.role;
-    }
-
+  measure: (operation, { roles, roleScales }) => {
+    const span: IRPlotJitterSpan = operation.span ?? { kind: JitterSpanKind.Ratio, value: 0.3 };
+    const role = selectJitterRole(operation.role, roles, roleScales);
+    const halfSpan = computeJitterSpan(span, roleScales, role) / 2;
+    return { [role]: { lower: halfSpan, upper: halfSpan } };
+  },
+  adjust: (operation, { roles, roleScales, targets }) => {
     const span: IRPlotJitterSpan = operation.span ?? { kind: JitterSpanKind.Ratio, value: 0.3 };
     const distribution = operation.distribution ?? { kind: PlotRandomDistributionKind.Uniform };
     const seed = operation.seed ?? 0;
+    const role = selectJitterRole(operation.role, roles, roleScales);
+    const roleIndex = roles.indexOf(role);
+    const spanSize = computeJitterSpan(span, roleScales, role);
+    const random = createDeterministicRandom(seed);
 
-    return Object.freeze({
-      measure: ({ roles: measureRoles, roleScales }) => {
-        const role = selectJitterRole(explicitRole, measureRoles, roleScales);
-        const halfSpan = computeJitterSpan(span, roleScales, role) / 2;
-        return { space: 'role', byRole: { [role]: { lower: halfSpan, upper: halfSpan } } };
-      },
-      adjust: ({ roles: adjustRoles, roleScales, targets }) => {
-        const role = selectJitterRole(explicitRole, adjustRoles, roleScales);
-        const roleIndex = adjustRoles.indexOf(role);
-        const spanSize = computeJitterSpan(span, roleScales, role);
-        const random = createDeterministicRandom(seed);
+    return targets.map(target => {
+      const unit = random();
+      if (target.mappedValues === null || spanSize === 0) return target.mappedValues;
 
-        return targets.map(target => {
-          const unit = random();
-          if (target.mappedValues === null || spanSize === 0) {
-            return { key: target.key, mappedValues: target.mappedValues };
-          }
+      const mappedValues = [...target.mappedValues];
+      if (distribution.kind === PlotRandomDistributionKind.Uniform) {
+        mappedValues[roleIndex] += (unit - 0.5) * spanSize;
+      } else {
+        mappedValues[roleIndex] += sampleTruncatedNormal(unit, distribution.sigma ?? 0.5) * (spanSize / 2);
+      }
 
-          const mappedValues = [...target.mappedValues];
-          if (distribution.kind === PlotRandomDistributionKind.Uniform) {
-            mappedValues[roleIndex] += (unit - 0.5) * spanSize;
-          } else {
-            mappedValues[roleIndex] += sampleTruncatedNormal(unit, distribution.sigma ?? 0.5) * (spanSize / 2);
-          }
-
-          return { key: target.key, mappedValues };
-        });
-      },
+      return mappedValues;
     });
   },
 } satisfies RolePositionAdjustmentDefinition<IRPlotJitterPositionAdjustment>;

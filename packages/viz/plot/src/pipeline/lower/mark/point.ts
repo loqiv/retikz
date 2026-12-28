@@ -3,7 +3,7 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
-import { getChannelValueEvaluator, getUnencodedMarkProperty } from '../../../contract';
+import { getUnencodedMarkProperty } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { POINT_DEFAULT_RADIUS } from '../../../providers';
 import type { IRPlotPointMark } from '../../../schemas';
@@ -81,9 +81,9 @@ export const lowerCompiledPointMark = (
   const { mark, frame, orientationRole, items } = compiled;
   const markProvenance = ctx?.provenance;
   const orientation = mark.properties?.orientation;
-  const colorOf = getChannelValueEvaluator(channels, 'color');
-  const fillOf = mark.encodings.fill !== undefined && !colorOf ? getChannelValueEvaluator(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings.stroke !== undefined ? getChannelValueEvaluator(channels, 'stroke') : undefined;
+  const colorOf = channels.values?.color;
+  const fillOf = mark.encodings.fill !== undefined && !colorOf ? channels.values?.fill : undefined;
+  const strokeOf = mark.encodings.stroke !== undefined ? channels.values?.stroke : undefined;
   const authoredColor = mark.properties?.color;
   const paintFallback = {
     fillOf,

@@ -1036,90 +1036,65 @@ const translations: Partial<Record<string, string>> = {
     'Axis geometric layout context (containing pre-resolved axis inputs, logical spans, font size, text measurer, and optional span overrides)',
   '与 `context.axes` 等长且一一对应的轴布局数组，空轴位置为 `null`':
     'Axis layout array aligned one-to-one with `context.axes`, with `null` slots for empty axes',
-  // ADR-038 Position Adjustment bind -> { measure?, adjust } contract
-  'Mark 暴露给位置调整管线的稳定目标': 'Stable mark target exposed to the position adjustment pipeline',
+  // Position Adjustment flat contract
+  'Mark 暴露给位置调整管线的稳定目标（包内基类型）': 'Stable mark target exposed to the position adjustment pipeline',
   '同一 Mark operation 内唯一且确定的目标键': 'Unique deterministic target key within a single mark operation',
   目标对应的有效数据行: 'Valid data instance corresponding to this target',
   '按规范角色顺序（`x → y → z`）排列的原始角色值': 'Raw role values ordered canonically (`x → y → z`)',
   '按规范角色顺序（`x → y → z`）排列的映射值；原始角色无效时为 null':
     'Mapped values ordered canonically (`x → y → z`), or `null` when raw role values are invalid',
-  '按 `frame.roles` 排列的原始角色值': 'Raw role values ordered by `frame.roles`',
   '已完成 position scale 映射的位置调整目标': 'Position adjustment target after position scale mapping',
-  '按 frame roles 排列的映射值；原始角色无效时为 null':
-    'Mapped values ordered by frame roles, or `null` when raw role values are invalid',
   '已完成 coordinate projection 的位置调整目标': 'Position adjustment target after coordinate projection',
   '最终屏幕位置；映射或投影无效时为 null': 'Final screen position, or `null` when mapping or projection is invalid',
-  位置调整绑定期仅接收稳定拓扑上下文: 'Stable topological context passed during position adjustment binding',
-  当前坐标系声明的位置角色顺序: 'Position role order declared by the active coordinate system',
-  '角色空间位置调整的包络测量上下文（含当轮动态比例尺）':
-    'Envelope measurement context for role-space position adjustments (including per-pass active scales)',
+  '角色空间位置调整的上下文（供 `measure` 与 `adjust` 共用，含当轮动态比例尺）':
+    'Role-space position adjustment context shared by `measure` and `adjust` (including per-pass active scales)',
   映射值数组采用的位置角色顺序: 'Position role order of the mapped value arrays',
   当轮各位置角色绑定的有效只读尺度: 'Active read-only scales bound to each position role for the current pass',
-  包含原始角色映射结果的待测量目标: 'Targets to measure containing their mapped role values',
+  包含角色映射结果的待处理目标: 'Targets containing their mapped role values',
   当前绘图区宽度: 'Current plot-area width',
   当前绘图区高度: 'Current plot-area height',
-  '角色空间位置调整的执行上下文（含当轮动态比例尺与前序串行输出目标）':
-    'Execution context for role-space position adjustments (including per-pass active scales and chained input targets)',
   屏幕空间位置调整的执行上下文: 'Execution context for screen-space position adjustments',
   数据目标采用的位置角色顺序: 'Position role order of the data targets',
   包含屏幕投影位置的待调整目标: 'Targets to adjust containing their projected screen positions',
   供调整算法查询视觉尺寸等信息的通道集合:
     'Mark channels queried by adjustment algorithms for visual extents such as size',
-  'role-space adjust 返回的单个目标': 'Single target returned by role-space `adjust`',
-  与输入目标对应的稳定键: 'Stable key matching the input target',
-  '按角色顺序排列的调整后映射值；无有效位置时为 null':
-    'Adjusted mapped values ordered by role, or `null` when no valid position exists',
-  'screen-space adjust 返回的单个目标': 'Single target returned by screen-space `adjust`',
-  '调整后的屏幕坐标；无有效位置时为 null': 'Adjusted screen position, or `null` when no valid position exists',
-  'role-space adjustment 的保守偏移包络': 'Conservative offset envelope for a role-space position adjustment',
-  标识包络使用尺度输出后的角色坐标: 'Identifies that offsets are measured in post-scale role coordinates',
-  各角色向数值两侧可能产生的最大偏移: 'Maximum offsets per role toward lower and upper numeric directions',
+  角色空间位置调整在各角色数值两侧可能产生的保守偏移包络:
+    'Conservative offset envelope per role toward lower and upper numeric directions',
   向角色数值减小一侧的最大偏移量: 'Maximum offset toward decreasing role values',
   向角色数值增大一侧的最大偏移量: 'Maximum offset toward increasing role values',
-  '绑定后的角色空间位置调整句柄；提供 `measure` 即声明参与 containment 收敛':
-    'Bound role-space position adjustment handle; providing `measure` opts into containment convergence',
-  '测量当轮角色坐标中调整可能产生的保守偏移范围；省略表示不参与 containment':
-    'Measures conservative role-space offset bounds for the current pass; omit to opt out of containment',
-  '计算目标的最终角色映射值，并按稳定键返回':
-    'Computes final adjusted mapped role values and returns them keyed by stable target key',
-  绑定后的屏幕空间位置调整句柄: 'Bound screen-space position adjustment handle',
-  '计算目标的最终屏幕位置，并按稳定键返回':
-    'Computes final adjusted screen positions and returns them keyed by stable target key',
   在角色坐标空间调整位置的能力定义: 'Definition for a position adjustment operating in role coordinate space',
-  schema校验后用于绑定角色空间调整的操作类型:
-    'Operation type validated by the schema and used to bind the role-space adjustment',
-  'schema 校验后用于绑定角色空间调整的操作类型':
-    'Operation type validated by the schema and used to bind the role-space adjustment',
+  'schema 校验后传入 `measure` / `adjust` 的操作类型':
+    'Operation type validated by the schema and passed to `measure` / `adjust`',
   '位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致':
     'Unique registration key matching the literal `kind` declared by `schema`',
   '将调整安排在尺度映射之后、坐标投影之前':
     'Schedules the adjustment after scale mapping and before coordinate projection',
   '解析调整操作的 schema，其 `kind` 字段须与定义一致':
     'Schema validating the adjustment operation, whose `kind` field must match the definition',
-  '结合稳定角色拓扑绑定当前操作，返回可选 `measure` 与 `adjust` 执行句柄':
-    'Binds the operation against stable role topology, returning optional `measure` and `adjust` handlers',
+  '测量当轮角色坐标中调整可能产生的保守偏移包络；提供即声明参与 containment 收敛':
+    'Measures conservative role-space offset bounds for the current pass; providing this opts into containment convergence',
+  '按 `context.targets` 原顺序返回等长的调整后映射值数组（无效目标保留 `null`）':
+    'Returns adjusted mapped value vectors aligned one-to-one with `context.targets` (`null` preserved for invalid targets)',
   在屏幕坐标空间调整位置的能力定义: 'Definition for a position adjustment operating in screen coordinate space',
-  'schema 校验后用于绑定屏幕空间调整的操作类型':
-    'Operation type validated by the schema and used to bind the screen-space adjustment',
+  'schema 校验后传入 `adjust` 的操作类型': 'Operation type validated by the schema and passed to `adjust`',
   '将调整安排在坐标投影之后、图元生成之前':
     'Schedules the adjustment after coordinate projection and before mark emission',
-  '结合稳定角色拓扑绑定当前操作，返回屏幕空间 `adjust` 执行句柄':
-    'Binds the operation against stable role topology, returning a screen-space `adjust` handler',
+  '按 `context.targets` 原顺序返回等长的调整后屏幕位置数组（无效目标保留 `null`）':
+    'Returns adjusted screen positions aligned one-to-one with `context.targets` (`null` preserved for invalid targets)',
   'Runtime Position Adjustment Definition；不进入 Plot IR':
     'Runtime Position Adjustment Definition; never serialized into Plot IR',
-  '位移定义 schema 与绑定回调共享的操作类型':
-    'Operation type shared between the adjustment schema and its bind callback',
+  '位移定义 schema 与回调共享的操作类型': 'Operation type shared between the adjustment schema and its callbacks',
   'Position Adjustment registry 内部宽类型': 'Wide internal type for the Position Adjustment registry',
   位置调整唯一注册键: 'Unique registration key for the position adjustment',
   决定调整发生在角色映射后还是屏幕投影后:
     'Determines whether the adjustment runs after role mapping or after screen projection',
   '解析调整操作的 schema': 'Schema validating the adjustment operation',
-  绑定角色空间位置调整句柄: 'Binds a role-space position adjustment handle',
-  绑定屏幕空间位置调整句柄: 'Binds a screen-space position adjustment handle',
+  测量当轮角色坐标中调整可能产生的保守偏移包络: 'Measures conservative role-space offset bounds for the current pass',
+  计算角色空间调整后的映射值数组: 'Computes adjusted mapped role value vectors in role space',
+  计算屏幕空间调整后的位置数组: 'Computes adjusted screen positions in screen space',
   定义角色空间的位置调整能力: 'Defines a role-space position adjustment capability',
   位置调整的唯一注册名称: 'Unique registration key of the position adjustment',
-  '该空间的 schema 与绑定回调共同消费的操作类型':
-    'Operation type consumed by both the schema and bind callback in this space',
+  '该空间的 schema 与回调共同消费的操作类型': 'Operation type consumed by both the schema and callbacks in this space',
   角色空间位置调整定义: 'Role-space position adjustment definition',
   原样返回传入的角色空间位置调整定义: 'Returns the supplied role-space position adjustment definition unchanged',
   定义屏幕空间的位置调整能力: 'Defines a screen-space position adjustment capability',
