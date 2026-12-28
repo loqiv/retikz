@@ -622,7 +622,7 @@ test('known compile, provider, and warning diagnostics are distinct from usage, 
   input.theme = { name: 'no-such-theme' };
   const themeError = (await cli(['validate', '-'], 3, JSON.stringify(input))).errors[0];
   expect(themeError.code).toBe('CORE_RESOLVE_ERROR');
-  expect(themeError).not.toHaveProperty('path');
+  expect(themeError.path).toBe('/theme');
 
   const badShape = await cli(
     ['validate', '-'],
@@ -1458,4 +1458,92 @@ test('CLI 静态 SVG 导出走 Static 模式：含唯一 xmlns、无 data-retikz
   expect(rendered.warnings).toEqual([
     expect.objectContaining({ code: 'SVG_ANIMATION_WARN', message: expect.any(String) }),
   ]);
+});
+
+test('schema core scene --path theme fits budget; validate/render support scene.theme tokens and self-healing diagnostics', async () => {
+  const themeQuery = await cli(['schema', 'core', 'scene', '--path', 'theme']);
+  expect(JSON.stringify(themeQuery.data).length).toBeLessThan(8000);
+  expect(themeQuery.data.schema).toBeDefined();
+
+  const themedScene = {
+    type: 'scene',
+    version: 1,
+    theme: {
+      mode: 'dark',
+      tokens: {
+        color: { custom: { brand: '#ff5500' } },
+        spacing: 6,
+      },
+    },
+    children: [
+      {
+        type: 'node',
+        id: 'themed',
+        position: [60, 60],
+        text: 'Themed',
+        style: {
+          fill: '$color.custom.brand',
+          stroke: '$palette.categorical.0',
+          strokeWidth: '$stroke.normal',
+          shadow: '$shadow.sm',
+        },
+        layout: { padding: '$spacing.md' },
+      },
+    ],
+  };
+
+  const validated = await cli(['validate', '-'], 0, JSON.stringify(themedScene));
+  expect(validated.ok).toBe(true);
+  const prepared = prepareDiagram(themedScene);
+  const rendered = renderPrepared(prepared);
+  expect(rendered.content).toContain('#ff5500');
+
+  // Invalid $shadow.xxl suggests closest preset ($shadow.xl)
+  const invalidShadow = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      children: [{ type: 'node', position: [0, 0], text: 'A', style: { shadow: '$shadow.xxl' } }],
+    }),
+  );
+  expect(invalidShadow.errors[0].message).toContain("Did you mean '$shadow.xl'");
+
+  // Legacy bare shadow preset 'md' suggests '$shadow.md'
+  const legacyShadow = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      children: [{ type: 'node', position: [0, 0], text: 'A', style: { shadow: 'md' } }],
+    }),
+  );
+  expect(legacyShadow.errors[0].message).toContain("Did you mean '$shadow.md'");
+
+  // Missing custom color token & out-of-bounds palette index fail at compile/validate with actionable messages
+  const missingCustom = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      theme: { tokens: { color: { custom: { brand: '#112233' } } } },
+      children: [{ type: 'node', position: [0, 0], text: 'A', style: { fill: '$color.custom.missing' } }],
+    }),
+  );
+  expect(missingCustom.errors[0].message).toContain('$color.custom.missing');
+  expect(missingCustom.errors[0].message).toContain('brand');
+
+  const invalidPalette = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      children: [{ type: 'node', position: [0, 0], text: 'A', style: { fill: '$palette.categorical.99' } }],
+    }),
+  );
+  expect(invalidPalette.errors[0].message).toContain('$palette.categorical.99');
 });

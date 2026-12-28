@@ -42,4 +42,4 @@ If both formats are requested, use `-o figure.svg -o figure.png --bg white` in o
 - **Schema queries:** use dotted field names without array indices. Comma-separate fields or repeat `--path` on one component, or query multiple components with `retikz schema <package> <c1> <c2> --json`. Resolve `$ref` from `data.schema` (or each entry under `data.paths` / `data.schemas`), keep local descriptions alongside `allOf`, and stop at recursive references.
 - **Unavailable output:** run `retikz doctor --json`. Native Canvas provides PNG and accurate text metrics. With `data.measurer: "fallback"`, SVG uses estimated metrics. For PNG or native metrics, install the matching optional dependencies and recheck.
 
-Render accepts `--theme light|dark` (or another registered theme), PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.
+Render accepts `--theme light|dark`, PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.
