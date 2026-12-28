@@ -1,5 +1,5 @@
 import { DEFAULT_EPSILON } from '../constants';
-import { DEG_TO_RAD } from './angle';
+import { DEG_TO_RAD, RAD_TO_DEG } from './angle';
 
 /** 二维向量，格式为 `[x, y]` */
 export type Vector2 = [number, number];
@@ -80,6 +80,8 @@ export const vector2 = {
     const radians = angle * DEG_TO_RAD;
     return [Math.cos(radians), Math.sin(radians)];
   },
+  /** 计算二维向量的角度（度，`0° = +x`，顺时针向 `+y`，范围 `(-180, 180]`） */
+  toAngleDegrees: (a: Readonly<Vector2>): number => Math.atan2(a[1], a[0]) * RAD_TO_DEG,
   /** 垂直法向量 `[-y, x]`，不改变向量长度 */
   normal: (a: Vector2): Vector2 => [-a[1], a[0]],
 };
