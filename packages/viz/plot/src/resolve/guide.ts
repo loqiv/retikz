@@ -69,9 +69,6 @@ export const resolveOpacityLegendColor = (
   return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
 };
 
-/** 坐标轴网格启用且以对象配置时可用的字段 */
-export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
-
 const MAX_INTERVAL_TICKS = 10_000;
 
 type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;

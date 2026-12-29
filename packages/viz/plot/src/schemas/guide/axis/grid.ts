@@ -1,4 +1,5 @@
 import { NormalizedFractionSchema } from '@retikz/foundation';
+import type { infer as ZodInfer } from 'zod';
 import { boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
 import { ViewTargetSelectorSchema } from '../../view';
@@ -67,3 +68,9 @@ export const AxisGridComponentSchema = union([
     ...axisGridComponentSharedShape,
   }).describe('Axis grid configuration projected to explicitly selected targets'),
 ]).describe('Axis grid projection, tick source, and line style configuration');
+
+/** 启用状态下的次网格配置 IR */
+export type IRPlotAxisMinorGrid = ZodInfer<typeof AxisMinorGridSchema>;
+
+/** 对象形态的坐标轴网格配置 IR */
+export type IRPlotAxisGrid = ZodInfer<typeof AxisGridComponentSchema>;

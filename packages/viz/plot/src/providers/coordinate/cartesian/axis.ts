@@ -1,4 +1,4 @@
-import type { Side } from '@retikz/core';
+import type { IRPathArrow, Side } from '@retikz/core';
 import { pathLabelPositionRatioOf } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import { vector2 } from '@retikz/math';
@@ -12,7 +12,7 @@ import type {
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { calculateRightHandNormal, calculateRotatedBoxSize, calculateUnitDirection } from '../../../geometry';
-import type { IRPlotAxisGuide } from '../../../schemas';
+import type { IRPlotAxisCrossing, IRPlotAxisGuide, IRPlotAxisLine, IRPlotAxisTickEndpoint } from '../../../schemas';
 import {
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
@@ -21,11 +21,10 @@ import {
   AxisTickEndpointAffect,
 } from '../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, buildGuideTextMeasurement } from '../../../shared';
-import type { AxisLineToken, AxisTicksToken, Segment } from '../_shared';
+import type { Segment } from '../_shared';
 import {
-  axisLineArrowsOf,
+  axisLineConfigOf,
   axisLineStyleOf,
-  axisLineTokenOf,
   axisTickLabelGapOf,
   axisTickLabelStyleOf,
   calculateAxisTickLength,
@@ -48,22 +47,18 @@ const CROSSING_CORNER_VECTOR = {
   [AxisCrossingCorner.BottomLeft]: [-1, 1],
 } as const satisfies Record<AxisCrossingCorner, Readonly<Vector2>>;
 
-type AxisCrossingToken = Exclude<NonNullable<IRPlotAxisGuide['crossing']>, false>;
-
-type AxisTickEndpointPolicyToken = Exclude<NonNullable<AxisTicksToken['endpoint']>, false>;
-
 type AxisGuideValue = IRDataScalarValue;
 
-const axisCrossingTokenOf = (guide: IRPlotAxisGuide): AxisCrossingToken | undefined =>
+const axisCrossingConfigOf = (guide: IRPlotAxisGuide): IRPlotAxisCrossing | undefined =>
   guide.crossing !== undefined && guide.crossing !== false ? guide.crossing : undefined;
 
 const axisCrossingCornerOf = (guide: IRPlotAxisGuide): AxisCrossingCorner | undefined => {
-  const crossing = axisCrossingTokenOf(guide);
+  const crossing = axisCrossingConfigOf(guide);
   return crossing !== undefined && crossing.label === AxisCrossingLabelPolicy.Corner ? crossing.corner : undefined;
 };
 
 const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean => {
-  const crossing = axisCrossingTokenOf(guide);
+  const crossing = axisCrossingConfigOf(guide);
   if (crossing === undefined) return false;
   const crossingValue = crossing.value ?? 0;
   return typeof crossingValue === 'number' && typeof value === 'number'
@@ -72,18 +67,31 @@ const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boo
 };
 
 const shouldHideCrossingTickLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
-  axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Hide && isCrossingTickValue(guide, value);
+  axisCrossingConfigOf(guide)?.label === AxisCrossingLabelPolicy.Hide && isCrossingTickValue(guide, value);
 
 const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
-  axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
+  axisCrossingConfigOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
 
-const axisTickEndpointPolicyOf = (guide: IRPlotAxisGuide): AxisTickEndpointPolicyToken | undefined => {
+const axisTickEndpointPolicyOf = (guide: IRPlotAxisGuide): IRPlotAxisTickEndpoint | undefined => {
   const endpoint = guide.ticks?.endpoint;
   return endpoint !== undefined && endpoint !== false ? endpoint : undefined;
 };
 
+const axisLineArrowsOf = (guide: IRPlotAxisGuide): IRPathArrow | undefined => {
+  const source = axisLineConfigOf(guide)?.arrow;
+  if (source === undefined) return undefined;
+  const arrow: IRPathArrow = {};
+  if (source.negative !== undefined && source.negative !== false) {
+    arrow.start = source.negative === true ? {} : source.negative;
+  }
+  if (source.positive !== undefined && source.positive !== false) {
+    arrow.end = source.positive === true ? {} : source.positive;
+  }
+  return arrow;
+};
+
 const hasAxisArrowEnd = (
-  arrow: NonNullable<AxisLineToken['arrow']>['negative'] | NonNullable<AxisLineToken['arrow']>['positive'],
+  arrow: NonNullable<IRPlotAxisLine['arrow']>['negative'] | NonNullable<IRPlotAxisLine['arrow']>['positive'],
 ): boolean => arrow !== undefined && arrow !== false;
 
 const shouldHideEndpointTickMark = (
@@ -94,7 +102,7 @@ const shouldHideEndpointTickMark = (
 ): boolean => {
   if (guide.ticks?.endpoint === false) return false;
 
-  const arrow = axisLineTokenOf(guide)?.arrow;
+  const arrow = axisLineConfigOf(guide)?.arrow;
   if (arrow === undefined) return false;
 
   const endpoint = axisTickEndpointPolicyOf(guide);
@@ -218,7 +226,7 @@ const collectVisibleTickMarkEntries = (
   tickLength: number,
 ): Array<CartesianTickEntry> =>
   entries.filter(entry => {
-    if (axisCrossingTokenOf(guide)?.tick === AxisCrossingTickPolicy.Hide && isCrossingTickValue(guide, entry.value)) {
+    if (axisCrossingConfigOf(guide)?.tick === AxisCrossingTickPolicy.Hide && isCrossingTickValue(guide, entry.value)) {
       return false;
     }
     return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
