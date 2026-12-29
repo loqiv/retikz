@@ -1,4 +1,4 @@
-import type { PaintValue, PathCommand, Scene, ScenePrimitive } from '@retikz/core';
+import type { PathCommand, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../../_shared';
@@ -7,8 +7,8 @@ import { SvgOutputMode, toSafeSvgToken } from './_shared';
 import type { SvgNode } from './_shared';
 import { bakeCameraSnapshot, bakePrimitiveSnapshot, SvgAnimationCollector } from './animation';
 import { SvgDefinitionCollector } from './defs';
-import { buildPathArrowNodes, buildPrimitive, buildPrimitiveNodes } from './primitives';
-import type { SvgPrimitiveBuildContext } from './primitives';
+import { buildPrimitiveNode, buildPrimitiveNodes } from './primitives';
+import type { SvgEmitRuntime } from './primitives';
 import { optimizeStaticGroups, shareSvgPaths, SvgStaticFontCollector } from './static';
 
 /** `buildSvgDocument` 的构建配置 */
@@ -122,61 +122,30 @@ const buildSvgFragment = (
           fontCollector.record(node, fontFamily, blocksAutoHoist)
       : undefined;
 
-  // 2. ⚡构建图元树：单份可变上下文原地保存/恢复 hostId 与资源态，消除逐节点 context + 闭包分配
+  // 2. 构建图元树：稳态桶 runtime（env / state / store）一次装配，遍历期仅整体传递不可变 context
   let visited = 0;
   const pathDCache = new Map<ReadonlyArray<PathCommand>, string>();
-  const createBuildContext = (
-    initialHostId?: string,
-    initialIsResourceContent = false,
-    initialContextStroke?: PaintValue,
-  ): SvgPrimitiveBuildContext => {
-    const ctx: SvgPrimitiveBuildContext = {
+  const runtime: SvgEmitRuntime = {
+    env: {
       mode,
-      animate: options.animate,
+      animate: options.animate !== false,
       snapshotAt,
+    },
+    state: {
+      decorate,
       onTextFont,
-      hostId: initialHostId,
-      contextStroke: initialContextStroke,
-      isResourceContent: initialIsResourceContent,
-      pathDCache,
       onVisitPrimitive: () => {
         visited += 1;
       },
-      decorate,
+    },
+    store: {
+      pathDCache,
       clipRefUrl: id => defsCollector.clipRefUrl(id),
-      paintRefUrl: resourceId =>
-        defsCollector.paintRefUrl(resourceId, ctx.hostId, capturedHostId =>
-          createBuildContext(capturedHostId, true, 'currentColor'),
-        ),
+      paintRefUrl: (resourceId, hostId) => defsCollector.paintRefUrl(resourceId, hostId),
       shadowIdFor: (shadow, primitive) => defsCollector.shadowIdFor(shadow, primitive),
-      arrowContentFor: primitive => {
-        const arrowHostId = ctx.isResourceContent ? ctx.hostId : (primitive.id ?? ctx.hostId);
-        return buildPathArrowNodes(primitive, {
-          contextStroke: ctx.contextStroke,
-          animate: options.animate !== false,
-          isStatic,
-          snapshotAt,
-          buildMarkerNode: (child, stroke) => {
-            const prevHostId = ctx.hostId;
-            const prevIsResource = ctx.isResourceContent;
-            const prevStroke = ctx.contextStroke;
-            ctx.hostId = arrowHostId;
-            ctx.isResourceContent = true;
-            ctx.contextStroke = stroke;
-            try {
-              return buildPrimitive(child, ctx);
-            } finally {
-              ctx.hostId = prevHostId;
-              ctx.isResourceContent = prevIsResource;
-              ctx.contextStroke = prevStroke;
-            }
-          },
-        });
-      },
-    };
-    return ctx;
+    },
   };
-  const rawPrimitives = buildPrimitiveNodes(scene.primitives, createBuildContext());
+  const rawPrimitives = buildPrimitiveNodes(scene.primitives, runtime);
 
   // 3. 应用镜头动画或截帧，并按精确数组引用提取外层镜头包装链
   let primitives = rawPrimitives;
@@ -195,7 +164,13 @@ const buildSvgFragment = (
   }
 
   // 4. 先展开全部资源定义（触发图案子图元的动画与字体收集），再读取完整 <style>，按 <style> → <defs> → 正文拼装
-  const defs = defsCollector.buildDefsNode(scene);
+  const defs = defsCollector.buildDefsNode(scene, (primitive, hostId) =>
+    buildPrimitiveNode(primitive, runtime, {
+      hostId,
+      isResourceContent: true,
+      contextStroke: 'currentColor',
+    }),
+  );
   const style = animationCollector?.styleNode();
   const head: Array<SvgNode> = [];
   if (style) head.push(style);

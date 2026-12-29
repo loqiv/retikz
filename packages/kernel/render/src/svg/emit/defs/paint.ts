@@ -1,4 +1,4 @@
-import type { CompiledPatternTile, IRPaint, PaintResource } from '@retikz/core';
+import type { CompiledPatternTile, IRPaint, PaintResource, ScenePrimitive } from '@retikz/core';
 import { parseStaticCssColor } from '@retikz/foundation';
 import { clamp, DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
@@ -7,7 +7,6 @@ import { gradientLineFromAngle } from '../../../_shared';
 import { compactSvgAttrs, hasCssVar, withStyle } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildPrimitive, buildTransform } from '../primitives';
-import type { SvgPrimitiveBuildContext } from '../primitives';
 
 /** 图片适配模式到 SVG `preserveAspectRatio` 属性值的映射表 */
 const IMAGE_FIT_TO_PAR = {
@@ -131,8 +130,12 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
   };
 };
 
-/** 将已解析 pattern tile 物化为 `userSpaceOnUse` 的 `<pattern>` 节点（含尺寸、唯一底色与可选旋转），并复用 `buildPrimitive` 物化 `tile.motif` */
-const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPrimitiveBuildContext): SvgNode => ({
+/** 将已解析 pattern tile 物化为 `userSpaceOnUse` 的 `<pattern>` 节点（含尺寸、唯一底色与可选旋转），并复用 `emitPrimitive` 物化 `tile.motif` */
+const buildPatternTile = (
+  tile: CompiledPatternTile,
+  id: string,
+  emitPrimitive: (primitive: ScenePrimitive) => SvgNode,
+): SvgNode => ({
   tag: 'pattern',
   attrs: compactSvgAttrs({
     id,
@@ -144,13 +147,8 @@ const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPri
   children: [
     ...(tile.background === undefined
       ? []
-      : [
-          buildPrimitive(
-            { type: 'rect', x: 0, y: 0, width: tile.size, height: tile.size, fill: tile.background },
-            context,
-          ),
-        ]),
-    ...tile.motif.map(prim => buildPrimitive(prim, context)),
+      : [emitPrimitive({ type: 'rect', x: 0, y: 0, width: tile.size, height: tile.size, fill: tile.background })]),
+    ...tile.motif.map(prim => emitPrimitive(prim)),
   ],
 });
 
@@ -158,9 +156,9 @@ const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPri
 export const buildPaintDefinition = (
   resource: PaintResource,
   id: string,
-  context: SvgPrimitiveBuildContext = {},
+  emitPrimitive: (primitive: ScenePrimitive) => SvgNode = buildPrimitive,
 ): SvgNode => {
-  if ('tile' in resource) return buildPatternTile(resource.tile, id, context);
+  if ('tile' in resource) return buildPatternTile(resource.tile, id, emitPrimitive);
   const spec = resource.spec;
 
   switch (spec.kind) {

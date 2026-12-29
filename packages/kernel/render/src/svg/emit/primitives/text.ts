@@ -4,7 +4,7 @@ import { AnimationProperty } from '@retikz/core';
 import { firstLineDy } from '../../../_shared';
 import { hasCssVar, SvgOutputMode } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
-import type { SvgPrimitiveBuildContext } from './shared';
+import type { SvgEmitContext, SvgEmitEnv } from './shared';
 import { collectActiveAnimationState, isContextDependentFont, isCssWideKeyword } from './shared';
 
 /** 文本垂直对齐到 SVG `dominant-baseline` 的映射表 */
@@ -31,13 +31,10 @@ type BuiltTextNode = Readonly<{
 const normalizeFontWeight = (weight: string | number): string | number => (weight === 'normal' ? 400 : weight);
 
 /** 构建 `<text>` 节点：无覆盖/相对样式/CSS 变量回退冲突的单行文本拍平为直属文本节点，多行 `<tspan>` 按父级有效继承值省略冗余属性 */
-export const buildTextNode = (
-  primitive: TextPrimitive,
-  context: SvgPrimitiveBuildContext,
-  elementId: string | undefined,
-): BuiltTextNode => {
-  const isStatic = context.mode === SvgOutputMode.Static;
-  const activeAnimationState = collectActiveAnimationState(primitive.animations, context);
+export const buildTextNode = (primitive: TextPrimitive, env: SvgEmitEnv, context: SvgEmitContext): BuiltTextNode => {
+  const isStatic = env.mode === SvgOutputMode.Static;
+  const elementId = isStatic || context.isResourceContent ? undefined : primitive.id;
+  const activeAnimationState = collectActiveAnimationState(primitive.animations, env);
   const hasBlockFillAnimation = activeAnimationState.hasFill;
   const rootOpacity =
     primitive.opacity === 1 && !activeAnimationState.liveProperties.has(AnimationProperty.Opacity)

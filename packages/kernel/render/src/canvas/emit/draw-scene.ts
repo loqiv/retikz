@@ -1,10 +1,10 @@
 import type { Scene } from '@retikz/core';
 
 import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../../_shared';
-import type { CanvasDrawRuntime, DrawOptions, InternalDrawOptions } from './_shared';
+import { createCanvasDrawRuntime } from './_shared';
+import type { CanvasDrawEnv, DrawOptions, InternalDrawOptions } from './_shared';
 import { applySceneCamera } from './animate';
 import { drawPrimitive } from './primitives';
-import { createCanvasStateTracker } from './state';
 
 /** 带内部虚拟时钟覆盖能力的 Canvas 场景绘制入口（包内供 Canvas 运行时与测试消费） */
 export const drawSceneWithClock = (
@@ -12,16 +12,8 @@ export const drawSceneWithClock = (
   scene: Scene,
   options: InternalDrawOptions = {},
 ): void => {
-  const runtime: CanvasDrawRuntime = {
-    context2d,
-    state: createCanvasStateTracker(context2d),
-    options,
-    resources: getSceneResourceMap(scene),
-    gradientPatternCache: new Map(),
-    gradientMetaCache: new Map(),
-    tilePatternCache: new Map(),
-    drawPrimitive,
-  };
+  const env: CanvasDrawEnv = { options, resources: getSceneResourceMap(scene) };
+  const runtime = createCanvasDrawRuntime(env, context2d, drawPrimitive);
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部图元）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;

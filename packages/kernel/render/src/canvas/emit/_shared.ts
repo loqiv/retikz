@@ -2,6 +2,7 @@ import type { PaintValue, ScenePrimitive, SceneResource } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import type { RenderWarning } from '../../_shared';
+import { createCanvasStateTracker } from './state';
 import type { CanvasStateTracker } from './state';
 
 /**
@@ -83,34 +84,84 @@ export type ResolvedGradientMeta = Readonly<{
   line?: Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
 }>;
 
-/** 单次 Canvas 绘制的共享运行时，组合只读选项、递归宿主状态、绘制能力与可变 pattern 缓存 */
-export type CanvasDrawRuntime = {
-  /** 当前绘制目标的 Canvas 2D 绘图上下文 */
-  context2d: CanvasRenderingContext2D;
-  /** 当前目标上下文的单帧状态追踪器 */
-  state: CanvasStateTracker;
+/** 单次 Canvas 场景绘制周期内恒定的只读环境（L1） */
+export type CanvasDrawEnv = Readonly<{
   /** 本次绘制生效的内部绘制选项 */
   options: InternalDrawOptions;
   /** 当前场景的资源只读索引表，按资源 ID 查找填充与裁剪定义 */
   resources: ReadonlyMap<string, SceneResource>;
-  /** 本次绘制内按纹理参数缓存的非均匀渐变描边 `CanvasPattern` 映射表 */
-  gradientPatternCache: Map<string, CanvasPattern>;
-  /** 本次绘制内按渐变资源 ID 缓存的已解析色标与角度线映射表 */
-  gradientMetaCache: Map<string, ResolvedGradientMeta>;
-  /** 本次绘制内按资源 ID、配色与宿主缓存的图案瓦片 `CanvasPattern` 映射表；不可用时记为 `undefined` */
-  tilePatternCache: Map<string, CanvasPattern | undefined>;
-  /** 递归绘制单个场景图元的入口，供图案瓦片与端头箭头复用完整渲染流程 */
-  drawPrimitive: (runtime: CanvasDrawRuntime, primitive: ScenePrimitive) => void;
+}>;
+
+/** Canvas 树遍历与资源内容绘制的不可变局部上下文（L2） */
+export type CanvasDrawContext = Readonly<{
   /** 当前图元或资源内容所属的宿主元素 ID，用于解析按元素隔离的动画时钟与动态图案缓存键 */
   hostId?: string;
   /** 是否正处于图案瓦片或箭头标头等资源内容绘制中；为 `true` 时不以局部图元 ID 覆盖宿主 `hostId` */
-  isResourceContent?: boolean;
+  isResourceContent: boolean;
   /** 资源内容中最近宿主路径传递下来的描边值，供内部 `contextStroke` 继承 */
   contextStroke?: PaintValue;
-  /** 单帧最近一次构造的文本字体样式缓存，命中同字体连续文本时免重复拼接 */
-  lastFontStyle?: string;
-  lastFontWeight?: string | number;
-  lastFontSize?: number;
-  lastFontFamily?: string;
-  lastFont?: string;
+}>;
+
+/** 单个 Canvas 2D 绘制目标的过程状态（L3，主画布与离屏图案画布各自独立） */
+export type CanvasDrawState = {
+  /** 当前绘制目标的 Canvas 2D 绘图上下文 */
+  readonly context2d: CanvasRenderingContext2D;
+  /** 当前目标上下文的单帧状态追踪器 */
+  readonly tracker: CanvasStateTracker;
+  /** 递归绘制单个场景图元的入口，供图案瓦片与端头箭头复用完整渲染流程 */
+  readonly drawPrimitive: (
+    runtime: CanvasDrawRuntime,
+    primitive: ScenePrimitive,
+    context?: CanvasDrawContext,
+  ) => number;
 };
+
+/** 单个 Canvas 2D 绘制目标的纹理与字体缓存仓库（L3） */
+export type CanvasDrawStore = {
+  /** 本目标按纹理参数缓存的非均匀渐变描边 `CanvasPattern` 映射表 */
+  readonly gradientPatternCache: Map<string, CanvasPattern>;
+  /** 本目标按渐变资源 ID 缓存的已解析色标与角度线映射表 */
+  readonly gradientMetaCache: Map<string, ResolvedGradientMeta>;
+  /** 本次绘制内按资源 ID、配色与宿主共享的图案瓦片 `CanvasPattern` 映射表；不可用时记为 `undefined` */
+  readonly tilePatternCache: Map<string, CanvasPattern | undefined>;
+  /** 本目标单帧最近一次构造的文本字体缓存 */
+  readonly fontCache: { style?: string; weight?: string | number; size?: number; family?: string; value?: string };
+};
+
+/** 单次 Canvas 绘制的稳态运行时桶，按 `env` / `state` / `store` 分桶，不含 L2 `context` */
+export type CanvasDrawRuntime = {
+  /** 本次场景绘制共享的只读环境 */
+  readonly env: CanvasDrawEnv;
+  /** 当前画布上下文的过程状态与追踪器 */
+  readonly state: CanvasDrawState;
+  /** 当前画布上下文的纹理与字体缓存仓库 */
+  readonly store: CanvasDrawStore;
+};
+
+/** 场景根部的初始只读 Canvas 局部上下文 */
+export const ROOT_CANVAS_DRAW_CONTEXT: CanvasDrawContext = Object.freeze({
+  hostId: undefined,
+  isResourceContent: false,
+  contextStroke: undefined,
+});
+
+/** 为单个 2D 画布上下文构造按 `env` / `state` / `store` 分桶的稳态运行时；离屏图案画布复用外层 `env` 与 `tilePatternCache` */
+export const createCanvasDrawRuntime = (
+  env: CanvasDrawEnv,
+  context2d: CanvasRenderingContext2D,
+  drawPrimitive: CanvasDrawState['drawPrimitive'],
+  tilePatternCache: Map<string, CanvasPattern | undefined> = new Map(),
+): CanvasDrawRuntime => ({
+  env,
+  state: {
+    context2d,
+    tracker: createCanvasStateTracker(context2d),
+    drawPrimitive,
+  },
+  store: {
+    gradientPatternCache: new Map(),
+    gradientMetaCache: new Map(),
+    tilePatternCache,
+    fontCache: {},
+  },
+});

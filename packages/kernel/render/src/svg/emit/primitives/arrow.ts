@@ -16,8 +16,8 @@ type ColorAnimationTrack = Extract<
   { property: typeof AnimationProperty.Fill | typeof AnimationProperty.Stroke }
 >;
 
-/** 路径端头箭头构建配置 */
-type PathArrowBuildOptions = {
+/** 路径端头箭头构建输入 */
+type InputPathArrowBuild = {
   /** 外层资源上下文继承的描边值 */
   contextStroke?: PaintValue;
   /** 是否启用实时动画投影 */
@@ -51,56 +51,21 @@ const syncArrowAnimations = (
   return { ...child, animations: [...(child.animations ?? []), ...inherited] };
 };
 
-const buildSingleArrowNode = (
-  primitive: PathPrimitive,
-  spec: CompiledArrowEnd,
-  end: 'start' | 'end',
-  effectiveStrokeWidth: number,
-  effectiveStroke: PaintValue,
-  liveStrokeTracks: ReadonlyArray<ColorAnimationTrack> | undefined,
-  buildMarkerNode: PathArrowBuildOptions['buildMarkerNode'],
-): SvgNode | undefined => {
-  const placement = getPathArrowPlacement(primitive.commands, end);
-  if (!placement) return undefined;
-
-  // ⚡条件直写 attrs 替代 compactSvgAttrs，并在无实时描边动画时跳过 syncArrowAnimations 与 marker.map 闭包
-  const attrs: SvgAttrs = {};
-  const transform = buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth));
-  if (transform !== undefined) attrs.transform = transform;
-  if (spec.opacity !== undefined && spec.opacity !== 1) attrs.opacity = spec.opacity;
-
-  const marker = spec.marker;
-  const markerChildren: Array<SvgNode> = new Array<SvgNode>(marker.length);
-  for (let index = 0; index < marker.length; index++) {
-    const child = marker[index];
-    markerChildren[index] = buildMarkerNode(
-      liveStrokeTracks !== undefined ? syncArrowAnimations(child, liveStrokeTracks) : child,
-      effectiveStroke,
-    );
-  }
-
-  return {
-    tag: 'g',
-    attrs,
-    children: markerChildren,
-  };
-};
-
 /** 为带端头箭头的路径构建箭头描述节点，并同步静态截帧或实时描边动画到使用 `contextStroke` 的标头图元 */
-export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrowBuildOptions): Array<SvgNode> => {
+export const buildPathArrowNodes = (primitive: PathPrimitive, input: InputPathArrowBuild): Array<SvgNode> => {
   const children: Array<SvgNode> = [];
   let effectiveStrokeWidth = primitive.strokeWidth ?? 1;
   let effectiveStroke: PaintValue | undefined =
     typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke'
-      ? options.contextStroke
+      ? input.contextStroke
       : primitive.stroke;
 
   // 静态截帧时与 Canvas 一致：先求值路径的 stroke / strokeWidth 轨道，使箭头颜色与缩放同步
-  if (options.snapshotAt !== undefined && primitive.animations?.length) {
+  if (input.snapshotAt !== undefined && primitive.animations?.length) {
     for (const track of primitive.animations) {
       if (!isAutoplayTrigger(track)) continue;
       if (track.property !== AnimationProperty.Stroke && track.property !== AnimationProperty.StrokeWidth) continue;
-      const evaluated = evaluateTrack(track, options.snapshotAt);
+      const evaluated = evaluateTrack(track, input.snapshotAt);
       if (!evaluated) continue;
       if (track.property === AnimationProperty.Stroke) effectiveStroke = String(evaluated.value);
       else effectiveStrokeWidth = Number(evaluated.value);
@@ -112,37 +77,48 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
 
   // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元；静态模式仅投影自动播放轨道
   let liveStrokeTracks: Array<ColorAnimationTrack> | undefined;
-  if (options.snapshotAt === undefined && options.animate && primitive.animations?.length) {
+  if (input.snapshotAt === undefined && input.animate && primitive.animations?.length) {
     const filtered = primitive.animations.filter(
       (track): track is ColorAnimationTrack =>
-        track.property === AnimationProperty.Stroke && (!options.isStatic || isAutoplayTrigger(track)),
+        track.property === AnimationProperty.Stroke && (!input.isStatic || isAutoplayTrigger(track)),
     );
     if (filtered.length > 0) liveStrokeTracks = filtered;
   }
 
   const resolvedStroke = effectiveStroke ?? 'none';
+  const buildSingleArrowNode = (spec: CompiledArrowEnd, end: 'start' | 'end'): SvgNode | undefined => {
+    const placement = getPathArrowPlacement(primitive.commands, end);
+    if (!placement) return undefined;
+
+    // ⚡条件直写 attrs 替代 compactSvgAttrs，并在无实时描边动画时跳过 syncArrowAnimations 与 marker.map 闭包
+    const attrs: SvgAttrs = {};
+    const transform = buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth));
+    if (transform !== undefined) attrs.transform = transform;
+    if (spec.opacity !== undefined && spec.opacity !== 1) attrs.opacity = spec.opacity;
+
+    const marker = spec.marker;
+    const markerChildren: Array<SvgNode> = new Array<SvgNode>(marker.length);
+    for (let index = 0; index < marker.length; index++) {
+      const child = marker[index];
+      markerChildren[index] = input.buildMarkerNode(
+        liveStrokeTracks !== undefined ? syncArrowAnimations(child, liveStrokeTracks) : child,
+        resolvedStroke,
+      );
+    }
+
+    return {
+      tag: 'g',
+      attrs,
+      children: markerChildren,
+    };
+  };
+
   if (primitive.arrowStart !== undefined) {
-    const node = buildSingleArrowNode(
-      primitive,
-      primitive.arrowStart,
-      'start',
-      effectiveStrokeWidth,
-      resolvedStroke,
-      liveStrokeTracks,
-      options.buildMarkerNode,
-    );
+    const node = buildSingleArrowNode(primitive.arrowStart, 'start');
     if (node !== undefined) children.push(node);
   }
   if (primitive.arrowEnd !== undefined) {
-    const node = buildSingleArrowNode(
-      primitive,
-      primitive.arrowEnd,
-      'end',
-      effectiveStrokeWidth,
-      resolvedStroke,
-      liveStrokeTracks,
-      options.buildMarkerNode,
-    );
+    const node = buildSingleArrowNode(primitive.arrowEnd, 'end');
     if (node !== undefined) children.push(node);
   }
   return children;

@@ -5,7 +5,7 @@ import type { SceneBinding, SceneCommit, SceneIdentity, SceneOutputPatch } from 
 import type { PreparedSceneFrame, SceneIdentityMap } from '../../../_runtime';
 import { isPaintResourceRef } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import { buildPrimitive, SvgOutputMode } from '../../emit';
+import { buildPrimitive } from '../../emit';
 import type { SvgNode } from '../../emit';
 import type { MutationJournal } from '../dom';
 import { createSvgElement, isSvgElement } from '../dom';
@@ -13,7 +13,6 @@ import type { SvgDomRegistry, SvgElementMeta } from '../state';
 
 /** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
 const simpleScenes = new WeakMap<Scene, boolean>();
-const HYDRATABLE_PRIMITIVE_OPTIONS = Object.freeze({ mode: SvgOutputMode.Hydratable });
 
 /** 场景增量提交消息（由 `SceneCommit` 收窄为 `'patch'` 分支） */
 export type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
@@ -82,8 +81,7 @@ const toStandaloneUpdatePrimitive = (primitive: PatchPrimitive): ScenePrimitive 
   primitive.type === 'group' ? { ...primitive, children: [] } : primitive;
 
 /** 为无动画、无资源引用与派生滤镜的简单图元直接构建局部 `SvgNode`（跳过整图 collector 与 `<svg>` 根分配） */
-const buildSimplePrimitiveDescriptor = (primitive: ScenePrimitive): SvgNode =>
-  buildPrimitive(primitive, HYDRATABLE_PRIMITIVE_OPTIONS);
+const buildSimplePrimitiveDescriptor = (primitive: ScenePrimitive): SvgNode => buildPrimitive(primitive);
 
 const doesPatchIntroduceComplexFeature = (patches: ReadonlyArray<SceneOutputPatch>): boolean => {
   for (const outputPatch of patches) {
