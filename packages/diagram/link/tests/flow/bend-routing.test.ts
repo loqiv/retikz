@@ -2,6 +2,7 @@ import type { CompileWarning, ScenePrimitive } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowLayoutOutput, FlowLayoutRoute, InputFlowLayoutComputation } from '../../src/flow';
 import {
   FlowDiagramArtifactSchema,
@@ -319,10 +320,8 @@ describe('Flow 弯曲布线', () => {
       ),
     ).toThrowError(
       expect.objectContaining({
-        cause: expect.objectContaining({
-          code: 'LINK_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED',
-          details: expect.objectContaining({ missingCapabilities: ['routing:bend'] }),
-        }),
+        code: RetikzLinkErrorCode.FlowLayoutCapabilityUnsupported,
+        details: expect.objectContaining({ missingCapabilities: ['routing:bend'] }),
       }),
     );
     expect(calls).toBe(0);
