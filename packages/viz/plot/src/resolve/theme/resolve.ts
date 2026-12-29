@@ -47,7 +47,7 @@ export const resolvePlotTheme = (
     {
       kind: PlotThemeLayerKind.Neutral,
       path: '$default/' + mode,
-      defaults: buildNeutralPlotDefaults(mode, colors.categorical),
+      defaults: buildNeutralPlotDefaults(colors.categorical),
       rules: getNeutralAxisRules(),
     },
   ];

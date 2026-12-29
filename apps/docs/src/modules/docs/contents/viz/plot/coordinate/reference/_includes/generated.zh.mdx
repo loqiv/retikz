@@ -18,7 +18,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
 
 ## 坐标组合与分面
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={303}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={304}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotViewSchema"
@@ -40,7 +40,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
   }}
 />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={288}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={289}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="CoordinateViewSchema"
@@ -112,7 +112,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
 
 `row` 与 `column` 至少声明一个。
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={129}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={134}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema
   name="TrackArrangementSchema"
@@ -735,7 +735,7 @@ export declare const defineCoordinate: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={27}>resolveCoordinateRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={28}>resolveCoordinateRegistry</ApiSourceLink>
 
 内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。
 返回值是一次编译使用的完整 registry，后续通过 coordinate.type 找到 definition，经由 definition.schema 解析
@@ -747,11 +747,11 @@ operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                              | 说明                                                |
-| ------ | --------- | ---------------------------------------- | --------------------------------------------------- |
-| 参数   | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | 自定义坐标定义；省略时仅注册内置坐标系              |
-| 返回值 | —         | `Map<string, AnyCoordinateDefinition>`   | 按坐标类型索引的完整定义表                          |
-| 错误   | —         | —                                        | 位置角色重复、非规范 `[x, y, z]` 前缀或注册类型冲突 |
+| 类别   | 名称      | 类型 / 签名                                    | 说明                                                |
+| ------ | --------- | ---------------------------------------------- | --------------------------------------------------- |
+| 参数   | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>`       | 自定义坐标定义；省略时仅注册内置坐标系              |
+| 返回值 | —         | `ReadonlyMap<string, AnyCoordinateDefinition>` | 按坐标类型索引的完整定义表                          |
+| 错误   | —         | —                                              | 位置角色重复、非规范 `[x, y, z]` 前缀或注册类型冲突 |
 
 </ApiTable>
 
@@ -762,7 +762,7 @@ operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到
 ```ts
 export declare const resolveCoordinateRegistry: (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
-) => Map<string, AnyCoordinateDefinition>;
+) => ReadonlyMap<string, AnyCoordinateDefinition>;
 ```
 
 </DocTab>
@@ -2312,7 +2312,7 @@ export type AnyPositionAdjustmentDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePositionAdjustmentRegistry"} path={"packages/viz/plot/src/providers/position-adjustment/registry.ts"} startLine={16}>resolvePositionAdjustmentRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePositionAdjustmentRegistry"} path={"packages/viz/plot/src/providers/adjustment/registry.ts"} startLine={16}>resolvePositionAdjustmentRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2320,11 +2320,11 @@ export type AnyPositionAdjustmentDefinition =
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                      | 说明                                                   |
-| ------ | --------- | ------------------------------------------------ | ------------------------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyPositionAdjustmentDefinition>` | 自定义位置调整定义列表；省略时仅包含内置定义           |
-| 返回值 | —         | `Map<string, AnyPositionAdjustmentDefinition>`   | 按位置调整 `kind` 索引的完整注册表                     |
-| 错误   | —         | —                                                | 当自定义定义与内置或已有定义重复注册同一 `kind` 时抛出 |
+| 类别   | 名称      | 类型 / 签名                                            | 说明                                                   |
+| ------ | --------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| 参数   | `custom?` | `ReadonlyArray<AnyPositionAdjustmentDefinition>`       | 自定义位置调整定义列表；省略时仅包含内置定义           |
+| 返回值 | —         | `ReadonlyMap<string, AnyPositionAdjustmentDefinition>` | 按位置调整 `kind` 索引的完整注册表                     |
+| 错误   | —         | —                                                      | 当自定义定义与内置或已有定义重复注册同一 `kind` 时抛出 |
 
 </ApiTable>
 
@@ -2335,7 +2335,7 @@ export type AnyPositionAdjustmentDefinition =
 ```ts
 export declare const resolvePositionAdjustmentRegistry: (
   custom?: ReadonlyArray<AnyPositionAdjustmentDefinition>,
-) => Map<string, AnyPositionAdjustmentDefinition>;
+) => ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
 ```
 
 </DocTab>

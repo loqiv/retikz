@@ -1,15 +1,15 @@
 import { clamp } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
-import { BUILTIN_COLOR_SCHEMES, INTERPOLATOR_BY_COLOR_SCHEME } from '../../providers';
+import { INTERPOLATOR_BY_COLOR_SCHEME } from '../../providers';
 import { BuiltinPlotColorScheme } from '../../schemas';
 
 /** 按配色方案名查找归一化位置（`0` 到 `1`）到颜色字符串的插值函数 */
 export type ColorSchemeResolver = (name: string) => (t: number) => string;
 
-/** 按名称获取内置配色方案插值器；未命中内置方案集合时抛出 `RetikzPlotError` */
+/** 按名称获取内置配色方案插值器；未命中内置方案映射表时抛出 `RetikzPlotError` */
 export const requireBuiltinColorSchemeInterpolator: ColorSchemeResolver = name => {
-  if (!BUILTIN_COLOR_SCHEMES.has(name)) {
+  if (!Object.hasOwn(INTERPOLATOR_BY_COLOR_SCHEME, name)) {
     throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   }
 
@@ -20,7 +20,9 @@ export const requireBuiltinColorSchemeInterpolator: ColorSchemeResolver = name =
 export const createColorSchemeResolver =
   (custom?: Record<string, (t: number) => string>): ColorSchemeResolver =>
   name => {
-    if (BUILTIN_COLOR_SCHEMES.has(name)) return INTERPOLATOR_BY_COLOR_SCHEME[name as BuiltinPlotColorScheme];
+    if (Object.hasOwn(INTERPOLATOR_BY_COLOR_SCHEME, name)) {
+      return INTERPOLATOR_BY_COLOR_SCHEME[name as BuiltinPlotColorScheme];
+    }
 
     const customInterpolator = custom?.[name];
     if (customInterpolator !== undefined) return customInterpolator;

@@ -27,7 +27,9 @@ export const BUILTIN_PLOT_SCALES: ReadonlyArray<ScaleDefinition> = [...resolveSc
  * @returns 按比例尺类型名称索引的注册表
  * @throws {RetikzPlotError} 当自定义比例尺定义存在冲突或非法配置时抛出
  */
-export const resolvePlotScaleRegistry = (custom: ReadonlyArray<ScaleDefinition> = []): Map<string, ScaleDefinition> => {
+export const resolvePlotScaleRegistry = (
+  custom: ReadonlyArray<ScaleDefinition> = [],
+): ReadonlyMap<string, ScaleDefinition> => {
   try {
     return new Map(resolveScaleRegistry(custom));
   } catch (cause) {

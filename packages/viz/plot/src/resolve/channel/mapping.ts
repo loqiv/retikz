@@ -5,6 +5,7 @@ import {
   BuiltinDataScale,
   coerceTimestamp,
   FieldMeasurementType as DataFieldMeasurementType,
+  inferFieldType,
   isBuiltinContinuousDataScale,
   isBuiltinDataScale,
   readFieldPath,
@@ -67,7 +68,19 @@ export const createChannelMappingCapabilities = ({
   palette,
 }: MappingFactoryInput): ChannelMappingCapabilities => {
   const numeric = (options: NumericChannelOptions = {}): ChannelResolution<number> => {
-    if (scale === undefined && fieldType !== undefined && fieldType !== DataFieldMeasurementType.Continuous) {
+    let effectiveFieldType = fieldType;
+    if (scale === undefined && effectiveFieldType === undefined) {
+      const hasPresentValue = dataView.rows.some(row => {
+        const value = readFieldPath(row, field);
+        return typeof value === 'number' ? isFiniteNumber(value) : value != null;
+      });
+      if (hasPresentValue) effectiveFieldType = inferFieldType(dataView.rows, field);
+    }
+    if (
+      scale === undefined &&
+      effectiveFieldType !== undefined &&
+      effectiveFieldType !== DataFieldMeasurementType.Continuous
+    ) {
       throw new RetikzPlotError(`${channel} requires a continuous field`);
     }
 
@@ -101,7 +114,7 @@ export const createChannelMappingCapabilities = ({
         ? undefined
         : resolveScaleMapping(operation, {
             values: toScalarSamples(dataView, field),
-            fieldType,
+            fieldType: effectiveFieldType,
             defaultRange: options.range === undefined ? [0, 1] : [...options.range],
           });
 
@@ -145,7 +158,7 @@ export const createChannelMappingCapabilities = ({
               domain: mapping.domain,
               range: mapping.range,
               field,
-              fieldType,
+              fieldType: effectiveFieldType,
               mapping,
               ...(options.legendForm === undefined ? {} : { legendForm: options.legendForm }),
             },

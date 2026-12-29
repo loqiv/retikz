@@ -18,11 +18,11 @@ Point placement additionally requires `roles.<role>.scale`; automatic containmen
 
 ## Composition and facets
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={303}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={304}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema name="PlotViewSchema" />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={288}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={289}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema name="CoordinateViewSchema" />
 
@@ -38,7 +38,7 @@ At least one of `row` and `column` must be declared. This shared authoring confi
 
 At least one of `row` and `column` must be declared.
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={129}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={134}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="TrackArrangementSchema" />
 
@@ -576,7 +576,7 @@ export declare const defineCoordinate: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={27}>resolveCoordinateRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveCoordinateRegistry"} path={"packages/viz/plot/src/providers/coordinate/registry.ts"} startLine={28}>resolveCoordinateRegistry</ApiSourceLink>
 
 Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one compile pass: `coordinate.type` selects a definition, `definition.schema` parses the operation, and `resolve/coordinate` orchestrates `layout` and `createFrame` to construct the runtime coordinate frame.
 
@@ -586,11 +586,11 @@ Built-ins are registered first. Custom definitions cannot replace built-in types
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                         | Description                                                                                              |
-| ---------- | --------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Parameters | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>` | Custom coordinate definitions; omitted to register only built-ins                                        |
-| Returns    | —         | `Map<string, AnyCoordinateDefinition>`   | Complete definition registry indexed by coordinate type                                                  |
-| Throws     | —         | —                                        | Duplicate position roles, non-canonical `[x, y, z]` prefix, or conflicting coordinate registration types |
+| Category   | Name      | Type / signature                               | Description                                                                                              |
+| ---------- | --------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Parameters | `custom?` | `ReadonlyArray<AnyCoordinateDefinition>`       | Custom coordinate definitions; omitted to register only built-ins                                        |
+| Returns    | —         | `ReadonlyMap<string, AnyCoordinateDefinition>` | Complete definition registry indexed by coordinate type                                                  |
+| Throws     | —         | —                                              | Duplicate position roles, non-canonical `[x, y, z]` prefix, or conflicting coordinate registration types |
 
 </ApiTable>
 
@@ -601,7 +601,7 @@ Built-ins are registered first. Custom definitions cannot replace built-in types
 ```ts
 export declare const resolveCoordinateRegistry: (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
-) => Map<string, AnyCoordinateDefinition>;
+) => ReadonlyMap<string, AnyCoordinateDefinition>;
 ```
 
 </DocTab>
@@ -2151,7 +2151,7 @@ export type AnyPositionAdjustmentDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePositionAdjustmentRegistry"} path={"packages/viz/plot/src/providers/position-adjustment/registry.ts"} startLine={16}>resolvePositionAdjustmentRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePositionAdjustmentRegistry"} path={"packages/viz/plot/src/providers/adjustment/registry.ts"} startLine={16}>resolvePositionAdjustmentRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2159,11 +2159,11 @@ export type AnyPositionAdjustmentDefinition =
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                                 | Description                                                                           |
-| ---------- | --------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Parameters | `custom?` | `ReadonlyArray<AnyPositionAdjustmentDefinition>` | Custom position adjustment definitions; omit to register only built-ins               |
-| Returns    | —         | `Map<string, AnyPositionAdjustmentDefinition>`   | Complete registry indexed by position adjustment `kind`                               |
-| Throws     | —         | —                                                | Throws when a custom definition duplicates a built-in or previously registered `kind` |
+| Category   | Name      | Type / signature                                       | Description                                                                           |
+| ---------- | --------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Parameters | `custom?` | `ReadonlyArray<AnyPositionAdjustmentDefinition>`       | Custom position adjustment definitions; omit to register only built-ins               |
+| Returns    | —         | `ReadonlyMap<string, AnyPositionAdjustmentDefinition>` | Complete registry indexed by position adjustment `kind`                               |
+| Throws     | —         | —                                                      | Throws when a custom definition duplicates a built-in or previously registered `kind` |
 
 </ApiTable>
 
@@ -2174,7 +2174,7 @@ export type AnyPositionAdjustmentDefinition =
 ```ts
 export declare const resolvePositionAdjustmentRegistry: (
   custom?: ReadonlyArray<AnyPositionAdjustmentDefinition>,
-) => Map<string, AnyPositionAdjustmentDefinition>;
+) => ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
 ```
 
 </DocTab>

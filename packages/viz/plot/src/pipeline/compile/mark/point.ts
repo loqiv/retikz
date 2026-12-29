@@ -4,14 +4,8 @@ import type { CoordinateFrame } from '../../../contract';
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { InputMarkInstance } from '../../../providers';
-import {
-  assertFixedRolesMapped,
-  expandMarkInstances,
-  formatMarkInstanceKey,
-  mapMarkRoles,
-  projectRoleAnchor,
-  readRoleValues,
-} from '../../../providers';
+import { expandMarkInstances, formatMarkInstanceKey, mapMarkRoles, readRoleValues } from '../../../providers';
+import { assertFixedRolesMapped, projectRoleAnchor } from '../../../resolve';
 import type { IRPlotPointMark } from '../../../schemas';
 import { MarkOrientationKind } from '../../../schemas';
 import { isDimensionRole } from '../../../shared';

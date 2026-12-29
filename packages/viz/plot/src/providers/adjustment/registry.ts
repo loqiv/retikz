@@ -15,7 +15,7 @@ export const BUILTIN_POSITION_ADJUSTMENTS: ReadonlyArray<AnyPositionAdjustmentDe
  */
 export const resolvePositionAdjustmentRegistry = (
   custom?: ReadonlyArray<AnyPositionAdjustmentDefinition>,
-): Map<string, AnyPositionAdjustmentDefinition> => {
+): ReadonlyMap<string, AnyPositionAdjustmentDefinition> => {
   const registry = new Map<string, AnyPositionAdjustmentDefinition>();
 
   for (const definition of [...BUILTIN_POSITION_ADJUSTMENTS, ...(custom ?? [])]) {

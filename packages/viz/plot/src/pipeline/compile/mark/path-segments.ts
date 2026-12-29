@@ -14,9 +14,9 @@ import {
   projectCoordinatePolyline,
   reversePathCommands,
 } from '../../../geometry';
-import { getPositionForRole, mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
+import { getPositionForRole, mapMarkRoles, mapRoleValue, readRoleValue } from '../../../providers';
 import type { CanonicalPathClosure } from '../../../resolve';
-import { resolveDefaultPathBaseline } from '../../../resolve';
+import { projectRoleAnchor, resolveDefaultPathBaseline } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';
 import { PathClosureKind, PathCurve } from '../../../schemas';
 import { expandStepVertices2D, pointsToCompiledPathCurve } from './path-curve';

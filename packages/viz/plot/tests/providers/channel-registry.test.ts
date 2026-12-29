@@ -54,18 +54,16 @@ describe('视觉通道统一注册表', () => {
       bind: () => undefined,
     });
 
-    expect(() => resolveChannelRegistry({ custom: [custom, custom] })).toThrow(/duplicate custom channel/);
+    expect(() => resolveChannelRegistry([custom, custom])).toThrow(/duplicate custom channel/);
 
     for (const reserved of ['opacity', 'placement', 'position', 'font.size', 'x', 'y', 'z', 'label', 'text']) {
       expect(() =>
-        resolveChannelRegistry({
-          custom: [
-            defineChannel<number>({
-              channel: reserved,
-              bind: () => undefined,
-            }),
-          ],
-        }),
+        resolveChannelRegistry([
+          defineChannel<number>({
+            channel: reserved,
+            bind: () => undefined,
+          }),
+        ]),
       ).toThrow(/collides with a built-in channel name/);
     }
   });

@@ -6,8 +6,13 @@ import type { CoordinateFrame, MarkChannels } from '../../../contract';
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { InputMarkInstance } from '../../../providers';
-import { assertFixedRolesMapped, projectRoleAnchor } from '../../../providers';
-import { parseCoordinateProjection, resolvePathClosure, resolvePathSeriesField } from '../../../resolve';
+import {
+  assertFixedRolesMapped,
+  parseCoordinateProjection,
+  projectRoleAnchor,
+  resolvePathClosure,
+  resolvePathSeriesField,
+} from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { PathCurve } from '../../../schemas';
 import { runWithDiagnosticsMuted } from '../../diagnostics';
@@ -32,7 +37,8 @@ export const evaluateMarkPaint = (
   fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
   const evaluator = channels.values?.[channel];
-  if (evaluator !== undefined) return evaluator(rows[0] ?? {}) ?? mark.properties?.[channel];
+  if (evaluator !== undefined)
+    return (evaluator(rows[0] ?? {}) as IRPaintValue | undefined) ?? mark.properties?.[channel];
   const staticPaint = mark.properties?.[channel];
   if (staticPaint !== undefined) return staticPaint;
   return typeof fallback === 'function' ? fallback() : fallback;

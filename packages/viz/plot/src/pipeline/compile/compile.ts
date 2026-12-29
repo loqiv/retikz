@@ -4,10 +4,15 @@ import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type { AnyCoordinateDefinition, CoordinateFrame, MarkChannels, PreparedPlotData } from '../../contract';
+import type {
+  AnyChannelDefinition,
+  AnyCoordinateDefinition,
+  CoordinateFrame,
+  MarkChannels,
+  PreparedPlotData,
+} from '../../contract';
 import { getChannelField } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { ChannelRegistry } from '../../providers';
 import { resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
 import type {
   CanonicalPlotGuideTheme,
@@ -27,6 +32,7 @@ import {
   createColorSchemeResolver,
   createMarkPaddingContext,
   expandLabelEntries,
+  findCoordinateCellChannel,
   isAxisGuide,
   isLegendGuide,
   markDomainPaddingOf,
@@ -41,6 +47,7 @@ import {
   resolvePlotGuideTheme,
   resolvePlotTheme,
   resolveView,
+  validateCoordinateCellChannelCollisions,
   validateMarkChannelDeclarations,
 } from '../../resolve';
 import type {
@@ -149,7 +156,7 @@ type PlotCompileRuntime = {
   readonly coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
   readonly registries: PreparedPlotRegistries;
   readonly coordinateRegistries: CoordinateResolveRegistries;
-  readonly channelRegistry: ChannelRegistry;
+  readonly channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   readonly channelCtx: ChannelResolveContext;
   readonly resolvedTheme: CanonicalPlotGuideTheme;
   readonly defaultColorPaletteIndices: ReadonlyArray<number>;
@@ -412,15 +419,14 @@ const collectDeclaredMarkSummaries = (runtime: PlotCompileRuntime): ReadonlyArra
   runtime.node.marks.map((mark, markIndex): DeclaredMarkSummary => {
     const coordinateScopeId = coordinateScopeIdOf(mark, runtime.defaultCoordinateScopeId);
     const coordinateType = runtime.coordinateTypeByScopeId.get(coordinateScopeId);
-    validateMarkChannelDeclarations(mark, runtime.channelRegistry, coordinateType);
+    validateMarkChannelDeclarations(mark, runtime.channelRegistry, runtime.coordinateRegistry, coordinateType);
     const customChannels: Array<DeclaredCustomChannelSummary> = [];
 
     if (mark.encodings?.channels !== undefined) {
       for (const [channel, binding] of Object.entries(mark.encodings.channels)) {
-        const ownerCoordinate = runtime.channelRegistry.coordinateOwners.get(channel);
+        const cellChannel = findCoordinateCellChannel(runtime.coordinateRegistry, channel);
         const isCellProjectionChannel =
-          runtime.channelRegistry.cellProjectionChannels.has(channel) &&
-          (ownerCoordinate === undefined || coordinateType === undefined || ownerCoordinate === coordinateType);
+          cellChannel !== undefined && (coordinateType === undefined || cellChannel.ownerCoordinate === coordinateType);
         customChannels.push({
           channel,
           field: getChannelField(binding),
@@ -533,16 +539,14 @@ export const compilePlotCandidate = (
     fieldOrders: fieldOrderRegistry,
     scales: scaleRegistry,
   };
-  const channelRegistry = resolveChannelRegistry({
-    custom: options.definitions?.channels,
-    coordinates: coordinateRegistry,
-  });
+  const channelRegistry = resolveChannelRegistry(options.definitions?.channels);
+  validateCoordinateCellChannelCollisions(channelRegistry, coordinateRegistry);
   const channelCtx: ChannelResolveContext = {
     resolveScaleMapping: (operation, context = {}) => resolveAttributeMapping(operation, context, scaleRegistry),
     plot: node,
     rows: rootDataView.rows,
     model: rootDataView.model,
-    registries: { channels: channelRegistry, marks: markRegistry },
+    registries: { channels: channelRegistry, marks: markRegistry, coordinates: coordinateRegistry },
     defaultColor: paletteColorAt(resolvedTheme.palette.categorical, 0),
     resolveChannelScale: (operation, values, context) =>
       resolveChannelScale(operation, values, context, { registry: scaleRegistry }),

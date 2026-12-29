@@ -1,8 +1,15 @@
 import type { DataRecord, FieldModel, IRDataFieldDefinition, ScaleResolution } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { ChannelValueEvaluator, ColorScale, LabelResolver, MarkChannels } from '../../contract';
-import type { AnyMarkDefinition, ChannelRegistry, MarkCoreHost } from '../../providers';
+import type {
+  AnyChannelDefinition,
+  AnyCoordinateDefinition,
+  ChannelValueEvaluator,
+  ColorScale,
+  LabelResolver,
+  MarkChannels,
+} from '../../contract';
+import type { AnyMarkDefinition, MarkCoreHost } from '../../providers';
 import type { IRPlot, IRPlotPaletteResolution, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext } from '../scale';
 import type { PlotWarningReporter } from './diagnostics';
@@ -10,9 +17,11 @@ import type { PlotWarningReporter } from './diagnostics';
 /** 通道解析所需的只读注册表集合 */
 export type ChannelResolveRegistries = Readonly<{
   /** 已合并的 channel definitions */
-  channels: ChannelRegistry;
+  channels: ReadonlyMap<string, AnyChannelDefinition>;
   /** 内置图元行为定义，供 Core 宿主匹配与 operation validation 使用 */
   marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+  /** 可选坐标系注册表，用于按需解析坐标系伴生单元投影通道（如 `polar.pull`）及其归属校验 */
+  coordinates?: ReadonlyMap<string, AnyCoordinateDefinition>;
 }>;
 
 /** 通道解析器的窄上下文 */
