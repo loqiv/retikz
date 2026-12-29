@@ -51,12 +51,12 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
   let lastControlY = 0;
   let lastCommand = '';
 
-  const ensureFinite = (value: number): number => {
+  const requireFinite = (value: number): number => {
     if (!Number.isFinite(value)) throwMalformedPathError(`Non-finite derived coordinate in path d: ${String(value)}`);
     return value;
   };
 
-  const finitePoint = (x: number, y: number): Position => [ensureFinite(x), ensureFinite(y)];
+  const finitePoint = (x: number, y: number): Position => [requireFinite(x), requireFinite(y)];
 
   const readNumber = (): number => {
     const token = tokens[tokenIndex++];
@@ -86,8 +86,8 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
         let x = readNumber();
         let y = readNumber();
         if (isRelative) {
-          x = ensureFinite(x + currentX);
-          y = ensureFinite(y + currentY);
+          x = requireFinite(x + currentX);
+          y = requireFinite(y + currentY);
         }
 
         currentX = x;
@@ -102,8 +102,8 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
         let x = readNumber();
         let y = readNumber();
         if (isRelative) {
-          x = ensureFinite(x + currentX);
-          y = ensureFinite(y + currentY);
+          x = requireFinite(x + currentX);
+          y = requireFinite(y + currentY);
         }
 
         currentX = x;
@@ -113,14 +113,14 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
       }
       case 'H': {
         let x = readNumber();
-        if (isRelative) x = ensureFinite(x + currentX);
+        if (isRelative) x = requireFinite(x + currentX);
         currentX = x;
         commands.push({ kind: 'line', to: finitePoint(x, currentY) });
         break;
       }
       case 'V': {
         let y = readNumber();
-        if (isRelative) y = ensureFinite(y + currentY);
+        if (isRelative) y = requireFinite(y + currentY);
         currentY = y;
         commands.push({ kind: 'line', to: finitePoint(currentX, y) });
         break;
@@ -133,12 +133,12 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
         let x = readNumber();
         let y = readNumber();
         if (isRelative) {
-          x1 = ensureFinite(x1 + currentX);
-          y1 = ensureFinite(y1 + currentY);
-          x2 = ensureFinite(x2 + currentX);
-          y2 = ensureFinite(y2 + currentY);
-          x = ensureFinite(x + currentX);
-          y = ensureFinite(y + currentY);
+          x1 = requireFinite(x1 + currentX);
+          y1 = requireFinite(y1 + currentY);
+          x2 = requireFinite(x2 + currentX);
+          y2 = requireFinite(y2 + currentY);
+          x = requireFinite(x + currentX);
+          y = requireFinite(y + currentY);
         }
 
         commands.push({
@@ -155,17 +155,17 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
       }
       case 'S': {
         const shouldReflectControl = lastCommand.toUpperCase() === 'C' || lastCommand.toUpperCase() === 'S';
-        const x1 = shouldReflectControl ? ensureFinite(2 * currentX - lastControlX) : currentX;
-        const y1 = shouldReflectControl ? ensureFinite(2 * currentY - lastControlY) : currentY;
+        const x1 = shouldReflectControl ? requireFinite(2 * currentX - lastControlX) : currentX;
+        const y1 = shouldReflectControl ? requireFinite(2 * currentY - lastControlY) : currentY;
         let x2 = readNumber();
         let y2 = readNumber();
         let x = readNumber();
         let y = readNumber();
         if (isRelative) {
-          x2 = ensureFinite(x2 + currentX);
-          y2 = ensureFinite(y2 + currentY);
-          x = ensureFinite(x + currentX);
-          y = ensureFinite(y + currentY);
+          x2 = requireFinite(x2 + currentX);
+          y2 = requireFinite(y2 + currentY);
+          x = requireFinite(x + currentX);
+          y = requireFinite(y + currentY);
         }
 
         commands.push({
@@ -186,10 +186,10 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
         let x = readNumber();
         let y = readNumber();
         if (isRelative) {
-          x1 = ensureFinite(x1 + currentX);
-          y1 = ensureFinite(y1 + currentY);
-          x = ensureFinite(x + currentX);
-          y = ensureFinite(y + currentY);
+          x1 = requireFinite(x1 + currentX);
+          y1 = requireFinite(y1 + currentY);
+          x = requireFinite(x + currentX);
+          y = requireFinite(y + currentY);
         }
 
         commands.push({ kind: 'quad', control: finitePoint(x1, y1), to: finitePoint(x, y) });
@@ -201,13 +201,13 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
       }
       case 'T': {
         const shouldReflectControl = lastCommand.toUpperCase() === 'Q' || lastCommand.toUpperCase() === 'T';
-        const x1 = shouldReflectControl ? ensureFinite(2 * currentX - lastControlX) : currentX;
-        const y1 = shouldReflectControl ? ensureFinite(2 * currentY - lastControlY) : currentY;
+        const x1 = shouldReflectControl ? requireFinite(2 * currentX - lastControlX) : currentX;
+        const y1 = shouldReflectControl ? requireFinite(2 * currentY - lastControlY) : currentY;
         let x = readNumber();
         let y = readNumber();
         if (isRelative) {
-          x = ensureFinite(x + currentX);
-          y = ensureFinite(y + currentY);
+          x = requireFinite(x + currentX);
+          y = requireFinite(y + currentY);
         }
 
         commands.push({ kind: 'quad', control: finitePoint(x1, y1), to: finitePoint(x, y) });
