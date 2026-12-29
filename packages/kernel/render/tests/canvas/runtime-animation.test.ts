@@ -695,8 +695,17 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     const alphas: Array<number> = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const alphaStack: Array<number> = [];
       return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
         get: (target, key) => {
+          if (key === 'save') return () => alphaStack.push((target as { globalAlpha: number }).globalAlpha);
+          if (key === 'restore')
+            return () => {
+              const prev = alphaStack.pop();
+              if (prev !== undefined) (target as { globalAlpha: number }).globalAlpha = prev;
+            };
+          if (key === 'fillRect' || key === 'fill')
+            return () => alphas.push((target as { globalAlpha: number }).globalAlpha);
           if (key === 'measureText') return () => ({ width: 0 });
           if (key === 'createLinearGradient' || key === 'createRadialGradient') {
             return () => ({ addColorStop: vi.fn() });
@@ -706,10 +715,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
           return vi.fn();
         },
-        set: (target, key, value) => {
-          if (key === 'globalAlpha' && typeof value === 'number') alphas.push(value);
-          return Reflect.set(target, key, value);
-        },
+        set: (target, key, value) => Reflect.set(target, key, value),
       });
     });
     const host = document.createElement('canvas');
@@ -2059,16 +2065,21 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     const observedScales: Array<readonly [number, number]> = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
       const state = { canvas: this, globalAlpha: 1 };
+      const alphaStack: Array<number> = [];
       return new Proxy(state as unknown as CanvasRenderingContext2D, {
         get: (target, key) => {
+          if (key === 'save') return () => alphaStack.push(target.globalAlpha);
+          if (key === 'restore')
+            return () => {
+              const prev = alphaStack.pop();
+              if (prev !== undefined) target.globalAlpha = prev;
+            };
+          if (key === 'fillRect' || key === 'fill') return () => observedAlphas.push(target.globalAlpha);
           if (key === 'scale') return (sx: number, sy: number) => observedScales.push([sx, sy]);
           if (key in target) return Reflect.get(target, key);
           return vi.fn();
         },
-        set: (target, key, value) => {
-          if (key === 'globalAlpha' && typeof value === 'number') observedAlphas.push(value);
-          return Reflect.set(target, key, value);
-        },
+        set: (target, key, value) => Reflect.set(target, key, value),
       });
     });
 

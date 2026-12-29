@@ -18,6 +18,7 @@ export const drawSceneWithClock = (
     options,
     resources: getSceneResourceMap(scene),
     gradientPatternCache: new Map(),
+    gradientMetaCache: new Map(),
     tilePatternCache: new Map(),
     drawPrimitive,
   };

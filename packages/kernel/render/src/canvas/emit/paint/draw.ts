@@ -7,7 +7,7 @@ import { hasAnimatedPatternResource } from '../../../_shared';
 import type { RenderWarning, RenderWarningFeature } from '../../../_shared';
 import type { CanvasDrawRuntime, DrawOptions } from '../_shared';
 import { createCanvasStateTracker } from '../state';
-import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
+import { buildGradientStrokeStyle, fillObjectGradient, resolveGradientMeta } from './gradient';
 
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
@@ -136,7 +136,8 @@ export const resolveColor = (color: string | undefined, options: ColorResolveOpt
 
 /** 在独立上下文作用域内叠加不透明度并执行绘制回调 */
 export const withOpacity = (runtime: CanvasDrawRuntime, opacity: number | undefined, draw: () => void): void => {
-  if (opacity === undefined) {
+  // ⚡跳过恒等 opacity=1，避免无意义 save/restore 击穿单帧状态镜像
+  if (opacity === undefined || opacity === 1) {
     draw();
     return;
   }
@@ -198,7 +199,8 @@ export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedP
       shadowColor = applyColorAlpha(resolvedColor, shadow.opacity);
     }
   }
-  const hasOpacity = opacity !== undefined;
+  // ⚡跳过恒等 opacity=1，避免常规图元误入 save/restore 击穿状态追踪器
+  const hasOpacity = opacity !== undefined && opacity !== 1;
 
   if (!hasBlend && shadowColor === undefined && !hasOpacity) {
     draw();
@@ -235,8 +237,10 @@ const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): Ca
     context2d: off,
     state: motifState,
     gradientPatternCache: new Map(),
+    gradientMetaCache: new Map(),
     isResourceContent: true,
     contextStroke: motifColor,
+    lastFont: undefined,
   };
 
   if (needsScaleCompensation) {
@@ -457,13 +461,18 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
         resource.spec.kind === 'radialGradient' ||
         resource.spec.kind === 'conicGradient'
       ) {
+        const resolveStopColor = (color: string, opacity: number | undefined): string =>
+          applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity);
+        const meta = resolveGradientMeta(runtime.gradientMetaCache, fill.id, resource.spec, resolveStopColor);
         fillObjectGradient({
           context2d,
+          state: runtime.state,
           spec: resource.spec,
           bbox,
           fillOpacity,
+          meta,
           drawFill: () => context2d.fill(fillRule),
-          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
+          resolveStopColor,
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
         return;
@@ -474,7 +483,8 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
   const fillStyle = resolvePaintStyle(runtime, fill);
   if (fillStyle === undefined) return;
   const { state } = runtime;
-  if (fillOpacity !== undefined) {
+  // ⚡跳过恒等 fillOpacity=1，避免无意义 save/restore
+  if (fillOpacity !== undefined && fillOpacity !== 1) {
     state.withScope(() => {
       context2d.globalAlpha *= fillOpacity;
       state.setFillStyle(fillStyle);
@@ -498,7 +508,8 @@ export const drawSolidRect = (
 
   const fillStyle = resolvePaintStyle(runtime, fill);
   if (fillStyle !== undefined) {
-    if (fillOpacity !== undefined) {
+    // ⚡跳过恒等 fillOpacity=1，避免无意义 save/restore 击穿状态缓存
+    if (fillOpacity !== undefined && fillOpacity !== 1) {
       state.withScope(() => {
         context2d.globalAlpha *= fillOpacity;
         state.setFillStyle(fillStyle);
@@ -517,21 +528,26 @@ export const drawSolidRect = (
   const effectiveStrokeWidth = strokeWidth ?? 1;
   const lineCap = primitive.lineCap ?? 'butt';
   const lineJoin = primitive.lineJoin ?? 'miter';
-  const paintStroke = (): void => {
+  // ⚡跳过恒等 strokeOpacity=1，直接复用单帧状态缓存而不建 paintStroke 闭包与作用域
+  if (strokeOpacity !== undefined && strokeOpacity !== 1) {
+    state.withScope(() => {
+      state.setStrokeStyle(strokeStyle);
+      state.setLineWidth(effectiveStrokeWidth);
+      state.setLineCap(lineCap);
+      state.setLineJoin(lineJoin);
+      context2d.globalAlpha *= strokeOpacity;
+      state.setLineDash(dashPattern);
+      state.setLineDashOffset(dashOffset ?? 0);
+      context2d.strokeRect(x, y, width, height);
+    });
+  } else {
     state.setStrokeStyle(strokeStyle);
     state.setLineWidth(effectiveStrokeWidth);
     state.setLineCap(lineCap);
     state.setLineJoin(lineJoin);
-    if (strokeOpacity !== undefined) context2d.globalAlpha *= strokeOpacity;
     state.setLineDash(dashPattern);
     state.setLineDashOffset(dashOffset ?? 0);
     context2d.strokeRect(x, y, width, height);
-  };
-
-  if (strokeOpacity !== undefined) {
-    state.withScope(paintStroke);
-  } else {
-    paintStroke();
   }
 };
 
@@ -578,21 +594,26 @@ export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: Painted
   if (!resourceHandled) strokeStyle = resolvePaintStyle(runtime, stroke);
   if (strokeStyle === undefined) return;
 
-  const paintStroke = (): void => {
-    state.setStrokeStyle(strokeStyle);
-    state.setLineWidth(effectiveStrokeWidth);
-    state.setLineCap(lineCap);
-    state.setLineJoin(lineJoin);
-    if (strokeOpacity !== undefined) context2d.globalAlpha *= strokeOpacity;
-    state.setLineDash(dashPattern);
-    state.setLineDashOffset(dashOffset ?? 0);
-    context2d.stroke();
-  };
-
-  if (strokeOpacity !== undefined) {
-    state.withScope(paintStroke);
+  // ⚡跳过恒等 strokeOpacity=1，直接写入单帧状态镜像并避免 paintStroke 闭包分配
+  if (strokeOpacity !== undefined && strokeOpacity !== 1) {
+    state.withScope(() => {
+      state.setStrokeStyle(strokeStyle);
+      state.setLineWidth(effectiveStrokeWidth);
+      state.setLineCap(lineCap);
+      state.setLineJoin(lineJoin);
+      context2d.globalAlpha *= strokeOpacity;
+      state.setLineDash(dashPattern);
+      state.setLineDashOffset(dashOffset ?? 0);
+      context2d.stroke();
+    });
     return;
   }
 
-  paintStroke();
+  state.setStrokeStyle(strokeStyle);
+  state.setLineWidth(effectiveStrokeWidth);
+  state.setLineCap(lineCap);
+  state.setLineJoin(lineJoin);
+  state.setLineDash(dashPattern);
+  state.setLineDashOffset(dashOffset ?? 0);
+  context2d.stroke();
 };

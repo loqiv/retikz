@@ -4,26 +4,44 @@ import { firstLineDy } from '../../../_shared';
 import type { CanvasDrawRuntime } from '../_shared';
 import { resolveColor } from '../paint';
 
-type CanvasFontSpec = {
-  fontSize: number;
-  fontFamily?: string;
-  fontWeight?: string | number;
-  fontStyle?: string;
-};
+/** ⚡直接按字段拼接字体串并复用单帧最近一次结果，避免每文本构造数组与 filter/join */
+const resolveFont = (
+  runtime: CanvasDrawRuntime,
+  fontStyle: string | undefined,
+  fontWeight: string | number | undefined,
+  fontSize: number,
+  fontFamily: string | undefined,
+): string => {
+  if (
+    runtime.lastFont !== undefined &&
+    runtime.lastFontSize === fontSize &&
+    runtime.lastFontFamily === fontFamily &&
+    runtime.lastFontWeight === fontWeight &&
+    runtime.lastFontStyle === fontStyle
+  ) {
+    return runtime.lastFont;
+  }
 
-const buildFont = (spec: CanvasFontSpec): string => {
-  const resolvedFontFamily =
-    typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0 ? spec.fontFamily : 'sans-serif';
+  const resolvedFontFamily = typeof fontFamily === 'string' && fontFamily.trim().length > 0 ? fontFamily : 'sans-serif';
+  let font = '';
+  if (fontStyle !== undefined && fontStyle !== '') font += `${fontStyle} `;
+  if (fontWeight !== undefined && fontWeight !== '') font += `${fontWeight} `;
+  font += `${fontSize}px ${resolvedFontFamily}`;
 
-  return [spec.fontStyle, spec.fontWeight, `${spec.fontSize}px`, resolvedFontFamily]
-    .filter(part => part !== undefined && part !== '')
-    .join(' ');
+  runtime.lastFontStyle = fontStyle;
+  runtime.lastFontWeight = fontWeight;
+  runtime.lastFontSize = fontSize;
+  runtime.lastFontFamily = fontFamily;
+  runtime.lastFont = font;
+  return font;
 };
 
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
 export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): void => {
   const { context2d, state, options } = runtime;
-  state.setFont(buildFont(primitive));
+  state.setFont(
+    resolveFont(runtime, primitive.fontStyle, primitive.fontWeight, primitive.fontSize, primitive.fontFamily),
+  );
   state.setTextAlign(primitive.align === 'middle' ? 'center' : primitive.align);
   state.setTextBaseline(primitive.baseline);
 
@@ -40,34 +58,40 @@ export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): 
   if (baseFill !== undefined) state.setFillStyle(baseFill);
 
   const offset = firstLineDy(primitive);
-  primitive.lines.forEach((line, index) => {
-    const shouldRestore =
-      line.opacity !== undefined ||
+  const { lines, x, y, lineHeight } = primitive;
+  // ⚡以普通索引循环替代 forEach 与无覆盖行的内层闭包，跳过恒等 line.opacity=1 作用域
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const hasOpacity = line.opacity !== undefined && line.opacity !== 1;
+    const hasFontOverride =
       line.fontSize !== undefined ||
       line.fontFamily !== undefined ||
       line.fontWeight !== undefined ||
-      line.fontStyle !== undefined ||
-      line.fill !== undefined;
-    const drawLine = (): void => {
-      if (line.opacity !== undefined) context2d.globalAlpha *= line.opacity;
-      if (
-        line.fontSize !== undefined ||
-        line.fontFamily !== undefined ||
-        line.fontWeight !== undefined ||
-        line.fontStyle !== undefined
-      ) {
+      line.fontStyle !== undefined;
+    const hasFillOverride = line.fill !== undefined;
+    const lineY = y + (index === 0 ? offset : offset + index * lineHeight);
+
+    if (!hasOpacity && !hasFontOverride && !hasFillOverride) {
+      if (baseFill !== undefined) context2d.fillText(line.text, x, lineY);
+      continue;
+    }
+
+    state.withScope(() => {
+      if (hasOpacity) context2d.globalAlpha *= line.opacity!;
+      if (hasFontOverride) {
         state.setFont(
-          buildFont({
-            fontSize: line.fontSize ?? primitive.fontSize,
-            fontFamily: line.fontFamily ?? primitive.fontFamily,
-            fontWeight: line.fontWeight ?? primitive.fontWeight,
-            fontStyle: line.fontStyle ?? primitive.fontStyle,
-          }),
+          resolveFont(
+            runtime,
+            line.fontStyle ?? primitive.fontStyle,
+            line.fontWeight ?? primitive.fontWeight,
+            line.fontSize ?? primitive.fontSize,
+            line.fontFamily ?? primitive.fontFamily,
+          ),
         );
       }
 
       let effectiveFill = baseFill;
-      if (line.fill !== undefined) {
+      if (hasFillOverride) {
         if (line.fill === 'none') {
           effectiveFill = undefined;
         } else {
@@ -77,18 +101,8 @@ export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): 
         if (effectiveFill !== undefined) state.setFillStyle(effectiveFill);
       }
       if (effectiveFill !== undefined) {
-        context2d.fillText(
-          line.text,
-          primitive.x,
-          primitive.y + (index === 0 ? offset : offset + index * primitive.lineHeight),
-        );
+        context2d.fillText(line.text, x, lineY);
       }
-    };
-
-    if (shouldRestore) {
-      state.withScope(drawLine);
-    } else {
-      drawLine();
-    }
-  });
+    });
+  }
 };

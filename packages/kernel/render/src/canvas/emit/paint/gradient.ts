@@ -3,6 +3,8 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, isPositiveBoundsRect, normalizeDegrees } f
 import type { BoundsRect } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../../../_shared';
+import type { ResolvedGradientMeta } from '../_shared';
+import type { CanvasStateTracker } from '../state';
 
 /** Canvas 支持的 gradient paint */
 type GradientPaint = Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }>;
@@ -22,8 +24,12 @@ type InputGradientCommon = {
 
 /** 已构建 current path 上执行 gradient fill 的输入 */
 type InputGradientFill = InputGradientCommon & {
+  /** 当前帧的状态追踪器，轴对齐原生渐变快路径经其同步 fillStyle */
+  state: CanvasStateTracker;
   /** 本次填充透明度 */
   fillOpacity: number | undefined;
+  /** 单帧预解析的色标与线性渐变角度线，命中时免重复颜色解析与三角计算 */
+  meta?: ResolvedGradientMeta;
   /** 执行一次 current path fill */
   drawFill: () => void;
 };
@@ -66,6 +72,22 @@ const addStops = (
   return gradient;
 };
 
+/** ⚡按资源 ID 在单帧内缓存已解析的渐变色标与线性角度线，避免同渐变多图元重复解析颜色与三角函数 */
+export const resolveGradientMeta = (
+  cache: Map<string, ResolvedGradientMeta>,
+  resourceId: string,
+  spec: GradientPaint,
+  resolveStopColor: InputGradientCommon['resolveStopColor'],
+): ResolvedGradientMeta => {
+  const cached = cache.get(resourceId);
+  if (cached !== undefined) return cached;
+  const stops = spec.stops.map(stop => resolveStopColor(stop.color, stop.opacity));
+  const meta: ResolvedGradientMeta =
+    spec.kind === 'linearGradient' ? { stops, line: gradientLineFromAngle(spec.angle) } : { stops };
+  cache.set(resourceId, meta);
+  return meta;
+};
+
 /** 在当前 context 的单位方框坐标中创建 gradient */
 const buildUnitGradient = (
   context2d: CanvasRenderingContext2D,
@@ -73,12 +95,13 @@ const buildUnitGradient = (
   resolveStopColor: InputGradientCommon['resolveStopColor'],
   warn: InputGradientCommon['warn'],
   resolvedStopColors?: ReadonlyArray<string>,
+  cachedLine?: ResolvedGradientMeta['line'],
 ): CanvasGradient | undefined => {
   let gradient: CanvasGradient;
 
   switch (spec.kind) {
     case 'linearGradient': {
-      const line = gradientLineFromAngle(spec.angle);
+      const line = cachedLine ?? gradientLineFromAngle(spec.angle);
       gradient = context2d.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
       break;
     }
@@ -112,12 +135,14 @@ const buildNativeGradient = (
   bbox: BoundsRect,
   resolveStopColor: InputGradientCommon['resolveStopColor'],
   warn: InputGradientCommon['warn'],
+  resolvedStopColors?: ReadonlyArray<string>,
+  cachedLine?: ResolvedGradientMeta['line'],
 ): CanvasGradient | undefined => {
   let gradient: CanvasGradient;
 
   switch (spec.kind) {
     case 'linearGradient': {
-      const line = gradientLineFromAngle(spec.angle);
+      const line = cachedLine ?? gradientLineFromAngle(spec.angle);
       gradient = context2d.createLinearGradient(
         bbox.x + line.x1 * bbox.width,
         bbox.y + line.y1 * bbox.height,
@@ -160,7 +185,7 @@ const buildNativeGradient = (
     }
   }
 
-  return addStops(gradient, spec, resolveStopColor);
+  return addStops(gradient, spec, resolveStopColor, resolvedStopColors);
 };
 
 const requiresTexture = (spec: GradientPaint, bbox: BoundsRect): boolean => {
@@ -188,18 +213,35 @@ const textureSize = (width: number, height: number): { width: number; height: nu
 
 /** 在已构建的 current path 上按 objectBoundingBox 语义执行一次 gradient fill */
 export const fillObjectGradient = (input: InputGradientFill): void => {
-  const { context2d, spec, bbox, fillOpacity, drawFill, resolveStopColor, warn } = input;
+  const { context2d, state, spec, bbox, fillOpacity, meta, drawFill, resolveStopColor, warn } = input;
   if (!isPositiveBoundsRect(bbox)) {
     warnInvalidBBox(warn);
+    return;
+  }
+
+  // ⚡轴对齐线性渐变或正方形盒在 user-space 直接建原生渐变，跳过 save/transform/restore 与单位方框变换
+  if (!requiresTexture(spec, bbox)) {
+    const gradient = buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn, meta?.stops, meta?.line);
+    if (gradient === undefined) return;
+    if (fillOpacity !== undefined && fillOpacity !== 1) {
+      state.withScope(() => {
+        context2d.globalAlpha *= fillOpacity;
+        state.setFillStyle(gradient);
+        drawFill();
+      });
+    } else {
+      state.setFillStyle(gradient);
+      drawFill();
+    }
     return;
   }
 
   context2d.save();
   try {
     context2d.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
-    const gradient = buildUnitGradient(context2d, spec, resolveStopColor, warn);
+    const gradient = buildUnitGradient(context2d, spec, resolveStopColor, warn, meta?.stops, meta?.line);
     if (gradient !== undefined) {
-      if (fillOpacity !== undefined) context2d.globalAlpha *= fillOpacity;
+      if (fillOpacity !== undefined && fillOpacity !== 1) context2d.globalAlpha *= fillOpacity;
       context2d.fillStyle = gradient;
       drawFill();
     }

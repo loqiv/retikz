@@ -20,6 +20,47 @@ import { applyTransforms } from './transform';
 
 const ZERO_BBOX: BoundsRect = { x: 0, y: 0, width: 0, height: 0 };
 
+/** ⚡热路径内联判定图元是否需要 paint effect 作用域，无效果时跳过 withPaintEffects 闭包分配 */
+const needsPaintEffects = (prim: Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>): boolean =>
+  (prim.blendMode !== undefined && prim.blendMode !== 'normal') ||
+  prim.shadow !== undefined ||
+  (prim.opacity !== undefined && prim.opacity !== 1);
+
+const drawEllipsePrimitive = (
+  runtime: CanvasDrawRuntime,
+  prim: Extract<ScenePrimitive, { type: 'ellipse' }>,
+  bbox: BoundsRect,
+): void => {
+  const { context2d, state } = runtime;
+  const rotate = prim.rotate;
+  if (rotate !== undefined && rotate !== 0) {
+    state.withScope(() => {
+      context2d.translate(prim.cx, prim.cy);
+      context2d.rotate(rotate * DEG_TO_RAD);
+      context2d.translate(-prim.cx, -prim.cy);
+      buildEllipsePath(context2d, prim);
+      fillCurrentPath(runtime, prim, bbox);
+      strokeCurrentPath(runtime, prim, bbox);
+    });
+  } else {
+    buildEllipsePath(context2d, prim);
+    fillCurrentPath(runtime, prim, bbox);
+    strokeCurrentPath(runtime, prim, bbox);
+  }
+};
+
+const drawPathPrimitive = (runtime: CanvasDrawRuntime, prim: Extract<ScenePrimitive, { type: 'path' }>): void => {
+  buildCommandPath(runtime.context2d, prim.commands);
+  // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
+  const bbox =
+    typeof prim.fill === 'object' || typeof prim.stroke === 'object'
+      ? (calculatePathBounds(prim.commands) ?? ZERO_BBOX)
+      : ZERO_BBOX;
+  fillCurrentPath(runtime, prim, bbox);
+  strokeCurrentPath(runtime, prim, bbox);
+  drawPathArrows(runtime, prim);
+};
+
 const renderPrimitiveBody = (runtime: CanvasDrawRuntime, prim: ScenePrimitive): number => {
   const { context2d, state, resources } = runtime;
   let visited = 1;
@@ -31,15 +72,21 @@ const renderPrimitiveBody = (runtime: CanvasDrawRuntime, prim: ScenePrimitive): 
         typeof prim.fill !== 'object' &&
         typeof prim.stroke !== 'object';
       if (isDirectRect) {
-        withPaintEffects(runtime, prim, () => {
+        if (needsPaintEffects(prim)) {
+          withPaintEffects(runtime, prim, () => drawSolidRect(runtime, prim));
+        } else {
           drawSolidRect(runtime, prim);
-        });
-      } else {
+        }
+      } else if (needsPaintEffects(prim)) {
         withPaintEffects(runtime, prim, () => {
           buildRectPath(context2d, prim);
           fillCurrentPath(runtime, prim, prim);
           strokeCurrentPath(runtime, prim, prim);
         });
+      } else {
+        buildRectPath(context2d, prim);
+        fillCurrentPath(runtime, prim, prim);
+        strokeCurrentPath(runtime, prim, prim);
       }
       break;
     }
@@ -48,42 +95,26 @@ const renderPrimitiveBody = (runtime: CanvasDrawRuntime, prim: ScenePrimitive): 
         typeof prim.fill === 'object' || typeof prim.stroke === 'object'
           ? calculateSceneEllipseBounds(prim, { ignoreRotate: true })
           : ZERO_BBOX;
-      withPaintEffects(runtime, prim, () => {
-        const rotate = prim.rotate;
-        const drawEllipse = (): void => {
-          buildEllipsePath(context2d, prim);
-          fillCurrentPath(runtime, prim, bbox);
-          strokeCurrentPath(runtime, prim, bbox);
-        };
-        if (rotate !== undefined && rotate !== 0) {
-          state.withScope(() => {
-            context2d.translate(prim.cx, prim.cy);
-            context2d.rotate(rotate * DEG_TO_RAD);
-            context2d.translate(-prim.cx, -prim.cy);
-            drawEllipse();
-          });
-        } else {
-          drawEllipse();
-        }
-      });
+      if (needsPaintEffects(prim)) {
+        withPaintEffects(runtime, prim, () => drawEllipsePrimitive(runtime, prim, bbox));
+      } else {
+        drawEllipsePrimitive(runtime, prim, bbox);
+      }
       break;
     }
     case 'path':
-      withPaintEffects(runtime, prim, () => {
-        buildCommandPath(context2d, prim.commands);
-
-        // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
-        const bbox =
-          typeof prim.fill === 'object' || typeof prim.stroke === 'object'
-            ? (calculatePathBounds(prim.commands) ?? ZERO_BBOX)
-            : ZERO_BBOX;
-        fillCurrentPath(runtime, prim, bbox);
-        strokeCurrentPath(runtime, prim, bbox);
-        drawPathArrows(runtime, prim);
-      });
+      if (needsPaintEffects(prim)) {
+        withPaintEffects(runtime, prim, () => drawPathPrimitive(runtime, prim));
+      } else {
+        drawPathPrimitive(runtime, prim);
+      }
       break;
     case 'text':
-      withOpacity(runtime, prim.opacity, () => drawText(runtime, prim));
+      if (prim.opacity !== undefined && prim.opacity !== 1) {
+        withOpacity(runtime, prim.opacity, () => drawText(runtime, prim));
+      } else {
+        drawText(runtime, prim);
+      }
       break;
     case 'group': {
       const hasTransforms = prim.transforms !== undefined && prim.transforms.length > 0;
