@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import type { ScreenPositionAdjustmentDefinition } from '../../src/contract';
+import type { ScreenAdjustmentDefinition } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { createPlotLocator } from '../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
@@ -143,7 +143,7 @@ describe('PointMark 坐标方向与偏移', () => {
   });
 
   it('屏幕空间调整移动节点但保留方向参考参数', () => {
-    const nudge: ScreenPositionAdjustmentDefinition<{ kind: 'nudge' }> = {
+    const nudge: ScreenAdjustmentDefinition<{ kind: 'nudge' }> = {
       kind: 'nudge',
       space: 'screen',
       schema: strictObject({ kind: literal('nudge') }),
@@ -156,7 +156,7 @@ describe('PointMark 坐标方向与偏移', () => {
       { properties: { orientation, placement: { adjustments: [{ kind: 'nudge' }] } } },
       undefined,
       {
-        definitions: { positionAdjustments: [nudge] },
+        definitions: { adjustments: [nudge] },
       },
     )[0];
     const position = base.position as [number, number];
@@ -462,7 +462,7 @@ describe('PointMark 坐标方向与偏移', () => {
   });
 
   it('T07: placement + dx/dy + 外部 patch 改写 position 与 rotate 时，dx/dy 不叠加、tangentAt 读原始映射，且外部 patch 拥有最终 rotate 覆盖优先级（内置 rotate 仍叠加定向角）', () => {
-    const shiftAdjustment: ScreenPositionAdjustmentDefinition = {
+    const shiftAdjustment: ScreenAdjustmentDefinition = {
       kind: 'shift-x',
       space: 'screen',
       schema: strictObject({ kind: literal('shift-x') }),
@@ -552,7 +552,7 @@ describe('PointMark 坐标方向与偏移', () => {
           coordinates: [tangentCoord],
           channels: [mutatePosAndRotate],
           markLowers: [mutateNodePatch],
-          positionAdjustments: [shiftAdjustment],
+          adjustments: [shiftAdjustment],
         },
         textMeasurer: measureLabel,
       },

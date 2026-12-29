@@ -249,7 +249,7 @@ describe('Chart 提供者通过 Core 编译', () => {
     expect(() =>
       compileTestResult(
         sceneOf(source),
-        compileDefinitionsOf([createScatterChartProviderContribution()], { definitions: { positionAdjustments: [] } }),
+        compileDefinitionsOf([createScatterChartProviderContribution()], { definitions: { adjustments: [] } }),
       ),
     ).toThrow(/strip|recipe|provider/i);
   });

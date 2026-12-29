@@ -1085,10 +1085,9 @@ const translations: Partial<Record<string, string>> = {
     'Schedules the adjustment after coordinate projection and before mark emission',
   '按 `context.targets` 原顺序返回等长的调整后屏幕位置数组（无效目标保留 `null`）':
     'Returns adjusted screen positions aligned one-to-one with `context.targets` (`null` preserved for invalid targets)',
-  'Runtime Position Adjustment Definition；不进入 Plot IR':
-    'Runtime Position Adjustment Definition; never serialized into Plot IR',
+  'Runtime Adjustment Definition；不进入 Plot IR': 'Runtime Adjustment Definition; never serialized into Plot IR',
   '位移定义 schema 与回调共享的操作类型': 'Operation type shared between the adjustment schema and its callbacks',
-  'Position Adjustment registry 内部宽类型': 'Wide internal type for the Position Adjustment registry',
+  'Adjustment registry 内部宽类型': 'Wide internal type for the Adjustment registry',
   位置调整唯一注册键: 'Unique registration key for the position adjustment',
   决定调整发生在角色映射后还是屏幕投影后:
     'Determines whether the adjustment runs after role mapping or after screen projection',

@@ -282,7 +282,7 @@ const calculateScopedPlacementRanges = (
       markRegistry: runtime.registries.marks,
       coordinateRegistry: runtime.coordinateRegistry,
       scaleRegistry: runtime.registries.scales,
-      positionAdjustmentRegistry: runtime.registries.positionAdjustments,
+      adjustmentRegistry: runtime.registries.adjustments,
       positionScalePolicies: options.definitions?.positionScalePolicies,
       getChannels: source => getMarkChannels(runtime, source),
     });
@@ -369,7 +369,7 @@ const compileMarkForView = (
     frame,
     channels: markChannels,
     dimensions,
-    registry: runtime.registries.positionAdjustments,
+    registry: runtime.registries.adjustments,
   });
   const compiledMark = compileMark(
     operationResolution.operation,
@@ -507,7 +507,7 @@ export const compilePlotCandidate = (
     scales: scaleRegistry,
     fieldOrders: fieldOrderRegistry,
     marks: markRegistry,
-    positionAdjustments: positionAdjustmentRegistry,
+    adjustments: adjustmentRegistry,
   } = registries;
   const colorSchemeResolver = createColorSchemeResolver(options.colorSchemes);
   const rootMarkDataViews = rootMarkResults.map(result => result.markDataView);
@@ -614,7 +614,7 @@ export const compilePlotCandidate = (
             frame,
             channels: getMarkChannels(runtime, view),
             dimensions,
-            registry: positionAdjustmentRegistry,
+            registry: adjustmentRegistry,
           }),
       })
     : undefined;

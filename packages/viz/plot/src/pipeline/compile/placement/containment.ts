@@ -2,7 +2,7 @@ import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
 import type {
-  AnyPositionAdjustmentDefinition,
+  AnyAdjustmentDefinition,
   CoordinateFrame,
   MappedMarkAdjustmentTarget,
   MarkChannels,
@@ -11,7 +11,7 @@ import { coordinateRoleNames, extractCoordinateRoleScales } from '../../../contr
 import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import { mapMarkRoles } from '../../../providers';
-import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../../resolve';
+import { resolveAdjustmentOperation, resolveMarkInstances } from '../../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { isDimensionRole } from '../../../shared';
@@ -32,7 +32,7 @@ export const calculateMarkPlacementRangeOverrides = (
     frame: CoordinateFrame;
     channels: MarkChannels;
     dimensions: { width: number; height: number };
-    registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+    registry: ReadonlyMap<string, AnyAdjustmentDefinition>;
   },
   {
     boundaryRanges,
@@ -54,13 +54,13 @@ export const calculateMarkPlacementRangeOverrides = (
   if (placement === undefined) return undefined;
 
   const roles = coordinateRoleNames(frame.roles);
-  const resolvedEntries = placement.adjustments.map(raw => resolvePositionAdjustmentOperation(raw, registry));
+  const resolvedEntries = placement.adjustments.map(raw => resolveAdjustmentOperation(raw, registry));
   const contained = resolvedEntries.filter(
     (
       entry,
     ): entry is {
-      definition: Extract<AnyPositionAdjustmentDefinition, { space: 'role' }> & {
-        measure: NonNullable<Extract<AnyPositionAdjustmentDefinition, { space: 'role' }>['measure']>;
+      definition: Extract<AnyAdjustmentDefinition, { space: 'role' }> & {
+        measure: NonNullable<Extract<AnyAdjustmentDefinition, { space: 'role' }>['measure']>;
       };
       operation: typeof entry.operation;
     } => entry.definition.space === 'role' && entry.definition.measure !== undefined,

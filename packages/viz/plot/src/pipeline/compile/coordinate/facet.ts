@@ -467,7 +467,7 @@ const convergeFacetFrame = (
 ): CoordinateFrameResolution => {
   const { runtime, buildCoordinateContext, getMarkChannels } = input;
   const { options, hasPlacementMark, markPadding, coordinateRegistry, registries } = runtime;
-  const { scales: scaleRegistry, marks: markRegistry, positionAdjustments: positionAdjustmentRegistry } = registries;
+  const { scales: scaleRegistry, marks: markRegistry, adjustments: adjustmentRegistry } = registries;
 
   const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>) =>
     buildCoordinateContext(panelNode, panelDataView, panelFrameGuides, {
@@ -512,7 +512,7 @@ const convergeFacetFrame = (
         markRegistry,
         coordinateRegistry,
         scaleRegistry,
-        positionAdjustmentRegistry,
+        adjustmentRegistry,
         positionScalePolicies: options.definitions?.positionScalePolicies,
         getChannels: getMarkChannels,
       });

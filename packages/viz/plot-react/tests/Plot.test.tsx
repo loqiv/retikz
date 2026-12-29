@@ -2,7 +2,7 @@
 
 import type { Datasets, DataRecord, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
-import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
+import { defineAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { Layout } from '@retikz/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -46,7 +46,7 @@ const data: Datasets = {
 
 const ScreenShiftSchema = strictObject({ kind: literal('react-screen-shift'), dx: number() });
 
-const screenShift = definePositionAdjustment({
+const screenShift = defineAdjustment({
   kind: 'react-screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
@@ -266,7 +266,7 @@ describe('<Plot spec data> 薄包装', () => {
     expect(geometry(viaPlot)).toEqual(geometry(viaLayout));
   });
 
-  it('把 positionAdjustmentDefinitions 传到 lowering 并保持客户端几何与直接 Plot lowering 等价', () => {
+  it('把 adjustment definitions 传到 lowering 并保持客户端几何与直接 Plot lowering 等价', () => {
     const placementSpec: IRPlot = {
       ...spec,
       marks: [
@@ -279,7 +279,7 @@ describe('<Plot spec data> 薄包装', () => {
     };
     const lowerOptions = {
       layout: { width: 480, height: 300 },
-      definitions: { positionAdjustments: [screenShift] },
+      definitions: { adjustments: [screenShift] },
     };
     const viaPlot = renderMountedSvg(
       <Plot
@@ -287,7 +287,7 @@ describe('<Plot spec data> 薄包装', () => {
         datasets={data}
         width={480}
         height={300}
-        definitions={{ positionAdjustments: [screenShift] }}
+        definitions={{ adjustments: [screenShift] }}
       />,
     );
     const viaLayout = renderMountedSvg(

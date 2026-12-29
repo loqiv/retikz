@@ -1905,18 +1905,18 @@ export declare const projectCoordinateCell: (
 
 ## Position adjustment extensions
 
-#### <ApiSourceLink label={"PositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={110}>PositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={110}>AdjustmentDefinition</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member                        | Type                                                                            | Default | Description                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `TOperation` (Type parameter) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation` | —       | Operation type shared between the adjustment schema and its callbacks                    |
-| `TKind` (Type parameter)      | `extends string = TOperation['kind']`                                           | —       | Position adjustment registry key, defaulting to the operation’s `kind`                   |
-| `kind`                        | `TKind`                                                                         | —       | Unique registration key matching the literal `kind` declared by `schema`                 |
-| `schema`                      | `PositionAdjustmentDefinition["schema"]`                                        | —       | Schema validating the adjustment operation, whose `kind` field must match the definition |
+| Member                        | Type                                                            | Default | Description                                                                              |
+| ----------------------------- | --------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation` | —       | Operation type shared between the adjustment schema and its callbacks                    |
+| `TKind` (Type parameter)      | `extends string = TOperation['kind']`                           | —       | Position adjustment registry key, defaulting to the operation’s `kind`                   |
+| `kind`                        | `TKind`                                                         | —       | Unique registration key matching the literal `kind` declared by `schema`                 |
+| `schema`                      | `AdjustmentDefinition["schema"]`                                | —       | Schema validating the adjustment operation, whose `kind` field must match the definition |
 
 </ApiTable>
 
@@ -1931,7 +1931,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member     | Type                                                                                                               | Default | Description                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `adjust`   | `(operation: TOperation, context: RoleAdjustmentContext) => ReadonlyArray<ReadonlyArray<MappedRoleValue> \| null>` | —       | Returns adjusted mapped value vectors aligned one-to-one with `context.targets` (`null` preserved for invalid targets) |
-| `measure?` | `(operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope`                        | —       | Measures conservative role-space offset bounds for the current pass; providing this opts into containment convergence  |
+| `measure?` | `(operation: TOperation, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope`                                | —       | Measures conservative role-space offset bounds for the current pass; providing this opts into containment convergence  |
 | `space`    | `'role'`                                                                                                           | —       | Schedules the adjustment after scale mapping and before coordinate projection                                          |
 
 </ApiTable>
@@ -1954,17 +1954,17 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type PositionAdjustmentDefinition<
-  TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+export type AdjustmentDefinition<
+  TOperation extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation,
   TKind extends string = TOperation['kind'],
-> = RolePositionAdjustmentDefinition<TOperation, TKind> | ScreenPositionAdjustmentDefinition<TOperation, TKind>;
+> = RoleAdjustmentDefinition<TOperation, TKind> | ScreenAdjustmentDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RolePositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={67}>RolePositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RoleAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={67}>RoleAdjustmentDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1974,11 +1974,11 @@ export type PositionAdjustmentDefinition<
 
 | Member                        | Type                                                                                                               | Default | Description                                                                                                            |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `TOperation` (Type parameter) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation`                                    | —       | Operation type validated by the schema and passed to `measure` / `adjust`                                              |
+| `TOperation` (Type parameter) | `extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation`                                                    | —       | Operation type validated by the schema and passed to `measure` / `adjust`                                              |
 | `TKind` (Type parameter)      | `extends string = TOperation['kind']`                                                                              | —       | Position adjustment registry key, defaulting to the operation’s `kind`                                                 |
 | `adjust`                      | `(operation: TOperation, context: RoleAdjustmentContext) => ReadonlyArray<ReadonlyArray<MappedRoleValue> \| null>` | —       | Returns adjusted mapped value vectors aligned one-to-one with `context.targets` (`null` preserved for invalid targets) |
 | `kind`                        | `TKind`                                                                                                            | —       | Unique registration key matching the literal `kind` declared by `schema`                                               |
-| `measure?`                    | `(operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope`                        | —       | Measures conservative role-space offset bounds for the current pass; providing this opts into containment convergence  |
+| `measure?`                    | `(operation: TOperation, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope`                                | —       | Measures conservative role-space offset bounds for the current pass; providing this opts into containment convergence  |
 | `schema`                      | `ZodType<TOperation>`                                                                                              | —       | Schema validating the adjustment operation, whose `kind` field must match the definition                               |
 | `space`                       | `'role'`                                                                                                           | —       | Schedules the adjustment after scale mapping and before coordinate projection                                          |
 
@@ -1989,14 +1989,14 @@ export type PositionAdjustmentDefinition<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RolePositionAdjustmentDefinition<
-  TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+export type RoleAdjustmentDefinition<
+  TOperation extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation,
   TKind extends string = TOperation['kind'],
 > = {
   kind: TKind;
   space: 'role';
   schema: ZodType<TOperation>;
-  measure?: (operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope;
+  measure?: (operation: TOperation, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope;
   adjust: (
     operation: TOperation,
     context: RoleAdjustmentContext,
@@ -2008,7 +2008,7 @@ export type RolePositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScreenPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={91}>ScreenPositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScreenAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={91}>ScreenAdjustmentDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2018,7 +2018,7 @@ export type RolePositionAdjustmentDefinition<
 
 | Member                        | Type                                                                                           | Default | Description                                                                                                        |
 | ----------------------------- | ---------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `TOperation` (Type parameter) | `extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation`                | —       | Operation type validated by the schema and passed to `adjust`                                                      |
+| `TOperation` (Type parameter) | `extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation`                                | —       | Operation type validated by the schema and passed to `adjust`                                                      |
 | `TKind` (Type parameter)      | `extends string = TOperation['kind']`                                                          | —       | Position adjustment registry key, defaulting to the operation’s `kind`                                             |
 | `adjust`                      | `(operation: TOperation, context: ScreenAdjustmentContext) => ReadonlyArray<Position \| null>` | —       | Returns adjusted screen positions aligned one-to-one with `context.targets` (`null` preserved for invalid targets) |
 | `kind`                        | `TKind`                                                                                        | —       | Unique registration key matching the literal `kind` declared by `schema`                                           |
@@ -2032,8 +2032,8 @@ export type RolePositionAdjustmentDefinition<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ScreenPositionAdjustmentDefinition<
-  TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+export type ScreenAdjustmentDefinition<
+  TOperation extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation,
   TKind extends string = TOperation['kind'],
 > = {
   kind: TKind;
@@ -2047,7 +2047,7 @@ export type ScreenPositionAdjustmentDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyPositionAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={116}>AnyPositionAdjustmentDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyAdjustmentDefinition"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={116}>AnyAdjustmentDefinition</ApiSourceLink>
 
 **Common members**
 
@@ -2071,7 +2071,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member     | Type                                                                                                          | Default | Description                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
 | `adjust`   | `(operation: never, context: RoleAdjustmentContext) => ReadonlyArray<ReadonlyArray<MappedRoleValue> \| null>` | —       | Computes adjusted mapped role value vectors in role space                            |
-| `measure?` | `(operation: never, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope`                        | —       | Measures conservative role-space offset bounds for the current pass                  |
+| `measure?` | `(operation: never, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope`                                | —       | Measures conservative role-space offset bounds for the current pass                  |
 | `space`    | `'role'`                                                                                                      | —       | Determines whether the adjustment runs after role mapping or after screen projection |
 
 </ApiTable>
@@ -2094,12 +2094,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyPositionAdjustmentDefinition =
+export type AnyAdjustmentDefinition =
   | {
       kind: string;
       space: 'role';
       schema: ZodType;
-      measure?: (operation: never, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope;
+      measure?: (operation: never, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope;
       adjust: (
         operation: never,
         context: RoleAdjustmentContext,
@@ -2117,7 +2117,7 @@ export type AnyPositionAdjustmentDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePositionAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={150}>definePositionAdjustment</ApiSourceLink>
+#### <ApiSourceLink label={"defineAdjustment"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={150}>defineAdjustment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2125,16 +2125,16 @@ export type AnyPositionAdjustmentDefinition =
 
 <ApiTable variant="parameters">
 
-| Overload | Category        | Name         | Type / signature                                                       | Description                                                                                                   |
-| -------- | --------------- | ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1        | Type parameters | `TKind`      | `extends string`                                                       | Defines a role-space position adjustment capability<br />Unique registration key of the position adjustment   |
-|          |                 | `TOperation` | `extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }` | Operation type consumed by both the schema and callbacks in this space                                        |
-|          | Parameters      | `definition` | `RolePositionAdjustmentDefinition<TOperation, TKind>`                  | Role-space position adjustment definition                                                                     |
-|          | Returns         | —            | `RolePositionAdjustmentDefinition<TOperation, TKind>`                  | Returns the supplied role-space position adjustment definition unchanged                                      |
-| 2        | Type parameters | `TKind`      | `extends string`                                                       | Defines a screen-space position adjustment capability<br />Unique registration key of the position adjustment |
-|          |                 | `TOperation` | `extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }` | Operation type consumed by both the schema and callbacks in this space                                        |
-|          | Parameters      | `definition` | `ScreenPositionAdjustmentDefinition<TOperation, TKind>`                | Screen-space position adjustment definition                                                                   |
-|          | Returns         | —            | `ScreenPositionAdjustmentDefinition<TOperation, TKind>`                | Returns the supplied screen-space position adjustment definition unchanged                                    |
+| Overload | Category        | Name         | Type / signature                                               | Description                                                                                                   |
+| -------- | --------------- | ------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1        | Type parameters | `TKind`      | `extends string`                                               | Defines a role-space position adjustment capability<br />Unique registration key of the position adjustment   |
+|          |                 | `TOperation` | `extends IRPlotAdjustmentOperation & { kind: NoInfer<TKind> }` | Operation type consumed by both the schema and callbacks in this space                                        |
+|          | Parameters      | `definition` | `RoleAdjustmentDefinition<TOperation, TKind>`                  | Role-space position adjustment definition                                                                     |
+|          | Returns         | —            | `RoleAdjustmentDefinition<TOperation, TKind>`                  | Returns the supplied role-space position adjustment definition unchanged                                      |
+| 2        | Type parameters | `TKind`      | `extends string`                                               | Defines a screen-space position adjustment capability<br />Unique registration key of the position adjustment |
+|          |                 | `TOperation` | `extends IRPlotAdjustmentOperation & { kind: NoInfer<TKind> }` | Operation type consumed by both the schema and callbacks in this space                                        |
+|          | Parameters      | `definition` | `ScreenAdjustmentDefinition<TOperation, TKind>`                | Screen-space position adjustment definition                                                                   |
+|          | Returns         | —            | `ScreenAdjustmentDefinition<TOperation, TKind>`                | Returns the supplied screen-space position adjustment definition unchanged                                    |
 
 </ApiTable>
 
@@ -2143,15 +2143,15 @@ export type AnyPositionAdjustmentDefinition =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-<const TKind extends string, TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind>; }>(definition: RolePositionAdjustmentDefinition<TOperation, TKind>) => RolePositionAdjustmentDefinition<TOperation, TKind>
-<const TKind extends string, TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind>; }>(definition: ScreenPositionAdjustmentDefinition<TOperation, TKind>) => ScreenPositionAdjustmentDefinition<TOperation, TKind>
+<const TKind extends string, TOperation extends IRPlotAdjustmentOperation & { kind: NoInfer<TKind>; }>(definition: RoleAdjustmentDefinition<TOperation, TKind>) => RoleAdjustmentDefinition<TOperation, TKind>
+<const TKind extends string, TOperation extends IRPlotAdjustmentOperation & { kind: NoInfer<TKind>; }>(definition: ScreenAdjustmentDefinition<TOperation, TKind>) => ScreenAdjustmentDefinition<TOperation, TKind>
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePositionAdjustmentRegistry"} path={"packages/viz/plot/src/providers/adjustment/registry.ts"} startLine={16}>resolvePositionAdjustmentRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveAdjustmentRegistry"} path={"packages/viz/plot/src/providers/adjustment/registry.ts"} startLine={14}>resolveAdjustmentRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2159,11 +2159,11 @@ export type AnyPositionAdjustmentDefinition =
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                                       | Description                                                                           |
-| ---------- | --------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Parameters | `custom?` | `ReadonlyArray<AnyPositionAdjustmentDefinition>`       | Custom position adjustment definitions; omit to register only built-ins               |
-| Returns    | —         | `ReadonlyMap<string, AnyPositionAdjustmentDefinition>` | Complete registry indexed by position adjustment `kind`                               |
-| Throws     | —         | —                                                      | Throws when a custom definition duplicates a built-in or previously registered `kind` |
+| Category   | Name      | Type / signature                               | Description                                                                           |
+| ---------- | --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Parameters | `custom?` | `ReadonlyArray<AnyAdjustmentDefinition>`       | Custom position adjustment definitions; omit to register only built-ins               |
+| Returns    | —         | `ReadonlyMap<string, AnyAdjustmentDefinition>` | Complete registry indexed by position adjustment `kind`                               |
+| Throws     | —         | —                                              | Throws when a custom definition duplicates a built-in or previously registered `kind` |
 
 </ApiTable>
 
@@ -2172,9 +2172,9 @@ export type AnyPositionAdjustmentDefinition =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolvePositionAdjustmentRegistry: (
-  custom?: ReadonlyArray<AnyPositionAdjustmentDefinition>,
-) => ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+export declare const resolveAdjustmentRegistry: (
+  custom?: ReadonlyArray<AnyAdjustmentDefinition>,
+) => ReadonlyMap<string, AnyAdjustmentDefinition>;
 ```
 
 </DocTab>
@@ -2253,7 +2253,7 @@ export type ScreenAdjustmentContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RolePositionAdjustmentEnvelope"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={60}>RolePositionAdjustmentEnvelope</ApiSourceLink>
+#### <ApiSourceLink label={"RoleAdjustmentEnvelope"} path={"packages/viz/plot/src/contract/adjustment.ts"} startLine={60}>RoleAdjustmentEnvelope</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2274,7 +2274,7 @@ export type ScreenAdjustmentContext = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RolePositionAdjustmentEnvelope = Partial<Record<DimensionRole, RoleRangeExtents>>;
+export type RoleAdjustmentEnvelope = Partial<Record<DimensionRole, RoleRangeExtents>>;
 ```
 
 </DocTab>

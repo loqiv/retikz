@@ -10,13 +10,13 @@ import { array, literal, number, object, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 /** 内置位置调整类型常量 */
-export const BuiltinPlotPositionAdjustment = {
+export const BuiltinPlotAdjustment = {
   /** 在位置比例尺输出空间内执行确定性抖动 */
   Jitter: 'jitter',
 } as const;
 
 /** 内置位置调整类型值 */
-export type BuiltinPlotPositionAdjustment = ValueOf<typeof BuiltinPlotPositionAdjustment>;
+export type BuiltinPlotAdjustment = ValueOf<typeof BuiltinPlotAdjustment>;
 
 /** 抖动比例跨度类型常量 */
 export const JitterSpanKind = {
@@ -67,8 +67,8 @@ export const PlotRandomDistributionSchema = union([
 ]).describe('Built-in random distribution used to sample a bounded jitter offset');
 
 /** 离散角色空间确定性抖动调整 */
-export const JitterPositionAdjustmentSchema = strictObject({
-  kind: literal(BuiltinPlotPositionAdjustment.Jitter),
+export const JitterAdjustmentSchema = strictObject({
+  kind: literal(BuiltinPlotAdjustment.Jitter),
   role: NonBlankStringSchema.optional().describe(
     'Coordinate role to jitter; omit only when exactly one discrete role can be selected',
   ),
@@ -80,23 +80,22 @@ export const JitterPositionAdjustmentSchema = strictObject({
 }).describe('Role-space deterministic jitter applied after position scale mapping and before coordinate projection');
 
 /** 自定义位置调整开放配置 */
-export const CustomPositionAdjustmentSchema = object({
-  kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotPositionAdjustment.Jitter, {
-    message: 'custom position adjustment kind must not collide with a built-in kind',
-  }).describe('Custom adjustment discriminator resolved through PlotsLoweringOptions.definitions.positionAdjustments'),
+export const CustomAdjustmentSchema = object({
+  kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotAdjustment.Jitter, {
+    message: 'custom adjustment kind must not collide with a built-in kind',
+  }).describe('Custom adjustment discriminator resolved through PlotsLoweringOptions.definitions.adjustments'),
 })
   .catchall(JsonValueSchema)
   .describe('Custom JSON-safe position adjustment operation validated by a runtime definition');
 
 /** 位置调整操作（内置或自定义） */
-export const PositionAdjustmentOperationSchema = union([
-  JitterPositionAdjustmentSchema,
-  CustomPositionAdjustmentSchema,
-]).describe('Position adjustment operation resolved by the shared runtime registry');
+export const AdjustmentOperationSchema = union([JitterAdjustmentSchema, CustomAdjustmentSchema]).describe(
+  'Position adjustment operation resolved by the shared runtime registry',
+);
 
 /** 图元有序位置调整配置 */
 export const MarkPlacementSchema = strictObject({
-  adjustments: array(PositionAdjustmentOperationSchema)
+  adjustments: array(AdjustmentOperationSchema)
     .min(1)
     .describe('Ordered position adjustments; role-space operations run before screen-space operations'),
 }).describe('Mark placement configuration between position encoding and mark geometry');
@@ -111,13 +110,13 @@ export type IRPlotJitterSpan = ZodInfer<typeof JitterSpanSchema>;
 export type IRPlotRandomDistribution = ZodInfer<typeof PlotRandomDistributionSchema>;
 
 /** 内置抖动位置调整配置 */
-export type IRPlotJitterPositionAdjustment = ZodInfer<typeof JitterPositionAdjustmentSchema>;
+export type IRPlotJitterAdjustment = ZodInfer<typeof JitterAdjustmentSchema>;
 
 /** 自定义位置调整配置 */
-export type IRPlotCustomPositionAdjustment = ZodInfer<typeof CustomPositionAdjustmentSchema>;
+export type IRPlotCustomAdjustment = ZodInfer<typeof CustomAdjustmentSchema>;
 
 /** 内置或自定义位置调整配置 */
-export type IRPlotPositionAdjustmentOperation = ZodInfer<typeof PositionAdjustmentOperationSchema>;
+export type IRPlotAdjustmentOperation = ZodInfer<typeof AdjustmentOperationSchema>;
 
 /** Mark 的位置调整（placement）配置 */
 export type IRPlotMarkPlacement = ZodInfer<typeof MarkPlacementSchema>;

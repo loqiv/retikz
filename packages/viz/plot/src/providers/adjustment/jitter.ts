@@ -1,11 +1,11 @@
-import type { PositionScale, RolePositionAdjustmentDefinition } from '../../contract';
-import { definePositionAdjustment } from '../../contract';
+import type { PositionScale, RoleAdjustmentDefinition } from '../../contract';
+import { defineAdjustment } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { createDeterministicRandom, sampleTruncatedNormal } from '../../geometry';
-import type { IRPlotJitterPositionAdjustment, IRPlotJitterSpan } from '../../schemas';
+import type { IRPlotJitterAdjustment, IRPlotJitterSpan } from '../../schemas';
 import {
-  BuiltinPlotPositionAdjustment,
-  JitterPositionAdjustmentSchema,
+  BuiltinPlotAdjustment,
+  JitterAdjustmentSchema,
   JitterSpanKind,
   PlotRandomDistributionKind,
 } from '../../schemas';
@@ -56,9 +56,9 @@ const computeJitterSpan = (
 
 /** 内置 role-space jitter Definition */
 const jitterDefinition = {
-  kind: BuiltinPlotPositionAdjustment.Jitter,
+  kind: BuiltinPlotAdjustment.Jitter,
   space: 'role',
-  schema: JitterPositionAdjustmentSchema,
+  schema: JitterAdjustmentSchema,
   measure: (operation, { roles, roleScales }) => {
     const span: IRPlotJitterSpan = operation.span ?? { kind: JitterSpanKind.Ratio, value: 0.3 };
     const role = selectJitterRole(operation.role, roles, roleScales);
@@ -88,7 +88,7 @@ const jitterDefinition = {
       return mappedValues;
     });
   },
-} satisfies RolePositionAdjustmentDefinition<IRPlotJitterPositionAdjustment>;
+} satisfies RoleAdjustmentDefinition<IRPlotJitterAdjustment>;
 
 /** 在角色空间生成确定性随机位移的 jitter 定义，保留具体操作参数类型 */
-export const jitterPositionAdjustmentDefinition = Object.freeze(definePositionAdjustment(jitterDefinition));
+export const jitterAdjustmentDefinition = Object.freeze(defineAdjustment(jitterDefinition));

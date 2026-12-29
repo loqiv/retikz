@@ -2345,15 +2345,15 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'MarkPlacement',
     url: '/viz/plot/mark#markplacementschema',
   },
-  PositionAdjustmentOperationSchema: {
-    schema: IRPlot.PositionAdjustmentOperationSchema,
-    label: 'PositionAdjustmentOperation',
-    url: '/viz/plot/mark#positionadjustmentoperationschema',
+  AdjustmentOperationSchema: {
+    schema: IRPlot.AdjustmentOperationSchema,
+    label: 'AdjustmentOperation',
+    url: '/viz/plot/mark#adjustmentoperationschema',
   },
-  JitterPositionAdjustmentSchema: {
-    schema: IRPlot.JitterPositionAdjustmentSchema,
-    label: 'JitterPositionAdjustment',
-    url: '/viz/plot/mark#jitterpositionadjustmentschema',
+  JitterAdjustmentSchema: {
+    schema: IRPlot.JitterAdjustmentSchema,
+    label: 'JitterAdjustment',
+    url: '/viz/plot/mark#jitteradjustmentschema',
   },
   PlotRandomDistributionSchema: {
     schema: IRPlot.PlotRandomDistributionSchema,
@@ -2365,10 +2365,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'JitterRatioSpan',
     url: '/viz/plot/mark#jitterratiospanschema',
   },
-  CustomPositionAdjustmentSchema: {
-    schema: IRPlot.CustomPositionAdjustmentSchema,
-    label: 'CustomPositionAdjustment',
-    url: '/viz/plot/mark#custompositionadjustmentschema',
+  CustomAdjustmentSchema: {
+    schema: IRPlot.CustomAdjustmentSchema,
+    label: 'CustomAdjustment',
+    url: '/viz/plot/mark#customadjustmentschema',
   },
   AnchorIdSchema: {
     schema: IRPlot.AnchorIdSchema,

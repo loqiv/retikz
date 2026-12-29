@@ -2,7 +2,7 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type {
-  AnyPositionAdjustmentDefinition,
+  AnyAdjustmentDefinition,
   CoordinateFrame,
   MappedMarkAdjustmentTarget,
   MappedRoleValue,
@@ -14,7 +14,7 @@ import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import { mapMarkRoles } from '../../../providers';
 import type { MarkPositionResolution } from '../../../resolve';
-import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../../resolve';
+import { resolveAdjustmentOperation, resolveMarkInstances } from '../../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../../schemas';
 
 const assertFiniteVector = (stage: string, value: unknown, expectedLength: number): void => {
@@ -70,7 +70,7 @@ export const executeMarkPlacement = (
     frame: CoordinateFrame;
     channels: MarkChannels;
     dimensions: { width: number; height: number };
-    registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+    registry: ReadonlyMap<string, AnyAdjustmentDefinition>;
   },
 ): MarkPositionResolution | undefined => {
   const placement = (resolution.operation.properties as { placement?: IRPlotMarkPlacement } | undefined)?.placement;
@@ -107,7 +107,7 @@ export const executeMarkPlacement = (
 
     return { ...target, mappedValues: mapMarkRoles(resolution.operation, target.roleValues, frame) };
   });
-  const resolvedEntries = placement.adjustments.map(raw => resolvePositionAdjustmentOperation(raw, registry));
+  const resolvedEntries = placement.adjustments.map(raw => resolveAdjustmentOperation(raw, registry));
 
   for (const { definition, operation } of resolvedEntries) {
     if (definition.space !== 'role') continue;

@@ -2,8 +2,8 @@ import type { ScaleDefinition } from '@retikz/data';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
 import type {
+  AnyAdjustmentDefinition,
   AnyCoordinateDefinition,
-  AnyPositionAdjustmentDefinition,
   CellGeometry,
   CoordinateFrame,
   MarkChannels,
@@ -140,7 +140,7 @@ export const collectMarkPlacementRangesInto = (
     markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
     coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-    positionAdjustmentRegistry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+    adjustmentRegistry: ReadonlyMap<string, AnyAdjustmentDefinition>;
     positionScalePolicies: Readonly<Record<string, PositionScalePolicy>> | undefined;
     getChannels: (source: MarkDataView) => MarkChannels;
   }>,
@@ -162,7 +162,7 @@ export const collectMarkPlacementRangesInto = (
       frame: context.frame,
       channels: markChannels,
       dimensions: context.dimensions,
-      registry: context.positionAdjustmentRegistry,
+      registry: context.adjustmentRegistry,
     },
     {
       boundaryRanges: context.boundaryRanges,

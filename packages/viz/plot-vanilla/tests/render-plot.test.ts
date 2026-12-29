@@ -3,9 +3,9 @@ import { defineFieldOrder } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import {
   createPlotCompositeDefinitions,
+  defineAdjustment,
   defineChannel,
   defineMarkLower,
-  definePositionAdjustment,
   LegendForm,
   RetikzPlotErrorCode,
 } from '@retikz/plot';
@@ -56,7 +56,7 @@ const data: Datasets = {
 
 const ScreenShiftSchema = strictObject({ kind: literal('screen-shift'), dx: number() });
 
-const screenShift = definePositionAdjustment({
+const screenShift = defineAdjustment({
   kind: 'screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
@@ -156,7 +156,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     expect(viaRenderPlot).toBe(renderToSvg(scene, { output: { width: 360, height: 200 } }));
   });
 
-  it('把 positionAdjustmentDefinitions 传到 lowering 并保持 SSR 与直接 Plot lowering 等价', () => {
+  it('把 adjustment definitions 传到 lowering 并保持 SSR 与直接 Plot lowering 等价', () => {
     const placementSpec: IRPlot = {
       ...spec,
       marks: [
@@ -167,7 +167,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
         },
       ],
     };
-    const options = { layout: { width: 480, height: 300 }, definitions: { positionAdjustments: [screenShift] } };
+    const options = { layout: { width: 480, height: 300 }, definitions: { adjustments: [screenShift] } };
     const viaRenderPlot = renderPlot(placementSpec, data, options);
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [placementSpec] },
