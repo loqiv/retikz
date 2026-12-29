@@ -77,12 +77,9 @@ export class WeaveEditor {
           this.insertSubtree(input, parent, context, changes.insertedEntries),
         );
         const children = this.transaction.editStateAttribute(parent, 'children');
-        // 创建条目时先追加到容器尾部，此处移除临时尾段并按指定索引放入，避免超长数组展开传参
-        children.length = length;
-        if (patch.index === length) {
-          for (const entry of inserted) children.push(entry);
-        } else {
-          const tail = children.slice(patch.index);
+        // createEntry 已把新条目顺序追加到尾部；仅中间插入时调整尾段位置，避免超长数组展开传参
+        if (patch.index < length) {
+          const tail = children.slice(patch.index, length);
           children.length = patch.index;
           for (const entry of inserted) children.push(entry);
           for (const entry of tail) children.push(entry);

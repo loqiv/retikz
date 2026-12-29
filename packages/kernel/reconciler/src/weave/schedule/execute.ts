@@ -12,6 +12,7 @@ import {
   doReferencesMatch,
   finalizeSceneCompilation,
   queuePathChild,
+  slicePostTransforms,
   withRuntimeOccurrence,
 } from '../../execute';
 import type { CompositeMemoSlot, CompileNamespaceKey } from '../../execute';
@@ -225,11 +226,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
     if (parent.type !== 'root') {
       prepareWeaveProjection(run, parent);
       const steps = scopeFacts(run, parent);
-      const preliminary = steps.preparation.preliminaryTransforms;
-      const post =
-        preliminary === undefined
-          ? steps.transforms
-          : steps.transforms.slice(0, steps.transforms.length - preliminary.length);
+      const post = slicePostTransforms(steps.transforms, steps.preparation.preliminaryTransforms);
       for (const geometry of execution.frame.state.publications) {
         const projected = projectPublishedReference(geometry, steps.context.transformChains, post);
         execution.runtime.state.execution.namespaceStack.replacePublishedGeometry(geometry, projected);
@@ -252,10 +249,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
       const scopedRuntime = withRuntimeOccurrence(execution.runtime, pendingPath.occurrence);
       namespace.withProducer(entry, () => {
         const result = executeWeavePath(scopedRuntime, pendingPath, canReuse(entry) ? state : undefined);
-        const target = transaction.editState(entry);
-        target.resolve = result.resolve;
-        target.compile = result.compile;
-        recordComputed(entry, result.compile, result.reused, result.referenceReads);
+        recordComputed(entry, result);
         assemblePaths(scopedRuntime, execution.executor.output, [pendingPath], [result.compile.value]);
       });
       execution.frame.state.paths.length = 0;
@@ -430,10 +424,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
               frame.context,
               canReuse(entry) ? transaction.readState(entry) : undefined,
             );
-            const target = transaction.editState(entry);
-            target.resolve = result.resolve;
-            target.compile = result.compile;
-            recordComputed(entry, result.compile, result.reused, result.referenceReads);
+            recordComputed(entry, result);
             assembleCoordinate(scopedRuntime, own, index, frame, result.compile.value);
             break;
           }
@@ -446,10 +437,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
               frame.context,
               canReuse(entry) ? transaction.readState(entry) : undefined,
             );
-            const target = transaction.editState(entry);
-            target.resolve = result.resolve;
-            target.compile = result.compile;
-            recordComputed(entry, result.compile, result.reused, result.referenceReads);
+            recordComputed(entry, result);
             assembleNode(
               { runtime: scopedRuntime, output: executor.output },
               { ir: own, irPath: path, semanticOwner: execution.semanticOwner },

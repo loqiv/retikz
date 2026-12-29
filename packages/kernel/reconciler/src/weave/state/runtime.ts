@@ -60,8 +60,6 @@ export type WeaveBatchState = {
   addresses?: WeaveAddressIndex;
   /** 结构或命名声明变化，需要重建派生索引 */
   indexesChanged: boolean;
-  /** 实际执行的元素编译次数 */
-  visited: number;
 };
 
 /** 会话可变状态，批次关闭后释放临时计算环境 */
@@ -90,6 +88,5 @@ export const createWeaveBatchState = (
     previousEntryIrPaths: persistent.addresses?.paths ?? new Map(),
     addresses: persistent.addresses,
     indexesChanged: !updating,
-    visited: 0,
   };
 };

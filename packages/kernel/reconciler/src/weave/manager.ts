@@ -117,13 +117,13 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     const batch = this.requireBatch();
     try {
       if (revision !== undefined) this.publication = new WeaveSceneOutput();
-      const { compilation, publication } = this.execute(revision, undefined, deferPathTargets);
+      const { compilation, publication, visited } = this.execute(revision, undefined, deferPathTargets);
       const message = publication?.message;
       publication?.publish();
       // 新树尚未对外发布；Runtime 再原子发布整棵树及输出
       batch.transaction.commit();
       batch.transaction.finish();
-      persistent.completed = { visited: batch.visited, compilation };
+      persistent.completed = { visited, compilation };
       persistent.addresses = batch.addresses;
       // 作者树接管声明；后续只在需要完整 Source 配对时才物化子数组
       persistent.source = { ...batch.source, children: [] };
@@ -242,7 +242,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       if (modified || forceFull) {
         const output = this.execute(revision, changedOutputs);
         publication = output.publication;
-        prepared = { visited: batch.visited, compilation: output.compilation };
+        prepared = { visited: output.visited, compilation: output.compilation };
       }
 
       // commit 后仍可恢复；只有发布成功后的 finish 才保存本批输入、索引和结果并释放候选
@@ -381,16 +381,14 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     const counted = new Set<WeaveEntry>();
 
     // 分别保存缓存和条目读取事实，再重建实际依赖；仅更新输出诊断时显式沿用旧读取数组
-    const recordComputed: WeaveExecutionContext['recordComputed'] = (entry, metadata, reused, referenceReads) => {
+    const recordComputed: WeaveExecutionContext['recordComputed'] = (entry, result) => {
       if (output) changedOutputs.add(entry);
-      if (!reused && !counted.has(entry)) {
-        counted.add(entry);
-        batch.visited++;
-      }
+      if (!result.reused) counted.add(entry);
       const state = transaction.editState(entry);
-      state.compile = metadata;
-      state.referenceReads = referenceReads;
-      tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), metadata.diagnostics);
+      state.resolve = result.resolve;
+      state.compile = result.compile;
+      state.referenceReads = result.referenceReads;
+      tracker.updateEntryReadDependencies(entry, result.referenceReads.map(toCompileRead), result.compile.diagnostics);
     };
 
     // 保存局部输出与独立的条目读取事实；Composite 在此补记分阶段依赖和计算计数
@@ -408,10 +406,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       state.contribution = contribution;
       state.referenceReads = referenceReads;
       if (entry.type !== 'composite') return;
-      if (!counted.has(entry)) {
-        counted.add(entry);
-        batch.visited++;
-      }
+      counted.add(entry);
       tracker.updateEntryReadDependencies(entry, referenceReads.map(toCompileRead), contribution.diagnostics);
     };
 
@@ -505,6 +500,6 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
       for (const entry of batch.updating ? tracker.requestedEntries : transaction.readState(root).scopeIds.values()) {
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);
       }
-    return { compilation, publication };
+    return { compilation, publication, visited: counted.size };
   }
 }

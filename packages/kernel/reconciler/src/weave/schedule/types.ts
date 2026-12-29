@@ -12,15 +12,16 @@ import type {
   SubtreeCompileFrame,
   SubtreeCompileState,
 } from '../../execute';
-import type { WeaveScopeExecutionResult } from '../element';
 import type { ReadScopeGroup } from '../output';
 import type {
   WeaveContribution,
   WeaveContributionOutput,
   WeaveEntry,
+  WeaveExecutionResult,
   WeaveReferenceRead,
   WeaveRoot,
   WeaveScopeEntry,
+  WeaveScopeState,
 } from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';
 import type { WeaveTaskQueue } from './queue';
@@ -52,7 +53,7 @@ export type WeaveElementExecution = {
   /** 仅裁剪变化，子状态已在准备边界核验 */
   retainedChildren?: boolean;
   /** 包络已就绪但尚未与最终输出一起提交的 Scope 结果 */
-  scopeResult?: WeaveScopeExecutionResult;
+  scopeResult?: WeaveExecutionResult<WeaveScopeState>;
   /** 后代计算前的确定化与准备诊断 */
   scopeDiagnostics?: ReadonlyArray<CompileWarning>;
   /** Scope 准备阶段消费的引用，只保存在 Weave 候选中 */
@@ -76,9 +77,7 @@ export type WeaveExecutionContext = {
   /** 记录基础元素阶段结果 */
   recordComputed: <TEntry extends Exclude<WeaveEntry, { type: 'composite' }>>(
     entry: TEntry,
-    metadata: NoInfer<NonNullable<NonNullable<TEntry['current']>['compile']>>,
-    reused: boolean,
-    referenceReads: ReadonlyArray<WeaveReferenceRead>,
+    result: NoInfer<WeaveExecutionResult<NonNullable<TEntry['current']>>>,
   ) => void;
   /** 保存已完成作者输出 */
   writeContribution: (

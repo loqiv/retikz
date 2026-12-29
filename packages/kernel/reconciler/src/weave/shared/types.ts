@@ -230,46 +230,29 @@ export type WeaveScopeState = WeaveElementStateBase & {
   ids?: ReadonlyMap<string, WeaveEntry>;
 };
 
-/** 稳定 Node 元素引用 */
-type WeaveNodeEntry = {
+/** 稳定条目共享的双缓冲槽位 */
+type WeaveEntrySlots<TKind extends string, TState> = {
   /** 不随状态变化的类别 */
-  readonly type: 'node';
+  readonly type: TKind;
   /** 已提交状态，首次提交前为 null */
-  current: WeaveNodeState | null;
+  current: TState | null;
   /** 候选状态，无候选时为 null */
-  pending: WeaveNodeState | null;
+  pending: TState | null;
 };
+
+/** 稳定 Node 元素引用 */
+type WeaveNodeEntry = WeaveEntrySlots<'node', WeaveNodeState>;
 
 /** 稳定坐标引用 */
-type WeaveCoordinateEntry = {
-  /** 不随状态变化的类别 */
-  readonly type: 'coordinate';
-  /** 已提交状态，首次提交前为 null */
-  current: WeaveCoordinateState | null;
-  /** 候选状态，无候选时为 null */
-  pending: WeaveCoordinateState | null;
-};
+type WeaveCoordinateEntry = WeaveEntrySlots<'coordinate', WeaveCoordinateState>;
 
 /** 稳定路径引用 */
-type WeavePathEntry = {
-  /** 不随状态变化的类别 */
-  readonly type: 'path';
-  /** 已提交状态，首次提交前为 null */
-  current: WeavePathState | null;
-  /** 候选状态，无候选时为 null */
-  pending: WeavePathState | null;
-};
+type WeavePathEntry = WeaveEntrySlots<'path', WeavePathState>;
 
 /** 稳定 Scope 引用 */
-export type WeaveScopeEntry = {
-  /** 不随状态变化的类别 */
-  readonly type: 'scope';
+export type WeaveScopeEntry = WeaveEntrySlots<'scope', WeaveScopeState> & {
   /** 树内唯一且在容器生命周期内稳定的定位地址 */
   readonly scopeId: string;
-  /** 已提交状态，首次提交前为 null */
-  current: WeaveScopeState | null;
-  /** 候选状态，无候选时为 null */
-  pending: WeaveScopeState | null;
 };
 
 /** 作者元素与生成元素共享的阶段记录，不包含树编辑状态 */
@@ -277,6 +260,14 @@ export type WeaveStages<T extends WeaveNodeState | WeavePathState | WeaveCoordin
   T,
   'resolve' | 'compile' | 'referenceReads'
 >;
+
+/** 元素增量执行返回的完整阶段状态与复用标记 */
+export type WeaveExecutionResult<T extends WeaveNodeState | WeavePathState | WeaveCoordinateState | WeaveScopeState> = {
+  resolve: NonNullable<T['resolve']>;
+  compile: NonNullable<T['compile']>;
+  referenceReads: T['referenceReads'];
+  reused: boolean;
+};
 
 /** 可整体复用的输出只在相同物理位置重放 */
 type WeaveCompositeBlock = {
@@ -325,14 +316,7 @@ type WeaveCompositeState = WeaveElementStateBase & {
 };
 
 /** 作者 Composite 的不透明更新边界，不公开生成节点 */
-export type WeaveCompositeEntry = {
-  /** 稳定的作者声明类别 */
-  readonly type: 'composite';
-  /** 已提交状态，首次提交前为 null */
-  current: WeaveCompositeState | null;
-  /** 候选状态，无候选时为 null */
-  pending: WeaveCompositeState | null;
-};
+export type WeaveCompositeEntry = WeaveEntrySlots<'composite', WeaveCompositeState>;
 
 /** 作者元素联合，不包含生成节点或声明根 */
 export type WeaveEntry = WeaveCompositeEntry | WeaveCoordinateEntry | WeavePathEntry | WeaveScopeEntry | WeaveNodeEntry;
@@ -364,15 +348,9 @@ type WeaveRootState = {
 };
 
 /** 稳定声明根，不承担 Layout 计算 */
-export type WeaveRoot = {
-  /** 根类别 */
-  readonly type: 'root';
+export type WeaveRoot = WeaveEntrySlots<'root', WeaveRootState> & {
   /** 根定位地址 */
   readonly scopeId: string;
-  /** 已提交状态，首次提交前为 null */
-  current: WeaveRootState | null;
-  /** 候选状态，无候选时为 null */
-  pending: WeaveRootState | null;
 };
 
 /** 基础元素的完整自身输入，Scope 不包含声明子树 */

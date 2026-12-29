@@ -28,18 +28,10 @@ export type WeaveTaskRecord = {
 };
 
 /** 构造条目准备或编译阶段的任务地址 */
-export const prepareTaskAddress = (entry: WeaveEntry): WeaveTaskAddress => {
-  switch (entry.type) {
-    case 'scope':
-      return { entry, phase: WeaveTaskPhase.Prepare };
-    case 'composite':
-      return { entry, phase: WeaveTaskPhase.Prepare };
-    case 'path':
-      return { entry, phase: WeaveTaskPhase.Compile };
-    default:
-      return { entry, phase: WeaveTaskPhase.Compile };
-  }
-};
+export const prepareTaskAddress = (entry: WeaveEntry): WeaveTaskAddress =>
+  entry.type === 'scope' || entry.type === 'composite'
+    ? { entry, phase: WeaveTaskPhase.Prepare }
+    : { entry, phase: WeaveTaskPhase.Compile };
 
 /** 构造条目输出阶段的任务地址 */
 export const outputTaskAddress = (entry: WeaveEntry): WeaveTaskAddress => ({

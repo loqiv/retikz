@@ -12,7 +12,7 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
 import { doReferencesMatch } from '../../../execute';
 import { createWeaveObservation, restoreWeaveResources } from '../../shared';
-import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
+import type { WeaveExecutionResult, WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {
   isInheritanceEqual,
   isScopeClipEqual,
@@ -52,14 +52,6 @@ export const resolveWeaveScope = (
   );
 };
 
-/** 单次 Scope 增量执行返回的阶段状态与复用标记 */
-export type WeaveScopeExecutionResult = {
-  resolve: NonNullable<WeaveScopeState['resolve']>;
-  compile: NonNullable<WeaveScopeState['compile']>;
-  referenceReads: ReadonlyArray<WeaveReferenceRead>;
-  reused: boolean;
-};
-
 /** 子布局就绪后，按 Scope 配置、编译上下文与引用依赖复用或重新计算包络 */
 export const executeWeaveScope = (
   runtime: CompileRuntime,
@@ -69,7 +61,7 @@ export const executeWeaveScope = (
     preparedReads: ReadonlyArray<WeaveReferenceRead>;
   },
   previous?: WeaveStages<WeaveScopeState>,
-): WeaveScopeExecutionResult => {
+): WeaveExecutionResult<WeaveScopeState> => {
   const { child, context, steps } = target;
   const { preparedDiagnostics, preparedReads } = evidence;
   // 1. 以已完成的准备结果、子布局和变换等通道作为编译复用依据

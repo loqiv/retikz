@@ -107,18 +107,11 @@ export const materializeWeaveOutput = (
   importSceneResources(contribution.resources, paintRegistry, clipRegistry);
   // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源
   const outputCapture = provenanceTracker?.[sceneOutputCapture];
-  if (outputCapture?.capture && !contribution.provenance) {
-    if (contribution.zIndices.length > 0) {
-      for (const [i, primitive] of contribution.output.primitives.entries()) {
-        const z = contribution.zIndices[i];
-        if (z !== undefined) recordPrimitiveZIndex(output, primitive, z);
-      }
-    }
-    return contribution.output;
-  }
-  const primitives =
-    provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives;
-  if (semanticOwner !== undefined && contribution.provenance !== undefined)
+  const reuseOriginal = Boolean(outputCapture?.capture && !contribution.provenance);
+  const primitives = reuseOriginal
+    ? contribution.output.primitives
+    : (provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives);
+  if (!reuseOriginal && semanticOwner !== undefined && contribution.provenance !== undefined)
     provenanceTracker?.importProvenance(contribution.provenance, primitives, {
       parent: semanticOwner,
       index: 0,

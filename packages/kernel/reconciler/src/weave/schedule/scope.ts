@@ -1,12 +1,11 @@
 import type { IRScope } from '@retikz/core';
-import { selectCompositeInputScope } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import { createExecutionInvariantError, prepareScopeExecution } from '../../execute';
 import { executeWeaveScope, isInheritanceEqual, isLocalPolyline, resolveWeaveScope } from '../element';
 import type { WeaveReferenceRead, WeaveScopeEntry } from '../shared';
 import { doesContextMatch, getOrCreateOwner } from './binding';
-import { assembleWeaveOutput } from './output';
+import { assembleWeaveOutput, copyPrimitiveZIndices } from './output';
 import type { WeaveElementExecution, WeaveExecutionRuntime } from './types';
 
 // 局部端点和偏移各不超过 2^52 时，整数平移及其反投影不会丢失精度
@@ -39,21 +38,11 @@ export const prepareScheduledScope = (
   const owner = getOrCreateOwner(run, entry);
   const isolatedEdit = entry === isolatedScope;
 
-  const scopeFrame = {
-    ...frame,
-    context: {
-      ...frame.context,
-      compositeInput:
-        frame.context.compositeInput === undefined
-          ? undefined
-          : selectCompositeInputScope(frame.context.compositeInput, ['children', index]),
-    },
-  };
   const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
   const canon = resolveWeaveScope(
     execution.runtime,
     { child: own, path },
-    scopeFrame.context,
+    frame.context,
     canReuse(entry) ? transaction.readState(entry) : undefined,
   );
   const previous = entry.current;
@@ -98,7 +87,7 @@ export const prepareScheduledScope = (
           },
         },
         { ir: { ...own, children: [] }, index },
-        scopeFrame,
+        frame,
         {
           semanticOwner: owner,
           resolvedScope: canon,
@@ -177,28 +166,20 @@ export const publishScheduledScope = (
   const state = transaction.editState(entry);
   if (!execution.retainedChildren) {
     // 包络已完成；此后只替换输出收集，不改变其布局事实
-    steps.childFrame.state.primitives.length = 0;
-    steps.childFrame.state.bounds.length = 0;
-    steps.childFrame.state.allocations.length = 0;
-    steps.childFrame.state.alignmentGuides.length = 0;
-    steps.childFrame.state.artifacts.length = 0;
+    const childOut = steps.childFrame.state;
+    childOut.primitives.length = 0;
+    childOut.bounds.length = 0;
+    childOut.allocations.length = 0;
+    childOut.alignmentGuides.length = 0;
+    childOut.artifacts.length = 0;
     for (const child of transaction.readState(entry).children) {
       const childState = assembleWeaveOutput(run, child);
-      steps.childFrame.state.primitives.push(...childState.primitives);
-      steps.childFrame.state.bounds.push(...childState.bounds);
-      steps.childFrame.state.allocations.push(...childState.allocations);
-      steps.childFrame.state.alignmentGuides.push(...childState.alignmentGuides);
-      steps.childFrame.state.artifacts.push(...childState.artifacts);
-      if (rootExecutor.output.hasZIndex) {
-        for (const primitive of childState.primitives) {
-          if (primitive.type === 'path-placeholder') continue;
-          const zIndex = rootExecutor.output.zIndexMap.get(primitive);
-          if (zIndex !== undefined) {
-            execution.executor.output.hasZIndex = true;
-            execution.executor.output.zIndexMap.set(primitive, zIndex);
-          }
-        }
-      }
+      childOut.primitives.push(...childState.primitives);
+      childOut.bounds.push(...childState.bounds);
+      childOut.allocations.push(...childState.allocations);
+      childOut.alignmentGuides.push(...childState.alignmentGuides);
+      childOut.artifacts.push(...childState.artifacts);
+      copyPrimitiveZIndices(rootExecutor.output, execution.executor.output, childState.primitives);
     }
     let localPlacement = isExactPlacement(state.origin.own);
     const closed =
@@ -237,12 +218,8 @@ export const publishScheduledScope = (
   steps.publish();
   const outputDiagnostics = warnings.slice(warningCount);
   const result = execution.scopeResult!;
-  state.resolve = result.resolve;
-  state.compile = { ...result.compile, value: steps.compiled, outputDiagnostics };
-  recordComputed(
-    entry,
-    { ...result.compile, outputDiagnostics, value: steps.compiled },
-    result.reused,
-    result.referenceReads,
-  );
+  recordComputed(entry, {
+    ...result,
+    compile: { ...result.compile, value: steps.compiled, outputDiagnostics },
+  });
 };
