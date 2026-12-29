@@ -120,20 +120,11 @@ export const measureTextBlock = (
     },
   );
 
-  const laid = layoutTextBlock(
-    block.lines,
-    {
-      lineHeight: block.lineHeight,
-      maxTextWidth: block.maxTextWidth,
-      textWrap: block.textWrap,
-      textOverflow: block.textOverflow,
-    },
-    {
-      font: block.font,
-      measureText: context.measureText,
-      lowerTex: context.lowerTex,
-    },
-  );
+  const laid = layoutTextBlock(block.lines, block, {
+    font: block.font,
+    measureText: context.measureText,
+    lowerTex: context.lowerTex,
+  });
 
   if (!Number.isFinite(laid.width) || laid.width < 0 || !Number.isFinite(laid.height) || laid.height < 0) {
     throw createContractViolationError(

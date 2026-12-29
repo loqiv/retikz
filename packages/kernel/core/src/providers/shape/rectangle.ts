@@ -6,7 +6,7 @@ import { defineShape } from '../../contract';
 import type { RectangleShapeParams } from '../../schemas';
 import { BuiltinShape, NumericRectangleShapeParamsSchema } from '../../schemas';
 import { CenterAnchor, boundaryFromContour, boundsConnectionEnvelope, isDirectionalAnchor, rect } from '../../shared';
-import { rectPrimitiveStyle } from './style';
+import { buildShapePrimitiveStyle } from './style';
 
 /** 按顺时针顺序（左上、右上、右下、左下）计算矩形四个角的世界坐标 */
 const rectVertices = (bounds: CenteredBox): Array<Position> => {
@@ -83,7 +83,8 @@ export const rectangleShape = defineShape<RectangleShapeParams>({
       y: round(r.y - halfH),
       width: round(r.width),
       height: round(r.height),
-      ...rectPrimitiveStyle(style, cornerRadius !== undefined ? round(cornerRadius) : undefined),
+      ...buildShapePrimitiveStyle(style),
+      cornerRadius: cornerRadius !== undefined ? round(cornerRadius) : undefined,
     };
   },
   scaleParams: (params, sx: number, sy: number) => {

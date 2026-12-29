@@ -35,13 +35,13 @@ const placeAnchorPositionedNode = (
   canon: CanonicalNode,
   position: IRAnchorPosition,
   provisional: CompiledNodeLayout,
-  env: {
+  context: {
     positionContext: PositionTargetEvaluateContext;
     transform: ComposedScopeTransform;
     boundaryState: BoundaryState;
   },
 ): NodePlacement => {
-  const { positionContext, transform, boundaryState } = env;
+  const { positionContext, transform, boundaryState } = context;
   if (canon.id === position.target.id || canon.aliasIds.includes(position.target.id)) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,

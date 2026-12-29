@@ -4,21 +4,6 @@ import type { TextEmitContext } from '../../text';
 import { calculateAlphabeticBaselineY, emitTextLine } from '../../text';
 import type { CompiledNodeLayout } from '../types';
 
-/** 节点绘制期间只读的外观视图，物理行通过索引读取当前作者行样式 */
-type CompiledNodeTextStyle = {
-  /** 正文主色 */
-  color?: string;
-  /** 正文整体透明度 */
-  opacity?: number;
-  /** 对应作者行与片段的最终外观 */
-  lines: ReadonlyArray<{
-    /** 行级外观 */
-    style?: Pick<TextLine, 'fill' | 'opacity'>;
-    /** 片段级外观 */
-    segments: ReadonlyArray<Pick<TextLine, 'fill' | 'opacity'>>;
-  }>;
-};
-
 type Round = (n: number) => number;
 
 /** 计算 Node 正文绘制所用的物理行 alphabetic baseline y */
@@ -54,12 +39,15 @@ const nodeBaselineYsOf = (layout: Pick<CompiledNodeLayout, 'geometry' | 'text'>,
 /** 发出节点正文图元 */
 export const emitCompiledNodeText = (
   layout: Pick<CompiledNodeLayout, 'geometry' | 'text'>,
-  style: CompiledNodeTextStyle,
+  canon: Pick<CanonicalNode, 'text' | 'style'>,
   context: TextEmitContext,
 ): Array<ScenePrimitive> => {
   const { round } = context;
   const text = layout.text;
   if (text === undefined) return [];
+  const color = canon.text?.color;
+  const opacity = canon.style.opacity;
+  const sourceLines = canon.text?.lines ?? [];
   if (text.kind === 'inline') {
     const baselineYs = nodeBaselineYsOf(layout, round);
     const halfBlockW = layout.geometry.contentSize.width / 2;
@@ -82,10 +70,10 @@ export const emitCompiledNodeText = (
       return emitTextLine(
         lineLayout,
         {
-          color: style.color,
-          opacity: style.opacity,
-          lineStyle: style.lines[sourceLineIndex].style,
-          segments: style.lines[sourceLineIndex].segments,
+          color,
+          opacity,
+          lineStyle: sourceLines[sourceLineIndex].style,
+          segments: sourceLines[sourceLineIndex].segments,
         },
         originX,
         baselineYs[index],
@@ -113,25 +101,18 @@ export const emitCompiledNodeText = (
     align: text.align,
     baseline: 'alphabetic',
     lineHeight,
-    fill: style.color ?? 'currentColor',
-    opacity: style.opacity,
+    fill: color ?? 'currentColor',
+    opacity,
     measuredWidth: round(layout.geometry.contentSize.width),
     measuredHeight: round(measuredHeight),
   });
 
   const lines = text.lines.map(({ sourceLineIndex, measuredHeight: _measuredHeight, ...line }) => ({
     ...line,
-    fill: style.lines[sourceLineIndex].style?.fill,
-    opacity: style.lines[sourceLineIndex].style?.opacity,
+    fill: sourceLines[sourceLineIndex].style?.fill,
+    opacity: sourceLines[sourceLineIndex].style?.opacity,
   }));
   if (baselineYs.every((baseline, index) => Math.abs(baseline - baselineYs[0] - index * text.lineHeight) < 1e-8))
     return [textPrimitive(lines, baselineYs[0], layout.geometry.contentSize.height)];
   return lines.map((line, index) => textPrimitive([line], baselineYs[index], text.lines[index].measuredHeight));
 };
-
-/** ⚡只读消费确定态的行与片段外观，省去逐行和逐片段的样式投影副本 */
-export const buildNodeTextStyle = (canon: CanonicalNode): CompiledNodeTextStyle => ({
-  color: canon.text?.color,
-  opacity: canon.style.opacity,
-  lines: canon.text?.lines ?? [],
-});
