@@ -1,21 +1,24 @@
 import type { IRGraphicStyle } from '@retikz/core';
 
 import type { IRPlotChannel, IRPlotMark } from '../../schemas';
+import { LinkMarkKind, PlotMark } from '../../schemas';
 
-/** 允许直接挂载在 `mark.encodings` 顶层的内置视觉通道字段名（排除 `order`/`series`/`position` 等结构字段） */
-const DIRECT_MARK_VISUAL_CHANNELS: ReadonlySet<string> = new Set([
+/** 允许直接挂载在 `mark.encodings` 顶层的内置视觉通道字段名（按确定顺序，排除 `order`/`series`/`position` 等结构字段） */
+const DIRECT_MARK_VISUAL_CHANNEL_ORDER = [
   'color',
   'fill',
   'stroke',
   'strokeWidth',
-  'dashPattern',
   'zIndex',
+  'dashPattern',
+  'rotate',
+  'textColor',
   'dashed',
   'size',
   'shape',
-  'rotate',
-  'textColor',
-]);
+] as const;
+
+const DIRECT_MARK_VISUAL_CHANNELS: ReadonlySet<string> = new Set(DIRECT_MARK_VISUAL_CHANNEL_ORDER);
 
 type MarkPropertiesOf<TMark extends IRPlotMark> = NonNullable<TMark['properties']>;
 
@@ -56,6 +59,43 @@ export const getMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlo
       return encodings?.channels?.[channel];
     }
   }
+};
+
+/** 收集图元实际声明的全部图元级视觉通道绑定（按稳定顺序输出，含流带专属通道与自定义 `encodings.channels`） */
+export const collectMarkEncodingBindings = (mark: IRPlotMark): Array<[string, IRPlotChannel]> => {
+  const bindings: Array<[string, IRPlotChannel]> = [];
+  const encodings = mark.encodings as Record<string, unknown> | undefined;
+
+  for (const channel of ['color', 'fill', 'stroke'] as const) {
+    const binding = encodings?.[channel];
+    if (isPlotChannel(binding)) bindings.push([channel, binding]);
+  }
+
+  for (const channel of ['opacity', 'opacity.fill', 'opacity.stroke'] as const) {
+    const binding = getMarkChannelEncoding(mark, channel);
+    if (binding !== undefined) bindings.push([channel, binding]);
+  }
+
+  for (const channel of DIRECT_MARK_VISUAL_CHANNEL_ORDER) {
+    if (channel === 'color' || channel === 'fill' || channel === 'stroke') continue;
+    const binding = encodings?.[channel];
+    if (isPlotChannel(binding)) bindings.push([channel, binding]);
+  }
+
+  if (mark.type === PlotMark.Link && mark.properties?.kind === LinkMarkKind.Ribbon) {
+    const width = mark.encodings.ribbon?.width;
+    if (width !== undefined) bindings.push(['ribbon.width', width]);
+    const endWidth = mark.encodings.ribbon?.endWidth;
+    if (endWidth !== undefined) bindings.push(['ribbon.endWidth', endWidth]);
+  }
+
+  if (mark.encodings?.channels !== undefined) {
+    for (const [channel, binding] of Object.entries(mark.encodings.channels)) {
+      if (isPlotChannel(binding)) bindings.push([channel, binding]);
+    }
+  }
+
+  return bindings;
 };
 
 /** 读取未被同目标字段编码覆盖的固定属性值；`opacity` 按 `overall`/`fill`/`stroke` 独立因子剔除，未编码的标量简写保留原样 */

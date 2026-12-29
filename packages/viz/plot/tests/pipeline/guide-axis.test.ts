@@ -5,12 +5,12 @@ import { literal, strictObject, string } from 'zod';
 
 import type { PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
-import type { CartesianGuideContext } from '../../src/geometry';
-import { createCartesianCoordinate } from '../../src/geometry';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
-import { layoutCartesianAxis } from '../../src/providers/coordinate/features/cartesian/axis';
+import type { CartesianGuideContext } from '../../src/providers';
+import { createCartesianCoordinate } from '../../src/providers';
+import { layoutCartesianAxis } from '../../src/providers/coordinate/cartesian/axis';
 import { layoutGenericAxis } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';

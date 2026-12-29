@@ -93,9 +93,11 @@ export type CompiledIntervalMark = Readonly<{
   items: ReadonlyArray<CompiledIntervalItem>;
 }>;
 
-/** 编译后的单条路径分段（含代表行索引与跨缺值桥段标记） */
+/** 编译后的单条路径分段（含面板局部顶点行索引、展平代表行索引与跨缺值桥段标记） */
 export type CompiledPathSegment = Readonly<{
   rows: Array<DataRecord>;
+  /** 分段各顶点在当前面板数据源中的 0-based 局部行索引（与 `CompiledPathAnchorPoint.transformedIndex` 对齐） */
+  rowIndices: ReadonlyArray<number>;
   curve: CompiledPathCurve;
   bridgesNulls?: boolean;
   representativeRowIndex?: number;

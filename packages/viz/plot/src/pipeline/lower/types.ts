@@ -1,14 +1,32 @@
-import type { IRChild } from '@retikz/core';
+import type { IRChild, TextBlockMeasurer } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, PlotWarning } from '../../contract';
-import type { MarkDataView, PlotWarningReporter } from '../../resolve';
+import type { MarkDataView, MarkLabelChannelEvaluators, PlotWarningReporter } from '../../resolve';
 import type { PlotMark } from '../../schemas';
-import type { CompiledPlotPlan } from '../compile';
+import type { CompiledPlotPlan, PlotCompileDefinitions, PlotCompileOptions } from '../compile';
 import type { MarkProvenance } from '../provenance';
 import type { AnchorRegistry, MarkTargetResolution } from './anchors';
-import type { MarkChannelDeliveries } from './mark/delivery';
+import type { AnyMarkLowerDefinition } from './mark/contract';
+
+/** Plot 运行时完整扩展定义集合（扩展纯编译定义，在下沉层新增 `markLowers`） */
+export type PlotDefinitions = PlotCompileDefinitions & {
+  /** 自定义 Mark 下沉定义列表（与内置 `'point'`/`'interval'`/`'path'`/`'link'` 共用统一注册表） */
+  markLowers?: ReadonlyArray<AnyMarkLowerDefinition>;
+};
+
+/** `createPlotCompositeDefinitions` 及各下沉入口的完整运行时选项 */
+export type PlotsLoweringOptions = Omit<PlotCompileOptions, 'definitions'> & {
+  /** 本次运行注入的扩展定义（含纯编译扩展与下沉层 `markLowers`） */
+  definitions?: PlotDefinitions;
+};
+
+/** 下沉入口使用的布局环境选项（不写入 Plot IR） */
+export type PlotLayoutOptions = PlotsLoweringOptions & {
+  /** 当前 Core 编译环境的文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
+};
 
 /** 单个已下沉 datum 图元（Point / Interval / Link）的正向定位事实 */
 export type RenderedDatumFact = Readonly<{
@@ -34,6 +52,8 @@ export type RenderedPathScopeFact = Readonly<{
   scopeContext?: JsonObject;
   /** 仅当声明了显式 `encodings.series` 且开启溯源时提供，用于过滤未实际绘出的单点系列 */
   renderedSeries?: ReadonlySet<string | number>;
+  /** 仅当外部 `replace` 跳过至少一个编译分段时提供，用于按已发射分段覆盖行精确过滤定位与回退质心 */
+  emittedRowIndices?: ReadonlySet<number>;
 }>;
 
 /** 带显式 `encodings.series` 的 Interval 图元编译期已投影几何事实（供无渲染命中时 `locator.series` 零重投影回退） */
@@ -117,8 +137,10 @@ export type CoreMarkLoweringContext = Readonly<{
   anchors?: AnchorRegistry;
   /** 当前实际视图的 Mark 身份引用 */
   targets?: MarkTargetResolution;
-  /** 当前图元的已绑定 Core 宿主通道投递集合 */
-  deliveries?: MarkChannelDeliveries;
+  /** 已合并的内置与外部 Mark 下沉器注册表 */
+  markLowerRegistry?: ReadonlyMap<string, AnyMarkLowerDefinition>;
+  /** 按原始标签索引分组的附属标签通道求值器（内置与自定义共用） */
+  labelEvaluators?: MarkLabelChannelEvaluators;
   /** 当前图元的运行期数据异常诊断上报器 */
   diagnostics?: PlotWarningReporter;
   /** 当前作用域外层容器（根 / 分面面板）继承的元数据 */

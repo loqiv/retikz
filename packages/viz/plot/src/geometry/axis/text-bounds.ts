@@ -3,7 +3,7 @@ import { vector2 } from '@retikz/math';
 
 import type { AxisTextLayout } from '../../contract';
 import { AxisTickLabelOrientation } from '../../schemas';
-import { calculateRotatedBoxSize } from '../../shared';
+import { calculateRotatedBoxSize } from '../math';
 
 /** 计算以 `item.position` 为中心的已旋转坐标轴文本块包围盒（与 Core 节点居中正文几何一致） */
 export const calculateAxisTextBounds = (item: AxisTextLayout): AxisAlignedBounds => {

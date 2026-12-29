@@ -7,7 +7,7 @@ import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 import { strictObject, string } from 'zod';
 
-import { createPlotCompositeDefinitions, defineChannel } from '../../src';
+import { createPlotCompositeDefinitions, defineChannel, LegendForm, RetikzPlotErrorCode } from '../../src';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
@@ -1055,7 +1055,6 @@ describe('数值属性、透明度图例与排版接入', () => {
     });
     const heatChannel = defineChannel<string>({
       channel: 'heat',
-      legend: 'ramp',
       bind: context => {
         if (context.scale === undefined) return undefined;
         const scale = context.mapping.attribute({ values: [0, 100] });
@@ -1063,16 +1062,16 @@ describe('数值属性、透明度图例与排版接入', () => {
           evaluate: row => scale.map(Number(context.read(row))) as string | undefined,
           descriptor: {
             channel: 'heat',
+            legendForm: LegendForm.Ramp,
             scaleName: context.scale.name,
             scaleType: context.scale.type,
-            field: context.field,
+            field: context.field.name,
             domain: [0, 100],
             range: ['#000000', '#ffffff'],
             mapping: scale,
           },
         };
       },
-      deliver: { node: () => {} },
     });
     expect(() =>
       lowerPlotCandidate(
@@ -1113,7 +1112,6 @@ describe('数值属性、透明度图例与排版接入', () => {
 
     const weightChannel = defineChannel<number>({
       channel: 'weight',
-      legend: 'ramp',
       bind: ctx => {
         if (ctx.scale !== undefined) return undefined;
         const mapping = ctx.mapping.attribute({
@@ -1124,18 +1122,14 @@ describe('数值属性、透明度图例与排版接入', () => {
           evaluate: row => Number(mapping.map(ctx.read(row) as number)),
           descriptor: {
             channel: 'weight',
+            legendForm: LegendForm.Ramp,
             scaleType: 'linear',
             domain: [0, 100],
             range: [1, 10],
-            field: ctx.field,
+            field: ctx.field.name,
             mapping,
           },
         };
-      },
-      deliver: {
-        node: (node, value) => {
-          node.style = { ...node.style, strokeWidth: value };
-        },
       },
     });
     expect(() =>
@@ -1164,6 +1158,150 @@ describe('数值属性、透明度图例与排版接入', () => {
           ],
         },
         { layout: { width: 360, height: 220 }, definitions: { channels: [weightChannel] }, textMeasurer: measureLabel },
+      ),
+    ).not.toThrow();
+
+    // TC-02: opacity.fill 不因共享常量意外获得 legendForm: Ramp
+    expect(() =>
+      lowerPlotCandidate(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          scales: [
+            { type: 'linear', name: 'x', domain: [0, 10] },
+            { type: 'linear', name: 'y', domain: [0, 10] },
+          ],
+          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+          marks: [
+            {
+              type: 'point',
+              encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, opacity: { fill: 'w' } },
+            },
+          ],
+          guides: [{ type: 'legend', channel: 'opacity.fill' }],
+        }),
+        {
+          d: [
+            { x: 1, y: 2, w: 0 },
+            { x: 9, y: 8, w: 100 },
+          ],
+        },
+        { layout: { width: 360, height: 220 }, textMeasurer: measureLabel },
+      ),
+    ).toThrow(expect.objectContaining({ code: RetikzPlotErrorCode.GuideInvalid }));
+
+    // TC-03: 同一图例 (channel, scale) 下多绑定声明冲突 legendForm（含 ramp vs size、有值 vs 缺失及其交换顺序）均报 GuideInvalid，不同具名 scale 互不干扰
+    const makeConflictChannel = (formsByField: Readonly<Record<string, LegendForm | undefined>>) =>
+      defineChannel<number>({
+        channel: 'conflictMetric',
+        bind: ctx => {
+          const form = formsByField[ctx.field.name];
+          return ctx.mapping.numeric({
+            range: [0.2, 1],
+            clamp: true,
+            ...(form === undefined ? {} : { legendForm: form }),
+          });
+        },
+      });
+
+    const conflictRows = [
+      { x: 1, y: 2, v1: 1, v2: 1 },
+      { x: 8, y: 9, v1: 10, v2: 10 },
+    ];
+    const runConflict = (formsByField: Readonly<Record<string, LegendForm | undefined>>) =>
+      lowerPlotCandidate(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          scales: [
+            { type: 'linear', name: 'x', domain: [0, 10] },
+            { type: 'linear', name: 'y', domain: [0, 10] },
+            { type: 'linear', name: 'shared', domain: [0, 10], range: [0.2, 1] },
+          ],
+          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+          marks: [
+            {
+              id: 'm1',
+              type: 'point',
+              encodings: {
+                position: { x: { field: 'x' }, y: { field: 'y' } },
+                channels: { conflictMetric: { field: 'v1', scale: 'shared' } },
+              },
+            },
+            {
+              id: 'm2',
+              type: 'point',
+              encodings: {
+                position: { x: { field: 'x' }, y: { field: 'y' } },
+                channels: { conflictMetric: { field: 'v2', scale: 'shared' } },
+              },
+            },
+          ],
+          guides: [{ type: 'legend', channel: 'conflictMetric', scale: 'shared' }],
+        }),
+        { d: conflictRows },
+        {
+          layout: { width: 360, height: 220 },
+          definitions: { channels: [makeConflictChannel(formsByField)] },
+          textMeasurer: measureLabel,
+        },
+      );
+
+    expect(() => runConflict({ v1: LegendForm.Ramp, v2: LegendForm.Size })).toThrow(
+      expect.objectContaining({ code: RetikzPlotErrorCode.GuideInvalid }),
+    );
+    expect(() => runConflict({ v1: LegendForm.Ramp, v2: undefined })).toThrow(
+      expect.objectContaining({ code: RetikzPlotErrorCode.GuideInvalid }),
+    );
+    expect(() => runConflict({ v1: undefined, v2: LegendForm.Ramp })).toThrow(
+      expect.objectContaining({ code: RetikzPlotErrorCode.GuideInvalid }),
+    );
+
+    // 不同具名 scale 显式限定后互不干扰
+    expect(() =>
+      lowerPlotCandidate(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          scales: [
+            { type: 'linear', name: 'x', domain: [0, 10] },
+            { type: 'linear', name: 'y', domain: [0, 10] },
+            { type: 'linear', name: 's1', domain: [0, 10], range: [0.2, 1] },
+            { type: 'linear', name: 's2', domain: [0, 10], range: [2, 10] },
+          ],
+          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+          marks: [
+            {
+              id: 'm1',
+              type: 'point',
+              encodings: {
+                position: { x: { field: 'x' }, y: { field: 'y' } },
+                channels: { conflictMetric: { field: 'v1', scale: 's1' } },
+              },
+            },
+            {
+              id: 'm2',
+              type: 'point',
+              encodings: {
+                position: { x: { field: 'x' }, y: { field: 'y' } },
+                channels: { conflictMetric: { field: 'v2', scale: 's2' } },
+              },
+            },
+          ],
+          guides: [
+            { type: 'legend', channel: 'conflictMetric', scale: 's1' },
+            { type: 'legend', channel: 'conflictMetric', scale: 's2' },
+          ],
+        }),
+        { d: conflictRows },
+        {
+          layout: { width: 360, height: 220 },
+          definitions: { channels: [makeConflictChannel({ v1: LegendForm.Ramp, v2: LegendForm.Size })] },
+          textMeasurer: measureLabel,
+        },
       ),
     ).not.toThrow();
   });

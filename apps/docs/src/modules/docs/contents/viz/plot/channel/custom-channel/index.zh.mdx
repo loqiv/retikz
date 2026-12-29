@@ -1,57 +1,74 @@
 ---
 title: 自定义通道
-description: 用 ChannelDefinition 把字段解析为既有 Core 属性，并通过 definitions.channels 注入 Plot 的统一通道注册表。
+description: 用纯数据映射的 ChannelDefinition 解析字段，再配合一等公民 MarkLowerDefinition（patch / replace）把通道值落到 Core 图元。
 ---
 
-在学会[字段与常量绑定](/viz/plot/channel/binding)后，可以定义自己的通道名和取值规则。本页用 `intensity` 将 `score` 映射为点的透明度：分数越高，点越不透明；切换为常量后，所有点使用同一透明度。
+在学会[字段与常量绑定](/viz/plot/channel/binding)后，可以定义自己的通道名、映射规则与图元下沉行为。本页用 `intensity` 将 `score` 映射为 `[0.3, 1]` 的数值强度，并通过 `intensity-point` 下沉补丁把它写入点的不透明度：分数越高，点越不透明；切换为固定属性后，所有点使用同一透明度。
 
 ## 适用边界
 
-- 需要新的 `encodings.channels.<name>`（或标签 `encodings.label.channels.<name>`），并希望它参与字段绑定、逐行求值和图例描述时，定义自定义通道。
-- 只改变数学映射时，使用 [Data 自定义比例尺](/viz/data/scale/custom-scale)，通过 `definitions.scales` 注入。已有通道可直接消费适用的新算法；属性校验、交付和图例仍由通道负责。
-- 字段准备、聚合或筛选属于[数据扩展](/viz/data/model/extensions)，不放进通道 resolver。
+- 需要新的 `encodings.channels.<name>`（或标签 `encodings.label.channels.<name>`），并希望它参与字段绑定、逐行求值与图例描述时，定义 `ChannelDefinition`。
+- 需要让自定义通道作用于 Core 图元属性（`mode: 'patch'`），或以自定义复合子树完全接管某类图元发射（`mode: 'replace'`）时，定义 `MarkLowerDefinition` 并通过 `mark.lower` 引用。
+- 只改变数学映射时，使用 [Data 自定义比例尺](/viz/data/scale/custom-scale)，通过 `definitions.scales` 注入；已有通道可直接消费适用的新算法。
+- 字段准备、聚合或筛选属于[数据扩展](/viz/data/model/extensions)，不放进通道或下沉定义。
 
 <ComponentAlert
   type="tip"
-  title="优先使用内置通道"
-  description="Plot 已提供较为完备的内置通道，并会持续优化。常规绘图需求优先使用内置通道；自定义通道通常用于自身业务需求或高层封装。"
+  title="优先使用内置通道与内置下沉"
+  description="Plot 已提供覆盖常见视觉属性的内置通道和四类内置图元下沉器（point / interval / path / link）。常规绘图优先组合内置能力；自定义通道与 MarkLowerDefinition 主要用于业务扩展或复合图元封装。"
 />
 
 ## 最小结果
 
-下面的 `intensity` 通道把字段值映射到 `[0.3, 1]`，固定模式使用 `properties.opacity.overall`。用面板切换字段编码与固定属性；definition、数据和宿主注入都可以从源码切换器中查看：
+下面的 `intensity` 通道只负责把 `score` 映射为 `[0.3, 1]` 并产出带 `legendForm: LegendForm.Ramp` 的描述符，`intensityPointLower` 则在内置点下沉后把 `intensity` 写入节点总不透明度；固定模式直接使用 `properties.opacity.overall`。用面板切换字段编码与固定属性，并从源码切换器中查看定义、数据与 React / Vanilla 宿主注入：
 
 <ComponentPreview
-  files={['custom-channel', 'custom-channel.preview.tsx', 'custom-channel.definition.ts', 'custom-channel.data.ts']}
+  files={[
+    'custom-channel',
+    'custom-channel.preview.tsx',
+    'custom-channel.vanilla.ts',
+    'custom-channel.definition.ts',
+    'custom-channel.data.ts',
+  ]}
   mode="showcase"
   responsive
   size="lg"
-  caption="字段绑定会保留各行 score 的强弱差异；常量绑定会让所有点使用同一透明度。"
+  caption="字段绑定会保留各行 score 的强弱差异；固定属性会让所有点使用同一透明度。"
   defaultSourceFile="custom-channel.preview.tsx"
 />
 
-示例为两个位置比例尺设置了 `domainPadding: 16`，给边缘点留出空间。字段模式会生成透明度图例；常量模式不表达数据范围，因此不显示该图例。
+示例为两个位置比例尺设置了 `domainPadding: 16`，给边缘点留出空间。字段模式会生成透明度图例；固定模式不表达数据范围，因此不显示该图例。
 
 ## 定义能力
 
-用统一的 `defineChannel` 声明视觉通道定义：
+Plot 将「数据映射到视觉值」与「把值写入 Core 图元」拆成两份职责单一的运行时定义，两者都在同一套注册与消费管线中与内置实现保持一等公民地位：
 
-| 字段       | 作用                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------ |
-| `channel`  | 唯一注册名，对应 `encodings.channels.<name>`（或 `encodings.label.channels.<name>`）                   |
-| `legend?`  | 声明图例形态                                                                                           |
-| `bind`     | 接收已预处理字段与比例尺的 `ChannelBindingContext`，返回逐行 `evaluate` 与可选 `descriptor`            |
-| `deliver?` | 按 Core 宿主（`node`、`path`、`nodeLabel`、`pathLabel`）声明投递函数；省略则供图元从 `values` 语义消费 |
+### 1. 纯数据映射通道（`defineChannel`）
 
-本例在 `deliver.node` 中将透明度逐点写入节点样式。下面是完整定义，由 React 和 Vanilla 宿主共用：
+| 字段      | 作用                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------- |
+| `channel` | 唯一注册名，对应 `encodings.channels.<name>`（或 `encodings.label.channels.<name>`）        |
+| `bind`    | 接收已预处理字段与比例尺的 `ChannelBindingContext`，返回逐行 `evaluate` 与可选 `descriptor` |
+
+通道定义不接触 Core 场景树 IR，也不假设图元形态；图例形态直接通过 `descriptor.legendForm` 自描述（颜色通道由颜色比例尺自动提供）。
+
+### 2. 图元下沉定义（`defineMarkLower`）
+
+`defineMarkLower` 支持两种模式，均通过唯一 `name` 注册（不可覆盖内置 `'point' | 'interval' | 'path' | 'link'`），并可选声明 `parseParams` 将 `mark.lower.params`（JSON 对象）校验并转换为强类型 `ctx.params`：
+
+| 模式              | 目标字段         | 回调入口与通道读取方式                                                                                                                                                  |
+| ----------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode: 'patch'`   | `marks?`（数组） | `patch`（`node` / `nodeLabel` / `path` / `pathLabel`）；在内置下沉后按项调用，通过 `ctx.channel(name)` 与 `ctx.labelChannel(labelIndex, name)` 读取                     |
+| `mode: 'replace'` | `mark`（单值）   | `lower(ctx)`；完全接管图元发射并返回 `MarkLowerOutput`，通过 `ctx.readItemChannel(itemIndex, name)` 与 `ctx.readItemLabelChannel(itemIndex, labelIndex, name)` 按项读取 |
+
+下面是完整定义，由 React、Vanilla 与 JSON IR 宿主共用：
 
 ```ts
-import { defineChannel } from '@retikz/plot';
+import { defineChannel, defineMarkLower, LegendForm } from '@retikz/plot';
 
-/** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
+/** 自定义 intensity 通道：纯数据映射，将字段值映射到 [0.3, 1] 并附带连续色带图例描述 */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  legend: 'ramp',
   bind: ctx => {
     const values = ctx.dataView.rows.map(row => Number(ctx.read(row))).filter(Number.isFinite);
     if (values.length === 0) return undefined;
@@ -73,142 +90,127 @@ export const intensityChannel = defineChannel<number>({
         domain: mapping.domain,
         range: mapping.range,
         mapping,
-        field: ctx.field,
-        fieldType: ctx.fieldType,
+        field: ctx.field.name,
+        fieldType: ctx.field.type,
+        legendForm: LegendForm.Ramp,
       },
     };
   },
-  deliver: {
-    node: (node, value, { mergeGraphicStyle }) => {
-      node.style = mergeGraphicStyle(node.style, { opacity: value });
+});
+
+/** 消费 intensity 通道的 Point 下沉补丁：在内置点下沉后将通道值写入节点总不透明度 */
+export const intensityPointLower = defineMarkLower({
+  name: 'intensity-point',
+  mode: 'patch',
+  marks: ['point'],
+  patch: {
+    node: (node, ctx) => {
+      const intensity = ctx.channel('intensity');
+      if (typeof intensity === 'number') {
+        node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity } });
+      }
     },
   },
 });
 ```
 
-`bind` 接收 `resolve` 层预处理好的字段路径 `ctx.field`、读取函数 `ctx.read`、数据视图 `ctx.dataView` 与预绑定映射能力 `ctx.mapping`，将数据范围映射到 `[0.3, 1]`（对于标准数值通道，也可以直接简写为 `ctx.mapping.numeric({ range: [0.3, 1], clamp: true })`）。返回的 `evaluate` 给出每行的透明度，`descriptor` 供图例读取数据范围和视觉范围。示例的常量模式直接设置 `properties.opacity`，不经过通道绑定。
+`bind` 接收 `resolve` 层预处理好的字段元信息 `ctx.field`（含 `name`、`type` 与 `order`）、读取函数 `ctx.read`、数据视图 `ctx.dataView` 与预绑定映射能力 `ctx.mapping`，将数据范围映射到 `[0.3, 1]`（对于标准数值通道，也可以直接简写为 `ctx.mapping.numeric({ range: [0.3, 1], clamp: true, legendForm: LegendForm.Ramp })`）。返回的 `evaluate` 给出每行的强度值，`descriptor` 附带 `legendForm: LegendForm.Ramp` 供图例读取。
 
-最后，`deliver.node` 借助上下文提供的 `mergeGraphicStyle` 将求值后的透明度安全合并到节点的 `style.opacity`；单行返回 `undefined` 时由外层统一记录诊断并跳过写入，自然回退到 `properties.opacity`。
+在下沉阶段，`intensityPointLower` 通过 `ctx.channel('intensity')` 懒读取当前项的通道值，并借助 `ctx.mergeGraphicStyle` 安全合并到节点的 `style.opacity.overall`。若某行缺值或为非有限数，`ctx.channel('intensity')` 返回 `undefined` 并自动记录诊断，节点自然回退到静态 `properties.opacity`。
 
 <ComponentAlert
   type="tip"
-  title="交付目标与执行机制（选读）"
-  description="自定义通道写入已有的 Kernel 节点、路径或标签属性，不新增渲染能力。Plot 将内置与自定义定义放入同一个 1:1 注册表，并按 deliver 声明的宿主键（node / path / nodeLabel / pathLabel）匹配图元。通道不需要判断 mark.type；只需声明支持的宿主投递函数即可。"
+  title="内置与外部一等公民（选读）"
+  description="Plot 的四个内置图元下沉器（point、interval、path、link）同样由 defineMarkLower({ mode: 'replace' }) 构建，并放在 BUILTIN_MARK_LOWERS 中。省略 mark.lower 时默认按 mark.type 分发到对应内置定义；传入自定义 patch 定义时先执行内置下沉再按项应用补丁；传入自定义 replace 定义时完全接管发射，而血缘、锚点注册与定位采集仍由框架统一托管。"
 />
 
 ## 注入与使用
 
-React 和 Vanilla 共用前面的 definition，选择与你的项目一致的宿主即可。完整示例在预览的 React / Vanilla 源码视图中；下面只列注入位置的差异。
+React、Vanilla 与 JSON IR 共用前面的两份运行时定义，选择与你的项目一致的宿主即可。完整示例在预览的源码视图中；下面对比不同入口的注入和引用方式。
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-在 `Plot` 上注入 definition，在子图元的 `encodings.channels` 中按注册名引用：
+在 `Plot` 的 `definitions` 上同时注入 `channels` 与 `markLowers`，在子图元上通过 `lower` 引用下沉定义名、通过 `encodings.channels` 绑定字段：
 
 ```tsx
-<Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
-  <PointMark encodings={{ channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+<Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel], markLowers: [intensityPointLower] }}>
+  <PointMark
+    lower="intensity-point"
+    encodings={{ channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } }}
+  />
 </Plot>
 ```
 
-自定义通道字段写入 `encodings.channels`，固定透明度使用已有的 `properties.opacity.overall`：
+固定透明度直接使用已有的 `properties.opacity.overall`：
 
 ```tsx
-<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }} />
-<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} properties={{ opacity: { overall: 0.65 } }} />
+<PointMark
+  encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}
+  properties={{ opacity: { overall: 0.65 } }}
+/>
 ```
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-在 `renderPlot` 的第三个参数中注入。这里的 `spec` 是预览 Vanilla 源码中的 Plot 配置，已经通过 `encodings.channels.intensity` 绑定 score：
+在 `renderPlot` 的第三个参数中注入 `definitions.channels` 与 `definitions.markLowers`。这里的 `spec` 是预览 `custom-channel.vanilla.ts` 中的 Plot 配置，已在点图元上声明 `lower: 'intensity-point'` 与 `encodings.channels.intensity`：
 
 ```ts
-const svg = renderPlot(spec, { points: customChannelPoints }, { definitions: { channels: [intensityChannel] } });
+const svg = renderPlot(
+  spec,
+  { points: customChannelPoints },
+  { definitions: { channels: [intensityChannel], markLowers: [intensityPointLower] } },
+);
 ```
 
-Vanilla 与 JSON 使用相同的字段名简写；只有显式选定比例尺才使用 field/scale 对象：
+</DocTab>
+<DocTab value="ir" label="JSON IR">
 
-```ts
-import type { IRPlotChannel } from '@retikz/plot';
+`IRPlot` 只保存可序列化的通道绑定和下沉引用，不包含任何函数：
 
-const fieldBinding: IRPlotChannel = 'score';
+```json
+{
+  "type": "point",
+  "lower": "intensity-point",
+  "encodings": {
+    "position": { "x": { "field": "x" }, "y": { "field": "y" } },
+    "channels": { "intensity": "score" }
+  }
+}
 ```
+
+渲染或下沉该 IR 时，在宿主运行时选项 `definitions` 中注入对应的 `channels` 与 `markLowers` 即可。
 
 </DocTab>
 </DocTabs>
 
+需要向下沉定义传递 JSON 参数时，`lower` 支持对象写法 `{ name: 'scaled-intensity', params: { scale: 0.9 } }`；对应的 `defineMarkLower` 需声明 `parseParams` 并在回调中读取 `ctx.params`：
+
+```ts
+export const scaledIntensityLower = defineMarkLower({
+  name: 'scaled-intensity',
+  mode: 'patch',
+  marks: ['point'],
+  parseParams: raw => ({ scale: typeof raw?.scale === 'number' ? raw.scale : 1 }),
+  patch: {
+    node: (node, ctx) => {
+      const intensity = ctx.channel('intensity');
+      if (typeof intensity === 'number') {
+        node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity * ctx.params.scale } });
+      }
+    },
+  },
+});
+```
+
 definition 始终留在运行时，不进入 Plot IR。
-
-## 错误与限制
-
-- 自定义名称不能覆盖内置名或重复注册；未注册、未消费的编码目标会报错。
-- 字段编码只接受非空白字段名，或必填 field/scale 的对象；数值常量放在图元支持的 properties 中。
-- 本例的 intensity 只负责字段到透明度的映射。固定模式直接设置 opacity.overall，不声明新的固定属性。
-- bind 不修改数据或生成几何，deliver 只写入宿主支持的属性；definition 留在运行时，不进入 JSON。
-
-## 相关属性
-
-以下只列本例需要的入口；完整绑定结构见[编码参考](/viz/plot/channel/reference)。
-
-<ComponentProps
-  items={[
-    {
-      name: 'defineChannel',
-      kind: 'function',
-      type: '<T extends JsonValue = JsonValue>(definition: ChannelDefinition<T>) => ChannelDefinition<T>',
-      description:
-        '定义统一视觉通道。definition 包含唯一 channel、可选 legend、bind，以及按 Core 宿主键声明的可选 deliver。',
-    },
-    {
-      name: 'ChannelDefinition',
-      kind: 'type',
-      type: 'ChannelDefinition<T extends JsonValue = JsonValue>',
-      description:
-        '视觉通道定义类型。bind 接收预处理后的 ChannelBindingContext，产出逐行 evaluate 和可选 descriptor；deliver 按 node / path / nodeLabel / pathLabel 投递，省略时交由图元从 values 语义消费。',
-    },
-    {
-      name: 'definitions.channels',
-      kind: 'property',
-      type: 'Array<AnyChannelDefinition>',
-      description:
-        'React 在 Plot props 中注入，Vanilla 在 renderPlot options 中注入。数组元素为视觉通道定义对象，属于运行时配置，不进入 IR。',
-    },
-    {
-      name: 'definitions.positionScalePolicies',
-      kind: 'property',
-      type: 'Readonly<Record<string, PositionScalePolicy>>',
-      description:
-        '为通过 definitions.scales 注册的自定义数学映射声明位置坐标轴策略（continuity、allowsBaseline 等），跨所有位置角色通用。',
-    },
-    {
-      name: 'PointMark.encodings.channels',
-      kind: 'property',
-      type: 'Record<string, IRPlotChannel>',
-      description: '以注册的自定义通道名为键绑定 IRPlotChannel；字符串值表示 Source 中的字段名。',
-    },
-  ]}
-/>
-
-## 延伸阅读
-
-<LinkedSections
-  items={[
-    { title: '实现原理', description: '追踪通道注册、解析、属性交付与图例生成。', url: '/viz/plot/channel/mechanism' },
-    {
-      title: '编码参考',
-      description: '查看绑定结构和通道定义、注册、解析与交付契约。',
-      url: '/viz/plot/channel/reference',
-    },
-    { title: '自定义比例尺', description: '扩展位置或颜色的映射规则。', url: '/viz/plot/channel/custom-channel' },
-  ]}
-/>
 
 ## 消费数学映射
 
-通道可通过 `ctx.mapping.attribute(options)`（或直接使用高层简写 `ctx.mapping.numeric`、`ctx.mapping.paint`、`ctx.mapping.direct`）复用 Plot 当前注册的 Data 比例尺定义。通道负责确定默认配置和输入字段语义、检查输出是否符合属性约束，再通过 `deliver` 写入 Core 属性。图例描述符的 `mapping` 保留同一次解析结果，避免按类型重新计算尺寸或透明度。
+通道可通过 `ctx.mapping.attribute(options)`（或直接使用高层简写 `ctx.mapping.numeric`、`ctx.mapping.paint`、`ctx.mapping.shape`、`ctx.mapping.direct`）复用 Plot 当前注册的 Data 比例尺定义与主题色板/形状序列。通道负责确定默认配置和输入字段语义、检查输出是否符合属性约束，并按需在 `descriptor` 中声明 `legendForm`；最终如何落到 Core 节点、路径或标签则交给 `MarkLowerDefinition` 决定。图例描述符的 `mapping` 保留同一次解析结果，避免按类型重新计算尺寸或透明度。
 
-本页 intensity 示例使用 `ctx.mapping.attribute` 完成线性映射与截断。`legend` 只声明图例呈现形态，本身不会替通道执行映射或校验。
+本页 intensity 示例使用 `ctx.mapping.attribute` 完成线性映射与截断，并在 `descriptor` 上声明 `legendForm: LegendForm.Ramp` 供透明度图例直接消费。
 
 ## 自定义位置消费
 
@@ -224,3 +226,96 @@ definition 始终留在运行时，不进入 Plot IR。
 />
 
 坐标范围更新需要 `rebuild`，轴刻度需要 `ticks`；自动留白还需要相应的反向映射能力。示例未提供 invert，明确关闭 `autoPadding`。这些要求由消费方提出，不进入 Data 定义的业务元数据。
+
+## 错误与限制
+
+- 自定义通道名不能覆盖内置保留名或重复注册；`markLowers` 名称同样不能为空、不能重复、也不能覆盖内置 `'point' | 'interval' | 'path' | 'link'`。
+- `mark.lower` 指向未注册名称时抛 `ProviderUnknown`；为内置下沉器传 `params`、或自定义定义的 `mark` / `marks` 不包含当前 `mark.type` 时抛 `LayoutInvalid`（空数据图元同样会执行声明级校验）。
+- 若图元绑定了自定义通道（`encodings.channels` / `encodings.label.channels`），但未通过 `mark.lower` 指定外部下沉定义（仍走内置下沉，且不是坐标系伴生通道如极坐标 `polar.pull`），Plot 会按绑定级去重发出 `unconsumed-channel` 告警（默认开启，可通过 `warnings` 选项控制）。
+- `bind` 不修改数据也不构造 Core 场景树 IR；`patch` 标签回调采用草稿隔离，抛出异常时不会留下半改状态。
+
+## 相关属性
+
+以下汇总本页示例使用的入口；完整契约见 [API 参考](/viz/plot/channel/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'defineChannel',
+      kind: 'function',
+      type: '<T extends JsonValue = JsonValue>(definition: ChannelDefinition<T>) => ChannelDefinition<T>',
+      description:
+        '定义纯数据映射视觉通道。definition 只包含唯一 channel 与 bind，产出逐行 evaluate 与可选 descriptor（含 legendForm）。',
+    },
+    {
+      name: 'ChannelDefinition',
+      kind: 'type',
+      type: 'ChannelDefinition<T extends JsonValue = JsonValue>',
+      description: '纯数据映射视觉通道定义类型，零 Core 场景树 IR 依赖；通过 descriptor.legendForm 自描述图例形态。',
+    },
+    {
+      name: 'defineMarkLower',
+      kind: 'function',
+      type: 'defineMarkLower(definition) => MarkLowerDefinition',
+      description:
+        '定义一等公民图元下沉扩展，支持 patch（基于内置结果局部修补）与 replace（完全接管结构化 MarkLowerOutput 发射），可选 parseParams 将 JSON 参数转为强类型 ctx.params。',
+    },
+    {
+      name: 'MarkLowerDefinition',
+      kind: 'type',
+      type: 'ReplaceMarkLowerDefinition<TMark> | PatchMarkLowerDefinition',
+      description:
+        '图元下沉定义联合类型；内置四类下沉器（BUILTIN_MARK_LOWERS）与外部自定义定义共享同一注册与分发契约。',
+    },
+    {
+      name: 'definitions.channels',
+      kind: 'property',
+      type: 'ReadonlyArray<AnyChannelDefinition>',
+      description: '运行时注入的自定义视觉通道定义列表，不进入 IR。',
+    },
+    {
+      name: 'definitions.markLowers',
+      kind: 'property',
+      type: 'ReadonlyArray<AnyMarkLowerDefinition>',
+      description: '运行时注入的自定义图元下沉定义列表（仅下沉阶段消费，不进入纯编译选项与 IR）。',
+    },
+    {
+      name: 'PointMark.lower',
+      kind: 'property',
+      type: 'IRPlotMarkLowerReference',
+      description:
+        '可序列化的下沉定义引用：字符串名称或 `{ name, params? }`，用于将图元绑定到指定 MarkLowerDefinition。',
+    },
+    {
+      name: 'PointMark.encodings.channels',
+      kind: 'property',
+      type: 'Record<string, IRPlotChannel>',
+      description: '以注册的自定义通道名为键绑定 IRPlotChannel；字符串值表示 Source 中的字段名。',
+    },
+    {
+      name: 'definitions.positionScalePolicies',
+      kind: 'property',
+      type: 'Readonly<Record<string, PositionScalePolicy>>',
+      description:
+        '为通过 definitions.scales 注册的自定义数学映射声明位置坐标轴策略（continuity、allowsBaseline 等），跨所有位置角色通用。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '实现原理',
+      description: '追踪纯通道注册、解析、Mark 下沉分发与图例生成。',
+      url: '/viz/plot/channel/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查看绑定结构、通道定义与 Mark 下沉扩展的完整契约。',
+      url: '/viz/plot/channel/reference',
+    },
+    { title: '自定义比例尺', description: '扩展位置或颜色的数学映射规则。', url: '/viz/data/scale/custom-scale' },
+  ]}
+/>

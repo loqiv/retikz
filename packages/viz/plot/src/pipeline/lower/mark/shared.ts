@@ -1,6 +1,5 @@
 import type {
   CssColorValue,
-  IRChild,
   IRNode,
   IRNodeDefault,
   IRNodeLabel,
@@ -16,21 +15,9 @@ import { readSourceIndex, readSourceIndices } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { CellGeometry, ChannelValueEvaluator, MarkChannels, MarkInstance } from '../../../contract';
-import type { MarkLabelFieldSource } from '../../../resolve';
-import {
-  expandLabelEntries,
-  getMarkChannelEncoding,
-  getUnencodedMarkProperty,
-  resolveLabelText,
-} from '../../../resolve';
-import type {
-  IRPlotIntervalMark,
-  IRPlotMark,
-  IRPlotMarkNodeLabel,
-  IRPlotMarkPathLabel,
-  IRPlotPointMark,
-} from '../../../schemas';
+import type { CellGeometry, MarkInstance } from '../../../contract';
+import { expandLabelEntries, getMarkChannelEncoding, getUnencodedMarkProperty } from '../../../resolve';
+import type { IRPlotMark, IRPlotMarkNodeLabel, IRPlotMarkPathLabel } from '../../../schemas';
 import {
   NODE_HOST_PROPERTY_KEYS,
   NODE_STATIC_LAYOUT_KEYS,
@@ -44,7 +31,8 @@ import type { MarkProvenance } from '../../provenance';
 import { buildDatumMeta, buildMarkLayerMeta, formatMarkLayerId } from '../../provenance';
 import type { AnchorOwner } from '../anchors';
 import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
-import type { ChannelDeliveryEntry, MarkChannelDeliveries } from './delivery';
+import { applyBuiltinNodeLabelChannels, applyBuiltinPathLabelChannels } from './builtin-channels';
+import type { MarkLowerContext, MarkLowerEmittedEntry, MarkLowerEmittedLabel, MarkLowerOutput } from './contract';
 
 /** 折线默认描边宽度（user units） */
 export const LINE_STROKE_WIDTH = 2;
@@ -111,15 +99,25 @@ export const mergeDatumEffectiveMeta = (
   ...(scopeContext ?? {}),
 });
 
+/** 构造已下沉单条数据项正向定位事实的输入参数 */
+export type BuildRenderedDatumFactInput = Readonly<{
+  basePosition: Position;
+  entity: Pick<IRNode | IRPath | IRScope, 'meta' | 'id'>;
+  transformedIndex: number | undefined;
+  markIndex: number;
+  markLayerMeta: JsonObject | undefined;
+  ctx: CoreMarkLoweringContext | undefined;
+}>;
+
 /** 构造已下沉单条数据项的正向定位事实；未启用定位收集或数据项溯源时返回 `undefined` */
-export const buildRenderedDatumFact = (
-  basePosition: Position,
-  entity: Pick<IRNode | IRPath, 'meta' | 'id'>,
-  transformedIndex: number | undefined,
-  markIndex: number,
-  markLayerMeta: JsonObject | undefined,
-  ctx: CoreMarkLoweringContext | undefined,
-): RenderedDatumFact | undefined => {
+export const buildRenderedDatumFact = ({
+  basePosition,
+  entity,
+  transformedIndex,
+  markIndex,
+  markLayerMeta,
+  ctx,
+}: BuildRenderedDatumFactInput): RenderedDatumFact | undefined => {
   if (
     ctx?.locationCollector === undefined ||
     markLayerMeta === undefined ||
@@ -139,120 +137,68 @@ export const buildRenderedDatumFact = (
 };
 
 /** 按逐行 fill / stroke 通道（及编码缺值回退常量）更新节点样式 */
-export const applyRowFillStroke = (
+export const applyItemFillStroke = (
   node: IRNode,
-  row: DataRecord | undefined,
+  itemIndex: number,
+  context: Pick<MarkLowerContext, 'readItemChannel'>,
   {
-    fillOf,
+    hasFillEncoding,
     authoredFill,
-    strokeOf,
+    hasStrokeEncoding,
     authoredStroke,
   }: Readonly<{
-    fillOf?: ChannelValueEvaluator<IRPaintValue>;
+    hasFillEncoding: boolean;
     authoredFill?: IRPaintValue;
-    strokeOf?: ChannelValueEvaluator<IRPaintValue>;
+    hasStrokeEncoding: boolean;
     authoredStroke?: IRPaintValue;
   }>,
 ): void => {
-  if (row === undefined) return;
-  const fill = fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined);
-  if (fill !== undefined) node.style = { ...node.style, fill };
-  const stroke = strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined);
-  if (stroke !== undefined) node.style = { ...node.style, stroke };
-};
-
-/** 统一为独立实例或数据行节点完成来源装饰、锚点挂载与附属标签装配 */
-export const finalizeDatumNode = (
-  base: IRNode,
-  mark: IRPlotPointMark | IRPlotIntervalMark,
-  instance: MarkInstance,
-  ctx: CoreMarkLoweringContext | undefined,
-  {
-    channels,
-    deliveries,
-    seriesValue,
-  }: Readonly<{
-    channels: MarkChannels;
-    deliveries?: MarkChannelDeliveries;
-    seriesValue?: unknown;
-  }>,
-): IRNode => {
-  if (instance.kind !== 'row') {
-    const fixedLabels = buildNodeMarkLabels(mark.properties?.label);
-    return attachMarkAnchor(
-      { ...base, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
-      mark,
-      instance,
-      ctx,
-    );
+  if (hasFillEncoding) {
+    const fill = (context.readItemChannel(itemIndex, 'fill') as IRPaintValue | undefined) ?? authoredFill;
+    if (fill !== undefined) node.style = { ...node.style, fill };
   }
-  const decorated = decorateDatum(
-    base,
-    {
-      row: instance.row,
-      transformedIndex: instance.transformedIndex,
-      markType: mark.type,
-      ...(seriesValue === undefined ? {} : { seriesValue }),
-    },
-    ctx?.provenance,
-  );
-  return attachDatumLabel(attachMarkAnchor(decorated, mark, instance, ctx), mark, {
-    row: instance.row,
-    channels,
-    deliveries,
-  });
+  if (hasStrokeEncoding) {
+    const stroke = (context.readItemChannel(itemIndex, 'stroke') as IRPaintValue | undefined) ?? authoredStroke;
+    if (stroke !== undefined) node.style = { ...node.style, stroke };
+  }
 };
 
-/** 将已就位节点组装为按颜色分组或单层默认样式的图层 Scope，并按最终发射顺序逐项触发回调 */
-export const buildNodeMarkScope = <T extends { color: CssColorValue | undefined; node: IRNode }>(
-  placed: ReadonlyArray<T>,
+/** 将节点类图元的已发射条目组装为结构化 `MarkLowerOutput`（按色分组子作用域或单层默认样式） */
+export const buildNodeMarkOutput = (
+  placed: ReadonlyArray<Readonly<{ color: CssColorValue | undefined; entry: MarkLowerEmittedEntry }>>,
   {
-    colorOf,
+    hasColorEncoding,
     styleFor,
     defaultColor = DEFAULT_FILL,
-    onEmit,
   }: Readonly<{
-    colorOf: ChannelValueEvaluator<CssColorValue> | undefined;
+    hasColorEncoding: boolean;
     styleFor: (color: IRPaintValue) => IRNodeDefault;
     defaultColor?: IRPaintValue;
-    onEmit?: (item: T) => void;
   }>,
-): IRScope => {
-  if (!colorOf) {
-    const children: Array<IRNode> = [];
-    for (const item of placed) {
-      onEmit?.(item);
-      children.push(item.node);
-    }
+): MarkLowerOutput => {
+  if (placed.length === 0) return null;
+
+  if (!hasColorEncoding) {
     return {
-      type: 'scope',
-      children,
       defaults: { node: styleFor(defaultColor) },
+      entries: placed.map(item => item.entry),
     };
   }
 
-  const groups = new Map<CssColorValue, Array<T>>();
+  const groups = new Map<CssColorValue, Array<MarkLowerEmittedEntry>>();
   for (const item of placed) {
     const fill = item.color ?? DEFAULT_FILL;
     const bucket = groups.get(fill);
-    if (bucket) bucket.push(item);
-    else groups.set(fill, [item]);
+    if (bucket) bucket.push(item.entry);
+    else groups.set(fill, [item.entry]);
   }
 
-  const children: Array<IRChild> = [...groups].map(([fill, items]) => {
-    const nodes: Array<IRNode> = [];
-    for (const item of items) {
-      onEmit?.(item);
-      nodes.push(item.node);
-    }
-    return {
-      type: 'scope',
-      children: nodes,
+  return {
+    groups: [...groups].map(([fill, entries]) => ({
       defaults: { node: styleFor(fill) },
-    };
-  });
-
-  return { type: 'scope', children };
+      entries,
+    })),
+  };
 };
 
 /** 组装图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量 */
@@ -270,7 +216,7 @@ export const buildConstantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNod
   };
 };
 
-/** 装饰数据项节点或路径所需的单行来源上下文 */
+/** 装饰数据项节点、路径或复合作用域所需的单行来源上下文 */
 export type DatumDecorationInput = Readonly<{
   /** 当前数据行 */
   row: DataRecord;
@@ -282,8 +228,8 @@ export type DatumDecorationInput = Readonly<{
   seriesValue?: unknown;
 }>;
 
-/** 在来源追踪开启时为数据项节点或路径附加逐数据项 `meta` 与稳定 `id` */
-export const decorateDatum = <T extends IRNode | IRPath>(
+/** 在来源追踪开启时为数据项节点、路径或复合作用域附加逐数据项 `meta` 与稳定 `id` */
+export const decorateDatum = <T extends IRNode | IRPath | IRScope>(
   node: T,
   datum: DatumDecorationInput,
   markProvenance?: MarkProvenance,
@@ -311,20 +257,6 @@ export const decorateDatum = <T extends IRNode | IRPath>(
   return decorated;
 };
 
-/** 解析图元标签时的可选行数据、通道解析器与投递上下文 */
-export type MarkLabelBuildOptions = Readonly<{
-  /** 所属图元（有逐行标签通道投递时提供交付上下文） */
-  mark?: IRPlotMark;
-  /** 当前数据行；独立实例省略 */
-  row?: DataRecord;
-  /** 标签字段编码配置 */
-  encodings?: MarkLabelFieldSource;
-  /** 已解析的图元语义通道集合 */
-  channels?: MarkChannels;
-  /** 已绑定的 Core 宿主标签通道投递集合 */
-  deliveries?: MarkChannelDeliveries;
-}>;
-
 const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }>(
   label: T,
 ): Omit<T, 'displayFormat'> => {
@@ -333,102 +265,79 @@ const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }
   return rest;
 };
 
+/** 附属标签构建结果：同时保留写入 Core IR 的字段值与按原始声明索引排列的标签引用列表 */
+export type BuiltMarkLabels<TOutput extends IRNodeLabel | IRPathLabel> = Readonly<{
+  value: TOutput | Array<TOutput>;
+  labels: ReadonlyArray<MarkLowerEmittedLabel>;
+}>;
+
 const buildMarkLabels = <
   TSource extends IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
   TOutput extends IRNodeLabel | IRPathLabel,
 >(
   labels: string | TSource | ReadonlyArray<string | TSource> | undefined,
-  labelDeliveriesByIndex: Readonly<Record<number, ReadonlyArray<ChannelDeliveryEntry<TOutput>>>> | undefined,
+  itemIndex: number,
+  context: Pick<MarkLowerContext, 'mark' | 'readItemLabelText' | 'readItemLabelChannel'>,
   construct: (label: TSource, text: IRTextBlock) => TOutput,
-  options?: MarkLabelBuildOptions,
-): TOutput | Array<TOutput> | undefined => {
-  const encodings = options?.encodings;
-  if (labels === undefined && encodings === undefined) return undefined;
-  const mark = options?.mark;
-  const row = options?.row;
-  const channels = options?.channels;
-  const bindings = expandLabelEntries(encodings);
+  applyBuiltinChannels: (
+    label: TOutput,
+    itemIndex: number,
+    labelIndex: number,
+    context: Pick<MarkLowerContext, 'readItemLabelChannel'>,
+  ) => void,
+): BuiltMarkLabels<TOutput> | undefined => {
+  const encodings = context.mark.encodings?.label;
   const hosts = expandLabelEntries(labels);
+  const bindings = expandLabelEntries(encodings);
   const labelCount = Math.max(hosts.length, bindings.length);
+  if (labelCount === 0) return undefined;
 
   const resolved: Array<TOutput> = [];
+  const emitted: Array<MarkLowerEmittedLabel> = [];
   for (let index = 0; index < labelCount; index += 1) {
     const label = (hosts[index] ?? {}) as TSource;
-    const labelResolver = channels?.labelTexts?.[index];
-    const text =
-      row === undefined
-        ? label.text
-        : labelResolver !== undefined
-          ? labelResolver(row)
-          : resolveLabelText(label.text, row, { field: bindings[index]?.text, displayFormat: label.displayFormat });
+    const text = context.readItemLabelText(itemIndex, index);
     if (text === undefined) continue;
     const output = construct(label, text);
-    if (row !== undefined && mark !== undefined) {
-      const labelDeliveries = labelDeliveriesByIndex?.[index];
-      if (labelDeliveries !== undefined) {
-        for (const entry of labelDeliveries) {
-          const value = entry.evaluate(row);
-          if (value !== undefined) entry.deliver(output, value, { mark, row });
-        }
-      }
-    }
+    applyBuiltinChannels(output, itemIndex, index, context);
     resolved.push(output);
+    emitted.push({ index, label: output });
   }
-  return resolved.length === 0 ? undefined : resolved.length === 1 ? resolved[0] : resolved;
+
+  if (resolved.length === 0) return undefined;
+  return {
+    value: resolved.length === 1 ? resolved[0] : resolved,
+    labels: emitted,
+  };
 };
 
-/** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */
+/** 将图元的节点标签配置与字段编码解析为 Core 节点标签，并保留每个标签的原始 0-based 声明索引 */
 export const buildNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
-  options?: MarkLabelBuildOptions,
-): IRNode['label'] | undefined =>
+  itemIndex: number,
+  context: Pick<MarkLowerContext, 'mark' | 'readItemLabelText' | 'readItemLabelChannel'>,
+): BuiltMarkLabels<IRNodeLabel> | undefined =>
   buildMarkLabels<IRPlotMarkNodeLabel, IRNodeLabel>(
     labels,
-    options?.deliveries?.nodeLabelDeliveries,
+    itemIndex,
+    context,
     (label, text) => ({ ...omitDisplayFormat(label), text }),
-    options,
+    applyBuiltinNodeLabelChannels,
   );
 
-/** 将图元的路径标签配置与字段编码解析为 Core 路径标签 */
+/** 将图元的路径标签配置与字段编码解析为 Core 路径标签，并保留每个标签的原始 0-based 声明索引 */
 export const buildGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
-  options?: MarkLabelBuildOptions,
-): IRPath['label'] | undefined =>
+  itemIndex: number,
+  context: Pick<MarkLowerContext, 'mark' | 'readItemLabelText' | 'readItemLabelChannel'>,
+): BuiltMarkLabels<IRPathLabel> | undefined =>
   buildMarkLabels<IRPlotMarkPathLabel, IRPathLabel>(
     labels,
-    options?.deliveries?.pathLabelDeliveries,
+    itemIndex,
+    context,
     (label, text) => ({ ...omitDisplayFormat(label), text }),
-    options,
+    applyBuiltinPathLabelChannels,
   );
-
-/** 位置图元附属标签挂载参数 */
-export type DatumLabelAttachOptions = Readonly<{
-  /** 当前数据行 */
-  row: DataRecord;
-  /** 当前图元语义通道集合 */
-  channels?: MarkChannels;
-  /** 当前图元已绑定宿主通道投递集合 */
-  deliveries?: MarkChannelDeliveries;
-}>;
-
-/** 当位置图元配置了标签且当前行解析出内容时，将 Core 节点标签挂载到数据项节点 */
-export const attachDatumLabel = (
-  node: IRNode,
-  mark: IRPlotPointMark | IRPlotIntervalMark,
-  { row, channels, deliveries }: DatumLabelAttachOptions,
-): IRNode => {
-  if (mark.properties?.label === undefined && mark.encodings?.label === undefined) return node;
-
-  const label = buildNodeMarkLabels(mark.properties?.label, {
-    mark,
-    row,
-    encodings: mark.encodings?.label,
-    channels,
-    deliveries,
-  });
-
-  return label === undefined ? node : { ...node, label };
-};
 
 /** 按 Core 路径宿主属性键集合提取变换、实例参与与可选圆角属性 */
 export const pickPathHostProperties = (
@@ -448,9 +357,9 @@ export const pickPathStyleProperties = (
 
 /** 预解析图元静态 Node 属性；返回前后置应用器以避免逐行重复查询与对象形状双重克隆 */
 export type StaticNodeApplier = Readonly<{
-  /** 在逐行通道投递前写入静态标量与样式基线 */
+  /** 在逐行通道写入前应用静态标量与样式基线 */
   applyBase: (node: IRNode) => void;
-  /** 若对象型静态 shape 需作为编码缺值回退，则在投递后仅于 `node.shape === undefined` 时克隆写入 */
+  /** 若对象型静态 shape 需作为编码缺值回退，则在通道写入后仅于 `node.shape === undefined` 时克隆写入 */
   applyDeferredShape?: (node: IRNode) => void;
 }>;
 
@@ -511,37 +420,6 @@ export const createStaticPathApplier = (mark: IRPlotMark): ((path: IRPath) => vo
     if (staticHost !== undefined) Object.assign(path, staticHost);
     if (staticStyle !== undefined) path.style = { ...path.style, ...staticStyle };
   };
-};
-
-/** 将已解析的逐行 Node 通道值原地写入单个 Core 节点 */
-export const applyNodeChannelDeliveries = (
-  node: IRNode,
-  mark: IRPlotMark,
-  row: DataRecord,
-  deliveries?: MarkChannelDeliveries,
-  staticApplier?: StaticNodeApplier,
-): void => {
-  const applier = staticApplier ?? createStaticNodeApplier(mark);
-  applier?.applyBase(node);
-  for (const entry of deliveries?.nodeDeliveries ?? []) {
-    const value = entry.evaluate(row);
-    if (value !== undefined) entry.deliver(node, value, { mark, row });
-  }
-  applier?.applyDeferredShape?.(node);
-};
-
-/** 将已解析的逐行 Path 通道值原地写入单个 Core 路径（不含静态基线写入） */
-export const applyPathChannelDeliveries = (
-  path: IRPath,
-  mark: IRPlotMark,
-  row: DataRecord | undefined,
-  deliveries?: MarkChannelDeliveries,
-): void => {
-  if (row === undefined) return;
-  for (const entry of deliveries?.pathDeliveries ?? []) {
-    const value = entry.evaluate(row);
-    if (value !== undefined) entry.deliver(path, value, { mark, row });
-  }
 };
 
 /** 为图元外层 Scope 挂载显式图元标识，并在开启来源追踪时补充合成 `id` 与图层来源 `meta` */

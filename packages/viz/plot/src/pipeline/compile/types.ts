@@ -1,8 +1,8 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type {
+  AnyDataReducerDefinition,
   AnyDataRegressionDefinition,
   AnyDataSelectorDefinition,
-  AnyDataReducerDefinition,
   AnyDataTransformDefinition,
   ApplyDataTransformsOptions,
   DataTransformContext,
@@ -19,11 +19,11 @@ import type {
   AnyChannelDefinition,
   AnyCoordinateDefinition,
   AnyPositionAdjustmentDefinition,
+  LabelResolver,
   PlotThemeDefinition,
   PlotWarning,
   PlotWarningCode,
   PositionScalePolicy,
-  LabelResolver,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
 import type { PlotMark } from '../../schemas';
@@ -49,8 +49,8 @@ export type PlotLayoutOverrides = {
   margin?: Partial<BoundsInsets>;
 };
 
-/** Plot 运行时扩展定义集合，内置与自定义定义共用注册与解析流程 */
-export type PlotDefinitions = {
+/** 纯编译阶段使用的领域扩展定义集合（零 Core 场景树 IR、不含 `markLowers`） */
+export type PlotCompileDefinitions = {
   /** 当前请求注入的分类顺序定义 */
   fieldOrders?: ReadonlyArray<FieldOrderDefinition>;
   /** 运行时注入的命名 Plot 主题定义 */
@@ -92,12 +92,12 @@ export type PlotImplementations = {
   dataRegressions?: ApplyDataTransformsOptions['dataRegressionImplementations'];
 };
 
-/** `createPlotCompositeDefinitions` 的运行时编译选项 */
-export type PlotsLoweringOptions = {
+/** 纯领域编译阶段选项（不含 `markLowers`，供 `compile` 与 `CompiledPlotPlan` 独立消费） */
+export type PlotCompileOptions = {
   /** 布局尺寸、字号与边距覆盖 */
   layout?: PlotLayoutOverrides;
-  /** 本次运行注入的扩展定义 */
-  definitions?: PlotDefinitions;
+  /** 纯编译阶段的扩展定义（不含 `markLowers`） */
+  definitions?: PlotCompileDefinitions;
   /** 本地同步数据计算实现 */
   implementations?: PlotImplementations;
   /**
@@ -146,15 +146,15 @@ export type PlotsLoweringOptions = {
   colorSchemes?: Record<string, (t: number) => string>;
   /**
    * 启用的运行时数据异常告警类型白名单
-   * @description 省略时默认开启 `missing-channel-value` 与 `invalid-channel-value`；传 `[]` 关闭全部告警
+   * @description 省略时默认开启 `missing-channel-value`、`invalid-channel-value` 与 `unconsumed-channel`；传 `[]` 关闭全部告警
    */
   warnings?: ReadonlyArray<PlotWarningCode>;
   /** 单次下沉完成时接收每条已启用聚合告警的回调；未提供时不向控制台输出 */
   onWarning?: (warning: PlotWarning) => void;
 };
 
-/** 本次编译使用的布局环境，不写入 Plot IR */
-export type PlotLayoutOptions = PlotsLoweringOptions & {
+/** 纯编译阶段的布局环境选项（不写入 Plot IR、不含 `markLowers`） */
+export type PlotCompileLayoutOptions = PlotCompileOptions & {
   /** 当前 Core 编译环境的文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
 };

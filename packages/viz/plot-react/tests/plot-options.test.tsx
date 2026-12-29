@@ -2,10 +2,11 @@
 
 import type { Datasets } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
+import { defineChannel, defineMarkLower, LegendForm, RetikzPlotErrorCode } from '@retikz/plot';
 import { Layout } from '@retikz/react';
 import { describe, expect, it } from 'vitest';
 
-import { IntervalMark, Plot, PointMark } from '../src';
+import { IntervalMark, Plot, PlotScale, PointMark } from '../src';
 import { renderMountedSvg } from './helpers/mounted-svg';
 
 /**
@@ -220,5 +221,119 @@ describe('<Plot> warnings 与 onWarning 透传', () => {
     expect(embeddedSvg).toContain('<svg');
     expect(embeddedA).toEqual([]);
     expect(embeddedB).toEqual(['invalid-channel-value']);
+  });
+
+  it('TC-18: React standalone 与 embedded <Plot> 透传 PointMark.lower 与 definitions.markLowers，与 JSON IR 等价且缺定义报 ProviderUnknown', () => {
+    const intensityChannel = defineChannel<number>({
+      channel: 'intensity',
+      bind: ctx => ctx.mapping.numeric({ range: [0.3, 1], clamp: true, legendForm: LegendForm.Ramp }),
+    });
+    const glowPatch = defineMarkLower({
+      name: 'glow-point',
+      mode: 'patch',
+      marks: ['point'],
+      parseParams: raw => ({ scale: typeof raw?.scale === 'number' ? raw.scale : 1 }),
+      patch: {
+        node: (node, ctx) => {
+          const intensity = ctx.channel('intensity');
+          if (typeof intensity === 'number') {
+            node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity * ctx.params.scale } });
+          }
+        },
+      },
+    });
+    const rows = [
+      { x: 0, y: 0, score: 0 },
+      { x: 10, y: 10, score: 10 },
+    ];
+    const jsonSpec: IRPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          lower: { name: 'glow-point', params: { scale: 0.9 } },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } },
+        },
+      ],
+    };
+
+    const specMarkup = renderMountedSvg(
+      <Plot
+        spec={jsonSpec}
+        datasets={{ d: rows }}
+        definitions={{ channels: [intensityChannel], markLowers: [glowPatch] }}
+      />,
+    );
+    const jsxMarkup = renderMountedSvg(
+      <Plot
+        rows={rows}
+        coordinate={{ type: 'cartesian2D' }}
+        definitions={{ channels: [intensityChannel], markLowers: [glowPatch] }}
+      >
+        <PlotScale type="linear" dimension="x" domain={[0, 10]} />
+        <PlotScale type="linear" dimension="y" domain={[0, 10]} />
+        <PointMark
+          lower={{ name: 'glow-point', params: { scale: 0.9 } }}
+          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }}
+        />
+      </Plot>,
+    );
+    expect(jsxMarkup).toBe(specMarkup);
+    expect(jsxMarkup).toContain('opacity="0.9"');
+    expect(jsxMarkup).toContain('opacity="0.27"');
+
+    const embeddedMarkup = renderMountedSvg(
+      <Layout>
+        <Plot
+          rows={rows}
+          coordinate={{ type: 'cartesian2D' }}
+          definitions={{ channels: [intensityChannel], markLowers: [glowPatch] }}
+        >
+          <PlotScale type="linear" dimension="x" domain={[0, 10]} />
+          <PlotScale type="linear" dimension="y" domain={[0, 10]} />
+          <PointMark
+            lower={{ name: 'glow-point', params: { scale: 0.9 } }}
+            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }}
+          />
+        </Plot>
+      </Layout>,
+    );
+    expect(embeddedMarkup).toContain('opacity="0.9"');
+    expect(embeddedMarkup).toContain('opacity="0.27"');
+
+    expect(() =>
+      renderMountedSvg(
+        <Plot rows={rows} coordinate={{ type: 'cartesian2D' }} definitions={{ channels: [intensityChannel] }}>
+          <PlotScale type="linear" dimension="x" domain={[0, 10]} />
+          <PlotScale type="linear" dimension="y" domain={[0, 10]} />
+          <PointMark
+            lower={{ name: 'glow-point', params: { scale: 0.9 } }}
+            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }}
+          />
+        </Plot>,
+      ),
+    ).toThrow(expect.objectContaining({ code: RetikzPlotErrorCode.ProviderUnknown }));
+
+    expect(() =>
+      renderMountedSvg(
+        <Layout>
+          <Plot rows={rows} coordinate={{ type: 'cartesian2D' }} definitions={{ channels: [intensityChannel] }}>
+            <PlotScale type="linear" dimension="x" domain={[0, 10]} />
+            <PlotScale type="linear" dimension="y" domain={[0, 10]} />
+            <PointMark
+              lower={{ name: 'glow-point', params: { scale: 0.9 } }}
+              encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }}
+            />
+          </Plot>
+        </Layout>,
+      ),
+    ).toThrow(expect.objectContaining({ code: RetikzPlotErrorCode.ProviderUnknown }));
   });
 });

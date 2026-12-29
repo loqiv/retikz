@@ -618,34 +618,37 @@ const translations: Partial<Record<string, string>> = {
   '将数据行中的原始字段值转换为目标视觉值；返回 `undefined` 表示该行跳过并触发行级诊断':
     'Parses a raw row field value into the target visual value; returning `undefined` skips the row and triggers row-level diagnostics',
   通用属性比例尺映射配置: 'General attribute scale mapping options',
-  '`operation` 省略时使用当前绑定的 `context.scale`（两者均省略时报错）；\n`values` 省略时从 `context.dataView.rows` 提取绑定字段标量；`fieldType` 省略时取 `context.fieldType`':
-    'Uses the bound `context.scale` when `operation` is omitted (throws if both are omitted); extracts field scalars from `context.dataView.rows` when `values` is omitted; uses `context.fieldType` when `fieldType` is omitted.',
+  '`operation` 省略时使用当前绑定的 `context.scale`（两者均省略时报错）；\n`values` 省略时从 `context.dataView.rows` 提取绑定字段标量；`fieldType` 省略时取 `context.field.type`':
+    'Uses the bound `context.scale` when `operation` is omitted (throws if both are omitted); extracts field scalars from `context.dataView.rows` when `values` is omitted; uses `context.field.type` when `fieldType` is omitted.',
   '显式指定或合成的比例尺操作；省略时取当前绑定 `context.scale`':
     'Explicit or synthesized scale operation; defaults to the bound `context.scale` when omitted',
   '覆盖训练值序列；省略时从 `dataView.rows` 按绑定字段提取标量':
     'Overrides training sample values; defaults to scalar values extracted from `dataView.rows` for the bound field',
-  '覆盖字段测量类型；省略时取 `context.fieldType`': 'Overrides field measurement type; defaults to `context.fieldType`',
+  '覆盖字段测量类型；省略时取 `context.field.type`':
+    'Overrides field measurement type; defaults to `context.field.type`',
   '比例尺未显式声明 `range` 时的默认输出范围': 'Fallback output range when the scale operation omits `range`',
   视觉通道绑定阶段可用的预绑定映射能力集合: 'Pre-bound mapping capabilities available during visual channel binding',
   按数值通道契约解析逐行有限数值与可选图例描述符:
     'Resolves per-row finite numeric values and an optional legend descriptor under the numeric channel contract',
   按颜色比例尺契约解析逐行颜色值与图例描述符:
     'Resolves per-row paint values and a legend descriptor under the color scale contract',
+  按形状比例尺契约解析逐行形状值与符号图例描述符:
+    'Resolves per-row shape values and a symbol legend descriptor under the shape scale contract',
   '按直接字段解析契约校验并解析非比例尺视觉值（绑定 `scale` 时报错）':
     'Validates and parses non-scaled visual values directly from field readings (throws when a `scale` is bound)',
   '解析绑定或合成比例尺操作为底层 `ScaleResolution`，与图例采样共享同一数学映射':
     'Resolves a bound or synthesized scale operation into a `ScaleResolution` shared with legend sampling',
-  '按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `fieldOrder`）':
-    'Derives an ordered categorical domain from values (defaults to the bound field column and `fieldOrder`)',
+  '按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `field.order`）':
+    'Derives an ordered categorical domain from values (defaults to the bound field column and `field.order`)',
+  视觉通道当前绑定字段的只读元信息: 'Read-only metadata for the field currently bound to a visual channel',
   视觉通道绑定上下文: 'Visual channel binding context',
-  '移除了完整 `IRPlot`、底层解析回调与行级诊断上报权限，统一由上层完成字段与比例尺预查；\n保留当前作用域的 `dataView` 以支持全列统计与自定义训练样本通道':
-    'Omits full `IRPlot`, low-level scale resolvers, and row diagnostic reporting—field and scale lookup are prepared upstream; retains the scoped `dataView` for column statistics and custom training samples.',
-  当前注册的视觉通道名称: 'Registered visual channel name',
-  当前通道消费的目标宿主类型: 'Target host consuming this channel',
-  当前绑定的图元源描述: 'Authored mark currently being bound',
+  '纯数据映射上下文，不感知图元形态、Core 宿主或主题调色板细节，统一由上层完成字段与比例尺预查；\n保留当前作用域的 `dataView` 以支持全列统计与自定义训练样本通道':
+    'Pure data-mapping context agnostic of mark shapes, Core hosts, and theme palette internals—field and scale lookup are prepared upstream; retains the scoped `dataView` for column statistics and custom training samples.',
+  '当前绑定字段的路径、已知测量类型与排序策略':
+    'Path, known measurement type, and categorical order of the bound field',
   绑定的数据字段路径: 'Bound data field path',
-  '字段在字段模型中已知的测量类型；未声明时为 `undefined`，可按需调用 `inferFieldType()`':
-    'Known measurement type from the field model; `undefined` when undeclared (call `inferFieldType()` on demand)',
+  '字段在字段模型中已知的测量类型；未声明时为 `undefined`':
+    'Known measurement type from the field model; `undefined` when undeclared',
   字段在字段模型中声明的分类排序策略: 'Categorical ordering declared for the field in the field model',
   '若绑定引用了具名比例尺，已由 `resolve` 层完成查表并校验存在性；未绑定比例尺时为 `undefined`':
     'Named scale operation already looked up and validated by the resolve layer; `undefined` when unbound',
@@ -656,6 +659,139 @@ const translations: Partial<Record<string, string>> = {
     'Lazily infers the bound field measurement type from `dataView` when `fieldType` is undeclared',
   预绑定的通道映射能力集合: 'Pre-bound channel mapping capabilities',
   按通道名称索引的逐行视觉值求值函数: 'Per-row visual value evaluators indexed by channel name',
+  '纯数据映射视觉通道定义（运行时对象，不进 IR）':
+    'Pure data-mapping visual channel definition (runtime object; never serialized into IR)',
+  '内置视觉通道、标签通道、坐标系伴生通道与用户自定义通道共用同一纯映射契约，\n只负责将数据字段映射为逐行视觉值与可选图例描述符；Core 场景树下沉由 `MarkLowerDefinition` 统一承担':
+    'Built-in visual, label, coordinate-companion, and custom channels share one pure mapping contract that produces per-row visual values and optional legend descriptors; Core scene-tree emission is owned uniformly by `MarkLowerDefinition`.',
+  '图例呈现形式；省略时该通道不参与图例呈现':
+    'Legend presentation form; when omitted, this channel does not participate in legends',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色':
+    '`values` holds per-row evaluators for all resolved mark-level channels; `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid collisions with custom channel names; `scopeStyle` holds unencoded shared static style defaults; `defaultColor` holds the fallback series color when no color encoding is bound.',
+  '透传到产出 `ValueChannelScaleDescriptor` 的图例呈现形式':
+    'Legend presentation form forwarded to the produced `ValueChannelScaleDescriptor`',
+  视觉通道绑定时的确定宿主消费面: 'Concrete host consumer surface during visual channel binding',
+  '定义视觉通道，保留 `bind` 输出的强类型推断':
+    'Defines a visual channel while preserving strongly typed `bind` output inference',
+  包含注册键与绑定函数的纯数据映射视觉通道定义:
+    'Pure data-mapping visual channel definition containing a registration key and bind function',
+  '异构注册表存储的宽类型定义（零类型擦除、不暴露 `parseParams`，天然免疫裸对象错配与对象展开替换）':
+    'Wide definition type for heterogeneous registry storage without type erasure or exposed `parseParams`, immune to raw-literal mismatch and object-spread replacement',
+  '完整下沉上下文（内置四类图元与外部 `replace` 定义完全共用；不暴露原始 evaluator 与内部 collector）':
+    'Full lowering context shared by built-in marks and custom `replace` definitions; hides raw evaluators and internal collectors',
+  当前图元完成领域编译与前置解析后的只读几何输入:
+    'Read-only compiled geometry input after domain compilation and pre-resolution',
+  当前面板的坐标系运行时帧: 'Runtime coordinate frame of the current panel',
+  正在下沉的图元声明: 'Authored mark declaration currently being lowered',
+  '图元在 Plot `marks` 中的声明索引': 'Declaration index of the mark in Plot `marks`',
+  '合并 Core 图形样式（含 `opacity` 各通道因子的权威合并语义）':
+    'Merges Core graphic styles with authoritative per-factor `opacity` merging semantics',
+  '来自 `mark.lower.params`（或经 `parseParams` 校验收窄后）的只读参数':
+    'Read-only parameters from `mark.lower.params` (or narrowed by `parseParams`)',
+  '按编译项或分段索引懒求值主通道（自动绑定该项精确诊断行游标）':
+    'Lazily evaluates a mark-level channel for an item or segment index with exact row diagnostic cursor binding',
+  '按编译项或分段索引懒求值附属标签通道（自动绑定该项精确诊断行游标）':
+    'Lazily evaluates an attached-label channel for an item or segment index with exact row diagnostic cursor binding',
+  读取当前项指定附属标签文本: 'Reads the resolved text block of an attached label for the given item',
+  '读取当前项主文本（如 Point 文本图元）':
+    'Reads the resolved main text block for the given item (e.g. text Point marks)',
+  '仅 `path` 可用：按分段代表行（绑定 `representativeRowIndex`）求值 `fill` / `stroke` 通道与静态属性优先级':
+    'Available for `path` only: evaluates `fill` / `stroke` channel vs static property precedence on the segment representative row (bound to `representativeRowIndex`)',
+  解析期确定的未编码共享静态样式默认值: 'Unencoded shared static style defaults determined during resolution',
+  '单个数据实例项的补丁上下文（Point / Interval / Link）':
+    'Patch context for a single datum instance (Point, Interval, or Link)',
+  '懒求值当前项（自动绑定精确行游标）指定主通道值':
+    'Lazily evaluates a mark-level channel on the current item with exact row cursor binding',
+  当前几何目标对应的数据实例身份: 'Datum instance identity for the current geometric target',
+  '当前项在编译项数组中的 0-based 索引': '0-based index of the current item in the compiled items array',
+  '懒求值当前项（自动绑定精确行游标）指定附属标签通道值':
+    'Lazily evaluates an attached-label channel on the current item with exact row cursor binding',
+  '来自 `mark.lower.params` 的只读参数': 'Read-only parameters from `mark.lower.params`',
+  '当前项对应的数据行（独立无数据实例为 `undefined`）':
+    'Data row for the current item (`undefined` for standalone data-less instances)',
+  '图元下沉定义（内置与外部一等公民共用）':
+    'Mark lowering definition shared as a first-class contract by built-in and custom extensions',
+  单条数据项或路径分段的结构化下沉输出条目: 'Structured lowering output entry for a single datum item or path segment',
+  '多子元素时显式指定承接 `anchorId` 与 `datumProvenance` 的主节点（须位于当前 `children` 中）':
+    'Explicit primary node receiving `anchorId` and `datumProvenance` when emitting multiple children (must belong to `children`)',
+  '产出的单个或多个 Core IR 子元素（数组不得为空）':
+    'Single or multiple emitted Core IR child elements (arrays must be non-empty)',
+  '对应 `compiled.items` 或 `compiled.segments` 的 0-based 索引（不得越界或重复）':
+    '0-based index matching `compiled.items` or `compiled.segments` (must not be out-of-range or duplicated)',
+  '可选已发射附属标签及原始索引列表，供 `patch.nodeLabel` / `patch.pathLabel` 精准定位':
+    'Optional list of emitted attached labels with original declaration indices for targeted `patch.nodeLabel` / `patch.pathLabel` hooks',
+  '可选显式正向定位坐标（省略时由框架从首项有效数组 position / 首条 move 推导）':
+    'Optional explicit forward locator position (derived by the framework from the first array position or first move step when omitted)',
+  可选已渲染系列标识: 'Optional rendered series identifier',
+  '可选分组作用域输出（支持按色提升 `defaults` 与按系列分组）':
+    'Optional grouped scope output supporting color-hoisted `defaults` and per-series grouping',
+  分组子作用域的默认样式与属性: 'Default styles and properties on the grouped sub-scope',
+  分组内包含的已发射条目: 'Emitted entries belonging to this group',
+  '分组对应的系列标识（如有）': 'Series identifier for this group, if any',
+  '已发射附属标签及其原始声明索引（兼容节点、路径与 Ribbon `kindOptions.label`）':
+    'Emitted attached label paired with its original declaration index (supports node, path, and Ribbon `kindOptions.label`)',
+  '对应 `properties.label` / `encodings.label` 的原始 0-based 声明索引':
+    'Original 0-based declaration index in `properties.label` / `encodings.label`',
+  '已写入 Core IR 中的目标标签对象引用': 'Reference to the emitted Core IR label object',
+  '节点类图元（Point / Interval）的补丁上下文': 'Patch context for node-based marks (Point and Interval)',
+  "`mode: 'replace'` 完整下沉器的统一结构化输出（支持顶层 `defaults` 与分组子作用域 `defaults` 两级结构）":
+    "Unified structured output of a `mode: 'replace'` lowerer supporting two-level top and group `defaults`",
+  '路径类图元（Path 分段 / Link 实例）的补丁上下文':
+    'Patch context for path-based marks (Path segments and Link instances)',
+  '懒求值代表行（自动绑定 `representativeRowIndex` 游标）指定主通道值':
+    'Lazily evaluates a mark-level channel on the representative row (bound to `representativeRowIndex`)',
+  懒求值代表行指定附属标签通道值: 'Lazily evaluates an attached-label channel on the representative row',
+  正在下沉的路径图元声明: 'Authored path mark declaration currently being lowered',
+  '分段代表行（`rows[0]`）': 'Representative row of the segment (`rows[0]`)',
+  当前分段包含的数据行序列: 'Ordered data rows belonging to the current segment',
+  '当前分段在 `compiled.segments` 中的 0-based 索引': '0-based index of the current segment in `compiled.segments`',
+  '当前分段所属系列标识（非系列模式省略）': 'Series identifier of the current segment (omitted in single-path mode)',
+  '路径分段的补丁上下文（Path 多行分段，不虚构单行 MarkInstance）':
+    'Patch context for a multi-row Path segment (without fabricating a single-row MarkInstance)',
+  '局部插入（`patch`）下沉定义（已由 `defineMarkLower` 闭包封装可选 `parseParams`，对外统一消费 `RawMarkLowerParams`）':
+    'Patch lowering definition whose optional `parseParams` is closure-encapsulated by `defineMarkLower`, exposing uniform `RawMarkLowerParams` consumption',
+  '局部补丁模式：先运行内置下沉器，再对产物执行补丁回调':
+    'Patch mode: runs the built-in lowerer first, then applies patch hooks to the emitted output',
+  下沉器全局唯一注册名: 'Globally unique registration name of the mark lowerer',
+  '可选适用图元范围；省略时由 `patch` 宿主槽位决定':
+    'Optional subset of supported mark types; inferred from declared `patch` host hooks when omitted',
+  '节点宿主补丁处理器（至少声明 `node` 或 `nodeLabel` 之一）':
+    'Node-host patch handlers (at least one of `node` or `nodeLabel` required)',
+  '路径宿主补丁处理器（至少声明 `path` 或 `pathLabel` 之一）':
+    'Path-host patch handlers (at least one of `path` or `pathLabel` required)',
+  '可选适用图元范围；省略时适用于所有四类图元':
+    'Optional subset of supported mark types; applies to all four built-in marks when omitted',
+  同时支持节点与路径宿主的补丁处理器: 'Patch handlers supporting both node and path hosts',
+  '完整下沉 / 完全自定义（`replace`）定义（按 `PlotMark` 分发以强绑定 `mark` 与 `compiled`，已由 `defineMarkLower` 闭包封装可选 `parseParams`）':
+    'Full replacement (`replace`) definition distributed over `PlotMark` to couple `mark` and `compiled`, with optional `parseParams` closure-encapsulated by `defineMarkLower`',
+  "内置四类图元下沉定义集合（保留名 `'point'`、`'interval'`、`'path'`、`'link'`，与外部自定义定义共享同一协议）":
+    "Collection of the four built-in mark lowering definitions (reserved names `'point'`, `'interval'`, `'path'`, `'link'`), sharing the exact same protocol as custom extensions",
+  '合并内置与外部自定义 Mark 下沉定义注册表': 'Merges built-in and custom Mark lowering definitions into one registry',
+  '内置四类图元与外部自定义下沉器按同一 `name` 唯一注册；重复名称或与内置保留名冲突时抛出 `ProviderDuplicate`':
+    'Registers built-in and custom lowerers uniquely by `name`; throws `ProviderDuplicate` on duplicates or built-in name collisions.',
+  可选的外部自定义下沉定义列表: 'Optional list of custom mark lowering definitions',
+  只读名称索引注册表: 'Read-only name-indexed mark lowering registry',
+  '定义具名 Mark 下沉器（无 `parseParams` 的 `patch` 模式）':
+    'Defines a named Mark lowerer (`patch` mode without `parseParams`)',
+  '定义具名 Mark 下沉器（带 `parseParams` 的 `patch` 模式，在编译期关联参数并在运行时不可逆闭包封装）':
+    'Defines a named Mark lowerer (`patch` mode with `parseParams`, associating typed params at compile time and encapsulating parsing in an irreversible runtime closure)',
+  '定义具名 Mark 下沉器（无 `parseParams` 的 `replace` 模式）':
+    'Defines a named Mark lowerer (`replace` mode without `parseParams`)',
+  '定义具名 Mark 下沉器（带 `parseParams` 的 `replace` 模式，在编译期关联参数并在运行时不可逆闭包封装）':
+    'Defines a named Mark lowerer (`replace` mode with `parseParams`, associating typed params at compile time and encapsulating parsing in an irreversible runtime closure)',
+  通道名称配置: 'Channel name configuration',
+  '图元下沉器序列化引用（字符串名称或 `{ name, params? }` 对象）':
+    'Serializable mark lowerer reference (name string or `{ name, params? }` object)',
+  '节点宿主补丁处理器（至少声明 `node` 或 `nodeLabel` 之一，禁止混入路径宿主处理器）':
+    'Node-host patch handlers (at least one of `node` or `nodeLabel` required; path-host handlers are disallowed)',
+  '路径宿主补丁处理器（至少声明 `path` 或 `pathLabel` 之一，禁止混入节点宿主处理器）':
+    'Path-host patch handlers (at least one of `path` or `pathLabel` required; node-host handlers are disallowed)',
+  各内置图元完成领域编译与目标解析后的只读几何输入:
+    'Read-only compiled geometry inputs per built-in mark type after domain compilation and target resolution',
+  点图元编译后的项列表与定向角色: 'Compiled point items and optional coordinate orientation role',
+  区间图元编译后的投影单元列表: 'Compiled interval projected cell items and location source',
+  '路径图元编译并转为 Core `IRStep[]` 后的分段列表': 'Compiled path segments already converted to Core `IRStep[]`',
+  连线图元完成符号目标解析与缺测端点过滤后的项列表:
+    'Compiled link items after symbolic target resolution and missing-endpoint filtering',
 };
 
 const missing = new Set<string>();

@@ -1,74 +1,64 @@
-import type { CssColorValue, IRChild, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
-import type { Position } from '@retikz/math';
+import type { CssColorValue, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
 
-import type { MarkChannels } from '../../../contract';
 import { getUnencodedMarkProperty } from '../../../resolve';
-import type { CompiledIntervalMark } from '../../compile';
-import { runWithDiagnosticRowIndex } from '../../diagnostics';
-import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
+import { PlotMark } from '../../../schemas';
 import {
-  applyNodeChannelDeliveries,
-  applyRowFillStroke,
-  attachMarkLayer,
+  evaluateBuiltinNodeChannelValues,
+  selectActiveBuiltinNodeWriters,
+  writeBuiltinNodeChannelValues,
+} from './builtin-channels';
+import type { MarkLowerEmittedEntry, ReplaceMarkLowerDefinition } from './contract';
+import { defineMarkLower } from './contract';
+import {
+  applyItemFillStroke,
   buildCellGeometryNode,
   buildConstantNodeStyleOverrides,
-  buildMarkInheritedMeta,
-  buildNodeMarkScope,
-  buildRenderedDatumFact,
+  buildNodeMarkLabels,
+  buildNodeMarkOutput,
   createStaticNodeApplier,
   DEFAULT_FILL,
-  finalizeDatumNode,
-  ZERO_OFFSET,
 } from './shared';
 
-type PlacedCellItem = {
+type PlacedCellEntry = {
   color: CssColorValue | undefined;
   node: IRNode;
   deferredStringShape?: string;
-  datumFact?: RenderedDatumFact;
+  entry: MarkLowerEmittedEntry;
 };
 
-/** 将已编译的区间图元下沉为 Core IR 图层 Scope，零二次单元投影，并正向推送最终定位事实与显式系列回退几何 */
-export const lowerCompiledIntervalMark = (
-  compiled: CompiledIntervalMark,
-  channels: MarkChannels,
-  markContext: CoreMarkLoweringContext | undefined,
-): IRChild | null => {
-  const { mark, locationSource, items } = compiled;
-  const hasExplicitSeries = mark.encodings?.series !== undefined;
-  const colorOf = channels.values?.color;
-  const authoredColor = mark.properties?.color;
-  const defaultColor = authoredColor ?? channels.defaultColor;
-  const placed: Array<PlacedCellItem> = [];
-  let sharedShape: string | null | undefined;
-  const paintFallback = {
-    fillOf: mark.encodings?.fill !== undefined && !colorOf ? channels.values?.fill : undefined,
-    authoredFill: mark.properties?.fill,
-    strokeOf: mark.encodings?.stroke !== undefined ? channels.values?.stroke : undefined,
-    authoredStroke: mark.properties?.stroke,
-  };
-  const staticCellApplier = createStaticNodeApplier(mark);
-  const deliveries = markContext?.deliveries;
-  const diagnostics = markContext?.diagnostics;
-  const collectDatumProvenance = markContext?.provenance?.context.datumProvenance === true;
-  const locationCollector = markContext?.locationCollector;
-  const offset = markContext?.offset ?? ZERO_OFFSET;
-  const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, markContext) : undefined;
-  const compiledSeriesAnchors: Array<Readonly<{ seriesValue: unknown; anchorPosition: Position }>> | undefined =
-    locationCollector !== undefined && hasExplicitSeries ? [] : undefined;
+/** 内置区间图元（`'interval'`）一等公民下沉定义（零二次单元投影，共用统一结构化输出协议） */
+export const intervalMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark.Interval> = defineMarkLower({
+  name: PlotMark.Interval,
+  mode: 'replace',
+  mark: PlotMark.Interval,
+  lower: ctx => {
+    const { mark, compiled } = ctx;
+    const { locationSource, items } = compiled;
+    const hasColorEncoding = mark.encodings?.color !== undefined;
+    const authoredColor = mark.properties?.color;
+    const defaultColor = authoredColor ?? ctx.defaultColor;
+    const paintOptions = {
+      hasFillEncoding: mark.encodings?.fill !== undefined && !hasColorEncoding,
+      authoredFill: mark.properties?.fill,
+      hasStrokeEncoding: mark.encodings?.stroke !== undefined,
+      authoredStroke: mark.properties?.stroke,
+    };
+    const staticCellApplier = createStaticNodeApplier(mark);
+    const activeNodeWriters = selectActiveBuiltinNodeWriters(mark);
+    const placed: Array<PlacedCellEntry> = [];
+    let sharedShape: string | null | undefined;
 
-  for (const item of items) {
-    const { instance, occurrenceIndex, geometry, seriesValue } = item;
-    const row = instance.kind === 'row' ? instance.row : undefined;
-    const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
-
-    runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, () => {
+    for (let itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
+      const { instance, geometry } = items[itemIndex];
       const deferredStringShape = typeof geometry.shape === 'string' ? geometry.shape : undefined;
       const cellNode = buildCellGeometryNode(geometry, { omitStringShape: true });
 
-      applyRowFillStroke(cellNode, row, paintFallback);
-      if (row !== undefined) {
-        applyNodeChannelDeliveries(cellNode, mark, row, deliveries, staticCellApplier);
+      applyItemFillStroke(cellNode, itemIndex, ctx, paintOptions);
+      if (instance.kind === 'row') {
+        staticCellApplier?.applyBase(cellNode);
+        const evaluatedChannels = evaluateBuiltinNodeChannelValues(itemIndex, ctx, activeNodeWriters);
+        writeBuiltinNodeChannelValues(cellNode, evaluatedChannels, ctx.mergeGraphicStyle);
+        staticCellApplier?.applyDeferredShape?.(cellNode);
       } else {
         staticCellApplier?.applyBase(cellNode);
         staticCellApplier?.applyDeferredShape?.(cellNode);
@@ -78,85 +68,59 @@ export const lowerCompiledIntervalMark = (
       if (sharedShape === undefined) sharedShape = candidateShape;
       else if (sharedShape !== candidateShape) sharedShape = null;
 
-      const node = finalizeDatumNode(cellNode, mark, instance, markContext, {
-        channels,
-        deliveries,
-        seriesValue: collectDatumProvenance ? seriesValue : undefined,
-      });
+      const builtLabels = buildNodeMarkLabels(mark.properties?.label, itemIndex, ctx);
+      if (builtLabels !== undefined) cellNode.label = builtLabels.value;
 
-      const datumFact = Array.isArray(node.position)
-        ? buildRenderedDatumFact(
-            locationSource === 'projectCell' ? (geometry.anchor ?? geometry.position) : node.position,
-            node,
-            transformedIndex,
-            compiled.markIndex,
-            markLayerMeta,
-            markContext,
-          )
-        : undefined;
-      if (compiledSeriesAnchors !== undefined && transformedIndex !== undefined && seriesValue != null) {
-        const anchorBase = geometry.anchor ?? geometry.position;
-        compiledSeriesAnchors.push({
-          seriesValue,
-          anchorPosition: [anchorBase[0] + offset[0], anchorBase[1] + offset[1]],
-        });
-      }
+      const color =
+        instance.kind === 'row' && hasColorEncoding
+          ? ((ctx.readItemChannel(itemIndex, 'color') as CssColorValue | undefined) ?? authoredColor)
+          : undefined;
+
+      const locatorPosition = locationSource === 'projectCell' ? (geometry.anchor ?? geometry.position) : undefined;
 
       placed.push({
-        color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
-        node,
+        color,
+        node: cellNode,
         ...(deferredStringShape !== undefined ? { deferredStringShape } : {}),
-        ...(datumFact !== undefined ? { datumFact } : {}),
+        entry: {
+          itemIndex,
+          children: cellNode,
+          ...(builtLabels === undefined ? {} : { labels: builtLabels.labels }),
+          ...(locatorPosition === undefined ? {} : { locatorPosition }),
+        },
       });
-    });
-  }
+    }
 
-  if (placed.length === 0) return null;
+    if (placed.length === 0) return null;
 
-  if (locationCollector !== undefined && compiledSeriesAnchors !== undefined && compiledSeriesAnchors.length > 0) {
-    locationCollector.recordIntervalSeriesScope({
-      markIndex: compiled.markIndex,
-      markType: mark.type,
-      ...(markContext?.scopeContext === undefined ? {} : { scopeContext: markContext.scopeContext }),
-      entries: compiledSeriesAnchors,
-    });
-  }
-
-  const resolvedSharedShape = typeof sharedShape === 'string' ? sharedShape : undefined;
-  if (resolvedSharedShape === undefined) {
-    for (const item of placed) {
-      if (item.deferredStringShape !== undefined && item.node.shape === undefined) {
-        item.node.shape = item.deferredStringShape;
+    const resolvedSharedShape = typeof sharedShape === 'string' ? sharedShape : undefined;
+    if (resolvedSharedShape === undefined) {
+      for (const item of placed) {
+        if (item.deferredStringShape !== undefined && item.node.shape === undefined) {
+          item.node.shape = item.deferredStringShape;
+        }
       }
     }
-  }
 
-  const defaultFill = getUnencodedMarkProperty(mark, 'fill') ?? defaultColor ?? DEFAULT_FILL;
-  const defaultStroke = getUnencodedMarkProperty(mark, 'stroke');
-  const constantOverrides = buildConstantNodeStyleOverrides(mark).style;
-  const styleFor = (fill: IRPaintValue): IRNodeDefault => ({
-    ...(resolvedSharedShape !== undefined ? { shape: resolvedSharedShape } : {}),
-    style: {
-      strokeWidth: defaultStroke === undefined ? 0 : 1,
-      ...(typeof fill === 'string' ? { color: fill } : {}),
-      fill,
-      ...(defaultStroke !== undefined ? { stroke: defaultStroke } : {}),
-      ...constantOverrides,
-    },
-    layout: { padding: 0 },
-  });
+    const defaultFill = getUnencodedMarkProperty(mark, 'fill') ?? defaultColor ?? DEFAULT_FILL;
+    const defaultStroke = getUnencodedMarkProperty(mark, 'stroke');
+    const constantOverrides = buildConstantNodeStyleOverrides(mark).style;
+    const styleFor = (fill: IRPaintValue): IRNodeDefault => ({
+      ...(resolvedSharedShape !== undefined ? { shape: resolvedSharedShape } : {}),
+      style: {
+        strokeWidth: defaultStroke === undefined ? 0 : 1,
+        ...(typeof fill === 'string' ? { color: fill } : {}),
+        fill,
+        ...(defaultStroke !== undefined ? { stroke: defaultStroke } : {}),
+        ...constantOverrides,
+      },
+      layout: { padding: 0 },
+    });
 
-  const layer = buildNodeMarkScope(placed, {
-    colorOf,
-    styleFor,
-    defaultColor: defaultFill,
-    onEmit:
-      locationCollector === undefined
-        ? undefined
-        : item => {
-            if (item.datumFact !== undefined) locationCollector.recordDatumFact(item.datumFact);
-          },
-  });
-
-  return attachMarkLayer(layer, mark, markContext);
-};
+    return buildNodeMarkOutput(placed, {
+      hasColorEncoding,
+      styleFor,
+      defaultColor: defaultFill,
+    });
+  },
+});

@@ -1,8 +1,8 @@
 import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { PlotWarning, PlotWarningCode } from '../contract';
-import { DEFAULT_PLOT_WARNINGS } from '../contract';
+import type { PlotWarning } from '../contract';
+import { DEFAULT_PLOT_WARNINGS, PlotWarningCode } from '../contract';
 import type { PlotWarningEvent, PlotWarningReporter } from '../resolve';
 import type { IRPlotMark } from '../schemas';
 import { isBuiltinChannelName } from '../schemas';
@@ -128,7 +128,8 @@ export const createPlotWarningCollector = (
         report: event => {
           if (sealed || collectorMuted || cursor.muted || !enabled.has(event.code)) return;
           const key = `${markIndex}\0${event.channel}\0${event.labelIndex ?? ''}\0${event.code}`;
-          const rowIndex = getDiagnosticRowIndex(event);
+          const isBindingLevelWarning = event.code === PlotWarningCode.UnconsumedChannel;
+          const rowIndex = isBindingLevelWarning ? undefined : getDiagnosticRowIndex(event);
           let bucket = buckets.get(key);
           if (bucket === undefined) {
             bucket = {
@@ -139,12 +140,15 @@ export const createPlotWarningCollector = (
               channel: event.channel,
               ...(event.labelIndex === undefined ? {} : { labelIndex: event.labelIndex }),
               ...(event.field === undefined ? {} : { field: event.field }),
-              count: 0,
+              count: isBindingLevelWarning ? 1 : 0,
               seenRowIndices: new Set(),
               sampleRowIndices: [],
               message: event.message,
             };
             buckets.set(key, bucket);
+            if (isBindingLevelWarning) return;
+          } else if (isBindingLevelWarning) {
+            return;
           }
 
           if (rowIndex !== undefined) {
@@ -176,7 +180,10 @@ export const createPlotWarningCollector = (
               ...(bucket.field === undefined ? {} : { field: bucket.field }),
               count: bucket.count,
               sampleRowIndices: Object.freeze([...bucket.sampleRowIndices]),
-              message: `${bucket.message} (${bucket.count} row${bucket.count === 1 ? '' : 's'})`,
+              message:
+                bucket.code === PlotWarningCode.UnconsumedChannel
+                  ? bucket.message
+                  : `${bucket.message} (${bucket.count} row${bucket.count === 1 ? '' : 's'})`,
             }),
           ),
       ),
@@ -186,19 +193,26 @@ export const createPlotWarningCollector = (
 /** 将 `PlotWarning` 映射为相对 `IRPlot` 根的属性路径，供 Core `CompositeContext.warn` 桥接 */
 export const buildPlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
   const base: Array<string | number> = ['marks', warning.markIndex, 'encodings'];
-  if (warning.channel.startsWith('label.')) {
+  if (warning.labelIndex !== undefined && warning.channel.startsWith('label.')) {
     const target = warning.channel.slice('label.'.length);
-    const labelBase: Array<string | number> = [
-      ...base,
-      'label',
-      ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]),
-    ];
+    const labelBase: Array<string | number> = [...base, 'label', warning.labelIndex];
+    if (warning.code === PlotWarningCode.UnconsumedChannel) {
+      return [...labelBase, 'channels', target];
+    }
     return BUILTIN_LABEL_CHANNELS.has(target)
       ? [...labelBase, ...target.split('.')]
       : [...labelBase, 'channels', target];
   }
+  if (warning.code === PlotWarningCode.UnconsumedChannel) {
+    return [...base, 'channels', warning.channel];
+  }
   if (warning.channel === 'opacity') return [...base, 'opacity', 'overall'];
-  if (isBuiltinChannelName(warning.channel) || BUILTIN_MARK_DIRECT_CHANNELS.has(warning.channel)) {
+  if (
+    isBuiltinChannelName(warning.channel) ||
+    (warning.code === PlotWarningCode.SkippedPositionDatum &&
+      warning.markType === 'link' &&
+      BUILTIN_MARK_DIRECT_CHANNELS.has(warning.channel))
+  ) {
     return [...base, ...warning.channel.split('.')];
   }
   return [...base, 'channels', warning.channel];

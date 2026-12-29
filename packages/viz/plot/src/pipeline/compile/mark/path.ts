@@ -28,7 +28,7 @@ export const evaluateMarkPaint = (
   mark: IRPlotMark,
   channels: MarkChannels,
   channel: 'fill' | 'stroke',
-  rows: Array<DataRecord>,
+  rows: ReadonlyArray<DataRecord>,
   fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
   const evaluator = channels.values?.[channel];
@@ -75,7 +75,11 @@ export const compilePathMark = (
 
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
-  const indexedRows: Array<IndexedPathRow> = rows.map((row, index) => ({ row, occurrenceIndex: rowOffset + index }));
+  const indexedRows: Array<IndexedPathRow> = rows.map((row, index) => ({
+    row,
+    panelRowIndex: index,
+    occurrenceIndex: rowOffset + index,
+  }));
 
   const onSkippedRow = (entry: IndexedPathRow): void => {
     assertFixedRolesMapped(mark, frame);
@@ -124,6 +128,7 @@ export const compilePathMark = (
           return [
             {
               rows: runRows,
+              rowIndices: run.map(entry => entry.panelRowIndex),
               ...(representativeRowIndex === undefined ? {} : { representativeRowIndex }),
               curve,
             },

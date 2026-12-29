@@ -3,9 +3,14 @@ import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundati
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
 
-import { formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import { CoordinateArrangementKind, ViewPolicySchema, ViewScalePolicy, ViewSpacingSchema } from './_shared';
+import {
+  CoordinateArrangementKind,
+  formatTrackViewId,
+  ViewPolicySchema,
+  ViewScalePolicy,
+  ViewSpacingSchema,
+} from './_shared';
 
 /** 共享轨道排列的 frame 共享模式 */
 export const TrackFrameMode = {

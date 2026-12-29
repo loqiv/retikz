@@ -2,7 +2,7 @@ import { PlotSchema } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
 
 import { customChannelPoints } from './custom-channel.data';
-import { intensityChannel } from './custom-channel.definition';
+import { intensityChannel, intensityPointLower } from './custom-channel.definition';
 
 const spec = PlotSchema.parse({
   namespace: 'plot',
@@ -16,7 +16,7 @@ const spec = PlotSchema.parse({
   marks: [
     {
       type: 'point',
-
+      lower: 'intensity-point',
       encodings: { channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: { size: 8, color: '#2563eb' },
     },
@@ -31,5 +31,8 @@ const spec = PlotSchema.parse({
 export const svg = renderPlot(
   spec,
   { points: customChannelPoints },
-  { layout: { width: 440, height: 260 }, definitions: { channels: [intensityChannel] } },
+  {
+    layout: { width: 440, height: 260 },
+    definitions: { channels: [intensityChannel], markLowers: [intensityPointLower] },
+  },
 );

@@ -14,7 +14,7 @@ import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../sr
 import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { decodeFacetAddressValue, encodeFacetAddressValue } from '../../src/pipeline/locator';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -1549,9 +1549,15 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     const inPlaceMutateChannel = defineChannel<number>({
       channel: 'inPlaceShift',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
-      deliver: {
-        node: (node, value) => {
-          if (Array.isArray(node.position)) {
+    });
+    const inPlaceShiftPatch = defineMarkLower({
+      name: 'in-place-shift-patch',
+      mode: 'patch',
+      marks: ['interval'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('inPlaceShift');
+          if (typeof value === 'number' && Array.isArray(node.position)) {
             node.position[0] += value;
           }
         },
@@ -1571,6 +1577,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       marks: [
         {
           type: 'interval',
+          lower: 'in-place-shift-patch',
           encodings: {
             position: { x: { field: 'c' }, y: { field: 'v' } },
             series: 'c',
@@ -1584,7 +1591,11 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { d: [{ c: 'A', v: 5, dx: 200 }] },
       {
         layout: { width: 200, height: 100 },
-        definitions: { coordinates: [customNoAnchorCoord], channels: [inPlaceMutateChannel] },
+        definitions: {
+          coordinates: [customNoAnchorCoord],
+          channels: [inPlaceMutateChannel],
+          markLowers: [inPlaceShiftPatch],
+        },
         environment: {},
       },
     );
@@ -1630,6 +1641,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       marks: [
         {
           type: 'interval',
+          lower: 'in-place-shift-patch',
           encodings: { position: { x: { field: 'c' }, y: { field: 'v' } }, channels: { inPlaceShift: 'dx' } },
         },
       ],
@@ -1639,7 +1651,11 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { d: [{ c: 'A', v: 5, dx: 0 }] },
       {
         layout: { width: 200, height: 100 },
-        definitions: { coordinates: [defaultContourCoord], channels: [inPlaceMutateChannel] },
+        definitions: {
+          coordinates: [defaultContourCoord],
+          channels: [inPlaceMutateChannel],
+          markLowers: [inPlaceShiftPatch],
+        },
         environment: {},
       },
     );
@@ -1648,7 +1664,11 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { d: [{ c: 'A', v: 5, dx: 75 }] },
       {
         layout: { width: 200, height: 100 },
-        definitions: { coordinates: [defaultContourCoord], channels: [inPlaceMutateChannel] },
+        definitions: {
+          coordinates: [defaultContourCoord],
+          channels: [inPlaceMutateChannel],
+          markLowers: [inPlaceShiftPatch],
+        },
         environment: {},
       },
     );
@@ -1687,9 +1707,17 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     const symbolicPosChannel = defineChannel<string>({
       channel: 'symbolicPos',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
-      deliver: {
-        node: (node, value) => {
-          node.position = { of: value, offset: [0, 0] };
+    });
+    const symbolicPosPatch = defineMarkLower({
+      name: 'symbolic-pos-patch',
+      mode: 'patch',
+      marks: ['interval'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('symbolicPos');
+          if (typeof value === 'string') {
+            node.position = { of: value, offset: [0, 0] };
+          }
         },
       },
     });
@@ -1707,6 +1735,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       marks: [
         {
           type: 'interval',
+          lower: 'symbolic-pos-patch',
           encodings: {
             position: { x: { field: 'c' }, y: { field: 'v' } },
             series: 's',
@@ -1720,7 +1749,11 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { d: [{ c: 'A', v: 5, s: 'S1', target: 'anchor-1' }] },
       {
         layout: { width: 200, height: 100 },
-        definitions: { coordinates: [countingCoord], channels: [symbolicPosChannel] },
+        definitions: {
+          coordinates: [countingCoord],
+          channels: [symbolicPosChannel],
+          markLowers: [symbolicPosPatch],
+        },
         environment: {},
       },
     );
@@ -1866,13 +1899,20 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     // 首条 move 是符号目标，后续 move 是数组坐标 -> 绝不跳查后续 move，返回 null
     expect(symLocator.datum(0, { markIndex: 1 })).toBeNull();
 
-    // writer 清空 move 后无 move -> 返回 null
+    // patch 清空 move 后无 move -> 返回 null
     const stripMoveChannel = defineChannel<number>({
       channel: 'stripMove',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
-      deliver: {
-        path: path => {
-          path.children = path.children.filter(step => step.kind !== 'move');
+    });
+    const stripMovePatch = defineMarkLower({
+      name: 'strip-move-patch',
+      mode: 'patch',
+      marks: ['link'],
+      patch: {
+        path: (path, ctx) => {
+          if (ctx.channel('stripMove') !== undefined) {
+            path.children = path.children.filter(step => step.kind !== 'move');
+          }
         },
       },
     });
@@ -1889,6 +1929,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       marks: [
         {
           type: 'link',
+          lower: 'strip-move-patch',
           encodings: {
             from: { x: { field: 'x' }, y: { field: 'y' } },
             to: { x: { field: 'x2' }, y: { field: 'y2' } },
@@ -1900,7 +1941,11 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     const noMoveLocator = createPlotLocator(
       noMoveSpec,
       { d: [{ x: 1, y: 1, x2: 8, y2: 8, flag: 1 }] },
-      { layout: { width: 200, height: 100 }, definitions: { channels: [stripMoveChannel] }, environment: {} },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { channels: [stripMoveChannel], markLowers: [stripMovePatch] },
+        environment: {},
+      },
     );
     expect(noMoveLocator.datum(0, { markIndex: 0 })).toBeNull();
   });

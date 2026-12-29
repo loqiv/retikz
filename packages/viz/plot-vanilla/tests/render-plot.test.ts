@@ -1,7 +1,14 @@
 import type { Datasets } from '@retikz/data';
 import { defineFieldOrder } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
-import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
+import {
+  createPlotCompositeDefinitions,
+  defineChannel,
+  defineMarkLower,
+  definePositionAdjustment,
+  LegendForm,
+  RetikzPlotErrorCode,
+} from '@retikz/plot';
 import { compileToScene, embed, renderToSvg, scene as createScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
@@ -21,7 +28,7 @@ import {
   smoothData,
 } from '../../plot/tests/helpers/plot-spec-fixtures';
 import type { InputPlotEmbed } from '../src';
-import { plotInputEmbedAdapter, renderPlot } from '../src';
+import { plot, plotInputEmbedAdapter, renderPlot } from '../src';
 import { compileTestResult } from './helpers/compilation';
 
 const spec: IRPlot = {
@@ -739,4 +746,79 @@ it('透传 warnings 白名单与 onWarning 回调并保持 renderPlot 字符串�
   expect(renderToSvg(siblingResult.scene)).toContain('<svg');
   expect(siblingA).toEqual([]);
   expect(siblingB).toEqual(['invalid-channel-value']);
+});
+
+it('TC-18: Vanilla plot() + renderPlot 透传 mark.lower 与 definitions.markLowers，与 JSON IR 等价且缺定义报 ProviderUnknown', () => {
+  const intensityChannel = defineChannel<number>({
+    channel: 'intensity',
+    bind: ctx => ctx.mapping.numeric({ range: [0.3, 1], clamp: true, legendForm: LegendForm.Ramp }),
+  });
+  const glowPatch = defineMarkLower({
+    name: 'glow-point',
+    mode: 'patch',
+    marks: ['point'],
+    parseParams: raw => ({ scale: typeof raw?.scale === 'number' ? raw.scale : 1 }),
+    patch: {
+      node: (node, ctx) => {
+        const intensity = ctx.channel('intensity');
+        if (typeof intensity === 'number') {
+          node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity * ctx.params.scale } });
+        }
+      },
+    },
+  });
+
+  const rows = [
+    { x: 0, y: 0, score: 0 },
+    { x: 10, y: 10, score: 10 },
+  ];
+  const jsonSpec: IRPlot = {
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'd' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10] },
+      { type: 'linear', name: 'y', domain: [0, 10] },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [
+      {
+        type: 'point',
+        lower: { name: 'glow-point', params: { scale: 0.9 } },
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } },
+      },
+    ],
+  };
+  const vanillaSpec = plot({
+    data: { reference: 'd' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10] },
+      { type: 'linear', name: 'y', domain: [0, 10] },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [
+      {
+        type: 'point',
+        lower: { name: 'glow-point', params: { scale: 0.9 } },
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } },
+      },
+    ],
+  });
+
+  const jsonSvg = renderPlot(
+    jsonSpec,
+    { d: rows },
+    { definitions: { channels: [intensityChannel], markLowers: [glowPatch] } },
+  );
+  const vanillaSvg = renderPlot(
+    vanillaSpec,
+    { d: rows },
+    { definitions: { channels: [intensityChannel], markLowers: [glowPatch] } },
+  );
+  expect(vanillaSvg).toBe(jsonSvg);
+  expect(vanillaSvg).toContain('opacity="0.9"');
+
+  expect(() => renderPlot(vanillaSpec, { d: rows }, { definitions: { channels: [intensityChannel] } })).toThrow(
+    expect.objectContaining({ code: RetikzPlotErrorCode.ProviderUnknown }),
+  );
 });

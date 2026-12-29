@@ -1,5 +1,6 @@
 export {
   AnchorIdSchema,
+  MarkLowerReferenceSchema,
   MarkNodeLabelListSchema,
   MarkNodeLabelSchema,
   MarkPathLabelListSchema,
@@ -8,6 +9,7 @@ export {
 } from './_shared';
 export type {
   IRPlotAnchorId,
+  IRPlotMarkLowerReference,
   IRPlotMarkNodeLabel,
   IRPlotMarkNodeLabelList,
   IRPlotMarkPathLabel,

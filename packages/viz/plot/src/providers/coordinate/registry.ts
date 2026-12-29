@@ -1,7 +1,8 @@
 import type { AnyCoordinateDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { DimensionRole } from '../../shared';
-import { CARTESIAN_COORDINATES, POLAR_COORDINATES } from './features';
+import { CARTESIAN_COORDINATES } from './cartesian';
+import { POLAR_COORDINATES } from './polar';
 
 const CANONICAL_ROLE_ORDER = [DimensionRole.X, DimensionRole.Y, DimensionRole.Z] as const;
 

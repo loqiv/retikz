@@ -22,9 +22,10 @@ import { PathClosureKind, PathCurve } from '../../../schemas';
 import { expandStepVertices2D, pointsToCompiledPathCurve } from './path-curve';
 import type { CompiledPathCurve } from './types';
 
-/** 携带稳定 0-based 展平行出现位置的数据行包装（避免重复行对象引用导致代表行诊断丢失） */
+/** 携带面板局部行索引与稳定 0-based 展平行出现位置的数据行包装（避免重复行对象引用导致代表行诊断或部分发射过滤丢失） */
 export type IndexedPathRow = Readonly<{
   row: DataRecord;
+  panelRowIndex: number;
   occurrenceIndex: number;
 }>;
 
@@ -35,6 +36,8 @@ export type PathRowSegment = Array<IndexedPathRow>;
 export type CompiledPathCurveSegment = Readonly<{
   /** 本段对应的数据行 */
   rows: Array<DataRecord>;
+  /** 本段各顶点在当前面板数据源中的 0-based 局部行索引 */
+  rowIndices: ReadonlyArray<number>;
   /** 本段代表行的 0-based 展平出现索引 */
   representativeRowIndex?: number;
   /** 本段生成的纯领域曲线表示 */
@@ -278,6 +281,7 @@ const toCurveSegment = (
   const representativeRowIndex = segmentEntries.at(0)?.occurrenceIndex;
   return {
     rows: segmentEntries.map(entry => entry.row),
+    rowIndices: segmentEntries.map(entry => entry.panelRowIndex),
     ...(representativeRowIndex === undefined ? {} : { representativeRowIndex }),
     curve,
     ...(bridgesNulls === true ? { bridgesNulls: true } : {}),

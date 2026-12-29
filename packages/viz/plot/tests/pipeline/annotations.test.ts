@@ -5,11 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { defineChannel } from '../../src/contract';
-import { createCartesianCoordinate } from '../../src/geometry';
 import { preparePlotData } from '../../src/pipeline/compile';
 import { createPlotLineageLocator, lowerPlotWithLineage } from '../../src/pipeline/lineage';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { MARK_REGISTRY } from '../../src/providers';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
+import { createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlotMark } from '../../src/schemas';
 import { MarkSchema, PlotSchema, PointMarkSchema } from '../../src/schemas';
@@ -92,6 +91,7 @@ describe('独立注释', () => {
       { ...point, properties: { text: 'target', font: { size: 24 } } },
       {
         ...point,
+        lower: 'test-width-patch',
         encodings: { ...point.encodings, shape: 'shape', channels: { testWidth: 'shape' } },
         properties: {},
       },
@@ -100,13 +100,19 @@ describe('独立注释', () => {
     const custom = defineChannel<number>({
       channel: 'testWidth',
       bind: () => ({ evaluate }),
-      deliver: {
-        node: (node, value) => {
-          node.style = { ...node.style, strokeWidth: value };
+    });
+    const customPatch = defineMarkLower({
+      name: 'test-width-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('testWidth');
+          if (typeof value === 'number') node.style = { ...node.style, strokeWidth: value };
         },
       },
     });
-    const options = { textMeasurer: measureLabel, definitions: { channels: [custom] } };
+    const options = { textMeasurer: measureLabel, definitions: { channels: [custom], markLowers: [customPatch] } };
     const output = nodes(lowerPlotCandidate(source, { data: [] }, options).child);
 
     expect(output).toHaveLength(2);

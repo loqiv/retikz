@@ -3,13 +3,12 @@ import type { ScaleDefinition } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
-  AnyChannelDefinition,
   ChannelScaleDescriptor,
   ColorChannelScaleDescriptor,
   ColorScale,
   ValueChannelScaleDescriptor,
 } from '../contract';
-import { RetikzPlotError } from '../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
 import { LegendForm } from '../shared';
 import { requireScaleDefinition } from './scale';
@@ -83,13 +82,13 @@ const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ChannelScale
   }
 };
 
-/** 按图例目标通道与可选比例尺名称筛选唯一的活动通道描述符，存在多比例尺歧义时抛出错误 */
-const selectLegendEntry = (
+/** 按图例目标通道与可选比例尺名称筛选活动通道描述符列表，存在多比例尺歧义时抛出错误 */
+const selectLegendEntries = (
   guide: IRPlotLegendGuide,
   entries: ReadonlyArray<LegendChannelEntry>,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
   scaleRegistry: ReadonlyMap<string, ScaleDefinition>,
-): LegendChannelEntry | undefined => {
+): ReadonlyArray<LegendChannelEntry> => {
   const matched = entries.filter(
     ({ descriptor }) =>
       descriptor.channel === guide.channel && (guide.scale === undefined || descriptor.scaleName === guide.scale),
@@ -117,7 +116,7 @@ const selectLegendEntry = (
       throw new RetikzPlotError(`plot: legend channel "${guide.channel}" has no bound scale named "${guide.scale}"`);
     }
 
-    return matched[0];
+    return matched;
   }
 
   const signatures = new Set(matched.map(({ descriptor }) => descriptorSignatureOf(descriptor)));
@@ -127,21 +126,21 @@ const selectLegendEntry = (
     );
   }
 
-  return matched[0];
+  return matched;
 };
 
-/** 解析图例绑定的颜色比例尺或非位置通道形态，并在多比例尺歧义或缺失绑定时报错 */
+/** 解析图例绑定的颜色比例尺或非位置通道形态，并在多比例尺歧义、形态冲突或缺失绑定时报错 */
 export const resolveLegendBinding = (
   guide: IRPlotLegendGuide,
   entries: ReadonlyArray<LegendChannelEntry>,
   context: {
     scaleByName: ReadonlyMap<string, IRPlotScaleOperation>;
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-    channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   },
 ): LegendBindingResolution => {
-  const { scaleByName, scaleRegistry, channelRegistry } = context;
-  const selected = selectLegendEntry(guide, entries, scaleByName, scaleRegistry);
+  const { scaleByName, scaleRegistry } = context;
+  const matched = selectLegendEntries(guide, entries, scaleByName, scaleRegistry);
+  const selected = matched.at(0);
   const descriptor = selected?.descriptor;
   if (descriptor !== undefined && 'colorScale' in descriptor) {
     if (guide.symbols === undefined) return { kind: 'color', descriptor } as const;
@@ -188,30 +187,38 @@ export const resolveLegendBinding = (
     );
   }
 
-  // 非 color 通道：descriptor 提供 domain / range，definition.legend 决定可视形态
+  // 非 color 通道：descriptor 自包含 domain / range / legendForm，无需二次反查通道注册表
   if (descriptor === undefined) {
     throw new RetikzPlotError(
       `plot: legend channel "${guide.channel}" has no bound scale or active channel descriptor; cannot derive a legend`,
     );
   }
 
-  const channelDefinition = channelRegistry.get(guide.channel);
-  const legendForm =
-    channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
+  const valueDescriptors = matched
+    .map(entry => entry.descriptor)
+    .filter((candidate): candidate is ValueChannelScaleDescriptor => !('colorScale' in candidate));
+  const declaredForms = new Set<LegendForm | undefined>(valueDescriptors.map(candidate => candidate.legendForm));
+  if (declaredForms.size > 1) {
+    throw new RetikzPlotError(
+      `plot: legend channel "${guide.channel}" has conflicting legendForm descriptors across bindings`,
+      {
+        code: RetikzPlotErrorCode.GuideInvalid,
+        details: { channel: guide.channel },
+      },
+    );
+  }
+
+  const legendForm = descriptor.legendForm;
   if (legendForm === undefined) {
-    throw new RetikzPlotError(`plot: channel "${guide.channel}" does not declare a legend form`);
+    throw new RetikzPlotError(`plot: channel "${guide.channel}" does not declare a legend form`, {
+      code: RetikzPlotErrorCode.GuideInvalid,
+      details: { channel: guide.channel },
+    });
   }
 
   // 共享透明度比例尺的所有 mark 颜色一致时才继承，避免取首个 mark 的颜色误导读者
   const opacityColors = new Set<CssColorValue>(
-    guide.channel === 'opacity'
-      ? entries
-          .filter(
-            ({ descriptor: candidate }) =>
-              candidate.channel === 'opacity' && (guide.scale === undefined || candidate.scaleName === guide.scale),
-          )
-          .map(entry => entry.sampleColor ?? 'currentColor')
-      : [],
+    guide.channel === 'opacity' ? matched.map(entry => entry.sampleColor ?? 'currentColor') : [],
   );
   const opacityColor: CssColorValue = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
 

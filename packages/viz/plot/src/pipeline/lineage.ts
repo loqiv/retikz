@@ -34,8 +34,8 @@ import {
   resolveView,
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
-import { CoordinateArrangementKind, PlotMark } from '../schemas';
-import { formatFacetViewId, isDimensionRole } from '../shared';
+import { CoordinateArrangementKind, formatFacetViewId, PlotMark } from '../schemas';
+import { isDimensionRole } from '../shared';
 import type { CompiledPlotPlan } from './compile';
 import { assertPreparedPlotDataMatchesScopes } from './compile';
 import { createPlotLocatorFromCandidate, encodeFacetAddressValue, getPlotLocatorAvailability } from './locator';
@@ -400,7 +400,10 @@ export const lowerPlotWithLineage = (
   preparedData?: PreparedPlotData,
 ): PlotLineageLowerResult => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
-  const lowered = lowerStandalonePlot(spec, datasets, options, lineageOptions.data, preparedData);
+  const lowered = lowerStandalonePlot(spec, datasets, options, {
+    lineageOptions: lineageOptions.data,
+    preparedData,
+  });
   return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.plan) };
 };
 
@@ -433,9 +436,7 @@ export const createPlotLineageLocator = (
     spec,
     datasets,
     { ...options, layout: { ...options.layout, width, height }, provenance: true, datumProvenance: true },
-    lineageOptions.data,
-    preparedData,
-    { collectFacts: true },
+    { lineageOptions: lineageOptions.data, preparedData, collectFacts: true },
   );
   const locator = createPlotLocatorFromCandidate(spec, lowered.loweredFacts);
   const lineage = buildPlotLineage(spec, options, lowered.plan);

@@ -3,10 +3,9 @@ import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
-import { createCartesianCoordinate } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
-import { buildIntervalContext, buildMarkCell, MARK_REGISTRY } from '../../src/providers';
+import { buildIntervalContext, buildMarkCell, createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';

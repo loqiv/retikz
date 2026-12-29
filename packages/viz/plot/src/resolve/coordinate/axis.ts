@@ -17,7 +17,13 @@ import type {
 } from '../../contract';
 import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../geometry';
+import {
+  calculateRotatedBoxSize,
+  canProjectSegment,
+  pointsToLineCommands,
+  projectCoordinateSegment,
+  sampleCurveCommands,
+} from '../../geometry';
 import type { Segment } from '../../providers';
 import {
   assertNoCartesianOnlyAxisLineGeometry,
@@ -37,12 +43,7 @@ import {
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind, hasExplicitGuideTickSource } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import {
-  buildGuideTextMeasurement,
-  calculateRotatedBoxSize,
-  DEFAULT_AXIS_LABEL_GAP,
-  isDimensionRole,
-} from '../../shared';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, isDimensionRole } from '../../shared';
 import { assertUniqueAxisPlacement, resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
 
 const EMPTY_TICKS: TickSet = { values: [], labels: [] };

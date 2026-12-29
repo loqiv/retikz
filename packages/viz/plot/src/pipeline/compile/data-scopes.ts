@@ -32,7 +32,7 @@ import type { ProvenanceContext } from '../provenance';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
-import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
+import type { PlotCompileOptions, PreparedPlotRegistries } from './types';
 
 /** 静态推导单个图元局部变换链的输出字段模型，避免零面板时为取模型而执行变换 */
 export const getMarkOutputModel = (
@@ -95,7 +95,7 @@ type PlotMarkDataResult = { markDataView: MarkDataView; lineage?: DataLineageRun
 export const preparePlotDataScopes = (
   node: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions,
+  options: PlotCompileOptions,
   {
     lineageOptions,
     preparedData,
@@ -281,7 +281,7 @@ export const preparePlotDataScopes = (
 export const preparePlotLineageData = (
   node: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions,
+  options: PlotCompileOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
   const viewResolution = resolveView(node);

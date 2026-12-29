@@ -28,5 +28,11 @@ export const compileAndLowerMark = (
     ...(context?.rowIndexOffset === undefined ? {} : { rowIndexOffset: context.rowIndexOffset }),
     ...(context?.coordinateProjection === undefined ? {} : { coordinateProjection: context.coordinateProjection }),
   });
-  return compiled === null ? null : lowerCompiledMark(compiled, channels, context);
+  return compiled === null
+    ? null
+    : lowerCompiledMark(compiled, channels, {
+        markIndex: context?.markIndex ?? 0,
+        ...context,
+        frame: context?.frame ?? frame,
+      });
 };

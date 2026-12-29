@@ -1,4 +1,4 @@
-import type { IRPaintValue } from '@retikz/core';
+import type { IRPaintValue, IRShapeValue } from '@retikz/core';
 import type { DataView, FieldMeasurementType, IRDataFieldDefinition, IRDataScalarValue } from '@retikz/data';
 import {
   BuiltinCategoryOrderMode,
@@ -21,7 +21,9 @@ import type {
   PaintChannelOptions,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { PLOT_SHAPE_PALETTE } from '../../providers';
 import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
+import { LegendForm } from '../../shared';
 import { isScaleOperationOf } from '../scale';
 import type { ChannelResolveContext } from './types';
 
@@ -38,6 +40,11 @@ type MappingFactoryInput = Readonly<{
   resolveColorScheme: ChannelResolveContext['resolveColorScheme'];
   palette: Readonly<IRPlotPaletteResolution> | undefined;
 }>;
+
+const isValidShapeName = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+
+const cloneShapeValue = (shape: IRShapeValue): IRShapeValue =>
+  typeof shape === 'string' ? shape : structuredClone(shape);
 
 const toScalarSamples = (dataView: DataView, field: string): Array<IRDataScalarValue> =>
   dataView.rows.map(row => {
@@ -140,6 +147,7 @@ export const createChannelMappingCapabilities = ({
               field,
               fieldType,
               mapping,
+              ...(options.legendForm === undefined ? {} : { legendForm: options.legendForm }),
             },
     };
   };
@@ -232,12 +240,90 @@ export const createChannelMappingCapabilities = ({
     return resolveCategoryDomain(sourceValues, order ?? fieldOrder);
   };
 
+  const shape = (): ChannelResolution<IRShapeValue> => {
+    if (scale !== undefined) {
+      const operation = scale;
+      const rawValues = dataView.rows.map(row => readFieldPath(row, field));
+      const orderedDomain =
+        fieldOrder === undefined || ('domain' in operation && operation.domain !== undefined)
+          ? undefined
+          : categoryDomain(rawValues, fieldOrder);
+      const effectiveOperation =
+        orderedDomain !== undefined && operation.type === BuiltinDataScale.Ordinal
+          ? { ...operation, domain: [...orderedDomain] }
+          : operation;
+      const mapping = attribute({
+        operation: effectiveOperation,
+        values: rawValues.map(value => (typeof value === 'string' || typeof value === 'number' ? value : null)),
+      });
+      function assertShapeScaleValue(value: number | string | undefined): asserts value is string | undefined {
+        if (value === undefined) return;
+        if (!isValidShapeName(value)) {
+          throw new RetikzPlotError(`${channel} scale "${operation.name}" must produce supported shape names`);
+        }
+      }
+      for (const value of mapping.range) assertShapeScaleValue(value);
+      return {
+        evaluate: row => {
+          const value = readFieldPath(row, field);
+          if (value === undefined || value === null) return undefined;
+          const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
+          return isValidShapeName(mapped) ? mapped : undefined;
+        },
+        descriptor: {
+          channel,
+          scaleType: operation.type,
+          scaleName: operation.name,
+          domain: mapping.domain,
+          range:
+            mapping.thresholds === undefined
+              ? mapping.domain.map(value => {
+                  const mapped = mapping.map(value);
+                  assertShapeScaleValue(mapped);
+                  return mapped ?? '';
+                })
+              : mapping.range,
+          field,
+          mapping,
+          legendForm: LegendForm.Symbol,
+        },
+      };
+    }
+
+    if (fieldType !== undefined && fieldType !== DataFieldMeasurementType.Categorical) {
+      throw new RetikzPlotError(
+        `plot: ${channel} channel field "${field}" is ${fieldType}; ${channel} requires a categorical field`,
+      );
+    }
+
+    const domain = categoryDomain();
+    const shapePalette = palette?.shape ?? PLOT_SHAPE_PALETTE;
+    const shapes = domain.map((_, index) => cloneShapeValue(shapePalette[index % shapePalette.length]));
+    const shapeByCategory = new Map(domain.map((category, index) => [category, shapes[index]] as const));
+
+    return {
+      evaluate: row => {
+        const value = readFieldPath(row, field);
+        return typeof value === 'string' || typeof value === 'number' ? shapeByCategory.get(value) : undefined;
+      },
+      descriptor: {
+        channel,
+        scaleType: BuiltinDataScale.Ordinal,
+        domain,
+        range: shapes,
+        field,
+        fieldType,
+        legendForm: LegendForm.Symbol,
+      },
+    };
+  };
+
   return {
     numeric,
     paint,
+    shape,
     direct,
     attribute,
     categoryDomain,
-    palette,
   };
 };

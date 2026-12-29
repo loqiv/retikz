@@ -1,7 +1,11 @@
 import type { AnyChannelDefinition, AnyCoordinateDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { isBuiltinChannelName } from '../../schemas';
-import { LABEL_CHANNELS, PAINT_CHANNELS, POINT_CHANNELS, RIBBON_CHANNELS, STYLE_CHANNELS } from './features';
+import { LABEL_CHANNELS } from './label';
+import { PAINT_CHANNELS } from './paint';
+import { POINT_CHANNELS } from './point';
+import { RIBBON_CHANNELS } from './ribbon';
+import { STYLE_CHANNELS } from './style';
 
 /** 内置视觉通道全量定义列表（名称全局 1:1 唯一） */
 export const BUILTIN_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
@@ -51,22 +55,6 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
         code: RetikzPlotErrorCode.ProviderDuplicate,
         details: { providerKey: def.channel, channel: def.channel },
       });
-    }
-
-    if (
-      def.deliver !== undefined &&
-      def.deliver.node === undefined &&
-      def.deliver.path === undefined &&
-      def.deliver.nodeLabel === undefined &&
-      def.deliver.pathLabel === undefined
-    ) {
-      throw new RetikzPlotError(
-        `plot: custom channel "${def.channel}" declared an empty deliver object; omit deliver for semantic channels or specify at least one host writer`,
-        {
-          code: RetikzPlotErrorCode.ChannelInvalid,
-          details: { providerKey: def.channel, channel: def.channel },
-        },
-      );
     }
 
     if (ownerCoordinateType !== undefined) coordinateOwners.set(def.channel, ownerCoordinateType);

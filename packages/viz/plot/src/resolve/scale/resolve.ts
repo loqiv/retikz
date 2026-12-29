@@ -5,7 +5,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import type { ColorScale, PositionScale, PositionScaleContinuity, PositionScalePolicy } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
+import { POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePathClosure } from '../mark';
@@ -20,6 +20,18 @@ import {
   resolvePositionMapping,
 } from './mapping';
 import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
+
+/** 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]` */
+const calculateSafeExtent = (values: Array<number>): NumericRange => {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    if (value < lo) lo = value;
+    if (value > hi) hi = value;
+  }
+  return lo <= hi ? [lo, hi] : [0, 1];
+};
 
 /**
  * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）

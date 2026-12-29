@@ -2,12 +2,13 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, literal, number, strictObject } from 'zod';
 
-import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import type { IRPlotCoordinateOperation } from '../coordinate';
 import { PlotCoordinateOperationSchema } from '../coordinate';
 import {
   CoordinateArrangementKind,
   CoordinateViewPlacementKind,
+  formatFacetViewId,
+  formatTrackViewId,
   ViewPolicySchema,
   ViewScalePolicy,
   ViewSpacingSchema,

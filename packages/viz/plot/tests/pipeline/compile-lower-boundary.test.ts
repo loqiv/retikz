@@ -13,7 +13,7 @@ import { createCoordinateFrame, defineChannel, defineCoordinate, PlotWarningCode
 import { createPlotCompositeDefinitions, createPlotLocator } from '../../src/pipeline';
 import { compilePlotCandidate } from '../../src/pipeline/compile';
 import { createPlotWarningCollector } from '../../src/pipeline/diagnostics';
-import { lowerPlotCandidate, lowerPlotToCore } from '../../src/pipeline/lower';
+import { defineMarkLower, lowerPlotCandidate, lowerPlotToCore } from '../../src/pipeline/lower';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
@@ -64,10 +64,18 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
           return typeof value === 'number' ? value : undefined;
         },
       }),
-      deliver: {
-        node: (node, value) => {
-          customWriter(node, value);
-          node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+    });
+    const customPatch = defineMarkLower({
+      name: 'custom-badge-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('customBadge');
+          if (typeof value === 'number') {
+            customWriter(node, value);
+            node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+          }
         },
       },
     });
@@ -86,6 +94,7 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
       marks: [
         {
           type: 'point',
+          lower: 'custom-badge-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             color: { field: 'g', scale: 'c' },
@@ -114,6 +123,7 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
     );
 
     expect(customWriter).not.toHaveBeenCalled();
+    expect('markLowers' in (plan.options.definitions ?? {})).toBe(false);
     expect(plan.mode.kind).toBe('root');
     if (plan.mode.kind === 'root') {
       expect(plan.mode.root.marks).toHaveLength(1);
@@ -124,10 +134,28 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
     expect(plan.legends).toHaveLength(1);
     expect(plan.legends[0].content.kind).toBe('items');
 
-    // 下沉阶段才调用 writer
-    const lowered = lowerPlotToCore(plan);
+    // 下沉阶段显式传入 markLowers 才调用 patch
+    const lowered = lowerPlotToCore(plan, { markLowers: [customPatch] });
     expect(customWriter).toHaveBeenCalledTimes(2);
     expect(lowered.child.type).toBe('scope');
+
+    // TC-05: lowerPlotCandidate 传入 definitions.markLowers 时，写入 plan.options.definitions 前运行时已剥离 markLowers
+    const candidate = lowerPlotCandidate(
+      spec,
+      {
+        d: [
+          { x: 0, y: 0, g: 'A', badge: 4 },
+          { x: 10, y: 10, g: 'B', badge: 8 },
+        ],
+      },
+      {
+        layout: { width: 300, height: 200 },
+        definitions: { coordinates: [customCoord], channels: [customChannel], markLowers: [customPatch] },
+        textMeasurer: measureLabel,
+      },
+      DEFAULT_CANONICAL_THEME,
+    );
+    expect('markLowers' in (candidate.plan.options.definitions ?? {})).toBe(false);
   });
 
   it('T01: catmullRom 开放、闭合与基线闭合路径保留原生 smooth 步骤且 locator.series 均值一致', () => {
@@ -269,11 +297,23 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
           return typeof v === 'number' && v > 0 ? v : undefined;
         },
       }),
-      deliver: {
-        node: (node, value) => {
-          node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+    });
+    const probePatch = defineMarkLower({
+      name: 'probe-width-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('probeWidth');
+          if (typeof value === 'number') {
+            node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+          }
         },
       },
+    });
+    const unconsumedChannel = defineChannel<string>({
+      channel: 'unconsumedHint',
+      bind: () => ({ evaluate: () => 'unused' }),
     });
 
     const plotSpec = PlotSchema.parse({
@@ -288,11 +328,20 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
       marks: [
         {
           type: 'point',
+          lower: 'probe-width-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             channels: { probeWidth: 'w' },
           },
           properties: { autoPadding: false, shape: { type: 'rectangle', params: { cornerRadius: 2 } } },
+        },
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { unconsumedHint: 'w' },
+          },
+          properties: { autoPadding: false },
         },
       ],
     });
@@ -348,7 +397,8 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
       compose: (_node, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
     });
 
-    const publishedWarnings: Array<unknown> = [];
+    const publishedWarnings: Array<{ code: string; channel: string }> = [];
+    const publishedCoreWarnings: Array<{ code: string }> = [];
     compileTestResult(
       {
         version: 1,
@@ -362,19 +412,27 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
             { d: [{ x: 5, y: 5, w: -1 }] },
             {
               layout: { width: 240, height: 160 },
-              definitions: { channels: [probeChannel] },
-              onWarning: warning => publishedWarnings.push(warning),
+              definitions: { channels: [probeChannel, unconsumedChannel], markLowers: [probePatch] },
+              onWarning: warning => publishedWarnings.push({ code: warning.code, channel: warning.channel }),
             },
           ),
         ],
+        onWarn: warning => publishedCoreWarnings.push({ code: warning.code }),
       },
     );
 
     expect(contributionChecked).toBe(true);
     // A 物化 1 次 + B 物化 1 次，A 命中缓存 0 额外求值 -> 总计 2 次
     expect(channelEvalCount).toBe(2);
-    // 仅最终选中的候选 A 发布 1 次告警
-    expect(publishedWarnings).toHaveLength(1);
+    // 仅最终选中的候选 A 发布各 1 次告警（按 markIndex 排序：mark 0 InvalidChannelValue + mark 1 UnconsumedChannel），Core onWarn 与 onWarning 一致（TC-15）
+    expect(publishedWarnings).toEqual([
+      { code: PlotWarningCode.InvalidChannelValue, channel: 'probeWidth' },
+      { code: PlotWarningCode.UnconsumedChannel, channel: 'unconsumedHint' },
+    ]);
+    expect(publishedCoreWarnings.map(w => w.code)).toEqual([
+      PlotWarningCode.InvalidChannelValue,
+      PlotWarningCode.UnconsumedChannel,
+    ]);
 
     // 校验 PlotWarningCollector.seal() 与 flush() 不可变封存
     const collector = createPlotWarningCollector([PlotWarningCode.InvalidChannelValue]);

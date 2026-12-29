@@ -1,6 +1,7 @@
 import type { IRPlotLinkMark, IRPlotPathMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
-import { intervalMarkDefinition, pointMarkDefinition } from './features';
+import { intervalMarkDefinition } from './interval';
+import { pointMarkDefinition } from './point';
 import type { AnyMarkDefinition, MarkDefinition } from './types';
 
 /** 内置 path mark 纯领域 definition（字段收集归 `resolve/mark`，编译与 Core IR 下沉分别归 `pipeline/compile/mark` 与 `pipeline/lower/mark`） */

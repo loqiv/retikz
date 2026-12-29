@@ -1,20 +1,21 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { FieldMeasurementType, resolveScaleRegistry } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType, resolveScaleRegistry } from '@retikz/data';
 
+import { PositionScaleContinuity } from '../../contract';
 import type { PositionScalePolicy } from '../../contract';
 import { RetikzPlotError } from '../../error';
 
 /** 内置位置比例尺的几何连续性、基线与刻度消费策略 */
 export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
-  linear: { continuity: 'continuous' },
-  log: { continuity: 'continuous', allowsBaseline: false },
-  pow: { continuity: 'continuous', allowsBaseline: false },
-  sqrt: { continuity: 'continuous', allowsBaseline: false },
-  symlog: { continuity: 'continuous', allowsBaseline: false },
-  radial: { continuity: 'continuous' },
-  time: { continuity: 'continuous', tickKind: FieldMeasurementType.Temporal },
-  band: { continuity: 'discrete' },
-  point: { continuity: 'discrete' },
+  [BuiltinDataScale.Linear]: { continuity: PositionScaleContinuity.Continuous },
+  [BuiltinDataScale.Log]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Pow]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Sqrt]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Symlog]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Radial]: { continuity: PositionScaleContinuity.Continuous },
+  [BuiltinDataScale.Time]: { continuity: PositionScaleContinuity.Continuous, tickKind: FieldMeasurementType.Temporal },
+  [BuiltinDataScale.Band]: { continuity: PositionScaleContinuity.Discrete },
+  [BuiltinDataScale.Point]: { continuity: PositionScaleContinuity.Discrete },
 };
 
 /** Plot 消费的内置数据比例尺数学定义集合 */
