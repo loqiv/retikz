@@ -7,7 +7,7 @@ import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../sr
 import { createPlotLocator } from '../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlotPointMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -390,7 +390,7 @@ describe('PointMark 坐标方向与偏移', () => {
     expect(compile(true)).toEqual(compile(false));
   });
 
-  it('T05: 文本点缺失主文本且无附属标签时跳过奇点行，不调用 tangentAt 也不调用节点 writer', () => {
+  it('T05: 文本点缺失主文本且无附属标签时跳过奇点行，不调用 tangentAt 也不调用节点 patch', () => {
     const tangentSpy = vi.fn((_role: string, mapped: ReadonlyArray<number>): [number, number] => {
       if (mapped[1] === 0) throw new Error('polar origin singularity');
       return [1, 0];
@@ -399,10 +399,18 @@ describe('PointMark 坐标方向与偏移', () => {
     const customChannel = defineChannel<number>({
       channel: 'customRotate',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
-      deliver: {
-        node: (node, value) => {
-          writerSpy(value);
-          node.rotate = value;
+    });
+    const customRotatePatch = defineMarkLower({
+      name: 'custom-rotate-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('customRotate');
+          if (typeof value === 'number') {
+            writerSpy(value);
+            node.rotate = value;
+          }
         },
       },
     });
@@ -418,6 +426,7 @@ describe('PointMark 坐标方向与偏移', () => {
       marks: [
         {
           type: 'point',
+          lower: 'custom-rotate-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             text: 'txt',
@@ -440,7 +449,7 @@ describe('PointMark 坐标方向与偏移', () => {
       },
       {
         layout: { width: 200, height: 200 },
-        definitions: { coordinates: [custom(tangentSpy)], channels: [customChannel] },
+        definitions: { coordinates: [custom(tangentSpy)], channels: [customChannel], markLowers: [customRotatePatch] },
         textMeasurer: measureLabel,
       },
     );
@@ -452,7 +461,7 @@ describe('PointMark 坐标方向与偏移', () => {
     expect(writerSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('T07: placement + dx/dy + 自定义 writer 改写 position 与 rotate 时，dx/dy 不叠加且定向基于映射参数叠加至 writerRotate', () => {
+  it('T07: placement + dx/dy + 外部 patch 改写 position 与 rotate 时，dx/dy 不叠加、tangentAt 读原始映射，且外部 patch 拥有最终 rotate 覆盖优先级（内置 rotate 仍叠加定向角）', () => {
     const shiftAdjustment: ScreenPositionAdjustmentDefinition = {
       kind: 'shift-x',
       space: 'screen',
@@ -463,12 +472,20 @@ describe('PointMark 坐标方向与偏移', () => {
     const mutatePosAndRotate = defineChannel<number>({
       channel: 'mutateNode',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
-      deliver: {
-        node: (node, value) => {
-          if (Array.isArray(node.position)) {
-            node.position = [node.position[0] + 100, node.position[1]];
+    });
+    const mutateNodePatch = defineMarkLower({
+      name: 'mutate-node-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('mutateNode');
+          if (typeof value === 'number') {
+            if (Array.isArray(node.position)) {
+              node.position = [node.position[0] + 100, node.position[1]];
+            }
+            node.rotate = value;
           }
-          node.rotate = value;
         },
       },
     });
@@ -511,6 +528,7 @@ describe('PointMark 坐标方向与偏移', () => {
       marks: [
         {
           type: 'point',
+          lower: 'mutate-node-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             channels: { mutateNode: 'rot' },
@@ -533,17 +551,53 @@ describe('PointMark 坐标方向与偏移', () => {
         definitions: {
           coordinates: [tangentCoord],
           channels: [mutatePosAndRotate],
+          markLowers: [mutateNodePatch],
           positionAdjustments: [shiftAdjustment],
         },
         textMeasurer: measureLabel,
       },
     );
     const node = nodesOf(lowered.child)[0];
-    // mapped (10, 20) -> placement (+5, 0) = (15, 20) -> dx/dy (+3, +4) = (18, 24) -> writer (+100, 0) = (118, 24)
+    // mapped (10, 20) -> placement (+5, 0) = (15, 20) -> dx/dy (+3, +4) = (18, 24) -> patch (+100, 0) = (118, 24)
     expect(node.position).toEqual([118, 24]);
-    // tangentAt 读取原始映射参数 (10, 20) 而非 writer 改写后位置
+    // tangentAt 读取原始映射参数 (10, 20) 而非 patch 改写后位置
     expect(observedMapped).toEqual([[10, 20]]);
-    // normal(90 + 90 = 180) + writerRotate(25) = 205
-    expect(node.rotate).toBe(205);
+    // ADR-040 breaking 语义：外部 patch 在内置定向旋转之后执行，对 node.rotate 拥有最终覆盖优先级
+    expect(node.rotate).toBe(25);
+
+    // 内置 encodings.rotate 仍与坐标定向旋转叠加（180 + 25 = 205）
+    const builtinRotateSpec = PlotSchema.parse({
+      type: 'plot',
+      namespace: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 't07-plane' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 100], range: [0, 100], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 100], range: [0, 100], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            rotate: 'rot',
+          },
+          properties: {
+            autoPadding: false,
+            orientation: { kind: 'coordinate', role: 'x', align: 'normal' }, // 90 + 90 = 180
+          },
+        },
+      ],
+    });
+    const builtinLowered = lowerPlotCandidate(
+      builtinRotateSpec,
+      { d: [{ x: 10, y: 20, rot: 25 }] },
+      {
+        layout: { width: 200, height: 200 },
+        definitions: { coordinates: [tangentCoord] },
+        textMeasurer: measureLabel,
+      },
+    );
+    expect(nodesOf(builtinLowered.child)[0].rotate).toBe(205);
   });
 });

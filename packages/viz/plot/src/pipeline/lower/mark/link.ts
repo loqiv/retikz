@@ -1,25 +1,13 @@
-import type { IRChild, IRPath, IRStep, IRTarget } from '@retikz/core';
-import type { DataRecord } from '@retikz/data';
+import type { IRPaintValue, IRPath } from '@retikz/core';
 import type { IRRibbonWidth } from '@retikz/extension';
 
-import type { MarkChannels, MarkInstance } from '../../../contract';
-import { PlotWarningCode } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
 import type { IRPlotLinkMark } from '../../../schemas';
-import { LinkMarkKind } from '../../../schemas';
-import type { CompiledLinkEndpoint, CompiledLinkMark } from '../../compile';
-import { runWithDiagnosticRowIndex } from '../../diagnostics';
-import { pathCommandsToSteps } from '../path-commands';
-import type { CoreMarkLoweringContext } from '../types';
-import { createLinkStepsLowerer } from './link-steps';
+import { LinkMarkKind, PlotMark } from '../../../schemas';
+import { applyBuiltinPathChannels, selectActiveBuiltinPathWriters } from './builtin-channels';
+import type { MarkLowerEmittedEntry, ReplaceMarkLowerDefinition } from './contract';
+import { defineMarkLower } from './contract';
 import {
-  applyPathChannelDeliveries,
-  attachMarkAnchor,
-  attachMarkLayer,
   buildGeometryMarkLabels,
-  buildMarkInheritedMeta,
-  buildRenderedDatumFact,
-  decorateDatum,
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
   pickPathHostProperties,
@@ -53,192 +41,97 @@ const splitLinkInstanceProperties = (properties: IRPlotLinkMark['properties']): 
   };
 };
 
-/** 将已编译的链接图元下沉为 Core IR 路径或丝带图层 Scope，并按最终路径首条 `move` 正向推送定位事实 */
-export const lowerCompiledLinkMark = (
-  compiled: CompiledLinkMark,
-  channels: MarkChannels,
-  context?: CoreMarkLoweringContext,
-): IRChild | null => {
-  const { mark } = compiled;
-  const children: Array<IRChild> = [];
-  const deliveries = context?.deliveries;
-  const diagnostics = context?.diagnostics;
-  const locationCollector = context?.locationCollector;
-  const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, context) : undefined;
-  const { host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
+/** 内置连线图元（`'link'`）一等公民下沉定义（消费框架前置解析好的 `IRStep[]`，共用统一结构化输出协议） */
+export const linkMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark.Link> = defineMarkLower({
+  name: PlotMark.Link,
+  mode: 'replace',
+  mark: PlotMark.Link,
+  lower: ctx => {
+    const { mark, compiled } = ctx;
+    const { items } = compiled;
+    if (items.length === 0) return null;
 
-  const fillResolver = channels.values?.fill;
-  const fillDefault = mark.properties?.fill;
-  const strokeResolver = channels.values?.stroke;
-  const strokeDefault = mark.properties?.stroke;
-  const colorResolver = channels.values?.color;
-  const colorDefault = mark.properties?.color ?? channels.defaultColor;
+    const { host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
+    const fillDefault = mark.properties?.fill;
+    const strokeDefault = mark.properties?.stroke;
+    const colorDefault = mark.properties?.color ?? ctx.defaultColor;
 
-  const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
-  const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;
-  const ribbonSourceWidth = ribbonOptions?.width;
-  const ribbonWidthResolver = isRibbon ? channels.values?.['ribbon.width'] : undefined;
-  const ribbonEndWidthResolver = isRibbon ? channels.values?.['ribbon.endWidth'] : undefined;
+    const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
+    const activePathWriters = selectActiveBuiltinPathWriters(mark);
+    const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;
+    const ribbonSourceWidth = ribbonOptions?.width;
 
-  const evaluateRibbonWidth = (row: DataRecord | undefined): IRRibbonWidth | null => {
-    const widthValue = row === undefined ? undefined : ribbonWidthResolver?.(row);
-    const endValue = row === undefined ? undefined : ribbonEndWidthResolver?.(row);
-    switch (ribbonSourceWidth?.kind) {
-      case 'taper':
-        return {
-          ...ribbonSourceWidth,
-          start: widthValue ?? ribbonSourceWidth.start,
-          end: endValue ?? ribbonSourceWidth.end,
-        };
-      case 'profile':
-      case 'stops':
-        return ribbonSourceWidth;
-      default: {
-        const start = widthValue ?? ribbonSourceWidth?.value;
-        if (start === undefined) return null;
-        return endValue === undefined ? { kind: 'fixed', value: start } : { kind: 'taper', start, end: endValue };
+    const evaluateRibbonWidth = (itemIndex: number): IRRibbonWidth | null => {
+      const widthValue = ctx.readItemChannel(itemIndex, 'ribbon.width') as number | undefined;
+      const endValue = ctx.readItemChannel(itemIndex, 'ribbon.endWidth') as number | undefined;
+      switch (ribbonSourceWidth?.kind) {
+        case 'taper':
+          return {
+            ...ribbonSourceWidth,
+            start: widthValue ?? ribbonSourceWidth.start,
+            end: endValue ?? ribbonSourceWidth.end,
+          };
+        case 'profile':
+        case 'stops':
+          return ribbonSourceWidth;
+        default: {
+          const start = widthValue ?? ribbonSourceWidth?.value;
+          if (start === undefined) return null;
+          return endValue === undefined ? { kind: 'fixed', value: start } : { kind: 'taper', start, end: endValue };
+        }
       }
-    }
-  };
+    };
 
-  const buildEndpointTarget = (
-    endpoint: CompiledLinkEndpoint,
-    role: string,
-    instance: MarkInstance,
-  ): IRTarget | undefined => {
-    if (endpoint.kind === 'mark') {
-      if (context?.targets === undefined) throw new RetikzPlotError('Mark target resolution requires a plot view');
-      return context.targets.reference(endpoint.reference, instance, {
-        markType: mark.type,
-        markId: mark.id,
-        markIndex: context.markIndex,
-        role,
-        ...(instance.kind === 'row'
-          ? { kind: 'row', transformedIndex: instance.transformedIndex }
-          : { kind: 'single' }),
-      });
-    }
-    if (endpoint.kind === 'missing') return undefined;
-    return [endpoint.position[0], endpoint.position[1]];
-  };
+    const entries: Array<MarkLowerEmittedEntry> = [];
 
-  const emitPathInstance = (
-    instance: MarkInstance,
-    occurrenceIndex: number | undefined,
-    steps: Array<IRStep>,
-  ): void => {
-    const row = instance.kind === 'row' ? instance.row : undefined;
-    const emitInstance = (): void => {
+    for (let itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
+      const item = items[itemIndex];
       // Ribbon 无有效宽度时直接跳过，避免对未发射实例求值标签与视觉通道而泄漏诊断或副作用
-      const ribbonWidth = isRibbon ? evaluateRibbonWidth(row) : undefined;
-      if (isRibbon && ribbonWidth === null) return;
+      const ribbonWidth = isRibbon ? evaluateRibbonWidth(itemIndex) : undefined;
+      if (isRibbon && ribbonWidth === null) continue;
 
-      const resolvedLabels = buildGeometryMarkLabels(label, {
-        mark,
-        row,
-        encodings: mark.encodings.label,
-        channels,
-        deliveries,
-      });
-      const fill = (row === undefined ? undefined : fillResolver?.(row)) ?? fillDefault;
+      const builtLabels = buildGeometryMarkLabels(label, itemIndex, ctx);
+      const fill = (ctx.readItemChannel(itemIndex, 'fill') as IRPaintValue | undefined) ?? fillDefault;
       const stroke =
-        (row === undefined ? undefined : strokeResolver?.(row)) ??
+        (ctx.readItemChannel(itemIndex, 'stroke') as IRPaintValue | undefined) ??
         strokeDefault ??
-        (row === undefined ? undefined : colorResolver?.(row)) ??
+        (ctx.readItemChannel(itemIndex, 'color') as IRPaintValue | undefined) ??
         colorDefault ??
         DEFAULT_FILL;
 
       const pathStyle = { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) };
-      let child: IRPath = isRibbon
+      const child: IRPath = isRibbon
         ? {
             type: 'path',
             kind: 'ribbon',
             kindOptions: {
               ...ribbonOptions,
               width: ribbonWidth!,
-              ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
+              ...(builtLabels === undefined ? {} : { label: builtLabels.value }),
             },
             ...host,
             style: pathStyle,
-            children: steps,
+            children: [...item.steps],
           }
         : {
             type: 'path',
             ...host,
             ...(marks === undefined ? {} : { marks }),
             ...(arrow === undefined ? {} : { arrow }),
-            ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
+            ...(builtLabels === undefined ? {} : { label: builtLabels.value }),
             style: pathStyle,
-            children: steps,
+            children: [...item.steps],
           };
-      applyPathChannelDeliveries(child, mark, row, deliveries);
-      if (instance.kind === 'row') {
-        child = decorateDatum(
-          child,
-          { row: instance.row, transformedIndex: instance.transformedIndex, markType: mark.type },
-          context?.provenance,
-        );
-      }
-      const anchored = attachMarkAnchor(child, mark, instance, context);
 
-      if (locationCollector !== undefined && instance.kind === 'row') {
-        // 仅检查最终路径首条 `move` 是否为数组坐标（符号目标首 `move` 不跳查后续数组 `move`）
-        const firstMove = anchored.children.find(step => step.kind === 'move');
-        if (firstMove !== undefined && Array.isArray(firstMove.to)) {
-          const fact = buildRenderedDatumFact(
-            firstMove.to,
-            anchored,
-            instance.transformedIndex,
-            compiled.markIndex,
-            markLayerMeta,
-            context,
-          );
-          if (fact !== undefined) locationCollector.recordDatumFact(fact);
-        }
-      }
+      applyBuiltinPathChannels(child, itemIndex, ctx, activePathWriters);
 
-      children.push(anchored);
-    };
-
-    runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, emitInstance);
-  };
-
-  if (compiled.mode === 'steps') {
-    const lowerSteps = createLinkStepsLowerer(mark, compiled.frame, context);
-    for (const item of compiled.items) {
-      emitPathInstance(item.instance, item.occurrenceIndex, lowerSteps(item.instance));
+      entries.push({
+        itemIndex,
+        children: child,
+        ...(builtLabels === undefined ? {} : { labels: builtLabels.labels }),
+      });
     }
-  } else if (compiled.mode === 'endpoints') {
-    for (const item of compiled.items) {
-      // 始终先解析两端符号目标再判断坐标缺失，避免缺失坐标吞掉未知目标 key 错误
-      const from = buildEndpointTarget(item.from, 'from', item.instance);
-      const to = buildEndpointTarget(item.to, 'to', item.instance);
-      if (from === undefined || to === undefined) {
-        if (item.instance.kind === 'row' && diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
-          diagnostics.report({
-            code: PlotWarningCode.SkippedPositionDatum,
-            channel: from === undefined ? 'from' : 'to',
-            row: item.instance.row,
-            rowIndex: item.occurrenceIndex,
-            message: 'Link endpoint field value is missing or unmappable; datum skipped',
-          });
-        }
-        continue;
-      }
-      emitPathInstance(item.instance, item.occurrenceIndex, [
-        { type: 'step', kind: 'move', to: from },
-        { type: 'step', kind: 'line', to },
-      ]);
-    }
-  } else {
-    for (const item of compiled.items) {
-      const lowered = pathCommandsToSteps(item.commands, isRibbon ? { standaloneFullArc: false } : undefined);
-      if (lowered === null) {
-        throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
-      }
-      emitPathInstance(item.instance, item.occurrenceIndex, lowered);
-    }
-  }
 
-  return children.length === 0 ? null : attachMarkLayer({ type: 'scope', children }, mark, context);
-};
+    return entries.length === 0 ? null : entries;
+  },
+});

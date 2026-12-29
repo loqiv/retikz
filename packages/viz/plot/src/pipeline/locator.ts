@@ -240,6 +240,7 @@ export const createPlotLocatorFromCandidate = (
 
       const rows = markDataView.dataView.rows;
       if (!Number.isInteger(transformedIndex) || transformedIndex < 0 || transformedIndex >= rows.length) continue;
+      if (scope.emittedRowIndices !== undefined && !scope.emittedRowIndices.has(transformedIndex)) continue;
 
       const row = rows[transformedIndex];
       const seriesField = mark.encodings.series;
@@ -355,7 +356,9 @@ export const createPlotLocatorFromCandidate = (
       }
       const scopeMeta = { markType: mark.type, markIndex: markDataView.markIndex, scopeContext };
 
-      for (const row of markDataView.dataView.rows) {
+      for (let rowIndex = 0; rowIndex < markDataView.dataView.rows.length; rowIndex += 1) {
+        if (fact.emittedRowIndices !== undefined && !fact.emittedRowIndices.has(rowIndex)) continue;
+        const row = markDataView.dataView.rows[rowIndex];
         const fieldValue = readFieldPath(row, mark.encodings.series);
         if (!matchesSeriesValue(fieldValue, value) || !isRenderedSeriesHit(fact.renderedSeries, fieldValue)) continue;
 
@@ -474,9 +477,7 @@ export const createPlotLocator = (
       provenance: true,
       datumProvenance: true,
     },
-    undefined,
-    preparedData,
-    { collectFacts: true },
+    { preparedData, collectFacts: true },
   );
 
   return createPlotLocatorFromCandidate(spec, lowered.loweredFacts);

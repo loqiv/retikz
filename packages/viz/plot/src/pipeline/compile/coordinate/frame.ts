@@ -45,7 +45,7 @@ import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackF
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_FONT_SIZE, isDimensionRole } from '../../../shared';
 import type { ProvenanceContext } from '../../provenance';
-import type { PlotLayoutOptions } from '../types';
+import type { PlotCompileLayoutOptions } from '../types';
 import {
   assertSelectedGridHasTargets,
   collectDispatchedGridGuides,
@@ -74,7 +74,7 @@ export type ScopedFramesCompileContext = Readonly<{
   /** 当前 Plot 的绘制高度 */
   height: number;
   /** 当前编译使用的运行时能力与覆盖选项 */
-  options: PlotLayoutOptions;
+  options: PlotCompileLayoutOptions;
   /** 各 mark 局部变换后的有效数据视图 */
   markDataViews: Array<MarkDataView>;
   /** 视图解析结果（布局、策略、分面、轨道与作用域） */

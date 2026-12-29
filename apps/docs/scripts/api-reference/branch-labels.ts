@@ -191,6 +191,41 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '通用视觉通道', en: 'General visual channel' },
     },
   ],
+  '@retikz/plot#PatchMarkLowerDefinition': [
+    {
+      value: 'node',
+      field: 'marks',
+      type: 'NonEmptyReadonlyArray<NodePlotMark>',
+      label: { zh: '节点宿主', en: 'Node host' },
+    },
+    {
+      value: 'path',
+      field: 'marks',
+      type: 'NonEmptyReadonlyArray<PathPlotMark>',
+      label: { zh: '路径宿主', en: 'Path host' },
+    },
+    {
+      value: 'all',
+      field: 'marks',
+      type: 'NonEmptyReadonlyArray<PlotMark>',
+      label: { zh: '节点与路径双宿主', en: 'Node and path hosts' },
+    },
+  ],
+  '@retikz/plot#ReplaceMarkLowerDefinition': [
+    { value: 'point', field: 'mark', type: 'typeof PlotMark.Point', label: { zh: '点图元', en: 'Point mark' } },
+    {
+      value: 'interval',
+      field: 'mark',
+      type: 'typeof PlotMark.Interval',
+      label: { zh: '区间图元', en: 'Interval mark' },
+    },
+    { value: 'path', field: 'mark', type: 'typeof PlotMark.Path', label: { zh: '路径图元', en: 'Path mark' } },
+    { value: 'link', field: 'mark', type: 'typeof PlotMark.Link', label: { zh: '链接图元', en: 'Link mark' } },
+  ],
+  '@retikz/plot#MarkLowerPathPatchContext': [
+    { value: 'path', field: 'segmentIndex', required: true, label: { zh: '路径分段', en: 'Path segment' } },
+    { value: 'link', field: 'itemIndex', required: true, label: { zh: '连线数据项', en: 'Link datum' } },
+  ],
   '@retikz/plot#FieldChannel': [
     { value: 'binding', field: 'value', required: false, label: { zh: '编码绑定', en: 'Encoding binding' } },
     { value: 'style', field: 'kind', required: true, label: { zh: '样式取值', en: 'Style value' } },

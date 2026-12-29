@@ -1,130 +1,129 @@
 ---
 title: 实现原理
-description: 跟踪 Plot 通道从字段绑定、定义注册、逐图元解析到属性交付与图例生成的过程。
+description: 跟踪 Plot 通道从字段绑定、纯通道注册、逐图元解析到 Mark 下沉消费与图例生成的完整过程。
 ---
 
-阅读前可先了解[通道绑定](/viz/plot/channel/binding)与[内置通道](/viz/plot/channel/builtin)。本页以常见的 `size` 通道为主线，追踪一次 Plot 下沉中，数据里的 `amount` 如何变成点的大小，以及同一映射如何供大小图例使用。这里的“下沉”指把 Plot 图元展开为可绘制的基础图元；本文止于图元属性和图例的生成，不展开后端绘制。
+阅读前可先了解[通道绑定](/viz/plot/channel/binding)与[内置通道](/viz/plot/channel/builtin)。本页以常见的 `size` 通道为主线，追踪一次 Plot 编译与下沉中，数据里的 `amount` 如何变成点的大小，以及同一映射如何供大小图例使用。这里的“下沉”指把已编译的 Plot 图元展开为可绘制的基础 Core 图元；本文止于图元属性和图例的生成，不展开后端绘制。
 
 ## 整体流程
 
-先区分三个对象：
+先区分四个对象：
 
-- **绑定**：指定从哪里取值，例如 size 的字段绑定 `'amount'`；它保存在 Plot IR 中。
-- **定义**：说明如何解析和使用这些值的运行时对象；`size` 的定义由 Plot 内置提供。
-- **解析结果**：针对当前图元及其数据生成的取值函数、交付记录和可选图例描述。
+- **绑定**：指定从哪里取值，例如 `size` 的字段绑定 `'amount'`，以及可选的下沉引用 `mark.lower`；它们都保存在 Plot IR 中。
+- **纯通道定义**：说明如何把数据映射为视觉值并产出图例描述的运行时对象；`size` 的定义由 Plot 内置提供，零 Core 场景树 IR 依赖。
+- **解析结果**：针对当前图元及其数据生成的纯语义逐行求值器（`MarkChannels` / 标签求值器）和自描述图例描述符。
+- **图元下沉定义**（`MarkLowerDefinition`）：消费已编译几何与通道值、发射 Core 图元结构的运行时对象；内置四类图元下沉器与自定义扩展共享同一契约。
 
-下面展示非位置通道的两条消费路径。蓝色分支把数值写入图元，橙色分支说明这些数值代表什么。
+下面展示非位置通道的两条消费路径。上方分支由 `MarkLowerDefinition` 按需读取并写入图元，下方分支通过 `descriptor` 说明这些数值代表什么。
 
 <ComponentPreview files="channel-overview" hideCode type="flow" size="sm" />
 
-假设 `amount` 的数据为 `[0, 25, 100]`，没有显式指定比例尺。`size` 自动使用数据范围 `[0, 100]` 和半径范围 `[2, 20]`，通过平方根映射得到 $r = 2 + \sqrt{25 / 100} \times (20 - 2) = 11$。值为 25 的点使用半径 11；大小图例使用相同的映射范围，不需要反读生成的节点。
+假设 `amount` 的数据为 `[0, 25, 100]`，没有显式指定比例尺。`size` 自动使用数据范围 `[0, 100]` 和半径范围 `[2, 20]`，通过平方根映射得到 $r = 2 + \sqrt{25 / 100} \times (20 - 2) = 11$。值为 25 的点使用半径 11；大小图例直接读取同一描述符，不需要反读生成的节点。
 
-## 注册与查找
+## 两张注册表与职责分离
 
-Plot 下沉时先建立 1:1 的视觉通道注册表，收集内置的颜色、大小、形状、透明度和标签等定义。`size` 声明了 `deliver.node`：绑定入口是 `bind`，图例形态是 `size`，节点投递函数负责把半径换算为节点布局属性。定义里的函数留在运行时，不写入 IR。
+Plot 把通道解析与 Core 图元发射拆成两张职责独立的注册表，且均采用“内置与外部一等公民”合并规则：
 
-注册表以通道名为唯一键，同时服务图例与图元解析。
+1. **纯通道注册表**（`resolveChannelRegistry`）：按通道名 1:1 唯一注册，收集颜色、大小、形状、透明度、标签、坐标系伴生通道（如 `polar.pull`）以及宿主传入的 `definitions.channels`。每份 `ChannelDefinition` 只包含 `channel` 与 `bind`，完全不接触 Core 节点或路径类型。
+2. **图元下沉注册表**（`buildMarkLowerRegistry`）：汇合内置的 `BUILTIN_MARK_LOWERS`（`'point'`、`'interval'`、`'path'`、`'link'`）与宿主传入的 `definitions.markLowers`。所有定义都经 `defineMarkLower` 构建，分为完全接管的 `replace` 与基于内置结果的 `patch` 两类。
 
-例如，配置 `channel: 'size'` 的图例时，图例已经知道要解释哪个通道，只需按名称找到 `size` 定义，读取 `legend: 'size'`，决定画大小不同的符号。具体数值和半径范围来自解析产生的 descriptor；图例不需要执行节点的投递函数。
-
-一个点却可以同时绑定 `size`、`shape` 和 `opacity`，需要多项定义共同处理。解析器遍历注册表，按图元的 Core 宿主（`node` 或 `path`）筛选匹配的定义，再提取对应字段绑定交给定义解析。没有绑定的定义直接跳过，适用的定义产出纯语义 `MarkChannels`（`values`、`descriptors`、`scopeStyle` 等）以及与宿主绑定的待投递描述 `bindings`，再由 `pipeline/lower/mark` 阶段绑定并执行 Core 宿主投递器。
-
-跨宿主复用的典型例子是 `opacity`。用户表达的都是“不透明度”，但点、路径与附属标签对应不同的 Core 目标，因此它在同一份定义上声明多个 `deliver` 宿主键：
-
-| 宿主键                          | 消费图元 / 标签     | 交付目标                       |
-| ------------------------------- | ------------------- | ------------------------------ |
-| `deliver.node`                  | 点图元 / 区间图元   | 节点的 `style.opacity.overall` |
-| `deliver.path`                  | 路径图元 / 链接图元 | 路径的 `style.opacity.overall` |
-| `deliver.nodeLabel / pathLabel` | 节点 / 路径附属标签 | 标签的 `opacity`               |
-
-所有内置与自定义通道都遵循同一 1:1 唯一注册规则，不再出现同名重复定义。
+由于非颜色通道的描述符（`ValueChannelScaleDescriptor`）自带 `legendForm`（如 `size` 产出 `LegendForm.Size`，`opacity` 产出 `LegendForm.Ramp`，`shape` 产出 `LegendForm.Symbol`），颜色通道则由 `ColorChannelScaleDescriptor` 从颜色比例尺取得形态，图例编译阶段只需消费描述符即可确定图例形态，不再依赖通道注册表。
 
 <ComponentPreview
   files="channel-registry"
   hideCode
   type="illustration"
   size="lg"
-  caption="通道按唯一名称注册，并通过 deliver 宿主键分别匹配节点、路径与标签。"
+  caption="纯通道注册表按唯一键产出求值器与自描述图例形态；MarkLower 注册表统一消费通道并写入节点或路径。"
 />
 
-注册完成后，图元解析器从 `encodings.size` 读取大小字段。内置目标位于 `encodings` 顶层，自定义扩展通道收敛在 `encodings.channels`（以及 `encodings.label.channels`）下；未注册或不支持当前宿主的目标会报错。固定大小直接由图元下沉读取 `properties.size` 作为基线，不经过通道解析。
+注册完成后，图元解析器从 `encodings` 顶层读取内置目标，并从 `encodings.channels`（及 `encodings.label.channels`）读取自定义扩展通道；未注册或与目标宿主（`'node'`、`'path'`、`'nodeLabel'`、`'pathLabel'`）不兼容的绑定会报错。固定大小直接由下沉器读取 `properties.size` 作为基线，不经过通道解析。
 
 <ComponentAlert
   type="tip"
-  title="自定义通道复用同一处理链"
-  description="宿主传入的 definitions.channels 会在内置定义后合并。自定义名称不能为空、不能覆盖内置名，也不能重复；未注册的扩展绑定会报错。其余解析和交付步骤与内置通道共用，具体写法见自定义通道文档。"
+  title="自定义扩展与内置完全同路"
+  description="宿主传入的 definitions.channels 与 definitions.markLowers 分别并入对应注册表；两者都不能覆盖内置保留名或重复注册。纯编译阶段（pipeline/compile）完全不接收 markLowers，所有下沉定义只在最终下沉阶段（pipeline/lower）被解析与分发。"
 />
 
 ## 解析绑定
 
 每个图元先取得自己的数据视图，其中 `dataView.rows` 是当前数据行，`dataView.model` 是字段模型。解析层统一完成字段读取与具名比例尺预查，并把比例尺、分类顺序和调色方案收敛在 `ctx.mapping` 能力集合上。通道用这些输入建立当前图元的映射，不直接修改数据。
 
-定义通过 `bind(context: ChannelBindingContext)` 接收已预处理的字段、可选比例尺与映射能力，返回逐行 `evaluate` 与可选 `descriptor`。
+定义通过 `bind(context: ChannelBindingContext)` 接收已预处理的字段元信息 `ctx.field`（`name` / `type` / `order`）、可选比例尺、数据视图与映射能力（零宿主与图元依赖），返回逐行 `evaluate` 与可选 `descriptor`。
 
-以 `size` 为例，绑定时先确定字段、domain 和平方根比例尺，再返回 `evaluate(row)`。绘制每个点时，只需用这个函数读取该行的数值并换算半径。两层职责分别是“为当前图元准备映射”和“用映射计算每行的值”；逐行计算时不必重复准备比例尺。
+以 `size` 为例，绑定时先确定字段、domain 和平方根比例尺，再返回 `evaluate(row)` 与携带 `legendForm: LegendForm.Size` 的 `descriptor`。绘制每个点时，只需用这个函数读取该行的数值并换算半径。两层职责分别是“为当前图元准备映射”和“用映射计算每行的值”；逐行计算时不必重复准备比例尺。
 
-`size` 通道的 `bind` 基于 `ctx.mapping.numeric` 建立映射。没有显式比例尺时，字段要求连续、非负，自动建立 domain 为 `[0, 最大正值]`、range 为 `[2, 20]` 的平方根比例尺。显式引用可使用适用的数学定义，只要输出有限非负半径。常量模式直接使用给定半径，绕过比例尺。
+`size` 通道的 `bind` 基于 `ctx.mapping.numeric` 建立映射。没有显式比例尺时，字段要求连续、非负，自动建立 domain 为 `[0, 最大正值]`、range 为 `[2, 20]` 的平方根比例尺。显式引用可使用适用的数学定义，只要输出有限非负半径。常量模式直接使用 `properties.size`，绕过比例尺。
 
-字段模式同时返回逐行 `evaluate` 和图例 `descriptor`；后者记录字段、比例尺名、domain 与 range。没有显式 domain 且数据中没有正值时，映射固定为 range 下界；非连续字段或非法比例尺配置会直接报错，而单行值缺失、非有限或为负数时，`evaluate` 返回 `undefined`，由 `resolve` 层统一记录聚合告警，交付层自然回退到 `properties.size` 或默认半径。
+字段模式同时返回逐行 `evaluate` 和图例 `descriptor`；后者记录字段、比例尺名、domain、range 与 `legendForm`。没有显式 domain 且数据中没有正值时，映射固定为 range 下界；非连续字段或非法比例尺配置会直接报错，而单行值缺失、非有限或为负数时，`evaluate` 返回 `undefined`，由诊断包装器记录聚合告警，下沉阶段自然回退到 `properties.size` 或默认半径。
 
-| 追踪对象 | 当前内容                             | 消费方    |
-| -------- | ------------------------------------ | --------- |
-| 原始绑定 | `encodings.size: 'amount'`           | size 定义 |
-| 取值函数 | `amount = 25 → radius = 11`          | 节点交付  |
-| 映射描述 | `domain: [0, 100]`、`range: [2, 20]` | 大小图例  |
-| 节点属性 | `layout.minimumSize: 11 × √2`        | 圆形布局  |
+| 追踪对象 | 当前内容                                                   | 消费方         |
+| -------- | ---------------------------------------------------------- | -------------- |
+| 原始绑定 | `encodings.size: 'amount'`                                 | size 通道定义  |
+| 取值函数 | `amount = 25 → radius = 11`                                | point 下沉定义 |
+| 映射描述 | `domain: [0, 100]`、`range: [2, 20]`、`legendForm: 'size'` | 大小图例       |
+| 节点属性 | `layout.minimumSize: 11 × √2`                              | 圆形布局       |
 
-解析结果不是全局缓存。图例收集、布局测量和最终图元生成都可能调用绑定逻辑，因此 `evaluate` 不应依赖“只执行一次”，也不应在求值时修改输入数据。
+解析结果在单次编译计划内复用，但跨候选尺寸仍可能重新运行，因此 `evaluate` 不应依赖“只执行一次”，也不应在求值时修改输入数据。
 
-## 消费与交付
+## 下沉消费与统一托管
 
-图元在解析期按目标 Core 宿主（`'node'` 或 `'path'`）解析通道：解析层只产出纯语义 `MarkChannels` 与未绑定 Core IR 对象的 `bindings`，再由下沉阶段的 `bindMarkChannelDeliveries` 把各条绑定连接到对应定义的 `deliver[host]` 投递器，通道本身不需要逐个判断图元名称。
+`pipeline/compile/` 产出零 Core 场景树依赖的纯领域 `CompiledPlotPlan`（包含已编译图元、已编译图例与声明级图元清单 `declaredMarks`）。进入 `pipeline/lower/` 后，统一编排器 `lowerCompiledMark` 按如下顺序工作：
 
-| 投递形态                        | 解析结果（`resolve/channel`）                         | 绑定后交付（`pipeline/lower/mark`）         | 如何使用                                             |
-| ------------------------------- | ----------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
-| 省略 `deliver`                  | `channels.values`                                     | —                                           | 语义通道，图元自行解释（如颜色映射到填充或描边）     |
-| `deliver.node`                  | `channels.values` + `bindings.mark`（`host: 'node'`） | `nodeDeliveries`                            | 创建节点并落完静态基线后，将本行的值覆盖写入节点属性 |
-| `deliver.path`                  | `channels.values` + `bindings.mark`（`host: 'path'`） | `pathDeliveries`                            | 由图元选取数据行，覆盖写入生成路径的属性             |
-| `deliver.nodeLabel / pathLabel` | `bindings.labels`                                     | `nodeLabelDeliveries / pathLabelDeliveries` | 按标签索引写入 Core 节点或路径附属标签属性           |
+1. **声明级校验与未消费告警**：对 `plan.declaredMarks` 逐项解析 `mark.lower`（省略时默认取 `mark.type` 对应内置定义），校验未注册（`ProviderUnknown`）、内置带参或定义的 `mark` / `marks` 不包含当前 `mark.type`（`LayoutInvalid`）；若某图元绑定了自定义通道（不含极坐标 `polar.pull` 等坐标系伴生通道）却仍使用内置下沉器，按绑定级去重上报 `unconsumed-channel` 告警（空数据或 `bind` 返回 `undefined` 时同样生效）。
+2. **分发 `MarkLowerDefinition`**：
+   - **内置定义与自定义 `replace`**：直接调用 `definition.lower(ctx)`，产出结构化 `MarkLowerOutput`（包含可选顶层/分组 `defaults`、已发射条目列表与保留原始声明索引的标签引用）。内置 `point` 下沉器在默认圆形点上把半径 11 换算为 `layout.minimumSize = 11 × √2`，并按统一内部写入器应用内置视觉与标签通道。
+   - **自定义 `patch`**：先运行对应内置 `MarkLowerDefinition` 产出基准 `MarkLowerOutput`，再按每个发射项与每个保留原始索引的已发射标签执行 `patch.node` / `patch.path` / `patch.nodeLabel` / `patch.pathLabel`。其中标签补丁采用草稿隔离，回调抛错时不会污染已发射标签。
+3. **框架统一后处理**：先校验输出结构合法性（越界或重复 `itemIndex`、空 `children`、不在 `children` 中的 `anchorTarget` 均立即抛 `LayoutInvalid`），再按最终发射顺序统一附加数据项血缘、注册锚点与 Path 已发射行坐标锚点、采集正向定位事实并包裹外层 `IRScope`。
 
-未编码的共享静态样式（如静态 `strokeWidth`、`opacity`）由图元下沉阶段统一提升至外层 `IRScope.defaults.style`，不通过通道注册表处理。
+| 下沉模式                 | 入口与消费方式                                                       | 适用场景                                     |
+| ------------------------ | -------------------------------------------------------------------- | -------------------------------------------- |
+| 内置（默认 `mark.type`） | `BUILTIN_MARK_LOWERS`（`'point' \| 'interval' \| 'path' \| 'link'`） | 常规内置图元与内置视觉/标签通道              |
+| `mode: 'patch'`          | 先走内置下沉，再经 `ctx.channel(name)` 按项/按标签局部修补 Core IR   | 将自定义通道映射到节点、路径或标签的既有属性 |
+| `mode: 'replace'`        | 完全接管并返回结构化 `MarkLowerOutput`，框架继续托管锚点/血缘/定位   | 发射由多个 Core 图元组成的自定义复合图元     |
 
-点图元先写入静态基线属性，再对每个可绘制数据行求值并调用 `deliver.node(node, value, context)`。在默认圆形点上，`size` 的投递函数将半径 11 换算为 `layout.minimumSize = 11 × √2`，供基础节点的圆形布局使用；它不是直接把半径写成宽高。这里没有额外的 padding、minimumSize 或 scale 覆盖，最终圆半径为 11。
+未编码的共享静态样式（如静态 `strokeWidth`、`opacity`）由内置下沉器提升至外层 `IRScope.defaults.style`，不通过通道注册表处理。
 
-`size` 逐行结果为 `undefined` 时跳过写入，自然保留静态 `properties.size` 或默认点半径；位置缺测或不可映射时才会跳过数据点。
-
-路径不一定与数据行一一对应。折线路径可以由多行组成，其实现使用每个路径片段的首行求路径级通道值，不能把它理解为“每个顶点分别设置一次透明度”。
+`size` 逐行结果为 `undefined` 时跳过写入，自然保留静态 `properties.size` 或默认点半径；位置缺测或不可映射时才会跳过数据点。路径不一定与数据行一一对应：折线路径的每个分段由多行组成，默认以该分段首行经 `readItemChannel`（或 `patch.path` 中的 `ctx.channel(...)`）求取路径级通道值。
 
 <ComponentAlert
   type="tip"
   title="基础图元负责绘制"
-  description="通道交付使用 Kernel 已有的节点、路径或作用域属性。Plot 负责数据到这些属性的映射；后续几何解析与 SVG / Canvas 绘制由基础绘图层完成。"
+  description="MarkLowerDefinition 输出 Kernel 已有的节点、路径与作用域 IR。Plot 负责数据映射、坐标投影与下沉编排；后续几何解析与 SVG / Canvas 绘制由基础绘图层完成。"
 />
 
 ## 位置与图例
 
-位置需要先推导比例尺，再投影为坐标，因此有独立入口。`resolveCoordinateFrame` 从坐标系定义读取 roles，创建位置绑定读取器，收集各角色的数据并解析比例尺，最终提供投影能力。图元通过投影结果确定位置，再应用视觉属性通道。
+位置需要先推导比例尺，再投影为坐标，因此有独立入口。`resolveCoordinateFrame` 从坐标系定义读取 roles，创建位置绑定读取器，收集各角色的数据并解析比例尺，最终提供投影能力。图元通过投影结果确定位置，再由下沉阶段消费视觉属性通道。
 
 Plot 的位置编码使用 `x / y / z`；极坐标改变这些角色的解释方式，不增加 `angle / radius` 别名。`size` 负责大小，不参与位置角色投影。
 
-图例走另一条路径：`collectChannelDescriptors` 针对各图元的数据视图收集 descriptor，`compileLegends` 再按通道和可选比例尺名选择映射并编译为纯领域 `CompiledLegend`，最后由 `emitCompiledLegendScope` 下沉为 Standard 图例。对 `size` 而言，descriptor 携带实际数学映射，图例调用同一映射生成半径。一个通道对应多个不同映射时，需要通过图例的 `scale` 消歧；同一 size 比例尺对应的重复描述还必须一致。
+图例走另一条路径：`collectChannelDescriptors` 针对各图元的数据视图收集 descriptor，`compileLegends` 直接从 `ColorChannelScaleDescriptor` 或 `ValueChannelScaleDescriptor.legendForm` 读取图例形态并编译为纯领域 `CompiledLegend`（同通道多份描述符的 `legendForm` 若存在冲突或缺失则直接报错），最后由 `emitCompiledLegendScope` 下沉为 Standard 图例。对 `size` 而言，descriptor 携带实际数学映射与 `legendForm: LegendForm.Size`，图例调用同一映射生成半径。一个通道对应多个不同映射时，需要通过图例的 `scale` 消歧。
 
-`size` 的字段绑定返回 descriptor，因此可以生成大小图例；常量绑定只返回固定半径，不产生 descriptor，也就没有数据范围可供图例使用。若仍显式请求缺少 descriptor 的 size 图例，下沉会报错。
+`size` 的字段绑定返回带 `legendForm` 的 descriptor，因此可以生成大小图例；固定 `properties.size` 不产生 descriptor，显式请求缺少 descriptor 的 size 图例会在编译期报错。
 
 ## 完整实现流程
 
-下面把前面的主线对应到可搜索的实现成员。箭头表达数据依赖：图例收集会自行调用通道解析，不表示复用最终节点生成时的同一个解析结果。
+下面把前面的主线对应到可搜索的实现成员。箭头表达数据依赖：图例收集会复用同一编译计划内的通道解析结果，但与最终 Core 图元发射彼此解耦。
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-阅读源码时，先从 `resolveChannelRegistry` 看 1:1 定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels` 与未绑定 `bindings` 如何产出（图例、自动留白与位置调整复用编译计划内缓存的 `getOrCreateMarkChannelResolution` / `getMarkChannels`）。接着阅读 `pipeline/lower/mark/delivery.ts` 的 `bindMarkChannelDeliveries` 与 `lowerCompiledPointMark` 的节点投递，最后阅读 `collectChannelDescriptors`、`compileLegends` 与 `emitCompiledLegendScope` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入；无需先读完整 Plot 下沉函数。
+阅读源码时，先从 `resolveChannelRegistry` 看纯通道定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels`、`labelEvaluators` 与 `descriptors` 如何产出（图例、自动留白与位置调整复用编译计划内缓存的 `getOrCreateMarkChannelResolution` / `getMarkChannels`）。接着阅读 `pipeline/lower/mark/registry.ts` 与 `pipeline/lower/mark/index.ts` 的 `buildMarkLowerRegistry`、`validateDeclaredMarkLowersAndWarnings` 与 `lowerCompiledMark`，以及 `point.ts` / `interval.ts` / `path.ts` / `link.ts` 四个一等公民内置下沉定义；最后阅读 `collectChannelDescriptors`、`compileLegends` 与 `emitCompiledLegendScope` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     { title: '通道绑定', description: '回查字段与常量的输入形式。', url: '/viz/plot/channel/binding' },
-    { title: '自定义通道', description: '定义并注入一个可运行的通道。', url: '/viz/plot/channel/custom-channel' },
-    { title: 'API 参考', description: '查询通道定义、注册与解析交付的公开契约', url: '/viz/plot/channel/reference' },
+    {
+      title: '自定义通道',
+      description: '定义纯通道与 MarkLowerDefinition 补丁/替换扩展。',
+      url: '/viz/plot/channel/custom-channel',
+    },
+    {
+      title: 'API 参考',
+      description: '查询通道定义、解析上下文与 Mark 下沉扩展的公开契约。',
+      url: '/viz/plot/channel/reference',
+    },
   ]}
 />

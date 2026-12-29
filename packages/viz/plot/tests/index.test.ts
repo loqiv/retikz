@@ -16,6 +16,9 @@ import type {
   AxisBaselineLayout,
   AxisTextLayout,
   AxisTickShapePlacement,
+  ChannelBindingContext,
+  ChannelBindingField,
+  ChannelMappingCapabilities,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
   CoordinateDefinition,
@@ -64,7 +67,6 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
   'IRPathLabel',
 ]);
 
-const CHANNEL_DEFINE_ALLOWED_SCENE_SYMBOLS = new Set(['IRNode', 'IRPath', 'IRNodeLabel', 'IRPathLabel']);
 const LINEAGE_ALLOWED_SCENE_SYMBOLS = new Set(['IRChild']);
 
 const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['commandArcPointAt', 'commandArcSweep']);
@@ -479,6 +481,8 @@ describe('@retikz/plot 公开接口', () => {
     'MarkOrientationAlign',
     'PointAutoPaddingKind',
     'LegendSymbolKind',
+    'ChannelTarget',
+    'createColorChannelDefinition',
   ])('内部实现与可变容器 %s 不经包根暴露', key => {
     expect(plot).not.toHaveProperty(key);
   });
@@ -497,6 +501,16 @@ describe('@retikz/plot 公开接口', () => {
     expect(typeof plot.canProjectGridLine).toBe('function');
     expect(typeof plot.projectCoordinateGridLine).toBe('function');
     expect(plot.LegendForm.Swatch).toBe('swatch');
+    expect(typeof plot.defineMarkLower).toBe('function');
+    expect(typeof plot.buildMarkLowerRegistry).toBe('function');
+    expect(plot.BUILTIN_MARK_LOWERS.map(def => def.name)).toEqual(['point', 'interval', 'path', 'link']);
+    expect(plot.PlotWarningCode.UnconsumedChannel).toBe('unconsumed-channel');
+    expect(plot.DEFAULT_PLOT_WARNINGS).toContain(plot.PlotWarningCode.UnconsumedChannel);
+    expect(plot.MarkLowerReferenceSchema.parse('point')).toBe('point');
+    expect(plot.MarkLowerReferenceSchema.parse({ name: 'glow', params: { scale: 0.9 } })).toEqual({
+      name: 'glow',
+      params: { scale: 0.9 },
+    });
 
     // 编译期正向与负向契约断言
     type NoFrameProject = AssertEqual<'project' extends keyof CoordinateFrame ? true : false, false>;
@@ -596,6 +610,15 @@ describe('@retikz/plot 公开接口', () => {
       CoordinateProjectionDefinition | undefined
     >;
     type MappedRoleValueIsNumber = AssertEqual<MappedRoleValue, number>;
+    type SlimChannelBindingKeys = AssertEqual<
+      keyof ChannelBindingContext,
+      'field' | 'scale' | 'dataView' | 'read' | 'mapping'
+    >;
+    type ChannelFieldIsGrouped = AssertEqual<ChannelBindingContext['field'], ChannelBindingField>;
+    type SlimChannelMappingKeys = AssertEqual<
+      keyof ChannelMappingCapabilities,
+      'numeric' | 'paint' | 'shape' | 'direct' | 'attribute' | 'categoryDomain'
+    >;
     const negativeTypeChecks: readonly [
       NoFrameProject,
       NoFrameParseCell,
@@ -632,9 +655,15 @@ describe('@retikz/plot 公开接口', () => {
       NoFrameCtxPlotArea,
       NoFrameCtxLogicalRanges,
       NoFrameCtxContinuities,
+      SlimChannelBindingKeys,
+      ChannelFieldIsGrouped,
+      SlimChannelMappingKeys,
       DefProjectionIsDefinition,
       MappedRoleValueIsNumber,
     ] = [
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -1012,14 +1041,12 @@ describe('@retikz/plot 公开接口', () => {
         }
       }
 
-      // 1. Core 场景树 IR 仅允许在 pipeline/lower/** 构造，收紧两处 type-only 窄白名单
+      // 1. Core 场景树 IR 仅允许在 pipeline/lower/** 构造，仅保留 pipeline/lineage.ts 一处 type-only 窄白名单
       if (!rel.startsWith('pipeline/lower/')) {
         const disallowedScene =
-          rel === 'contract/channel/define.ts'
-            ? fileCoreScene.filter(symbol => !CHANNEL_DEFINE_ALLOWED_SCENE_SYMBOLS.has(symbol))
-            : rel === 'pipeline/lineage.ts'
-              ? fileCoreScene.filter(symbol => !LINEAGE_ALLOWED_SCENE_SYMBOLS.has(symbol))
-              : fileCoreScene;
+          rel === 'pipeline/lineage.ts'
+            ? fileCoreScene.filter(symbol => !LINEAGE_ALLOWED_SCENE_SYMBOLS.has(symbol))
+            : fileCoreScene;
         if (disallowedScene.length > 0) {
           coreSceneViolations.push(`${rel}: ${disallowedScene.join(', ')}`);
         }

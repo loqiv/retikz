@@ -5,7 +5,7 @@ import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import { PositionScaleContinuity } from '../../contract';
-import type { AnyChannelDefinition, MarkChannels, PositionScale } from '../../contract';
+import type { MarkChannels, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
@@ -555,13 +555,11 @@ export const compileLegends = (
   {
     fontSize,
     bands,
-    channelRegistry,
     scaleRegistry,
     resolvedTheme,
   }: {
     fontSize: number;
     bands: Array<BoundsRect>;
-    channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
     resolvedTheme: CanonicalPlotGuideTheme;
   },
@@ -575,7 +573,7 @@ export const compileLegends = (
     const owner = node.id === undefined ? 'legend' : `${node.id}.legend`;
     const id = legendGuides.length > 1 ? `${owner}.${guide.channel}.${legendIndex}` : `${owner}.${guide.channel}`;
     const style = resolveLegendGuideTokens(resolvedTheme, guide.style);
-    const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry, channelRegistry });
+    const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry });
     const ctx: LegendContentContext = {
       guide,
       direction,

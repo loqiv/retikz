@@ -72,7 +72,7 @@ import type { CompiledLegend } from '../legend';
 import { calculateLegendReserve } from '../legend';
 import type { CompiledMark } from '../mark';
 import { assertLinkMarkDeclaration } from '../mark';
-import type { PlotLayoutOptions, PreparedPlotRegistries } from '../types';
+import type { PlotCompileLayoutOptions, PreparedPlotRegistries } from '../types';
 import type { ScopedPlacementRanges } from './view';
 import {
   arePlacementRangesEqual,
@@ -170,7 +170,7 @@ export type FacetCompileRuntime = Readonly<{
   node: IRPlot;
   width: number;
   height: number;
-  options: PlotLayoutOptions;
+  options: PlotCompileLayoutOptions;
   viewResolution: ViewResolution;
   resolvedTheme: CanonicalPlotGuideTheme;
   legendGuides: Array<IRPlotLegendGuide>;

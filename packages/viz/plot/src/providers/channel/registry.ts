@@ -57,22 +57,6 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
       });
     }
 
-    if (
-      def.deliver !== undefined &&
-      def.deliver.node === undefined &&
-      def.deliver.path === undefined &&
-      def.deliver.nodeLabel === undefined &&
-      def.deliver.pathLabel === undefined
-    ) {
-      throw new RetikzPlotError(
-        `plot: custom channel "${def.channel}" declared an empty deliver object; omit deliver for semantic channels or specify at least one host writer`,
-        {
-          code: RetikzPlotErrorCode.ChannelInvalid,
-          details: { providerKey: def.channel, channel: def.channel },
-        },
-      );
-    }
-
     if (ownerCoordinateType !== undefined) coordinateOwners.set(def.channel, ownerCoordinateType);
     registry.set(def.channel, def);
   };

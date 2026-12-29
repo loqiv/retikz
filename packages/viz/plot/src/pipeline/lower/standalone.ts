@@ -7,9 +7,8 @@ import type { CompileOptions } from '@retikz/reconciler';
 import type { PreparedPlotData } from '../../contract';
 import type { IRPlot } from '../../schemas';
 import { PLOT_NAMESPACE, PlotSchema, PlotType } from '../../schemas';
-import type { PlotsLoweringOptions } from '../compile';
 import { lowerPlotCandidate } from './lower';
-import type { LoweredPlotCandidate } from './types';
+import type { LoweredPlotCandidate, PlotsLoweringOptions } from './types';
 
 /** 独立下沉所用的 Core 环境，调用方应与实际绘制保持一致 */
 export type PlotCompileEnvironment = {
@@ -27,15 +26,21 @@ export type PlotStandaloneOptions = PlotsLoweringOptions & {
   environment: PlotCompileEnvironment;
 };
 
+/** 独立编译与下沉的可选运行时参数 */
+export type LowerStandalonePlotRuntime = Readonly<{
+  lineageOptions?: DataLineageOptions;
+  preparedData?: PreparedPlotData;
+  collectFacts?: boolean;
+}>;
+
 /** 在一次 Core 编译上下文内完成独立编译与下沉，标签共享宿主环境 */
 export const lowerStandalonePlot = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotStandaloneOptions,
-  lineageOptions?: DataLineageOptions,
-  preparedData?: PreparedPlotData,
-  { collectFacts = false }: Readonly<{ collectFacts?: boolean }> = {},
+  runtime: LowerStandalonePlotRuntime = {},
 ): LoweredPlotCandidate => {
+  const { lineageOptions, preparedData, collectFacts = false } = runtime;
   let lowered!: LoweredPlotCandidate;
   const definition = defineComposite({
     namespace: PLOT_NAMESPACE,

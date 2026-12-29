@@ -34,14 +34,9 @@ const intensityChannel = defineChannel<number>({
       scaleType: 'linear',
       domain: [0, 1],
       range: [0.2, 1],
-      field: ctx.field,
+      field: ctx.field.name,
     },
   }),
-  deliver: {
-    node: (node, value) => {
-      node.style = { ...node.style, opacity: value };
-    },
-  },
 });
 
 const pointSpec = (): IRPlot =>
@@ -486,9 +481,6 @@ describe('绘制血缘运行时间', () => {
           return Number.isFinite(value) ? value : undefined;
         },
       }),
-      deliver: {
-        nodeLabel: () => {},
-      },
     });
 
     const spec: IRPlot = PlotSchema.parse({

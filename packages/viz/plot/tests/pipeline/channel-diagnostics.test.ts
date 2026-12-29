@@ -11,10 +11,12 @@ import {
   createPlotLocator,
   DEFAULT_PLOT_WARNINGS,
   defineChannel,
+  defineMarkLower,
   PlotSchema,
   PlotWarningCode,
   preparePlotData,
 } from '../../src';
+import { buildPlotWarningSubPath } from '../../src/pipeline/diagnostics';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
@@ -807,15 +809,24 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             },
           };
         },
-        deliver: {
-          node: (node, value) => {
-            node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+      });
+      const customNodePatch = defineMarkLower({
+        name: 'custom-radius-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: {
+          node: (node, ctx) => {
+            const value = ctx.channel('customRadius');
+            if (typeof value === 'number') {
+              node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+            }
           },
         },
       });
       const nodeSpec = makeSpec([
         {
           type: 'point',
+          lower: 'custom-radius-patch',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { customRadius: 'r' } },
           properties: { shape: { type: 'rectangle', params: { cornerRadius: 3 } } },
         },
@@ -826,18 +837,24 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           { x: 1, y: 1, r: -1 },
           { x: 2, y: 2, r: 6 },
         ],
-        { definitions: { channels: [customNode] } },
+        { definitions: { channels: [customNode], markLowers: [customNodePatch] } },
       );
       expect(nodeRes.warnings).toEqual([
         expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'customRadius', count: 1 }),
       ]);
 
-      // 自定义标签通道 deliver 抛非预期异常 -> 向上抛出，不吞为 warning
+      // 自定义标签补丁抛非预期异常 -> 向上抛出，不吞为 warning
       const throwingLabel = defineChannel<string>({
         channel: 'badCustom',
         bind: () => ({ evaluate: () => 'x' }),
-        deliver: {
-          nodeLabel: label => {
+      });
+      const throwingLabelPatch = defineMarkLower({
+        name: 'bad-custom-label-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: {
+          nodeLabel: (label, ctx) => {
+            ctx.labelChannel(ctx.labelIndex, 'badCustom');
             label.textColor = 'red';
             throw new Error('unexpected custom bug');
           },
@@ -846,6 +863,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const labelSpec = makeSpec([
         {
           type: 'point',
+          lower: 'bad-custom-label-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             label: { channels: { badCustom: 'x' } },
@@ -853,9 +871,11 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           properties: { label: { text: 'T', textColor: 'black' } },
         },
       ]);
-      expect(() => lowerOf(labelSpec, [{ x: 1, y: 1 }], { definitions: { channels: [throwingLabel] } })).toThrow(
-        /unexpected custom bug|label/i,
-      );
+      expect(() =>
+        lowerOf(labelSpec, [{ x: 1, y: 1 }], {
+          definitions: { channels: [throwingLabel], markLowers: [throwingLabelPatch] },
+        }),
+      ).toThrow(/unexpected custom bug|label/i);
     });
 
     it('TC-14: Core Composite 仅对最终接受布局桥接一次 Core onWarn 与 Plot onWarning，且遵循过滤', () => {
@@ -1077,17 +1097,17 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         ),
       ).toThrow(/built-in label channel/i);
 
-      const nodeOnlyLabelChannel = defineChannel<string>({
-        channel: 'nodeOnlyCustom',
-        bind: () => ({ evaluate: () => 'x' }),
-        deliver: { nodeLabel: () => undefined },
+      const nodeOnlyPatch = defineMarkLower({
+        name: 'node-only-label-patch',
+        mode: 'patch',
+        patch: { nodeLabel: () => undefined },
       });
       const unsupportedHostSpec = makeSpec([
         {
           type: 'path',
+          lower: 'node-only-label-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { channels: { nodeOnlyCustom: 'place' } },
           },
           properties: { label: { text: 'T' } },
         },
@@ -1099,9 +1119,9 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             { x: 1, y: 1, place: 'outside' },
             { x: 2, y: 2, place: 'outside' },
           ],
-          { warnings: [], definitions: { channels: [nodeOnlyLabelChannel] } },
+          { warnings: [], definitions: { markLowers: [nodeOnlyPatch] } },
         ),
-      ).toThrow(/unsupported label host/i);
+      ).toThrow(/declares no "path" or "pathLabel" handler/i);
 
       // B-04: IntervalMark 显式 extent 固定端点不可映射时抛出静态错误而非静默跳过
       const badFixedExtentSpec = makeSpec(
@@ -1264,13 +1284,19 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       expect(dupRes.warnings[0]).toMatchObject({ markIndex: 0, count: 2, sampleRowIndices: [0, 1] });
       expect(dupRes.warnings[1]).toMatchObject({ markIndex: 1, count: 2, sampleRowIndices: [0, 1] });
 
-      // B-09: 自定义标签通道修改嵌套 pin.strokeWidth 后抛错，不得污染原固定 pin 配置
+      // B-09: 自定义标签补丁修改嵌套 pin.strokeWidth 后抛错，不得污染原固定 pin 配置
       const authoredPin = { strokeWidth: 2 };
       const mutatingPinLabel = defineChannel<string>({
         channel: 'mutatePin',
         bind: () => ({ evaluate: () => 'x' }),
-        deliver: {
-          nodeLabel: label => {
+      });
+      const mutatingPinPatch = defineMarkLower({
+        name: 'mutate-pin-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: {
+          nodeLabel: (label, ctx) => {
+            ctx.labelChannel(ctx.labelIndex, 'mutatePin');
             if (typeof label.pin === 'object') {
               label.pin.strokeWidth = 99;
             }
@@ -1281,13 +1307,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const pinSpec = makeSpec([
         {
           type: 'point',
+          lower: 'mutate-pin-patch',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { channels: { mutatePin: 'x' } } },
           properties: { label: { text: 'T', pin: authoredPin } },
         },
       ]);
-      expect(() => lowerOf(pinSpec, [{ x: 1, y: 1 }], { definitions: { channels: [mutatingPinLabel] } })).toThrow(
-        /boom after mutating nested pin|label/i,
-      );
+      expect(() =>
+        lowerOf(pinSpec, [{ x: 1, y: 1 }], {
+          definitions: { channels: [mutatingPinLabel], markLowers: [mutatingPinPatch] },
+        }),
+      ).toThrow(/boom after mutating nested pin|label/i);
       expect(authoredPin.strokeWidth).toBe(2);
     });
 
@@ -1496,13 +1525,19 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       expect(opacityWarning?.sampleRowIndices).toEqual([0, 3]);
     });
 
-    it('Ribbon 无有效宽度时先于标签与视觉通道求值短路跳过，不触发 label/stroke 告警或 writer 副作用', () => {
+    it('Ribbon 无有效宽度时先于标签与视觉通道求值短路跳过，不触发 label/stroke 告警或 patch 副作用', () => {
       let labelWriterCalls = 0;
       const probeLabelChannel = defineChannel<string>({
         channel: 'probeLabel',
         bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
-        deliver: {
-          pathLabel: () => {
+      });
+      const probeLabelPatch = defineMarkLower({
+        name: 'probe-ribbon-label-patch',
+        mode: 'patch',
+        marks: ['link'],
+        patch: {
+          pathLabel: (_label, ctx) => {
+            ctx.labelChannel(ctx.labelIndex, 'probeLabel');
             labelWriterCalls += 1;
           },
         },
@@ -1510,6 +1545,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const spec = makeSpec([
         {
           type: 'link',
+          lower: 'probe-ribbon-label-patch',
           encodings: {
             from: { x: { field: 'x' }, y: { field: 'y' } },
             to: { x: { value: 5 }, y: { value: 5 } },
@@ -1521,7 +1557,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         },
       ]);
       const result = lowerOf(spec, [{ x: 0, y: 0, w: null, badStroke: null, badLabel: null, tag: 'hi' }], {
-        definitions: { channels: [probeLabelChannel] },
+        definitions: { channels: [probeLabelChannel], markLowers: [probeLabelPatch] },
       });
       expect(collectPaths(result.child)).toHaveLength(0);
       expect(labelWriterCalls).toBe(0);
@@ -1537,11 +1573,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             return typeof value === 'number' && value > 0 ? value : undefined;
           },
         }),
-        deliver: {
-          node: (node, value) => {
-            node.shape = { type: 'rectangle', params: { cornerRadius: value } };
-          },
-        },
       });
       const customLabelChannel = defineChannel<string>({
         channel: 'badge.kind',
@@ -1551,15 +1582,28 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             return typeof value === 'string' && value.length > 0 ? value : undefined;
           },
         }),
-        deliver: {
-          nodeLabel: (label, value) => {
-            label.text = value;
+      });
+      const customPatch = defineMarkLower({
+        name: 'custom-path-diag-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: {
+          node: (node, ctx) => {
+            const value = ctx.channel('custom.dot.radius');
+            if (typeof value === 'number') {
+              node.shape = { type: 'rectangle', params: { cornerRadius: value } };
+            }
+          },
+          nodeLabel: (label, ctx) => {
+            const value = ctx.labelChannel(ctx.labelIndex, 'badge.kind');
+            if (typeof value === 'string') label.text = value;
           },
         },
       });
       const spec = makeSpec([
         {
           type: 'point',
+          lower: 'custom-path-diag-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             channels: { 'custom.dot.radius': 'r' },
@@ -1574,7 +1618,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         {
           composites: createPlotCompositeDefinitions(
             { d: [{ x: 1, y: 1, r: -1, kind: '' }] },
-            { definitions: { channels: [customMarkChannel, customLabelChannel] } },
+            { definitions: { channels: [customMarkChannel, customLabelChannel], markLowers: [customPatch] } },
           ),
           onWarn: w => coreWarnings.push(w),
         },
@@ -1592,6 +1636,309 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           }),
         ]),
       );
+    });
+
+    it('TC-15 & TC-16: UnconsumedChannel 绑定级告警触发、去重、无行数后缀、label.* 路径桥接、空数据/分面与豁免边界', () => {
+      const badgeChannel = defineChannel<string>({
+        channel: 'badge',
+        bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
+      });
+      const labelPrefixedMarkChannel = defineChannel<string>({
+        channel: 'label.badge',
+        bind: () => undefined, // bind 返回 undefined 仍应按声明级触发 unconsumed-channel
+      });
+
+      // ① 省略 lower 与显式内置 lower: 'point' 均触发唯一一条 unconsumed-channel（count: 1, sampleRowIndices: [], 消息不带 (1 row)）
+      for (const lower of [undefined, 'point'] as const) {
+        const res = lowerOf(
+          makeSpec([
+            {
+              type: 'point',
+              ...(lower === undefined ? {} : { lower }),
+              encodings: {
+                position: { x: { field: 'x' }, y: { field: 'y' } },
+                channels: { badge: 'b' },
+              },
+            },
+          ]),
+          [
+            { x: 1, y: 1, b: 'A' },
+            { x: 2, y: 2, b: 'B' },
+          ],
+          { definitions: { channels: [badgeChannel] } },
+        );
+        expect(res.warnings).toHaveLength(1);
+        expect(res.warnings[0]).toMatchObject({
+          code: PlotWarningCode.UnconsumedChannel,
+          channel: 'badge',
+          field: 'b',
+          count: 1,
+          sampleRowIndices: [],
+        });
+        expect(res.warnings[0].message).not.toMatch(/\(\d+ rows?\)$/);
+      }
+
+      // ② 空数据 / compiledMark === null 与 bind 返回 undefined 场景仍触发；③ 同名图元通道与 label[0]/label[1] 独立产出
+      const emptyAndMultiLabelRes = lowerOf(
+        makeSpec([
+          {
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              channels: { badge: 'b', 'label.badge': 'b' },
+              label: [{ channels: { badge: 'b' } }, { channels: { badge: 'b' } }],
+            },
+            properties: { label: [{ text: 'L0' }, { text: 'L1' }] },
+          },
+        ]),
+        [],
+        { definitions: { channels: [badgeChannel, labelPrefixedMarkChannel] } },
+      );
+      expect(
+        emptyAndMultiLabelRes.warnings.map(w => ({
+          code: w.code,
+          channel: w.channel,
+          labelIndex: w.labelIndex,
+          count: w.count,
+        })),
+      ).toEqual([
+        { code: PlotWarningCode.UnconsumedChannel, channel: 'badge', labelIndex: undefined, count: 1 },
+        { code: PlotWarningCode.UnconsumedChannel, channel: 'label.badge', labelIndex: undefined, count: 1 },
+        { code: PlotWarningCode.UnconsumedChannel, channel: 'label.badge', labelIndex: 0, count: 1 },
+        { code: PlotWarningCode.UnconsumedChannel, channel: 'label.badge', labelIndex: 1, count: 1 },
+      ]);
+
+      // ④ 合法自定义图元通道名 label.badge 桥接路径为 encodings.channels['label.badge'] 而非 label 路径
+      const coreLabelPrefixWarnings: Array<CompileWarning> = [];
+      compileTestResult(
+        {
+          version: 1,
+          type: 'scene',
+          children: [
+            makeSpec([
+              {
+                type: 'point',
+                encodings: {
+                  position: { x: { field: 'x' }, y: { field: 'y' } },
+                  channels: { 'label.badge': 'b' },
+                },
+              },
+            ]),
+          ],
+        },
+        {
+          composites: createPlotCompositeDefinitions(
+            { d: [{ x: 1, y: 1, b: 'ok' }] },
+            { definitions: { channels: [labelPrefixedMarkChannel] } },
+          ),
+          onWarn: w => coreLabelPrefixWarnings.push(w),
+        },
+      );
+      expect(coreLabelPrefixWarnings).toEqual([
+        expect.objectContaining({
+          code: PlotWarningCode.UnconsumedChannel,
+          path: ['children', 0, 'marks', 0, 'encodings', 'channels', 'label.badge'],
+        }),
+      ]);
+
+      // ⑥ 分面 4 面板复用同一图元声明仍聚合为 count: 1；⑦ warnings: [] 静默
+      const facetSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domain: [0, 10] },
+          { type: 'linear', name: 'y', domain: [0, 10] },
+        ],
+        view: {
+          defaultView: 'root',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f',
+              view: 'root',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              row: { field: 'r' },
+              column: { field: 'c' },
+            },
+          ],
+        },
+        marks: [
+          {
+            type: 'point',
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { badge: 'b' } },
+          },
+        ],
+      });
+      const facetRows = [
+        { r: 'R1', c: 'C1', x: 1, y: 1, b: 'a' },
+        { r: 'R1', c: 'C2', x: 2, y: 2, b: 'b' },
+        { r: 'R2', c: 'C1', x: 3, y: 3, b: 'c' },
+        { r: 'R2', c: 'C2', x: 4, y: 4, b: 'd' },
+      ];
+      const facetRes = lowerOf(facetSpec, facetRows, { definitions: { channels: [badgeChannel] } });
+      expect(facetRes.warnings).toHaveLength(1);
+      expect(facetRes.warnings[0]).toMatchObject({
+        code: PlotWarningCode.UnconsumedChannel,
+        channel: 'badge',
+        count: 1,
+        sampleRowIndices: [],
+      });
+      expect(
+        lowerOf(facetSpec, facetRows, { definitions: { channels: [badgeChannel] }, warnings: [] }).warnings,
+      ).toEqual([]);
+
+      // TC-16 豁免边界：
+      // ① polar.pull 在 polar2D interval 上豁免 unconsumed-channel
+      const polarRes = lowerOf(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
+          scales: [
+            { type: 'linear', name: 'angle', domain: [0, 10] },
+            { type: 'linear', name: 'radius', domain: [0, 10] },
+          ],
+          marks: [
+            {
+              type: 'interval',
+              encodings: {
+                bounds: {
+                  x: { from: { field: 'x0' }, to: { field: 'x1' } },
+                  y: { from: { value: 0 }, to: { value: 5 } },
+                },
+                channels: { 'polar.pull': 'p' },
+              },
+            },
+          ],
+        }),
+        [{ x0: 0, x1: 5, p: 4 }],
+      );
+      expect(polarRes.warnings.filter(w => w.code === PlotWarningCode.UnconsumedChannel)).toEqual([]);
+
+      // ② 仅含 patch.node 的外部 lower：encodings.channels 豁免，但同图元 encodings.label.channels 仍告警
+      const nodeOnlyPatch = defineMarkLower({
+        name: 'node-only-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: { node: () => {} },
+      });
+      const labelOnlyPatch = defineMarkLower({
+        name: 'label-only-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: { nodeLabel: () => {} },
+      });
+      const replacePoint = defineMarkLower({
+        name: 'replace-point',
+        mode: 'replace',
+        mark: 'point',
+        lower: ctx =>
+          ctx.compiled.items.map((item, itemIndex) => ({
+            itemIndex,
+            children: { type: 'node', position: item.position },
+          })),
+      });
+      const mixedSpec = (lower: string) =>
+        makeSpec([
+          {
+            type: 'point',
+            lower,
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              channels: { badge: 'b' },
+              label: { channels: { badge: 'b' } },
+            },
+            properties: { label: { text: 'T' } },
+          },
+        ]);
+      const sampleRow = [{ x: 2, y: 2, b: 'ok' }];
+
+      const nodeOnlyWarnings = lowerOf(mixedSpec('node-only-patch'), sampleRow, {
+        definitions: { channels: [badgeChannel], markLowers: [nodeOnlyPatch] },
+      }).warnings;
+      expect(nodeOnlyWarnings.map(w => ({ code: w.code, channel: w.channel, labelIndex: w.labelIndex }))).toEqual([
+        { code: PlotWarningCode.UnconsumedChannel, channel: 'label.badge', labelIndex: 0 },
+      ]);
+
+      // ③ 仅含 patch.nodeLabel：标签豁免，图元级仍告警
+      const labelOnlyWarnings = lowerOf(mixedSpec('label-only-patch'), sampleRow, {
+        definitions: { channels: [badgeChannel], markLowers: [labelOnlyPatch] },
+      }).warnings;
+      expect(labelOnlyWarnings.map(w => ({ code: w.code, channel: w.channel, labelIndex: w.labelIndex }))).toEqual([
+        { code: PlotWarningCode.UnconsumedChannel, channel: 'badge', labelIndex: undefined },
+      ]);
+
+      // ④ mode: 'replace' 同时豁免图元与标签自定义通道
+      const replaceWarnings = lowerOf(mixedSpec('replace-point'), sampleRow, {
+        definitions: { channels: [badgeChannel], markLowers: [replacePoint] },
+      }).warnings;
+      expect(replaceWarnings).toEqual([]);
+
+      // ⑤ CW-05: 合法自定义通道名 'from' / 'to' 在 PointMark 下路径必须映射为 encodings.channels.from / to
+      const fromChannel = defineChannel<string>({
+        channel: 'from',
+        bind: ctx => ({ evaluate: r => String(ctx.read(r)) }),
+      });
+      const toChannel = defineChannel<string>({ channel: 'to', bind: ctx => ({ evaluate: r => String(ctx.read(r)) }) });
+      const fromToWarnings = lowerOf(
+        makeSpec([
+          {
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              channels: { from: 'a', to: 'b' },
+            },
+          },
+        ]),
+        [{ x: 1, y: 1, a: 's', b: 't' }],
+        { definitions: { channels: [fromChannel, toChannel] } },
+      ).warnings;
+      expect(fromToWarnings.map(w => buildPlotWarningSubPath(w))).toEqual([
+        ['marks', 0, 'encodings', 'channels', 'from'],
+        ['marks', 0, 'encodings', 'channels', 'to'],
+      ]);
+
+      // ⑥ R2-04: LinkMark 消费自定义通道 'from' / 'to' 触发行级缺测告警时也必须路由到 encodings.channels.from / to
+      const numericFrom = defineChannel<number>({
+        channel: 'from',
+        bind: ctx => ({ evaluate: r => (typeof ctx.read(r) === 'number' ? (ctx.read(r) as number) : undefined) }),
+      });
+      const numericTo = defineChannel<number>({
+        channel: 'to',
+        bind: ctx => ({ evaluate: r => (typeof ctx.read(r) === 'number' ? (ctx.read(r) as number) : undefined) }),
+      });
+      const linkFromToPatch = defineMarkLower({
+        name: 'link-from-to-patch',
+        mode: 'patch',
+        marks: ['link'],
+        patch: {
+          path: (_path, ctx) => {
+            ctx.channel('from');
+            ctx.channel('to');
+          },
+        },
+      });
+      const linkRowWarnings = lowerOf(
+        makeSpec([
+          {
+            type: 'link',
+            lower: 'link-from-to-patch',
+            encodings: {
+              from: { x: { field: 'x1' }, y: { field: 'y1' } },
+              to: { x: { field: 'x2' }, y: { field: 'y2' } },
+              channels: { from: 'cf', to: 'ct' },
+            },
+          },
+        ]),
+        [{ x1: 1, y1: 1, x2: 5, y2: 5, cf: null, ct: null }],
+        { definitions: { channels: [numericFrom, numericTo], markLowers: [linkFromToPatch] } },
+      ).warnings;
+      expect(linkRowWarnings.map(w => ({ code: w.code, path: buildPlotWarningSubPath(w) }))).toEqual([
+        { code: PlotWarningCode.MissingChannelValue, path: ['marks', 0, 'encodings', 'channels', 'from'] },
+        { code: PlotWarningCode.MissingChannelValue, path: ['marks', 0, 'encodings', 'channels', 'to'] },
+      ]);
     });
   });
 });

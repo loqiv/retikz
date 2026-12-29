@@ -4,14 +4,10 @@ import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type {
-  AnyChannelDefinition,
-  AnyCoordinateDefinition,
-  CoordinateFrame,
-  MarkChannels,
-  PreparedPlotData,
-} from '../../contract';
+import type { AnyCoordinateDefinition, CoordinateFrame, MarkChannels, PreparedPlotData } from '../../contract';
+import { getChannelField } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import type { ChannelRegistry } from '../../providers';
 import { resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
 import type {
   CanonicalPlotGuideTheme,
@@ -30,6 +26,7 @@ import {
   coordinateScopeIdOf,
   createColorSchemeResolver,
   createMarkPaddingContext,
+  expandLabelEntries,
   isAxisGuide,
   isLegendGuide,
   markDomainPaddingOf,
@@ -44,8 +41,16 @@ import {
   resolvePlotGuideTheme,
   resolvePlotTheme,
   resolveView,
+  validateMarkChannelDeclarations,
 } from '../../resolve';
-import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
+import type {
+  IRPlot,
+  IRPlotAxisGuide,
+  IRPlotGuide,
+  IRPlotLabelEncoding,
+  IRPlotLegendGuide,
+  IRPlotMark,
+} from '../../schemas';
 import { CoordinateViewPlacementKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
@@ -73,7 +78,25 @@ import { calculateLegendReserve, collectChannelDescriptors, compileLegends, rese
 import type { CompiledMark } from './mark';
 import { compileMark } from './mark';
 import { executeMarkPlacement } from './placement';
-import type { PlotLayoutOptions, PreparedPlotRegistries } from './types';
+import type { PlotCompileLayoutOptions, PreparedPlotRegistries } from './types';
+
+/** 声明级自定义通道绑定摘要（含 `bind` 返回 `undefined` 与空数据图元，供下沉期声明级 `UnconsumedChannel` 告警检查） */
+export type DeclaredCustomChannelSummary = Readonly<{
+  channel: string;
+  field: string;
+  labelIndex?: number;
+  isCellProjectionChannel: boolean;
+}>;
+
+/** Plot 声明图元摘要（按声明顺序覆盖全部 `node.marks`，供下沉期声明级 `mark.lower` 校验与未消费自定义通道检查） */
+export type DeclaredMarkSummary = Readonly<{
+  markIndex: number;
+  mark: IRPlotMark;
+  coordinateScopeId: string;
+  coordinateType?: string;
+  customChannels: ReadonlyArray<DeclaredCustomChannelSummary>;
+  diagnostics?: PlotWarningReporter;
+}>;
 
 /** 根作用域单个已编译图元条目（按声明顺序存储，`scopeSortZIndex` 仅用于最终图层排序） */
 export type CompiledRootMarkEntry = Readonly<{
@@ -100,12 +123,13 @@ export type CompiledPlotPlan = Readonly<{
   node: IRPlot;
   width: number;
   height: number;
-  options: PlotLayoutOptions;
+  options: PlotCompileLayoutOptions;
   viewResolution: ViewResolution;
   rootDataView: DataView;
   rootLineage?: DataLineageRun;
   markLineages?: Array<DataLineageRun>;
   markDataViews: Array<MarkDataView>;
+  declaredMarks: ReadonlyArray<DeclaredMarkSummary>;
   provenance: ProvenanceContext | undefined;
   resolvedTheme: CanonicalPlotGuideTheme;
   guideMasterColor: string;
@@ -118,14 +142,14 @@ type PlotCompileRuntime = {
   readonly node: IRPlot;
   readonly width: number;
   readonly height: number;
-  readonly options: PlotLayoutOptions;
+  readonly options: PlotCompileLayoutOptions;
   readonly viewResolution: ViewResolution;
   readonly markDataViews: Array<MarkDataView>;
   readonly provenance: ProvenanceContext | undefined;
   readonly coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
   readonly registries: PreparedPlotRegistries;
   readonly coordinateRegistries: CoordinateResolveRegistries;
-  readonly channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
+  readonly channelRegistry: ChannelRegistry;
   readonly channelCtx: ChannelResolveContext;
   readonly resolvedTheme: CanonicalPlotGuideTheme;
   readonly defaultColorPaletteIndices: ReadonlyArray<number>;
@@ -377,12 +401,58 @@ const compileRootLegends = (
     {
       fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
       bands: reserveLegendBands(runtime.legendGuides, runtime.width, runtime.height, area),
-      channelRegistry: runtime.channelRegistry,
       scaleRegistry: runtime.registries.scales,
       resolvedTheme: runtime.resolvedTheme,
     },
   );
 };
+
+/** 收集 Plot 全部声明图元的下沉前置摘要，保证空数据、0 面板分面或 `bind` 返回 `undefined` 时仍可执行声明级校验与告警 */
+const collectDeclaredMarkSummaries = (runtime: PlotCompileRuntime): ReadonlyArray<DeclaredMarkSummary> =>
+  runtime.node.marks.map((mark, markIndex): DeclaredMarkSummary => {
+    const coordinateScopeId = coordinateScopeIdOf(mark, runtime.defaultCoordinateScopeId);
+    const coordinateType = runtime.coordinateTypeByScopeId.get(coordinateScopeId);
+    validateMarkChannelDeclarations(mark, runtime.channelRegistry, coordinateType);
+    const customChannels: Array<DeclaredCustomChannelSummary> = [];
+
+    if (mark.encodings?.channels !== undefined) {
+      for (const [channel, binding] of Object.entries(mark.encodings.channels)) {
+        const ownerCoordinate = runtime.channelRegistry.coordinateOwners.get(channel);
+        const isCellProjectionChannel =
+          runtime.channelRegistry.cellProjectionChannels.has(channel) &&
+          (ownerCoordinate === undefined || coordinateType === undefined || ownerCoordinate === coordinateType);
+        customChannels.push({
+          channel,
+          field: getChannelField(binding),
+          isCellProjectionChannel,
+        });
+      }
+    }
+
+    for (const [labelIndex, label] of expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
+      if (!('channels' in label) || label.channels === undefined) continue;
+      for (const [channel, binding] of Object.entries(label.channels)) {
+        customChannels.push({
+          channel,
+          field: getChannelField(binding),
+          labelIndex,
+          isCellProjectionChannel: false,
+        });
+      }
+    }
+
+    const diagnostics =
+      runtime.markDiagnosticsCache.get(markIndex) ?? runtime.warningCollector.forMark(markIndex, mark, []);
+
+    return {
+      markIndex,
+      mark,
+      coordinateScopeId,
+      ...(coordinateType === undefined ? {} : { coordinateType }),
+      customChannels,
+      ...(diagnostics === undefined ? {} : { diagnostics }),
+    };
+  });
 
 /**
  * 将单个 Plot IR 与数据集编译为纯领域 `CompiledPlotPlan`（完成数据准备、主题/坐标/留白/位置调整收敛、图元几何投影与图例编译，不构造 Core 场景树 IR）
@@ -396,7 +466,7 @@ const compileRootLegends = (
 export const compilePlotCandidate = (
   plotSource: IRPlot,
   datasets: Datasets,
-  options: PlotLayoutOptions,
+  options: PlotCompileLayoutOptions,
   effectiveTheme: CanonicalTheme,
   {
     lineageOptions,
@@ -578,6 +648,7 @@ export const compilePlotCandidate = (
       rootLineage: rootTransformResult.lineage,
       ...(facetPlan.markLineages === undefined ? {} : { markLineages: facetPlan.markLineages }),
       markDataViews: facetPlan.markDataViews,
+      declaredMarks: collectDeclaredMarkSummaries(runtime),
       provenance,
       resolvedTheme,
       guideMasterColor: runtime.guideMasterColor,
@@ -662,6 +733,7 @@ export const compilePlotCandidate = (
       ? { markLineages: rootMarkResults.map(result => result.lineage ?? { events: [] }) }
       : {}),
     markDataViews: rootMarkDataViews,
+    declaredMarks: collectDeclaredMarkSummaries(runtime),
     provenance,
     resolvedTheme,
     guideMasterColor: runtime.guideMasterColor,

@@ -1,13 +1,7 @@
 import type { DataRecord, FieldModel, IRDataFieldDefinition, ScaleResolution } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type {
-  AnyChannelDefinition,
-  ChannelValueEvaluator,
-  ColorScale,
-  LabelResolver,
-  MarkChannels,
-} from '../../contract';
+import type { ChannelValueEvaluator, ColorScale, LabelResolver, MarkChannels } from '../../contract';
 import type { AnyMarkDefinition, ChannelRegistry, MarkCoreHost } from '../../providers';
 import type { IRPlot, IRPlotPaletteResolution, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext } from '../scale';
@@ -58,42 +52,27 @@ export type ChannelResolveContext = {
   resolveLabel?: Record<string, LabelResolver>;
 };
 
-/** 已解析待投递到图元宿主的单条通道绑定（纯领域绑定，不承载 Core 写入器闭包） */
-export type ChannelDeliveryBinding = Readonly<{
+/** 单个附属标签通道的纯领域求值绑定（内置与自定义标签通道共用） */
+export type LabelChannelEvaluator = Readonly<{
   /** 通道名 */
   channel: string;
-  /** 对应的通道定义，供 pipeline 按宿主类型读取 `deliver` 写入器 */
-  definition: AnyChannelDefinition;
-  /** 逐行求值并已挂载单源缺失诊断上报的求值函数 */
-  evaluate: ChannelValueEvaluator<JsonValue>;
-}>;
-
-/** 已解析待投递到附属标签宿主的单条通道绑定 */
-export type LabelChannelDeliveryBinding = Readonly<{
-  /** 通道名 */
-  channel: string;
-  /** 对应的通道定义，供 pipeline 按宿主类型读取 `deliver` 写入器 */
-  definition: AnyChannelDefinition;
   /** 诊断与异常定位前缀（如 `Mark "m1" label[0].textColor`） */
   location: string;
   /** 逐行求值并已挂载标签求值异常包装与单源缺失诊断上报的求值函数 */
   evaluate: ChannelValueEvaluator<JsonValue>;
 }>;
 
-/** 单个图元的纯领域待投递通道绑定集合（零 Core IR 类型依赖） */
-export type MarkChannelBindings = Readonly<{
+/** 图元所有附属标签按原始索引分组的通道求值器表 */
+export type MarkLabelChannelEvaluators = Readonly<
+  Record<number, Readonly<Record<string, LabelChannelEvaluator | undefined>>>
+>;
+
+/** 图元通道完整解析结果（纯领域求值器与宿主归属，零 Core IR 依赖） */
+export type MarkChannelResolution = Readonly<{
   /** 图元对应的 Core 宿主类型 */
   host: MarkCoreHost;
-  /** 面向图元本体的待投递通道列表 */
-  mark: ReadonlyArray<ChannelDeliveryBinding>;
-  /** 按标签序号索引的待投递标签通道列表 */
-  labels?: Readonly<Record<number, ReadonlyArray<LabelChannelDeliveryBinding>>>;
-}>;
-
-/** 图元通道完整解析结果：纯语义 `channels` 与供 pipeline 绑定执行 `deliver` 的 `bindings` */
-export type MarkChannelResolution = Readonly<{
   /** 纯语义图元通道集合（供 placement / domainPadding / legend / compile 与 lower 消费） */
   channels: MarkChannels;
-  /** 供 pipeline 绑定 `ChannelDefinition.deliver` 执行的待投递绑定 */
-  bindings: MarkChannelBindings;
+  /** 按原始标签索引分组的附属标签通道求值器（内置与自定义标签通道共用） */
+  labelEvaluators?: MarkLabelChannelEvaluators;
 }>;

@@ -1,9 +1,8 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { defineChannel } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -522,12 +521,13 @@ describe('共享图形样式传递', () => {
         }),
       ).toThrow(/built-in channel "rotate" must be declared directly on mark\.encodings/);
 
-      const nodeOnlyCustom = defineChannel<number>({
-        channel: 'nodeOnlyMetric',
-        bind: () => ({ evaluate: () => 1 }),
-        deliver: { node: () => undefined },
+      const nodeOnlyPatch = defineMarkLower({
+        name: 'node-only-patch',
+        mode: 'patch',
+        marks: ['point'],
+        patch: { node: () => undefined },
       });
-      const unconsumed = PlotSchema.parse({
+      const incompatibleLower = PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
         data: { reference: 'd' },
@@ -539,22 +539,23 @@ describe('共享图形样式传递', () => {
         marks: [
           {
             type: 'path',
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { nodeOnlyMetric: 'v' } },
+            lower: 'node-only-patch',
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
           },
         ],
       });
       expect(() =>
         lowerPlotCandidate(
-          unconsumed,
+          incompatibleLower,
           {
             d: [
               { x: 0, y: 1, v: 3 },
               { x: 1, y: 2, v: 3 },
             ],
           },
-          { ...opts, definitions: { channels: [nodeOnlyCustom] }, textMeasurer: measureLabel },
+          { ...opts, definitions: { markLowers: [nodeOnlyPatch] }, textMeasurer: measureLabel },
         ),
-      ).toThrow(/mark "path" does not consume channel "nodeOnlyMetric"/);
+      ).toThrow(/does not support mark type "path"/);
     }
   });
 

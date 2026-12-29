@@ -18,7 +18,6 @@ import type { IRPlotAxisGuide } from '../../../schemas';
 import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
-  PlotMark,
   Polar1DSchema,
   Polar2DCellProjectionSchema,
   Polar2DSchema,
@@ -195,14 +194,10 @@ const polar1DGuideFrameOf = (
 /** Polar2D 伴生通道：扇区径向外拉距离，按非负数值解析后由 `projectCell` 消费 */
 const polarPullChannel: ChannelDefinition<number> = defineChannel<number>({
   channel: 'polar.pull',
-  bind: ctx => {
-    if (ctx.mark.type !== PlotMark.Interval) {
-      throw new RetikzPlotError('plot: channel "polar.pull" is only supported on interval marks');
-    }
-    return ctx.mapping.numeric({
+  bind: ctx =>
+    ctx.mapping.numeric({
       validateValue: value => value >= 0,
-    });
-  },
+    }),
 });
 
 const polar2DCoordinateDefinition = defineCoordinate({

@@ -34,7 +34,7 @@ import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegis
 import { assertSourceEncodingFieldsAvailable } from '../../resolve';
 import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
 import { collectSourceFieldSets } from '../source-fields';
-import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
+import type { PlotCompileOptions, PreparedPlotRegistries } from './types';
 
 /** 对单个 mark 应用局部 transform，返回该 mark 实际消费的完整 DataView */
 export const applyMarkTransforms = (
@@ -56,7 +56,7 @@ export const applyMarkTransforms = (
 const assertDatasetFieldMaps = (
   data: IRPlot['data'],
   datasets: Datasets,
-  datasetFieldMaps: PlotsLoweringOptions['datasetFieldMaps'],
+  datasetFieldMaps: PlotCompileOptions['datasetFieldMaps'],
 ): void => {
   if (datasetFieldMaps === undefined) return;
 
@@ -86,7 +86,7 @@ const assertDatasetFieldMaps = (
 };
 
 /** 为同步编译和异步数据准备建立同一领域注册表 */
-export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPlotRegistries => {
+export const preparePlotRegistries = (options: PlotCompileOptions): PreparedPlotRegistries => {
   const dataTransforms = resolveDataTransformRegistry(options.definitions?.dataTransforms);
   const regressions = resolveDataRegressionRegistry(options.definitions?.dataRegressions);
   const reducers = resolveDataReducerRegistry(options.definitions?.dataReducers);
@@ -129,7 +129,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPl
 export const prepareRows = (
   spec: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions,
+  options: PlotCompileOptions,
   ingested: Array<DataRecord>,
   registries: PreparedPlotRegistries = preparePlotRegistries(options),
 ): {
@@ -175,7 +175,7 @@ export const prepareRows = (
 
   const resolvedFields = new Set<string>();
   const fieldResolver = options.resolveField;
-  const trackedFieldResolver: PlotsLoweringOptions['resolveField'] =
+  const trackedFieldResolver: PlotCompileOptions['resolveField'] =
     fieldResolver === undefined
       ? undefined
       : (field, context) => {

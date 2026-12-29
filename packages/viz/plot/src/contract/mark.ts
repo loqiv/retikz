@@ -40,7 +40,7 @@ export type MarkInstance =
 
 /**
  * 一个 mark 解析后可供位置调整、自动留白、图例与下沉共用的纯语义通道集合
- * @description `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；
+ * @description `values` 统一存放所有已解析图元级通道的逐行求值器；
  *   `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
  *   `scopeStyle` 存放解析期确定的未编码共享静态样式默认值；
  *   `defaultColor` 存放当前图层未绑定颜色时的默认系列色
