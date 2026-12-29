@@ -24,7 +24,6 @@ for (const kind of ['simple', 'inherited', 'reset', 'transforms', 'clip-envelope
         shapeRegistry: resolveShapeRegistry(),
         clipRegistry: resolveClipRegistry(),
         irPath: [],
-        nodeDistance: 24,
       };
       const source: Omit<IRScope, 'children'> = {
         type: 'scope',

@@ -240,12 +240,11 @@ export const styleCases: Array<NodeEvalCase> = [
   },
   {
     id: 'NE018',
-    task: '使用 $shadow.md 阴影预设，只把横向偏移覆盖为 -3、纵向偏移为 5、模糊半径为 0、颜色为 #112233，再给阴影本身乘 0.4 不透明度。',
+    task: '给主体设置自定义阴影：横向偏移 -3、纵向偏移 5、模糊半径 0、颜色 #112233，再给阴影本身乘 0.4 不透明度。',
     expected: {
       type: 'node',
       style: {
         shadow: {
-          preset: '$shadow.md',
           offsetX: -3,
           offsetY: 5,
           blur: 0,

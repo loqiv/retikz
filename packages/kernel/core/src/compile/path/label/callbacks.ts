@@ -37,7 +37,7 @@ export const createPathLabelCallbacks = (
   context: PathLayoutContext,
   targetWarn: (code: string, message: string, node?: { irPath?: PropertyPath }) => void,
 ) => {
-  const { scopeDefaults, theme, measureText, round, rootFontSize, lowerTex } = context;
+  const { scopeDefaults, theme, measureText, round, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
   const sources = new WeakMap<object, IRPathLabel>();
   const resolveHostLabelWithWarn = (label: IRPathLabel, warn?: (code: string, message: string) => void) => {
@@ -52,7 +52,7 @@ export const createPathLabelCallbacks = (
         [...irPath, 'label'],
       ),
       false,
-      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
+      { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
     );
   };
   const resolveHostLabel: PathDefinitionLayoutContext['resolveHostLabel'] = label => {
@@ -90,7 +90,6 @@ export const createPathLabelCallbacks = (
       },
       false,
       {
-        rootFontSize,
         isInlineMathEnabled: lowerTex !== undefined,
         warn: emitWarnings ? tex(request.sourcePath).warn : undefined,
         theme,

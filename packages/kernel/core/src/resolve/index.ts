@@ -28,6 +28,7 @@ export type {
 export * from './scope';
 export * from './spacing';
 export {
+  DEFAULT_POSITION_DISTANCE,
   EMPTY_STYLE_DEFAULTS,
   combineOpacity,
   getDefaultCoreThemeDefaults,
@@ -44,6 +45,7 @@ export {
   mergeStyleDefaults,
   resolveContextualColor,
   resolveCoreThemeDefaults,
+  resolveDefaultPositionDistance,
   resolveDropShadow,
   resolveGraphicOpacity,
 } from './style';

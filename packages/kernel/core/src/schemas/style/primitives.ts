@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
-import { enum as zodEnum, union } from 'zod';
+import { enum as zodEnum, number, union } from 'zod';
 import type { ZodType } from 'zod';
 
 import type { CssColorValue, RadiusTokenRef, SpacingTokenRef } from '../../shared';
@@ -41,8 +41,19 @@ export const SpacingScalarSchema: ZodType<IRSpacingScalar, IRSpacingScalar> = un
   SpacingTokenRefSchema,
 ]).describe('Spacing in user units or theme spacing token ($spacing.xs..xl).');
 
+/** 相对定位默认距离（有限数值，负值表示反方向偏移，或 `$spacing.*` Token 引用） */
+export const PositionDistanceSchema: ZodType<IRPositionDistance, IRPositionDistance> = union([
+  number(),
+  SpacingTokenRefSchema,
+]).describe(
+  'Default center-to-center distance for directional positioning in user units (finite number; negative reverses direction) or theme spacing token ($spacing.xs..xl).',
+);
+
 /** 圆角数值或 `$radius.*` Token 引用 */
 export type IRCornerRadius = number | RadiusTokenRef;
 
 /** 间距数值或 `$spacing.*` Token 引用 */
 export type IRSpacingScalar = number | SpacingTokenRef;
+
+/** 相对定位默认距离数值或 `$spacing.*` Token 引用 */
+export type IRPositionDistance = number | SpacingTokenRef;

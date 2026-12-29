@@ -1,4 +1,4 @@
-import type { Transform } from '../../contract';
+import type { CanonicalTheme, Transform } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { CanonicalNodeBoundary, NodeBoundaryResolver } from '../../resolve';
 import type { IRBetweenPosition, IRNodeTarget, IRPosition } from '../../schemas';
@@ -18,6 +18,8 @@ export type InputPositionEvaluateContext = Readonly<{
   boundaryStore?: BoundaryStore;
   /** 相对定位默认距离 */
   nodeDistance: number;
+  /** 当前规范化主题（用于解析方向定位中的 `$spacing.*` Token） */
+  theme?: CanonicalTheme;
   /** 当前 Scope 累积 transform */
   transformChain?: ReadonlyArray<Transform>;
   /** traversal 已合成的当前 Scope 变换 */
@@ -35,6 +37,7 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
     lookupReference,
     boundaryStore = createBoundaryStore(),
     nodeDistance,
+    theme,
     transformChain = [],
     composedTransform,
     resolveExplicitBoundary,
@@ -90,6 +93,7 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
 
   const context: PositionTargetEvaluateContext = {
     nodeDistance,
+    ...(theme === undefined ? {} : { theme }),
     lookupReference,
     toLocal,
     toWorld,

@@ -2,9 +2,14 @@ import type { CanonicalTheme } from '../../contract';
 import type { IRScope } from '../../schemas';
 import { ScopePropertiesSchema, ScopeBoundingShape } from '../../schemas';
 import { resolveNodeShape } from '../node';
-import { resolveAbsoluteTarget, resolvePolarPosition } from '../position';
+import { resolveAbsoluteTarget, resolveAtDistance, resolvePolarPosition } from '../position';
 import { resolveClip } from '../resource';
-import { EMPTY_STYLE_DEFAULTS, mergeMergedStyleDefaults, mergeScopeDefaults } from '../style';
+import {
+  EMPTY_STYLE_DEFAULTS,
+  mergeMergedStyleDefaults,
+  mergeScopeDefaults,
+  resolveDefaultPositionDistance,
+} from '../style';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import type { CanonicalScope, CanonicalScopeInheritance, ScopeResolveContext } from './types';
 
@@ -56,7 +61,17 @@ export const resolveScopeInheritance = (
     parent !== undefined && scopeDefaults.node === parentScopeDefaults.node ? parent.defaults.node : undefined;
   const reusablePath =
     parent !== undefined && scopeDefaults.path === parentScopeDefaults.path ? parent.defaults.path : undefined;
-  const defaults = mergeMergedStyleDefaults(theme.defaults, scopeDefaults, reusableNode, reusablePath);
+  const reusablePosition =
+    parent !== undefined && scopeDefaults.position === parentScopeDefaults.position
+      ? parent.defaults.position
+      : undefined;
+  const defaults = mergeMergedStyleDefaults(
+    theme.defaults,
+    scopeDefaults,
+    reusableNode,
+    reusablePath,
+    reusablePosition,
+  );
   return { theme, scopeDefaults, defaults };
 };
 
@@ -73,8 +88,9 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
     animations = [],
     position: inputPosition,
   } = input;
-  const { parent, shapeRegistry, clipRegistry, irPath, nodeDistance } = context;
+  const { parent, shapeRegistry, clipRegistry, irPath } = context;
   const position = inputPosition ?? DEFAULT_SCOPE_POSITION;
+  let defaultNodeDistance: number | undefined;
   const shape = resolveNodeShape({
     node: {
       shape:
@@ -93,7 +109,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
     envelope: { kind: boundingShape, shape },
     transform: {
       position: Array.isArray(position) ? position : { ...position, selfAnchor: position.selfAnchor ?? 'center' },
-      transforms: transforms.map(transform => {
+      transforms: transforms.map((transform, index) => {
         switch (transform.kind) {
           case 'rotate':
             return { ...transform, pivot: transform.pivot ?? 'origin' };
@@ -101,8 +117,23 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
             return { ...transform, y: transform.y ?? transform.x, pivot: transform.pivot ?? 'origin' };
           case 'polar-translate':
             return { ...transform, ...resolvePolarPosition(transform) };
-          case 'at-translate':
-            return { ...transform, distance: transform.distance ?? nodeDistance };
+          case 'at-translate': {
+            const distance =
+              transform.distance === undefined
+                ? (defaultNodeDistance ??= resolveDefaultPositionDistance(parent.defaults, parent.theme, [
+                    ...irPath,
+                    'transforms',
+                    index,
+                    'distance',
+                  ]))
+                : resolveAtDistance(transform.distance, undefined, parent.theme, [
+                    ...irPath,
+                    'transforms',
+                    index,
+                    'distance',
+                  ]);
+            return { ...transform, distance };
+          }
           case 'offset-translate':
             return {
               ...transform,

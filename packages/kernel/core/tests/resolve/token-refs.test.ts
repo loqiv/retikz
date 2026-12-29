@@ -48,13 +48,10 @@ const resolveTestNode = (
   options: {
     theme?: ReturnType<typeof resolveTheme>;
     scopeDefaults?: ReturnType<typeof resolveScopeInheritance>['defaults'];
-    rootFontSize?: number;
   } = {},
 ) => {
   const theme = options.theme ?? DEFAULT_CANONICAL_THEME;
   return resolveNode(input, {
-    nodeDistance: 24,
-    rootFontSize: options.rootFontSize ?? theme.tokens.font.size,
     isInlineMathEnabled: false,
     scopeDefaults: options.scopeDefaults ?? {},
     theme,
@@ -72,7 +69,6 @@ const compileTestNode = (
   options: {
     theme?: ReturnType<typeof resolveTheme>;
     scopeDefaults?: ReturnType<typeof resolveScopeInheritance>['defaults'];
-    rootFontSize?: number;
   } = {},
 ) => {
   const canon = resolveTestNode(input, options);
@@ -106,7 +102,6 @@ const resolveTestPath = (
 ) => {
   const theme = options.theme ?? DEFAULT_CANONICAL_THEME;
   return resolvePath(input, {
-    rootFontSize: theme.tokens.font.size,
     isInlineMathEnabled: false,
     scopeDefaults: options.scopeDefaults,
     theme,
@@ -289,7 +284,6 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
       scopeDefaults: {},
       theme,
       registries: { pathRegistry, arrowRegistry, markRegistry, patternRegistry },
-      rootFontSize: theme.tokens.font.size,
       targetResolver: createPathTargetResolver(resolvePositionContext),
       boundaryStore,
       measureText: fallbackMeasurer,
@@ -508,16 +502,13 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     expect(remNode.text?.font.size).toBeCloseTo(30);
     expect(remNode.text?.lineHeight).toBeCloseTo(45);
 
-    // 显式 rootFontSize（来自 CompileOptions.fontSize）优先于 theme.tokens.font.size
-    const overrideNode = resolveTestNode(
-      { type: 'node', text: 'C', style: { font: { size: '1rem' } } },
-      { theme, rootFontSize: 14 },
-    );
-    expect(overrideNode.text?.font.size).toBe(14);
-    expect(overrideNode.text?.lineHeight).toBeCloseTo(14 * 1.5);
+    // 未指定 font.size 时唯一使用 theme.tokens.font.size 作为 1rem 基准
+    const baseNode = resolveTestNode({ type: 'node', text: 'C', style: { font: { size: '1rem' } } }, { theme });
+    expect(baseNode.text?.font.size).toBe(20);
+    expect(baseNode.text?.lineHeight).toBeCloseTo(20 * 1.5);
   });
 
-  it('T06-10：$shadow.* 指向 none 关闭阴影，preset 对象覆盖显式字段与 color Token', () => {
+  it('T06-10：$shadow.* 指向 none 关闭阴影，自定义投影支持 $color.* Token', () => {
     const theme = resolveTheme({
       tokens: {
         color: { custom: { glow: '#3b82f6' } },
@@ -528,18 +519,13 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     const disabled = resolveTestNode({ type: 'node', style: { shadow: '$shadow.md' } }, { theme });
     expect(disabled.style.shadow).toBeUndefined();
 
-    const presetOverNone = resolveTestNode(
-      { type: 'node', style: { shadow: { preset: '$shadow.md', blur: 10 } } },
+    const customShadow = resolveTestNode(
+      { type: 'node', style: { shadow: { offsetX: 0, offsetY: 2, blur: 12, color: '$color.custom.glow' } } },
       { theme },
     );
-    expect(presetOverNone.style.shadow).toBeUndefined();
-
-    const overridden = resolveTestNode(
-      { type: 'node', style: { shadow: { preset: '$shadow.sm', blur: 12, color: '$color.custom.glow' } } },
-      { theme },
-    );
-    expect(overridden.style.shadow).toEqual({
-      ...theme.tokens.shadow.sm,
+    expect(customShadow.style.shadow).toEqual({
+      offsetX: 0,
+      offsetY: 2,
       blur: 12,
       color: '#3b82f6',
     });
@@ -649,7 +635,6 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
         ],
       },
       {
-        rootFontSize: 16,
         isInlineMathEnabled: false,
         theme: customDarkTheme,
         pathRegistry: customPathRegistry,
@@ -680,7 +665,6 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
       onWarn: () => {},
       boundaryStore,
       resolveTransform: chain => composeScopeTransform(chain),
-      rootFontSize: 16,
       registries: {
         pathRegistry: customPathRegistry,
         arrowRegistry,

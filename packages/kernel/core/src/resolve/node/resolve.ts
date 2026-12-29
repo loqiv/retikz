@@ -15,6 +15,7 @@ import {
   resolveGraphicOpacity,
   resolveContextualColor,
   resolveDashPattern,
+  resolveDefaultPositionDistance,
   resolveDropShadow,
   mergeNodeStyle,
 } from '../style';
@@ -165,7 +166,12 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     label: expandNodeLabels(mergedNode.label, mergedLabelDefault, theme, context.irPath),
   };
   const primaryColorsResolved = resolveNodePrimaryColors(labelsMaterialized, { theme, irPath: context.irPath });
-  const contrastResolved = resolveNodeTextColor(primaryColorsResolved, mergedLabelDefault.textColor, context.warn);
+  const contrastResolved = resolveNodeTextColor(
+    primaryColorsResolved,
+    mergedLabelDefault.textColor,
+    context.warn,
+    theme.tokens.color.foreground.primary,
+  );
   const dependentColorsResolved = resolveNodeDependentColors(
     contrastResolved,
     mergedLabelDefault.color,
@@ -225,16 +231,28 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     left: left * scaleX,
   });
 
+  const resolvedPosition = Array.isArray(node.position)
+    ? node.position
+    : 'kind' in node.position
+      ? { ...node.position, selfAnchor: node.position.selfAnchor ?? 'center' }
+      : 'direction' in node.position
+        ? resolvePosition(node.position, {
+            nodeDistance:
+              node.position.distance === undefined
+                ? resolveDefaultPositionDistance(effectiveDefaults, theme, [...context.irPath, 'position'])
+                : undefined,
+            theme,
+            fieldPath: [...context.irPath, 'position'],
+          })
+        : resolvePosition(node.position);
+
   return {
     id: node.id,
     aliasIds: node.aliasIds ?? [],
     meta: node.meta,
     zIndex: node.zIndex,
     layout: {
-      position:
-        !Array.isArray(node.position) && 'kind' in node.position
-          ? { ...node.position, selfAnchor: node.position.selfAnchor ?? 'center' }
-          : resolvePosition(node.position, context),
+      position: resolvedPosition,
       padding: scaleSpacing(node.padding),
       margin: scaleSpacing(node.margin),
       minimumSize: { width: node.minimumSize.width * scaleX, height: node.minimumSize.height * scaleY },

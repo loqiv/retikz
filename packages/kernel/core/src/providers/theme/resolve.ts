@@ -3,7 +3,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { ThemeOverrides } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRCustomDropShadow, IRThemeTokens } from '../../schemas';
+import type { IRDropShadow, IRThemeTokens } from '../../schemas';
 import type {
   PlainCssColorValue,
   ResolvedRadiusScale,
@@ -375,7 +375,7 @@ const resolveShadowTiers = (
       out[tier] = null;
       continue;
     }
-    const spec: IRCustomDropShadow = entry;
+    const spec: IRDropShadow = entry;
     const layer = shadowOrigins.get(tier) ?? 'tokens';
     const resolvedColor: PlainCssColorValue =
       spec.color === undefined

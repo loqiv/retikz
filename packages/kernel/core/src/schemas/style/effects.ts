@@ -6,7 +6,6 @@ import type { ZodType, infer as ZodInfer } from 'zod';
 import { SHADOW_TOKEN_KEYS, SHADOW_TOKEN_REFS, formatInvalidTokenMessage } from '../../shared';
 import type { ShadowTokenRef } from '../../shared';
 import { CssColorSchema, OpacitySchema } from './primitives';
-import { ShadowTokenRefSchema } from './tokens';
 
 /** W3C 分离式混合模式集合（16 种，SVG 与 Canvas 共有交集） */
 export const BlendMode = {
@@ -73,43 +72,23 @@ const ShadowKeywordSchema = zodEnum(SHADOW_VALUE_KEYWORDS, {
   },
 }).describe('Disable shadow ("none") or reference a theme shadow token ($shadow.sm..2xl).');
 
-/** 基于主题投影档位 Token 的投影配置（可叠加显式字段覆盖） */
-export const PresetDropShadowSchema = strictObject({
-  preset: ShadowTokenRefSchema.describe('Theme shadow token ($shadow.sm..2xl) seeding offsets, blur and color.'),
-  offsetX: number().optional().describe('Horizontal offset in user units.'),
-  offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
-  ...dropShadowCommonShape,
-}).describe('Theme shadow preset with optional explicit field overrides.');
-
-/** 显式双轴偏移的自定义投影配置 */
-export const CustomDropShadowSchema = strictObject({
+/** 显式双轴偏移的自定义投影配置（也用于主题 `tokens.shadow` 定义） */
+export const DropShadowSchema = strictObject({
   offsetX: number().describe('Horizontal offset in user units.'),
   offsetY: number().describe('Vertical offset in user units; positive is down.'),
   ...dropShadowCommonShape,
 }).describe('Custom shadow defined by explicit offsetX and offsetY.');
 
-/** 预设或自定义投影效果配置 */
-export const DropShadowSchema: ZodType<IRDropShadow, IRDropShadow> = union([
-  PresetDropShadowSchema,
-  CustomDropShadowSchema,
-]).describe(
-  'Shadow configuration: either a theme `preset` ($shadow.sm..2xl, with optional overrides) or explicit `offsetX` + `offsetY`.',
-);
-
-/** 图形投影取值：关闭、主题投影档位引用或结构化投影配置（扁平联合以保留 CLI 自愈诊断） */
+/** 图形投影取值：关闭、主题投影档位引用或显式双轴偏移投影配置 */
 export const ShadowValueSchema: ZodType<IRShadowValue, IRShadowValue> = union([
   ShadowKeywordSchema,
-  PresetDropShadowSchema,
-  CustomDropShadowSchema,
+  DropShadowSchema,
 ]).describe(
   'Drop shadow on the primary geometry: "none", theme shadow token ($shadow.sm..2xl), or explicit shadow object.',
 );
 
 /** 显式双轴偏移投影 IR 类型（也用于主题 `tokens.shadow` 定义） */
-export type IRCustomDropShadow = ZodInfer<typeof CustomDropShadowSchema>;
-
-/** IR shadow 对象分支（主题档位覆写或显式双轴偏移投影） */
-export type IRDropShadow = ZodInfer<typeof PresetDropShadowSchema> | IRCustomDropShadow;
+export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
 
 /** IR shadow 完整取值（`'none'`、`$shadow.*` 或 `IRDropShadow`） */
 export type IRShadowValue = 'none' | ShadowTokenRef | IRDropShadow;

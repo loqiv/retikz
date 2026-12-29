@@ -243,10 +243,6 @@ export type CanonicalNode = {
 
 /** 节点解析所需的默认配置、扩展定义与诊断能力 */
 export type NodeResolveContext = {
-  /** 相对定位缺省距离 */
-  nodeDistance: number;
-  /** preset 与 rem 字号解析的根字号 */
-  rootFontSize: number;
   /** 是否启用公式简写解析 */
   isInlineMathEnabled: boolean;
   /** 当前节点所在作用域的有效默认配置；省略时使用 `theme.defaults` */

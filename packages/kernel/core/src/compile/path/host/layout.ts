@@ -56,7 +56,6 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
     boundaryStore,
     resolveTransform,
     lowerTex,
-    rootFontSize,
     registries,
     round,
     measureText,
@@ -65,7 +64,6 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
   const targetWarn = (code: string, message: string, node?: { irPath?: PropertyPath }): void =>
     onWarn({ code, message, path: node?.irPath ?? irPath });
   const pathContext = {
-    rootFontSize,
     isInlineMathEnabled: lowerTex !== undefined,
     warn: targetWarn,
     theme,

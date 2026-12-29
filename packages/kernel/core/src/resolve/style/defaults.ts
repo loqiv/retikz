@@ -1,15 +1,48 @@
 import { mergeDefinedProperties } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
 
-import { BUILTIN_DEFAULTS } from '../../providers';
+import type { CanonicalTheme } from '../../contract';
+import { BUILTIN_DEFAULTS, DEFAULT_POSITION_DISTANCE, getDefaultCoreThemeTokens } from '../../providers';
 import { StyleChannel } from '../../schemas';
-import type { IRNodeDefault, IRNodeStyle, IRPathDefault, IRPathStyle, IRScope, IRStyleDefaults } from '../../schemas';
+import type {
+  IRNodeDefault,
+  IRNodeStyle,
+  IRPathDefault,
+  IRPathStyle,
+  IRPositionDefault,
+  IRScope,
+  IRStyleDefaults,
+} from '../../schemas';
+import { ThemeMode } from '../../shared';
+import { resolveSpacingToken } from '../theme-tokens';
 import { mergeArrowDefaults, mergeMarkDefaults } from './arrow';
 import { mergeNodeLabelDefaults, mergePathLabelDefaults } from './label';
 import { mergeFont, mergeGraphicStyle } from './merge';
 import type { MergedStyleDefaults } from './types';
 
+export { DEFAULT_POSITION_DISTANCE };
+
 /** 只读空默认样式单例，用于禁用默认继承或初始化无 Scope 覆写的根节点 */
 export const EMPTY_STYLE_DEFAULTS: Readonly<MergedStyleDefaults> = Object.freeze({});
+
+const DEFAULT_POSITION_DISTANCE_PATH: PropertyPath = Object.freeze(['defaults', 'position', 'distance']);
+
+/**
+ * 解析当前生效的方向定位缺省距离（支持有限数值与 `$spacing.*` Token）
+ * @param defaults 当前生效的合并默认配置；省略时回退 `theme.defaults`
+ * @param theme 当前场景主题（用于解析 `$spacing.*` 与兜底根级默认）
+ * @param fieldPath 诊断定位路径
+ * @returns 解析后的数值距离
+ */
+export const resolveDefaultPositionDistance = (
+  defaults: MergedStyleDefaults | undefined,
+  theme?: CanonicalTheme,
+  fieldPath: PropertyPath = DEFAULT_POSITION_DISTANCE_PATH,
+): number => {
+  const raw = defaults?.position?.distance ?? theme?.defaults.position?.distance ?? DEFAULT_POSITION_DISTANCE;
+  if (typeof raw === 'number') return raw;
+  return resolveSpacingToken(raw, (theme?.tokens ?? getDefaultCoreThemeTokens(ThemeMode.Light)).spacing, fieldPath);
+};
 
 const applyStyleDefaults = (
   base: MergedStyleDefaults | undefined,
@@ -17,7 +50,17 @@ const applyStyleDefaults = (
 ): MergedStyleDefaults => {
   if (patch === undefined) return base ?? EMPTY_STYLE_DEFAULTS;
 
-  const { style, node: nodeDefaults, path: pathDefaults } = patch;
+  const { style, position: positionDefaults, node: nodeDefaults, path: pathDefaults } = patch;
+  if (
+    style === undefined &&
+    positionDefaults === undefined &&
+    nodeDefaults === undefined &&
+    pathDefaults === undefined
+  ) {
+    return base ?? EMPTY_STYLE_DEFAULTS;
+  }
+  const position: IRPositionDefault | undefined =
+    positionDefaults === undefined ? base?.position : mergeDefinedProperties([base?.position, positionDefaults]);
   let node = base?.node;
   let path = base?.path;
 
@@ -50,12 +93,14 @@ const applyStyleDefaults = (
   }
 
   return {
+    ...(position === undefined ? {} : { position }),
     ...(node === undefined ? {} : { node }),
     ...(path === undefined ? {} : { path }),
   };
 };
 
 const freezeDefaults = (defaults: MergedStyleDefaults): MergedStyleDefaults => {
+  if (defaults.position !== undefined) Object.freeze(defaults.position);
   if (defaults.node !== undefined) {
     Object.freeze(defaults.node.geometry);
     Object.freeze(defaults.node.style);
@@ -67,7 +112,10 @@ const freezeDefaults = (defaults: MergedStyleDefaults): MergedStyleDefaults => {
   if (defaults.path !== undefined) {
     Object.freeze(defaults.path.geometry);
     Object.freeze(defaults.path.style);
-    if (defaults.path.label !== undefined) Object.freeze(defaults.path.label);
+    if (defaults.path.label !== undefined) {
+      if (defaults.path.label.font !== undefined) Object.freeze(defaults.path.label.font);
+      Object.freeze(defaults.path.label);
+    }
     if (defaults.path.arrow !== undefined) Object.freeze(defaults.path.arrow);
     if (defaults.path.mark !== undefined) Object.freeze(defaults.path.mark);
     Object.freeze(defaults.path);
@@ -96,9 +144,27 @@ export const mergeMergedStyleDefaults = (
   override: MergedStyleDefaults,
   reusableNode?: MergedStyleDefaults['node'],
   reusablePath?: MergedStyleDefaults['path'],
+  reusablePosition?: MergedStyleDefaults['position'],
 ): MergedStyleDefaults => {
-  if (override === EMPTY_STYLE_DEFAULTS || (override.node === undefined && override.path === undefined)) return base;
-  if (base === EMPTY_STYLE_DEFAULTS || (base.node === undefined && base.path === undefined)) return override;
+  if (
+    override === EMPTY_STYLE_DEFAULTS ||
+    (override.position === undefined && override.node === undefined && override.path === undefined)
+  )
+    return base;
+  if (
+    base === EMPTY_STYLE_DEFAULTS ||
+    (base.position === undefined && base.node === undefined && base.path === undefined)
+  )
+    return override;
+
+  const position =
+    reusablePosition !== undefined
+      ? reusablePosition
+      : override.position === undefined
+        ? base.position
+        : base.position === undefined
+          ? override.position
+          : mergeDefinedProperties([base.position, override.position]);
 
   const node =
     reusableNode !== undefined
@@ -155,6 +221,7 @@ export const mergeMergedStyleDefaults = (
             })();
 
   return {
+    ...(position === undefined ? {} : { position }),
     ...(node === undefined ? {} : { node }),
     ...(path === undefined ? {} : { path }),
   };
@@ -257,8 +324,16 @@ export const mergeRawStyleDefaults = (
     };
   }
 
+  const position =
+    base.position === undefined
+      ? override.position
+      : override.position === undefined
+        ? base.position
+        : mergeDefinedProperties([base.position, override.position]);
+
   return {
     ...(style === undefined ? {} : { style }),
+    ...(position === undefined ? {} : { position }),
     ...(node === undefined ? {} : { node }),
     ...(path === undefined ? {} : { path }),
   };
@@ -290,18 +365,27 @@ export const mergeScopeDefaults = (
   const cutsStyleChannel = (channel: StyleChannel): boolean =>
     reset === undefined || reset === false ? false : reset === true || reset.includes(channel);
 
+  const cutsPosition = cutsStyleChannel(StyleChannel.Position) && parent.position !== undefined;
   const cutsNode = cutsStyleChannel(StyleChannel.Node) && parent.node !== undefined;
   const cutsPath = cutsStyleChannel(StyleChannel.Path) && parent.path !== undefined;
   const trimmedParent: MergedStyleDefaults =
-    !cutsNode && !cutsPath
+    !cutsPosition && !cutsNode && !cutsPath
       ? parent
       : {
+          ...(cutsPosition || parent.position === undefined ? {} : { position: parent.position }),
           ...(cutsNode || parent.node === undefined ? {} : { node: parent.node }),
           ...(cutsPath || parent.path === undefined ? {} : { path: parent.path }),
         };
 
-  if (stylePatch.style === undefined && stylePatch.node === undefined && stylePatch.path === undefined) {
-    return trimmedParent.node === undefined && trimmedParent.path === undefined ? EMPTY_STYLE_DEFAULTS : trimmedParent;
+  if (
+    stylePatch.style === undefined &&
+    stylePatch.position === undefined &&
+    stylePatch.node === undefined &&
+    stylePatch.path === undefined
+  ) {
+    return trimmedParent.position === undefined && trimmedParent.node === undefined && trimmedParent.path === undefined
+      ? EMPTY_STYLE_DEFAULTS
+      : trimmedParent;
   }
 
   return applyStyleDefaults(trimmedParent, stylePatch);

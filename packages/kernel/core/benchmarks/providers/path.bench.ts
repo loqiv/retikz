@@ -49,7 +49,6 @@ for (const empty of [false, true]) {
         materializePath: () => [],
         resolveHostLabel: label =>
           resolvePathLabelContent(resolvePathLabelColors(label, undefined, DEFAULT_CANONICAL_THEME, []), false, {
-            rootFontSize: 16,
             isInlineMathEnabled: false,
           }),
         layoutHostLabels: unexpected,

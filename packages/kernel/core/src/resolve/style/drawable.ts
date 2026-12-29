@@ -1,5 +1,4 @@
 import type { PropertyPath } from '@retikz/foundation';
-import { mergeDefinedProperties } from '@retikz/foundation';
 
 import type { CanonicalDropShadow } from '../../contract';
 import type { IRShadowValue, StrokeDashPattern } from '../../schemas';
@@ -17,9 +16,9 @@ const DOTTED_PATTERN: StrokeDashPattern = [1, 2];
 const DEFAULT_SHADOW_PATH: PropertyPath = Object.freeze(['shadow']);
 
 /**
- * 合并主题投影档位与显式配置，并解析其中的 `$shadow.*` 与 `$color.*` Token 引用
+ * 解析图形投影配置中的 `$shadow.*` 与 `$color.*` Token 引用
  * @description `'none'` 或解析指向 `'none'`（`null`）时返回 `undefined`
- * @param shadow 图形投影配置（`'none'`、`$shadow.*` 或结构化投影对象）
+ * @param shadow 图形投影配置（`'none'`、`$shadow.*` 或显式双轴偏移投影对象）
  * @param tokens 当前主题的解析态 Token 集；省略时使用默认浅色主题
  * @param fieldPath 投影字段在 IR 中的路径，用于错误定位
  * @returns 已物化的规范化投影配置；关闭或省略时返回 `undefined`
@@ -37,32 +36,15 @@ export const resolveDropShadow = (
     return resolved === null ? undefined : { ...resolved };
   }
 
-  const base =
-    'preset' in shadow
-      ? (resolveShadowToken(shadow.preset, tokens.shadow, [...fieldPath, 'preset']) ?? undefined)
-      : undefined;
-  const explicit: Partial<CanonicalDropShadow> =
-    'preset' in shadow
-      ? (({ preset: _preset, ...rest }) => {
-          void _preset;
-          return rest;
-        })(shadow)
-      : shadow;
-  const merged = mergeDefinedProperties<Partial<CanonicalDropShadow>>([base, explicit]);
-
-  if (merged.offsetX === undefined || merged.offsetY === undefined) return undefined;
-
   const resolvedColor: PlainCssColorValue =
-    merged.color === undefined
+    shadow.color === undefined
       ? DEFAULT_SHADOW_COLOR
-      : merged.color.charCodeAt(0) !== 36 && merged.color.charCodeAt(0) > 32
-        ? (merged.color as PlainCssColorValue)
-        : resolveColorToken(merged.color, tokens, [...fieldPath, 'color']);
+      : shadow.color.charCodeAt(0) !== 36 && shadow.color.charCodeAt(0) > 32
+        ? (shadow.color as PlainCssColorValue)
+        : resolveColorToken(shadow.color, tokens, [...fieldPath, 'color']);
 
   return {
-    ...merged,
-    offsetX: merged.offsetX,
-    offsetY: merged.offsetY,
+    ...shadow,
     color: resolvedColor,
   };
 };

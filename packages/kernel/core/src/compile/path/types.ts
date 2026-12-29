@@ -93,8 +93,6 @@ export type PathCompileContext = Omit<InputPathCompilation, 'path'> & {
   };
   /** 数值圆整 */
   round: (value: number) => number;
-  /** 根字号 */
-  rootFontSize: number;
   /** 文字测量 */
   measureText: TextMeasurer;
   /** 公式降级服务 */

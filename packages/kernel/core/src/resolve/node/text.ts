@@ -62,9 +62,8 @@ const hasNodeTextColorConsumer = (
   });
 };
 
-/** 报告自动对比色无法计算的原因，并返回 currentColor */
-const fallbackTextColor = (reason: string, warn: (code: string, message: string) => void): 'currentColor' => {
-  const fallback = 'currentColor' as const;
+/** 报告自动对比色无法计算的原因，并返回主题主前景色 */
+const fallbackTextColor = (reason: string, fallback: string, warn: (code: string, message: string) => void): string => {
   warn(
     'TEXT_AUTO_CONTRAST_UNRESOLVED',
     `Cannot resolve Node auto-contrast text color: ${reason}; using fallback '${fallback}'`,
@@ -85,11 +84,12 @@ const contrastingBlackOrWhite = (color: ParsedCssColor): '#000000' | '#ffffff' =
   return blackContrast >= whiteContrast ? '#000000' : '#ffffff';
 };
 
-/** 将节点的 auto-contrast 文字色解析为高对比度黑或白；仅对不透明纯色填充生效，其余警告回退 `currentColor`，无消费者时移除该配置 */
+/** 将节点的 auto-contrast 文字色解析为高对比度黑或白；仅对不透明纯色填充生效，其余警告回退主题主前景色，无消费者时移除该配置 */
 export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   node: TNode,
   defaultLabelTextColor: IRNodeLabelDefault['textColor'],
   warn: (code: string, message: string) => void,
+  fallbackColor: string = DEFAULT_CANONICAL_THEME.tokens.color.foreground.primary,
 ): TNode => {
   if (node.style?.textColor !== NodeTextColor.Contrast) return node;
 
@@ -105,14 +105,20 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   if (fill === undefined) {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor('fill is missing, so the background is unknown', warn) },
+      style: {
+        ...node.style,
+        textColor: fallbackTextColor('fill is missing, so the background is unknown', fallbackColor, warn),
+      },
     };
   }
 
   if (typeof fill !== 'string') {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor(`unsupported fill paint kind '${fill.kind}'`, warn) },
+      style: {
+        ...node.style,
+        textColor: fallbackTextColor(`unsupported fill paint kind '${fill.kind}'`, fallbackColor, warn),
+      },
     };
   }
 
@@ -120,7 +126,7 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   if (!parsedFill) {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor(`unsupported fill '${fill}'`, warn) },
+      style: { ...node.style, textColor: fallbackTextColor(`unsupported fill '${fill}'`, fallbackColor, warn) },
     };
   }
 
@@ -128,7 +134,10 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   if (effectiveAlpha !== 1) {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor(`effective fill '${fill}' is not opaque`, warn) },
+      style: {
+        ...node.style,
+        textColor: fallbackTextColor(`effective fill '${fill}' is not opaque`, fallbackColor, warn),
+      },
     };
   }
 

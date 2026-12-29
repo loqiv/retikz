@@ -58,8 +58,6 @@ const resolveTestNode = (
 ) => {
   const theme = options.theme ?? DEFAULT_CANONICAL_THEME;
   return resolveNode(input, {
-    nodeDistance: 24,
-    rootFontSize: theme.tokens.font.size,
     isInlineMathEnabled: false,
     scopeDefaults: options.scopeDefaults,
     theme,
@@ -91,7 +89,6 @@ const resolveTestPath = (
     ...input,
   };
   return resolvePath(path, {
-    rootFontSize: theme.tokens.font.size,
     isInlineMathEnabled: false,
     scopeDefaults: options.scopeDefaults,
     theme,
@@ -706,5 +703,94 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
     // mergeThemes 单层直接返回原引用
     const single = { mode: 'dark' as const, defaults: baseDefaults };
     expect(mergeThemes(undefined, single, undefined)).toBe(single);
+  });
+
+  it('defaults.position.distance 级联、$spacing.* 距离解析、默认 path.label 字体与 contrast 回退主题前景色', () => {
+    // 1. 内置默认 nodeDistance = 24，path.label 默认字体为 theme.tokens.font.sans
+    const defaultNode = resolveTestNode({ type: 'node', position: { direction: 'right', of: 'A' } });
+    expect(defaultNode.layout.position).toEqual({ direction: 'right', of: 'A', distance: 24 });
+
+    const defaultPath = resolveTestPath({ label: { text: 'Edge' } });
+    expect(defaultPath.canonicalPath.label?.[0]?.text.font.family).toBe(DEFAULT_CANONICAL_THEME.tokens.font.sans);
+
+    // 2. theme.defaults.position.distance 与 Scope.defaults.position.distance（含负值与 $spacing.*）级联与 reset 行为
+    const theme = resolveTheme({
+      mode: 'dark',
+      tokens: { spacing: 5, font: { lineHeight: 1.5 } },
+      defaults: { position: { distance: '$spacing.xl' } }, // 5 * 4 = 20
+    });
+    const rootInheritance = createRootScopeInheritance(theme);
+    expect(
+      resolveTestNode(
+        { type: 'node', position: { direction: 'right', of: 'A' } },
+        { theme, scopeDefaults: rootInheritance.defaults },
+      ).layout.position,
+    ).toEqual({ direction: 'right', of: 'A', distance: 20 });
+
+    const scopeNeg = resolveScopeInheritance({ defaults: { position: { distance: -12 } } }, rootInheritance);
+    expect(
+      resolveTestNode(
+        { type: 'node', position: { direction: 'bottom', of: 'A' } },
+        { theme, scopeDefaults: scopeNeg.defaults },
+      ).layout.position,
+    ).toEqual({ direction: 'bottom', of: 'A', distance: -12 });
+
+    // reset: ['node'] 不影响 position 通道；reset: ['position'] 与 reset: true 均回落至 theme.defaults.position.distance
+    const resetNodeOnly = resolveScopeInheritance({ defaults: { reset: ['node'] } }, scopeNeg);
+    expect(
+      resolveTestNode(
+        { type: 'node', position: { direction: 'bottom', of: 'A' } },
+        { theme, scopeDefaults: resetNodeOnly.defaults },
+      ).layout.position,
+    ).toEqual({ direction: 'bottom', of: 'A', distance: -12 });
+
+    const resetPositionOnly = resolveScopeInheritance({ defaults: { reset: ['position'] } }, scopeNeg);
+    expect(
+      resolveTestNode(
+        { type: 'node', position: { direction: 'bottom', of: 'A' } },
+        { theme, scopeDefaults: resetPositionOnly.defaults },
+      ).layout.position,
+    ).toEqual({ direction: 'bottom', of: 'A', distance: 20 });
+
+    const resetAll = resolveScopeInheritance({ defaults: { reset: true } }, scopeNeg);
+    expect(
+      resolveTestNode(
+        { type: 'node', position: { direction: 'bottom', of: 'A' } },
+        { theme, scopeDefaults: resetAll.defaults },
+      ).layout.position,
+    ).toEqual({ direction: 'bottom', of: 'A', distance: 20 });
+
+    // AtPosition.distance 支持显式 $spacing.*
+    expect(
+      resolveTestNode(
+        { type: 'node', position: { direction: 'left', of: 'A', distance: '$spacing.lg' } },
+        { theme, scopeDefaults: scopeNeg.defaults },
+      ).layout.position,
+    ).toEqual({ direction: 'left', of: 'A', distance: 15 });
+
+    // mergeThemes 保留并覆盖 defaults.position.distance
+    const mergedThemes = mergeThemes(
+      { defaults: { position: { distance: 40 } } },
+      { defaults: { position: { distance: '$spacing.md' } } },
+    );
+    expect(mergedThemes?.defaults?.position?.distance).toBe('$spacing.md');
+
+    // 3. textColor: 'contrast' 在透明底无法计算时 warning 并回退 theme.tokens.color.foreground.primary（不再是 currentColor）
+    const warnings: Array<string> = [];
+    const darkContrastNode = resolveNode(
+      { type: 'node', text: 'Auto', style: { fill: 'transparent', textColor: 'contrast' } },
+      {
+        isInlineMathEnabled: false,
+        theme,
+        shapeRegistry,
+        boundaryRegistry,
+        patternRegistry,
+        round: Math.round,
+        irPath: ['children', 0],
+        warn: (code, message) => warnings.push(`${code}:${message}`),
+      },
+    );
+    expect(darkContrastNode.text?.color).toBe(theme.tokens.color.foreground.primary);
+    expect(warnings.some(w => w.includes('TEXT_AUTO_CONTRAST_UNRESOLVED'))).toBe(true);
   });
 });

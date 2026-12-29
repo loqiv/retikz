@@ -3,7 +3,7 @@ import { array, literal, record, strictObject, union, enum as zodEnum } from 'zo
 import type { infer as ZodInfer } from 'zod';
 
 import { ThemeMode } from '../../shared';
-import { CustomDropShadowSchema } from '../style/effects';
+import { DropShadowSchema } from '../style/effects';
 import { CssColorSchema } from '../style/primitives';
 import {
   CUSTOM_TOKEN_KEY_PATTERN,
@@ -88,8 +88,8 @@ export const ThemeFontTokensSchema = strictObject({
   lineHeight: PositiveNumberSchema.optional().describe('Default line-height multiplier (> 0).'),
 }).describe('Typography font stacks and base size/line-height seeds.');
 
-/** 单档投影定义（仅允许显式偏移投影或 "none"，禁止定义侧使用 preset 自环） */
-export const ThemeShadowTierValueSchema = union([CustomDropShadowSchema, literal('none')]);
+/** 单档投影定义（仅允许显式偏移投影或 "none"） */
+export const ThemeShadowTierValueSchema = union([DropShadowSchema, literal('none')]);
 
 /** 投影档位域 */
 export const ThemeShadowTokensSchema = strictObject({

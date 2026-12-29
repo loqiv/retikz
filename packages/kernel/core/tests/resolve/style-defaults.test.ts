@@ -158,18 +158,16 @@ describe('resolveDashPattern', () => {
 describe('resolveDropShadow', () => {
   const defaultShadows = getDefaultCoreThemeTokens('light').shadow;
 
-  it('将预设字符串和预设对象扩展为相同的规范阴影', () => {
+  it('将主题投影 Token 展开为对应规范阴影', () => {
     expect(resolveDropShadow('$shadow.md')).toEqual(defaultShadows.md);
-    expect(resolveDropShadow({ preset: '$shadow.md' })).toEqual(defaultShadows.md);
   });
 
-  it('在预设后应用显式字段，同时保留虚假值', () => {
-    const sm = defaultShadows.sm!;
-    expect(resolveDropShadow({ preset: '$shadow.sm', offsetY: 0, blur: 0, opacity: 0 })).toEqual({
-      offsetX: sm.offsetX,
+  it('支持显式双轴偏移对象并保留零值字段', () => {
+    expect(resolveDropShadow({ offsetX: 1, offsetY: 0, blur: 0, opacity: 0, color: '#112233' })).toEqual({
+      offsetX: 1,
       offsetY: 0,
       blur: 0,
-      color: sm.color,
+      color: '#112233',
       opacity: 0,
     });
   });

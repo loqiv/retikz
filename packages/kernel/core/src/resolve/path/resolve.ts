@@ -171,12 +171,14 @@ export const resolvePathLabelPlacement = (
 
 /** 构造同一路径所有标签共用的只读文本上下文 */
 const createLabelTextResolver = (
-  context: Pick<PathResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
+  context: Pick<PathResolveContext, 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
 ) => {
   const fontTokens = (context.theme ?? DEFAULT_CANONICAL_THEME).tokens.font;
+  const rootFontSize = fontTokens.size;
   return createTextBlockResolver({
     ...context,
-    inheritedFont: { size: context.rootFontSize },
+    rootFontSize,
+    inheritedFont: { size: rootFontSize },
     fontTokens,
     lineHeightFactor: fontTokens.lineHeight,
     fieldPath: context.irPath,
@@ -214,7 +216,7 @@ const canonicalizeLabel = (
 export const resolvePathLabelContent = (
   label: PathLabelColorSource,
   canAutomaticallyInterrupt: boolean,
-  context: Pick<PathResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
+  context: Pick<PathResolveContext, 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
 ): CanonicalPathLabel =>
   canonicalizeLabel(
     label,

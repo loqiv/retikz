@@ -50,7 +50,6 @@ export const scopeBenchmarkReuseLabels: Record<ScopeBenchmarkReuse, string> = {
 /** 使用真实resolver准备Canonical，不把解析计入Scope编译 */
 export const resolveScopeBenchmarkSource = (source: InputScopeCompile) =>
   resolveScope(source, {
-    nodeDistance: 24,
     parent: resolveScopeInheritance({}),
     shapeRegistry: resolveShapeRegistry(),
     clipRegistry: resolveClipRegistry(),

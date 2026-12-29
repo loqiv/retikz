@@ -6,6 +6,8 @@ import { StyleDefaultsSchema } from '../theme/defaults';
 
 /** 样式继承通道标识，供作用域 `reset` 按通道切断外层 Scope 继承 */
 export const StyleChannel = {
+  /** 定位默认配置通道 */
+  Position: 'position',
   /** node 默认样式通道 */
   Node: 'node',
   /** path 默认样式通道 */

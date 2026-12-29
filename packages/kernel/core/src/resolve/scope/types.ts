@@ -4,7 +4,12 @@ import type { CanonicalTheme, ClipDefinition, ShapeDefinition } from '../../cont
 import type { ProviderRegistry } from '../../providers';
 import type { IRAnimationTrack, IRScope, IRScopePosition, IRTransform, ScopeBoundingShape } from '../../schemas';
 import type { CanonicalNodeShape } from '../node';
-import type { CanonicalBetweenPosition, CanonicalOffsetPosition, CanonicalPolarPosition } from '../position';
+import type {
+  CanonicalAtPosition,
+  CanonicalBetweenPosition,
+  CanonicalOffsetPosition,
+  CanonicalPolarPosition,
+} from '../position';
 import type { ClipResolution } from '../resource';
 import type { MergedStyleDefaults } from '../style';
 
@@ -20,7 +25,8 @@ export type CanonicalScopeInheritance = {
 
 /** 静态默认值及嵌套位置均已补全的作用域变换步骤 */
 export type CanonicalScopeTransformStep =
-  | Required<Extract<IRTransform, { kind: 'rotate' | 'scale' | 'translate' | 'at-translate' }>>
+  | Required<Extract<IRTransform, { kind: 'rotate' | 'scale' | 'translate' }>>
+  | ({ kind: 'at-translate' } & CanonicalAtPosition)
   | ({ kind: 'polar-translate' } & CanonicalPolarPosition)
   | ({ kind: 'offset-translate' } & CanonicalOffsetPosition)
   | ({ kind: 'between-translate' } & CanonicalBetweenPosition);
@@ -64,8 +70,6 @@ export type CanonicalScope = {
 
 /** Scope 确定化所需的能力与继承环境 */
 export type ScopeResolveContext = {
-  /** 方向平移的缺省距离 */
-  nodeDistance: number;
   /** 父作用域环境 */
   parent: CanonicalScopeInheritance;
   /** 包络查询能力 */

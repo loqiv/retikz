@@ -1,11 +1,5 @@
-export {
-  BlendMode,
-  CustomDropShadowSchema,
-  DropShadowSchema,
-  PresetDropShadowSchema,
-  ShadowValueSchema,
-} from './effects';
-export type { IRCustomDropShadow, IRDropShadow, IRShadowValue } from './effects';
+export { BlendMode, DropShadowSchema, ShadowValueSchema } from './effects';
+export type { IRDropShadow, IRShadowValue } from './effects';
 export {
   CascadingGraphicStyleSchema,
   ContextualColorSchema,
@@ -67,9 +61,10 @@ export {
   OpacitySchema,
   PathFillRule,
   PathFillRuleSchema,
+  PositionDistanceSchema,
   SpacingScalarSchema,
 } from './primitives';
-export type { IRCornerRadius, IRSpacingScalar } from './primitives';
+export type { IRCornerRadius, IRPositionDistance, IRSpacingScalar } from './primitives';
 export {
   BuiltinColorTokenRefSchema,
   CUSTOM_TOKEN_KEY_PATTERN,

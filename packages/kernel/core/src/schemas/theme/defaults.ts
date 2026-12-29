@@ -8,7 +8,14 @@ import { PathLabelSchema } from '../path/label';
 import { PathMarkPlacementSchema } from '../path/mark';
 import { PathBaseSchema, PathGeometrySchema, PathTransformSchema } from '../path/path';
 import { CascadingGraphicStyleSchema } from '../style/graphic';
-import { CssColorSchema } from '../style/primitives';
+import { CssColorSchema, PositionDistanceSchema } from '../style/primitives';
+
+/** 定位默认配置（供 Node、Coordinate 与 Scope 方向平移共用） */
+export const PositionDefaultSchema = strictObject({
+  distance: PositionDistanceSchema.optional().describe(
+    'Default center-to-center distance for directional positioning ({ direction, of }) on nodes, coordinates, and scopes.',
+  ),
+}).describe('Default configuration applied to positioning across nodes, coordinates, and scopes.');
 
 /** 节点标签默认样式配置 */
 export const NodeLabelDefaultSchema = NodeLabelConfigSchema.safeExtend({
@@ -54,6 +61,9 @@ export const PathDefaultSchema = strictObject({
 /** 通用图元默认样式契约（供 `IRTheme.defaults` 与 `IRScope.defaults` 共用） */
 export const StyleDefaultsSchema = strictObject({
   style: CascadingGraphicStyleSchema.optional().describe('Shared graphic defaults inherited by nodes and paths.'),
+  position: PositionDefaultSchema.optional().describe(
+    'Default positioning configuration inherited by nodes, coordinates, and scopes.',
+  ),
   node: NodeDefaultSchema.optional().describe(
     'Default configuration applied to nodes. Independent from the path channel.',
   ),
@@ -61,6 +71,9 @@ export const StyleDefaultsSchema = strictObject({
     'Default configuration applied to path-like drawables. Includes label, arrow, and mark defaults.',
   ),
 }).describe('Element default styles shared by scene theme defaults and scope defaults.');
+
+/** 定位默认配置 */
+export type IRPositionDefault = ZodInfer<typeof PositionDefaultSchema>;
 
 /** 节点主体、布局与已有标签的默认配置 */
 export type IRNodeDefault = ZodInfer<typeof NodeDefaultSchema>;

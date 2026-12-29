@@ -299,8 +299,6 @@ export type CanonicalPathArrow = {
 
 /** 路径解析所需的作用域配置、目标查询与扩展定义 */
 export type PathResolveContext = {
-  /** 字体预设和相对单位的根字号 */
-  rootFontSize: number;
   /** 是否启用公式简写 */
   isInlineMathEnabled: boolean;
   /** 文本解析诊断出口 */

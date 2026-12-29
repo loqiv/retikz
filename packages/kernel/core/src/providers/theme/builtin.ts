@@ -83,6 +83,9 @@ const createCategoricalPalette = (mode: ThemeMode): NonEmptyReadonlyArray<PlainC
 /** 胶囊圆角档位 `$radius.full` 对应的固定上限值 */
 export const FULL_CORNER_RADIUS = 9999;
 
+/** 方向定位缺省距离基线（与 `BUILTIN_DEFAULTS.position.distance` 同源） */
+export const DEFAULT_POSITION_DISTANCE = 24;
+
 /** Core 内置浅色主题 Token 基线（对应 CSS `:root` 基准层） */
 export const BUILTIN_LIGHT_TOKENS: IRThemeTokens = {
   color: {
@@ -180,6 +183,9 @@ export const BUILTIN_DEFAULTS: IRStyleDefaults = {
     blendMode: BlendMode.Normal,
     dashOffset: 0,
   },
+  position: {
+    distance: DEFAULT_POSITION_DISTANCE,
+  },
   node: {
     shape: { type: BuiltinShape.Rectangle, params: { cornerRadius: '$radius.md' } },
     style: {
@@ -216,6 +222,7 @@ export const BUILTIN_DEFAULTS: IRStyleDefaults = {
       distance: '$spacing.sm',
       gap: '$spacing.sm',
       keepUpright: true,
+      font: { family: '$font.sans' },
     },
     arrow: {
       shape: BuiltinArrowShape.Stealth,
