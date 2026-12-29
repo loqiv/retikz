@@ -68,8 +68,6 @@ const layoutBoundaryNode = (node: IRNode, namespaceStack: NamespaceStack) =>
   (() => {
     const boundaries = resolveBoundaryRegistry();
     const resolution = resolveNode(node, {
-      nodeDistance: 24,
-      rootFontSize: 16,
       isInlineMathEnabled: false,
       scopeDefaults: {},
       shapeRegistry: BUILTIN_SHAPES,

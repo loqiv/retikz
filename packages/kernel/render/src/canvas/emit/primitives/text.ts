@@ -11,13 +11,9 @@ type CanvasFontSpec = {
   fontStyle?: string;
 };
 
-const buildFont = (spec: CanvasFontSpec, defaultFontFamily: string | undefined): string => {
+const buildFont = (spec: CanvasFontSpec): string => {
   const resolvedFontFamily =
-    typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0
-      ? spec.fontFamily
-      : typeof defaultFontFamily === 'string' && defaultFontFamily.trim().length > 0
-        ? defaultFontFamily
-        : 'sans-serif';
+    typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0 ? spec.fontFamily : 'sans-serif';
 
   return [spec.fontStyle, spec.fontWeight, `${spec.fontSize}px`, resolvedFontFamily]
     .filter(part => part !== undefined && part !== '')
@@ -27,7 +23,7 @@ const buildFont = (spec: CanvasFontSpec, defaultFontFamily: string | undefined):
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
 export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): void => {
   const { context2d, state, options } = runtime;
-  state.setFont(buildFont(primitive, options.defaultFontFamily));
+  state.setFont(buildFont(primitive));
   state.setTextAlign(primitive.align === 'middle' ? 'center' : primitive.align);
   state.setTextBaseline(primitive.baseline);
 
@@ -61,15 +57,12 @@ export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): 
         line.fontStyle !== undefined
       ) {
         state.setFont(
-          buildFont(
-            {
-              fontSize: line.fontSize ?? primitive.fontSize,
-              fontFamily: line.fontFamily ?? primitive.fontFamily,
-              fontWeight: line.fontWeight ?? primitive.fontWeight,
-              fontStyle: line.fontStyle ?? primitive.fontStyle,
-            },
-            options.defaultFontFamily,
-          ),
+          buildFont({
+            fontSize: line.fontSize ?? primitive.fontSize,
+            fontFamily: line.fontFamily ?? primitive.fontFamily,
+            fontWeight: line.fontWeight ?? primitive.fontWeight,
+            fontStyle: line.fontStyle ?? primitive.fontStyle,
+          }),
         );
       }
 

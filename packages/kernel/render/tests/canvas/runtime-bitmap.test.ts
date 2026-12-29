@@ -108,14 +108,13 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     session.dispose();
   });
 
-  it('Canvas offscreen full render 继承 host currentColor 与 defaultFontFamily', () => {
+  it('Canvas offscreen full render 继承 host currentColor（字体由场景图元自身决定）', () => {
     let computedStyle = {
       color: 'rgb(1, 2, 3)',
       fontFamily: 'Retikz Test',
     } as CSSStyleDeclaration;
     vi.spyOn(globalThis, 'getComputedStyle').mockImplementation(() => computedStyle);
-    const strokeStyles: Array<unknown> = [];
-    const fonts: Array<unknown> = [];
+    const fillStyles: Array<unknown> = [];
     const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal(
       'requestAnimationFrame',
@@ -138,8 +137,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
           return vi.fn();
         },
         set: (target, key, value) => {
-          if (key === 'strokeStyle') strokeStyles.push(value);
-          if (key === 'font') fonts.push(value);
+          if (key === 'fillStyle') fillStyles.push(value);
           return Reflect.set(target, key, value);
         },
       });
@@ -149,25 +147,22 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     host.height = 100;
     document.body.appendChild(host);
     const { handle, session } = createSession('canvas', host, { ir: animatedScene('currentColor', 'manual') });
+    try {
+      expect(fillStyles).toContain('rgb(1, 2, 3)');
 
-    expect(strokeStyles).toContain('rgb(1, 2, 3)');
-    expect(fonts.some(font => String(font).includes('Retikz Test'))).toBe(true);
+      fillStyles.length = 0;
+      handle.read().animation?.play();
+      frames.at(-1)?.(0);
 
-    strokeStyles.length = 0;
-    fonts.length = 0;
-    handle.read().animation?.play();
-    frames.at(-1)?.(0);
+      expect(fillStyles).toContain('rgb(1, 2, 3)');
 
-    expect(strokeStyles).toContain('rgb(1, 2, 3)');
-    expect(fonts.some(font => String(font).includes('Retikz Test'))).toBe(true);
+      computedStyle = { color: 'rgb(4, 5, 6)', fontFamily: 'Retikz Changed' } as CSSStyleDeclaration;
+      session.updateConfig({});
 
-    computedStyle = { color: 'rgb(4, 5, 6)', fontFamily: 'Retikz Changed' } as CSSStyleDeclaration;
-    session.updateConfig({});
-
-    expect(strokeStyles).toContain('rgb(4, 5, 6)');
-    expect(fonts.some(font => String(font).includes('Retikz Changed'))).toBe(true);
-
-    session.dispose();
+      expect(fillStyles).toContain('rgb(4, 5, 6)');
+    } finally {
+      session.dispose();
+    }
   });
 
   it('Canvas display list 按 primitivePath 建索引，不依赖 topology 数组顺序', () => {

@@ -110,11 +110,11 @@ describe('边界: 回退链 / 不跟 stroke', () => {
     ).toBe('#09090b');
   });
 
-  it('step_label_font_partial_fallback：font.size=10 无 family → size=10、family 走 renderer 默认（undefined）', () => {
+  it('step_label_font_partial_fallback：font.size=10 无 family → size=10、family 走主题默认 $font.sans', () => {
     const t = labelOf(pathWithLabel({}, { font: { size: 10 } }));
 
     expect(t?.fontSize).toBe(10);
-    expect(t?.fontFamily).toBeUndefined();
+    expect(t?.fontFamily).toBe('system-ui, -apple-system, sans-serif');
   });
 
   it('step_label_opacity_omitted：标签和宿主省略 opacity 时保持完全不透明', () => {

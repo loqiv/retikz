@@ -81,36 +81,6 @@ describe('[path-shadow] 边界', () => {
     expect(prim.shadow!.blur).toBe(0);
   });
 
-  it('预设字符串等于预设对象：shadow="$shadow.md" ≡ {preset:"$shadow.md"}', () => {
-    const a = findPathPrim(
-      compilePath({
-        style: { shadow: '$shadow.md' },
-      }).primitives,
-    );
-    const b = findPathPrim(
-      compilePath({
-        style: { shadow: { preset: '$shadow.md' } },
-      }).primitives,
-    );
-
-    expect(a.shadow).toEqual(b.shadow);
-  });
-
-  it('override-priority：{preset:"$shadow.sm", offsetY:99} → offsetY=99、其余取 sm', () => {
-    const prim = findPathPrim(
-      compilePath({
-        style: { shadow: { preset: '$shadow.sm', offsetY: 99 } },
-      }).primitives,
-    );
-
-    expect(prim.shadow).toEqual({
-      offsetX: SHADOW_PRESETS.sm!.offsetX,
-      offsetY: 99,
-      blur: SHADOW_PRESETS.sm!.blur,
-      color: SHADOW_PRESETS.sm!.color,
-    });
-  });
-
   it('preset-none-noop：shadow="none" → PathPrimitive 无 shadow', () => {
     expect(
       findPathPrim(

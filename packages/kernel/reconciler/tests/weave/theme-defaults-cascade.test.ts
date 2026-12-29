@@ -253,4 +253,168 @@ describe('ADR-007 Reconciler / Weave 主题默认样式级联与重置', () => {
     expect(findPath(replaced.primitives)?.stroke).toBe('#dc2626');
     reconciler.dispose();
   });
+
+  it('defaults.position.distance 在 Node、Coordinate、Scope reset 与 Scope at-translate 上与 Weave 增量更新完全等价', () => {
+    const makeDistanceScene = (themeDistance: number, scopeDistance: number, resetInner = false): IRScene => ({
+      version: 1,
+      type: 'scene',
+      theme: { defaults: { position: { distance: themeDistance } } },
+      children: [
+        { type: 'node', id: 'origin', position: [0, 0] },
+        { type: 'coordinate', id: 'coord', position: { direction: 'right', of: 'origin' } },
+        { type: 'node', id: 'afterCoord', position: { direction: 'bottom', of: 'coord' } },
+        {
+          type: 'scope',
+          id: 'group',
+          defaults: { position: { distance: scopeDistance } },
+          children: [
+            { type: 'coordinate', id: 'innerCoord', position: { direction: 'right', of: 'origin' } },
+            { type: 'node', id: 'innerNode', position: { direction: 'right', of: 'origin' } },
+            {
+              type: 'scope',
+              id: 'resetGroup',
+              ...(resetInner ? { defaults: { reset: ['position'] } } : {}),
+              children: [{ type: 'node', id: 'resetNode', position: { direction: 'bottom', of: 'origin' } }],
+            },
+            {
+              type: 'scope',
+              transforms: [{ kind: 'at-translate', direction: 'bottom', of: 'innerCoord' }],
+              children: [{ type: 'node', id: 'translated', position: [0, 0] }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const scene1 = makeDistanceScene(30, 50, false);
+    const reconciler = new SceneReconciler({}, { mode: ReconcilerMode.Incremental });
+    const mounted = reconciler.mount(scene1).compilation.result.scene;
+    expect(mounted).toEqual(compileTestResult(scene1).scene);
+    const mountedInnerX = findRect(mounted.primitives, 'innerNode')!.x;
+
+    // 增量 update：直接更新 Scope.defaults.nodeDistance（50 -> 80），方向定位 Node、Coordinate 与嵌套 Scope at-translate 均与全量一致
+    const scene2 = makeDistanceScene(30, 80, false);
+    const groupScopeId = reconciler.getScopeId([3]);
+    const updatedScope = reconciler.update({
+      patched: [
+        {
+          kind: 'update',
+          target: { kind: 'scope', scopeId: groupScopeId },
+          input: scene2.children[3] as Extract<IRScene['children'][number], { type: 'scope' }>,
+        },
+      ],
+    }).compilation.result.scene;
+    expect(updatedScope).toEqual(compileTestResult(scene2).scene);
+    expect(findRect(updatedScope.primitives, 'innerNode')!.x - mountedInnerX).toBe(30);
+
+    // 增量 update：切换内层 Scope 的 reset: false -> true，方向定位 Node 回落到 theme.defaults.nodeDistance (30)
+    const scene2Reset = makeDistanceScene(30, 80, true);
+    const resetScopeId = reconciler.getScopeId([3, 2]);
+    const updatedReset = reconciler.update({
+      patched: [
+        {
+          kind: 'update',
+          target: { kind: 'scope', scopeId: resetScopeId },
+          input: (scene2Reset.children[3] as Extract<IRScene['children'][number], { type: 'scope' }>).children[2],
+        },
+      ],
+    }).compilation.result.scene;
+    expect(updatedReset).toEqual(compileTestResult(scene2Reset).scene);
+    expect(findRect(updatedReset.primitives, 'resetNode')!.y - findRect(updatedScope.primitives, 'resetNode')!.y).toBe(
+      -50,
+    );
+
+    // 增量 replace：更新 theme.defaults.nodeDistance（30 -> 45）
+    const scene3 = makeDistanceScene(45, 80, true);
+    const replacedTheme = reconciler.replace(scene3).compilation.result.scene;
+    expect(replacedTheme).toEqual(compileTestResult(scene3).scene);
+    reconciler.dispose();
+  });
+
+  it('Composite environment.scopes[].transforms 的 at-translate 继承 defaults.nodeDistance 并解析主题 $spacing.*', () => {
+    let defaultProbeWidth = 0;
+    let tokenProbeHeight = 0;
+    const defaultScopeTransforms = [{ kind: 'at-translate' as const, direction: 'right' as const, of: 'base' }];
+    const tokenScopeTransforms = [
+      { kind: 'at-translate' as const, direction: 'bottom' as const, of: 'base', distance: '$spacing.xl' as const },
+    ];
+    const envTranslateComposite = defineComposite({
+      namespace: 'test',
+      type: 'envTranslate',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('envTranslate') }),
+      prepare: source => source,
+      layout: (_value, _request, context) => {
+        const defaultProbe = context.tryLayoutChild(
+          context.getOrCreateChild('defaultChild', () => ({
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: { id: 'base' } },
+            ],
+          })),
+          naturalLayoutProposal,
+          { scopes: [{ transforms: defaultScopeTransforms }] },
+        );
+        if (defaultProbe.kind === LayoutChildProbeKind.Failed) return context.raise(defaultProbe.failure);
+        defaultProbeWidth = context.getAllocationBounds(defaultProbe.result).width;
+
+        const tokenProbe = context.tryLayoutChild(
+          context.getOrCreateChild('tokenChild', () => ({
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: { id: 'base' } },
+            ],
+          })),
+          naturalLayoutProposal,
+          { scopes: [{ transforms: tokenScopeTransforms }] },
+        );
+        if (tokenProbe.kind === LayoutChildProbeKind.Failed) return context.raise(tokenProbe.failure);
+        tokenProbeHeight = context.getAllocationBounds(tokenProbe.result).height;
+
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: context.getAllocationBounds(defaultProbe.result),
+            placements: [{ layout: defaultProbe.result }, { layout: tokenProbe.result }],
+            outputInput: { defaultLayout: defaultProbe.result, tokenLayout: tokenProbe.result },
+          },
+        };
+      },
+      compose: (_value, chosen, context) => ({
+        children: [
+          context.createScope({ transforms: defaultScopeTransforms }, [
+            context.placeChild(chosen.outputInput.defaultLayout),
+          ]),
+          context.createScope({ transforms: tokenScopeTransforms }, [
+            context.placeChild(chosen.outputInput.tokenLayout),
+          ]),
+        ],
+      }),
+    });
+
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      theme: {
+        tokens: { spacing: 10 },
+        defaults: { position: { distance: 70 } },
+      },
+      children: [
+        { type: 'coordinate', id: 'base', position: [0, 0] },
+        {
+          type: 'scope',
+          defaults: { position: { distance: 55 } },
+          children: [{ namespace: 'test', type: 'envTranslate' }],
+        },
+      ],
+    };
+
+    const scene = compileTestResult(ir, { composites: [envTranslateComposite] }).scene;
+    expect(scene.primitives.length).toBeGreaterThan(0);
+    // 继承外层 Scope 的 defaults.nodeDistance = 55（局部 [0,0] 到世界 base=[0,0] 距离即平移量 55）
+    expect(defaultProbeWidth).toBe(55);
+    // $spacing.xl = 4 * tokens.spacing (10) = 40
+    expect(tokenProbeHeight).toBe(40);
+  });
 });

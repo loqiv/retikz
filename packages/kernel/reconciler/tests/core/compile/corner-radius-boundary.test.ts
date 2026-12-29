@@ -20,8 +20,6 @@ const measureText = (): { width: number; height: number; ascent: number } => ({
 const layoutSquare = (node: IRNode) => {
   const boundaries = resolveBoundaryRegistry();
   const resolution = resolveNode(node, {
-    nodeDistance: 24,
-    rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
     shapeRegistry: BUILTIN_SHAPES,

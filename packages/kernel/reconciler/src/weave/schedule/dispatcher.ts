@@ -190,9 +190,9 @@ export const createCompositeElementDispatcher = (
       slot.next.node = result;
       return result.compile.value;
     },
-    coordinate(local, occurrence, ir, frame) {
+    coordinate(local, occurrence, ir, irPath, frame) {
       const slot = getOrCreateSlot(occurrence);
-      const result = executeWeaveCoordinate(local, ir, frame, slot.current?.coordinate);
+      const result = executeWeaveCoordinate(local, ir, irPath, frame, slot.current?.coordinate);
       slot.next.coordinate = result;
       return result.compile.value;
     },

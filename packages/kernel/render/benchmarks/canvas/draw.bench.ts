@@ -82,7 +82,7 @@ for (const spec of sceneCases.filter(item => item.recipe === 'flow' && item.coun
           scene = freshScene(frame.compilation.result.scene);
         },
         run: () => {
-          drawScene(ctx, scene, { defaultFontFamily: 'sans-serif', currentColor: '#0f172a' });
+          drawScene(ctx, scene, { currentColor: '#0f172a' });
           return canvas;
         },
         verify: output => expect(hasPaintedPixels(output)).toBe(true),

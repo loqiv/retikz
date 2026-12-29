@@ -56,18 +56,18 @@ describe('[影子]快乐', () => {
     expect(rect!.shadow).toEqual(SHADOW_PRESETS.md);
   });
 
-  it('shadow-preset-override：{preset:$shadow.md, color, opacity} → offset/blur 取 md、color/opacity 覆盖', () => {
+  it('shadow-custom-color-opacity：显式双轴偏移对象支持自定义 color 与 opacity', () => {
     const compiled = compileNode({
       shape: 'rectangle',
       text: 'x',
-      style: { shadow: { preset: '$shadow.md', color: '#3b82f6', opacity: 0.5 } },
+      style: { shadow: { offsetX: 0, offsetY: 3, blur: 6, color: '#3b82f6', opacity: 0.5 } },
     });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toEqual({
-      offsetX: SHADOW_PRESETS.md!.offsetX,
-      offsetY: SHADOW_PRESETS.md!.offsetY,
-      blur: SHADOW_PRESETS.md!.blur,
+      offsetX: 0,
+      offsetY: 3,
+      blur: 6,
       color: '#3b82f6',
       opacity: 0.5,
     });
@@ -101,35 +101,6 @@ describe('[shadow] 边界', () => {
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow!.blur).toBe(0);
-  });
-
-  it('preset-string-equals-preset-object：shadow="$shadow.md" ≡ {preset:"$shadow.md"}（编译逐字一致）', () => {
-    const a = findByType(
-      compileNode({ shape: 'rectangle', text: 'x', style: { shadow: '$shadow.md' } }).primitives,
-      'rect',
-    );
-    const b = findByType(
-      compileNode({ shape: 'rectangle', text: 'x', style: { shadow: { preset: '$shadow.md' } } }).primitives,
-      'rect',
-    );
-
-    expect(a!.shadow).toEqual(b!.shadow);
-  });
-
-  it('override-priority：{preset:"$shadow.sm", offsetY:99} → offsetY=99、其余取 sm', () => {
-    const compiled = compileNode({
-      shape: 'rectangle',
-      text: 'x',
-      style: { shadow: { preset: '$shadow.sm', offsetY: 99 } },
-    });
-    const rect = findByType(compiled.primitives, 'rect');
-
-    expect(rect!.shadow).toEqual({
-      offsetX: SHADOW_PRESETS.sm!.offsetX,
-      offsetY: 99,
-      blur: SHADOW_PRESETS.sm!.blur,
-      color: SHADOW_PRESETS.sm!.color,
-    });
   });
 
   it('preset-none-noop：shadow="none" → 几何图元无 shadow', () => {
@@ -247,7 +218,7 @@ describe('[阴影]往返', () => {
       id: 'n',
       position: [0, 0] as [number, number],
       shape: 'rectangle',
-      style: { shadow: { preset: '$shadow.md', color: '#3b82f6', opacity: 0.5 } },
+      style: { shadow: { offsetX: 0, offsetY: 3, blur: 6, color: '#3b82f6', opacity: 0.5 } },
     };
     const parsed = NodeSchema.parse(node);
     const round = NodeSchema.parse(JSON.parse(JSON.stringify(parsed)));

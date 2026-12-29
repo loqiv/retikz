@@ -30,8 +30,6 @@ export type DrawOptions = {
   trace?: PerformanceTraceSink;
   /** 接收渲染降级告警；省略时仅在开发环境写入 `console.warn` */
   onWarn?: (warning: RenderWarning) => void;
-  /** 文本图元未指定字体族时使用的默认 CSS `font-family` */
-  defaultFontFamily?: string;
   /**
    * 用来解析 `currentColor` 的实际颜色值
    * @description Canvas 无法自动继承 DOM 的 CSS `color`；省略时保留 `currentColor` 原值

@@ -22,8 +22,6 @@ const layoutOf = (
 ) => {
   const boundaries = resolveBoundaryRegistry();
   const resolution = resolveNode(source, {
-    nodeDistance: 24,
-    rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
     shapeRegistry: shapes,

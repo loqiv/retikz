@@ -46,18 +46,6 @@ export type CompileLayoutOptions = {
    * @default 2
    */
   precision?: number;
-  /**
-   * 相对定位距离
-   * @description `Node.position` 为 `{ direction, of }` 且未自带 `distance` 时取此值。必须是有限数值，负值表示反方向偏移
-   * @default 24
-   */
-  nodeDistance?: number;
-  /**
-   * 默认字号
-   * @description `font.size` 缺省时使用此值；同时作为字号 preset 与 `rem` 的根字号。不改变显式数字字号
-   * @default 16
-   */
-  fontSize?: number;
 };
 
 /** 运行时注入的 provider 注册表 */

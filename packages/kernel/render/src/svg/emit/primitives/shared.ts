@@ -18,13 +18,11 @@ export type ShapePrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' 
 export type SvgPrimitiveBuildContext = {
   /** SVG 输出模式，缺省为 `SvgOutputMode.Hydratable` */
   mode?: SvgOutputMode;
-  /** 显式传入的根 `<svg>` 默认字体族（仅在 `static` 模式下用于省略匹配文本的 `font-family`） */
-  defaultFontFamily?: string;
   /** 是否开启实时动画（缺省按 `true` 处理） */
   animate?: boolean;
   /** 静态截帧时刻（毫秒） */
   snapshotAt?: number;
-  /** `static` 模式且未传 `defaultFontFamily` 时登记最终 `<text>` 节点字体分布与祖先依赖标记 */
+  /** `static` 模式下登记最终 `<text>` 节点字体分布与祖先依赖标记，供主字体提升去重 */
   onTextFont?: (node: SvgNode, fontFamily: string | undefined, blocksAutoHoist: boolean) => void;
   /** 文档容器定位箭头后，复用普通图元绘制内容 */
   arrowContentFor?: (primitive: PathPrimitive) => Array<SvgNode>;

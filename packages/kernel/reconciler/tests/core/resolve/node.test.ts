@@ -6,6 +6,7 @@ import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry }
 import { resolveNode } from '../../../../core/src/resolve/node';
 import type { MergedStyleDefaults } from '../../../../core/src/resolve/style';
 import { mergeScopeDefaults } from '../../../../core/src/resolve/style';
+import { resolveTheme } from '../../../../core/src/resolve/theme';
 import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -23,10 +24,9 @@ const sceneWith = (child: IRNode): IRScene => ({
 
 const resolve = (source: IRNode, scopeDefaults: MergedStyleDefaults = {}, rootFontSize = 16) =>
   resolveNode(source, {
-    nodeDistance: 24,
-    rootFontSize,
     isInlineMathEnabled: false,
     scopeDefaults,
+    theme: rootFontSize === 16 ? undefined : resolveTheme({ tokens: { font: { size: rootFontSize } } }),
     shapeRegistry: resolveShapeRegistry(),
     boundaryRegistry: resolveBoundaryRegistry(),
     patternRegistry: resolvePatternRegistry(),

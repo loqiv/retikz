@@ -44,7 +44,7 @@ describe('buildSvgDocument — viewBox 格式化', () => {
 });
 
 describe('buildSvgDocument', () => {
-  it('默认字体写入根属性，省略时不强制；空场景不含 <defs>', () => {
+  it('空场景不强制写入根字体与 <defs>', () => {
     const empty: Scene = { resources: { paints: [], clips: [] }, animations: [], primitives: [], layout };
     const doc = buildSvgDocument(empty, { idPrefix: 'd1' });
 
@@ -52,11 +52,7 @@ describe('buildSvgDocument', () => {
     expect(doc.attrs.viewBox).toBe('0 0 10 10');
     expect(doc.attrs).not.toHaveProperty('font-family');
     expect(childByTag(doc, 'defs')).toBeUndefined();
-
-    expect(buildSvgDocument(empty, { idPrefix: 'font', defaultFontFamily: 'serif' }).attrs['font-family']).toBe(
-      'serif',
-    );
-    expect(renderToSvgString(empty, { idPrefix: 'font', defaultFontFamily: 'serif' })).toContain('font-family="serif"');
+    expect(renderToSvgString(empty, { idPrefix: 'd1' })).not.toContain('font-family');
   });
 
   it('将箭头两端放置在所属路径容器中', () => {

@@ -178,7 +178,6 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   context2d.setTransform(...sceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
   drawScene(context2d, scene, {
     ...options,
-    defaultFontFamily: options.defaultFontFamily ?? 'sans-serif',
     currentColor,
     createOffscreen:
       options.createOffscreen ??

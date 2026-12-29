@@ -113,7 +113,6 @@ export const prepareScopeExecution = (
         frame.context,
       )) ??
     resolveScope(ir, {
-      nodeDistance: runtime.context.layout.nodeDistance,
       parent: inheritedStyle,
       ...runtime.context.registries,
       irPath,

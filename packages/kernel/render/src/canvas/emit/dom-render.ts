@@ -62,12 +62,6 @@ export const renderCanvasElement = (
     }
     return cachedComputedStyle ?? undefined;
   };
-  const resolvedFontFamily =
-    options.defaultFontFamily ??
-    (() => {
-      const value = readComputedStyle()?.fontFamily.trim();
-      return value && value.length > 0 ? value : undefined;
-    })();
   const resolvedCurrentColor =
     options.currentColor ??
     (() => {
@@ -82,7 +76,6 @@ export const renderCanvasElement = (
     });
   drawSceneWithClock(context2d, scene, {
     ...options,
-    defaultFontFamily: resolvedFontFamily,
     currentColor: resolvedCurrentColor,
     resolveCssVar: resolvedCssVar,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,

@@ -163,7 +163,7 @@ describe('drawScene 规格', () => {
     expect(strokeCalls.map(call => call.lineDashOffset)).toEqual([6, 0]);
   });
 
-  it('text-default-font-family：当文本没有 fontFamily 时使用 DrawOptions.defaultFontFamily', () => {
+  it('text-default-font-family：当文本没有 fontFamily 时回退到 sans-serif', () => {
     const context = createSpyCanvasContext();
     const textScene: Scene = {
       resources: { paints: [], clips: [] },
@@ -185,14 +185,12 @@ describe('drawScene 规格', () => {
       ],
     };
 
-    drawScene(context as unknown as CanvasRenderingContext2D, textScene, {
-      defaultFontFamily: 'Inter, sans-serif',
-    });
+    drawScene(context as unknown as CanvasRenderingContext2D, textScene);
 
-    expect(context.calls.find(call => call.name === 'fillText')?.font).toBe('12px Inter, sans-serif');
+    expect(context.calls.find(call => call.name === 'fillText')?.font).toBe('12px sans-serif');
   });
 
-  it('文本显式字体系列：文本 fontFamily 胜过 DrawOptions.defaultFontFamily', () => {
+  it('文本显式字体系列：文本 fontFamily 直接写入 Canvas font', () => {
     const context = createSpyCanvasContext();
     const textScene: Scene = {
       resources: { paints: [], clips: [] },
@@ -215,9 +213,7 @@ describe('drawScene 规格', () => {
       ],
     };
 
-    drawScene(context as unknown as CanvasRenderingContext2D, textScene, {
-      defaultFontFamily: 'Inter, sans-serif',
-    });
+    drawScene(context as unknown as CanvasRenderingContext2D, textScene);
 
     expect(context.calls.find(call => call.name === 'fillText')?.font).toBe('12px monospace');
   });

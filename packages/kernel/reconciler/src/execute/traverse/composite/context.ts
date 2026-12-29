@@ -370,7 +370,6 @@ export const createCompositeCallbackContext = (
           return measureTextBlock(textInput, {
             measureText: runtime.context.host.measureText,
             lowerTex: runtime.context.host.lowerTex,
-            rootFontSize: runtime.context.layout.rootFontSize,
             theme: inheritance.theme,
             scopeDefaults: inheritance.defaults,
           });

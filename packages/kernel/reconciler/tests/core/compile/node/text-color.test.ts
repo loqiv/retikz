@@ -72,10 +72,10 @@ describe('Node 自动对比静态不透明颜色解析', () => {
     'hsla(0 50% 50% / .5)',
     'color(display-p3 1 0 0)',
     'constructor',
-  ])('拒绝不在静态支持集内的 %s 并使用固定 fallback', fill => {
+  ])('拒绝不在静态支持集内的 %s 并使用主题前景色 fallback', fill => {
     const result = resolvedTextColor(fill as never);
 
-    expect(result.fill).toBe('currentColor');
+    expect(result.fill).toBe('#09090b');
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]?.code).toBe(BuiltinCompileWarningCode.TextAutoContrastUnresolved);
   });
@@ -88,10 +88,10 @@ describe('Node 自动对比度不透明度边界和对比度', () => {
     ['#ffffff', { style: { opacity: { fill: 0.5 } } }],
     ['transparent', {}],
     ['none', {}],
-  ])('透明或无填充背景 %s 使用固定 fallback 并 warning', (fill, node) => {
+  ])('透明或无填充背景 %s 使用主题前景色 fallback 并 warning', (fill, node) => {
     const result = resolvedTextColor(fill as never, node);
 
-    expect(result.fill).toBe('currentColor');
+    expect(result.fill).toBe('#09090b');
     expect(result.warnings).toHaveLength(1);
   });
 
@@ -105,7 +105,7 @@ describe('Node 自动对比度不透明度边界和对比度', () => {
 });
 
 describe('Node 自动对比消费者和警告', () => {
-  it('不可解析 fill 使用 currentColor，并按当前 Node locator 只 warning 一次', () => {
+  it('不可解析 fill 使用主题主前景色，并按当前 Node locator 只 warning 一次', () => {
     const warnings: Array<CompileWarning> = [];
     const ir = {
       version: 1,
@@ -132,14 +132,14 @@ describe('Node 自动对比消费者和警告', () => {
 
     const texts = textPrimitives(ir, warnings);
 
-    expect(texts.map(text => text.fill)).toContain('currentColor');
+    expect(texts.map(text => text.fill)).toContain('#09090b');
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatchObject({
       code: BuiltinCompileWarningCode.TextAutoContrastUnresolved,
       path: ['children', 0],
     });
     expect(warnings[0]?.message).toContain('linearGradient');
-    expect(warnings[0]?.message).toContain('currentColor');
+    expect(warnings[0]?.message).toContain('#09090b');
   });
 
   it('无正文与 label 时不解析关键字、不发 warning', () => {

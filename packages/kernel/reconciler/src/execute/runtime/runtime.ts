@@ -27,13 +27,10 @@ export const createCompileRuntime = (
   resolvedTheme?: CanonicalTheme,
 ): CompileRuntime => {
   const theme = resolvedTheme ?? resolveTheme(ir.theme, ['theme'], shared.registries.themeRegistry);
-  const rootFontSize = shared.layout.explicitFontSize ?? theme.tokens.font.size;
-  const layout = rootFontSize === shared.layout.rootFontSize ? shared.layout : { ...shared.layout, rootFontSize };
 
   return {
     context: {
       ...shared,
-      layout,
       deferPathTargets,
       host: { ...shared.host, measureText: createCachedTextMeasurer(shared.host.measureText) },
       compositeInputs: resolveCompositeInputScope(ir, options.compositeInputs),

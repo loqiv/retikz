@@ -428,6 +428,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
               const result = executeWeaveCoordinate(
                 execution.runtime,
                 own,
+                path,
                 frame.context,
                 canReuse(entry) ? transaction.readState(entry) : undefined,
               );

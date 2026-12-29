@@ -30,8 +30,6 @@ describe('编译配置数值边界', () => {
     { padding: -1 },
     { padding: NaN },
     { padding: Infinity },
-    { nodeDistance: NaN },
-    { nodeDistance: -Infinity },
     { precision: -1 },
     { precision: 0.5 },
     { precision: NaN },
@@ -50,10 +48,9 @@ describe('编译配置数值边界', () => {
     );
   });
 
-  it('接受零边界并保留负相对距离', () => {
-    const shared = createSharedCompileContext({ precision: 0, nodeDistance: -12, maxCompositeDepth: 0 });
+  it('接受零边界配置', () => {
+    const shared = createSharedCompileContext({ precision: 0, maxCompositeDepth: 0 });
     expect(shared.layout.round(1.6)).toBe(2);
-    expect(shared.layout.nodeDistance).toBe(-12);
     expect(shared.limits.maxCompositeDepth).toBe(0);
   });
 

@@ -18,7 +18,7 @@ const findTextPrimitive = (
 };
 
 describe('默认文字测量器在浏览器端的字体与指标适配', () => {
-  it('继承页面默认 font-family 作为测量兜底', () => {
+  it('默认使用主题 $font.sans 进行测量，不受页面 body.style.fontFamily 干扰', () => {
     const body = document.body;
     const previousFontFamily = body.style.fontFamily;
     body.style.fontFamily = 'Inter, sans-serif';
@@ -56,7 +56,7 @@ describe('默认文字测量器在浏览器端的字体与指标适配', () => {
         ],
       });
 
-      expect(context.font).toBe('normal normal 14px Inter, sans-serif');
+      expect(context.font).toBe('normal normal 14px system-ui, -apple-system, sans-serif');
     } finally {
       body.style.fontFamily = previousFontFamily;
       getContextSpy.mockRestore();

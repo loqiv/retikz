@@ -16,7 +16,6 @@ import type { CanvasImageResolver } from './images';
 
 /** 全量与增量离屏位图需继承的宿主 CSS 绘制样式 */
 export type CanvasHostStyle = {
-  defaultFontFamily?: string;
   currentColor?: string;
 };
 
@@ -94,18 +93,13 @@ const createHostCssVarResolver = (host: HTMLCanvasElement): ((name: string) => s
   };
 };
 
-/** 读取宿主当前的计算字体族与 `currentColor`，保持离屏位图与宿主绘制一致 */
+/** 读取宿主当前的计算 `currentColor`，保持离屏位图与宿主绘制一致 */
 export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle => {
   if (typeof getComputedStyle === 'undefined') return {};
 
-  const style = getComputedStyle(host);
-  const defaultFontFamily = style.fontFamily.trim();
-  const currentColor = style.color.trim();
+  const currentColor = getComputedStyle(host).color.trim();
 
-  return {
-    ...(defaultFontFamily.length === 0 ? {} : { defaultFontFamily }),
-    ...(currentColor.length === 0 ? {} : { currentColor }),
-  };
+  return currentColor.length === 0 ? {} : { currentColor };
 };
 
 /** 解析有效设备像素比 */
@@ -159,7 +153,6 @@ export const createBitmap = (input: InputCreateBitmap): HTMLCanvasElement => {
           resolvePrimitiveAnimation: (id: string | undefined) =>
             animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
         }),
-    defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
     resolveCssVar: createHostCssVarResolver(host),
     getImage,
@@ -221,7 +214,6 @@ export const createDirtyBitmap = (input: InputCreateDirtyBitmap): CanvasIncremen
   renderCanvasElement(bitmap, sharePreparedSceneResources(snapshot.scene, { ...snapshot.scene, primitives }), {
     clear: false,
     time,
-    defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
     resolveCssVar: createHostCssVarResolver(host),
     getImage,

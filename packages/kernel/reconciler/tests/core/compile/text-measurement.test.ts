@@ -83,6 +83,7 @@ describe('单次编译文字测量', () => {
   it('正文、节点标签和路径标签共享测量，每次全量编译重新建立缓存', () => {
     const source: IRScene = {
       ...emptyScene,
+      theme: { tokens: { font: { size: 10 } } },
       children: [
         { type: 'node', text: 'same', label: { text: 'same', font: { size: 10 } } },
         { type: 'node', text: 'same', position: [100, 0] },
@@ -94,14 +95,14 @@ describe('单次编译文字测量', () => {
               type: 'step',
               kind: 'line',
               to: [100, 0],
-              label: { text: 'same', font: { size: 10, family: '$font.sans' } },
+              label: { text: 'same', font: { size: 10 } },
             },
           ],
         },
       ],
     };
     const measureText = vi.fn<TextMeasurer>(() => ({ width: 20, height: 10, ascent: 8, descent: 2 }));
-    const options = { measureText, fontSize: 10 };
+    const options = { measureText };
     const first = compileTestResult(source, options);
     expect(measureText).toHaveBeenCalledTimes(1);
     expect(compileTestResult(source, options)).toEqual(first);

@@ -96,7 +96,7 @@ export const compileWeaveNode = (input: IRNode, runtime: WeaveElementRuntime): W
 
 /** 记录坐标解析的独立事实，引用投影由发布阶段按需执行 */
 export const compileWeaveCoordinate = (input: IRCoordinate, runtime: WeaveElementRuntime): CompiledCoordinate =>
-  compileCoordinate(resolveCoordinate(input, runtime.options.shared.layout), runtime.positionContext);
+  compileCoordinate(resolveCoordinate(input, { theme: runtime.options.style.theme }), runtime.positionContext);
 
 /** Path 编译结果与所属工作区资源输出 */
 export type WeavePathCompilation = {
@@ -187,7 +187,6 @@ export const compileWeaveScope = (
   const { options, workspace, positionContext } = runtime;
   const { shared, irPath } = options;
   const canon = resolveScope(input, {
-    nodeDistance: shared.layout.nodeDistance,
     parent: options.style,
     ...shared.registries,
     irPath,

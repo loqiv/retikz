@@ -18,8 +18,6 @@ export type SvgDocumentOptions = {
    * @description 相同场景配合相同前缀会生成完全一致的 ID（用于 SSR 与客户端水合对齐）
    */
   idPrefix: string;
-  /** 根 `<svg>` 的默认字体族；文本图元自身指定的字体族优先 */
-  defaultFontFamily?: string;
   /**
    * 是否输出声明式动画；为 `false` 时不生成 `<style>` 或交互动画数据，仅渲染静态原貌
    * @default true
@@ -117,7 +115,7 @@ const buildSvgFragment = (
       : animationCollector !== undefined
         ? (node: SvgNode, prim: ScenePrimitive) => animationCollector.decorate(node, prim)
         : undefined;
-  const fontCollector = isStatic && !options.defaultFontFamily ? new SvgStaticFontCollector() : undefined;
+  const fontCollector = isStatic ? new SvgStaticFontCollector() : undefined;
   const onTextFont =
     fontCollector !== undefined
       ? (node: SvgNode, fontFamily: string | undefined, blocksAutoHoist: boolean) =>
@@ -135,7 +133,6 @@ const buildSvgFragment = (
     const resourceContext = (): SvgPrimitiveBuildContext => contextFor(hostId, true, 'currentColor');
     const ctx: SvgPrimitiveBuildContext = {
       mode,
-      defaultFontFamily: options.defaultFontFamily,
       animate: options.animate,
       snapshotAt,
       onTextFont,
@@ -191,7 +188,7 @@ const buildSvgFragment = (
   if (defs) head.push(defs);
 
   // 5. 静态模式后处理：安全主字体提升 → 分组不动点优化（含图案 motif）→ 正文路径 <defs>/<use> 共享
-  const rootFontFamily = options.defaultFontFamily ?? fontCollector?.apply();
+  const rootFontFamily = fontCollector?.apply();
   if (isStatic) {
     primitives = optimizeStaticGroups(primitives);
     if (defs?.children !== undefined) {

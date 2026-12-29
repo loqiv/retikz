@@ -129,33 +129,35 @@ describe('相对定位时的 Node', () => {
   });
 
   describe('distance 默认值优先级', () => {
-    it('node.distance 的优先级高于 options.nodeDistance', () => {
+    it('node.distance 的优先级高于 theme.defaults.position.distance', () => {
       const ir: IRScene = {
         version: 1,
         type: 'scene',
+        theme: { defaults: { position: { distance: 99 } } },
         children: [
           { type: 'node', id: 'A', position: [0, 0], text: 'A' },
           { type: 'node', id: 'B', position: { direction: 'right', of: 'A', distance: 7 } },
         ],
       };
 
-      // nodeDistance=99 但 node 自带 7，应该用 7
-      const scene = compileTestResult(ir, { nodeDistance: 99 }).scene;
+      // theme.defaults.position.distance=99 但 node 自带 7，应该用 7
+      const scene = compileTestResult(ir).scene;
       const [, b] = rects(scene.primitives).map(r => [r.x + r.width / 2, r.y + r.height / 2]);
 
       expect(b[0]).toBeCloseTo(7);
     });
 
-    it('options.nodeDistance 在 node 不带 distance 时生效', () => {
+    it('theme.defaults.position.distance 在 node 不带 distance 时生效', () => {
       const ir: IRScene = {
         version: 1,
         type: 'scene',
+        theme: { defaults: { position: { distance: 12 } } },
         children: [
           { type: 'node', id: 'A', position: [0, 0], text: 'A' },
           { type: 'node', id: 'B', position: { direction: 'right', of: 'A' } },
         ],
       };
-      const scene = compileTestResult(ir, { nodeDistance: 12 }).scene;
+      const scene = compileTestResult(ir).scene;
       const [, b] = rects(scene.primitives).map(r => [r.x + r.width / 2, r.y + r.height / 2]);
 
       expect(b[0]).toBeCloseTo(12);

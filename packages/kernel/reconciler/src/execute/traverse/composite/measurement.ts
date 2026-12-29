@@ -161,7 +161,7 @@ export const createChildQueries = (
       const { preliminaryTransforms, positionTarget } = prepareScopePlacement(
         { type: 'scope', position: scope.position, transforms: scope.transforms && [...scope.transforms] },
         {
-          positionContext: createTreePositionContext(runtime, chain),
+          positionContext: createTreePositionContext(runtime, chain, undefined, inheritance),
           irPath: occurrence.sourcePath,
           onWarn: w => {
             throw createContractViolationError(owner.label + ' invalid layout environment: ' + w.message);

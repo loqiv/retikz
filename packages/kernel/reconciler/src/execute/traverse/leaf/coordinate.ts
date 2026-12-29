@@ -1,4 +1,4 @@
-import { resolveCoordinate, compileCoordinate } from '@retikz/core';
+import { resolveCoordinate, resolveDefaultPositionDistance, compileCoordinate } from '@retikz/core';
 import type { IRCoordinate, CompiledCoordinate } from '@retikz/core';
 
 import type { CompileRuntime } from '../../runtime';
@@ -52,11 +52,27 @@ export const visitCoordinate = (
   const { index, occurrence } = site;
   // 生成坐标可复用编译结果，但仍须在当前作用域注册名称并汇总几何
   if (frame.context.paintOnly && !frame.context.collectPaintGeometry) return;
+  const coordinateIrPath = createCompileChildPath(frame.context.pathPrefix, index);
   const compiled = output.compositeDispatcher
-    ? output.compositeDispatcher.coordinate(runtime, occurrence, ir, frame.context)
+    ? output.compositeDispatcher.coordinate(runtime, occurrence, ir, coordinateIrPath, frame.context)
     : compileCoordinate(
-        resolveCoordinate(ir, runtime.context.layout),
-        createTreePositionContext(runtime, frame.context.transformChains),
+        Array.isArray(ir.position)
+          ? { id: ir.id, position: ir.position }
+          : 'direction' in ir.position
+            ? resolveCoordinate(ir, {
+                nodeDistance:
+                  ir.position.distance === undefined
+                    ? resolveDefaultPositionDistance(
+                        frame.context.inheritance.defaults,
+                        frame.context.inheritance.theme,
+                        [...coordinateIrPath, 'position'],
+                      )
+                    : undefined,
+                theme: frame.context.inheritance.theme,
+                fieldPath: [...coordinateIrPath, 'position'],
+              })
+            : resolveCoordinate(ir),
+        createTreePositionContext(runtime, frame.context.transformChains, undefined, frame.context.inheritance),
       );
   assembleCoordinate(runtime, ir, index, frame, compiled);
 };

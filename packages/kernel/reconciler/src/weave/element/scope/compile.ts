@@ -44,7 +44,6 @@ export const resolveWeaveScope = (
   return retainCanonicalScope(
     previous?.resolve?.value,
     resolveScope(child, {
-      nodeDistance: runtime.context.layout.nodeDistance,
       parent: context.inheritance,
       ...runtime.context.registries,
       irPath: path,
