@@ -28,13 +28,13 @@
 
 ## 上下文、状态与运行时
 
-角色词按生命周期分层选用（完整分层边界与异步安全约束见[代码结构范式](../patterns.md#四层生命周期模型)）：
+函数式管线固定使用 **`env` / `context` / `state` / `store`** 四个核心角色与形参名（完整分层边界、稳态分桶 `runtime` 规则与异步安全约束见[代码结构范式](../patterns.md#四层生命周期与固定传参命名)）：
 
-- `<Domain>Env` / `<Domain>Index`：单次编译或渲染周期内恒定的只读根环境与只读预计算查询索引
-- `<Domain>Frame`：随树遍历、作用域局部覆写或收敛迭代变化的不可变局部帧
-- `<Domain>Collector` / `Store` / `Workspace` / `Transaction`：单次编译或单帧内可丢弃 / 回滚的可变工作状态；不挂在不可变 `*Plan` / `*Resolution` 产物上
-- `<Domain>Reconciler` / `Renderer` / `Controller` / `Runtime` / `Session`：跨帧 / 跨批长期运行时实例
-- `<Domain><Stage>Context`：收紧用于公开扩展 / Provider 回调窄契约或单阶段窄入参，不作跨层大杂烩；`<Domain><Stage>State` 表示单阶段可变工作状态，`<Domain><Stage>Runtime` 仅在跨文件有状态编排确需共享最小状态与能力时使用
+- `<Domain>Env` / `<Domain>Index`（形参 / 分桶名 `env`）：单次编译或渲染周期内恒定的只读根环境与只读预计算查询索引
+- `<Domain>Context` / `<Domain><Stage>Context`（形参名 `context`）：随树遍历、作用域局部覆写或收敛迭代变化的不可变局部上下文，以及公开扩展 / Provider 回调窄契约
+- `<Domain>State` / `<Domain>Collector` / `<Domain>Workspace` / `<Domain>Transaction`（形参 / 分桶名 `state`）：单次编译或单帧执行期的过程可变工作状态与收集器；不挂在不可变 `*Plan` / `*Resolution` 产物上
+- `<Domain>Store` / `<Domain>Registry` / `<Domain>Cache`（形参 / 分桶名 `store`）：按键读写、去重登记或跨节点 / 跨帧复用的存储、注册表与缓存池
+- `<Domain>Runtime`（形参名 `runtime`）：按 `{ env, state?, store? }` 分桶的周期稳态组合桶（严禁混入 L2 `context`），或 L4 跨帧长期运行时实例（如 `*Reconciler` / `*Renderer` / `*Controller` / `*Session`）
 - 按实际职责省略不必要的领域或阶段部分；无跨阶段共享状态时保留函数局部变量，不为凑齐角色词新增空壳别名；阶段与驱动边界见 [pipeline / compile](../layers/pipeline-compile.md#原子阶段与驱动)
 
 ## 按语义阶段命名符号
