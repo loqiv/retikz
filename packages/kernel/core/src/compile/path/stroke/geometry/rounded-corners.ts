@@ -19,32 +19,32 @@ export type StrokeCornerSpan = {
 };
 
 /** 将 `ContourCommand` 转为 `PathCommand`，坐标与半径统一走 Scene 精度舍入以保证超大半径夹紧一致 */
-const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): PathCommand => {
-  switch (c.kind) {
+const contourToPathCommand = (command: ContourCommand, round: (value: number) => number): PathCommand => {
+  switch (command.kind) {
     case 'move':
-      return { kind: 'move', to: [round(c.to[0]), round(c.to[1])] };
+      return { kind: 'move', to: [round(command.to[0]), round(command.to[1])] };
     case 'line':
-      return { kind: 'line', to: [round(c.to[0]), round(c.to[1])] };
+      return { kind: 'line', to: [round(command.to[0]), round(command.to[1])] };
     case 'close':
       return { kind: 'close' };
   }
 
   const arc: PathCommand = {
     kind: 'arc',
-    center: [round(c.center[0]), round(c.center[1])],
-    radius: round(c.radius),
-    startAngle: c.startAngleDeg,
-    endAngle: c.endAngleDeg,
+    center: [round(command.center[0]), round(command.center[1])],
+    radius: round(command.radius),
+    startAngle: command.startAngleDeg,
+    endAngle: command.endAngleDeg,
   };
-  if (c.counterClockwise !== undefined) arc.counterClockwise = c.counterClockwise;
+  if (command.counterClockwise !== undefined) arc.counterClockwise = command.counterClockwise;
 
   return arc;
 };
 
 /** 取上一条命令的真实终点坐标 */
-const endpointOf = (c: PathCommand | undefined, subPathStart: Position | undefined): Position | undefined => {
-  if (!c) return undefined;
-  return c.kind === 'close' ? subPathStart : (commandEndpoint(c) ?? undefined);
+const endpointOf = (command: PathCommand | undefined, subPathStart: Position | undefined): Position | undefined => {
+  if (!command) return undefined;
+  return command.kind === 'close' ? subPathStart : (commandEndpoint(command) ?? undefined);
 };
 
 /** 连续 line-step 折线段描述：含起始端点 `start` 与各段终点 `lineEnds` */
@@ -161,15 +161,15 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
 
 /** 把 LineRun 的折线顶点转成开放 contour 段序列 */
 const runSegments = (run: LineRun): Array<LineCurveSegment> => {
-  const segs: Array<LineCurveSegment> = [];
+  const segments: Array<LineCurveSegment> = [];
   let from = run.start;
 
   for (const to of run.lineEnds) {
-    segs.push({ kind: 'line', from, to });
+    segments.push({ kind: 'line', from, to });
     from = to;
   }
 
-  return segs;
+  return segments;
 };
 
 /** 对路径命令中至少包含 2 段的连续直线接缝施加几何圆角，无合格连续段时原样返回；`radius <= 0` 由调用方提前短路 */
@@ -189,88 +189,88 @@ export const applyRoundedCorners = ({
     { sourceCommandIndex: index, sourceRange: [0, 1], commandRange: [0, 1] },
   ];
   let subPathStart: Position | undefined;
-  let i = 0;
+  let index = 0;
 
-  while (i < commands.length) {
-    const cmd = commands[i];
-    const isLineStep = cmd.kind === 'line' && (provenance[i] === 'line' || provenance[i] === 'axis-line');
+  while (index < commands.length) {
+    const command = commands[index];
+    const isLineStep = command.kind === 'line' && (provenance[index] === 'line' || provenance[index] === 'axis-line');
     if (!isLineStep) {
-      if (cmd.kind === 'move') subPathStart = cmd.to;
-      out.push(cmd);
-      outStepIndexes.push(sourceStepIndexes[i] ?? -1);
-      spans.push(originalSpan(i));
-      i++;
+      if (command.kind === 'move') subPathStart = command.to;
+      out.push(command);
+      outStepIndexes.push(sourceStepIndexes[index] ?? -1);
+      spans.push(originalSpan(index));
+      index++;
       continue;
     }
 
     // 连续直线段的起点取上一条命令的真实终点
-    const prev = out[out.length - 1];
-    const start = endpointOf(prev, subPathStart);
+    const previous = out[out.length - 1];
+    const start = endpointOf(previous, subPathStart);
     if (!start) {
-      out.push(cmd);
-      outStepIndexes.push(sourceStepIndexes[i] ?? -1);
-      spans.push(originalSpan(i));
-      i++;
+      out.push(command);
+      outStepIndexes.push(sourceStepIndexes[index] ?? -1);
+      spans.push(originalSpan(index));
+      index++;
       continue;
     }
 
     // 收集连续直线步骤命令
     const lineEnds: Array<Position> = [];
-    const cmdStart = i;
+    const commandStart = index;
 
     while (
-      i < commands.length &&
-      commands[i].kind === 'line' &&
-      (provenance[i] === 'line' || provenance[i] === 'axis-line')
+      index < commands.length &&
+      commands[index].kind === 'line' &&
+      (provenance[index] === 'line' || provenance[index] === 'axis-line')
     ) {
-      const c = commands[i] as { kind: 'line'; to: Position };
-      lineEnds.push(c.to);
-      i++;
+      const lineCommand = commands[index] as { kind: 'line'; to: Position };
+      lineEnds.push(lineCommand.to);
+      index++;
     }
 
-    const cmdEnd = i;
+    const commandEnd = index;
     const run: LineRun = { start, lineEnds };
 
     // 连续直线段后紧跟 cycle 闭合且起点来自前一条 move 时，按闭合轮廓处理
-    const closeIdx = i;
+    const closeIndex = index;
     const closedByCycle =
-      closeIdx < commands.length &&
-      commands[closeIdx].kind === 'close' &&
-      provenance[closeIdx] === 'cycle' &&
+      closeIndex < commands.length &&
+      commands[closeIndex].kind === 'close' &&
+      provenance[closeIndex] === 'cycle' &&
       lineEnds.length >= 2 &&
-      prev.kind === 'move';
+      previous.kind === 'move';
 
     if (closedByCycle) {
       // 若末段已显式回到起点则直接作为环绕边，否则补一条回起点的闭合边，确保首尾接缝均能倒角
       const lastEnd = lineEnds[lineEnds.length - 1];
-      const segs = runSegments(run);
+      const segments = runSegments(run);
       if (!(Math.abs(lastEnd[0] - start[0]) < 1e-6 && Math.abs(lastEnd[1] - start[1]) < 1e-6)) {
-        segs.push({ kind: 'line', from: lastEnd, to: start });
+        segments.push({ kind: 'line', from: lastEnd, to: start });
       }
 
       // 至少 3 条边才构成可倒角的闭合多边形；退化折返落入开放分支处理
-      if (segs.length >= 3) {
-        const fillets = filletContour(segs, radius, true);
-        const rounded = contourCommands(segs, radius, fillets, true);
+      if (segments.length >= 3) {
+        const fillets = filletContour(segments, radius, true);
+        const rounded = contourCommands(segments, radius, fillets, true);
 
         // 闭合 contourCommands 自带 move 与 close，替换原 move、直线段及该 close
         out.pop();
         const moveStepIndex = outStepIndexes.pop();
         spans.pop();
-        const indexes = Array.from({ length: segs.length }, (_, index) => cmdStart + index);
+        const indexes = Array.from({ length: segments.length }, (_, offset) => commandStart + offset);
         appendRoundedCommands(target, {
-          rounded: rounded.map(command => contourToPathCommand(command, round)),
-          lineStepIndexes: indexes.map(index => sourceStepIndexes[index]),
+          rounded: rounded.map(item => contourToPathCommand(item, round)),
+          lineStepIndexes: indexes.map(itemIndex => sourceStepIndexes[itemIndex]),
           sourceCommandIndexes: indexes,
-          segments: segs,
+          segments,
           moveStepIndex,
         });
-        i = closeIdx + 1;
+        index = closeIndex + 1;
         // 闭合圆角轮廓的 move 起点可能已沿首边移动；若紧随非 move 续绘命令，需显式恢复原闭合笔位
-        if (i < commands.length && commands[i].kind !== 'move') {
+        if (index < commands.length && commands[index].kind !== 'move') {
           const roundedStart: Position = [round(start[0]), round(start[1])];
           out.push({ kind: 'move', to: roundedStart });
-          outStepIndexes.push(sourceStepIndexes[closeIdx] ?? -1);
+          outStepIndexes.push(sourceStepIndexes[closeIndex] ?? -1);
           spans.push([]);
           subPathStart = roundedStart;
         }
@@ -280,25 +280,23 @@ export const applyRoundedCorners = ({
 
     if (run.lineEnds.length >= 2) {
       // 开放折线段只倒内部接缝，不环绕且无 close；起点已有 move，丢弃 contourCommands 重复生成的 move
-      const segs = runSegments(run);
-      const fillets = filletContour(segs, radius, false);
-      const rounded = contourCommands(segs, radius, fillets, false);
+      const segments = runSegments(run);
+      const fillets = filletContour(segments, radius, false);
+      const rounded = contourCommands(segments, radius, fillets, false);
       appendRoundedCommands(target, {
-        rounded: rounded
-          .filter(command => command.kind !== 'move')
-          .map(command => contourToPathCommand(command, round)),
-        lineStepIndexes: sourceStepIndexes.slice(cmdStart, cmdEnd),
-        sourceCommandIndexes: Array.from({ length: segs.length }, (_, index) => cmdStart + index),
-        segments: segs,
+        rounded: rounded.filter(item => item.kind !== 'move').map(item => contourToPathCommand(item, round)),
+        lineStepIndexes: sourceStepIndexes.slice(commandStart, commandEnd),
+        sourceCommandIndexes: Array.from({ length: segments.length }, (_, offset) => commandStart + offset),
+        segments,
       });
       continue;
     }
 
     // 单段 line（无内拐角）：原样
-    for (let k = cmdStart; k < cmdEnd; k++) {
-      out.push(commands[k]);
-      outStepIndexes.push(sourceStepIndexes[k] ?? -1);
-      spans.push(originalSpan(k));
+    for (let cursor = commandStart; cursor < commandEnd; cursor++) {
+      out.push(commands[cursor]);
+      outStepIndexes.push(sourceStepIndexes[cursor] ?? -1);
+      spans.push(originalSpan(cursor));
     }
   }
 

@@ -12,7 +12,7 @@ import type {
   CompiledStrokeAppearance,
   CompiledStrokePath,
   PreparedStrokePathEmit,
-  StrokePathCompileContext,
+  StrokePathEmitContext,
   StrokePathLayout,
 } from './types';
 
@@ -20,7 +20,7 @@ import type {
 export const emitStrokePath = (
   resolution: StrokePathResolution,
   layout: StrokePathLayout | null,
-  context: StrokePathCompileContext,
+  context: StrokePathEmitContext,
   prepared?: PreparedStrokePathEmit,
 ): CompiledStrokePath['emit'] => {
   if (hasPreparedOverall(prepared)) return prepared;
@@ -48,11 +48,12 @@ export const emitStrokePath = (
     });
 
   const labels = emitStrokeLabels(resolution, layout.labels, context, prepared?.labels);
-  const marks = emitStrokeMarks(resolution, layout.marks, context.round, {
-    appearanceOf: getOrCreateAppearance,
-    registerPaint,
-    prepared: prepared?.marks,
-  });
+  const marks = emitStrokeMarks(
+    resolution,
+    layout.marks,
+    { round: context.round, getOrCreateAppearance, registerPaint },
+    prepared?.marks,
+  );
   const arrows =
     prepared?.body === undefined
       ? emitStrokeArrows(resolution, layout.body.contacts, context.round, registerPaint, prepared?.arrows)

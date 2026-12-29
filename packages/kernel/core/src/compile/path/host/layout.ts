@@ -45,8 +45,8 @@ export const resolveExposedPath = (resolution: BoundPathResolution) =>
       ? resolution.definitionPath
       : { ...resolution.definitionPath, children: resolution.canonicalPath.children };
 
-/** 创建路径布局与发射阶段共享的目标解析、描边绑定与标签服务 */
-export const createPathServices = (resolution: BoundPathResolution, context: PathLayoutContext) => {
+/** 创建路径布局阶段使用的目标解析、描边绑定与标签服务 */
+const createPathLayoutServices = (resolution: BoundPathResolution, context: PathLayoutContext) => {
   const {
     scopeChain,
     scopeDefaults,
@@ -83,11 +83,11 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
         targetResolver,
       },
     );
-  const strokeOf = (source: BoundPathResolution) =>
+  const resolveStrokePath = (source: BoundPathResolution) =>
     source.stroke === undefined
       ? resolveStrokePathProviders(source, pathContext)
       : { ...source, stroke: source.stroke };
-  const contextOf = (source: BoundPathResolution) => ({
+  const buildStrokeLayoutContext = (source: BoundPathResolution) => ({
     targetView:
       source.targetMap === targetMap
         ? targetView
@@ -97,7 +97,7 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
     options: { onWarn, scopeChain, lowerTex },
   });
   const labels = createPathLabelCallbacks(resolution, context, targetWarn);
-  return { resolveAndBindPath, strokeOf, contextOf, labels };
+  return { resolveAndBindPath, resolveStrokePath, buildStrokeLayoutContext, labels };
 };
 
 /** 局部求值只存几何事实、关联输入与引用，不能携带正式登记或绘制能力 */
@@ -108,12 +108,15 @@ export const createPathLayoutContext = (
 ) => {
   const { canonicalPath } = resolution;
   const { round } = context;
-  const { resolveAndBindPath, strokeOf, contextOf, labels } = createPathServices(resolution, context);
+  const { resolveAndBindPath, resolveStrokePath, buildStrokeLayoutContext, labels } = createPathLayoutServices(
+    resolution,
+    context,
+  );
   const parts: PartTable = new Map();
   let current: PathLayoutPart<'stroke'> | null | undefined;
   let stroke: PreparedStrokePathCompilation | undefined;
   let active = true;
-  const check = () => {
+  const assertActive = () => {
     if (!active) throw createContractViolationError('Expired Path layout context.');
   };
   const add = <TKind extends Part['kind']>(value: Part & { kind: TKind }, points: ReadonlyArray<IRPosition>) => {
@@ -123,10 +126,14 @@ export const createPathLayoutContext = (
     return part;
   };
   const layoutStroke = (source?: IRPathBase) => {
-    check();
+    assertActive();
     if (source === undefined && current !== undefined) return current;
-    const bound = strokeOf(source === undefined ? resolution : resolveAndBindPath(source));
-    const layout = layoutStrokePath(bound, contextOf(bound), source === undefined ? prepared?.layout : undefined);
+    const bound = resolveStrokePath(source === undefined ? resolution : resolveAndBindPath(source));
+    const layout = layoutStrokePath(
+      bound,
+      buildStrokeLayoutContext(bound),
+      source === undefined ? prepared?.layout : undefined,
+    );
     const derived = source !== undefined;
     let part: PathLayoutPart<'stroke'> | null = null;
     if (layout.overall !== null) {
@@ -147,7 +154,7 @@ export const createPathLayoutContext = (
       items.flatMap(item => item.boundary?.boundsPoints ?? item.layout.boundsPoints),
     );
   const materializePath = (input?: { children?: ReadonlyArray<IRStep> }) => {
-    check();
+    assertActive();
     const base =
       input?.children === undefined
         ? resolution
@@ -174,7 +181,7 @@ export const createPathLayoutContext = (
         scale: undefined,
       },
     };
-    const geometry = lowerStrokePathGeometry(emittedResolution, contextOf(emittedResolution));
+    const geometry = lowerStrokePathGeometry(emittedResolution, buildStrokeLayoutContext(emittedResolution));
 
     return geometry?.commands ?? [];
   };
@@ -183,29 +190,29 @@ export const createPathLayoutContext = (
   const exposedPath = resolveExposedPath(resolution);
   const definitionContext: PathDefinitionLayoutContext = {
     get path() {
-      check();
+      assertActive();
       return exposedPath;
     },
     get strokeGeometry() {
-      check();
+      assertActive();
       return { strokeWidth, isStrokeEnabled, lineCap, lineJoin, dashPattern, dashOffset };
     },
     round: value => {
-      check();
+      assertActive();
       return round(value);
     },
     layoutStroke,
     materializePath,
     resolveHostLabel: label => {
-      check();
+      assertActive();
       return labels.resolveHostLabel(label);
     },
     layoutHostLabels: input => {
-      check();
+      assertActive();
       return addLabels(labels.layoutHostLabels(input));
     },
     layoutBoundaryLabels: input => {
-      check();
+      assertActive();
       return addLabels(labels.layoutBoundaryLabels(input));
     },
   };

@@ -51,7 +51,7 @@ export type StrokeInterruptionLabel = {
 };
 
 /** 从一个已物化标签的视觉 bbox 构造并合并可见 Stroke 断口 */
-export const createStrokeInterruptionIntervals = (
+export const buildStrokeInterruptionIntervals = (
   labels: ReadonlyArray<StrokeInterruptionLabel>,
   strokeWidth: number,
   protectedRanges: ReadonlyArray<StrokeInterruptionProtectedRange> = [],

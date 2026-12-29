@@ -30,10 +30,20 @@ export type StrokePathCompileContext = Pick<PathTargetContext, 'targetView'> &
     options?: PathEmitOptions;
   };
 
-/** 同一次 stroke 降级共享的查询、游标与写入能力；步骤事实由消费方单独传递 */
+/** 描边路径绘制阶段所需的最小上下文（不持有布局期目标视图或文本测量器） */
+export type StrokePathEmitContext = Pick<PathCompileContext, 'round'> & {
+  /** 路径绘制资源登记服务 */
+  options?: Pick<PathEmitOptions, 'registerPaint' | 'registerClipPath'>;
+};
+
+/** 同一次 stroke 降级共享的只读查询与诊断上下文 */
 export type StrokeLoweringContext = PathTargetContext & {
   /** 当前路径的诊断出口 */
   warn: (code: string, message: string, subPath?: PropertyPath) => void;
+};
+
+/** 同一次 stroke 降级的可变命令写入与游标状态 */
+export type StrokeLoweringState = {
   /** 当前路径的命令写入器 */
   commandEmitter: PathCommandEmitter;
   /** 当前步骤游标 */
