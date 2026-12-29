@@ -36,8 +36,14 @@ const cleanTableTheme = defineTableTheme({
   resolve: () => ({
     defaults: {
       defaultCellStyle: {
-        body: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
-        columnHeader: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
+        body: {
+          background: { fill: 'none' },
+          content: { defaults: { style: { color: 'currentColor' }, node: { style: { textColor: 'currentColor' } } } },
+        },
+        columnHeader: {
+          background: { fill: 'none' },
+          content: { defaults: { style: { color: 'currentColor' }, node: { style: { textColor: 'currentColor' } } } },
+        },
       },
       layout: { borders: { horizontal: { kind: 'none' } } },
     },
