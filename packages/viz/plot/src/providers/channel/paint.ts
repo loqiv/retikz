@@ -1,7 +1,7 @@
 import type { IRPaintValue } from '@retikz/core';
 
-import type { AnyChannelDefinition, ChannelDefinition, ChannelDelivery } from '../../../contract';
-import { defineChannel } from '../../../contract';
+import type { AnyChannelDefinition, ChannelDefinition, ChannelDelivery } from '../../contract';
+import { defineChannel } from '../../contract';
 
 /** 颜色类通道定义的配置选项 */
 export type ColorChannelDefinitionOptions = {

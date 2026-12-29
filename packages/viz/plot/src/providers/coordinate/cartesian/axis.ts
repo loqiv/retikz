@@ -9,24 +9,24 @@ import type {
   AxisTextLayout,
   AxisTickShapePlacement,
   CoordinateAxisLayout,
-} from '../../../../contract';
-import { RetikzPlotError } from '../../../../error';
-import type { IRPlotAxisGuide } from '../../../../schemas';
+} from '../../../contract';
+import { RetikzPlotError } from '../../../error';
+import type { IRPlotAxisGuide } from '../../../schemas';
 import {
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
   AxisPlacementKind,
   AxisTickEndpointAffect,
-} from '../../../../schemas';
+} from '../../../schemas';
 import {
   DEFAULT_AXIS_LABEL_GAP,
   buildGuideTextMeasurement,
   calculateRightHandNormal,
   calculateRotatedBoxSize,
   calculateUnitDirection,
-} from '../../../../shared';
-import type { AxisLineToken, AxisTicksToken, Segment } from '../../_shared';
+} from '../../../shared';
+import type { AxisLineToken, AxisTicksToken, Segment } from '../_shared';
 import {
   axisLineArrowsOf,
   axisLineStyleOf,
@@ -43,7 +43,7 @@ import {
   fixedAxisTickLabelRotationOf,
   hasAxisTickShape,
   layoutTickLabels,
-} from '../../_shared';
+} from '../_shared';
 import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from './types';
 
 const CROSSING_CORNER_VECTOR = {

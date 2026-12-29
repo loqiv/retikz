@@ -8,7 +8,7 @@ import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
 import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/providers';
 import { buildPolarFixedRadiusCurve } from '../../src/providers';
-import { layoutPolarAxis } from '../../src/providers/coordinate/features/polar/axis';
+import { layoutPolarAxis } from '../../src/providers/coordinate/polar/axis';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';

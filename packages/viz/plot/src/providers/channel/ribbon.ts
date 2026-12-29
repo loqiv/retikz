@@ -1,6 +1,6 @@
-import type { AnyChannelDefinition } from '../../../contract';
-import { defineChannel } from '../../../contract';
-import { LinkMarkKind, PlotMark } from '../../../schemas';
+import type { AnyChannelDefinition } from '../../contract';
+import { defineChannel } from '../../contract';
+import { LinkMarkKind, PlotMark } from '../../schemas';
 
 const createRibbonChannel = (target: 'width' | 'endWidth'): AnyChannelDefinition =>
   defineChannel<number>({

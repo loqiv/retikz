@@ -10,10 +10,10 @@ import type {
   InputAxisLayout,
   PositionScale,
   TickSet,
-} from '../../../../contract';
-import { defineCoordinate } from '../../../../contract';
-import { addMarginReserve } from '../../../../geometry';
-import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../../schemas';
+} from '../../../contract';
+import { defineCoordinate } from '../../../contract';
+import { addMarginReserve } from '../../../geometry';
+import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../schemas';
 import {
   AxisPlacementKind,
   AxisTickLabelOrientation,
@@ -21,9 +21,9 @@ import {
   Cartesian1DDirectionKeyword,
   Cartesian1DSchema,
   Cartesian2DSchema,
-} from '../../../../schemas';
-import type { DimensionRole } from '../../../../shared';
-import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../../shared';
+} from '../../../schemas';
+import type { DimensionRole } from '../../../shared';
+import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../shared';
 import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
 import { createCartesian1DCoordinate, createCartesianCoordinate } from './frame';
 import { calculateCartesian1DAxisReserveDelta, calculateGuideOverflow } from './guide-bounds';

@@ -2,16 +2,16 @@ import type { PathCommand } from '@retikz/core';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { PositionScale } from '../../../../contract';
+import type { PositionScale } from '../../../contract';
 import {
   buildContourCellGeometry,
   pointsToLineCommands,
   requireCellInterval,
   sampleCurveCommands,
   stitchPathCommands,
-} from '../../../../geometry';
-import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
-import type { DimensionRole } from '../../../../shared';
+} from '../../../geometry';
+import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../schemas';
+import type { DimensionRole } from '../../../shared';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */

@@ -2,9 +2,9 @@ import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { RetikzPlotError } from '../../../../error';
-import { assertNonNegativeMargins } from '../../../../geometry';
-import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
+import { RetikzPlotError } from '../../../error';
+import { assertNonNegativeMargins } from '../../../geometry';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
 import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
 
 /** 极坐标方向分量视为轴向的误差阈值 */

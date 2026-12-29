@@ -1,10 +1,10 @@
 import type { PathCommand } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateFrame, PositionScale } from '../../../../contract';
-import { requireCellInterval } from '../../../../geometry';
-import { BuiltinPlotCoordinate } from '../../../../schemas';
-import { calculateUnitDirection } from '../../../../shared';
+import type { CoordinateFrame, PositionScale } from '../../../contract';
+import { requireCellInterval } from '../../../geometry';
+import { BuiltinPlotCoordinate } from '../../../schemas';
+import { calculateUnitDirection } from '../../../shared';
 import type { Cartesian1DCoordinateFrame, CartesianCoordinateFrame } from './types';
 
 const UNIT_X: Readonly<Vector2> = [1, 0];

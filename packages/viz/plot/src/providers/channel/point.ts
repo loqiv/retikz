@@ -2,11 +2,11 @@ import type { IRShapeValue } from '@retikz/core';
 import { BuiltinDataScale, FieldMeasurementType } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { AnyChannelDefinition, ChannelBindingContext, ChannelResolution } from '../../../contract';
-import { defineChannel } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import { LegendForm } from '../../../shared';
-import { PLOT_SHAPE_PALETTE } from '../../theme';
+import type { AnyChannelDefinition, ChannelBindingContext, ChannelResolution } from '../../contract';
+import { defineChannel } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import { LegendForm } from '../../shared';
+import { PLOT_SHAPE_PALETTE } from '../theme';
 
 /** size 通道自动半径映射的默认最大值 */
 export const SIZE_MAX_RADIUS = 20;

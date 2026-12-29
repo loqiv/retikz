@@ -7,17 +7,17 @@ import type {
   AxisTextLayout,
   AxisTickShapePlacement,
   CoordinateAxisLayout,
-} from '../../../../contract';
-import { RetikzPlotError } from '../../../../error';
-import type { IRPlotAxisGuide } from '../../../../schemas';
-import { AxisPlacementKind } from '../../../../schemas';
+} from '../../../contract';
+import { RetikzPlotError } from '../../../error';
+import type { IRPlotAxisGuide } from '../../../schemas';
+import { AxisPlacementKind } from '../../../schemas';
 import {
   DEFAULT_AXIS_LABEL_GAP,
   buildGuideTextMeasurement,
   calculateRotatedBoxSize,
   snapTrigZero,
-} from '../../../../shared';
-import type { Segment } from '../../_shared';
+} from '../../../shared';
+import type { Segment } from '../_shared';
 import {
   assertNoCartesianOnlyAxisLineGeometry,
   axisLineStyleOf,
@@ -32,7 +32,7 @@ import {
   axisTitleTextStyleOf,
   hasAxisTickShape,
   layoutTickLabels,
-} from '../../_shared';
+} from '../_shared';
 import { buildPolarFixedRadiusCurve } from './frame';
 import { layoutPolarAngularLabel } from './layout';
 import type { PolarCoordinateFrame, PolarGuideContext } from './types';

@@ -9,16 +9,16 @@ import type {
   CoordinateFrame,
   MarkChannels,
   PositionScale,
-} from '../../../contract';
-import { coordinateRoleNames, PositionScaleContinuity } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import { canProjectCell } from '../../../geometry';
-import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
-import { PlotMark } from '../../../schemas';
-import type { DimensionRole } from '../../../shared';
-import { getIntervalExtentBound, getIntervalGroupField, mapPositionInput } from '../position';
-import { mapRoleValue } from '../roles';
-import type { MarkDefinition } from '../types';
+} from '../../contract';
+import { coordinateRoleNames, PositionScaleContinuity } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import { canProjectCell } from '../../geometry';
+import type { IRPlotIntervalMark, IRPlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { getIntervalExtentBound, getIntervalGroupField, mapPositionInput } from './position';
+import { mapRoleValue } from './roles';
+import type { MarkDefinition } from './types';
 
 type IntervalRoleContext = {
   /** 当前角色的类别带宽 */

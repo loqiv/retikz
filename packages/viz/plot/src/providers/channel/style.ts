@@ -2,12 +2,12 @@ import type { IRContextualColor } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { AnyChannelDefinition } from '../../../contract';
-import { ChannelTarget, defineChannel } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import type { PlotNodeLabelRotateValue } from '../../../schemas';
-import { parsePlotContextualColor, parsePlotNodeLabelRotate } from '../../../schemas';
-import { LegendForm } from '../../../shared';
+import type { AnyChannelDefinition } from '../../contract';
+import { ChannelTarget, defineChannel } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import type { PlotNodeLabelRotateValue } from '../../schemas';
+import { parsePlotContextualColor, parsePlotNodeLabelRotate } from '../../schemas';
+import { LegendForm } from '../../shared';
 
 /** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
 export const OPACITY_MIN = 0.2;

@@ -1,11 +1,11 @@
 import type { IRAxisScale, IRBoxSize } from '@retikz/core';
 import type { Vector2 } from '@retikz/math';
 
-import { RetikzPlotError } from '../../../error';
-import type { IRPlotPointMark } from '../../../schemas';
-import { getFixedRoleValue, readRoleValue, readRoleValues } from '../roles';
-import type { MarkDefinition } from '../types';
-import { expandMarkInstances, formatMarkInstanceKey } from '../types';
+import { RetikzPlotError } from '../../error';
+import type { IRPlotPointMark } from '../../schemas';
+import { getFixedRoleValue, readRoleValue, readRoleValues } from './roles';
+import type { MarkDefinition } from './types';
+import { expandMarkInstances, formatMarkInstanceKey } from './types';
 
 /** Point glyph 默认最终半径（user units） */
 export const POINT_DEFAULT_RADIUS = 5;

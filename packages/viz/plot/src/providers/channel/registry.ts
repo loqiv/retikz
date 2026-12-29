@@ -1,7 +1,11 @@
 import type { AnyChannelDefinition, AnyCoordinateDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { isBuiltinChannelName } from '../../schemas';
-import { LABEL_CHANNELS, PAINT_CHANNELS, POINT_CHANNELS, RIBBON_CHANNELS, STYLE_CHANNELS } from './features';
+import { LABEL_CHANNELS } from './label';
+import { PAINT_CHANNELS } from './paint';
+import { POINT_CHANNELS } from './point';
+import { RIBBON_CHANNELS } from './ribbon';
+import { STYLE_CHANNELS } from './style';
 
 /** 内置视觉通道全量定义列表（名称全局 1:1 唯一） */
 export const BUILTIN_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [

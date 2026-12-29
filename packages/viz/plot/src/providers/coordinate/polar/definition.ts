@@ -11,10 +11,10 @@ import type {
   CoordinateLayout,
   PositionScale,
   TickSet,
-} from '../../../../contract';
-import { defineChannel, defineCoordinate, PositionScaleContinuity } from '../../../../contract';
-import { RetikzPlotError } from '../../../../error';
-import type { IRPlotAxisGuide } from '../../../../schemas';
+} from '../../../contract';
+import { defineChannel, defineCoordinate, PositionScaleContinuity } from '../../../contract';
+import { RetikzPlotError } from '../../../error';
+import type { IRPlotAxisGuide } from '../../../schemas';
 import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
@@ -24,9 +24,9 @@ import {
   Polar2DSchema,
   Polar2DSegmentProjectionSchema,
   PolarInterpolation,
-} from '../../../../schemas';
-import type { DimensionRole } from '../../../../shared';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
+} from '../../../schemas';
+import type { DimensionRole } from '../../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
 import { layoutPolarAxis } from './axis';
 import {
   buildPolarFixedRadiusCurve,

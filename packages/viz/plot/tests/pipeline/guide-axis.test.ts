@@ -10,7 +10,7 @@ import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
 import type { CartesianGuideContext } from '../../src/providers';
 import { createCartesianCoordinate } from '../../src/providers';
-import { layoutCartesianAxis } from '../../src/providers/coordinate/features/cartesian/axis';
+import { layoutCartesianAxis } from '../../src/providers/coordinate/cartesian/axis';
 import { layoutGenericAxis } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';

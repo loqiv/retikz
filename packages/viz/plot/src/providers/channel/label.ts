@@ -2,16 +2,16 @@ import type { IRFont, NodeLabelPlacement } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { AnyChannelDefinition } from '../../../contract';
-import { ChannelTarget, defineChannel } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import type { PlotNodeLabelPositionValue, PlotPathLabelPositionValue } from '../../../schemas';
+import type { AnyChannelDefinition } from '../../contract';
+import { ChannelTarget, defineChannel } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import type { PlotNodeLabelPositionValue, PlotPathLabelPositionValue } from '../../schemas';
 import {
   parsePlotFontWeight,
   parsePlotNodeLabelPlacement,
   parsePlotNodeLabelPosition,
   parsePlotPathLabelPosition,
-} from '../../../schemas';
+} from '../../schemas';
 
 const parsePositiveFontSize = (value: unknown): number | undefined =>
   isFiniteNumber(value) && value > 0 ? value : undefined;
