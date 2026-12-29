@@ -4,7 +4,6 @@ import type { Datasets, DataRecord, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
 import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { Layout } from '@retikz/react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
@@ -248,8 +247,10 @@ describe('<Plot spec data> 薄包装', () => {
     expect(svg.match(/fill="#123456"/g)).toHaveLength(1);
   });
 
-  it('data 缺 spec 引用的数据集 → 渲染期抛错', () => {
-    expect(() => renderToStaticMarkup(<Plot spec={spec} datasets={{}} width={480} height={300} />)).toThrow();
+  it('挂载时拒绝缺少 spec 引用数据集的输入', () => {
+    expect(() => renderMountedSvg(<Plot spec={spec} datasets={{}} width={480} height={300} />)).toThrow(
+      /dataset "sales" not found/,
+    );
   });
 
   it('几何与手写 <Layout ir composites> 一致（证明薄包装不引入额外语义）', () => {

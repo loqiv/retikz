@@ -268,7 +268,7 @@ describe('Table React 元件', () => {
     ).toContain('Ada');
 
     const renderBlankId = () =>
-      renderToStaticMarkup(
+      renderMountedSvg(
         <Layout>
           <ManualTable id={'\u2003'} rows={[[null]]} />
         </Layout>,
