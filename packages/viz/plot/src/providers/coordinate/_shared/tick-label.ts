@@ -2,10 +2,14 @@ import { DEG_TO_RAD } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { AxisTextLayout } from '../../../contract';
-import { calculateAxisTextBounds, calculateAxisTickLabelOrientationAngle } from '../../../geometry';
+import {
+  calculateAxisTextBounds,
+  calculateAxisTickLabelOrientationAngle,
+  calculateRotatedBoxSize,
+  snapTrigZero,
+} from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
-import { calculateRotatedBoxSize, snapTrigZero } from '../../../shared';
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;
 

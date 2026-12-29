@@ -11,6 +11,7 @@ import type {
   CoordinateAxisLayout,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { calculateRightHandNormal, calculateRotatedBoxSize, calculateUnitDirection } from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import {
   AxisCrossingCorner,
@@ -19,13 +20,7 @@ import {
   AxisPlacementKind,
   AxisTickEndpointAffect,
 } from '../../../schemas';
-import {
-  DEFAULT_AXIS_LABEL_GAP,
-  buildGuideTextMeasurement,
-  calculateRightHandNormal,
-  calculateRotatedBoxSize,
-  calculateUnitDirection,
-} from '../../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, buildGuideTextMeasurement } from '../../../shared';
 import type { AxisLineToken, AxisTicksToken, Segment } from '../_shared';
 import {
   axisLineArrowsOf,

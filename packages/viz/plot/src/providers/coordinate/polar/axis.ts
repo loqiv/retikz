@@ -9,14 +9,10 @@ import type {
   CoordinateAxisLayout,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { calculateRotatedBoxSize, snapTrigZero } from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisPlacementKind } from '../../../schemas';
-import {
-  DEFAULT_AXIS_LABEL_GAP,
-  buildGuideTextMeasurement,
-  calculateRotatedBoxSize,
-  snapTrigZero,
-} from '../../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, buildGuideTextMeasurement } from '../../../shared';
 import type { Segment } from '../_shared';
 import {
   assertNoCartesianOnlyAxisLineGeometry,

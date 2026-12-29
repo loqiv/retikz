@@ -14,9 +14,10 @@ import {
   collectPlotViewEntries,
   CoordinateArrangementKind,
   CoordinateViewPlacementKind,
+  formatFacetViewId,
+  formatTrackViewId,
   PlotGuide,
 } from '../../schemas';
-import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import type {
   CoordinateArrangement,
   CoordinateScopeRegistry,

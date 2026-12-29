@@ -12,7 +12,7 @@ import type {
   TickSet,
 } from '../../../contract';
 import { defineCoordinate } from '../../../contract';
-import { addMarginReserve } from '../../../geometry';
+import { addMarginReserve, calculateRotatedBoxSize, calculateUnitDirection } from '../../../geometry';
 import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../schemas';
 import {
   AxisPlacementKind,
@@ -23,7 +23,7 @@ import {
   Cartesian2DSchema,
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../shared';
+import { buildGuideTextMeasurement } from '../../../shared';
 import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
 import { createCartesian1DCoordinate, createCartesianCoordinate } from './frame';
 import { calculateCartesian1DAxisReserveDelta, calculateGuideOverflow } from './guide-bounds';

@@ -4,6 +4,7 @@ import { BuiltinDataScale, FieldMeasurementType, resolveScale } from '@retikz/da
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
+import { PositionScaleContinuity } from '../../contract';
 import type { AnyChannelDefinition, MarkChannels, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
@@ -138,8 +139,10 @@ const createLegendRampTickScale = (
   domain: NumericRange,
   fieldType: FieldMeasurementType | undefined,
 ): PositionScale => {
-  const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
-  const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous' });
+  const mapping = resolveScale({ kind: BuiltinDataScale.Linear, domain: [...domain], range: [0, 1] }, { values: [] });
+  const scale = createPositionScale(mapping, BuiltinDataScale.Linear, {
+    continuity: PositionScaleContinuity.Continuous,
+  });
   return {
     ...scale,
     tickKind:

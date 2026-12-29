@@ -13,6 +13,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
+import { PositionScaleContinuity } from '../../contract';
 import type { ColorScale, PositionScale, PositionScalePolicy } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
@@ -139,7 +140,9 @@ export const createPositionScale = (
   const continuity = policy.continuity;
   const tickKind =
     policy.tickKind ??
-    (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous);
+    (policy.continuity === PositionScaleContinuity.Discrete
+      ? FieldMeasurementType.Categorical
+      : FieldMeasurementType.Continuous);
 
   const scale: PositionScale = {
     map: value => {
@@ -156,7 +159,8 @@ export const createPositionScale = (
     continuity,
     tickKind,
     ticks: count => {
-      if (policy.continuity === 'discrete') return { values: [...initial.domain], labels: initial.domain.map(String) };
+      if (policy.continuity === PositionScaleContinuity.Discrete)
+        return { values: [...initial.domain], labels: initial.domain.map(String) };
       if (initial.ticks === undefined) throw new RetikzPlotError(`scale "${type}" does not provide ticks`);
       const values = [...initial.ticks(count)];
       const [low, high] = initial.domain.map(Number);
@@ -186,12 +190,17 @@ export const resolvePositionMapping = (
 ): ScaleResolution => {
   const mathematical = buildDataScaleOperation(operation);
   const builtin = isBuiltinDataScale(operation.type);
-  if ((operation.type === 'band' || operation.type === 'point') && mathematical.domain === undefined)
+  if (
+    (operation.type === BuiltinDataScale.Band || operation.type === BuiltinDataScale.Point) &&
+    mathematical.domain === undefined
+  )
     mathematical.domain = inferCategoryDomain([...values]);
   const mappedValues =
     builtin && mathematical.domain !== undefined
       ? []
-      : values.map(value => (operation.type === 'time' ? (coerceTimestamp(value) ?? null) : parseScaleScalar(value)));
+      : values.map(value =>
+          operation.type === BuiltinDataScale.Time ? (coerceTimestamp(value) ?? null) : parseScaleScalar(value),
+        );
   try {
     return resolveScale(
       mathematical,
@@ -216,7 +225,7 @@ export const createDomainPaddingScale = (
   const rebuild = mapping.rebuild;
   if (rebuild === undefined) throw new RetikzPlotError(`scale "${name}" does not support mark domainPadding`);
   const normalized = rebuild({ range: [0, 1], clamp: false });
-  const discrete = policy.continuity === 'discrete';
+  const discrete = policy.continuity === PositionScaleContinuity.Discrete;
   const radial = options?.scaleType === BuiltinDataScale.Radial;
   const square = (value: number): number => Math.sign(value) * value * value;
   const normalize = (value: unknown): number => {

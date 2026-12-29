@@ -34,8 +34,8 @@ import {
   resolveView,
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
-import { CoordinateArrangementKind, PlotMark } from '../schemas';
-import { formatFacetViewId, isDimensionRole } from '../shared';
+import { CoordinateArrangementKind, formatFacetViewId, PlotMark } from '../schemas';
+import { isDimensionRole } from '../shared';
 import type { CompiledPlotPlan } from './compile';
 import { assertPreparedPlotDataMatchesScopes } from './compile';
 import { createPlotLocatorFromCandidate, encodeFacetAddressValue, getPlotLocatorAvailability } from './locator';
