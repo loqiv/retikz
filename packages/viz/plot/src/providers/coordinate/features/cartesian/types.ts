@@ -1,8 +1,8 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, CoordinateRoleCapability, PositionScale, TickSet } from '../../../contract';
-import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../schemas';
+import type { CoordinateFrame, CoordinateRoleCapability, PositionScale, TickSet } from '../../../../contract';
+import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../../schemas';
 
 type RequiredCartesianRoleCapability = Required<CoordinateRoleCapability>;
 

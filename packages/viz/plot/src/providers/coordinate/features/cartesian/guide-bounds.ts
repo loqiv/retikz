@@ -1,10 +1,10 @@
 import type { AxisAlignedBounds, BoundsInsets, BoundsRect } from '@retikz/math';
 import { mergeBounds } from '@retikz/math';
 
-import type { AxisTextLayout, CoordinateAxisLayout } from '../../../contract';
-import type { IRPlotAxisGuide } from '../../../schemas';
-import { AxisPlacementKind } from '../../../schemas';
-import { calculateAxisTextBounds } from '../../axis';
+import type { AxisTextLayout, CoordinateAxisLayout } from '../../../../contract';
+import { calculateAxisTextBounds } from '../../../../geometry';
+import type { IRPlotAxisGuide } from '../../../../schemas';
+import { AxisPlacementKind } from '../../../../schemas';
 
 /** 计算非原点二维笛卡尔坐标轴可见刻度标签相对画布四边的视觉溢出；结构化忽略轴标题与原点轴 */
 export const calculateGuideOverflow = (

@@ -12,14 +12,7 @@ import type {
   TickSet,
 } from '../../../../contract';
 import { defineCoordinate } from '../../../../contract';
-import type { Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
-import {
-  addMarginReserve,
-  calculateCartesian1DAxisReserveDelta,
-  calculateGuideOverflow,
-  createCartesian1DCoordinate,
-  createCartesianCoordinate,
-} from '../../../../geometry';
+import { addMarginReserve } from '../../../../geometry';
 import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisPlacementKind,
@@ -32,7 +25,10 @@ import {
 import type { DimensionRole } from '../../../../shared';
 import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../../shared';
 import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
+import { createCartesian1DCoordinate, createCartesianCoordinate } from './frame';
+import { calculateCartesian1DAxisReserveDelta, calculateGuideOverflow } from './guide-bounds';
 import { layoutPlotArea, rectFromInsets } from './layout';
+import type { Cartesian1DGuideContext, CartesianGuideContext } from './types';
 
 const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 

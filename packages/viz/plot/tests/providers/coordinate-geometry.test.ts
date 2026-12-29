@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { createCoordinateFrame } from '../../src/contract';
-import type { InputPolarCoordinate } from '../../src/geometry';
+import type { InputPolarCoordinate } from '../../src/providers';
 import {
   createCartesian1DCoordinate,
   createCartesianCoordinate,
   createPolar1DCoordinate,
   createPolarCoordinate,
-} from '../../src/geometry';
-import { MARK_REGISTRY, resolvePlotScaleRegistry } from '../../src/providers';
+  MARK_REGISTRY,
+  resolvePlotScaleRegistry,
+} from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import { resolvePositionScale } from '../../src/resolve/scale';
 import type { IRPlotMark } from '../../src/schemas';

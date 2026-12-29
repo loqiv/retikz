@@ -14,13 +14,6 @@ import type {
 } from '../../../../contract';
 import { defineChannel, defineCoordinate, PositionScaleContinuity } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
-import type { Polar1DCoordinateFrame, PolarCoordinateFrame, PolarGuideContext } from '../../../../geometry';
-import {
-  buildPolarFixedRadiusCurve,
-  createPolar1DCoordinate,
-  createPolarCoordinate,
-  isPolarDirectionEqual,
-} from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisPlacementKind,
@@ -35,7 +28,14 @@ import {
 import type { DimensionRole } from '../../../../shared';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { layoutPolarAxis } from './axis';
+import {
+  buildPolarFixedRadiusCurve,
+  createPolar1DCoordinate,
+  createPolarCoordinate,
+  isPolarDirectionEqual,
+} from './frame';
 import { layoutPolarCoordinate } from './layout';
+import type { Polar1DCoordinateFrame, PolarCoordinateFrame, PolarGuideContext } from './types';
 
 const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 

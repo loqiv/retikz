@@ -8,18 +8,11 @@ import { literal, number, object, strictObject } from 'zod';
 
 import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
-import type { CartesianCoordinateFrame } from '../../src/geometry';
-import {
-  canProjectCell,
-  createCartesianCoordinate,
-  createPolarCoordinate,
-  DEFAULT_CURVE_SAMPLES,
-  densifyCellContour,
-  projectCoordinateCell,
-} from '../../src/geometry';
+import { canProjectCell, DEFAULT_CURVE_SAMPLES, densifyCellContour, projectCoordinateCell } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
-import { MARK_REGISTRY } from '../../src/providers';
+import type { CartesianCoordinateFrame } from '../../src/providers';
+import { createCartesianCoordinate, createPolarCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';

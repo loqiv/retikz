@@ -11,7 +11,6 @@ import type {
   CoordinateAxisLayout,
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
-import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisCrossingCorner,
@@ -45,6 +44,7 @@ import {
   hasAxisTickShape,
   layoutTickLabels,
 } from '../../_shared';
+import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from './types';
 
 const CROSSING_CORNER_VECTOR = {
   [AxisCrossingCorner.TopLeft]: [-1, -1],

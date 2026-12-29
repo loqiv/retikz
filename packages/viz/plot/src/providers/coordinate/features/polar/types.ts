@@ -1,8 +1,8 @@
 import type { TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, CoordinateRoleCapability, TickSet } from '../../../contract';
-import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../schemas';
+import type { CoordinateFrame, CoordinateRoleCapability, TickSet } from '../../../../contract';
+import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../../schemas';
 
 type RequiredPolarRoleCapability = Required<CoordinateRoleCapability>;
 

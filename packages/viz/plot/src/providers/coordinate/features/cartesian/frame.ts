@@ -1,17 +1,14 @@
 import type { PathCommand } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateFrame, PositionScale } from '../../../contract';
-import { BuiltinPlotCoordinate } from '../../../schemas';
-import { calculateUnitDirection } from '../../../shared';
-import { requireCellInterval } from '../../projection';
+import type { CoordinateFrame, PositionScale } from '../../../../contract';
+import { requireCellInterval } from '../../../../geometry';
+import { BuiltinPlotCoordinate } from '../../../../schemas';
+import { calculateUnitDirection } from '../../../../shared';
 import type { Cartesian1DCoordinateFrame, CartesianCoordinateFrame } from './types';
 
 const UNIT_X: Readonly<Vector2> = [1, 0];
 const UNIT_Y: Readonly<Vector2> = [0, 1];
-const returnUnitX = (): Readonly<Vector2> => UNIT_X;
-const returnUnitY = (): Readonly<Vector2> => UNIT_Y;
-const identityScreenExtent = (_mappedValues: ReadonlyArray<number>, screenExtent: number): number => screenExtent;
 
 const createCartesianCurveProjectors = (
   projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null,
@@ -65,16 +62,16 @@ export const createCartesianCoordinate = (
       x: {
         scale: primary,
         cyclic: false,
-        tangentAt: returnUnitX,
-        boundaryNormalAt: returnUnitX,
-        screenExtentToRoleUnits: identityScreenExtent,
+        tangentAt: () => UNIT_X,
+        boundaryNormalAt: () => UNIT_X,
+        screenExtentToRoleUnits: (_mappedValues, screenExtent) => screenExtent,
       },
       y: {
         scale: secondary,
         cyclic: false,
-        tangentAt: returnUnitY,
-        boundaryNormalAt: returnUnitY,
-        screenExtentToRoleUnits: identityScreenExtent,
+        tangentAt: () => UNIT_Y,
+        boundaryNormalAt: () => UNIT_Y,
+        screenExtentToRoleUnits: (_mappedValues, screenExtent) => screenExtent,
       },
     },
     mapRoles,
@@ -104,7 +101,6 @@ export const createCartesian1DCoordinate = (
 ): Cartesian1DCoordinateFrame => {
   const [directionX, directionY] = calculateUnitDirection(angle);
   const direction: Readonly<Vector2> = [directionX, directionY];
-  const returnDirection = (): Readonly<Vector2> => direction;
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
     const position = scale.map(values[0]);
@@ -124,9 +120,9 @@ export const createCartesian1DCoordinate = (
       x: {
         scale,
         cyclic: false,
-        tangentAt: returnDirection,
-        boundaryNormalAt: returnDirection,
-        screenExtentToRoleUnits: identityScreenExtent,
+        tangentAt: () => direction,
+        boundaryNormalAt: () => direction,
+        screenExtentToRoleUnits: (_mappedValues, screenExtent) => screenExtent,
       },
     },
     angle,

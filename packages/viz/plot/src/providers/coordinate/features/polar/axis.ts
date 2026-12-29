@@ -9,8 +9,6 @@ import type {
   CoordinateAxisLayout,
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
-import type { PolarCoordinateFrame, PolarGuideContext } from '../../../../geometry';
-import { buildPolarFixedRadiusCurve } from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
 import {
@@ -35,7 +33,9 @@ import {
   hasAxisTickShape,
   layoutTickLabels,
 } from '../../_shared';
+import { buildPolarFixedRadiusCurve } from './frame';
 import { layoutPolarAngularLabel } from './layout';
+import type { PolarCoordinateFrame, PolarGuideContext } from './types';
 
 /** 极坐标点投影的窄返回值 helper；角度或半径非有限时返回 [NaN, NaN] 使上游契约破坏显性暴露 */
 const finitePolarPoint = (center: Position, angleDeg: number, radius: number): Position =>

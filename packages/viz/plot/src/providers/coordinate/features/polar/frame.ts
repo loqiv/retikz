@@ -2,19 +2,17 @@ import type { PathCommand } from '@retikz/core';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { PositionScale } from '../../../contract';
-import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../schemas';
-import type { DimensionRole } from '../../../shared';
+import type { PositionScale } from '../../../../contract';
 import {
   buildContourCellGeometry,
   pointsToLineCommands,
   requireCellInterval,
   sampleCurveCommands,
   stitchPathCommands,
-} from '../../projection';
+} from '../../../../geometry';
+import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
+import type { DimensionRole } from '../../../../shared';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
-
-const identityPolarScreenExtent = (_mappedValues: ReadonlyArray<number>, screenExtent: number): number => screenExtent;
 
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
 const polarPoint = (center: Position, angleDeg: number, radius: number): Position | null =>
@@ -494,7 +492,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         screenExtentToRoleUnits: isDiscreteChord
           ? (mappedValues, screenExtent) =>
               polarChordGlyphExtentInRoleUnits(input, 'y', mappedValues, screenExtent, preparedSkeleton) ?? screenExtent
-          : identityPolarScreenExtent,
+          : (_mappedValues, screenExtent) => screenExtent,
       },
     },
     center: input.center,
