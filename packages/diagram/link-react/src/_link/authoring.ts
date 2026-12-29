@@ -20,8 +20,6 @@ export const linkLayoutHostPropKeys = [
   'snapshotAt',
   'animationRef',
   'idPrefix',
-  'nodeDistance',
-  'fontSize',
   'shapes',
   'boundaries',
   'clips',

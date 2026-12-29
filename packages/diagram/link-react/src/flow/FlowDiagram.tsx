@@ -51,8 +51,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     onArtifacts,
     onCompileResult,
     // 编译选项
-    nodeDistance,
-    fontSize,
     lowerTex,
     shapes,
     boundaries,
@@ -151,8 +149,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
 
   const compile = useMemo(() => {
     if (
-      nodeDistance === undefined &&
-      fontSize === undefined &&
       lowerTex === undefined &&
       shapes === undefined &&
       boundaries === undefined &&
@@ -167,8 +163,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     }
 
     return {
-      nodeDistance,
-      fontSize,
       lowerTex,
       shapes,
       boundaries,
@@ -179,19 +173,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
       composites,
       themeDefinitions,
     };
-  }, [
-    arrows,
-    boundaries,
-    clips,
-    composites,
-    fontSize,
-    lowerTex,
-    nodeDistance,
-    paths,
-    patterns,
-    shapes,
-    themeDefinitions,
-  ]);
+  }, [arrows, boundaries, clips, composites, lowerTex, paths, patterns, shapes, themeDefinitions]);
 
   const embedId = input.id ?? generatedId;
   const embedElement = useMemo(() => <FlowRuntimeEmbed id={embedId} input={input} />, [embedId, input]);

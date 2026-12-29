@@ -29,8 +29,6 @@ export type TableLayoutHostProps = Pick<
   | 'animationRef'
   | 'animations'
   | 'idPrefix'
-  | 'nodeDistance'
-  | 'fontSize'
   | 'shapes'
   | 'boundaries'
   | 'clips'

@@ -434,8 +434,6 @@ describe('Table React 组成根集成', () => {
       animate: false,
       snapshotAt: 120,
       idPrefix: 'table-test',
-      nodeDistance: 28,
-      fontSize: 14,
     });
 
     expect(runtime.table).toMatchObject({
@@ -480,8 +478,6 @@ describe('Table React 组成根集成', () => {
       animate: false,
       snapshotAt: 120,
       idPrefix: 'table-test',
-      nodeDistance: 28,
-      fontSize: 14,
     });
   });
 
