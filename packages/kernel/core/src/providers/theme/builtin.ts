@@ -25,12 +25,13 @@ type CategoricalTone = Readonly<{
 /** 前八项优先保证类别区分，后八项补充剩余色相空间 */
 const categoricalHues = [210, 30, 150, 330, 190, 10, 50, 270, 100, 240, 300, 350, 75, 125, 170, 225] as const;
 
-const tones = (...values: Array<readonly [saturation: number, lightness: number]>): ReadonlyArray<CategoricalTone> =>
-  values.map(([saturation, lightness]) => ({ saturation, lightness }));
+const buildCategoricalTones = (
+  values: ReadonlyArray<readonly [saturation: number, lightness: number]>,
+): ReadonlyArray<CategoricalTone> => values.map(([saturation, lightness]) => ({ saturation, lightness }));
 
 /** 默认 baseline 按公共 Hue 索引维护独立色调，并为明暗模式分别适配 */
 const categoricalTones: Readonly<Record<ThemeMode, ReadonlyArray<CategoricalTone>>> = {
-  [ThemeMode.Light]: tones(
+  [ThemeMode.Light]: buildCategoricalTones([
     [38, 48],
     [78, 55],
     [36, 48],
@@ -47,8 +48,8 @@ const categoricalTones: Readonly<Record<ThemeMode, ReadonlyArray<CategoricalTone
     [38, 45],
     [34, 55],
     [40, 49],
-  ),
-  [ThemeMode.Dark]: tones(
+  ]),
+  [ThemeMode.Dark]: buildCategoricalTones([
     [50, 60],
     [80, 60],
     [50, 55],
@@ -65,10 +66,10 @@ const categoricalTones: Readonly<Record<ThemeMode, ReadonlyArray<CategoricalTone
     [50, 55],
     [48, 59],
     [50, 61],
-  ),
+  ]),
 };
 
-const createCategoricalPalette = (mode: ThemeMode): NonEmptyReadonlyArray<PlainCssColorValue> => {
+const buildCategoricalPalette = (mode: ThemeMode): NonEmptyReadonlyArray<PlainCssColorValue> => {
   const toneVector = categoricalTones[mode];
   const formatColor = (hue: number, index: number): PlainCssColorValue => {
     const tone = toneVector[index];
@@ -112,7 +113,7 @@ export const BUILTIN_LIGHT_TOKENS: IRThemeTokens = {
     },
   },
   palette: {
-    categorical: [...createCategoricalPalette(ThemeMode.Light)],
+    categorical: [...buildCategoricalPalette(ThemeMode.Light)],
     sequential: ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'],
     diverging: ['#b91c1c', '#f87171', '#f4f4f5', '#60a5fa', '#1d4ed8'],
   },
@@ -161,7 +162,7 @@ export const BUILTIN_DARK_TOKENS: IRThemeTokens = {
     },
   },
   palette: {
-    categorical: [...createCategoricalPalette(ThemeMode.Dark)],
+    categorical: [...buildCategoricalPalette(ThemeMode.Dark)],
     sequential: ['#172554', '#1d4ed8', '#3b82f6', '#93c5fd', '#eff6ff'],
     diverging: ['#fca5a5', '#ef4444', '#27272a', '#3b82f6', '#93c5fd'],
   },

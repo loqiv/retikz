@@ -1,4 +1,5 @@
 export { categoricalColorAt } from './color';
+export { collectColorTokenCandidates, lookupResolvedColorToken, resolvePaletteTokenRef } from './lookup';
 export {
   findClosestTokenCandidate,
   formatInvalidPaletteTokenMessage,

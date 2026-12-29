@@ -11,25 +11,18 @@ import type {
   ResolvedThemeShadow,
   ResolvedThemeShadowTokens,
   ResolvedThemeTokens,
-  ThemeBackgroundColorKey,
-  ThemeEmphasisColorKey,
-  ThemeForegroundColorKey,
-  ThemeRadiusTier,
   ThemeShadowTier,
-  ThemeSpacingTier,
-  ThemeStatusColorKey,
-  ThemeStrokeTier,
 } from '../shared';
 import {
-  BUILTIN_COLOR_TOKEN_REFS,
   FONT_FAMILY_TOKEN_REFS,
   RADIUS_TOKEN_REFS,
   SHADOW_TOKEN_REFS,
   SPACING_TOKEN_REFS,
   STROKE_TOKEN_REFS,
-  formatInvalidPaletteTokenMessage,
+  collectColorTokenCandidates,
   formatInvalidTokenMessage,
-  parsePaletteTokenRef,
+  lookupResolvedColorToken,
+  resolvePaletteTokenRef,
 } from '../shared';
 
 const DOLLAR_CHAR_CODE = 36;
@@ -38,6 +31,28 @@ const SPACE_CHAR_CODE = 32;
 const isPlainNonTokenLiteral = (value: string): boolean => {
   const first = value.charCodeAt(0);
   return first !== DOLLAR_CHAR_CODE && first > SPACE_CHAR_CODE;
+};
+
+/** 通用数值档位 Token 查找（排除 `base` 字段），用于 spacing / radius / stroke */
+const resolveScaleTierToken = <TTier extends string>(
+  domain: 'spacing' | 'radius' | 'stroke',
+  value: number | string,
+  scale: Readonly<Record<TTier, number>>,
+  candidates: ReadonlyArray<string>,
+  fieldPath: PropertyPath,
+): number => {
+  if (typeof value === 'number') return value;
+  const trimmed = value.trim();
+  const prefix = `$${domain}.`;
+  if (trimmed.startsWith(prefix)) {
+    const key = trimmed.slice(prefix.length);
+    if (key !== 'base' && Object.hasOwn(scale, key)) return scale[key as TTier];
+  }
+  throw new RetikzCoreError(
+    RetikzCoreErrorCode.Resolve,
+    formatInvalidTokenMessage(domain, value, candidates, { location: formatPropertyPath(fieldPath) }),
+    { details: { fieldPath, token: value, available: candidates } },
+  );
 };
 
 /**
@@ -58,58 +73,13 @@ export const resolveColorToken = (
   if (!trimmed.startsWith('$')) return value as PlainCssColorValue;
 
   if (trimmed.startsWith('$palette.')) {
-    const parsed = parsePaletteTokenRef(trimmed);
-    if (parsed === null) {
-      const paletteNames = Object.keys(tokens.palette).sort();
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Color,
-        `Invalid palette token '${value}' at '${formatPropertyPath(fieldPath)}'. Expected '$palette.<name>.<index>' with a non-negative integer index. Available palettes: ${paletteNames.join(', ')}.`,
-        { details: { fieldPath, token: value, availablePalettes: paletteNames } },
-      );
-    }
-    const { name, index, indexText } = parsed;
-    if (!Object.hasOwn(tokens.palette, name)) {
-      const paletteNames = Object.keys(tokens.palette).sort();
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Color,
-        formatInvalidPaletteTokenMessage(value, name, indexText, paletteNames, {
-          location: formatPropertyPath(fieldPath),
-        }),
-        { details: { fieldPath, token: value, availablePalettes: paletteNames } },
-      );
-    }
-    const list = tokens.palette[name];
-    if (index >= list.length) {
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Color,
-        `Palette index out of range for '${value}' at '${formatPropertyPath(fieldPath)}': palette '${name}' has ${list.length} color(s) (valid indices: 0..${list.length - 1}).`,
-        { details: { fieldPath, token: value, palette: name, index, length: list.length } },
-      );
-    }
-    return list[index];
+    return resolvePaletteTokenRef(value, trimmed, tokens.palette, fieldPath, RetikzCoreErrorCode.Color);
   }
 
-  if (trimmed.startsWith('$color.foreground.')) {
-    const key = trimmed.slice('$color.foreground.'.length) as ThemeForegroundColorKey;
-    if (Object.hasOwn(tokens.color.foreground, key)) return tokens.color.foreground[key];
-  } else if (trimmed.startsWith('$color.background.')) {
-    const key = trimmed.slice('$color.background.'.length) as ThemeBackgroundColorKey;
-    if (Object.hasOwn(tokens.color.background, key)) return tokens.color.background[key];
-  } else if (trimmed.startsWith('$color.emphasis.')) {
-    const key = trimmed.slice('$color.emphasis.'.length) as ThemeEmphasisColorKey;
-    if (Object.hasOwn(tokens.color.emphasis, key)) return tokens.color.emphasis[key];
-  } else if (trimmed.startsWith('$color.status.')) {
-    const key = trimmed.slice('$color.status.'.length) as ThemeStatusColorKey;
-    if (Object.hasOwn(tokens.color.status, key)) return tokens.color.status[key];
-  } else if (trimmed.startsWith('$color.custom.')) {
-    const key = trimmed.slice('$color.custom.'.length);
-    if (Object.hasOwn(tokens.color.custom, key)) return tokens.color.custom[key];
-  }
+  const found = lookupResolvedColorToken(trimmed, tokens.color);
+  if (found !== undefined) return found;
 
-  const customCandidates = Object.keys(tokens.color.custom)
-    .sort()
-    .map(key => `$color.custom.${key}`);
-  const candidates = [...BUILTIN_COLOR_TOKEN_REFS, ...customCandidates];
+  const candidates = collectColorTokenCandidates(tokens.color.custom);
   throw new RetikzCoreError(
     RetikzCoreErrorCode.Color,
     formatInvalidTokenMessage('color', value, candidates, {
@@ -132,19 +102,7 @@ export const resolveSpacingToken = (
   value: number | string,
   spacing: ResolvedSpacingScale,
   fieldPath: PropertyPath,
-): number => {
-  if (typeof value === 'number') return value;
-  const trimmed = value.trim();
-  if (trimmed.startsWith('$spacing.')) {
-    const key = trimmed.slice('$spacing.'.length);
-    if (key !== 'base' && Object.hasOwn(spacing, key)) return spacing[key as ThemeSpacingTier];
-  }
-  throw new RetikzCoreError(
-    RetikzCoreErrorCode.Resolve,
-    formatInvalidTokenMessage('spacing', value, SPACING_TOKEN_REFS, { location: formatPropertyPath(fieldPath) }),
-    { details: { fieldPath, token: value, available: SPACING_TOKEN_REFS } },
-  );
-};
+): number => resolveScaleTierToken('spacing', value, spacing, SPACING_TOKEN_REFS, fieldPath);
 
 /**
  * 将圆角数值或 `$radius.<tier>` 解析为有限非负数
@@ -158,19 +116,7 @@ export const resolveRadiusToken = (
   value: number | string,
   radius: ResolvedRadiusScale,
   fieldPath: PropertyPath,
-): number => {
-  if (typeof value === 'number') return value;
-  const trimmed = value.trim();
-  if (trimmed.startsWith('$radius.')) {
-    const key = trimmed.slice('$radius.'.length);
-    if (key !== 'base' && Object.hasOwn(radius, key)) return radius[key as ThemeRadiusTier];
-  }
-  throw new RetikzCoreError(
-    RetikzCoreErrorCode.Resolve,
-    formatInvalidTokenMessage('radius', value, RADIUS_TOKEN_REFS, { location: formatPropertyPath(fieldPath) }),
-    { details: { fieldPath, token: value, available: RADIUS_TOKEN_REFS } },
-  );
-};
+): number => resolveScaleTierToken('radius', value, radius, RADIUS_TOKEN_REFS, fieldPath);
 
 /**
  * 将描边线宽数值或 `$stroke.<tier>` 解析为有限非负数
@@ -184,19 +130,7 @@ export const resolveStrokeToken = (
   value: number | string,
   stroke: ResolvedStrokeScale,
   fieldPath: PropertyPath,
-): number => {
-  if (typeof value === 'number') return value;
-  const trimmed = value.trim();
-  if (trimmed.startsWith('$stroke.')) {
-    const key = trimmed.slice('$stroke.'.length);
-    if (key !== 'base' && Object.hasOwn(stroke, key)) return stroke[key as ThemeStrokeTier];
-  }
-  throw new RetikzCoreError(
-    RetikzCoreErrorCode.Resolve,
-    formatInvalidTokenMessage('stroke', value, STROKE_TOKEN_REFS, { location: formatPropertyPath(fieldPath) }),
-    { details: { fieldPath, token: value, available: STROKE_TOKEN_REFS } },
-  );
-};
+): number => resolveScaleTierToken('stroke', value, stroke, STROKE_TOKEN_REFS, fieldPath);
 
 /**
  * 将字体族字符串或 `$font.<sans|serif|mono>` 解析为具体字体族字符串

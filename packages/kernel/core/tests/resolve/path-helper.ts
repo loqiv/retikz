@@ -1,4 +1,4 @@
-import { resolveArrowRegistry, resolvePathRegistry, resolvePatternRegistry } from '../../src';
+import { DEFAULT_CANONICAL_THEME, resolveArrowRegistry, resolvePathRegistry, resolvePatternRegistry } from '../../src';
 import type { BoundPathResolution, PathCompileContext } from '../../src/compile/path';
 import { bindPathTargets } from '../../src/compile/path';
 import type { StrokePathResolution } from '../../src/resolve/path';
@@ -10,13 +10,14 @@ type BuiltinProviderContext = Partial<Pick<PathCompileContext, 'scopeChain' | 't
   Omit<Partial<PathResolveContext>, 'pathRegistry' | 'arrowRegistry'> &
   Partial<Pick<PathResolveContext, 'pathRegistry' | 'arrowRegistry' | 'patternRegistry' | 'round'>>;
 
-const contextWithBuiltinProviders = (context: BuiltinProviderContext): PathResolveContext => ({
+const contextWithBuiltinProviders = (context: BuiltinProviderContext) => ({
   isInlineMathEnabled: false,
   pathRegistry: resolvePathRegistry(),
   arrowRegistry: resolveArrowRegistry(),
   patternRegistry: resolvePatternRegistry(),
-  round: value => value,
+  round: (value: number) => value,
   ...context,
+  theme: context.theme ?? DEFAULT_CANONICAL_THEME,
 });
 
 /** resolve/path 测试统一注入内置 provider 的最小入口 */

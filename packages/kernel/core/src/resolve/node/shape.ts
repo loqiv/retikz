@@ -76,22 +76,27 @@ export const resolveNodeShapePreset = (shape: IRNode['shape']): NodeShapePresetR
   return { type: ref.type, params: ref.params ?? {} };
 };
 
+/** 为内置矩形与多边形形状物化字符串 `$radius.*` 圆角 Token，其余形状或非字符串原样透传 */
+export const materializeShapeCornerRadius = (
+  shapeName: string,
+  rawParams: JsonObject,
+  theme: CanonicalTheme,
+  paramsPath: PropertyPath,
+): JsonObject =>
+  (shapeName === BuiltinShape.Rectangle || shapeName === BuiltinShape.Polygon) &&
+  typeof rawParams.cornerRadius === 'string'
+    ? {
+        ...rawParams,
+        cornerRadius: resolveRadiusToken(rawParams.cornerRadius, theme.tokens.radius, [...paramsPath, 'cornerRadius']),
+      }
+    : rawParams;
+
 /** 查找节点形状定义、解析参数并在提供 `scaleParams` 时执行节点缩放；未提供 `scaleParams` 时保持参数不变 */
 export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
   const { node, shapeRegistry, scaleX, scaleY, irPath = [], theme = DEFAULT_CANONICAL_THEME } = input;
   const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape);
   const shapeParamsPath = [...irPath, 'shape', 'params'];
-  const materializedShapeParams: JsonObject =
-    (shapeName === BuiltinShape.Rectangle || shapeName === BuiltinShape.Polygon) &&
-    typeof rawShapeParams.cornerRadius === 'string'
-      ? {
-          ...rawShapeParams,
-          cornerRadius: resolveRadiusToken(rawShapeParams.cornerRadius, theme.tokens.radius, [
-            ...shapeParamsPath,
-            'cornerRadius',
-          ]),
-        }
-      : rawShapeParams;
+  const materializedShapeParams = materializeShapeCornerRadius(shapeName, rawShapeParams, theme, shapeParamsPath);
   const shapeDefinition = requireProviderDefinition(shapeRegistry, shapeName);
   const parsedShapeParams: JsonObject = parseProviderPayload({
     capability: 'shape',

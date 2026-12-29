@@ -1,7 +1,7 @@
+import type { CanonicalTheme } from '../../contract';
 import type { IRTextFlow, IRFont } from '../../schemas';
 import { resolveFont, resolveTextBlock } from '../text';
 import type { TextLineColorSource } from '../text';
-import { DEFAULT_CANONICAL_THEME } from '../theme';
 import type { NodeLabelColorSource, NodeResolveContext } from './types';
 
 /** 节点字体和已确定颜色的正文、标签输入 */
@@ -27,7 +27,7 @@ type InputNodeContent = IRTextFlow & {
 /** 解析节点正文与标签的字体和分段，在单位求值后统一应用宿主缩放 */
 export const resolveNodeContent = (
   input: InputNodeContent,
-  context: Pick<NodeResolveContext, 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
+  context: Pick<NodeResolveContext, 'isInlineMathEnabled' | 'warn' | 'irPath'> & Readonly<{ theme: CanonicalTheme }>,
 ) => {
   const {
     font: sourceFont,
@@ -41,11 +41,11 @@ export const resolveNodeContent = (
     label,
     textColor,
   } = input;
-  const { isInlineMathEnabled, warn, irPath } = context;
+  const { isInlineMathEnabled, warn, irPath, theme } = context;
   if (text === undefined && label === undefined) {
     return { text: undefined, label: undefined };
   }
-  const fontTokens = (context.theme ?? DEFAULT_CANONICAL_THEME).tokens.font;
+  const fontTokens = theme.tokens.font;
   const rootFontSize = fontTokens.size;
   const baseFont = resolveFont(sourceFont, {
     rootFontSize,

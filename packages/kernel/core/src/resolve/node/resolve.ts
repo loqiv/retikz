@@ -4,16 +4,16 @@ import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRAxisScale, IRBoxSize, IRNode, IRPaintValue } from '../../schemas';
+import type { IRAxisScale, IRBoxSize, IRNode } from '../../schemas';
 import { NodeSchema, NodeTextColor } from '../../schemas';
-import type { PlainCssColorValue } from '../../shared';
 import { resolveAnimations } from '../animation';
 import { resolvePosition } from '../position';
-import { resolvePaint } from '../resource';
+import { resolveStructuredPaint } from '../resource';
 import { resolveBoxSpacing } from '../spacing';
 import {
   resolveGraphicOpacity,
   resolveContextualColor,
+  resolveContextualPaintValue,
   resolveDashPattern,
   resolveDefaultPositionDistance,
   resolveDropShadow,
@@ -105,21 +105,6 @@ type NodeColorContext = Readonly<{
   irPath: PropertyPath;
 }>;
 
-/** 将字符串颜色 Token 或数值颜色权重解析为最终颜色，复杂绘制资源配置留交 resolvePaint */
-const resolveNodePaint = (
-  value: IRPaintValue | undefined,
-  masterColor: PlainCssColorValue | undefined,
-  context: NodeColorContext,
-  field: 'fill' | 'stroke',
-): PlainCssColorValue | Exclude<IRPaintValue, string | number> | undefined =>
-  typeof value === 'number' || typeof value === 'string'
-    ? resolveContextualColor(value, {
-        masterColor,
-        theme: context.theme,
-        fieldPath: [...context.irPath, 'style', field],
-      })
-    : value;
-
 /** 先解析节点主色、填充、描边和文字的颜色 Token 与数值权重，供后续自动对比色计算使用 */
 const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorContext): NodeLabelPrimaryColorSource => {
   const { style, ...source } = node;
@@ -144,8 +129,24 @@ const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorConte
     style: {
       ...visual,
       ...(resolvedMasterColor === undefined ? {} : { color: resolvedMasterColor }),
-      ...(fill === undefined ? {} : { fill: resolveNodePaint(fill, resolvedMasterColor, context, 'fill') }),
-      ...(stroke === undefined ? {} : { stroke: resolveNodePaint(stroke, resolvedMasterColor, context, 'stroke') }),
+      ...(fill === undefined
+        ? {}
+        : {
+            fill: resolveContextualPaintValue(fill, {
+              masterColor: resolvedMasterColor,
+              theme: context.theme,
+              fieldPath: [...context.irPath, 'style', 'fill'],
+            }),
+          }),
+      ...(stroke === undefined
+        ? {}
+        : {
+            stroke: resolveContextualPaintValue(stroke, {
+              masterColor: resolvedMasterColor,
+              theme: context.theme,
+              fieldPath: [...context.irPath, 'style', 'stroke'],
+            }),
+          }),
       ...(resolvedTextColor === undefined ? {} : { textColor: resolvedTextColor }),
     },
   };
@@ -172,10 +173,16 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     context.warn,
     theme.tokens.color.foreground.primary,
   );
+  const paintContext = {
+    patternRegistry: context.patternRegistry,
+    round: context.round,
+    theme,
+    irPath: context.irPath,
+  };
   const dependentColorsResolved = resolveNodeDependentColors(
     contrastResolved,
     mergedLabelDefault.color,
-    { ...context, theme },
+    paintContext,
     labelWasArray,
   );
   const node = expandNodeFields(dependentColorsResolved, theme, context.irPath);
@@ -202,25 +209,14 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     irPath: context.irPath,
     theme,
   });
-  const fill =
-    node.fill === undefined || typeof node.fill === 'string'
-      ? node.fill
-      : resolvePaint(node.fill, {
-          patternRegistry: context.patternRegistry,
-          round: context.round,
-          theme,
-          irPath: [...context.irPath, 'style', 'fill'],
-        });
-  const stroke =
-    node.stroke === undefined || typeof node.stroke === 'string'
-      ? node.stroke
-      : resolvePaint(node.stroke, {
-          patternRegistry: context.patternRegistry,
-          round: context.round,
-          theme,
-          irPath: [...context.irPath, 'style', 'stroke'],
-        });
-  const content = resolveNodeContent(node, { ...context, theme });
+  const fill = resolveStructuredPaint(node.fill, paintContext, 'fill');
+  const stroke = resolveStructuredPaint(node.stroke, paintContext, 'stroke');
+  const content = resolveNodeContent(node, {
+    isInlineMathEnabled: context.isInlineMathEnabled,
+    warn: context.warn,
+    irPath: context.irPath,
+    theme,
+  });
   const { x: scaleX, y: scaleY } = node.scale;
 
   // 将完整四边间距转换为节点缩放后的有效值

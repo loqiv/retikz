@@ -5,10 +5,15 @@ import type { CanonicalTheme } from '../../contract';
 import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
 import { NodeLabelPlacement, NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
-import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
+import {
+  mergeNodeLabelDefaults,
+  resolveContextualColor,
+  resolveContextualPaintValue,
+  resolveDropShadow,
+  resolveGraphicOpacity,
+} from '../style';
 import type { TextLineColorSource } from '../text';
 import { DEFAULT_BOUNDARY_LABEL, resolveTextLineColors } from '../text';
-import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken, resolveSpacingToken, resolveStrokeToken } from '../theme-tokens';
 import type {
   NodePrimaryColorSource,
@@ -89,7 +94,7 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   node: TNode,
   defaultLabelTextColor: IRNodeLabelDefault['textColor'],
   warn: (code: string, message: string) => void,
-  fallbackColor: string = DEFAULT_CANONICAL_THEME.tokens.color.foreground.primary,
+  fallbackColor: string,
 ): TNode => {
   if (node.style?.textColor !== NodeTextColor.Contrast) return node;
 
@@ -195,11 +200,14 @@ export const expandNodeLabels = (
       ? label.map((item, index) => expandNodeLabel(item, labelDefault, theme, [...irPath, 'label', index]))
       : [expandNodeLabel(label, labelDefault, theme, [...irPath, 'label'])];
 
+type NodeDependentColorContext = Pick<NodeResolveContext, 'patternRegistry' | 'round' | 'irPath'> &
+  Readonly<{ theme: CanonicalTheme }>;
+
 type NodeLabelColorContext = Readonly<{
   rawDefaultLabelColor: IRNodeLabelDefault['color'];
   nodeMasterColor: string | undefined;
   inheritedTextColor: string | undefined;
-  resolveContext: NodeResolveContext;
+  resolveContext: NodeDependentColorContext;
 }>;
 
 /** 解析节点标签的文字主色、行内片段颜色与引线绘制配置 */
@@ -209,7 +217,7 @@ const resolveNodeLabelColors = (
   fieldPath: PropertyPath,
 ): NodeLabelColorSource => {
   const { rawDefaultLabelColor, nodeMasterColor, inheritedTextColor, resolveContext: context } = colorContext;
-  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  const { theme } = context;
   const { textColor, text, pin, ...source } = label;
   const labelMasterColor =
     typeof textColor === 'number' && rawDefaultLabelColor !== undefined
@@ -237,13 +245,11 @@ const resolveNodeLabelColors = (
         ? {}
         : {
             stroke: resolvePaint(
-              typeof stroke === 'object'
-                ? stroke
-                : resolveContextualColor(stroke, {
-                    masterColor: textMaster,
-                    theme,
-                    fieldPath: [...fieldPath, 'pin', 'stroke'],
-                  }),
+              resolveContextualPaintValue(stroke, {
+                masterColor: textMaster,
+                theme,
+                fieldPath: [...fieldPath, 'pin', 'stroke'],
+              }),
               {
                 patternRegistry: context.patternRegistry,
                 theme,
@@ -272,10 +278,10 @@ const resolveNodeLabelColors = (
 export const resolveNodeDependentColors = (
   node: NodeLabelPrimaryColorSource,
   defaultLabelColor: IRNodeLabelDefault['color'],
-  context: NodeResolveContext,
+  context: NodeDependentColorContext,
   labelWasArray: boolean,
 ): NodeColorSource => {
-  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  const { theme } = context;
   const { text, label, ...source } = node;
   const { style } = source;
   const textMaster = style?.textColor;
