@@ -1,6 +1,6 @@
 import type { TextPrimitive } from '@retikz/core';
 
-import { firstLineDy } from '../../../_shared';
+import { calculateFirstLineDy } from '../../../_shared';
 import type { CanvasDrawRuntime, CanvasDrawStore } from '../_shared';
 import { resolveColor } from '../paint';
 
@@ -59,7 +59,7 @@ export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): 
   }
   if (baseFill !== undefined) tracker.setFillStyle(baseFill);
 
-  const offset = firstLineDy(primitive);
+  const offset = calculateFirstLineDy(primitive);
   const { lines, x, y, lineHeight } = primitive;
   // ⚡以普通索引循环替代 forEach 与无覆盖行的内层闭包，跳过恒等 line.opacity=1 作用域
   for (let index = 0; index < lines.length; index++) {

@@ -5,7 +5,7 @@ import { AFFINE_IDENTITY, boundsToRect, multiplyAffine } from '@retikz/math';
 
 import { isAutoplayTrigger } from '../../../_animation';
 import type { HydrationTarget } from '../../../_hydration';
-import { createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../../../_runtime';
+import { buildSemanticOwnerPublicIdMap, SceneIdentityMap } from '../../../_runtime';
 import type { SceneRuntimeSnapshot } from '../../../_runtime';
 import { accumulatePrimitiveGeometryBounds, prepareSceneContent, sharePreparedSceneResources } from '../../../_shared';
 
@@ -135,7 +135,7 @@ export class CanvasSceneIndex {
     const { snapshot, previous, trackAnimations } = input;
     let fallbackSequence = 0;
     const allocateToken = input.allocateToken ?? (() => `h${fallbackSequence++}`);
-    const publicIdByOwner = input.publicIdByOwner ?? createSemanticOwnerPublicIdMap(snapshot.topology);
+    const publicIdByOwner = input.publicIdByOwner ?? buildSemanticOwnerPublicIdMap(snapshot.topology);
     // RenderSceneFrame.buildSnapshot 严格按与 scene.primitives 一致的 DFS 先序产出 topology
     const topologyList = snapshot.topology;
     let topologyCursor = 0;

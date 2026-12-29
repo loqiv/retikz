@@ -34,7 +34,7 @@ const collectUsedEvents = (handlers: HydrationHandlers): Set<RetikzEvent> => {
 const publicIdOf = (target: string | HydrationTarget | null): string | null =>
   typeof target === 'string' ? target : (target?.publicId ?? null);
 
-const hydrationTargetEquals = (
+const isHydrationTargetEqual = (
   left: string | HydrationTarget | null,
   right: string | HydrationTarget | null,
 ): boolean => {
@@ -304,7 +304,7 @@ export class HydrationController {
       const currentTarget = this.locate(event);
       const currentId = publicIdOf(currentTarget);
       if (this.hasMove) this.invoke(currentId, RetikzEvent.PointerMove, event);
-      if (hydrationTargetEquals(currentTarget, this.lastTarget)) return;
+      if (isHydrationTargetEqual(currentTarget, this.lastTarget)) return;
 
       const previousId = publicIdOf(this.lastTarget);
       this.lastTarget = currentTarget;

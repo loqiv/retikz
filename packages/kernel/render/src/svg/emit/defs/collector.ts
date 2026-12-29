@@ -13,7 +13,7 @@ import { compactSvgAttrs, toSafeSvgToken } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildPathD, buildPrimitive } from '../primitives';
 import { buildPaintDefinition } from './paint';
-import { buildShadowDefinition, isSameShadow, shadowHash } from './shadow';
+import { buildShadowDefinition, formatShadowHash, isShadowEqual } from './shadow';
 
 type DeferredDefinition =
   | Readonly<{ kind: 'clip'; resource: ClipResource }>
@@ -76,13 +76,13 @@ export class SvgDefinitionCollector {
 
   /** 按投影内容去重登记引用图元并返回滤镜 ID；哈希碰撞时追加序号避免不同阴影混用 */
   shadowIdFor(shadow: CanonicalDropShadow, primitive: ScenePrimitive): string {
-    const baseId = `retikz-shadow-${this.safeIdPrefix}-${shadowHash(shadow)}`;
+    const baseId = `retikz-shadow-${this.safeIdPrefix}-${formatShadowHash(shadow)}`;
     // userSpaceOnUse 在图元自身的坐标系中求值，不能套用父组变换或椭圆的 SVG rotate
     const local = primitive.type === 'ellipse' && primitive.rotate ? { ...primitive, rotate: 0 } : primitive;
     let id = baseId;
     let collisionIndex = 1;
     for (let entry = this.shadows.get(id); entry !== undefined; entry = this.shadows.get(id)) {
-      if (isSameShadow(entry.shadow, shadow)) {
+      if (isShadowEqual(entry.shadow, shadow)) {
         entry.primitives.push(local);
         return id;
       }

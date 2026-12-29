@@ -24,7 +24,7 @@ import type { SvgDocumentPlan } from '../emit';
 import { buildSvgDocumentPlan } from '../emit';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
-import { descriptorOwnedAttributes, descriptorOwnedStyles, MutationJournal } from './dom';
+import { collectDescriptorOwnedAttributes, collectDescriptorOwnedStyles, MutationJournal } from './dom';
 import { SvgHydrationBinding } from './hydration';
 import type { MountedSvgDocumentPlan, PreparedEntityPatchPlan, ScenePatch } from './reconcile';
 import {
@@ -267,9 +267,9 @@ class SvgRenderer {
     const { patch, snapshot, config, frame, documentPlan, initialMount, entityPlan } = input;
     const previous: CommittedSvgState = { ...this.committed };
     const nextOwnedAttributes =
-      documentPlan === undefined ? previous.ownedAttributes : descriptorOwnedAttributes(documentPlan.document);
+      documentPlan === undefined ? previous.ownedAttributes : collectDescriptorOwnedAttributes(documentPlan.document);
     const nextOwnedStyles =
-      documentPlan === undefined ? previous.ownedStyles : descriptorOwnedStyles(documentPlan.document);
+      documentPlan === undefined ? previous.ownedStyles : collectDescriptorOwnedStyles(documentPlan.document);
     const preserveAnimation =
       patch !== undefined && isJsonStructurallyEqual(previous.config?.animation, config.animation);
     const reusableHandlers =

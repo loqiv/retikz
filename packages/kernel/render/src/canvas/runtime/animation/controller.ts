@@ -148,7 +148,7 @@ class CanvasAnimationController implements CanvasAnimationState {
 
     const apply = (
       id: string | undefined,
-      fn: (clockStore: IdClockStore, target: string) => void,
+      mutateClock: (clockStore: IdClockStore, target: string) => void,
       resume: boolean,
     ): void => {
       if (!this.isActive()) return;
@@ -156,7 +156,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       const targets = sceneIndex.tokensByPublicId.get(id ?? publicId);
       if (targets === undefined || targets.length === 0) return;
 
-      for (const target of targets) fn(clockStore, target);
+      for (const target of targets) mutateClock(clockStore, target);
       const rendered = resume ? this.startActiveTimelines() : this.syncActiveTimelines();
       if (!rendered) this.renderFrame();
     };

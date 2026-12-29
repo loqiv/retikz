@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { calculateHydrationGeometry, geometryAtPaths } from '../../src/_hydration/geometry';
+import { calculateGeometryAtPaths, calculateHydrationGeometry } from '../../src/_hydration/geometry';
 import { makeHydrationGeometryWorkload } from '../_static-workloads';
 
 for (const count of [100, 1000, 10_000] as const) {
@@ -16,7 +16,7 @@ for (const count of [100, 1000, 10_000] as const) {
     },
     () => {
       const workload = makeHydrationGeometryWorkload(count);
-      const expected = geometryAtPaths(workload.scene, workload.singlePaths);
+      const expected = calculateGeometryAtPaths(workload.scene, workload.singlePaths);
       expect(expected).toBeDefined();
       return {
         run: () => calculateHydrationGeometry(workload.scene, workload.singleId),
@@ -33,7 +33,7 @@ for (const count of [100, 1000, 10_000] as const) {
     },
     () => {
       const workload = makeHydrationGeometryWorkload(count);
-      const expected = geometryAtPaths(workload.scene, workload.multiPaths);
+      const expected = calculateGeometryAtPaths(workload.scene, workload.multiPaths);
       expect(expected).toBeDefined();
       return {
         run: () => calculateHydrationGeometry(workload.scene, workload.targetId),
@@ -54,7 +54,7 @@ for (const count of [100, 1000, 10_000] as const) {
       const expected = calculateHydrationGeometry(workload.scene, workload.singleId);
       expect(expected).toBeDefined();
       return {
-        run: () => geometryAtPaths(workload.scene, workload.singlePaths),
+        run: () => calculateGeometryAtPaths(workload.scene, workload.singlePaths),
         verify: result => expect(result).toEqual(expected),
       };
     },
@@ -71,7 +71,7 @@ for (const count of [100, 1000, 10_000] as const) {
       const expected = calculateHydrationGeometry(workload.scene, workload.targetId);
       expect(expected).toBeDefined();
       return {
-        run: () => geometryAtPaths(workload.scene, workload.multiPaths),
+        run: () => calculateGeometryAtPaths(workload.scene, workload.multiPaths),
         verify: result => expect(result).toEqual(expected),
       };
     },

@@ -3,7 +3,7 @@ import type { Scene } from '@retikz/core';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { HydrationContext, HydrationHandlers, Locate } from '../../src/_hydration';
-import { createContextBuilder, HydrationController, noopAnimationControls } from '../../src/_hydration';
+import { HydrationController, makeHydrationContextBuilder, noopAnimationControls } from '../../src/_hydration';
 import { calculateHydrationGeometry } from '../../src/_hydration/geometry';
 
 afterEach(() => {
@@ -36,7 +36,7 @@ const setupRoot = (): { root: SVGSVGElement; element: SVGElement } => {
   return { root, element };
 };
 
-describe('createContextBuilder 按 id 取 provenance meta', () => {
+describe('makeHydrationContextBuilder 按 id 取 provenance meta', () => {
   it('返回首个同 id 图元的 meta；嵌套 group 内也能找到，缺失时返回 undefined', () => {
     const { root } = setupRoot();
     const scene: Scene = {
@@ -52,7 +52,7 @@ describe('createContextBuilder 按 id 取 provenance meta', () => {
         },
       ],
     };
-    const build = createContextBuilder({
+    const build = makeHydrationContextBuilder({
       renderer: 'svg',
       root,
       scene,
@@ -269,7 +269,7 @@ describe('calculateHydrationGeometry（同 id 全部图元并集 bbox）', () =>
   });
 });
 
-describe('createContextBuilder 经控制器注入 (event, context)', () => {
+describe('makeHydrationContextBuilder 经控制器注入 (event, context)', () => {
   it('svg 点击 → handler 收到 id / meta / geometry / element / point / renderer', () => {
     const { root, element } = setupRoot();
     const scene: Scene = {
@@ -278,7 +278,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'rect', id: 'm', meta: { datum: 7 }, x: 0, y: 0, width: 10, height: 10 }],
     };
-    const buildContext = createContextBuilder({
+    const buildContext = makeHydrationContextBuilder({
       renderer: 'svg',
       root,
       scene,
@@ -319,7 +319,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
       layout: { x: 0, y: 0, width: 100, height: 100 },
       primitives: [{ type: 'rect', id: 'm', x: 0, y: 0, width: 10, height: 10 }],
     };
-    const buildContext = createContextBuilder({
+    const buildContext = makeHydrationContextBuilder({
       renderer: 'svg',
       root,
       scene,

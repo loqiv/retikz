@@ -1,6 +1,6 @@
 import type { Scene } from '@retikz/core';
 
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../../_shared';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, calculateSceneFitMatrix } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InternalDrawOptions } from './_shared';
 import { drawSceneWithClock } from './draw-scene';
@@ -51,7 +51,7 @@ export const renderCanvasElement = (
     context2d.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  context2d.setTransform(...sceneFitMatrix(scene.layout, canvas.width, canvas.height, 1));
+  context2d.setTransform(...calculateSceneFitMatrix(scene.layout, canvas.width, canvas.height, 1));
   let cachedComputedStyle: CSSStyleDeclaration | null | undefined;
   const readComputedStyle = (): CSSStyleDeclaration | undefined => {
     if (cachedComputedStyle === undefined) {

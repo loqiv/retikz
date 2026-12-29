@@ -38,14 +38,17 @@ export const isAutoplayTrigger = (track: CanonicalAnimationTrack): boolean =>
   track.trigger === undefined || track.trigger === 'load';
 
 /** 为非自动播放轨道生成稳定的触发器键；自动播放轨道返回 `undefined` */
-export const animationTriggerKey = (trigger: CanonicalAnimationTrack['trigger']): string | undefined => {
+export const formatAnimationTriggerKey = (trigger: CanonicalAnimationTrack['trigger']): string | undefined => {
   if (trigger === undefined || trigger === 'load') return undefined;
   if (trigger === 'manual' || trigger === 'visible') return trigger;
   return `event:${trigger.onEvent}`;
 };
 
 /** 返回动画目标不适用或通道冲突的原因 */
-export const animationSkipReason = (primitive: ScenePrimitive, track: CanonicalAnimationTrack): string | undefined => {
+export const findAnimationSkipReason = (
+  primitive: ScenePrimitive,
+  track: CanonicalAnimationTrack,
+): string | undefined => {
   const property = track.property;
   if (property === 'viewBox') return 'viewBox is scene-root only';
   const hasStroke = 'stroke' in primitive && primitive.stroke !== undefined && primitive.stroke !== 'none';

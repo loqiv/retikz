@@ -1,13 +1,13 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import {
-  createContextBuilder,
-  createLayoutPointProjector,
+  makeHydrationContextBuilder,
+  makeLayoutPointProjector,
   mergeAnimationEventHandlers,
   noopAnimationControls,
 } from '../../_hydration';
 import type { HydrationHandlers, Locate } from '../../_hydration';
-import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, mergeRenderHandlers } from '../../_runtime';
+import { buildPublicIdPrimitivePathMap, buildSemanticOwnerPublicIdMap, mergeRenderHandlers } from '../../_runtime';
 import type {
   InputRenderRuntimeConfig,
   RuntimeHydrationBinding,
@@ -60,7 +60,7 @@ export class CanvasHitCache {
 
   constructor(host: HTMLCanvasElement, snapshot: SceneRuntimeSnapshot, sharedSceneIndex?: CanvasSceneIndex) {
     this.snapshot = snapshot;
-    this.projectPoint = createLayoutPointProjector(host, snapshot.scene.layout);
+    this.projectPoint = makeLayoutPointProjector(host, snapshot.scene.layout);
     this.sharedSceneIndex = sharedSceneIndex;
     this.sceneIndexCache = sharedSceneIndex;
     this.publicIdByOwnerCache = sharedSceneIndex?.publicIdByOwner;
@@ -68,12 +68,12 @@ export class CanvasHitCache {
 
   /** 按需构建并缓存语义归属者到公开 ID 的映射 */
   getOrCreatePublicIdByOwner(): SceneIdentityMap<string> {
-    return (this.publicIdByOwnerCache ??= createSemanticOwnerPublicIdMap(this.snapshot.topology));
+    return (this.publicIdByOwnerCache ??= buildSemanticOwnerPublicIdMap(this.snapshot.topology));
   }
 
   /** 按需构建并缓存公开 ID 到图元属性路径列表的映射 */
   getOrCreatePrimitivePathsByPublicId(): ReadonlyMap<string, ReadonlyArray<PropertyPath>> {
-    return (this.primitivePathsByPublicIdCache ??= createPublicIdPrimitivePathMap(
+    return (this.primitivePathsByPublicIdCache ??= buildPublicIdPrimitivePathMap(
       this.snapshot.topology,
       this.getOrCreatePublicIdByOwner(),
     ));
@@ -176,7 +176,7 @@ export class CanvasHydrationBinding implements RuntimeHydrationBinding {
       return token === null ? null : (sceneIndex.hitTargets.get(token) ?? null);
     };
 
-    this.buildContext = createContextBuilder({
+    this.buildContext = makeHydrationContextBuilder({
       renderer: 'canvas',
       root: host,
       scene: snapshot.scene,

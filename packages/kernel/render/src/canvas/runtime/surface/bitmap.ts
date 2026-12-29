@@ -262,9 +262,9 @@ export const paintBitmap = (host: HTMLCanvasElement, bitmap: HTMLCanvasElement |
 export const paintBitmapRegion = (
   target: HTMLCanvasElement,
   source: HTMLCanvasElement,
-  options: InputPaintBitmapRegion,
+  input: InputPaintBitmapRegion,
 ): void => {
-  const { region, sourceKind } = options;
+  const { region, sourceKind } = input;
   const context = target.getContext('2d');
   if (context === null) {
     throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas renderer cannot acquire a dirty 2D context');

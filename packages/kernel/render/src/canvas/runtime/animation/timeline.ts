@@ -1,6 +1,11 @@
 import type { CanonicalAnimationTrack, Scene } from '@retikz/core';
 
-import { animationTriggerKey, IdClockStore, isAutoplayTrigger, tracksDurationMs } from '../../../_animation';
+import {
+  calculateTracksDurationMs,
+  formatAnimationTriggerKey,
+  IdClockStore,
+  isAutoplayTrigger,
+} from '../../../_animation';
 import type { AnimationControls } from '../../../_animation';
 import type { HydrationAnimationControls } from '../../../_hydration';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../../_runtime';
@@ -108,7 +113,7 @@ const calculateEntryTimelineEnd = (input: InputEntryTimelineEnd): number | null 
 
   let max = 0;
   for (const track of tracks) {
-    const triggerKey = animationTriggerKey(track.trigger);
+    const triggerKey = formatAnimationTriggerKey(track.trigger);
     let effectiveTime: number;
     if (triggerKey === undefined) {
       effectiveTime = clockStore.timeFor(token, currentTime);
@@ -120,7 +125,7 @@ const calculateEntryTimelineEnd = (input: InputEntryTimelineEnd): number | null 
       continue;
     }
 
-    const duration = tracksDurationMs([track], false);
+    const duration = calculateTracksDurationMs([track], false);
     if (duration === null) return null;
     if (duration <= 0) continue;
 
@@ -165,7 +170,7 @@ export const resolveCameraTriggerWithClockStore = (input: InputResolveCameraTrig
 export const buildInitialTimelineEnds = (sceneIndex: CanvasSceneIndex): Map<string, number | null> => {
   const timelineEndByToken = new Map<string, number | null>();
   for (const entry of sceneIndex.animatedEntries) {
-    timelineEndByToken.set(entry.token, tracksDurationMs(entry.tracks, true));
+    timelineEndByToken.set(entry.token, calculateTracksDurationMs(entry.tracks, true));
   }
   return timelineEndByToken;
 };
@@ -177,7 +182,7 @@ export const calculateAnimationEnvelopeEnd = (input: InputAnimationEnvelopeEnd):
 
   for (const track of scene.animations) {
     if (track.property !== 'viewBox') continue;
-    const triggerKey = animationTriggerKey(track.trigger);
+    const triggerKey = formatAnimationTriggerKey(track.trigger);
     let effectiveTime: number;
     if (triggerKey === undefined) {
       effectiveTime = Math.max(0, currentTime - rootTimelineStart);
@@ -189,7 +194,7 @@ export const calculateAnimationEnvelopeEnd = (input: InputAnimationEnvelopeEnd):
       continue;
     }
 
-    const duration = tracksDurationMs([track], false);
+    const duration = calculateTracksDurationMs([track], false);
     if (duration === null) return null;
     if (duration <= 0) continue;
 

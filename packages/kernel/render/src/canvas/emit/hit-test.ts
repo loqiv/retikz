@@ -31,7 +31,7 @@ export type HitTestOptions = {
 export type InternalHitTestOptions = HitTestOptions & CanvasVirtualClockOptions;
 
 /** 在当前变换下构建图元点测路径；文本使用基础契约的已度量矩形 */
-const buildPrimPath = (context2d: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
+const buildPrimitivePath = (context2d: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
   switch (prim.type) {
     case 'rect':
       buildRectPath(context2d, prim);
@@ -54,13 +54,13 @@ const buildPrimPath = (context2d: CanvasRenderingContext2D, prim: ScenePrimitive
 };
 
 /** 在当前变换栈下对单图元先测填充区再测描边线；描边判定按 `2 * (strokeTolerance ?? strokeWidth / 2)` 设置 `lineWidth` */
-const hitPrim = (
+const isPointInPrimitive = (
   context2d: CanvasRenderingContext2D,
   prim: ScenePrimitive,
   point: HitPoint,
   strokeTolerance: number | undefined,
 ): boolean => {
-  if (!buildPrimPath(context2d, prim)) return false;
+  if (!buildPrimitivePath(context2d, prim)) return false;
 
   const hasFill =
     prim.type === 'group'
@@ -188,7 +188,7 @@ export const hitTestWithClock = (scene: Scene, point: HitPoint, options: Interna
           if (startResult !== null) return startResult;
         }
       }
-      return hitPrim(context2d, prim, point, strokeTolerance) ? selfId : null;
+      return isPointInPrimitive(context2d, prim, point, strokeTolerance) ? selfId : null;
     };
 
     if (!shouldAnimate) return testBody(resolvedInputPrim);

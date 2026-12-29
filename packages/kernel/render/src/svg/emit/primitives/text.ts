@@ -1,7 +1,7 @@
 import type { TextPrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
-import { firstLineDy } from '../../../_shared';
+import { calculateFirstLineDy } from '../../../_shared';
 import { hasCssVar, SvgOutputMode } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import type { SvgEmitContext, SvgEmitEnv } from './shared';
@@ -117,7 +117,7 @@ export const buildTextNode = (primitive: TextPrimitive, env: SvgEmitEnv, context
   }
 
   // 多行或存在动态覆盖/相对样式/CSS 变量回退冲突的单行块：保留 <tspan> 并仅省略与父 <text> 有效继承值一致的属性
-  const firstDy = firstLineDy(primitive);
+  const firstDy = calculateFirstLineDy(primitive);
   const blockFontUnresolved = isCssWideKeyword(primitive.fontFamily) || hasCssVar(primitive.fontFamily);
   const parentEffectiveFontFamily = blockFontUnresolved ? undefined : primitive.fontFamily;
   const parentEffectiveFontWeight = isCssWideKeyword(primitive.fontWeight)

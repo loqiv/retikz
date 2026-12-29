@@ -171,7 +171,7 @@ const buildSvgFragment = (
       contextStroke: 'currentColor',
     }),
   );
-  const style = animationCollector?.styleNode();
+  const style = animationCollector?.buildStyleNode();
   const head: Array<SvgNode> = [];
   if (style) head.push(style);
   if (defs) head.push(defs);

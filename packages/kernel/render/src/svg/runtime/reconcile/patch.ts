@@ -225,7 +225,7 @@ export const prepareEntityPatchPlan = (input: {
 }): PreparedEntityPatchPlan => {
   const { host, patch, currentElements, frame } = input;
   const candidates = new StagedSvgElementIndex(currentElements);
-  const elementFor = (identity: SceneIdentity): SVGElement => {
+  const requireElement = (identity: SceneIdentity): SVGElement => {
     const { element, prepared } = candidates.resolve(identity);
     if (!element || (!prepared && element !== host && !host.contains(element))) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
@@ -239,7 +239,7 @@ export const prepareEntityPatchPlan = (input: {
     switch (outputPatch.kind) {
       case 'remove': {
         hasRemove = true;
-        const element = elementFor(outputPatch.identity);
+        const element = requireElement(outputPatch.identity);
         candidates.delete(outputPatch.identity);
         patches.push({ kind: 'remove', element });
         break;
@@ -248,16 +248,16 @@ export const prepareEntityPatchPlan = (input: {
       case 'move':
         patches.push({
           kind: 'move',
-          element: elementFor(outputPatch.identity),
-          parent: elementFor(outputPatch.parent),
-          before: outputPatch.before ? elementFor(outputPatch.before) : null,
+          element: requireElement(outputPatch.identity),
+          parent: requireElement(outputPatch.parent),
+          before: outputPatch.before ? requireElement(outputPatch.before) : null,
         });
         break;
 
       case 'insert': {
         const subtreeDescriptor = buildSimplePrimitiveDescriptor(outputPatch.subtree.primitive);
-        const parent = elementFor(outputPatch.parent);
-        const before = outputPatch.before ? elementFor(outputPatch.before) : null;
+        const parent = requireElement(outputPatch.parent);
+        const before = outputPatch.before ? requireElement(outputPatch.before) : null;
         const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
         const insertedTargets = indexInsertedSubtree(element, outputPatch.subtree, candidates);
         patches.push({ kind: 'insert', element, parent, before, insertedTargets });
@@ -266,7 +266,7 @@ export const prepareEntityPatchPlan = (input: {
 
       case 'update': {
         const subtreeDescriptor = buildSimplePrimitiveDescriptor(toStandaloneUpdatePrimitive(outputPatch.primitive));
-        const existing = elementFor(outputPatch.identity);
+        const existing = requireElement(outputPatch.identity);
         const element =
           existing.localName === subtreeDescriptor.tag
             ? existing
