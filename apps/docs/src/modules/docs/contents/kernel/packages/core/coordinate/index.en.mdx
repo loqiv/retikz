@@ -54,7 +54,7 @@ By responsibility, Coordinate properties fall into three groups:
 | **Tag**      | `type`      | Marks the element as a helper point that skips style inheritance and emits no visual primitives                         |
 | **Position** | `position`  | Accepts tuple, polar, directional, offset, or between forms; resolution fills static defaults and compilation solves it |
 
-Two stages drive the chain: <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate.ts" startLine={14}>`resolveCoordinate`</ApiSourceLink> produces `CanonicalCoordinate`, and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> delegates to shared <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> to emit `CompiledCoordinate`. Below, the dashed branch shows how Path and `between` share the same <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> to drive `evaluatePositionTarget`:
+Two stages drive the chain: <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate.ts" startLine={14}>`resolveCoordinate`</ApiSourceLink> produces `CanonicalCoordinate`, and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> delegates to shared <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={48}>`evaluatePosition`</ApiSourceLink> to emit `CompiledCoordinate`. Below, the dashed branch shows how Path and `between` share the same <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={46}>`PositionEvaluateContext`</ApiSourceLink> to drive `evaluatePositionTarget`:
 
 <ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
@@ -62,7 +62,7 @@ Boundary note: Core returns only the local coordinate `CompiledCoordinate.positi
 
 ## Resolution: five position forms and static defaults
 
-Coordinate does not participate in style inheritance or theming (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)); its dedicated resolution step is <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink>, consuming <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink> (carrying only `nodeDistance`) to normalize the five forms of <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> into <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>:
+Coordinate emits no visual primitives and only consults inherited `defaults.position.distance` and `theme.tokens.spacing` when directional positioning omits `distance` or uses a `$spacing.*` token (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)); its dedicated resolution step is <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={76}>`resolvePosition`</ApiSourceLink>, consuming <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={47}>`PositionResolveContext`</ApiSourceLink> (optional `nodeDistance`, `theme`, and `fieldPath`) to normalize the five forms of <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> into <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`CanonicalPosition`</ApiSourceLink>:
 
 <ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
@@ -75,7 +75,7 @@ Coordinate does not participate in style inheritance or theming (see [Contract /
 | **Between**     | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | Recurses over both <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/target.ts" startLine={52}>`AbsoluteTargetSchema`</ApiSourceLink> endpoints | Evaluates both world targets, interpolates, then `toLocal`     |
 
 ```ts
-// Resolution fills static defaults only—no reference lookup or transform inspection (Reconciler defaults nodeDistance to 24)
+// Resolution fills static defaults only—no reference lookup or transform inspection (built-in theme.defaults.position.distance defaults to 24)
 resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
 // => { origin: [0, 0], angle: 90, radius: 40 }
 
@@ -85,7 +85,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ## Compilation: dual-space `localPoint` and `worldPoint`
 
-During compilation, the caller builds <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> via <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={33}>`createPositionEvaluateContext`</ApiSourceLink>, injecting four narrow capabilities into Core:
+During compilation, the caller builds <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={46}>`PositionEvaluateContext`</ApiSourceLink> via <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={35}>`createPositionEvaluateContext`</ApiSourceLink>, injecting four narrow capabilities into Core:
 
 - `lookupReference`: queries a registered reference's geometry and readiness within the visible namespace;
 - `toLocal` / `toWorld`: projects coordinates between the current Scope's local space and world space;
@@ -94,7 +94,7 @@ During compilation, the caller builds <ApiSourceLink label="PositionEvaluateCont
 
 <ComponentPreview files="coordinate-compile" mode="simple" type="code" />
 
-Calling <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> returns <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={59}>`PositionEvaluation`</ApiSourceLink> (`localPoint` + `worldPoint`), and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> extracts `localPoint` into `CompiledCoordinate.position`. Below are the details of the three core context callbacks:
+Calling <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={48}>`evaluatePosition`</ApiSourceLink> returns <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={62}>`PositionEvaluation`</ApiSourceLink> (`localPoint` + `worldPoint`), and <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> extracts `localPoint` into `CompiledCoordinate.position`. Below are the details of the three core context callbacks:
 
 ### `lookupReference`: reference lookup and read kinds
 
@@ -107,7 +107,7 @@ Implemented by the outer host over the visible namespace, `lookupReference(id, k
 
 ### `toLocal` and `toWorld`: local/world dual-space conversion
 
-The factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={33}>`createPositionEvaluateContext`</ApiSourceLink> wraps the accumulated Scope transform into inverse projections: `toLocal` maps world coordinates back into the enclosing Scope's local space, and `toWorld` projects local coordinates out to world space.
+The factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={35}>`createPositionEvaluateContext`</ApiSourceLink> wraps the accumulated Scope transform into inverse projections: `toLocal` maps world coordinates back into the enclosing Scope's local space, and `toWorld` projects local coordinates out to world space.
 
 - Tuples, polar positions, directional positions, and local offsets compute `localPoint` in the enclosing Scope first, then derive `worldPoint` via `toWorld`;
 - Top-level string references (used by Node/Scope callers sharing `evaluatePosition`, e.g. `position: 'A'`) and `between` preserve their world coordinate directly and compute `localPoint` via `toLocal`, avoiding round-trip distortion.

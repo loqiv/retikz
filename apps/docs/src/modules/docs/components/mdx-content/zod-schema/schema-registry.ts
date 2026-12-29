@@ -734,6 +734,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'ScopeSelfPoint',
     url: '/kernel/components/scope/reference#scopeselfpointschema',
   },
+  PositionDefaultSchema: {
+    schema: IR.PositionDefaultSchema,
+    label: 'PositionDefault',
+  },
   NodeDefaultSchema: {
     schema: IR.NodeDefaultSchema,
     label: 'NodeDefault',
@@ -1123,7 +1127,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   DropShadowSchema: {
     schema: IR.DropShadowSchema,
     label: 'DropShadow',
-    url: '/kernel/visual/style/reference#dropshadowschema',
+    url: '/kernel/visual/style/reference#irdropshadow--dropshadowschema',
   },
   GradientStopSchema: {
     schema: LinearGradientPaintSchema.shape.stops.element,

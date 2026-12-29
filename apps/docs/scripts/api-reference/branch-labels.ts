@@ -1098,10 +1098,6 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部椭圆弧', en: 'Partial arc' } },
     { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整椭圆', en: 'Full ellipse' } },
   ],
-  '@retikz/core#IRDropShadow': [
-    { value: 'preset', field: 'preset', required: true, label: { zh: '预设投影', en: 'Preset shadow' } },
-    { value: 'custom', field: 'offsetX', required: true, label: { zh: '自定义偏移', en: 'Custom offsets' } },
-  ],
   '@retikz/core#PolygonShapeParams': [
     { value: 'regular', field: 'sides', type: 'number', label: { zh: '正多边形', en: 'Regular polygon' } },
     { value: 'diamond', field: 'aspectRatio', required: true, label: { zh: '扁菱形', en: 'Aspect-ratio diamond' } },

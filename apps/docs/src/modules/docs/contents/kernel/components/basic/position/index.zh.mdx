@@ -42,7 +42,7 @@ Node 的锚点定位会先完成当前 Node 的尺寸与变换计算，再整体
 
 <ComponentPreview files="positioning-relative" size="md" />
 
-`direction` 接 8 个视觉方向：`top` / `bottom` / `left` / `right` / `top-left` / `top-right` / `bottom-left` / `bottom-right`。省略 `distance` 时走 `compile.nodeDistance`，再回退到 `24`。
+`direction` 接 8 个视觉方向：`top` / `bottom` / `left` / `right` / `top-left` / `top-right` / `bottom-left` / `bottom-right`。`distance` 支持正数或 `$spacing.*` Token；省略时走当前作用域 / 主题的 `defaults.position.distance`，再回退到内置默认 `24`。
 
 ## 偏移定位
 

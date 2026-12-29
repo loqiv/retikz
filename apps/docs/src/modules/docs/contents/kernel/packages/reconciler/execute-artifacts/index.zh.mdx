@@ -7,7 +7,7 @@ description: 理解 SceneCompilationSnapshot 如何汇集 Scene、领域产物�
 
 ## 快照结构：四个消费入口
 
-收尾函数 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={22}>`finalizeSceneCompilation`</ApiSourceLink> 把已完成绘制收尾的子树输出打包成冻结的 <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={120}>`SceneCompilationSnapshot`</ApiSourceLink>：其中 `result` 承载给下游直接消费的编译产物（`scene` 与按需收集的 `artifacts`），顶层并列附带 `diagnostics` 与可选的 `provenance`。
+收尾函数 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={22}>`finalizeSceneCompilation`</ApiSourceLink> 把已完成绘制收尾的子树输出打包成冻结的 <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={108}>`SceneCompilationSnapshot`</ApiSourceLink>：其中 `result` 承载给下游直接消费的编译产物（`scene` 与按需收集的 `artifacts`），顶层并列附带 `diagnostics` 与可选的 `provenance`。
 
 <ComponentPreview files="snapshot-overview-flow" mode="simple" type="flow" />
 

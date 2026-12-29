@@ -1030,7 +1030,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@853`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@855`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1483,23 +1483,23 @@ export type MarkDefinition = InputMarkDefinition<JsonObject>;
 
 <ApiTable>
 
-| Member                     | Type                                           | Default     | Description                                                                                                            |
-| -------------------------- | ---------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `TParams` (Type parameter) | `extends Record<string, unknown> = JsonObject` | —           | Mark-specific parameter object type after `paramsSchema` validation                                                    |
-| `blendMode?`               | `BlendMode`                                    | `'normal'`  | Blend mode; omitted or `'normal'` uses standard source-over compositing                                                |
-| `dashOffset?`              | `number`                                       | —           | Dash offset                                                                                                            |
-| `dashPattern?`             | `StrokeDashPattern`                            | —           | Dash pattern                                                                                                           |
-| `fill`                     | `PaintValue`                                   | —           | Resolved fill                                                                                                          |
-| `fillOpacity?`             | `number`                                       | `1`         | Fill opacity in `[0, 1]`                                                                                               |
-| `fillRule?`                | `PathFillRule`                                 | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                      |
-| `lineCap?`                 | `PathLineCap`                                  | —           | Stroke line cap                                                                                                        |
-| `lineJoin?`                | `PathLineJoin`                                 | —           | Stroke line join                                                                                                       |
-| `params`                   | `TParams`                                      | —           | Custom shape parameters (validated with defaults applied when `paramsSchema` is declared)                              |
-| `round`                    | `(value: number) => number`                    | —           | Coordinate rounding function                                                                                           |
-| `shadow?`                  | `CanonicalDropShadow`                          | —           | Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow |
-| `stroke`                   | `PaintValue`                                   | —           | Resolved stroke                                                                                                        |
-| `strokeOpacity?`           | `number`                                       | `1`         | Stroke opacity in `[0, 1]`                                                                                             |
-| `strokeWidth`              | `number`                                       | —           | Outline width in local coordinates                                                                                     |
+| Member                     | Type                                           | Default     | Description                                                                                        |
+| -------------------------- | ---------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter) | `extends Record<string, unknown> = JsonObject` | —           | Mark-specific parameter object type after `paramsSchema` validation                                |
+| `blendMode?`               | `BlendMode`                                    | `'normal'`  | Blend mode; omitted or `'normal'` uses standard source-over compositing                            |
+| `dashOffset?`              | `number`                                       | —           | Dash offset                                                                                        |
+| `dashPattern?`             | `StrokeDashPattern`                            | —           | Dash pattern                                                                                       |
+| `fill`                     | `PaintValue`                                   | —           | Resolved fill                                                                                      |
+| `fillOpacity?`             | `number`                                       | `1`         | Fill opacity in `[0, 1]`                                                                           |
+| `fillRule?`                | `PathFillRule`                                 | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                  |
+| `lineCap?`                 | `PathLineCap`                                  | —           | Stroke line cap                                                                                    |
+| `lineJoin?`                | `PathLineJoin`                                 | —           | Stroke line join                                                                                   |
+| `params`                   | `TParams`                                      | —           | Custom shape parameters (validated with defaults applied when `paramsSchema` is declared)          |
+| `round`                    | `(value: number) => number`                    | —           | Coordinate rounding function                                                                       |
+| `shadow?`                  | `CanonicalDropShadow`                          | —           | Resolved drop shadow configuration (theme shadow tokens expanded); omitted when there is no shadow |
+| `stroke`                   | `PaintValue`                                   | —           | Resolved stroke                                                                                    |
+| `strokeOpacity?`           | `number`                                       | `1`         | Stroke opacity in `[0, 1]`                                                                         |
+| `strokeWidth`              | `number`                                       | —           | Outline width in local coordinates                                                                 |
 
 </ApiTable>
 

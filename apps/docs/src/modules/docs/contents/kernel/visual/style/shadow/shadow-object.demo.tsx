@@ -2,21 +2,21 @@ import { Layout, Node, Path, Step } from '@retikz/react';
 import type { FC } from 'react';
 
 /**
- * 阴影对象写法：`$shadow.*` 调色 + 完整显式
- * @description 左：{ preset:'$shadow.md', color } 在档位基底上覆盖颜色；
- *   右：无 preset 的完整显式对象作用于 Path 主路径。
+ * 自定义阴影对象写法
+ * @description 左：自定义蓝色偏移投影作用于 Node；
+ *   右：显式 offsetX / offsetY / blur / color 作用于 Path 主路径。
  */
 const Demo: FC = () => (
   <Layout>
-    {/* preset 出默认 offset/blur，color 覆盖成蓝色调 */}
+    {/* 自定义蓝色偏移与透明度投影 */}
     <Node
       position={[-110, 0]}
       shape="circle"
-      style={{ fill: 'white', shadow: { preset: '$shadow.md', color: '#3b82f6', opacity: 0.6 } }}
+      style={{ fill: 'white', shadow: { offsetX: 0, offsetY: 3, blur: 6, color: '#3b82f6', opacity: 0.6 } }}
       layout={{ padding: 16 }}
     />
 
-    {/* 无 preset：完整显式 offsetX / offsetY / blur / color */}
+    {/* 完整显式 offsetX / offsetY / blur / color */}
     <Path
       style={{
         stroke: 'steelblue',

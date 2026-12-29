@@ -1,9 +1,9 @@
 ---
 title: Shadow
-description: Shadows add a drop shadow to primary geometry, using a size preset or explicit overrides.
+description: Shadows add a drop shadow to primary geometry, using a theme shadow token or an explicit offset object.
 ---
 
-Shadows add a controllable drop shadow to the primary geometry of Nodes and Paths for depth or backdrop separation. Use a preset string for standard elevation, or an object to override individual fields.
+Shadows add a controllable drop shadow to the primary geometry of Nodes and Paths for depth or backdrop separation. Use a theme shadow token (`$shadow.sm`–`$shadow.2xl`) for standard elevation, or an explicit offset object when exact parameters are needed.
 
 ## Using this topic
 
@@ -88,11 +88,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## Object configuration
 
-For a specific projection, pass an object to `style.shadow`. It starts from an optional `preset` (`'$shadow.sm'`–`'$shadow.2xl'`), then explicit `offsetX`, `offsetY`, `blur`, `color`, and `opacity` override it; both `offsetX` and `offsetY` are required when `preset` is omitted.
+For a specific projection, pass an explicit object to `style.shadow` with required `offsetX` and `offsetY`, plus optional `blur`, `color`, and `opacity` (to adjust tier parameters globally, override `theme.tokens.shadow` / `theme.dark.shadow`).
 
-### Override a shadow token or specify a projection
+### Specify an explicit projection
 
-The left example modifies the colour and opacity of `'$shadow.md'`; the right example supplies a projection without a preset. Use the string shorthand `shadow: 'none'` to disable an inherited shadow; object `preset` values accept only active shadow tokens (`'$shadow.sm'` through `'$shadow.2xl'`) and reject `'none'`.
+The left example sets a blue offset shadow with custom opacity on a Node; the right example applies an explicit offset and blur to a Path. Use the string shorthand `shadow: 'none'` to disable an inherited shadow.
 
 <ComponentPreview files="shadow-object" size="sm" />
 

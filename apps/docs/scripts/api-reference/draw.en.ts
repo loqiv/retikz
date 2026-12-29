@@ -604,8 +604,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   "混合模式；省略或 `'normal'` 等价于普通 source-over 混合":
     "Blend mode; omitted or `'normal'` uses standard source-over compositing",
   '填充不透明度，范围 `[0, 1]`': 'Fill opacity in `[0, 1]`',
-  '已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影':
-    'Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow',
+  '已解析的投影配置（主题投影 Token 已展开）；省略表示无投影':
+    'Resolved drop shadow configuration (theme shadow tokens expanded); omitted when there is no shadow',
   '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
   可注册路径定义的解析与编译契约: 'Parsing and compilation contract for registerable path definitions',
   '完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase`':

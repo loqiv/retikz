@@ -240,8 +240,8 @@ const translations: Partial<Record<string, string>> = {
     'Fill paint value (solid color, scene paint resource reference, or inherited host stroke); omitted means no fill',
   '填充不透明度，范围 `[0, 1]`': 'Fill opacity in `[0, 1]`',
   '整体不透明度，范围 `[0, 1]`': 'Overall opacity in `[0, 1]`',
-  '已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影':
-    'Resolved drop shadow configuration (preset expanded and merged with explicit fields); omitted means no shadow',
+  '已解析的投影配置（主题投影 Token 已展开）；省略表示无投影':
+    'Resolved drop shadow configuration (theme shadow tokens expanded); omitted means no shadow',
   '描边绘制值（纯色、场景绘制资源引用或继承宿主描边）':
     'Stroke paint value (solid color, scene paint resource reference, or inherited host stroke)',
   '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',

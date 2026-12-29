@@ -54,7 +54,7 @@ CompiledCoordinate
 | **类型判别** | `type`      | 标记该元素为纯辅助坐标，不参与样式继承，也不产出任何可见绘制图元                         |
 | **位置声明** | `position`  | 接受坐标对、极坐标、方向、偏移与插值五种形式；解析期补齐默认值，编译期结合上下文求局部点 |
 
-这三层数据由 <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate.ts" startLine={14}>`resolveCoordinate`</ApiSourceLink> 与 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>（内部调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>）完成转换；下方虚线分支展示 Path 与 `between` 如何复用同一份 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> 驱动 `evaluatePositionTarget`：
+这三层数据由 <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate.ts" startLine={14}>`resolveCoordinate`</ApiSourceLink> 与 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>（内部调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={48}>`evaluatePosition`</ApiSourceLink>）完成转换；下方虚线分支展示 Path 与 `between` 如何复用同一份 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={46}>`PositionEvaluateContext`</ApiSourceLink> 驱动 `evaluatePositionTarget`：
 
 <ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
@@ -62,7 +62,7 @@ CompiledCoordinate
 
 ## 声明解析：五种位置表达与静态确定化
 
-Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink> 消费仅含 `nodeDistance` 的 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>，把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>：
+Coordinate 不参与视觉绘制，仅在方向定位省略距离或使用 `$spacing.*` Token 时读取继承的 `defaults.position.distance` 与 `theme.tokens.spacing`（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={76}>`resolvePosition`</ApiSourceLink> 消费 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={47}>`PositionResolveContext`</ApiSourceLink>（可选 `nodeDistance`、`theme` 与 `fieldPath`），把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`CanonicalPosition`</ApiSourceLink>：
 
 <ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
@@ -75,7 +75,7 @@ Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](
 | **两点插值** | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/target.ts" startLine={52}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
 
 ```ts
-// resolve 阶段只补齐静态默认值，不查询任何引用位置或外层变换（Reconciler 默认 nodeDistance 为 24）
+// resolve 阶段只补齐静态默认值，不查询任何引用位置或外层变换（内置 theme.defaults.position.distance 默认为 24）
 resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
 // => { origin: [0, 0], angle: 90, radius: 40 }
 
@@ -85,7 +85,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ## 编译求值：`localPoint` 与 `worldPoint`
 
-进入编译阶段，调用方通过 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={33}>`createPositionEvaluateContext`</ApiSourceLink> 构造 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink>，向 Core 注入四个窄能力：
+进入编译阶段，调用方通过 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={35}>`createPositionEvaluateContext`</ApiSourceLink> 构造 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={46}>`PositionEvaluateContext`</ApiSourceLink>，向 Core 注入四个窄能力：
 
 - `lookupReference`：按当前命名空间可见范围查询已注册引用的几何与就绪态；
 - `toLocal` / `toWorld`：在当前 Scope 局部空间与世界空间之间双向投影；
@@ -94,7 +94,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 <ComponentPreview files="coordinate-compile" mode="simple" type="code" />
 
-调用 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink> 会返回同时包含 `localPoint` 与 `worldPoint` 的 <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={59}>`PositionEvaluation`</ApiSourceLink>，<ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 取其中的 `localPoint` 封装为 `CompiledCoordinate.position` 返回。下面拆解上下文里三个核心回调的具体逻辑：
+调用 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={48}>`evaluatePosition`</ApiSourceLink> 会返回同时包含 `localPoint` 与 `worldPoint` 的 <ApiSourceLink label="PositionEvaluation" path="packages/kernel/core/src/compile/reference/types.ts" startLine={62}>`PositionEvaluation`</ApiSourceLink>，<ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink> 取其中的 `localPoint` 封装为 `CompiledCoordinate.position` 返回。下面拆解上下文里三个核心回调的具体逻辑：
 
 ### `lookupReference`：引用查询与读取粒度
 
@@ -107,7 +107,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ### `toLocal` 与 `toWorld`：局部与世界双空间互转
 
-工厂函数 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={33}>`createPositionEvaluateContext`</ApiSourceLink> 将当前 Scope 累积变换封装为互逆投影：`toLocal` 通过逆变换把世界点投回当前 Scope 局部空间，`toWorld` 将局部点投影到世界空间。
+工厂函数 <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={35}>`createPositionEvaluateContext`</ApiSourceLink> 将当前 Scope 累积变换封装为互逆投影：`toLocal` 通过逆变换把世界点投回当前 Scope 局部空间，`toWorld` 将局部点投影到世界空间。
 
 - 坐标对、极坐标、方向定位与局部偏移均先在当前 Scope 局部空间内求得 `localPoint`，最后再调用 `toWorld` 补出 `worldPoint`；
 - 根级字符串引用（供复用 `evaluatePosition` 的 Node / Scope 位置声明使用，如 `position: 'A'`）与 `between` 直接保留世界点，再经 `toLocal` 得到 `localPoint`，避免局部往返带来额外误差。

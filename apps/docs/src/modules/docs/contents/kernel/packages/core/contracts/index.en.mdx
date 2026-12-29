@@ -21,7 +21,7 @@ This top-down layering keeps concerns cleanly separated: persistent IR declarati
 
 - **Version anchor and root entry**: Full scene declarations are validated by <ApiSourceLink label="SceneSchema" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={41}>`SceneSchema`</ApiSourceLink> and pinned to <ApiSourceLink label="CURRENT_IR_VERSION" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={20}>`CURRENT_IR_VERSION`</ApiSourceLink> (currently `1`), letting persisted documents track protocol evolution cleanly.
 - **Ingress validation with sparse preservation**: External JSON or untrusted input passes through Zod validation once at ingress to reject invalid fields and out-of-range values. Validation preserves omitted fields as sparse input so Scope inheritance and Themes can supply defaults in the resolution stage.
-- **Self-describing field semantics**: A type signature only tells you `offsetY` is a number, whereas callers and LLMs also need units, axis direction, and boundary behavior. Core encodes those semantics directly on Schema fields via Zod `.describe()`. In <ApiSourceLink label="DropShadowSchema" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={92}>`DropShadowSchema`</ApiSourceLink>:
+- **Self-describing field semantics**: A type signature only tells you `offsetY` is a number, whereas callers and LLMs also need units, axis direction, and boundary behavior. Core encodes those semantics directly on Schema fields via Zod `.describe()`. In <ApiSourceLink label="DropShadowSchema" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={76}>`DropShadowSchema`</ApiSourceLink>:
 
 ```ts
 offsetX: number().optional().describe('Horizontal offset in user units.'),

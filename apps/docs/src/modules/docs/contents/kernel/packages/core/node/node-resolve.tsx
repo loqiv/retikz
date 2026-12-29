@@ -47,7 +47,6 @@ const NodeResolve: FC<NodeResolveProps> = props => {
                 attributes={[
                   { name: 'scopeDefaults?', type: 'MergedStyleDefaults' },
                   { name: 'theme?', type: 'CanonicalTheme' },
-                  { name: 'nodeDistance', type: 'number' },
                   { name: 'shapeRegistry', type: 'ProviderRegistry' },
                   { name: 'boundaryRegistry', type: 'ProviderRegistry' },
                 ]}

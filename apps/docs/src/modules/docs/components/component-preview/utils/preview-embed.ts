@@ -62,8 +62,6 @@ const FLOW_HOST_PROP_KEYS = [
   'snapshotAt',
   'animationRef',
   'idPrefix',
-  'nodeDistance',
-  'fontSize',
   'shapes',
   'boundaries',
   'clips',

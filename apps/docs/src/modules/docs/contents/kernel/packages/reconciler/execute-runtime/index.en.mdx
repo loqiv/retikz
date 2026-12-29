@@ -7,7 +7,7 @@ description: How CompileRuntime organizes cross-pass configuration, per-run scen
 
 ## Runtime Overview: CompileContext & CompileState
 
-Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={197}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
+Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={169}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
 
 <DocColumns cols={2}>
 <DocColumn title="CompileContext" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
@@ -50,7 +50,7 @@ The contract diagram below expands how the two top-level slices of `CompileRunti
 SharedCompileContext
 ├── registries (9 merged definition maps)
 ├── host (measureText / lowerTex)
-├── layout (round / distance / rootFontSize)
+├── layout (round)
 └── limits (maxCompositeDepth / maxClipDepth)
 ```
 
@@ -110,7 +110,7 @@ state.composite
 
 ## Shared Context: Reusable Capabilities & Rules
 
-The shared context <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={91}>`SharedCompileContext`</ApiSourceLink> is built by <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={106}>`createSharedCompileContext`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision`, `nodeDistance`, `fontSize`, or depth limits throw a contract error immediately rather than failing deep inside traversal.
+The shared context <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileContext`</ApiSourceLink> is built by <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={98}>`createSharedCompileContext`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision` or depth limits throw a contract error immediately rather than failing deep inside traversal (root font size and default node distance now live in `theme.tokens.font.size` and `defaults.position.distance`).
 
 ```ts showLineNumbers={false}
 type SharedCompileContext = {
@@ -121,17 +121,14 @@ type SharedCompileContext = {
 };
 ```
 
-Among these four fields, <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={73}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
+Among these four fields, <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={69}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={75}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
 
 <DocColumns cols={2}>
-<DocColumn title="CompileContextLayout" description="Default node distance (24), root font size & rounding">
+<DocColumn title="CompileContextLayout" description="Output coordinate rounding function derived from precision">
 
 ```ts showLineNumbers={false}
 type CompileContextLayout = {
-  nodeDistance: number;
   round: (n: number) => number;
-  rootFontSize: number;
-  explicitFontSize?: number;
 };
 ```
 
@@ -150,7 +147,7 @@ type CompileContextLimits = {
 
 ### registries: Resolving Declarations to Definitions
 
-The registry container <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={43}>`CompileContextRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
+The registry container <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={39}>`CompileContextRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
 
 ```ts showLineNumbers={false}
 type CompileContextRegistries = {
@@ -173,7 +170,7 @@ Note the distinction between `registries.clipRegistry` and `workspace.clipRegist
 
 ### host: Wrapping Host Services with a Per-Run Cache
 
-The host contract <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={65}>`CompileContextHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
+The host contract <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={61}>`CompileContextHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
 
 ```ts showLineNumbers={false}
 type CompileContextHost = {
@@ -193,7 +190,7 @@ When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measu
 
 ## Execution Context: Per-Run Scene Inputs
 
-Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={181}>`ExecutionCompileContext`</ApiSourceLink> combines with `SharedCompileContext` to form `CompileContext`, describing four per-scene inputs:
+Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> combines with `SharedCompileContext` to form `CompileContext`, describing four per-scene inputs:
 
 ```ts showLineNumbers={false}
 type ExecutionCompileContext = {

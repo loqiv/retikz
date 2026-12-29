@@ -22,7 +22,7 @@ export const BarPositionPreview = (values: BarPositionPreviewValues) => {
   const isPolar = values.coordinate === 'polar2D';
   const isHorizontal = !isPolar && values.direction === 'horizontal';
   const shadow = values.shadow
-    ? { preset: '$shadow.sm' as const, color: '#0f172a' as const, opacity: 0.24 }
+    ? { offsetX: 0, offsetY: 1, blur: 2, color: '#0f172a' as const, opacity: 0.24 }
     : undefined;
 
   return (

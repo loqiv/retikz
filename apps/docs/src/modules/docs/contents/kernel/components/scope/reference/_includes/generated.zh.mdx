@@ -169,7 +169,7 @@ export type IRScope = IRScopeProperties & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={27}>IRScopeDefaults</ApiSourceLink> / <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={19}>ScopeDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={29}>IRScopeDefaults</ApiSourceLink> / <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={21}>ScopeDefaultsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -177,12 +177,13 @@ export type IRScope = IRScopeProperties & {
 
 <ApiTable>
 
-| 成员     | 类型                                                  | 默认值 | 说明                                                                                              |
-| -------- | ----------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `node?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`  | —      | 节点默认样式，与其他通道独立                                                                      |
-| `path?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`  | —      | 路径主体、已有标签、端点箭头与沿线标记的默认配置                                                  |
-| `reset?` | `false \| true \| Array<"node" \| "path">`            | —      | 外层 Scope 继承屏障：true 重置全部通道，或列出 node、path 中需要重置的通道并回落到 theme.defaults |
-| `style?` | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>` | —      | 后代共享视觉默认值，逐字段继承与覆盖                                                              |
+| 成员        | 类型                                                     | 默认值 | 说明                                                                                                        |
+| ----------- | -------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| `node?`     | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`     | —      | 节点默认样式，与其他通道独立                                                                                |
+| `path?`     | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`     | —      | 路径主体、已有标签、端点箭头与沿线标记的默认配置                                                            |
+| `position?` | `{ distance?: IRPositionDistance \| undefined; }`        | —      | 定位默认配置（如方向定位默认中心距离，支持有限数值或 $spacing.\* Token）                                    |
+| `reset?`    | `false \| true \| Array<"node" \| "path" \| "position">` | —      | 外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 中需要重置的通道并回落到 theme.defaults |
+| `style?`    | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>`    | —      | 后代共享视觉默认值，逐字段继承与覆盖                                                                        |
 
 </ApiTable>
 
@@ -203,13 +204,15 @@ export type IRScopeDefaults = ZodInfer<typeof ScopeDefaultsSchema>;
   name="ScopeDefaultsSchema"
   description="后代默认值通道及其继承屏障。"
   descriptions={{
+    position: '定位默认配置（如方向定位默认中心距离，支持有限数值或 $spacing.* Token）',
     node: '节点默认样式，与其他通道独立',
     path: '路径主体、已有标签、端点箭头与沿线标记的默认配置',
     'node.label': '已有节点标签的完整非内容默认配置',
     'path.label': '已有路径与步骤标签的完整非内容默认配置',
     'path.arrow': '已有端点箭头的默认配置；不影响 path.marks，不创建箭头',
     'path.mark': '已有沿线标记（path.marks）的默认配置；不影响端点箭头，不创建标记',
-    reset: '外层 Scope 继承屏障：true 重置全部通道，或列出 node、path 中需要重置的通道并回落到 theme.defaults',
+    reset:
+      '外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 中需要重置的通道并回落到 theme.defaults',
   }}
 />
 
@@ -305,6 +308,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
     localNamespace: '为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级',
     transforms: '依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析',
     position: '父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]',
+    'defaults.position': '定位默认配置（如方向定位默认中心距离，支持有限数值或 $spacing.* Token）',
     'defaults.node': '只作用于 node 的默认样式；不包含 id、position、text 等结构字段',
     'defaults.path': '路径主体、标签、端点箭头与沿线标记的默认配置',
     'defaults.node.label': '已有节点标签的完整非内容默认配置，不创建标签',
@@ -312,7 +316,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
     'defaults.path.arrow': '端点箭头（arrow.start / arrow.end）默认外观；不影响 path.marks，也不创建缺失箭头',
     'defaults.path.mark': '沿线标记（path.marks）默认样式与摆放参数；不影响端点箭头，也不创建缺失标记',
     'defaults.reset':
-      '外层 Scope 样式继承屏障：true 重置全部通道，或列出 node / path 中需要重置的通道并回落到 theme.defaults',
+      '外层 Scope 样式继承屏障：true 重置全部通道，或列出 position / node / path 中需要重置的通道并回落到 theme.defaults',
     zIndex: 'scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序',
     clip: '以 scope 局部坐标描述的裁剪区域',
     boundingShape: '给 scope id 生成的合成引用边界：rectangle 或 circle',

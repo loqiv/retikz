@@ -44,7 +44,7 @@ const RuntimeContract: FC<RuntimeContractProps> = props => {
                 attributes={[
                   { name: 'registries', type: 'CompileContextRegistries' },
                   { name: 'host', type: '{ measureText, lowerTex? }' },
-                  { name: 'layout', type: '{ round, distances, rootFontSize }' },
+                  { name: 'layout', type: '{ round }' },
                   { name: 'limits', type: '{ maxComposite/ClipDepth }' },
                 ]}
               />
