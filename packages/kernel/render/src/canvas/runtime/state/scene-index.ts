@@ -56,7 +56,13 @@ type AnimationCollector = {
   hasAutoplayTrigger: boolean;
 };
 
-type CanvasSceneIndexFields = {
+/**
+ * Canvas 单趟构建的统一场景保留态索引：
+ * 一次 DFS 同步产出令牌化 `Scene`、命中目标表 `hitTargets`，以及动画场景下的
+ * `animatedEntries` / `visibleEntries` / `eventEntries` / `tokensByPublicId`，
+ * 彻底消除动画与命中测试对整棵 `Scene` 的二次克隆与重复 `readPropertyPath` 遍历
+ */
+export type CanvasSceneIndex = Readonly<{
   scene: Scene;
   tokenByIdentity: SceneIdentityMap<string>;
   liveTokens: ReadonlySet<string>;
@@ -69,7 +75,7 @@ type CanvasSceneIndexFields = {
   hasVisibleCamera: boolean;
   eventEntries: ReadonlyArray<CanvasEventEntry>;
   hasAutoplayTrigger: boolean;
-};
+}>;
 
 const createVisibleEntry = (
   token: string,
@@ -110,157 +116,121 @@ const createAnimationCollector = (scene: Scene): AnimationCollector => {
   };
 };
 
-/**
- * Canvas 单趟构建的统一场景保留态索引：
- * 一次 DFS 同步产出令牌化 `Scene`、命中目标表 `hitTargets`，以及动画场景下的
- * `animatedEntries` / `visibleEntries` / `eventEntries` / `tokensByPublicId`，
- * 彻底消除动画与命中测试对整棵 `Scene` 的二次克隆与重复 `readPropertyPath` 遍历
- */
-export class CanvasSceneIndex {
-  readonly scene: Scene;
-  readonly tokenByIdentity: SceneIdentityMap<string>;
-  readonly liveTokens: ReadonlySet<string>;
-  readonly tokensByPublicId: ReadonlyMap<string, ReadonlyArray<string>>;
-  readonly hitTargets: ReadonlyMap<string, HydrationTarget>;
-  readonly publicIdByOwner: SceneIdentityMap<string>;
-  readonly animatedEntries: ReadonlyArray<CanvasAnimatedEntry>;
-  readonly animatedEntryByIdentity: SceneIdentityMap<CanvasAnimatedEntry>;
-  readonly visibleEntries: ReadonlyArray<CanvasVisibleEntry>;
-  readonly hasVisibleCamera: boolean;
-  readonly eventEntries: ReadonlyArray<CanvasEventEntry>;
-  readonly hasAutoplayTrigger: boolean;
+/** 单趟遍历 `snapshot.scene` 与 `snapshot.topology` 构建本帧统一场景索引 */
+export const buildCanvasSceneIndex = (input: InputBuildCanvasSceneIndex): CanvasSceneIndex => {
+  const { snapshot, previous, trackAnimations } = input;
+  let fallbackSequence = 0;
+  const allocateToken = input.allocateToken ?? (() => `h${fallbackSequence++}`);
+  const publicIdByOwner = input.publicIdByOwner ?? buildSemanticOwnerPublicIdMap(snapshot.topology);
+  // RenderSceneFrame.buildSnapshot 严格按与 scene.primitives 一致的 DFS 先序产出 topology
+  const topologyList = snapshot.topology;
+  let topologyCursor = 0;
+  const collector = trackAnimations ? createAnimationCollector(snapshot.scene) : undefined;
 
-  /** 单趟遍历 `snapshot.scene` 与 `snapshot.topology` 构建本帧统一场景索引 */
-  static build(input: InputBuildCanvasSceneIndex): CanvasSceneIndex {
-    const { snapshot, previous, trackAnimations } = input;
-    let fallbackSequence = 0;
-    const allocateToken = input.allocateToken ?? (() => `h${fallbackSequence++}`);
-    const publicIdByOwner = input.publicIdByOwner ?? buildSemanticOwnerPublicIdMap(snapshot.topology);
-    // RenderSceneFrame.buildSnapshot 严格按与 scene.primitives 一致的 DFS 先序产出 topology
-    const topologyList = snapshot.topology;
-    let topologyCursor = 0;
-    const collector = trackAnimations ? createAnimationCollector(snapshot.scene) : undefined;
+  const tokenByIdentity = new SceneIdentityMap<string>();
+  const liveTokens = new Set<string>();
+  const hitTargets = new Map<string, HydrationTarget>();
+  const hasVisibleCamera =
+    trackAnimations &&
+    snapshot.scene.animations.some(track => track.property === 'viewBox' && track.trigger === 'visible');
 
-    const tokenByIdentity = new SceneIdentityMap<string>();
-    const liveTokens = new Set<string>();
-    const hitTargets = new Map<string, HydrationTarget>();
-    const hasVisibleCamera =
-      trackAnimations &&
-      snapshot.scene.animations.some(track => track.property === 'viewBox' && track.trigger === 'visible');
+  const stampList = (primitives: ReadonlyArray<ScenePrimitive>, context: StampContext): Array<ScenePrimitive> => {
+    const stamped = new Array<ScenePrimitive>(primitives.length);
+    for (let index = 0; index < primitives.length; index += 1) {
+      const primitive = primitives[index];
+      const topology = topologyList[topologyCursor++];
+      const token = previous?.tokenByIdentity.get(topology.identity) ?? allocateToken();
+      tokenByIdentity.set(topology.identity, token);
+      liveTokens.add(token);
 
-    const stampList = (primitives: ReadonlyArray<ScenePrimitive>, context: StampContext): Array<ScenePrimitive> => {
-      const stamped = new Array<ScenePrimitive>(primitives.length);
-      for (let index = 0; index < primitives.length; index += 1) {
-        const primitive = primitives[index];
-        const topology = topologyList[topologyCursor++];
-        const token = previous?.tokenByIdentity.get(topology.identity) ?? allocateToken();
-        tokenByIdentity.set(topology.identity, token);
-        liveTokens.add(token);
+      const ownerPublicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner);
+      const effectivePublicId = ownerPublicId ?? context.inheritedPublicId;
+      const eventHostId = ownerPublicId ?? primitive.id ?? context.inheritedEventHostId;
 
-        const ownerPublicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner);
-        const effectivePublicId = ownerPublicId ?? context.inheritedPublicId;
-        const eventHostId = ownerPublicId ?? primitive.id ?? context.inheritedEventHostId;
+      hitTargets.set(
+        token,
+        Object.freeze({
+          identity: topology.identity,
+          semanticOwner: topology.semanticOwner,
+          ...(effectivePublicId === undefined ? {} : { publicId: effectivePublicId }),
+        }),
+      );
 
-        hitTargets.set(
-          token,
-          Object.freeze({
-            identity: topology.identity,
-            semanticOwner: topology.semanticOwner,
-            ...(effectivePublicId === undefined ? {} : { publicId: effectivePublicId }),
-          }),
-        );
-
-        if (collector !== undefined) {
-          if (effectivePublicId !== undefined) {
-            const list = collector.tokensByPublicId.get(effectivePublicId);
-            if (list === undefined) collector.tokensByPublicId.set(effectivePublicId, [token]);
-            else list.push(token);
-          }
-
-          const tracks = collector.primitiveTracksMap.get(primitive);
-          if (tracks !== undefined && tracks.length > 0) {
-            const entry: CanvasAnimatedEntry = { token, tracks };
-            collector.animatedEntries.push(entry);
-            collector.animatedEntryByIdentity.set(topology.identity, entry);
-
-            let hasVisible = false;
-            let hasEvent = false;
-            for (const track of tracks) {
-              if (!collector.hasAutoplayTrigger && isAutoplayTrigger(track)) collector.hasAutoplayTrigger = true;
-              if (track.trigger === 'visible') hasVisible = true;
-              else if (typeof track.trigger === 'object') hasEvent = true;
-            }
-
-            if (hasVisible) {
-              collector.visibleEntries.push(createVisibleEntry(token, primitive, context.parentMatrix));
-            }
-            if (hasEvent && eventHostId !== undefined) {
-              collector.eventEntries.push({ hostId: eventHostId, tracks });
-            }
-          }
+      if (collector !== undefined) {
+        if (effectivePublicId !== undefined) {
+          const list = collector.tokensByPublicId.get(effectivePublicId);
+          if (list === undefined) collector.tokensByPublicId.set(effectivePublicId, [token]);
+          else list.push(token);
         }
 
-        if (primitive.type === 'group') {
-          const childMatrix =
-            collector?.hasAnyVisibleTrack && primitive.transforms !== undefined && primitive.transforms.length > 0
-              ? multiplyAffine(context.parentMatrix, transformsToMatrix(primitive.transforms))
-              : context.parentMatrix;
-          stamped[index] = {
-            ...primitive,
-            id: token,
-            children: stampList(primitive.children, {
-              inheritedPublicId: effectivePublicId,
-              inheritedEventHostId: eventHostId,
-              parentMatrix: childMatrix,
-            }),
-          };
-        } else {
-          stamped[index] = { ...primitive, id: token };
+        const tracks = collector.primitiveTracksMap.get(primitive);
+        if (tracks !== undefined && tracks.length > 0) {
+          const entry: CanvasAnimatedEntry = { token, tracks };
+          collector.animatedEntries.push(entry);
+          collector.animatedEntryByIdentity.set(topology.identity, entry);
+
+          let hasVisible = false;
+          let hasEvent = false;
+          for (const track of tracks) {
+            if (!collector.hasAutoplayTrigger && isAutoplayTrigger(track)) collector.hasAutoplayTrigger = true;
+            if (track.trigger === 'visible') hasVisible = true;
+            else if (typeof track.trigger === 'object') hasEvent = true;
+          }
+
+          if (hasVisible) {
+            collector.visibleEntries.push(createVisibleEntry(token, primitive, context.parentMatrix));
+          }
+          if (hasEvent && eventHostId !== undefined) {
+            collector.eventEntries.push({ hostId: eventHostId, tracks });
+          }
         }
       }
-      return stamped;
-    };
 
-    const stampedPrimitives = stampList(snapshot.scene.primitives, {
-      inheritedPublicId: undefined,
-      inheritedEventHostId: undefined,
-      parentMatrix: AFFINE_IDENTITY,
-    });
+      if (primitive.type === 'group') {
+        const childMatrix =
+          collector?.hasAnyVisibleTrack && primitive.transforms !== undefined && primitive.transforms.length > 0
+            ? multiplyAffine(context.parentMatrix, transformsToMatrix(primitive.transforms))
+            : context.parentMatrix;
+        stamped[index] = {
+          ...primitive,
+          id: token,
+          children: stampList(primitive.children, {
+            inheritedPublicId: effectivePublicId,
+            inheritedEventHostId: eventHostId,
+            parentMatrix: childMatrix,
+          }),
+        };
+      } else {
+        stamped[index] = { ...primitive, id: token };
+      }
+    }
+    return stamped;
+  };
 
-    // 令牌化副本仅替换图元 id，直接共享源场景已校验的 resourceMap，避免再跑慢路径 visitSceneContent
-    const scene = sharePreparedSceneResources(snapshot.scene, {
-      ...snapshot.scene,
-      primitives: stampedPrimitives,
-    });
+  const stampedPrimitives = stampList(snapshot.scene.primitives, {
+    inheritedPublicId: undefined,
+    inheritedEventHostId: undefined,
+    parentMatrix: AFFINE_IDENTITY,
+  });
 
-    return new CanvasSceneIndex({
-      scene,
-      tokenByIdentity,
-      liveTokens,
-      tokensByPublicId: collector?.tokensByPublicId ?? EMPTY_TOKENS_BY_PUBLIC_ID,
-      hitTargets,
-      publicIdByOwner,
-      animatedEntries: collector?.animatedEntries ?? EMPTY_ANIMATED_ENTRIES,
-      animatedEntryByIdentity: collector?.animatedEntryByIdentity ?? EMPTY_ANIMATED_BY_IDENTITY,
-      visibleEntries: collector?.visibleEntries ?? EMPTY_VISIBLE_ENTRIES,
-      hasVisibleCamera,
-      eventEntries: collector?.eventEntries ?? EMPTY_EVENT_ENTRIES,
-      hasAutoplayTrigger: collector?.hasAutoplayTrigger ?? false,
-    });
-  }
+  // 令牌化副本仅替换图元 id，直接共享源场景已校验的 resourceMap，避免再跑慢路径 visitSceneContent
+  const scene = sharePreparedSceneResources(snapshot.scene, {
+    ...snapshot.scene,
+    primitives: stampedPrimitives,
+  });
 
-  private constructor(fields: CanvasSceneIndexFields) {
-    this.scene = fields.scene;
-    this.tokenByIdentity = fields.tokenByIdentity;
-    this.liveTokens = fields.liveTokens;
-    this.tokensByPublicId = fields.tokensByPublicId;
-    this.hitTargets = fields.hitTargets;
-    this.publicIdByOwner = fields.publicIdByOwner;
-    this.animatedEntries = fields.animatedEntries;
-    this.animatedEntryByIdentity = fields.animatedEntryByIdentity;
-    this.visibleEntries = fields.visibleEntries;
-    this.hasVisibleCamera = fields.hasVisibleCamera;
-    this.eventEntries = fields.eventEntries;
-    this.hasAutoplayTrigger = fields.hasAutoplayTrigger;
-  }
-}
+  return {
+    scene,
+    tokenByIdentity,
+    liveTokens,
+    tokensByPublicId: collector?.tokensByPublicId ?? EMPTY_TOKENS_BY_PUBLIC_ID,
+    hitTargets,
+    publicIdByOwner,
+    animatedEntries: collector?.animatedEntries ?? EMPTY_ANIMATED_ENTRIES,
+    animatedEntryByIdentity: collector?.animatedEntryByIdentity ?? EMPTY_ANIMATED_BY_IDENTITY,
+    visibleEntries: collector?.visibleEntries ?? EMPTY_VISIBLE_ENTRIES,
+    hasVisibleCamera,
+    eventEntries: collector?.eventEntries ?? EMPTY_EVENT_ENTRIES,
+    hasAutoplayTrigger: collector?.hasAutoplayTrigger ?? false,
+  };
+};

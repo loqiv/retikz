@@ -6,12 +6,12 @@ import {
   calculateDisplaySize,
   calculateMeetFit,
   getCanvasPixelRatio,
-  prepareRuntimeSceneContent,
+  prepareSceneContent,
   sharePreparedSceneResources,
 } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
 import { renderCanvasElement } from '../../emit';
-import type { PrimitiveAnimationResolution } from '../../emit';
+import type { InternalHitTestOptions } from '../../emit';
 import type { CanvasImageResolver } from './images';
 
 /** 全量与增量离屏位图需继承的宿主 CSS 绘制样式 */
@@ -42,36 +42,28 @@ export type CanvasIncrementalBitmap = CanvasDirtyBitmap | { kind: 'offscreen' };
 export type CanvasAnimationFrame = {
   /** 图元 ID 已替换为渲染器私有令牌的场景对象 */
   scene: Scene;
-  /** 将全局时钟时刻换算为场景根时间线时刻 */
-  resolveRootAnimationTime: (time: number) => number;
-  /** 是否允许根镜头动画采样 `manual` 触发轨道 */
-  includeManualCamera: boolean;
-  /** 按场景根镜头触发器键解析有效采样时刻 */
-  resolveCameraTriggerTime: (triggerKey: string, time: number) => number | undefined;
-  /** 按图元私有令牌解析当前帧的动画求值方式 */
-  resolvePrimitiveAnimation: (id: string | undefined, time: number) => PrimitiveAnimationResolution;
+  /** 按采样时刻构造完整的虚拟时钟绘制选项 */
+  resolveClockOptions: (time: number) => Omit<InternalHitTestOptions, 'context2d' | 'strokeTolerance'>;
 };
 
-type InputCreateBitmap = {
+/** 离屏全量与脏区位图绘制共用的基础输入 */
+export type InputBitmapRenderBase = {
   host: HTMLCanvasElement;
+  snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
+  hostStyle: CanvasHostStyle;
+  time: number | undefined;
+  getImage: CanvasImageResolver;
+};
+
+type InputCreateBitmap = InputBitmapRenderBase & {
   size: CanvasBitmapSize;
-  snapshot: SceneRuntimeSnapshot;
-  config: InputRenderRuntimeConfig;
-  hostStyle: CanvasHostStyle;
-  time: number | undefined;
   animationFrame: CanvasAnimationFrame | undefined;
-  getImage: CanvasImageResolver;
 };
 
-type InputCreateDirtyBitmap = {
-  host: HTMLCanvasElement;
+type InputCreateDirtyBitmap = InputBitmapRenderBase & {
   committedBitmap: HTMLCanvasElement;
-  snapshot: SceneRuntimeSnapshot;
-  config: InputRenderRuntimeConfig;
   devicePixelRatio: number | undefined;
-  hostStyle: CanvasHostStyle;
-  time: number | undefined;
-  getImage: CanvasImageResolver;
   dirtyBounds: BoundsRect;
   selectPrimitives: (repaintBounds: BoundsRect) => Array<ScenePrimitive>;
 };
@@ -141,18 +133,10 @@ export const createBitmap = (input: InputCreateBitmap): HTMLCanvasElement => {
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = size.width;
   bitmap.height = size.height;
-  renderCanvasElement(bitmap, animationFrame?.scene ?? prepareRuntimeSceneContent(snapshot.scene), {
+  if (animationFrame === undefined) prepareSceneContent(snapshot.scene);
+  renderCanvasElement(bitmap, animationFrame?.scene ?? snapshot.scene, {
+    ...(animationFrame === undefined ? {} : animationFrame.resolveClockOptions(time ?? 0)),
     time,
-    ...(animationFrame === undefined
-      ? {}
-      : {
-          rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0),
-          includeManualCamera: animationFrame.includeManualCamera,
-          resolveCameraTriggerTime: (triggerKey: string) =>
-            animationFrame.resolveCameraTriggerTime(triggerKey, time ?? 0),
-          resolvePrimitiveAnimation: (id: string | undefined) =>
-            animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
-        }),
     currentColor: hostStyle.currentColor,
     resolveCssVar: createHostCssVarResolver(host),
     getImage,
