@@ -63,7 +63,7 @@ export const commitCompositeReplay = (
     execution.runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
   );
 
-  execution.host.compositeDispatcher?.publishNestedIds?.(
+  frame.context.publishNestedIds?.(
     {
       ...occurrence,
       expansionPath: [...occurrence.expansionPath, { kind: CompileExpansionKind.Output, index: outputIndex }],
@@ -183,9 +183,9 @@ export const commitCompositeReplay = (
       const projectedChange = { ...change, entry: { ...change.entry, geometry: projectedLayout } };
 
       const changeOccurrence = transaction.namespaceChangeOccurrences[changeIndex] ?? occurrence;
-      execution.runtime.state.execution.withWarningOccurrence(
+      execution.runtime.state.execution.namespaceStack.commitForkChange(
+        projectedChange,
         replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, changeOccurrence),
-        () => execution.runtime.state.execution.namespaceStack.commitForkChange(projectedChange),
       );
 
       if (alreadyPublished === undefined) contribution.publications.push(projectedLayout);

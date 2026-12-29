@@ -1,3 +1,4 @@
+import type { IRClip } from '@retikz/core';
 import { createContractViolationError, guardProviderOutput, resolveClip } from '@retikz/core';
 
 import type { CompileRuntime, CompositeCompileOwner, CompositeReplay, SelectedPlacement } from '../../runtime';
@@ -21,6 +22,16 @@ export const preflightCompositeOutputs = (
       throw createContractViolationError(owner.label + ' cannot place the same bound child more than once.');
     placements.add(placement);
   };
+
+  const lowerClip = (clip: IRClip | undefined) =>
+    clip === undefined || runtime.context.layoutOnly !== undefined
+      ? undefined
+      : runtime.state.workspace.clipRegistry.lower(
+          resolveClip(clip, {
+            clipRegistry: runtime.env.registries.clipRegistry,
+            irPath: ['clip'],
+          }),
+        );
 
   const visitHandle = (handle: unknown): void => {
     if (handle === null || typeof handle !== 'object') {
@@ -57,16 +68,7 @@ export const preflightCompositeOutputs = (
 
     if (entry.child.kind === 'scope') {
       const { props } = entry.child;
-      const clip = guardProviderOutput(owner.label, () => props.clip);
-      const scopeClipPath =
-        clip === undefined || runtime.context.layoutOnly !== undefined
-          ? undefined
-          : runtime.state.workspace.clipRegistry.lower(
-              resolveClip(clip, {
-                clipRegistry: runtime.context.registries.clipRegistry,
-                irPath: ['clip'],
-              }),
-            );
+      const scopeClipPath = lowerClip(guardProviderOutput(owner.label, () => props.clip));
       preparedOutputs.set(handle, {
         output: entry.child,
         ...(scopeClipPath === undefined ? {} : { scopeClipPath }),
@@ -104,15 +106,7 @@ export const preflightCompositeOutputs = (
       );
     }
 
-    const wrapperClipPath =
-      entry.child.wrapper?.clip === undefined || runtime.context.layoutOnly !== undefined
-        ? undefined
-        : runtime.state.workspace.clipRegistry.lower(
-            resolveClip(entry.child.wrapper.clip, {
-              clipRegistry: runtime.context.registries.clipRegistry,
-              irPath: ['clip'],
-            }),
-          );
+    const wrapperClipPath = lowerClip(entry.child.wrapper?.clip);
     preparedReplays.set(entry.child.replay, {
       transaction,
       ...(wrapperClipPath === undefined ? {} : { wrapperClipPath }),

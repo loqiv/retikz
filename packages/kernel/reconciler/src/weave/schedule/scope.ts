@@ -10,16 +10,16 @@ import { assembleWeaveOutput } from './output';
 import type { WeaveElementExecution, WeaveExecutionRuntime } from './types';
 
 // 局部端点和偏移各不超过 2^52 时，整数平移及其反投影不会丢失精度
-const exactComponent = (value: number) =>
+const isExactComponent = (value: number) =>
   Number.isInteger(value) && !Object.is(value, -0) && Math.abs(value) <= 2 ** 52;
-const exactPlacement = (scope: Omit<IRScope, 'children'>) =>
-  (scope.position === undefined || (Array.isArray(scope.position) && scope.position.every(exactComponent))) &&
+const isExactPlacement = (scope: Omit<IRScope, 'children'>) =>
+  (scope.position === undefined || (Array.isArray(scope.position) && scope.position.every(isExactComponent))) &&
   (!scope.transforms?.length ||
     (scope.position === undefined &&
       scope.transforms.length === 1 &&
       scope.transforms[0].kind === 'translate' &&
-      exactComponent(scope.transforms[0].x) &&
-      exactComponent(scope.transforms[0].y)));
+      isExactComponent(scope.transforms[0].x) &&
+      isExactComponent(scope.transforms[0].y)));
 
 /** 准备 Scope 子执行环境，返回是否需要通知子项重新检查上下文 */
 export const prepareScheduledScope = (
@@ -66,14 +66,14 @@ export const prepareScheduledScope = (
     snapshot.entries === transaction.readState(entry).children &&
     !previous.referenceReads.length &&
     canReuse(entry) &&
-    doesContextMatch(run, entry, false, false) &&
+    doesContextMatch(run, entry, { checkInheritance: false }) &&
     isInheritanceEqual(previous.resolve?.value.inheritance, canon.inheritance)
   ) {
     const { clip: oldClip, ...oldProps } = previous.origin.own;
     const { clip, ...props } = own;
     // ⚡子贡献写入时会使快照失效；只改裁剪无需再逐项比较或复制 children
     if (clip !== oldClip && isJsonStructurallyEqual(oldProps, props)) selected = snapshot;
-    else if (snapshot.localPlacement && clip === oldClip && exactPlacement(own)) {
+    else if (snapshot.localPlacement && clip === oldClip && isExactPlacement(own)) {
       const { position: _oldPosition, transforms: _oldTransforms, ...oldRest } = oldProps;
       const { position: _position, transforms: _transforms, ...rest } = props;
       if (isJsonStructurallyEqual(oldRest, rest)) {
@@ -128,7 +128,7 @@ export const prepareScheduledScope = (
     previous?.origin.own.paintOnly !== own.paintOnly ||
     (!!execution.scope.childFrame.context.paintOnly &&
       !!previous?.compile?.context.preparation.positionTarget !== !!execution.scope.preparation.positionTarget) ||
-    !doesContextMatch(run, entry, false, false) ||
+    !doesContextMatch(run, entry, { checkInheritance: false }) ||
     !isInheritanceEqual(entry.current?.resolve?.value.inheritance, execution.scope.childFrame.context.inheritance) ||
     !isObjectPropertiesEqual(
       entry.current?.compile?.context.preparation.preliminaryTransforms,
@@ -200,7 +200,7 @@ export const publishScheduledScope = (
         }
       }
     }
-    let localPlacement = exactPlacement(state.origin.own);
+    let localPlacement = isExactPlacement(state.origin.own);
     const closed =
       (state.origin.own.clip !== undefined || localPlacement) &&
       state.parent.type === 'root' &&
@@ -224,7 +224,7 @@ export const publishScheduledScope = (
           return localPlacement || state.origin.own.clip !== undefined;
         }
         const resolved = transaction.readState(child).resolve?.value;
-        return localPlacement && !!resolved && isLocalPolyline(resolved, exactComponent);
+        return localPlacement && !!resolved && isLocalPolyline(resolved, isExactComponent);
       });
     state.publishedChildren = closed
       ? { entries: state.children, state: steps.childFrame.state, localPlacement }

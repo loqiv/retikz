@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
 import { RetikzReconcilerError } from '../../src/error';
-import { createSharedCompileContext, isReferenceGeometryEqual } from '../../src/execute';
+import { buildSharedCompileEnv, isReferenceGeometryEqual } from '../../src/execute';
 import { WeaveManager } from '../../src/weave';
 import type { WeaveBinding } from '../helpers/atomic-runtime';
 import { compileTestResult } from '../helpers/compilation';
@@ -36,7 +36,7 @@ describe('独立元素编译', () => {
     expect(layout).toEqual(original);
   });
   it('查询回调真实异常保留 cause，不误判为依赖等待', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const failure = new Error('lookup failed');
     const bindings = new Map<string, WeaveBinding>();
     bindings.get = () => {
@@ -74,7 +74,7 @@ describe('独立元素编译', () => {
         return BUILTIN_SHAPES.get('rectangle')!.emit(...args);
       },
     };
-    const shared = createSharedCompileContext({ shapes: [definition] });
+    const shared = buildSharedCompileEnv({ shapes: [definition] });
     const result = testCompileNode(
       { type: 'node', position: [2, 3], shape: 'counted' },
       {
@@ -134,7 +134,7 @@ describe('独立元素编译', () => {
   });
 
   it('引用从 pending 就绪后可重算，祖先包络引用仍报错', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const context = { shared, style: resolveScopeInheritance({}), irPath: ['a'] };
     const input: IRCoordinate = { type: 'coordinate', id: 'c', position: { direction: 'right', of: 'a' } };
     expect(
@@ -175,7 +175,7 @@ describe('独立元素编译', () => {
   });
 
   it('独立编译的不同渐变内容具有不同资源身份', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const context = { shared, style: resolveScopeInheritance({}), irPath: [] };
     const first = testCompileNode(
       {
@@ -215,7 +215,7 @@ describe('独立元素编译', () => {
     expect(first.compiled.output.resources.paints[0].id).not.toBe(second.compiled.output.resources.paints[0].id);
   });
   it('未就绪引用返回 pending，不暴露半成品', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const pending = testCompileCoordinate(
       { type: 'coordinate', id: 'b', position: { direction: 'right', of: 'a' } },
       {
@@ -248,7 +248,7 @@ describe('独立元素编译', () => {
   });
 
   it('独立 Path 与全量路径生成相同输出', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const input = {
       type: 'path' as const,
       children: [
@@ -272,7 +272,7 @@ describe('独立元素编译', () => {
   });
   it('节点使用完整编译相同的测量与绘制语义', () => {
     const input: IRNode = { type: 'node', id: 'a', position: [12, 24], text: 'hello' };
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const result = testCompileNode(input, {
       shared,
       style: resolveScopeInheritance({}),
@@ -288,7 +288,7 @@ describe('独立元素编译', () => {
   });
 
   it('Scope 默认样式经同一规则作用于节点', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const scope = { defaults: { node: { style: { fill: 'red' as const } } } };
     const input: IRNode = { type: 'node', position: [0, 0] };
     const result = testCompileNode(input, {

@@ -3,7 +3,7 @@ import { createContractViolationError, layoutNodeBody, measureNodeBody, resolveN
 import { boundsOf, boundsToRect } from '@retikz/math';
 
 import type { CompileRuntime } from '../../runtime';
-import { createCompileChildPath } from '../../shared';
+import { buildCompileChildPath } from '../../shared';
 import { createTreePositionContext } from '../_shared';
 
 /** 普通正文只消费有效宽度上限或内在宽度模式 */
@@ -41,11 +41,11 @@ export const findNodeMeasurement = (
   const state = runtime.state.composite;
   const prefix = nodePrefix(runtime, child, inheritance);
   const width = proposal === undefined ? 'natural' : widthConstraint(proposal);
-  const entry = state.getMeasurement(prefix + width);
+  const entry = state.touchMeasurement(prefix + width);
   if (entry?.layout && entry.result.axis === 'both') return { layout: entry.layout, size: entry.result };
   if (typeof width !== 'number') return;
   // 居中主体的自然宽度未舍入，可容纳时求解器不会进入重排分支
-  const natural = state.getMeasurement(prefix + 'natural');
+  const natural = state.touchMeasurement(prefix + 'natural');
   if (
     natural?.layout &&
     natural.layout.placement === undefined &&
@@ -65,15 +65,21 @@ const calculateLocalNodeLayout = (
 ) => {
   const cached = findNodeMeasurement(runtime, child, inheritance, proposal);
   if (cached && !full) return { size: cached.size };
-  const irPath = createCompileChildPath([], 0);
+  const irPath = buildCompileChildPath([], 0);
   const diagnostics = { warned: false };
   const warn = () => {
     diagnostics.warned = true;
   };
-  const { registries, layout, host } = runtime.context;
+  const {
+    registries: { shapeRegistry, boundaryRegistry, patternRegistry },
+    layout,
+    host,
+  } = runtime.env;
   const canon = resolveNode(child, {
-    ...registries,
-    ...layout,
+    shapeRegistry,
+    boundaryRegistry,
+    patternRegistry,
+    round: layout.round,
     isInlineMathEnabled: host.lowerTex !== undefined,
     scopeDefaults: inheritance.defaults,
     theme: inheritance.theme,

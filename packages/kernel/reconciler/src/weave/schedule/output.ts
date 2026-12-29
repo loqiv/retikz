@@ -4,9 +4,12 @@ import { isObjectPropertiesEqual } from '@retikz/foundation';
 import {
   bindScopeOutputAnimations,
   createDuplicateWarning,
+  createSubtreeCompileState,
   createTreePositionContext,
   importSceneResources,
+  isRootDuplicateWarning,
   NamespaceStack,
+  rebaseDuplicateWarningDepth,
   recordPrimitiveZIndex,
   visitDuplicateSiblingKeys,
 } from '../../execute';
@@ -15,21 +18,9 @@ import { materializeWeaveOutput } from '../contribution';
 import { assembleWeaveScopeOutput } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { buildParentContext, getOrCreateNamespace, getOrCreateOwner } from './binding';
-import { prepareWeaveEntry, prepareWeaveProjection } from './dependency';
+import { ancestorsOf, prepareWeaveEntry, prepareWeaveProjection } from './dependency';
 import { outputTaskAddress, prepareTaskAddress } from './task';
 import type { WeaveAssembledOutput, WeaveElementExecution, WeaveExecutionRuntime } from './types';
-
-/** 创建单个输出块的局部收集容器 */
-export const createWeaveOutputState = (): SubtreeCompileState => ({
-  primitives: [],
-  paths: [],
-  geometries: [],
-  publications: [],
-  bounds: [],
-  allocations: [],
-  alignmentGuides: [],
-  artifacts: [],
-});
 
 /** 按声明顺序发布已完成的局部贡献 */
 export const appendWeaveOutput = (
@@ -98,9 +89,14 @@ export const assembleWeaveOutput = (run: WeaveExecutionRuntime, entry: WeaveEntr
   if (entry.type !== 'scope') {
     const state = transaction.readState(entry);
     const contribution = state.contribution!;
-    for (const warning of contribution.diagnostics)
-      if (warning.code !== BuiltinCompileWarningCode.DuplicateNodeId)
-        runtime.state.workspace.diagnosticCollector.collect(warning);
+    let outerNamespaceDepth: number | undefined;
+    for (const warning of contribution.diagnostics) {
+      if (isRootDuplicateWarning(warning)) continue;
+      outerNamespaceDepth ??= ancestorsOf(run, entry).filter(
+        scope => transaction.readState(scope).origin.own.localNamespace,
+      ).length;
+      runtime.state.workspace.diagnosticCollector.collect(rebaseDuplicateWarningDepth(warning, outerNamespaceDepth));
+    }
     // ⚡无来源、资源和图元时，直接返回原贡献；布局、分配、辅助线和产物仍由父级收集
     if (
       tracker === undefined &&
@@ -133,19 +129,18 @@ export const assembleWeaveOutput = (run: WeaveExecutionRuntime, entry: WeaveEntr
   }
 
   const scope = transaction.readState(entry);
-  const childState = createWeaveOutputState();
+  const childState = createSubtreeCompileState();
   // ⚡具名 Scope 只投影自己的包络，输出收集无需再复制子布局
   const includeLayouts = scope.origin.own.id === undefined && !buildParentContext(run, scope.parent).skipGeometries;
   for (const child of scope.children) appendWeaveOutput(childState, assembleWeaveOutput(run, child), includeLayouts);
-  const result = createWeaveOutputState();
+  const result = createSubtreeCompileState();
   importSceneResources(
     scope.compile?.resources ?? { paints: [], clips: [] },
     runtime.state.workspace.paintRegistry,
     runtime.state.workspace.clipRegistry,
   );
   for (const warning of scope.compile?.diagnostics ?? [])
-    if (warning.code !== BuiltinCompileWarningCode.DuplicateNodeId)
-      runtime.state.workspace.diagnosticCollector.collect(warning);
+    if (!isRootDuplicateWarning(warning)) runtime.state.workspace.diagnosticCollector.collect(warning);
   let compiled = scope.compile!.value;
   let outputDiagnostics = scope.compile?.outputDiagnostics ?? [];
   if (changedOutputs.has(entry)) {
@@ -206,7 +201,7 @@ export const collectWeaveEntryLayout = (
   } = run;
   if (entry.type !== 'scope') return transaction.readState(entry).contribution!.output;
   const state = transaction.readState(entry);
-  const children = createWeaveOutputState();
+  const children = createSubtreeCompileState();
   for (const child of state.children) {
     if (child.type === 'path') continue;
     prepareWeaveEntry(run, child);
@@ -217,7 +212,7 @@ export const collectWeaveEntryLayout = (
       includeLayouts,
     );
   }
-  const result = createWeaveOutputState();
+  const result = createSubtreeCompileState();
   const compiled = state.compile!.value;
   const parent = buildParentContext(run, state.parent);
   if (includeLayouts && (!(state.origin.own.paintOnly || parent.paintOnly) || parent.collectPaintGeometry))

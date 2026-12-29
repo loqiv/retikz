@@ -9,7 +9,7 @@ import type {
   NamespaceFrameChange,
   SceneProvenanceCapture,
   ScopeExecutionSteps,
-  SubtreeCompileRuntime,
+  SubtreeCompileFrame,
   SubtreeCompileState,
 } from '../../execute';
 import type { WeaveScopeExecutionResult } from '../element';
@@ -38,7 +38,7 @@ export type WeaveUpdateRequest = {
 export type WeaveElementExecution = {
   runtime: CompileRuntime;
   executor: CompileElementExecutor;
-  frame: SubtreeCompileRuntime;
+  frame: SubtreeCompileFrame;
   bindings: ReadonlyArray<NamespaceFrameChange>;
   /** Composite 准备和延迟路径的实际读取 */
   reads?: Array<WeaveReferenceRead>;
@@ -102,8 +102,6 @@ export type WeaveExecutionContext = {
 export type WeaveExecutionSelection = {
   /** 判断该条目是否允许使用旧阶段产物 */
   canReuse: (entry: WeaveEntry) => boolean;
-  /** 驱动选定的清洁贡献 */
-  retained: ReadonlyMap<WeaveEntry, WeaveContribution>;
   /** 待计算或待验证的声明 */
   pending: Map<WeaveEntry, WeaveUpdateRequest>;
 };
@@ -121,7 +119,7 @@ export type WeaveExecutionRuntime = {
   /** 根元素执行器 */
   readonly rootExecutor: CompileElementExecutor;
   /** 根输出帧 */
-  readonly rootFrame: SubtreeCompileRuntime;
+  readonly rootFrame: SubtreeCompileFrame;
   /** 局部作用域 ID 分配器 */
   readonly scopeIds: IdAllocator;
   /** 本批已初始化的条目执行记录 */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { IRScene } from '../../../../core/src';
 import { RetikzReconcilerError } from '../../../src/error';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 import type { CompileOptions } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -49,13 +49,13 @@ describe('编译配置数值边界', () => {
   });
 
   it('接受零边界配置', () => {
-    const shared = createSharedCompileContext({ precision: 0, maxCompositeDepth: 0 });
+    const shared = buildSharedCompileEnv({ precision: 0, maxCompositeDepth: 0 });
     expect(shared.layout.round(1.6)).toBe(2);
     expect(shared.limits.maxCompositeDepth).toBe(0);
   });
 
   it('精度倍率的有限边界仍可舍入小坐标', () => {
-    const shared = createSharedCompileContext({ precision: 308 });
+    const shared = buildSharedCompileEnv({ precision: 308 });
     expect(shared.layout.round(0.1)).toBeCloseTo(0.1);
   });
 });

@@ -223,7 +223,8 @@ export class CompositeCompileState {
     return identity;
   }
 
-  getMeasurement(key: string): CachedMeasurement | undefined {
+  /** 读取并刷新命中条目的 LRU 新近度 */
+  touchMeasurement(key: string): CachedMeasurement | undefined {
     const result = this.measurements.get(key);
     if (result !== undefined) {
       this.measurements.delete(key);

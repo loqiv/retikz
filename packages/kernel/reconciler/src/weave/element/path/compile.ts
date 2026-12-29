@@ -83,7 +83,7 @@ export const preparePathCompilation = (
   // 不调用标准描边的扩展也能保留目标与已求布局，描边启用、线宽、扩展原始载荷和标记输入均为几何事实
   if (
     targetsEqual &&
-    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, true, false) &&
+    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includePaint: false }) &&
     isJsonStructurallyEqual(old.definitionPath, current.definitionPath) &&
     isStrokeBindingsEqual(old.stroke, current.stroke)
   ) {
@@ -165,10 +165,10 @@ export const preparePathCompilation = (
   // 填色和描边色只影响绘制；保留箭头绑定与打断标签等主体布局依赖
   const bodyLayoutEqual =
     geometryEqual &&
-    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false, false) &&
+    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includeMarks: false, includePaint: false }) &&
     isStrokeBindingsEqual(old.stroke, current.stroke, false);
   if (bodyLayoutEqual) nextLayout.body = layout?.body;
-  if (bodyLayoutEqual && isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false)) {
+  if (bodyLayoutEqual && isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includeMarks: false })) {
     nextEmit.body = emit?.body;
     nextEmit.arrows = emit?.arrows;
     if (nextEmit.body !== undefined) primitives.push(nextEmit.body);

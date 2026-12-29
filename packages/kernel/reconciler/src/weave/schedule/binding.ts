@@ -19,7 +19,9 @@ import {
   assembleCompileSubtree,
   CompileElementExecutor,
   createDuplicateWarning,
+  createSubtreeCompileState,
   NamespaceStack,
+  withCompileWarningOccurrence,
 } from '../../execute';
 import { isInheritanceEqual } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
@@ -143,12 +145,12 @@ export const scopeFacts = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry) =
 export const doesContextMatch = (
   run: WeaveExecutionRuntime,
   entry: WeaveEntry,
-  finalParent = false,
-  inheritance = true,
+  options: { checkFinalParent?: boolean; checkInheritance?: boolean } = {},
 ): boolean => {
+  const { checkFinalParent = false, checkInheritance = true } = options;
   const { transaction } = run.context;
   if (
-    inheritance &&
+    checkInheritance &&
     !isInheritanceEqual(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance)
   )
     return false;
@@ -170,7 +172,7 @@ export const doesContextMatch = (
       )
     )
       return false;
-    if (finalParent && index === 0) {
+    if (checkFinalParent && index === 0) {
       prepareWeaveProjection(run, ancestor);
       if (
         !isObjectPropertiesEqual(
@@ -258,9 +260,8 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
   const existing = run.executions.get(entry);
   if (existing !== undefined) return existing;
   const {
-    context: { runtime, transaction, names },
+    context: { runtime, transaction },
     selection: { pending },
-    namespaces,
     scopeIds,
     queue,
   } = run;
@@ -270,12 +271,7 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
   const parentContext = buildParentContext(run, parent);
   const state = transaction.editState(entry);
   state.origin = { ...state.origin, context: parentContext.inheritance };
-  const namespaceOwner = names.namespaceOf(entry);
-  let identity = namespaces.get(namespaceOwner);
-  if (identity === undefined) {
-    identity = {} as CompileNamespaceKey;
-    namespaces.set(namespaceOwner, identity);
-  }
+  const identity = getOrCreateNamespace(run, entry);
   const namespace: NamespaceStack = new NamespaceStack(
     {
       rootIdentity: identity,
@@ -286,7 +282,9 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
         const outerDepth = ancestorsOf(run, entry).filter(
           scope => transaction.readState(scope).origin.own.localNamespace,
         ).length;
-        runtime.state.workspace.diagnosticCollector.collect(createDuplicateWarning(info, outerDepth));
+        runtime.state.workspace.diagnosticCollector.collect(
+          withCompileWarningOccurrence(createDuplicateWarning(info, outerDepth), info.occurrence),
+        );
       },
     },
     scopeIds,
@@ -308,7 +306,7 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
       transformChains: chains,
       skipGeometries: entry.type === 'scope' && parentContext.skipGeometries,
     },
-    state: executor.createRootRuntime().state,
+    state: createSubtreeCompileState(),
   };
   const execution = { runtime: candidate, executor, frame, bindings: [] };
   run.executions.set(entry, execution);

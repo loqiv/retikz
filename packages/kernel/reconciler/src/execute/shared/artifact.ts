@@ -15,9 +15,9 @@ export const formatCompileOccurrence = (locator: CompileOccurrenceLocator): stri
   locator.expansionPath.map(({ kind, index }) => `::${kind}[${index}]`).join('');
 
 /**
- * 创建声明子元素相对输入根的完整属性路径
+ * 构建声明子元素相对输入根的完整属性路径
  */
-export const createCompileChildPath = (prefix: PropertyPath, index: number): PropertyPath => [
+export const buildCompileChildPath = (prefix: PropertyPath, index: number): PropertyPath => [
   ...prefix,
   'children',
   index,

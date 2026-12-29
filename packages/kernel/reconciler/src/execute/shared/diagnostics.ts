@@ -1,6 +1,6 @@
 import type { CompileOccurrenceLocator, CompileWarning } from '@retikz/core';
 import { BuiltinCompileWarningCode, compareCompileOccurrences } from '@retikz/core';
-import { formatPropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileNamespaceKey } from '../provenance';
@@ -17,6 +17,8 @@ export type DuplicateRegistration = {
   duplicateIrPaths: ReadonlyArray<PropertyPath>;
   /** 本次触发重名的最新声明位置；省略时回退读取 duplicateIrPaths 末项 */
   irPath?: PropertyPath;
+  /** 本次触发重名的显式编译出现位置 */
+  occurrence?: CompileOccurrenceLocator;
 };
 
 /** 执行器内部来源标记，不进入公开绘图诊断契约 */
@@ -28,22 +30,53 @@ const duplicateWarningContext = Symbol('duplicateWarningContext');
 /** 内部已采纳诊断发布钩子，仅在最终提交发布阶段触发一次，不进入枚举或公开字段 */
 const compileWarningPublishHook = Symbol('compileWarningPublishHook');
 
+type DuplicateWarningMetadata = {
+  namespace: CompileNamespaceKey;
+  id: string;
+  frameDepth: number;
+  info: DuplicateRegistration;
+  frameDepthOffset: number;
+};
+
 /** 保留分组与内部发布钩子的诊断记录 */
 type DuplicateCompileWarning = CompileWarning & {
   [compileWarningOccurrence]?: CompileOccurrenceLocator;
-  [duplicateWarningContext]?: Pick<DuplicateRegistration, 'namespace' | 'id'>;
+  [duplicateWarningContext]?: DuplicateWarningMetadata;
   [compileWarningPublishHook]?: () => void;
 };
 
 /** 为内部 warning 绑定仅在最终采纳发布时触发一次的回调，不改变公开结构 */
 export const attachCompileWarningPublishHook = (warning: CompileWarning, onPublish: (() => void) | undefined): void => {
   if (onPublish === undefined) return;
-  Object.defineProperty(warning, compileWarningPublishHook, { value: onPublish });
+  let pending: (() => void) | undefined = onPublish;
+  const publishOnce = (): void => {
+    const callback = pending;
+    if (callback === undefined) return;
+    pending = undefined;
+    callback();
+  };
+  Object.defineProperty(warning, compileWarningPublishHook, { value: publishOnce });
 };
 
 /** 读取绑定在内部 warning 上的已采纳发布回调 */
 export const compileWarningPublishHookOf = (warning: CompileWarning): (() => void) | undefined =>
   (warning as DuplicateCompileWarning)[compileWarningPublishHook];
+
+/** 判断诊断是否属于可由顶层声明重建重新派发的根命名空间重名告警 */
+export const isRootDuplicateWarning = (warning: CompileWarning): boolean =>
+  (warning as DuplicateCompileWarning)[duplicateWarningContext]?.frameDepth === 0;
+
+/** 祖先 `localNamespace` 变化后，为复用的局部重名诊断刷新外层命名空间深度偏移 */
+export const rebaseDuplicateWarningDepth = (warning: CompileWarning, frameDepthOffset: number): CompileWarning => {
+  const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
+  if (duplicate === undefined || duplicate.frameDepth === 0 || duplicate.frameDepthOffset === frameDepthOffset) {
+    return warning;
+  }
+  return replaceCompileWarningOccurrence(
+    createDuplicateWarning(duplicate.info, frameDepthOffset),
+    compileWarningOccurrenceOf(warning),
+  );
+};
 
 /** 延迟格式化重复 id warning，避免同命名空间多次重名时对中间覆盖态重复拼接完整路径列表 */
 export const createDuplicateWarning = (info: DuplicateRegistration, frameDepthOffset = 0): CompileWarning => {
@@ -70,7 +103,15 @@ export const createDuplicateWarning = (info: DuplicateRegistration, frameDepthOf
     configurable: true,
     get: formatMessage,
   });
-  Object.defineProperty(warning, duplicateWarningContext, { value: { namespace: info.namespace, id: info.id } });
+  Object.defineProperty(warning, duplicateWarningContext, {
+    value: {
+      namespace: info.namespace,
+      id: info.id,
+      frameDepth: info.frameDepth,
+      info,
+      frameDepthOffset,
+    },
+  });
   return warning;
 };
 
@@ -121,7 +162,7 @@ export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): A
     }
     names.set(duplicate.id, index);
   });
-  return warnings
+  const sorted = warnings
     .filter((warning, index) => {
       const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
       return duplicate === undefined || grouped.get(duplicate.namespace)?.get(duplicate.id) === index;
@@ -143,6 +184,16 @@ export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): A
     .sort((left, right) =>
       compareCompileOccurrences(compileWarningOccurrenceOf(left), compileWarningOccurrenceOf(right)),
     );
+  // 同一节点、同一连接面回退在多消费者各自独立观测时可能重复收集，按最终 occurrence 顺序保留首条
+  let seenBoundaryFallbacks: Set<string> | undefined;
+  return sorted.filter(warning => {
+    if (warning.code !== BuiltinCompileWarningCode.BoundaryTightFallback) return true;
+    seenBoundaryFallbacks ??= new Set();
+    const key = `${encodePropertyPath(warning.path)}\u0000${warning.message}`;
+    if (seenBoundaryFallbacks.has(key)) return false;
+    seenBoundaryFallbacks.add(key);
+    return true;
+  });
 };
 
 /** 把结构化编译 warning 格式化为统一的可读消息 */

@@ -42,36 +42,36 @@ export const isReferenceGeometryEqual = (
       return false;
     }
   }
-  const prevProjected = previous.geometry.projected;
-  const currProjected = current.geometry.projected;
-  const prevInverse = prevProjected?.transform.inverse;
-  const currInverse = currProjected?.transform.inverse;
+  const previousProjected = previous.geometry.projected;
+  const currentProjected = current.geometry.projected;
+  const previousInverse = previousProjected?.transform.inverse;
+  const currentInverse = currentProjected?.transform.inverse;
   const projectedEqual =
-    prevProjected === currProjected ||
-    (prevProjected !== undefined &&
-      currProjected !== undefined &&
-      isJsonStructurallyEqual(prevProjected.rect, currProjected.rect) &&
-      isJsonStructurallyEqual(prevProjected.margin, currProjected.margin) &&
-      prevProjected.transform.canApplyForwardMatrix === currProjected.transform.canApplyForwardMatrix &&
-      (prevProjected.transform.canApplyForwardMatrix
-        ? prevProjected.transform.forward[0] === currProjected.transform.forward[0] &&
-          prevProjected.transform.forward[1] === currProjected.transform.forward[1] &&
-          prevProjected.transform.forward[2] === currProjected.transform.forward[2] &&
-          prevProjected.transform.forward[3] === currProjected.transform.forward[3] &&
-          prevProjected.transform.forward[4] === currProjected.transform.forward[4] &&
-          prevProjected.transform.forward[5] === currProjected.transform.forward[5] &&
-          (prevInverse === currInverse ||
-            (prevInverse !== null &&
-              prevInverse !== undefined &&
-              currInverse !== null &&
-              currInverse !== undefined &&
-              prevInverse[0] === currInverse[0] &&
-              prevInverse[1] === currInverse[1] &&
-              prevInverse[2] === currInverse[2] &&
-              prevInverse[3] === currInverse[3] &&
-              prevInverse[4] === currInverse[4] &&
-              prevInverse[5] === currInverse[5]))
-        : isJsonStructurallyEqual(prevProjected.transform.chain, currProjected.transform.chain)));
+    previousProjected === currentProjected ||
+    (previousProjected !== undefined &&
+      currentProjected !== undefined &&
+      isJsonStructurallyEqual(previousProjected.rect, currentProjected.rect) &&
+      isJsonStructurallyEqual(previousProjected.margin, currentProjected.margin) &&
+      previousProjected.transform.canApplyForwardMatrix === currentProjected.transform.canApplyForwardMatrix &&
+      (previousProjected.transform.canApplyForwardMatrix
+        ? previousProjected.transform.forward[0] === currentProjected.transform.forward[0] &&
+          previousProjected.transform.forward[1] === currentProjected.transform.forward[1] &&
+          previousProjected.transform.forward[2] === currentProjected.transform.forward[2] &&
+          previousProjected.transform.forward[3] === currentProjected.transform.forward[3] &&
+          previousProjected.transform.forward[4] === currentProjected.transform.forward[4] &&
+          previousProjected.transform.forward[5] === currentProjected.transform.forward[5] &&
+          (previousInverse === currentInverse ||
+            (previousInverse !== null &&
+              previousInverse !== undefined &&
+              currentInverse !== null &&
+              currentInverse !== undefined &&
+              previousInverse[0] === currentInverse[0] &&
+              previousInverse[1] === currentInverse[1] &&
+              previousInverse[2] === currentInverse[2] &&
+              previousInverse[3] === currentInverse[3] &&
+              previousInverse[4] === currentInverse[4] &&
+              previousInverse[5] === currentInverse[5]))
+        : isJsonStructurallyEqual(previousProjected.transform.chain, currentProjected.transform.chain)));
 
   return (
     previous.shape.definition === current.shape.definition &&

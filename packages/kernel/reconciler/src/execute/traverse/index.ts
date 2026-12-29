@@ -11,6 +11,7 @@ export {
   createPathCompileContext,
   createPathResolveContext,
   queuePathChild,
+  resolveCoordinateInput,
 } from './leaf';
 export type { PendingPathEmission } from './leaf';
 export * from './scene';
@@ -19,6 +20,8 @@ export {
   emitScopeGroup,
   needsScopeEnvelope,
   prepareScopeExecution,
+  projectScopeChildAllocationsAndGuides,
+  projectScopeChildBounds,
   shouldEmitScopeGroup,
 } from './scope';
 export type { ScopeExecutionSteps } from './scope';

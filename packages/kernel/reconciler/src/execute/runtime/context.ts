@@ -36,7 +36,7 @@ import type { CompileOptions } from '../types';
 const DEFAULT_MAX_COMPOSITE_DEPTH = 32;
 
 /** 已合并内置与调用方定义的有效编译注册表 */
-export type CompileContextRegistries = {
+export type CompileEnvRegistries = Readonly<{
   /** 形状定义索引 */
   shapeRegistry: ReadonlyMap<string, ShapeDefinition>;
   /** 连接面定义索引 */
@@ -55,47 +55,47 @@ export type CompileContextRegistries = {
   compositeRegistry: CompositeRegistry;
   /** 主题定义索引 */
   themeRegistry: ReadonlyMap<string, ThemeDefinition>;
-};
+}>;
 
 /** 编译使用的宿主服务，诊断出口由单次工作区持有 */
-export type CompileContextHost = {
+export type CompileEnvHost = Readonly<{
   /** 已补齐默认实现的文字度量函数；根 Runtime 为本次执行包装缓存 */
   measureText: TextMeasurer;
   /** 运行时注入的 TeX lowering 钩子 */
   lowerTex?: TexLowerer;
-};
+}>;
 
 /** 已补齐默认值的布局与输出配置 */
-export type CompileContextLayout = {
+export type CompileEnvLayout = Readonly<{
   /** Scene 输出 rounder，由 precision 创建 */
   round: (n: number) => number;
-};
+}>;
 
 /** 编译展开与资源转换的遍历限制 */
-export type CompileContextLimits = {
+export type CompileEnvLimits = Readonly<{
   /** 复合编译的嵌套深度上限 */
   maxCompositeDepth: number;
   /** 单次裁剪转换允许访问的声明数量 */
   maxClipDepth: number;
-};
+}>;
 
 /** 同一会话内可跨次执行共享的编译配置与服务，不持有输入树或本次资源工作区 */
-export type SharedCompileContext = {
+export type SharedCompileEnv = Readonly<{
   /** 跨次复用的有效定义索引 */
-  registries: CompileContextRegistries;
+  registries: CompileEnvRegistries;
   /** 宿主注入的稳定服务 */
-  host: CompileContextHost;
+  host: CompileEnvHost;
   /** 已补齐默认值的布局与输出配置 */
-  layout: CompileContextLayout;
+  layout: CompileEnvLayout;
   /** 编译展开与资源转换的遍历限制 */
-  limits: CompileContextLimits;
-};
+  limits: CompileEnvLimits;
+}>;
 
-/** 共享编译上下文的创建选项，不包含单次输入、观测及诊断接收器 */
-export type SharedCompileContextOptions = Omit<CompileOptions, 'onWarn' | 'compositeInputs' | 'padding'>;
+/** 共享编译环境的构建选项，不包含单次输入、观测及诊断接收器 */
+export type SharedCompileEnvOptions = Omit<CompileOptions, 'onWarn' | 'compositeInputs' | 'padding'>;
 
-/** 创建共享编译上下文；服务或定义行为变化时必须替换共享上下文 */
-export const createSharedCompileContext = (options: SharedCompileContextOptions = {}): SharedCompileContext => {
+/** 构建共享编译环境；服务或定义行为变化时必须替换共享环境 */
+export const buildSharedCompileEnv = (options: SharedCompileEnvOptions = {}): SharedCompileEnv => {
   const precision = options.precision ?? DEFAULT_PRECISION;
   if (!Number.isInteger(precision) || precision < 0 || !Number.isFinite(10 ** precision)) {
     throw new RetikzReconcilerError(
@@ -164,6 +164,3 @@ export type ExecutionCompileContext = {
   /** 仅布局试算模式：`bounds` 只交付占位几何，`names` 额外沿选择链补引用几何与名称 */
   layoutOnly?: 'bounds' | 'names';
 };
-
-/** 完整的树编译上下文；宿主文字度量服务在每次执行时包装独立缓存 */
-export type CompileContext = SharedCompileContext & ExecutionCompileContext;

@@ -2,13 +2,15 @@ import type {
   CompileOccurrenceLocator,
   CompositeCompileScopeProperties,
   CompositeOutputChild,
+  IRChild,
   IRScope,
 } from '@retikz/core';
 import { CompileExpansionKind, guardProviderOutput } from '@retikz/core';
 
+import type { CompileOwnerKey } from '../../provenance';
 import { sceneOutputCapture } from '../../provenance';
 import { enterContext } from '../../runtime';
-import type { CompositeRuntimeOutputChild } from '../../runtime';
+import type { CompileRuntime, CompositeRuntimeOutputChild } from '../../runtime';
 import { createExecutionInvariantError } from '../../shared';
 import { isCompositeOutputHandle } from './handle';
 import { commitCompositeReplay } from './replay';
@@ -53,6 +55,33 @@ type CompositeOutputChildrenOptions = {
   clearCompositeInput?: boolean;
 };
 
+/** 构建生成子项在当前展开父路径下的出现位置 */
+const buildGeneratedOccurrence = (
+  parentOccurrence: CompileOccurrenceLocator,
+  scopeSegment: CompositeOutputTarget['scopeSegment'],
+  index: number,
+): CompileOccurrenceLocator => ({
+  sourcePath: parentOccurrence.sourcePath,
+  expansionPath: [...parentOccurrence.expansionPath, { kind: scopeSegment, index }],
+});
+
+/** 在开启来源追踪时为生成子项创建语义归属 */
+const createGeneratedSemanticOwner = (
+  runtime: CompileRuntime,
+  child: IRChild,
+  index: number,
+  semanticOwner: CompileOwnerKey | undefined,
+): CompileOwnerKey | undefined =>
+  semanticOwner === undefined
+    ? undefined
+    : runtime.state.execution.provenanceTracker?.createOwner(
+        child,
+        index,
+        semanticOwner,
+        true,
+        runtime.state.execution.namespaceStack.identity,
+      );
+
 /** 按声明顺序分发组件输出子项：普通 IR 直接编译，句柄交给绑定子项、重放或生成作用域 */
 export const compileCompositeOutputChildren = (
   context: CompositeOutputContext,
@@ -70,25 +99,12 @@ export const compileCompositeOutputChildren = (
   for (const [localIndex, child] of outputs.entries()) {
     const outputIndex = localIndex + offset;
     if (!isCompositeOutputHandle(execution.runtime, child)) {
-      const childOccurrence: CompileOccurrenceLocator = {
-        sourcePath: parentOccurrence.sourcePath,
-        expansionPath: [...parentOccurrence.expansionPath, { kind: scopeSegment, index: outputIndex }],
-      };
       execution.host.compilePreparedChild(child, childFrame, {
         index: outputIndex,
-        occurrence: childOccurrence,
+        occurrence: buildGeneratedOccurrence(parentOccurrence, scopeSegment, outputIndex),
         compositeDepth,
         generated: true,
-        semanticOwner:
-          semanticOwner === undefined
-            ? undefined
-            : execution.runtime.state.execution.provenanceTracker?.createOwner(
-                child,
-                outputIndex,
-                semanticOwner,
-                true,
-                execution.runtime.state.execution.namespaceStack.identity,
-              ),
+        semanticOwner: createGeneratedSemanticOwner(execution.runtime, child, outputIndex, semanticOwner),
       });
       continue;
     }
@@ -114,10 +130,6 @@ export const compileCompositeOutput = (
   const { frame, parentOccurrence, scopeSegment, semanticOwner } = target;
 
   if (output.kind === 'bound') {
-    const boundOccurrence: CompileOccurrenceLocator = {
-      sourcePath: parentOccurrence.sourcePath,
-      expansionPath: [...parentOccurrence.expansionPath, { kind: scopeSegment, index }],
-    };
     execution.host.compilePreparedChild(
       output.child,
       {
@@ -130,19 +142,10 @@ export const compileCompositeOutput = (
       },
       {
         index,
-        occurrence: boundOccurrence,
+        occurrence: buildGeneratedOccurrence(parentOccurrence, scopeSegment, index),
         compositeDepth,
         generated: true,
-        semanticOwner:
-          semanticOwner === undefined
-            ? undefined
-            : execution.runtime.state.execution.provenanceTracker?.createOwner(
-                output.child,
-                index,
-                semanticOwner,
-                true,
-                execution.runtime.state.execution.namespaceStack.identity,
-              ),
+        semanticOwner: createGeneratedSemanticOwner(execution.runtime, output.child, index, semanticOwner),
       },
     );
 
@@ -155,20 +158,8 @@ export const compileCompositeOutput = (
   }
 
   const runtimeScopeChild = guardProviderOutput(owner.label, () => runtimeScopeChildOf(output.props));
-  const scopeSemanticOwner =
-    semanticOwner === undefined
-      ? undefined
-      : execution.runtime.state.execution.provenanceTracker?.createOwner(
-          runtimeScopeChild,
-          index,
-          semanticOwner,
-          true,
-          execution.runtime.state.execution.namespaceStack.identity,
-        );
-  const scopeOccurrence: CompileOccurrenceLocator = {
-    sourcePath: parentOccurrence.sourcePath,
-    expansionPath: [...parentOccurrence.expansionPath, { kind: scopeSegment, index }],
-  };
+  const scopeSemanticOwner = createGeneratedSemanticOwner(execution.runtime, runtimeScopeChild, index, semanticOwner);
+  const scopeOccurrence = buildGeneratedOccurrence(parentOccurrence, scopeSegment, index);
   const retainedScope = execution.scopes?.get(output);
   execution.host.compileScopeChild(runtimeScopeChild, index, frame, {
     generatedOccurrence: scopeOccurrence,

@@ -38,11 +38,6 @@ export class WeaveTracker {
     this.inserted.add(entry);
   }
 
-  /** 判断条目是否因自身变化或上游影响被本批选中 */
-  isEntryAffected(entry: WeaveEntry): boolean {
-    return this.dirtyEntries.has(entry) || this.checkRequests.has(entry);
-  }
-
   /** 没有自身输入或继承变化，可以通过实际读取结果确认旧贡献 */
   canCheckEntry(entry: WeaveEntry): boolean {
     return !this.dirtyEntries.has(entry) && this.checkRequests.has(entry);

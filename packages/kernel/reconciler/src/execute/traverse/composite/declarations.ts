@@ -52,7 +52,7 @@ export type CompositeMaterializeOperations = Readonly<{
 }>;
 
 /** 只跨轮复用封闭的基本图元页；延迟 Path、嵌套作者及试算仍走原依赖通路 */
-export const cacheablePage = (page: Array<Declaration>): boolean => {
+export const canCachePage = (page: Array<Declaration>): boolean => {
   const prior = eligiblePages.get(page);
   if (prior !== undefined) return prior;
   const basic = (item: Declaration) =>

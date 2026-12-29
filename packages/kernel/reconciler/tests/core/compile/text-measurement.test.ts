@@ -45,7 +45,7 @@ describe('单次编译文字测量', () => {
   it('按文本和全部字体值区分缓存，绕过缓存不覆盖或填充记录', () => {
     let width = 10;
     const source = vi.fn<TextMeasurer>(() => ({ width, height: 10 }));
-    const measure = createCompileRuntime(emptyScene, { measureText: source }).context.host.measureText;
+    const measure = createCompileRuntime(emptyScene, { measureText: source }).env.host.measureText;
     const font: TextFont = { size: 10, family: 'serif', weight: 400, style: 'normal' };
     expect(measure('same', font).width).toBe(10);
     width = 20;
@@ -72,7 +72,7 @@ describe('单次编译文字测量', () => {
         throw failure;
       })
       .mockReturnValue(metrics);
-    const measure = createCompileRuntime(emptyScene, { measureText: source }).context.host.measureText;
+    const measure = createCompileRuntime(emptyScene, { measureText: source }).env.host.measureText;
     expect(() => measure('text', { size: 10 })).toThrow(failure);
     const measured = measure('text', { size: 10 });
     expect(measured.width).toBe(10);

@@ -1,10 +1,10 @@
-import { compileCoordinate, resolveCoordinate, resolveDefaultPositionDistance } from '@retikz/core';
+import { compileCoordinate } from '@retikz/core';
 import type { CanonicalCoordinate, IRCoordinate } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
-import { createTreePositionContext, doReferencesMatch } from '../../../execute';
+import { createTreePositionContext, doReferencesMatch, resolveCoordinateInput } from '../../../execute';
 import { createWeaveObservation, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveCoordinateState } from '../../shared';
 
@@ -41,20 +41,7 @@ export const executeWeaveCoordinate = (
     (priorResolve.input === child || isJsonStructurallyEqual(priorResolve.input, child));
 
   // 1. 输入与解析上下文相同时复用 canon，否则重新解析
-  const canon = sameResolve
-    ? before
-    : Array.isArray(child.position)
-      ? { id: child.id, position: child.position }
-      : 'direction' in child.position
-        ? resolveCoordinate(child, {
-            nodeDistance:
-              child.position.distance === undefined
-                ? resolveDefaultPositionDistance(defaults, theme, [...path, 'position'])
-                : undefined,
-            theme,
-            fieldPath: [...path, 'position'],
-          })
-        : resolveCoordinate(child);
+  const canon = sameResolve ? before : resolveCoordinateInput(child, path, context.inheritance);
 
   const resolveContext = { positionDefaults, spacing };
 

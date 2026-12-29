@@ -8,10 +8,10 @@ import {
   resolveScope,
   resolveScopeInheritance,
 } from '../../../../core/src';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 
 const fixture = () => {
-  const shared = createSharedCompileContext();
+  const shared = buildSharedCompileEnv();
   const registry = createClipRegistry(shared.layout.round);
   const lookupReference = vi.fn(() => ({
     state: 'resolved' as const,

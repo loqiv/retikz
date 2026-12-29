@@ -1,7 +1,7 @@
 import type { ClipRegistry, CompileWarning, BoundaryStore, PaintRegistry } from '@retikz/core';
 import { createClipRegistry, createBoundaryStore, createPaintRegistry } from '@retikz/core';
 
-import type { SharedCompileContext } from '../context';
+import type { SharedCompileEnv } from '../context';
 import { createWorkspaceClipRegistry } from './clip-cache';
 
 /** 单次计算的诊断收集能力，不负责发布 */
@@ -25,7 +25,7 @@ export type WorkspaceCompileState = {
 };
 
 /** 为一次全量、元素或探测计算创建隔离的工作区 */
-export const createWorkspaceCompileState = (shared: SharedCompileContext): WorkspaceCompileState => {
+export const createWorkspaceCompileState = (shared: SharedCompileEnv): WorkspaceCompileState => {
   const warnings: Array<CompileWarning> = [];
   const paintRegistry = createPaintRegistry(shared.layout.round);
   const clipRegistry = createWorkspaceClipRegistry(createClipRegistry(shared.layout.round, shared.limits.maxClipDepth));

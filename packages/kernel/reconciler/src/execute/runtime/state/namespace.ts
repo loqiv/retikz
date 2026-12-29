@@ -1,5 +1,5 @@
 import { registerFatalProbeError } from '@retikz/core';
-import type { CompiledReferenceGeometry, ReferenceReadKind } from '@retikz/core';
+import type { CompileOccurrenceLocator, CompiledReferenceGeometry, ReferenceReadKind } from '@retikz/core';
 import type { PropertyPath, WithOptionalProperties } from '@retikz/foundation';
 import { createIdAllocator } from '@retikz/foundation';
 
@@ -34,6 +34,8 @@ type NamespaceRegistration = {
   id: string;
   /** 当前 frame 深度 */
   frameDepth: number;
+  /** 本次注册显式携带的编译出现位置 */
+  occurrence?: CompileOccurrenceLocator;
 };
 
 /** NamespaceStack 构造选项 */
@@ -337,9 +339,9 @@ export class NamespaceStack {
   }
 
   /** 将 probe 的全部新增声明提交到实际目标 frame，按当地历史重新生成重名诊断 */
-  commitForkChange(change: NamespaceFrameChange): void {
+  commitForkChange(change: NamespaceFrameChange, occurrence?: CompileOccurrenceLocator): void {
     for (const irPath of change.irPaths) {
-      this.register(change.id, { ...change.entry, irPath });
+      this.register(change.id, { ...change.entry, irPath }, occurrence);
     }
   }
 
@@ -376,8 +378,23 @@ export class NamespaceStack {
     this.currentPhase = phase;
   }
 
+  /** 在限定阶段内执行并在退出时恢复原阶段，避免嵌套解析硬重置为 `registering` */
+  withPhase<T>(phase: NamespacePhase, execute: () => T): T {
+    const previous = this.currentPhase;
+    this.setPhase(phase);
+    try {
+      return execute();
+    } finally {
+      this.setPhase(previous);
+    }
+  }
+
   /** 注册 id 到栈顶 frame；返回是否覆盖了同 frame 旧值 */
-  register(id: string, entry: WithOptionalProperties<NamespaceEntry, 'state'>): boolean {
+  register(
+    id: string,
+    entry: WithOptionalProperties<NamespaceEntry, 'state'>,
+    occurrence?: CompileOccurrenceLocator,
+  ): boolean {
     const { geometry: layout, irPath, state = 'resolved', scopeId } = entry;
     if (this.currentPhase !== 'registering') {
       throw createExecutionInvariantError(
@@ -404,6 +421,7 @@ export class NamespaceStack {
         frameDepth: this.frameStack.length - 1,
         namespace: this.identity,
         irPath,
+        ...(occurrence === undefined ? {} : { occurrence }),
         get duplicateIrPaths() {
           return (materializedPaths ??= materializePathHistory(nextHistory));
         },
@@ -421,6 +439,7 @@ export class NamespaceStack {
     this.onRegister?.({
       id,
       frameDepth: this.frameStack.length - 1,
+      ...(occurrence === undefined ? {} : { occurrence }),
     });
 
     return isOverwrite;

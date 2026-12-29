@@ -13,10 +13,10 @@ import {
 } from '../../../../core/src';
 import type { PositionReferenceView } from '../../../../core/src/compile';
 import { layoutNode } from '../../../../core/src/compile/node/layout';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 
 const createFixture = (lowerTex?: TexLowerer) => {
-  const shared = createSharedCompileContext({ lowerTex });
+  const shared = buildSharedCompileEnv({ lowerTex });
   const measureText = vi.fn(shared.host.measureText);
   const lookupReference = vi.fn(() => undefined);
   const context: NodeCompileContext = {

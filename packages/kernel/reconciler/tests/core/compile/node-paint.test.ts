@@ -3,14 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { resolveNode, compileNode, createPositionEvaluateContext, resolveScopeInheritance } from '../../../../core/src';
 import type { IRNode, CanonicalScopeInheritance } from '../../../../core/src';
 import { createPaintRegistry } from '../../../../core/src/compile/resource';
-import { createSharedCompileContext } from '../../../src/execute';
-import type { SharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
+import type { SharedCompileEnv } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 
 const compileTestNode = (
   input: IRNode,
-  context: { shared: SharedCompileContext; style: CanonicalScopeInheritance; irPath: Array<string> },
+  context: { shared: SharedCompileEnv; style: CanonicalScopeInheritance; irPath: Array<string> },
 ) => {
   const { shared, style, irPath } = context;
   const resolution = resolveNode(input, {
@@ -45,7 +45,7 @@ const compileTestNode = (
 
 describe('节点有效属性与布局复用', () => {
   it('节点与标签引线的虚线变化复用布局并更新绘制输出', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const context = { shared, style: resolveScopeInheritance({}), irPath: ['root'] };
     const source: IRNode = {
       type: 'node',
@@ -78,7 +78,7 @@ describe('节点有效属性与布局复用', () => {
 
   it('复用折行布局绘制当前作者行外观，不重复度量且不修改旧输出', () => {
     const measureText = vi.fn((text: string) => ({ width: text.length, height: 14 }));
-    const shared = createSharedCompileContext({ measureText });
+    const shared = buildSharedCompileEnv({ measureText });
     const result = compileTestNode(
       {
         type: 'node',
@@ -120,7 +120,7 @@ describe('节点有效属性与布局复用', () => {
   });
 
   it('颜色改变有效属性但不改变布局，静态与单元素输出保持一致', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const context = { shared, style: resolveScopeInheritance({}), irPath: ['root'] };
     const source: IRNode = {
       type: 'node',
