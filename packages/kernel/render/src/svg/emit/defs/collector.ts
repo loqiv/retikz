@@ -14,6 +14,9 @@ export class SvgDefinitionCollector {
   private readonly definitions = new Map<string, () => SvgNode>();
   private readonly shadows = new Map<string, { shadow: CanonicalDropShadow; primitives: Array<ScenePrimitive> }>();
   private readonly animatedPatterns = new Map<string, boolean>();
+  /** ⚡缓存非宿主隔离资源的 `url(#...)` 引用，避免同资源数千次重复做 toSafeSvgToken 与模板拼接 */
+  private readonly paintUrlCache = new Map<string, string>();
+  private readonly clipUrlCache = new Map<string, string>();
   private readonly isStatic: boolean;
   private readonly isolateAnimatedPatterns: boolean;
 
@@ -28,6 +31,8 @@ export class SvgDefinitionCollector {
 
   /** 按需登记裁剪路径资源并返回 `url(#...)` 引用 */
   clipRefUrl(resourceId: string): string {
+    const cached = this.clipUrlCache.get(resourceId);
+    if (cached !== undefined) return cached;
     const id = `retikz-clip-${this.safeIdPrefix}-${toSafeSvgToken(resourceId)}`;
     const resource = this.resources.get(resourceId);
     if (resource?.kind === 'clip' && !this.definitions.has(id)) {
@@ -45,19 +50,35 @@ export class SvgDefinitionCollector {
         ],
       }));
     }
-    return `url(#${id})`;
+    const url = `url(#${id})`;
+    this.clipUrlCache.set(resourceId, url);
+    return url;
   }
 
   /** 按需登记填充资源并返回带实例前缀的 `url(#...)` 引用；仅在实时水合动画开启时按宿主隔离含动画图案 */
-  paintRefUrl(resourceId: string, suffix: string, resourceContext: () => SvgPrimitiveBuildContext): string {
-    const resource = this.resources.get(resourceId);
+  paintRefUrl(
+    resourceId: string,
+    hostId: string | undefined,
+    resourceContext: (capturedHostId: string | undefined) => SvgPrimitiveBuildContext,
+  ): string {
     const shouldIsolate =
       this.isolateAnimatedPatterns && hasAnimatedPatternResource(resourceId, this.resources, this.animatedPatterns);
-    const id = `retikz-paint-${this.safeIdPrefix}-${toSafeSvgToken(resourceId)}${shouldIsolate ? suffix : ''}`;
-    if (resource?.kind === 'paint' && !this.definitions.has(id)) {
-      this.definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext()));
+    if (!shouldIsolate) {
+      const cached = this.paintUrlCache.get(resourceId);
+      if (cached !== undefined) return cached;
     }
-    return `url(#${id})`;
+
+    const resource = this.resources.get(resourceId);
+    // ⚡仅在确实需要按宿主隔离动态图案时才计算 hostId 的 safe token
+    const suffix = shouldIsolate && hostId !== undefined ? `-host-${toSafeSvgToken(hostId)}` : '';
+    const id = `retikz-paint-${this.safeIdPrefix}-${toSafeSvgToken(resourceId)}${suffix}`;
+    if (resource?.kind === 'paint' && !this.definitions.has(id)) {
+      const capturedHostId = hostId;
+      this.definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext(capturedHostId)));
+    }
+    const url = `url(#${id})`;
+    if (!shouldIsolate) this.paintUrlCache.set(resourceId, url);
+    return url;
   }
 
   /** 按投影内容去重登记引用图元并返回滤镜 ID；哈希碰撞时追加序号避免不同阴影混用 */

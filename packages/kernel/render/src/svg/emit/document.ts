@@ -1,4 +1,4 @@
-import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
+import type { PaintValue, PathCommand, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../../_shared';
@@ -122,47 +122,61 @@ const buildSvgFragment = (
           fontCollector.record(node, fontFamily, blocksAutoHoist)
       : undefined;
 
-  // 2. 构建图元树（按需向 defsCollector 与 animationCollector 登记资源和动画，并顺手累加主树访问计数）
+  // 2. ⚡构建图元树：单份可变上下文原地保存/恢复 hostId 与资源态，消除逐节点 context + 闭包分配
   let visited = 0;
-  const contextFor = (
-    hostId?: string,
-    isResourceContent = false,
-    contextStroke?: PaintValue,
+  const pathDCache = new Map<ReadonlyArray<PathCommand>, string>();
+  const createBuildContext = (
+    initialHostId?: string,
+    initialIsResourceContent = false,
+    initialContextStroke?: PaintValue,
   ): SvgPrimitiveBuildContext => {
-    const suffix = hostId === undefined ? '' : `-host-${toSafeSvgToken(hostId)}`;
-    const resourceContext = (): SvgPrimitiveBuildContext => contextFor(hostId, true, 'currentColor');
     const ctx: SvgPrimitiveBuildContext = {
       mode,
       animate: options.animate,
       snapshotAt,
       onTextFont,
-      hostId,
-      contextStroke,
-      isResourceContent,
-      forPrimitive: isResourceContent
-        ? undefined
-        : primitive => {
-            visited += 1;
-            return primitive.id === undefined || primitive.id === hostId ? ctx : contextFor(primitive.id);
-          },
+      hostId: initialHostId,
+      contextStroke: initialContextStroke,
+      isResourceContent: initialIsResourceContent,
+      pathDCache,
+      onVisitPrimitive: () => {
+        visited += 1;
+      },
       decorate,
       clipRefUrl: id => defsCollector.clipRefUrl(id),
-      paintRefUrl: resourceId => defsCollector.paintRefUrl(resourceId, suffix, resourceContext),
+      paintRefUrl: resourceId =>
+        defsCollector.paintRefUrl(resourceId, ctx.hostId, capturedHostId =>
+          createBuildContext(capturedHostId, true, 'currentColor'),
+        ),
       shadowIdFor: (shadow, primitive) => defsCollector.shadowIdFor(shadow, primitive),
       arrowContentFor: primitive => {
-        const arrowHostId = isResourceContent ? hostId : (primitive.id ?? hostId);
+        const arrowHostId = ctx.isResourceContent ? ctx.hostId : (primitive.id ?? ctx.hostId);
         return buildPathArrowNodes(primitive, {
-          contextStroke,
+          contextStroke: ctx.contextStroke,
           animate: options.animate !== false,
           isStatic,
           snapshotAt,
-          buildMarkerNode: (child, stroke) => buildPrimitive(child, contextFor(arrowHostId, true, stroke)),
+          buildMarkerNode: (child, stroke) => {
+            const prevHostId = ctx.hostId;
+            const prevIsResource = ctx.isResourceContent;
+            const prevStroke = ctx.contextStroke;
+            ctx.hostId = arrowHostId;
+            ctx.isResourceContent = true;
+            ctx.contextStroke = stroke;
+            try {
+              return buildPrimitive(child, ctx);
+            } finally {
+              ctx.hostId = prevHostId;
+              ctx.isResourceContent = prevIsResource;
+              ctx.contextStroke = prevStroke;
+            }
+          },
         });
       },
     };
     return ctx;
   };
-  const rawPrimitives = buildPrimitiveNodes(scene.primitives, contextFor());
+  const rawPrimitives = buildPrimitiveNodes(scene.primitives, createBuildContext());
 
   // 3. 应用镜头动画或截帧，并按精确数组引用提取外层镜头包装链
   let primitives = rawPrimitives;

@@ -1,9 +1,14 @@
 import { AnimationProperty, calculateArrowMarkerTransforms, getPathArrowPlacement } from '@retikz/core';
-import type { CanonicalAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import type {
+  CanonicalAnimationTrack,
+  CompiledArrowEnd,
+  PaintValue,
+  PathPrimitive,
+  ScenePrimitive,
+} from '@retikz/core';
 
 import { evaluateTrack, isAutoplayTrigger } from '../../../_animation';
-import { compactSvgAttrs } from '../_shared';
-import type { SvgNode } from '../_shared';
+import type { SvgAttrs, SvgNode } from '../_shared';
 import { buildTransform } from './transform';
 
 type ColorAnimationTrack = Extract<
@@ -23,6 +28,62 @@ type PathArrowBuildOptions = {
   snapshotAt?: number;
   /** 将标头内单个子图元构建为 SVG 节点的回调 */
   buildMarkerNode: (child: ScenePrimitive, stroke: PaintValue) => SvgNode;
+};
+
+const syncArrowAnimations = (
+  child: ScenePrimitive,
+  liveStrokeTracks: ReadonlyArray<ColorAnimationTrack>,
+): ScenePrimitive => {
+  if (child.type === 'group') {
+    return { ...child, children: child.children.map(item => syncArrowAnimations(item, liveStrokeTracks)) };
+  }
+  if (child.type === 'text') return child;
+  const inherited: Array<CanonicalAnimationTrack> = [];
+  if (typeof child.fill === 'object' && child.fill.kind === 'contextStroke') {
+    for (const track of liveStrokeTracks) {
+      inherited.push({ ...track, property: AnimationProperty.Fill });
+    }
+  }
+  if (typeof child.stroke === 'object' && child.stroke.kind === 'contextStroke') {
+    inherited.push(...liveStrokeTracks);
+  }
+  if (inherited.length === 0) return child;
+  return { ...child, animations: [...(child.animations ?? []), ...inherited] };
+};
+
+const buildSingleArrowNode = (
+  primitive: PathPrimitive,
+  spec: CompiledArrowEnd,
+  end: 'start' | 'end',
+  effectiveStrokeWidth: number,
+  effectiveStroke: PaintValue,
+  liveStrokeTracks: ReadonlyArray<ColorAnimationTrack> | undefined,
+  buildMarkerNode: PathArrowBuildOptions['buildMarkerNode'],
+): SvgNode | undefined => {
+  const placement = getPathArrowPlacement(primitive.commands, end);
+  if (!placement) return undefined;
+
+  // ⚡条件直写 attrs 替代 compactSvgAttrs，并在无实时描边动画时跳过 syncArrowAnimations 与 marker.map 闭包
+  const attrs: SvgAttrs = {};
+  const transform = buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth));
+  if (transform !== undefined) attrs.transform = transform;
+  if (spec.opacity !== undefined && spec.opacity !== 1) attrs.opacity = spec.opacity;
+
+  const marker = spec.marker;
+  const markerChildren: Array<SvgNode> = new Array<SvgNode>(marker.length);
+  for (let index = 0; index < marker.length; index++) {
+    const child = marker[index];
+    markerChildren[index] = buildMarkerNode(
+      liveStrokeTracks !== undefined ? syncArrowAnimations(child, liveStrokeTracks) : child,
+      effectiveStroke,
+    );
+  }
+
+  return {
+    tag: 'g',
+    attrs,
+    children: markerChildren,
+  };
 };
 
 /** 为带端头箭头的路径构建箭头描述节点，并同步静态截帧或实时描边动画到使用 `contextStroke` 的标头图元 */
@@ -50,48 +111,39 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
   if (!(effectiveStrokeWidth > 0)) return children;
 
   // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元；静态模式仅投影自动播放轨道
-  const liveStrokeTracks: Array<ColorAnimationTrack> =
-    options.snapshotAt === undefined && options.animate && primitive.animations?.length
-      ? primitive.animations.filter(
-          (track): track is ColorAnimationTrack =>
-            track.property === AnimationProperty.Stroke && (!options.isStatic || isAutoplayTrigger(track)),
-        )
-      : [];
+  let liveStrokeTracks: Array<ColorAnimationTrack> | undefined;
+  if (options.snapshotAt === undefined && options.animate && primitive.animations?.length) {
+    const filtered = primitive.animations.filter(
+      (track): track is ColorAnimationTrack =>
+        track.property === AnimationProperty.Stroke && (!options.isStatic || isAutoplayTrigger(track)),
+    );
+    if (filtered.length > 0) liveStrokeTracks = filtered;
+  }
 
-  const syncArrowAnimations = (child: ScenePrimitive): ScenePrimitive => {
-    if (liveStrokeTracks.length === 0) return child;
-    if (child.type === 'group') return { ...child, children: child.children.map(syncArrowAnimations) };
-    if (child.type === 'text') return child;
-    const inherited: Array<CanonicalAnimationTrack> = [];
-    if (typeof child.fill === 'object' && child.fill.kind === 'contextStroke') {
-      for (const track of liveStrokeTracks) {
-        inherited.push({ ...track, property: AnimationProperty.Fill });
-      }
-    }
-    if (typeof child.stroke === 'object' && child.stroke.kind === 'contextStroke') {
-      inherited.push(...liveStrokeTracks);
-    }
-    if (inherited.length === 0) return child;
-    return { ...child, animations: [...(child.animations ?? []), ...inherited] };
-  };
-
-  for (const [spec, end] of [
-    [primitive.arrowStart, 'start'],
-    [primitive.arrowEnd, 'end'],
-  ] as const) {
-    if (!spec) continue;
-    const placement = getPathArrowPlacement(primitive.commands, end);
-    if (!placement) continue;
-    children.push({
-      tag: 'g',
-      attrs: compactSvgAttrs({
-        transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth)),
-        opacity: spec.opacity === 1 ? undefined : spec.opacity,
-      }),
-      children: spec.marker.map(child =>
-        options.buildMarkerNode(syncArrowAnimations(child), effectiveStroke ?? 'none'),
-      ),
-    });
+  const resolvedStroke = effectiveStroke ?? 'none';
+  if (primitive.arrowStart !== undefined) {
+    const node = buildSingleArrowNode(
+      primitive,
+      primitive.arrowStart,
+      'start',
+      effectiveStrokeWidth,
+      resolvedStroke,
+      liveStrokeTracks,
+      options.buildMarkerNode,
+    );
+    if (node !== undefined) children.push(node);
+  }
+  if (primitive.arrowEnd !== undefined) {
+    const node = buildSingleArrowNode(
+      primitive,
+      primitive.arrowEnd,
+      'end',
+      effectiveStrokeWidth,
+      resolvedStroke,
+      liveStrokeTracks,
+      options.buildMarkerNode,
+    );
+    if (node !== undefined) children.push(node);
   }
   return children;
 };
