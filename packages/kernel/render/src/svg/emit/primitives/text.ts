@@ -2,8 +2,8 @@ import type { TextPrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
 import { firstLineDy } from '../../../_shared';
-import { compactSvgAttrs, hasCssVar, SvgOutputMode, withStyle } from '../_shared';
-import type { SvgNode, SvgStyle } from '../_shared';
+import { hasCssVar, SvgOutputMode } from '../_shared';
+import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import type { SvgPrimitiveBuildContext } from './shared';
 import { collectActiveAnimationState, isContextDependentFont, isCssWideKeyword } from './shared';
 
@@ -28,6 +28,8 @@ type BuiltTextNode = Readonly<{
   blocksAutoHoist: boolean;
 }>;
 
+const normalizeFontWeight = (weight: string | number): string | number => (weight === 'normal' ? 400 : weight);
+
 /** 构建 `<text>` 节点：无覆盖/相对样式/CSS 变量回退冲突的单行文本拍平为直属文本节点，多行 `<tspan>` 按父级有效继承值省略冗余属性 */
 export const buildTextNode = (
   primitive: TextPrimitive,
@@ -37,11 +39,6 @@ export const buildTextNode = (
   const isStatic = context.mode === SvgOutputMode.Static;
   const activeAnimationState = collectActiveAnimationState(primitive.animations, context);
   const hasBlockFillAnimation = activeAnimationState.hasFill;
-  const paintAttr = (value: string | undefined): string | undefined =>
-    value === undefined || hasCssVar(value) ? undefined : value;
-  const fillOnlyStyle = (fill: string | undefined): SvgStyle | undefined =>
-    fill !== undefined && hasCssVar(fill) ? { fill } : undefined;
-  const normalizeFontWeight = (weight: string | number): string | number => (weight === 'normal' ? 400 : weight);
   const rootOpacity =
     primitive.opacity === 1 && !activeAnimationState.liveProperties.has(AnimationProperty.Opacity)
       ? undefined
@@ -82,30 +79,39 @@ export const buildTextNode = (
     const effectiveFontWeight = singleLine.fontWeight ?? primitive.fontWeight;
     const effectiveFontStyle = singleLine.fontStyle ?? primitive.fontStyle;
     const effectiveFontBlocksHoist = isContextDependentFont(effectiveFontFamily);
-    const node = withStyle(
-      {
-        tag: 'text',
-        attrs: compactSvgAttrs({
-          'data-retikz-id': elementId,
-          x: primitive.x,
-          y: primitive.y,
-          'font-size': singleLine.fontSize ?? primitive.fontSize,
-          'font-family': effectiveFontFamily,
-          'font-weight':
-            isStatic && (effectiveFontWeight === 'normal' || effectiveFontWeight === 400)
-              ? undefined
-              : effectiveFontWeight,
-          'font-style': isStatic && effectiveFontStyle === 'normal' ? undefined : effectiveFontStyle,
-          'text-anchor': isStatic && primitive.align === 'start' ? undefined : primitive.align,
-          'dominant-baseline': isStatic && dominantBaseline === 'alphabetic' ? undefined : dominantBaseline,
-          fill: paintAttr(effectiveFill),
-          'fill-opacity': isStatic && singleLine.opacity === 1 ? undefined : singleLine.opacity,
-          opacity: rootOpacity,
-        }),
-        children: [singleLine.text],
-      },
-      fillOnlyStyle(effectiveFill),
-    );
+
+    // ⚡条件直写文本 attrs 替代 compactSvgAttrs + withStyle，消除多层对象与闭包分配
+    const attrs: SvgAttrs = {};
+    if (elementId !== undefined) attrs['data-retikz-id'] = elementId;
+    attrs.x = primitive.x;
+    attrs.y = primitive.y;
+    attrs['font-size'] = singleLine.fontSize ?? primitive.fontSize;
+    if (effectiveFontFamily !== undefined) attrs['font-family'] = effectiveFontFamily;
+    if (
+      effectiveFontWeight !== undefined &&
+      !(isStatic && (effectiveFontWeight === 'normal' || effectiveFontWeight === 400))
+    ) {
+      attrs['font-weight'] = effectiveFontWeight;
+    }
+    if (effectiveFontStyle !== undefined && !(isStatic && effectiveFontStyle === 'normal')) {
+      attrs['font-style'] = effectiveFontStyle;
+    }
+    if (!(isStatic && primitive.align === 'start')) attrs['text-anchor'] = primitive.align;
+    if (!(isStatic && dominantBaseline === 'alphabetic')) attrs['dominant-baseline'] = dominantBaseline;
+    let style: SvgStyle | undefined;
+    if (effectiveFill !== undefined) {
+      if (hasCssVar(effectiveFill)) style = { fill: effectiveFill };
+      else attrs.fill = effectiveFill;
+    }
+    if (singleLine.opacity !== undefined && !(isStatic && singleLine.opacity === 1)) {
+      attrs['fill-opacity'] = singleLine.opacity;
+    }
+    if (rootOpacity !== undefined) attrs.opacity = rootOpacity;
+
+    const node: SvgNode =
+      style !== undefined
+        ? { tag: 'text', attrs, style, children: [singleLine.text] }
+        : { tag: 'text', attrs, children: [singleLine.text] };
     return {
       node,
       hoistableFontFamily: effectiveFontBlocksHoist ? undefined : effectiveFontFamily,
@@ -125,7 +131,10 @@ export const buildTextNode = (
     : (primitive.fontStyle ?? (isStatic ? 'normal' : undefined));
 
   let hasLineDependentOnAncestorFont = false;
-  const children: Array<SvgNode> = primitive.lines.map((line, i) => {
+  const lines = primitive.lines;
+  const children: Array<SvgNode> = new Array<SvgNode>(lines.length);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const lineFontUnresolved = isCssWideKeyword(line.fontFamily) || hasCssVar(line.fontFamily);
     if (lineFontUnresolved || (primitive.fontFamily === undefined && line.fontFamily === undefined)) {
       hasLineDependentOnAncestorFont = true;
@@ -150,49 +159,52 @@ export const buildTextNode = (
     const omitLineFontFamily =
       line.fontFamily !== undefined && !lineFontUnresolved && line.fontFamily === parentEffectiveFontFamily;
 
-    return withStyle(
-      {
-        tag: 'tspan',
-        attrs: compactSvgAttrs({
-          x: primitive.x,
-          dy,
-          fill: paintAttr(effectiveLineFill),
-          // 浏览器对 <tspan> 不应用 opacity（非渲染组），用 fill-opacity 才能真正生效（Canvas 端经 globalAlpha 等效）
-          'fill-opacity': isStatic && line.opacity === 1 ? undefined : line.opacity,
-          'font-size': line.fontSize === primitive.fontSize ? undefined : line.fontSize,
-          'font-family': omitLineFontFamily ? undefined : line.fontFamily,
-          'font-weight': omitLineFontWeight ? undefined : line.fontWeight,
-          'font-style': omitLineFontStyle ? undefined : line.fontStyle,
-        }),
-        children: [line.text],
-      },
-      fillOnlyStyle(effectiveLineFill),
-    );
-  });
+    const lineAttrs: SvgAttrs = { x: primitive.x };
+    if (dy !== undefined) lineAttrs.dy = dy;
+    let lineStyle: SvgStyle | undefined;
+    if (effectiveLineFill !== undefined) {
+      if (hasCssVar(effectiveLineFill)) lineStyle = { fill: effectiveLineFill };
+      else lineAttrs.fill = effectiveLineFill;
+    }
+    // 浏览器对 <tspan> 不应用 opacity（非渲染组），用 fill-opacity 才能真正生效（Canvas 端经 globalAlpha 等效）
+    if (line.opacity !== undefined && !(isStatic && line.opacity === 1)) lineAttrs['fill-opacity'] = line.opacity;
+    if (line.fontSize !== undefined && line.fontSize !== primitive.fontSize) lineAttrs['font-size'] = line.fontSize;
+    if (!omitLineFontFamily && line.fontFamily !== undefined) lineAttrs['font-family'] = line.fontFamily;
+    if (!omitLineFontWeight && line.fontWeight !== undefined) lineAttrs['font-weight'] = line.fontWeight;
+    if (!omitLineFontStyle && line.fontStyle !== undefined) lineAttrs['font-style'] = line.fontStyle;
 
-  const node = withStyle(
-    {
-      tag: 'text',
-      attrs: compactSvgAttrs({
-        'data-retikz-id': elementId,
-        x: primitive.x,
-        y: primitive.y,
-        'font-size': primitive.fontSize,
-        'font-family': primitive.fontFamily,
-        'font-weight':
-          isStatic && (primitive.fontWeight === 'normal' || primitive.fontWeight === 400)
-            ? undefined
-            : primitive.fontWeight,
-        'font-style': isStatic && primitive.fontStyle === 'normal' ? undefined : primitive.fontStyle,
-        'text-anchor': isStatic && primitive.align === 'start' ? undefined : primitive.align,
-        'dominant-baseline': isStatic && dominantBaseline === 'alphabetic' ? undefined : dominantBaseline,
-        fill: paintAttr(primitive.fill),
-        opacity: rootOpacity,
-      }),
-      children,
-    },
-    fillOnlyStyle(primitive.fill),
-  );
+    children[i] =
+      lineStyle !== undefined
+        ? { tag: 'tspan', attrs: lineAttrs, style: lineStyle, children: [line.text] }
+        : { tag: 'tspan', attrs: lineAttrs, children: [line.text] };
+  }
+
+  const attrs: SvgAttrs = {};
+  if (elementId !== undefined) attrs['data-retikz-id'] = elementId;
+  attrs.x = primitive.x;
+  attrs.y = primitive.y;
+  attrs['font-size'] = primitive.fontSize;
+  if (primitive.fontFamily !== undefined) attrs['font-family'] = primitive.fontFamily;
+  if (
+    primitive.fontWeight !== undefined &&
+    !(isStatic && (primitive.fontWeight === 'normal' || primitive.fontWeight === 400))
+  ) {
+    attrs['font-weight'] = primitive.fontWeight;
+  }
+  if (primitive.fontStyle !== undefined && !(isStatic && primitive.fontStyle === 'normal')) {
+    attrs['font-style'] = primitive.fontStyle;
+  }
+  if (!(isStatic && primitive.align === 'start')) attrs['text-anchor'] = primitive.align;
+  if (!(isStatic && dominantBaseline === 'alphabetic')) attrs['dominant-baseline'] = dominantBaseline;
+  let rootStyle: SvgStyle | undefined;
+  if (primitive.fill !== undefined) {
+    if (hasCssVar(primitive.fill)) rootStyle = { fill: primitive.fill };
+    else attrs.fill = primitive.fill;
+  }
+  if (rootOpacity !== undefined) attrs.opacity = rootOpacity;
+
+  const node: SvgNode =
+    rootStyle !== undefined ? { tag: 'text', attrs, style: rootStyle, children } : { tag: 'text', attrs, children };
 
   const blocksAutoHoist = blockFontUnresolved || hasLineDependentOnAncestorFont;
   return {

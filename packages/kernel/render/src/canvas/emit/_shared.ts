@@ -75,6 +75,14 @@ export type CanvasVirtualClockOptions = {
 /** 包含内部虚拟时钟解析钩子的完整 Canvas 绘制选项 */
 export type InternalDrawOptions = DrawOptions & CanvasVirtualClockOptions;
 
+/** 单帧缓存的已解析渐变色标与角度线段，避免同资源重复解析颜色与三角函数 */
+export type ResolvedGradientMeta = Readonly<{
+  /** 已解析 `currentColor`/`var()` 与 stop opacity 的色标串数组 */
+  stops: ReadonlyArray<string>;
+  /** 线性渐变对应的单位方框起点/终点坐标 */
+  line?: Readonly<{ x1: number; y1: number; x2: number; y2: number }>;
+}>;
+
 /** 单次 Canvas 绘制的共享运行时，组合只读选项、递归宿主状态、绘制能力与可变 pattern 缓存 */
 export type CanvasDrawRuntime = {
   /** 当前绘制目标的 Canvas 2D 绘图上下文 */
@@ -87,6 +95,8 @@ export type CanvasDrawRuntime = {
   resources: ReadonlyMap<string, SceneResource>;
   /** 本次绘制内按纹理参数缓存的非均匀渐变描边 `CanvasPattern` 映射表 */
   gradientPatternCache: Map<string, CanvasPattern>;
+  /** 本次绘制内按渐变资源 ID 缓存的已解析色标与角度线映射表 */
+  gradientMetaCache: Map<string, ResolvedGradientMeta>;
   /** 本次绘制内按资源 ID、配色与宿主缓存的图案瓦片 `CanvasPattern` 映射表；不可用时记为 `undefined` */
   tilePatternCache: Map<string, CanvasPattern | undefined>;
   /** 递归绘制单个场景图元的入口，供图案瓦片与端头箭头复用完整渲染流程 */
@@ -97,4 +107,10 @@ export type CanvasDrawRuntime = {
   isResourceContent?: boolean;
   /** 资源内容中最近宿主路径传递下来的描边值，供内部 `contextStroke` 继承 */
   contextStroke?: PaintValue;
+  /** 单帧最近一次构造的文本字体样式缓存，命中同字体连续文本时免重复拼接 */
+  lastFontStyle?: string;
+  lastFontWeight?: string | number;
+  lastFontSize?: number;
+  lastFontFamily?: string;
+  lastFont?: string;
 };

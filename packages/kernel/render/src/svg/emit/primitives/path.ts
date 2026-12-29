@@ -54,14 +54,25 @@ export const buildPathD = (
   commands: ReadonlyArray<PathCommand>,
   round: (n: number) => number = roundSvgCoordinate,
 ): string => {
-  if (commands.length === 0) return '';
+  const count = commands.length;
+  if (count === 0) return '';
+
+  // ⚡最常见的 2 指令直线路径（move + line）直接拼串返回，跳过 tokens 数组分配
+  if (count === 2) {
+    const first = commands[0];
+    const second = commands[1];
+    if (first.kind === 'move' && second.kind === 'line') {
+      return `M ${round(first.to[0])} ${round(first.to[1])} L ${round(second.to[0])} ${round(second.to[1])}`;
+    }
+  }
 
   const tokens: Array<string> = [];
   let cursor: Position | null = null;
   let subpathStart: Position | null = null;
   let activeSubpath = false;
 
-  for (const command of commands) {
+  for (let index = 0; index < count; index++) {
+    const command = commands[index];
     switch (command.kind) {
       case 'move':
         tokens.push(`M ${round(command.to[0])} ${round(command.to[1])}`);

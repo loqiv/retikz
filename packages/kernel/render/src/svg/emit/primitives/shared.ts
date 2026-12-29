@@ -2,6 +2,7 @@ import type {
   CanonicalDropShadow,
   CanonicalAnimationTrack,
   PaintValue,
+  PathCommand,
   PathPrimitive,
   ScenePrimitive,
 } from '@retikz/core';
@@ -40,6 +41,10 @@ export type SvgPrimitiveBuildContext = {
   clipRefUrl?: (id: string) => string;
   /** 按投影去重，登记使用该滤镜的局部图元 */
   shadowIdFor?: (shadow: CanonicalDropShadow, primitive: ShapePrimitive) => string;
+  /** 单文档内按不可变路径指令数组引用缓存已序列化的 `d` 字符串（如复用的箭头 marker） */
+  pathDCache?: Map<ReadonlyArray<PathCommand>, string>;
+  /** 主树图元访问计数回调；与原地切换 `hostId` 配合避免每节点重建上下文 */
+  onVisitPrimitive?: () => void;
   /** 动画启用时为带动画轨道的图元附加样式类、交互数据或外层变换分组 */
   decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
 };
@@ -75,8 +80,9 @@ const EMPTY_ANIMATION_STATE: ActiveAnimationState = Object.freeze({
 });
 
 /** 判断字符串值是否为依赖祖先级联上下文的 CSS 关键字 */
+// ⚡按关键字长度上限提前短路长字体族串，避免每文本做 trim/toLowerCase 分配
 export const isCssWideKeyword = (value: string | number | undefined): boolean =>
-  typeof value === 'string' && CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase());
+  typeof value === 'string' && value.length <= 14 && CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase());
 
 /** 判断字体族值是否依赖祖先级联上下文或动态 CSS 变量回退，不能视为独立静态字体 */
 export const isContextDependentFont = (value: string | undefined): boolean =>

@@ -118,4 +118,40 @@ describe('buildSvgDocument', () => {
     expect(safeOut).toContain(`url(#${id})`);
     expect(safeOut).not.toContain(unsafePrefix);
   });
+
+  it('序列化快速路径正确转义特殊 XML 属性与文本字符，并保持缩放轴 6 位有效数字语义', () => {
+    const scene: Scene = {
+      animations: [],
+      layout,
+      resources: { paints: [], clips: [] },
+      primitives: [
+        {
+          type: 'group',
+          id: 'g&"<1>',
+          transforms: [{ kind: 'scale', x: 1.234567, y: 0.9999999 }],
+          children: [
+            {
+              type: 'text',
+              x: 10,
+              y: 20,
+              lines: [{ text: 'a < b & c > d' }],
+              fontSize: 12,
+              fontFamily: '"Inter", sans-serif',
+              align: 'start',
+              baseline: 'alphabetic',
+              lineHeight: 14,
+              measuredWidth: 40,
+              measuredHeight: 14,
+            },
+          ],
+        },
+      ],
+    };
+
+    const svg = renderToSvgString(scene, { idPrefix: 'esc' });
+    expect(svg).toContain('data-retikz-id="g&amp;&quot;&lt;1>"');
+    expect(svg).toContain('font-family="&quot;Inter&quot;, sans-serif"');
+    expect(svg).toContain('>a &lt; b &amp; c &gt; d</text>');
+    expect(svg).toContain('transform="scale(1.23457 0.9999999)"');
+  });
 });

@@ -438,4 +438,129 @@ describe('Canvas 2D 单帧状态追踪、按需隔离与矩形快路径（ADR-00
     expect(fillRectCalls.map(call => call.fillStyle)).toEqual(['#2255aa', '#2255aa']);
     expect(vi.isMockFunction(proxy.fillRect)).toBe(false);
   });
+
+  it('T12：显式恒等 opacity=1 / fillOpacity=1 / strokeOpacity=1 不触发内层 save/restore 且保持状态缓存命中', () => {
+    const { base, proxy, writes } = createWriteCountingContext();
+    const sceneWithExplicitOnes: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 120, height: 80 },
+      primitives: [
+        {
+          type: 'rect',
+          x: 0,
+          y: 0,
+          width: 20,
+          height: 10,
+          fill: '#2255aa',
+          stroke: '#09090b',
+          strokeWidth: 1,
+          opacity: 1,
+          fillOpacity: 1,
+          strokeOpacity: 1,
+          lineCap: 'butt',
+          lineJoin: 'miter',
+        },
+        {
+          type: 'rect',
+          x: 30,
+          y: 0,
+          width: 20,
+          height: 10,
+          fill: '#2255aa',
+          stroke: '#09090b',
+          strokeWidth: 1,
+          opacity: 1,
+          fillOpacity: 1,
+          strokeOpacity: 1,
+          lineCap: 'butt',
+          lineJoin: 'miter',
+        },
+        {
+          type: 'text',
+          x: 0,
+          y: 30,
+          lines: [{ text: 'A', opacity: 1 }],
+          fontSize: 16,
+          fontFamily: 'system-ui, sans-serif',
+          align: 'middle',
+          baseline: 'alphabetic',
+          lineHeight: 19,
+          measuredWidth: 10,
+          measuredHeight: 16,
+          fill: '#09090b',
+          opacity: 1,
+        },
+        {
+          type: 'text',
+          x: 30,
+          y: 30,
+          lines: [{ text: 'B', opacity: 1 }],
+          fontSize: 16,
+          fontFamily: 'system-ui, sans-serif',
+          align: 'middle',
+          baseline: 'alphabetic',
+          lineHeight: 19,
+          measuredWidth: 10,
+          measuredHeight: 16,
+          fill: '#09090b',
+          opacity: 1,
+        },
+      ],
+    };
+
+    drawScene(proxy, sceneWithExplicitOnes);
+
+    // 仅外层保护性 save/restore 1 次
+    expect(base.calls.filter(call => call.name === 'save')).toHaveLength(1);
+    expect(base.calls.filter(call => call.name === 'restore')).toHaveLength(1);
+    // 2 个矩形仅写 1 次描边全套状态；2 个同字体文本仅写 1 次 font/textAlign/textBaseline
+    expect(writes.strokeStyle).toBe(1);
+    expect(writes.lineWidth).toBe(1);
+    expect(writes.font).toBe(1);
+    expect(writes.textAlign).toBe(1);
+    expect(writes.textBaseline).toBe(1);
+    // fillStyle: 矩形 #2255aa 写 1 次 + 文本 #09090b 写 1 次
+    expect(writes.fillStyle).toBe(2);
+  });
+
+  it('T13：轴对齐线性渐变填充走原生渐变免 save/transform/restore，并同步更新 state.fillStyle 镜像', () => {
+    const { base, proxy, writes } = createWriteCountingContext();
+    const gradientThenSolid: Scene = {
+      resources: {
+        paints: [
+          {
+            kind: 'paint',
+            id: 'grad',
+            spec: {
+              kind: 'linearGradient',
+              angle: 90,
+              stops: [
+                { offset: 0, color: '#dbeafe' },
+                { offset: 1, color: '#93c5fd' },
+              ],
+            },
+          },
+        ],
+        clips: [],
+      },
+      animations: [],
+      layout: { x: 0, y: 0, width: 120, height: 60 },
+      primitives: [
+        { type: 'rect', x: 0, y: 0, width: 40, height: 20, fill: '#ff0000' },
+        { type: 'rect', x: 50, y: 0, width: 40, height: 20, fill: { kind: 'resourceRef', id: 'grad' } },
+        { type: 'rect', x: 100, y: 0, width: 10, height: 20, fill: '#ff0000' },
+      ],
+    };
+
+    drawScene(proxy, gradientThenSolid);
+
+    // 仅外层 1 次 save/restore，无内层 transform
+    expect(base.calls.filter(call => call.name === 'save')).toHaveLength(1);
+    expect(base.calls.filter(call => call.name === 'transform')).toHaveLength(0);
+    // 第 3 个矩形与第 1 个同色 #ff0000，因中间渐变写入了 state.fillStyle，必须重新写回 #ff0000
+    expect(writes.fillStyle).toBe(3);
+    const fillRects = base.calls.filter(call => call.name === 'fillRect');
+    expect(fillRects.map(call => call.fillStyle)).toEqual(['#ff0000', '#ff0000']);
+  });
 });

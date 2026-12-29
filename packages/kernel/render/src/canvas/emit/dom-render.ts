@@ -68,11 +68,16 @@ export const renderCanvasElement = (
       const value = readComputedStyle()?.color.trim();
       return value && value.length > 0 ? value : undefined;
     })();
+  // ⚡单帧局部缓存 getPropertyValue 结果，避免同帧内数百上千图元重复跨 DOM 读取相同 CSS 自定义属性
+  const cssVarCache = options.resolveCssVar === undefined ? new Map<string, string | undefined>() : undefined;
   const resolvedCssVar =
     options.resolveCssVar ??
     ((name: string) => {
+      if (cssVarCache!.has(name)) return cssVarCache!.get(name);
       const value = readComputedStyle()?.getPropertyValue(name).trim();
-      return value && value.length > 0 ? value : undefined;
+      const resolved = value && value.length > 0 ? value : undefined;
+      cssVarCache!.set(name, resolved);
+      return resolved;
     });
   drawSceneWithClock(context2d, scene, {
     ...options,
