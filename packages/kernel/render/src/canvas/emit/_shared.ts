@@ -2,8 +2,7 @@ import type { PaintValue, ScenePrimitive, SceneResource } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import type { RenderWarning } from '../../_shared';
-import { createCanvasStateTracker } from './state';
-import type { CanvasStateTracker } from './state';
+import { CanvasStateTracker } from './state';
 
 /**
  * 单个图元的动画求值指示
@@ -145,6 +144,59 @@ export const ROOT_CANVAS_DRAW_CONTEXT: CanvasDrawContext = Object.freeze({
   contextStroke: undefined,
 });
 
+/** 为当前图元派生局部上下文；静态或宿主未变时直接复用原 `context` 引用 */
+export const deriveCanvasDrawContext = (
+  context: CanvasDrawContext,
+  primitiveId: string | undefined,
+): CanvasDrawContext =>
+  context.isResourceContent || primitiveId === undefined || primitiveId === context.hostId
+    ? context
+    : { hostId: primitiveId, isResourceContent: false, contextStroke: context.contextStroke };
+
+/** 若图元的填充或描边为 `contextStroke`，则替换为当前局部上下文继承的描边值；否则原样返回 */
+export const resolveContextStrokePrimitive = (
+  primitive: ScenePrimitive,
+  contextStroke: PaintValue | undefined,
+): ScenePrimitive => {
+  if (primitive.type === 'group' || primitive.type === 'text') return primitive;
+  const fillIsContext = typeof primitive.fill === 'object' && primitive.fill.kind === 'contextStroke';
+  const strokeIsContext = typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke';
+  if (!fillIsContext && !strokeIsContext) return primitive;
+
+  const inherited = contextStroke ?? 'none';
+  return {
+    ...primitive,
+    ...(fillIsContext ? { fill: inherited } : {}),
+    ...(strokeIsContext ? { stroke: inherited } : {}),
+  };
+};
+
+/** 单个图元在当前时钟设置下的有效动画求值参数 */
+export type ActivePrimitiveAnimation = Readonly<{
+  time: number;
+  includeNonAutoplay: boolean;
+  resolveTriggerTime?: (triggerKey: string) => number | undefined;
+}>;
+
+/** 解析图元在当前时钟下是否需要应用动画及其采样时刻；无动画、跳过或无有效时刻时返回 `undefined` */
+export const resolveActivePrimitiveAnimation = (
+  primitive: ScenePrimitive,
+  hostId: string | undefined,
+  clock: Pick<InternalDrawOptions, 'time' | 'resolvePrimitiveAnimation'>,
+): ActivePrimitiveAnimation | undefined => {
+  if (primitive.animations === undefined || primitive.animations.length === 0) return undefined;
+  const resolution = clock.resolvePrimitiveAnimation?.(hostId);
+  if (resolution?.mode === 'skip') return undefined;
+  const time = resolution?.mode === 'at' ? resolution.time : clock.time;
+  if (time === undefined) return undefined;
+
+  return {
+    time,
+    includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
+    resolveTriggerTime: resolution?.mode === 'at' ? resolution.resolveTriggerTime : undefined,
+  };
+};
+
 /** 为单个 2D 画布上下文构造按 `env` / `state` / `store` 分桶的稳态运行时；离屏图案画布复用外层 `env` 与 `tilePatternCache` */
 export const createCanvasDrawRuntime = (
   env: CanvasDrawEnv,
@@ -155,7 +207,7 @@ export const createCanvasDrawRuntime = (
   env,
   state: {
     context2d,
-    tracker: createCanvasStateTracker(context2d),
+    tracker: new CanvasStateTracker(context2d),
     drawPrimitive,
   },
   store: {

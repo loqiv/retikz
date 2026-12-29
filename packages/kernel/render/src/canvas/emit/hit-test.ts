@@ -1,8 +1,14 @@
 import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
-import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 
 import { getSceneResourceMap } from '../../_shared';
-import type { CanvasVirtualClockOptions } from './_shared';
+import {
+  deriveCanvasDrawContext,
+  resolveActivePrimitiveAnimation,
+  resolveContextStrokePrimitive,
+  ROOT_CANVAS_DRAW_CONTEXT,
+} from './_shared';
+import type { CanvasDrawContext, CanvasVirtualClockOptions } from './_shared';
 import { applyPrimitiveAnimations, applySceneCamera } from './animate';
 import { applyTransforms, buildCommandPath, buildEllipsePath, buildRectPath } from './primitives';
 
@@ -93,50 +99,21 @@ const isPointInPrimitive = (
   }
 };
 
-/** 带内部虚拟时钟覆盖能力的 Canvas 坐标命中测试（包内供 Canvas 运行时消费） */
-export const hitTestWithClock = (scene: Scene, point: HitPoint, options: InternalHitTestOptions): string | null => {
+/** 在场景坐标系中执行 Canvas 命中测试（包内支持虚拟时钟覆盖；公开入口在 `canvas/index.ts` 收窄为 `HitTestOptions`） */
+export const hitTest = (scene: Scene, point: HitPoint, options: InternalHitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);
-  const { context2d, strokeTolerance, time, includeManualCamera, resolveCameraTriggerTime, resolvePrimitiveAnimation } =
-    options;
+  const { context2d, strokeTolerance, time, includeManualCamera, resolveCameraTriggerTime } = options;
   const rootAnimationTime = options.rootAnimationTime ?? time;
   const noopWarn = () => undefined;
 
   // 按渲染逆序从上往下测试，命中即返回最近的带 ID 祖先
-  const hitTestPrimitive = (
-    inputPrim: ScenePrimitive,
-    nearestId: string | undefined,
-    isResourceContent = false,
-    contextStroke?: PaintValue,
-  ): string | null => {
-    if (inputPrim.pointerEvents === 'none') return null;
+  const hitTestPrimitive = (inputPrimitive: ScenePrimitive, context: CanvasDrawContext): string | null => {
+    if (inputPrimitive.pointerEvents === 'none') return null;
 
-    let resolvedInputPrim = inputPrim;
-    if (resolvedInputPrim.type !== 'group' && resolvedInputPrim.type !== 'text') {
-      const fillIsContext =
-        typeof resolvedInputPrim.fill === 'object' && resolvedInputPrim.fill.kind === 'contextStroke';
-      const strokeIsContext =
-        typeof resolvedInputPrim.stroke === 'object' && resolvedInputPrim.stroke.kind === 'contextStroke';
-      if (fillIsContext || strokeIsContext) {
-        const inherited = contextStroke ?? 'none';
-        resolvedInputPrim = {
-          ...resolvedInputPrim,
-          ...(fillIsContext ? { fill: inherited } : {}),
-          ...(strokeIsContext ? { stroke: inherited } : {}),
-        };
-      }
-    }
-
-    const selfId = isResourceContent ? nearestId : (resolvedInputPrim.id ?? nearestId);
-    const resolution =
-      resolvedInputPrim.animations !== undefined && resolvedInputPrim.animations.length > 0
-        ? resolvePrimitiveAnimation?.(selfId)
-        : undefined;
-    const primTime = resolution?.mode === 'at' ? resolution.time : time;
-    const shouldAnimate =
-      resolvedInputPrim.animations !== undefined &&
-      resolvedInputPrim.animations.length > 0 &&
-      resolution?.mode !== 'skip' &&
-      primTime !== undefined;
+    const activeContext = deriveCanvasDrawContext(context, inputPrimitive.id);
+    const resolvedInputPrim = resolveContextStrokePrimitive(inputPrimitive, activeContext.contextStroke);
+    const selfId = activeContext.hostId;
+    const activeAnimation = resolveActivePrimitiveAnimation(resolvedInputPrim, selfId, options);
 
     const testBody = (prim: ScenePrimitive): string | null => {
       if (prim.type === 'group') {
@@ -150,7 +127,7 @@ export const hitTestWithClock = (scene: Scene, point: HitPoint, options: Interna
           }
 
           for (let i = prim.children.length - 1; i >= 0; i--) {
-            const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent, contextStroke);
+            const result = hitTestPrimitive(prim.children[i], activeContext);
             if (result !== null) return result;
           }
 
@@ -172,8 +149,13 @@ export const hitTestWithClock = (scene: Scene, point: HitPoint, options: Interna
             context2d.save();
             try {
               applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
+              const markerContext: CanvasDrawContext = {
+                hostId: selfId,
+                isResourceContent: true,
+                contextStroke: prim.stroke,
+              };
               for (let index = spec.marker.length - 1; index >= 0; index--) {
-                const result = hitTestPrimitive(spec.marker[index], selfId, true, prim.stroke);
+                const result = hitTestPrimitive(spec.marker[index], markerContext);
                 if (result !== null) return result;
               }
               return null;
@@ -191,14 +173,14 @@ export const hitTestWithClock = (scene: Scene, point: HitPoint, options: Interna
       return isPointInPrimitive(context2d, prim, point, strokeTolerance) ? selfId : null;
     };
 
-    if (!shouldAnimate) return testBody(resolvedInputPrim);
+    if (activeAnimation === undefined) return testBody(resolvedInputPrim);
 
     context2d.save();
     try {
-      const animated = applyPrimitiveAnimations(context2d, resolvedInputPrim, primTime, {
+      const animated = applyPrimitiveAnimations(context2d, resolvedInputPrim, activeAnimation.time, {
         warn: noopWarn,
-        includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
-        resolveTriggerTime: resolution?.mode === 'at' ? resolution.resolveTriggerTime : undefined,
+        includeNonAutoplay: activeAnimation.includeNonAutoplay,
+        resolveTriggerTime: activeAnimation.resolveTriggerTime,
         geometryOnly: true,
       });
       return testBody(animated);
@@ -219,7 +201,7 @@ export const hitTestWithClock = (scene: Scene, point: HitPoint, options: Interna
       applySceneCamera(context2d, scene, rootAnimationTime, includeManualCamera, resolveCameraTriggerTime);
     }
     for (let i = scene.primitives.length - 1; i >= 0; i--) {
-      const result = hitTestPrimitive(scene.primitives[i], undefined);
+      const result = hitTestPrimitive(scene.primitives[i], ROOT_CANVAS_DRAW_CONTEXT);
       if (result !== null) return result;
     }
     return null;
@@ -227,15 +209,3 @@ export const hitTestWithClock = (scene: Scene, point: HitPoint, options: Interna
     context2d.restore();
   }
 };
-
-/**
- * 在场景坐标系中执行 Canvas 命中测试，返回最上层带有 `id` 的图元或其祖先 ID
- * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区，跳过 `pointerEvents: 'none'` 及其子树
- * @param scene 待测试的场景对象
- * @param point 场景坐标系中的目标点
- * @param options 2D 绘图上下文与可选描边容差配置
- * @returns 命中的元素 ID；空白区域返回 `null`
- * @throws 场景引用了无效的资源内容时抛出 `RetikzRenderError`
- */
-export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null =>
-  hitTestWithClock(scene, point, options);

@@ -6,7 +6,7 @@ import { hasCssVar, SvgOutputMode } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import { buildPathArrowNodes } from './arrow';
 import { buildPathD } from './path';
-import type { ShapePrimitive, SvgEmitContext, SvgEmitRuntime, SvgPrimitiveBuildOptions } from './shared';
+import type { ShapePrimitive, SvgEmitContext, SvgEmitRuntime } from './shared';
 import { collectActiveAnimationState, ROOT_SVG_EMIT_CONTEXT, STROKE_ANIMATION_PROPERTIES } from './shared';
 import { buildTextNode } from './text';
 import { buildTransform } from './transform';
@@ -45,6 +45,23 @@ const isTransparentStaticColor = (color: string): boolean => {
   return parseStaticCssColor(color)?.a === 0;
 };
 
+const resolveNonStringPaintAttr = (
+  paint: Exclude<PaintValue, string>,
+  paintRefUrl: NonNullable<SvgEmitRuntime['store']>['paintRefUrl'],
+  hostId: string | undefined,
+): string =>
+  paint.kind === 'resourceRef'
+    ? paintRefUrl !== undefined
+      ? paintRefUrl(paint.id, hostId)
+      : `url(#${paint.id})`
+    : 'context-stroke';
+
+const isLiveHydratable = (runtime: SvgEmitRuntime): boolean =>
+  runtime.env.mode !== SvgOutputMode.Static &&
+  runtime.env.snapshotAt === undefined &&
+  runtime.env.animate &&
+  runtime.state?.decorate !== undefined;
+
 const resolvePathD = (commands: ReadonlyArray<PathCommand>, runtime: SvgEmitRuntime): string => {
   const cache = runtime.store?.pathDCache;
   if (cache === undefined) return buildPathD(commands);
@@ -75,12 +92,7 @@ const applyShapeAppearance = (
     if (hasCssVar(rawFill)) fillStylePaint = rawFill;
     else fillAttr = rawFill;
   } else if (rawFill !== undefined) {
-    fillAttr =
-      rawFill.kind === 'resourceRef'
-        ? paintRefUrl !== undefined
-          ? paintRefUrl(rawFill.id, context.hostId)
-          : `url(#${rawFill.id})`
-        : 'context-stroke';
+    fillAttr = resolveNonStringPaintAttr(rawFill, paintRefUrl, context.hostId);
   }
 
   const rawStroke = bindContextPaint(primitive.stroke, context.contextStroke);
@@ -105,12 +117,7 @@ const applyShapeAppearance = (
     if (hasCssVar(rawStroke)) strokeStylePaint = rawStroke;
     else strokeAttr = rawStroke;
   } else if (rawStroke !== undefined) {
-    strokeAttr =
-      rawStroke.kind === 'resourceRef'
-        ? paintRefUrl !== undefined
-          ? paintRefUrl(rawStroke.id, context.hostId)
-          : `url(#${rawStroke.id})`
-        : 'context-stroke';
+    strokeAttr = resolveNonStringPaintAttr(rawStroke, paintRefUrl, context.hostId);
   }
 
   let style: SvgStyle | undefined;
@@ -197,18 +204,12 @@ const buildPathNode = (
 
   const innerAttrs: SvgAttrs = { d: resolvePathD(primitive.commands, runtime) };
   const { style, opacity, filter } = applyShapeAppearance(innerAttrs, primitive, runtime, context);
-  const arrows = buildPathArrowNodes(primitive, {
-    contextStroke: context.contextStroke,
-    animate: env.animate,
-    isStatic,
-    snapshotAt: env.snapshotAt,
-    buildMarkerNode: (child, stroke) =>
-      buildPrimitiveNode(child, runtime, { hostId: context.hostId, isResourceContent: true, contextStroke: stroke }),
-  });
+  const arrows = buildPathArrowNodes(primitive, env, context, (child, stroke) =>
+    buildPrimitiveNode(child, runtime, { hostId: context.hostId, isResourceContent: true, contextStroke: stroke }),
+  );
   const pathTracks = primitive.animations?.filter(track => PATH_ELEMENT_ANIMATION_PROPERTIES.has(track.property));
   const groupTracks = primitive.animations?.filter(track => !PATH_ELEMENT_ANIMATION_PROPERTIES.has(track.property));
   const decorate = state?.decorate;
-  const isLiveHydratable = !isStatic && env.snapshotAt === undefined && env.animate && decorate !== undefined;
   let innerStyle = style;
   let groupStyle: SvgStyle | undefined;
   if (style?.['mix-blend-mode'] !== undefined) {
@@ -217,7 +218,7 @@ const buildPathNode = (
     innerStyle = Object.keys(restStyle).length > 0 ? restStyle : undefined;
   }
   // 外层 <g> 接管了 data-retikz-id，水合实时动画模式下内层动画路径必须保留 data-retikz-animation-owner 以供按 id 控制与 WAAPI 定位
-  if (isLiveHydratable && pathTracks?.length && context.hostId !== undefined) {
+  if (isLiveHydratable(runtime) && pathTracks?.length && context.hostId !== undefined) {
     innerAttrs['data-retikz-animation-owner'] = context.hostId;
   }
   const innerPath: SvgNode =
@@ -346,9 +347,8 @@ export function buildPrimitiveNode(
 
   const decorate = state?.decorate;
   const hasAnimations = animations !== undefined && animations.length > 0;
-  const isLiveHydratable = !isStatic && env.snapshotAt === undefined && env.animate && decorate !== undefined;
   if (
-    isLiveHydratable &&
+    isLiveHydratable(runtime) &&
     hasAnimations &&
     activeContext.hostId !== undefined &&
     (activeContext.isResourceContent || primitive.id === undefined)
@@ -374,17 +374,3 @@ export function buildPrimitiveNode(
 
   return decorated;
 }
-
-/** 独立构建单个 SVG 图元描述节点（供单图元测试与简单增量补丁直接调用） */
-export const buildPrimitive = (primitive: ScenePrimitive, options?: SvgPrimitiveBuildOptions): SvgNode => {
-  if (options === undefined) return buildPrimitiveNode(primitive);
-  return buildPrimitiveNode(primitive, {
-    env: {
-      mode: options.mode ?? SvgOutputMode.Hydratable,
-      animate: options.animate ?? true,
-      snapshotAt: options.snapshotAt,
-    },
-    state: options,
-    store: options,
-  });
-};

@@ -3,8 +3,8 @@ import type { Scene } from '@retikz/core';
 import { assertCanvasPositiveNumber, assertCanvasSceneLayout, calculateSceneFitMatrix } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InternalDrawOptions } from './_shared';
-import { drawSceneWithClock } from './draw-scene';
-import { hitTestWithClock } from './hit-test';
+import { drawScene } from './draw-scene';
+import { hitTest } from './hit-test';
 import type { HitPoint, InternalHitTestOptions } from './hit-test';
 
 /** 内部浏览器 `<canvas>` 渲染选项（含虚拟时钟覆盖字段） */
@@ -79,7 +79,7 @@ export const renderCanvasElement = (
       cssVarCache!.set(name, resolved);
       return resolved;
     });
-  drawSceneWithClock(context2d, scene, {
+  drawScene(context2d, scene, {
     ...options,
     currentColor: resolvedCurrentColor,
     resolveCssVar: resolvedCssVar,
@@ -97,5 +97,5 @@ export const hitTestCanvasElement = (
     fallbackHitTestContext = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   }
   const context2d = options?.context2d ?? fallbackHitTestContext;
-  return context2d ? hitTestWithClock(scene, point, { ...options, context2d }) : null;
+  return context2d ? hitTest(scene, point, { ...options, context2d }) : null;
 };

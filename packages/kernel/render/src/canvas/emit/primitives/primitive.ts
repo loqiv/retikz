@@ -3,7 +3,12 @@ import type { ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import { ROOT_CANVAS_DRAW_CONTEXT } from '../_shared';
+import {
+  deriveCanvasDrawContext,
+  resolveActivePrimitiveAnimation,
+  resolveContextStrokePrimitive,
+  ROOT_CANVAS_DRAW_CONTEXT,
+} from '../_shared';
 import type { CanvasDrawContext, CanvasDrawRuntime } from '../_shared';
 import { applyPrimitiveAnimations } from '../animate';
 import {
@@ -152,40 +157,21 @@ export function drawPrimitive(
   inputPrimitive: ScenePrimitive,
   context: CanvasDrawContext = ROOT_CANVAS_DRAW_CONTEXT,
 ): number {
-  const activeContext: CanvasDrawContext =
-    context.isResourceContent || inputPrimitive.id === undefined || inputPrimitive.id === context.hostId
-      ? context
-      : { hostId: inputPrimitive.id, isResourceContent: false, contextStroke: context.contextStroke };
-
-  let primitive = inputPrimitive;
-  if (primitive.type !== 'group' && primitive.type !== 'text') {
-    const fillIsContext = typeof primitive.fill === 'object' && primitive.fill.kind === 'contextStroke';
-    const strokeIsContext = typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke';
-    if (fillIsContext || strokeIsContext) {
-      const resolvedContextStroke = activeContext.contextStroke ?? 'none';
-      primitive = {
-        ...primitive,
-        ...(fillIsContext ? { fill: resolvedContextStroke } : {}),
-        ...(strokeIsContext ? { stroke: resolvedContextStroke } : {}),
-      };
-    }
-  }
-
+  const activeContext = deriveCanvasDrawContext(context, inputPrimitive.id);
+  const primitive = resolveContextStrokePrimitive(inputPrimitive, activeContext.contextStroke);
   const { options } = runtime.env;
+  const activeAnimation = resolveActivePrimitiveAnimation(primitive, activeContext.hostId, options);
+
   // 在有效时刻应用当前图元的动画轨道（变换、虚线及视觉覆盖）；支持按元素 ID 的独立虚拟时钟，缺省时回退到全局时间与自动播放
-  if (primitive.animations !== undefined && primitive.animations.length > 0) {
-    const resolution = options.resolvePrimitiveAnimation?.(activeContext.hostId);
-    const primTime = resolution?.mode === 'at' ? resolution.time : options.time;
-    if (resolution?.mode !== 'skip' && primTime !== undefined) {
-      return runtime.state.tracker.withScope(() => {
-        const animated = applyPrimitiveAnimations(runtime.state.context2d, primitive, primTime, {
-          warn: message => warnUnsupported(options.onWarn, 'animation', message),
-          includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
-          resolveTriggerTime: resolution?.mode === 'at' ? resolution.resolveTriggerTime : undefined,
-        });
-        return renderPrimitiveBody(runtime, animated, activeContext);
+  if (activeAnimation !== undefined) {
+    return runtime.state.tracker.withScope(() => {
+      const animated = applyPrimitiveAnimations(runtime.state.context2d, primitive, activeAnimation.time, {
+        warn: message => warnUnsupported(options.onWarn, 'animation', message),
+        includeNonAutoplay: activeAnimation.includeNonAutoplay,
+        resolveTriggerTime: activeAnimation.resolveTriggerTime,
       });
-    }
+      return renderPrimitiveBody(runtime, animated, activeContext);
+    });
   }
 
   return renderPrimitiveBody(runtime, primitive, activeContext);

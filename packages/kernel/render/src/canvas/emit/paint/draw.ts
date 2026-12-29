@@ -7,7 +7,7 @@ import { hasAnimatedPatternResource } from '../../../_shared';
 import type { RenderWarning, RenderWarningFeature } from '../../../_shared';
 import { createCanvasDrawRuntime } from '../_shared';
 import type { CanvasDrawContext, CanvasDrawRuntime, DrawOptions } from '../_shared';
-import { buildGradientStrokeStyle, fillObjectGradient, resolveGradientMeta } from './gradient';
+import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
@@ -449,6 +449,21 @@ const buildImageStrokeStyle = (
   return pattern;
 };
 
+/** 按图元描边样式批量同步当前帧状态追踪器（无闭包分配，供普通与透明描边共用） */
+const applyStrokeStyle = (
+  tracker: CanvasDrawRuntime['state']['tracker'],
+  primitive: PaintedPrimitive,
+  strokeStyle: string | CanvasGradient | CanvasPattern,
+  effectiveStrokeWidth: number,
+): void => {
+  tracker.setStrokeStyle(strokeStyle);
+  tracker.setLineWidth(effectiveStrokeWidth);
+  tracker.setLineCap(primitive.lineCap ?? 'butt');
+  tracker.setLineJoin(primitive.lineJoin ?? 'miter');
+  tracker.setLineDash(primitive.dashPattern);
+  tracker.setLineDashOffset(primitive.dashOffset ?? 0);
+};
+
 /** 按图元填充配置绘制当前上下文路径（支持纯色、渐变、图片与图案材质） */
 export const fillCurrentPath = (
   runtime: CanvasDrawRuntime,
@@ -473,18 +488,14 @@ export const fillCurrentPath = (
         resource.spec.kind === 'radialGradient' ||
         resource.spec.kind === 'conicGradient'
       ) {
-        const resolveStopColor = (color: string, opacity: number | undefined): string =>
-          applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity);
-        const meta = resolveGradientMeta(runtime.store.gradientMetaCache, fill.id, resource.spec, resolveStopColor);
         fillObjectGradient({
-          context2d,
-          state: tracker,
+          runtime,
+          resourceId: fill.id,
           spec: resource.spec,
           bbox,
           fillOpacity,
-          meta,
-          drawFill: () => context2d.fill(fillRule),
-          resolveStopColor,
+          fillRule,
+          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
         return;
@@ -515,8 +526,7 @@ export const drawSolidRect = (
   context: CanvasDrawContext,
 ): void => {
   const { context2d, tracker } = runtime.state;
-  const { x, y, width, height, fill, fillOpacity, stroke, strokeOpacity, strokeWidth, dashPattern, dashOffset } =
-    primitive;
+  const { x, y, width, height, fill, fillOpacity, stroke, strokeOpacity, strokeWidth } = primitive;
 
   const fillStyle = resolvePaintStyle(runtime, fill, context);
   if (fillStyle !== undefined) {
@@ -538,27 +548,15 @@ export const drawSolidRect = (
   if (strokeStyle === undefined) return;
 
   const effectiveStrokeWidth = strokeWidth ?? 1;
-  const lineCap = primitive.lineCap ?? 'butt';
-  const lineJoin = primitive.lineJoin ?? 'miter';
   // ⚡跳过恒等 strokeOpacity=1，直接复用单帧状态缓存而不建 paintStroke 闭包与作用域
   if (strokeOpacity !== undefined && strokeOpacity !== 1) {
     tracker.withScope(() => {
-      tracker.setStrokeStyle(strokeStyle);
-      tracker.setLineWidth(effectiveStrokeWidth);
-      tracker.setLineCap(lineCap);
-      tracker.setLineJoin(lineJoin);
       context2d.globalAlpha *= strokeOpacity;
-      tracker.setLineDash(dashPattern);
-      tracker.setLineDashOffset(dashOffset ?? 0);
+      applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
       context2d.strokeRect(x, y, width, height);
     });
   } else {
-    tracker.setStrokeStyle(strokeStyle);
-    tracker.setLineWidth(effectiveStrokeWidth);
-    tracker.setLineCap(lineCap);
-    tracker.setLineJoin(lineJoin);
-    tracker.setLineDash(dashPattern);
-    tracker.setLineDashOffset(dashOffset ?? 0);
+    applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
     context2d.strokeRect(x, y, width, height);
   }
 };
@@ -572,12 +570,10 @@ export const strokeCurrentPath = (
 ): void => {
   const { context2d, tracker } = runtime.state;
   const { options, resources } = runtime.env;
-  const { gradientPatternCache } = runtime.store;
-  const { stroke, strokeOpacity, strokeWidth, dashPattern, dashOffset } = primitive;
+  const { stroke, strokeOpacity, strokeWidth } = primitive;
   // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
   const effectiveStrokeWidth = strokeWidth ?? 1;
-  const lineCap = primitive.lineCap ?? 'butt';
   const lineJoin = primitive.lineJoin ?? 'miter';
   let strokeStyle: string | CanvasGradient | CanvasPattern | undefined;
   let resourceHandled = false;
@@ -596,13 +592,11 @@ export const strokeCurrentPath = (
       ) {
         resourceHandled = true;
         strokeStyle = buildGradientStrokeStyle({
-          context2d,
+          runtime,
+          resourceId: stroke.id,
           spec: resource.spec,
           bbox,
-          createOffscreen: options.createOffscreen,
           outset,
-          cache: gradientPatternCache,
-          cacheKey: stroke.id,
           resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
@@ -616,23 +610,13 @@ export const strokeCurrentPath = (
   // ⚡跳过恒等 strokeOpacity=1，直接写入单帧状态镜像并避免 paintStroke 闭包分配
   if (strokeOpacity !== undefined && strokeOpacity !== 1) {
     tracker.withScope(() => {
-      tracker.setStrokeStyle(strokeStyle);
-      tracker.setLineWidth(effectiveStrokeWidth);
-      tracker.setLineCap(lineCap);
-      tracker.setLineJoin(lineJoin);
       context2d.globalAlpha *= strokeOpacity;
-      tracker.setLineDash(dashPattern);
-      tracker.setLineDashOffset(dashOffset ?? 0);
+      applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
       context2d.stroke();
     });
     return;
   }
 
-  tracker.setStrokeStyle(strokeStyle);
-  tracker.setLineWidth(effectiveStrokeWidth);
-  tracker.setLineCap(lineCap);
-  tracker.setLineJoin(lineJoin);
-  tracker.setLineDash(dashPattern);
-  tracker.setLineDashOffset(dashOffset ?? 0);
+  applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
   context2d.stroke();
 };

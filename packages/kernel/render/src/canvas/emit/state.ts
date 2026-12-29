@@ -129,7 +129,3 @@ export class CanvasStateTracker {
     this.context2d.textBaseline = value;
   }
 }
-
-/** 为指定 `CanvasRenderingContext2D` 创建初始未知态的单帧状态追踪器 */
-export const createCanvasStateTracker = (context2d: CanvasRenderingContext2D): CanvasStateTracker =>
-  new CanvasStateTracker(context2d);

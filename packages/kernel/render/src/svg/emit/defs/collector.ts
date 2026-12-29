@@ -11,7 +11,7 @@ import type {
 import { hasAnimatedPatternResource } from '../../../_shared';
 import { compactSvgAttrs, toSafeSvgToken } from '../_shared';
 import type { SvgNode } from '../_shared';
-import { buildPathD, buildPrimitive } from '../primitives';
+import { buildPathD, buildPrimitiveNode } from '../primitives';
 import { buildPaintDefinition } from './paint';
 import { buildShadowDefinition, formatShadowHash, isShadowEqual } from './shadow';
 
@@ -96,7 +96,7 @@ export class SvgDefinitionCollector {
   buildDefsNode(
     scene: Scene,
     emitResourcePrimitive: (primitive: ScenePrimitive, hostId: string | undefined) => SvgNode = primitive =>
-      buildPrimitive(primitive),
+      buildPrimitiveNode(primitive),
   ): SvgNode | undefined {
     const definitionNodes: Array<SvgNode> = [];
     for (const [id, entry] of this.definitions) {

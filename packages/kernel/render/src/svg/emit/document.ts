@@ -1,7 +1,7 @@
 import type { PathCommand, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../../_shared';
+import { getSceneResourceMap, reportFullRenderTrace } from '../../_shared';
 import type { RenderWarning } from '../../_shared';
 import { SvgOutputMode, toSafeSvgToken } from './_shared';
 import type { SvgNode } from './_shared';
@@ -64,22 +64,12 @@ const EMPTY_CSS_ANIMATED_NODES: Readonly<{ has: (node: SvgNode) => boolean }> = 
   has: () => false,
 });
 
-/** 将场景构建为 SVG 内容节点列表与构建期结构边界（不含外层 `<svg>`），同时统计主树访问图元数与静态提升字体 */
-const buildSvgFragment = (
+/** 包内专用：构建完整 `<svg>` 描述树与构建期结构边界；`collectPlanMetadata` 为 `false` 时跳过运行时元数据集合分配 */
+export const buildSvgDocumentPlan = (
   scene: Scene,
   options: SvgDocumentOptions,
-  collectPlanMetadata: boolean,
-): {
-  children: Array<SvgNode>;
-  head: Array<SvgNode>;
-  wrappers: Array<SvgNode>;
-  primitives: Array<SvgNode>;
-  transformWrapperCounts: Readonly<{ get: (node: SvgNode) => number | undefined }>;
-  hasAnimations: boolean;
-  cssAnimatedNodes: Readonly<{ has: (node: SvgNode) => boolean }>;
-  visited: number;
-  rootFontFamily: string | undefined;
-} => {
+  collectPlanMetadata = true,
+): SvgDocumentPlan => {
   // 1. 准备模式、资源收集器、动画收集器与静态主字体收集器（静态截帧优先，其次按 animate 开关收集实时动画）
   const mode = options.mode ?? SvgOutputMode.Hydratable;
   const isStatic = mode === SvgOutputMode.Static;
@@ -194,26 +184,6 @@ const buildSvgFragment = (
   const children = head.length > 0 ? [...head, ...primitives] : primitives;
   if (isStatic) shareSvgPaths(children, safeIdPrefix, defs);
 
-  return {
-    children,
-    head,
-    wrappers,
-    primitives: rawPrimitives,
-    transformWrapperCounts,
-    hasAnimations: animationCollector?.hasAnimations ?? false,
-    cssAnimatedNodes,
-    visited,
-    rootFontFamily,
-  };
-};
-
-const assembleSvgDocument = (
-  scene: Scene,
-  options: SvgDocumentOptions,
-  children: Array<SvgNode>,
-  visited: number,
-  rootFontFamily: string | undefined,
-): SvgNode => {
   const { layout } = scene;
   const document: SvgNode = {
     tag: 'svg',
@@ -223,41 +193,17 @@ const assembleSvgDocument = (
     },
     children,
   };
-  if (options.trace !== undefined) {
-    try {
-      options.trace({
-        owner: 'kernel/render/svg',
-        phase: RenderTracePhase.Commit,
-        unit: RenderTraceUnit.ScenePrimitive,
-        outcome: 'full',
-        visited,
-        reused: 0,
-        changed: visited,
-      });
-    } catch {
-      /* 观测失败不影响绘制结果 */
-    }
-  }
+  reportFullRenderTrace(options.trace, 'kernel/render/svg', visited);
 
-  return document;
-};
-
-/** 包内专用：构建完整 `<svg>` 描述树并返回头节点、镜头包装链、变换包装层数、动画存在性与 CSS 动画节点集合，供运行时直接消费 */
-export const buildSvgDocumentPlan = (scene: Scene, options: SvgDocumentOptions): SvgDocumentPlan => {
-  const {
-    children,
+  return {
+    document,
     head,
     wrappers,
-    primitives,
+    primitives: rawPrimitives,
     transformWrapperCounts,
-    hasAnimations,
+    hasAnimations: animationCollector?.hasAnimations ?? false,
     cssAnimatedNodes,
-    visited,
-    rootFontFamily,
-  } = buildSvgFragment(scene, options, true);
-  const document = assembleSvgDocument(scene, options, children, visited, rootFontFamily);
-
-  return { document, head, wrappers, primitives, transformWrapperCounts, hasAnimations, cssAnimatedNodes };
+  };
 };
 
 /**
@@ -267,7 +213,5 @@ export const buildSvgDocumentPlan = (scene: Scene, options: SvgDocumentOptions):
  * @param options ID 前缀、输出模式、字体、动画与性能追踪等构建配置
  * @returns 根 `<svg>` 描述节点
  */
-export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {
-  const { children, visited, rootFontFamily } = buildSvgFragment(scene, options, false);
-  return assembleSvgDocument(scene, options, children, visited, rootFontFamily);
-};
+export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode =>
+  buildSvgDocumentPlan(scene, options, false).document;

@@ -8,27 +8,15 @@ import type {
 } from '@retikz/core';
 
 import { evaluateTrack, isAutoplayTrigger } from '../../../_animation';
+import { SvgOutputMode } from '../_shared';
 import type { SvgAttrs, SvgNode } from '../_shared';
+import type { SvgEmitContext, SvgEmitEnv } from './shared';
 import { buildTransform } from './transform';
 
 type ColorAnimationTrack = Extract<
   CanonicalAnimationTrack,
   { property: typeof AnimationProperty.Fill | typeof AnimationProperty.Stroke }
 >;
-
-/** 路径端头箭头构建输入 */
-type InputPathArrowBuild = {
-  /** 外层资源上下文继承的描边值 */
-  contextStroke?: PaintValue;
-  /** 是否启用实时动画投影 */
-  animate: boolean;
-  /** 是否处于独立静态输出模式；开启后仅向箭头投影自动播放描边轨道，避免交互轨道产生重复告警 */
-  isStatic?: boolean;
-  /** 静态截帧时刻（毫秒）；指定后优先按该时刻求值描边颜色与线宽 */
-  snapshotAt?: number;
-  /** 将标头内单个子图元构建为 SVG 节点的回调 */
-  buildMarkerNode: (child: ScenePrimitive, stroke: PaintValue) => SvgNode;
-};
 
 const syncArrowAnimations = (
   child: ScenePrimitive,
@@ -52,20 +40,26 @@ const syncArrowAnimations = (
 };
 
 /** 为带端头箭头的路径构建箭头描述节点，并同步静态截帧或实时描边动画到使用 `contextStroke` 的标头图元 */
-export const buildPathArrowNodes = (primitive: PathPrimitive, input: InputPathArrowBuild): Array<SvgNode> => {
+export const buildPathArrowNodes = (
+  primitive: PathPrimitive,
+  env: SvgEmitEnv,
+  context: SvgEmitContext,
+  buildMarkerNode: (child: ScenePrimitive, stroke: PaintValue) => SvgNode,
+): Array<SvgNode> => {
+  const isStatic = env.mode === SvgOutputMode.Static;
   const children: Array<SvgNode> = [];
   let effectiveStrokeWidth = primitive.strokeWidth ?? 1;
   let effectiveStroke: PaintValue | undefined =
     typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke'
-      ? input.contextStroke
+      ? context.contextStroke
       : primitive.stroke;
 
   // 静态截帧时与 Canvas 一致：先求值路径的 stroke / strokeWidth 轨道，使箭头颜色与缩放同步
-  if (input.snapshotAt !== undefined && primitive.animations?.length) {
+  if (env.snapshotAt !== undefined && primitive.animations?.length) {
     for (const track of primitive.animations) {
       if (!isAutoplayTrigger(track)) continue;
       if (track.property !== AnimationProperty.Stroke && track.property !== AnimationProperty.StrokeWidth) continue;
-      const evaluated = evaluateTrack(track, input.snapshotAt);
+      const evaluated = evaluateTrack(track, env.snapshotAt);
       if (!evaluated) continue;
       if (track.property === AnimationProperty.Stroke) effectiveStroke = String(evaluated.value);
       else effectiveStrokeWidth = Number(evaluated.value);
@@ -77,10 +71,10 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, input: InputPathAr
 
   // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元；静态模式仅投影自动播放轨道
   let liveStrokeTracks: Array<ColorAnimationTrack> | undefined;
-  if (input.snapshotAt === undefined && input.animate && primitive.animations?.length) {
+  if (env.snapshotAt === undefined && env.animate && primitive.animations?.length) {
     const filtered = primitive.animations.filter(
       (track): track is ColorAnimationTrack =>
-        track.property === AnimationProperty.Stroke && (!input.isStatic || isAutoplayTrigger(track)),
+        track.property === AnimationProperty.Stroke && (!isStatic || isAutoplayTrigger(track)),
     );
     if (filtered.length > 0) liveStrokeTracks = filtered;
   }
@@ -100,7 +94,7 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, input: InputPathAr
     const markerChildren: Array<SvgNode> = new Array<SvgNode>(marker.length);
     for (let index = 0; index < marker.length; index++) {
       const child = marker[index];
-      markerChildren[index] = input.buildMarkerNode(
+      markerChildren[index] = buildMarkerNode(
         liveStrokeTracks !== undefined ? syncArrowAnimations(child, liveStrokeTracks) : child,
         resolvedStroke,
       );

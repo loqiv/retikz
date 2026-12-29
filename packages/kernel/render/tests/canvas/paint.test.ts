@@ -1,8 +1,7 @@
 import type { IRScene, Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { drawScene } from '../../src/canvas';
-import { drawSceneWithClock } from '../../src/canvas/emit';
+import { drawScene } from '../../src/canvas/emit';
 import type { SpyCanvasContext } from '../helpers/canvas-context';
 import { createSpyCanvasContext, stealthSpec } from '../helpers/canvas-context';
 import { compileTestResult } from '../helpers/compilation';
@@ -432,7 +431,7 @@ describe('drawScene 绘制降级与跨宿主一致性（L-11 / L-16）', () => {
       ],
     };
 
-    drawSceneWithClock(context as unknown as CanvasRenderingContext2D, s, {
+    drawScene(context as unknown as CanvasRenderingContext2D, s, {
       createOffscreen: () => {
         const off = createSpyCanvasContext();
         (off as unknown as { canvas: object }).canvas = { id: offscreens.length };
@@ -528,7 +527,7 @@ describe('drawScene 绘制降级与跨宿主一致性（L-11 / L-16）', () => {
     };
 
     const resolvedHosts: Array<string | undefined> = [];
-    drawSceneWithClock(context as unknown as CanvasRenderingContext2D, nestedScene, {
+    drawScene(context as unknown as CanvasRenderingContext2D, nestedScene, {
       createOffscreen: w => {
         const off = createSpyCanvasContext();
         (off as unknown as { canvas: object }).canvas = { width: w };

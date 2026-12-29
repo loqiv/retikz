@@ -5,7 +5,7 @@ import type { SceneBinding, SceneCommit, SceneIdentity, SceneOutputPatch } from 
 import type { PreparedSceneFrame, SceneIdentityMap } from '../../../_runtime';
 import { isPaintResourceRef } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import { buildPrimitive } from '../../emit';
+import { buildPrimitiveNode } from '../../emit';
 import type { SvgNode } from '../../emit';
 import type { MutationJournal } from '../dom';
 import { createSvgElement, isSvgElement } from '../dom';
@@ -81,8 +81,6 @@ const toStandaloneUpdatePrimitive = (primitive: PatchPrimitive): ScenePrimitive 
   primitive.type === 'group' ? { ...primitive, children: [] } : primitive;
 
 /** 为无动画、无资源引用与派生滤镜的简单图元直接构建局部 `SvgNode`（跳过整图 collector 与 `<svg>` 根分配） */
-const buildSimplePrimitiveDescriptor = (primitive: ScenePrimitive): SvgNode => buildPrimitive(primitive);
-
 const doesPatchIntroduceComplexFeature = (patches: ReadonlyArray<SceneOutputPatch>): boolean => {
   for (const outputPatch of patches) {
     const primitive =
@@ -255,7 +253,7 @@ export const prepareEntityPatchPlan = (input: {
         break;
 
       case 'insert': {
-        const subtreeDescriptor = buildSimplePrimitiveDescriptor(outputPatch.subtree.primitive);
+        const subtreeDescriptor = buildPrimitiveNode(outputPatch.subtree.primitive);
         const parent = requireElement(outputPatch.parent);
         const before = outputPatch.before ? requireElement(outputPatch.before) : null;
         const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
@@ -265,7 +263,7 @@ export const prepareEntityPatchPlan = (input: {
       }
 
       case 'update': {
-        const subtreeDescriptor = buildSimplePrimitiveDescriptor(toStandaloneUpdatePrimitive(outputPatch.primitive));
+        const subtreeDescriptor = buildPrimitiveNode(toStandaloneUpdatePrimitive(outputPatch.primitive));
         const existing = requireElement(outputPatch.identity);
         const element =
           existing.localName === subtreeDescriptor.tag

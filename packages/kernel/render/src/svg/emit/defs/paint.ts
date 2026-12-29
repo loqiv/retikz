@@ -6,7 +6,7 @@ import type { Position } from '@retikz/math';
 import { gradientLineFromAngle } from '../../../_shared';
 import { compactSvgAttrs, hasCssVar, withStyle } from '../_shared';
 import type { SvgNode } from '../_shared';
-import { buildPrimitive, buildTransform } from '../primitives';
+import { buildPrimitiveNode, buildTransform } from '../primitives';
 
 /** 图片适配模式到 SVG `preserveAspectRatio` 属性值的映射表 */
 const IMAGE_FIT_TO_PAR = {
@@ -156,7 +156,7 @@ const buildPatternTile = (
 export const buildPaintDefinition = (
   resource: PaintResource,
   id: string,
-  emitPrimitive: (primitive: ScenePrimitive) => SvgNode = buildPrimitive,
+  emitPrimitive: (primitive: ScenePrimitive) => SvgNode = primitive => buildPrimitiveNode(primitive),
 ): SvgNode => {
   if ('tile' in resource) return buildPatternTile(resource.tile, id, emitPrimitive);
   const spec = resource.spec;

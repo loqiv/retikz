@@ -66,11 +66,6 @@ export type SvgEmitRuntime = {
   readonly store?: SvgEmitStore;
 };
 
-/** 独立调用 `buildPrimitive` 时的轻量可选配置 */
-export type SvgPrimitiveBuildOptions = Partial<SvgEmitEnv> &
-  Pick<SvgEmitState, 'decorate' | 'onTextFont'> &
-  Pick<SvgEmitStore, 'paintRefUrl' | 'clipRefUrl' | 'shadowIdFor'>;
-
 /** 单个图元在当前输出模式、动画开关与截帧设置下的有效动画状态快照 */
 type ActiveAnimationState = Readonly<{
   /** 是否存在任意活跃或截帧描边类轨道 */
