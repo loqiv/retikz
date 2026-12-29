@@ -23,9 +23,8 @@ const scopeLayout = (
   const canon = resolveScope(
     { type: 'scope', boundingShape: shape },
     {
-      nodeDistance: 24,
       ...shared.registries,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({}),
       irPath: [],
     },
   );
@@ -758,33 +757,35 @@ describe('scope.id bbox 交互', () => {
     }
   });
 
-  it('scope_id_as_at_target_with_nodeDistance：另一 node direction=right of=g + CompileOption.nodeDistance=20', () => {
-    const ir = scene([
-      {
-        type: 'scope',
-        id: 'g',
-        children: [
-          { type: 'node', id: 'A', position: [0, 0], text: 'A' },
-          { type: 'node', id: 'B', position: [40, 0], text: 'B' },
-        ],
-      },
-      {
-        type: 'node',
-        id: 'follower',
-        position: { direction: 'right', of: 'g' },
-        text: 'F',
-      },
-      {
-        type: 'path',
-        children: [
-          { type: 'step', kind: 'move', to: [0, 200] },
-          { type: 'step', kind: 'line', to: { id: 'follower' } },
-        ],
-      },
-    ]);
+  it('scope_id_as_at_target_with_nodeDistance：另一 node direction=right of=g + theme.defaults.nodeDistance=200', () => {
+    const ir: IRScene = {
+      ...scene([
+        {
+          type: 'scope',
+          id: 'g',
+          children: [
+            { type: 'node', id: 'A', position: [0, 0], text: 'A' },
+            { type: 'node', id: 'B', position: [40, 0], text: 'B' },
+          ],
+        },
+        {
+          type: 'node',
+          id: 'follower',
+          position: { direction: 'right', of: 'g' },
+          text: 'F',
+        },
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [0, 200] },
+            { type: 'step', kind: 'line', to: { id: 'follower' } },
+          ],
+        },
+      ]),
+      theme: { defaults: { position: { distance: 200 } } },
+    };
     const warnings: Array<CompileWarning> = [];
     const compiled = compileTestResult(ir, {
-      nodeDistance: 200,
       onWarn: w => warnings.push(w),
     }).scene;
 

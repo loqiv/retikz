@@ -215,7 +215,7 @@ Put visual properties in `style`, and size and text layout in `layout`. [Scope](
   defaultSourceFile="node-position.preview.tsx"
 />
 
-Referenced objects must have completed layout and registration (usually earlier siblings). Directional placement inherits its default distance from `Layout.compile.nodeDistance`, while `fraction: 0.5` is the midpoint for `between`. See the full input union in the [API reference](/kernel/components/node/reference), or use [Coordinate](/kernel/components/node/coordinate) for invisible helper points.
+Referenced objects must have completed layout and registration (usually earlier siblings). Directional placement inherits its default distance from `theme.defaults.position.distance` / `Scope.defaults.position.distance` (defaulting to `24`), while `fraction: 0.5` is the midpoint for `between`. See the full input union in the [API reference](/kernel/components/node/reference), or use [Coordinate](/kernel/components/node/coordinate) for invisible helper points.
 
 ### Anchor placement
 
@@ -282,7 +282,7 @@ The following are the props most relevant to this page. See the [API reference](
       type: "InputNode['position']",
       defaultValue: '[0, 0]',
       description:
-        "Set the node center; optional and defaults to the current local origin. Accepts six placement forms:\n\n- **Cartesian**: `[x, y]` sets canvas coordinates directly\n- **Polar**: `{ origin?, angle, radius }`; `origin` defaults to `[0, 0]`\n- **Relative**: `{ direction, of, distance? }`; `distance` falls back to `nodeDistance` then `24`\n- **Offset**: `{ of, offset: [dx, dy] }`\n- **Between**: `{ between: [a, b], fraction }`; `fraction` is `0..1` and `0.5` is the midpoint\n- **Anchor alignment**: `{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }`; both anchors default to `center`",
+        "Set the node center; optional and defaults to the current local origin. Accepts six placement forms:\n\n- **Cartesian**: `[x, y]` sets canvas coordinates directly\n- **Polar**: `{ origin?, angle, radius }`; `origin` defaults to `[0, 0]`\n- **Relative**: `{ direction, of, distance? }`; `distance` falls back to `defaults.position.distance` then `24`\n- **Offset**: `{ of, offset: [dx, dy] }`\n- **Between**: `{ between: [a, b], fraction }`; `fraction` is `0..1` and `0.5` is the midpoint\n- **Anchor alignment**: `{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }`; both anchors default to `center`",
     },
     {
       name: 'shape',

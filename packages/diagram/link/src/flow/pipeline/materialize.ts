@@ -105,7 +105,9 @@ const materializeEdge = (edge: CanonicalFlowEdge, output: FlowLayoutEdgeOutput):
       ? undefined
       : {
           ...rawLabel,
-          ...(rawLabel.textColor === undefined && edge.labelTextForeground !== undefined
+          ...(rawLabel.textColor === undefined &&
+          edge.labelTextForeground !== undefined &&
+          edge.labelTextForeground !== 'contrast'
             ? { textColor: edge.labelTextForeground }
             : {}),
           ...(rawLabel.opacity === undefined && edge.labelOpacity !== undefined ? { opacity: edge.labelOpacity } : {}),
@@ -180,7 +182,7 @@ const materializeEdge = (edge: CanonicalFlowEdge, output: FlowLayoutEdgeOutput):
 
   const style = Object.fromEntries(
     Object.entries(edge.style).filter(([, value]: [string, unknown]) => value !== undefined),
-  );
+  ) as typeof edge.style;
 
   return {
     type: 'path',

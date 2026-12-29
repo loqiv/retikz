@@ -191,12 +191,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   自定义代码块注册时使用的命名空间: 'Registration namespace for the custom block',
   命名空间内区分具体代码块的实体类型标识: 'Entity type within the namespace',
   代码块实体内部共享的视觉配色与字体配置: 'Colors and fonts shared within a code entity',
-  '默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `colors.categorical[0]`':
-    'Color for default icons and accents; defaults to the theme’s `colors.categorical[0]`',
+  '默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `tokens.palette.categorical[0]`':
+    'Color for default icons and accents; defaults to the theme’s `tokens.palette.categorical[0]`',
   "签名与方法名称等代码片段使用的字体族；未自定义时回退为 `'monospace'`":
     "Font family for signatures and method names; defaults to `'monospace'`",
-  '辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `colors.semantic.guide`':
-    'Muted color for descriptions, type text, and default trailing decorations; defaults to `colors.semantic.guide`',
+  '辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `tokens.color.foreground.muted`':
+    'Muted color for descriptions, type text, and default trailing decorations; defaults to `tokens.color.foreground.muted`',
   '内容分区使用的背景样式；省略时沿用 `blockSection` 默认背景':
     'Section background; defaults to the `blockSection` background',
   "标题、成员名称与逻辑正文使用的文字颜色；未自定义时回退为 `'currentColor'`":

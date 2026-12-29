@@ -1,4 +1,4 @@
-import type { IRNode, IRPaintValue, IRPath, IRScope } from '@retikz/core';
+import type { CssColorValue, IRNode, IRPaintValue, IRPath, IRScope } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { TableBorderPathMeta } from '../contract';
@@ -47,7 +47,7 @@ export const emitTableBoundsSentinel = (bounds: CompiledTableLayout['allocationB
 export const emitTableCellBackground = (
   background: DeepReadonly<IRTableCellBackground> | undefined,
   box: BoundsRect,
-  masterColor: string,
+  masterColor: CssColorValue,
 ): IRPath | undefined => {
   if (
     background === undefined ||

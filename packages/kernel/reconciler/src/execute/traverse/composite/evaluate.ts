@@ -376,7 +376,7 @@ export const prepareCompositeMeasurement = (
   checkWarning: NonNullable<CompositeProbeContext['checkWarning']>,
 ) => {
   const compositeDepth = parent.compositeDepth + 1;
-  const { inputs, theme, scopeDefaults, scopeChain } = environment;
+  const { inputs, inheritance, scopeChain } = environment;
   const irPath = createCompileChildPath([], 0);
   const instances = parent.runtime.state.composite.layoutInstances;
   const input = inputs ?? { source: child, bindings: [] };
@@ -404,7 +404,7 @@ export const prepareCompositeMeasurement = (
   const frame = {
     context: {
       compositeInput: input,
-      inheritance: { defaults: scopeDefaults, theme },
+      inheritance,
       pathPrefix: [],
       transformChains: scopeChain,
       subtreeContext: parent.subtreeContext,

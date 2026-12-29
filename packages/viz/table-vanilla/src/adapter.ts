@@ -5,7 +5,7 @@ import { normalizeTable } from './normalize/table';
 import type { InputTableEmbed } from './normalize/table';
 
 /** 供 `@retikz/vanilla` 嵌入场景使用的 Table 适配器，负责归一化表格输入并接线运行时依赖与预处理数据 */
-export const tableInputEmbedAdapter = {
+export const tableInputEmbedAdapter: InputEmbedAdapter<InputTableEmbed> = {
   kind: TABLE_NAMESPACE,
   lower: (props: InputTableEmbed, _context: InputEmbedContext) => ({
     node: 'namespace' in props.table ? props.table : normalizeTable(props.table),
@@ -16,4 +16,4 @@ export const tableInputEmbedAdapter = {
     }),
     ...(props.preparedData === undefined ? {} : { runtimeInputs: [{ path: [], input: props.preparedData }] }),
   }),
-} satisfies InputEmbedAdapter<InputTableEmbed>;
+};

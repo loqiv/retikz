@@ -212,7 +212,7 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
   defaultSourceFile="node-position.preview.tsx"
 />
 
-定位引用的对象必须已完成布局并登记（通常是前面声明的同级对象）；方向定位的默认距离来自 `Layout.compile.nodeDistance`，`between` 的 `fraction: 0.5` 表示中点。完整输入类型见 [API 参考](/kernel/components/node/reference)，需要不可见辅助点时使用 [Coordinate](/kernel/components/node/coordinate)。
+定位引用的对象必须已完成布局并登记（通常是前面声明的同级对象）；方向定位的默认距离来自当前生效的 `theme.defaults.position.distance` / `Scope.defaults.position.distance`（默认 `24`），`between` 的 `fraction: 0.5` 表示中点。完整输入类型见 [API 参考](/kernel/components/node/reference)，需要不可见辅助点时使用 [Coordinate](/kernel/components/node/coordinate)。
 
 ### 锚点定位
 
@@ -277,7 +277,7 @@ Node 还支持第六种、依赖自身真实尺寸的锚点对齐。用面板切
       type: "InputNode['position']",
       defaultValue: '[0, 0]',
       description:
-        "设置节点中心，可省略并默认位于当前局部坐标系原点。支持六种形态：\n\n- **笛卡尔**：`[x, y]` 直接指定坐标\n- **极坐标**：`{ origin?, angle, radius }`；`origin` 缺省 `[0, 0]`\n- **方向相对**：`{ direction, of, distance? }`；`distance` 依次回退到 `nodeDistance` 与 `24`\n- **引用点偏移**：`{ of, offset: [dx, dy] }`\n- **两点之间**：`{ between: [a, b], fraction }`；`fraction` 在 `0..1`，`0.5` 为中点\n- **锚点对齐**：`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }`；双方 anchor 缺省 `center`",
+        "设置节点中心，可省略并默认位于当前局部坐标系原点。支持六种形态：\n\n- **笛卡尔**：`[x, y]` 直接指定坐标\n- **极坐标**：`{ origin?, angle, radius }`；`origin` 缺省 `[0, 0]`\n- **方向相对**：`{ direction, of, distance? }`；`distance` 依次回退到 `defaults.position.distance` 与 `24`\n- **引用点偏移**：`{ of, offset: [dx, dy] }`\n- **两点之间**：`{ between: [a, b], fraction }`；`fraction` 在 `0..1`，`0.5` 为中点\n- **锚点对齐**：`{ kind: 'anchor', target: { id, anchor?, offset?, boundary? }, selfAnchor? }`；双方 anchor 缺省 `center`",
     },
     {
       name: 'shape',

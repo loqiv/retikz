@@ -60,7 +60,7 @@ const Demo: FC = () => (
           shape={{ type: 'rectangle', params: { cornerRadius: 4 } }}
           text={[
             { text: owner, font: { size: 14, weight: 'bold' } },
-            { text: anchor, fill: 'gray', font: { size: 12 } },
+            { text: anchor, fill: 'gray' as const, font: { size: 12 } },
           ]}
           style={{ stroke: 'dodgerblue', fill: 'dodgerblue', font: { size: 13 }, opacity: { fill: 0.08 } }}
           layout={{ minimumSize: { width: 260, height: 38 } }}

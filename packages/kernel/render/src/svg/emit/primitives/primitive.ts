@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 import { parseStaticCssColor } from '@retikz/foundation';
 
@@ -126,7 +126,7 @@ const buildPathNode = (
   primitive: PathPrimitive,
   context: SvgPrimitiveBuildContext,
   elementId: string | undefined,
-): { node: SvgNode; animations: Array<IRAnimationTrack> | undefined } => {
+): { node: SvgNode; animations: Array<CanonicalAnimationTrack> | undefined } => {
   const isStatic = context.mode === SvgOutputMode.Static;
   const { attrs, style, opacity, filter } = buildShapeAppearance(primitive, context);
   const arrowContentFor = primitive.arrowStart || primitive.arrowEnd ? context.arrowContentFor : undefined;

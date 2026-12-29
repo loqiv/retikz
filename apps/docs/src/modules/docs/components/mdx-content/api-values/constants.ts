@@ -20,7 +20,7 @@ import {
   PathLineJoin,
   BuiltinPatternShape,
   ScopeBoundingShape,
-  ShadowPreset,
+  SHADOW_TOKEN_REFS,
   Side,
   WebFontSizePreset,
 } from '@retikz/core';
@@ -242,8 +242,8 @@ export const API_VALUE_REGISTRY = {
   ScopeBoundingShape: {
     values: Object.values(ScopeBoundingShape),
   },
-  ShadowPreset: {
-    values: Object.values(ShadowPreset),
+  ShadowTokenRef: {
+    values: ['none', ...SHADOW_TOKEN_REFS],
   },
   Side: {
     values: Object.values(Side),

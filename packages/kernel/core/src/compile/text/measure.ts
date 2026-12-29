@@ -1,10 +1,15 @@
-import type { InputTextBlockMeasurement, TextBlockMetrics, TextMeasurer } from '../../contract';
+import type { CanonicalTheme, InputTextBlockMeasurement, TextBlockMetrics, TextMeasurer } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import { createContractViolationError, mergeFont, resolveFont, resolveTextBlock } from '../../resolve';
-import type { LabelTextColorSource, MergedScopeDefaults, TextLineColorSource } from '../../resolve';
+import {
+  DEFAULT_CANONICAL_THEME,
+  createContractViolationError,
+  mergeFont,
+  resolveFont,
+  resolveTextBlock,
+} from '../../resolve';
+import type { LabelTextColorSource, MergedStyleDefaults, TextLineColorSource } from '../../resolve';
 import type { IRTextBlock } from '../../schemas';
 import { layoutTextBlock } from './layout';
-import { DEFAULT_FONT_SIZE } from './metrics';
 import type { TexLowerer } from './tex';
 
 /** 原子文本块测量阶段所需的宿主测量、公式降级与作用域默认上下文 */
@@ -13,10 +18,10 @@ export type TextBlockMeasureContext = Readonly<{
   measureText: TextMeasurer;
   /** 可选 LaTeX 行内公式降级函数；省略时不解析 `$...$` 简写并跳过公式片段 */
   lowerTex?: TexLowerer;
-  /** 字号预设与 `rem` 的基准字号；省略时使用 `DEFAULT_FONT_SIZE` */
-  rootFontSize?: number;
-  /** 当前作用域合并后的默认值；仅消费其中的 `node.style.font` 与 `node.layout` 文本排版字段 */
-  scopeDefaults?: MergedScopeDefaults;
+  /** 当前场景生效的全局主题（用于解析 `$font.*`、缺省基准字号与行高倍率） */
+  theme?: CanonicalTheme;
+  /** 当前作用域合并后的默认值；省略时回退 `theme.defaults`，仅消费其中的 `node.style.font` 与 `node.layout` 文本排版字段 */
+  scopeDefaults?: MergedStyleDefaults;
 }>;
 
 /** 校验配置数值为正有限数 */
@@ -67,16 +72,18 @@ const neutralizeTextBlock = (text: IRTextBlock): LabelTextColorSource => {
  * 按 Core 文本解析与排版语义无副作用测量文本块的逻辑宽高
  * @description 合并当前作用域默认节点字体与文本排版配置，支持多行、富文本分段、内联 TeX、自动折行与溢出策略，按视觉中性忽略颜色与透明度且不发射诊断告警
  * @param input 待测量的文本块及可选字体与排版覆盖
- * @param context 宿主文本测量、可选公式降级、根字号与作用域默认上下文
+ * @param context 宿主文本测量、可选公式降级、主题与作用域默认上下文
  * @returns 排版后的未旋转逻辑宽高 `{ width, height }`
- * @throws 输入非法（空行数组、非正/非有限配置数值、非法字号或 `rootFontSize`）时抛出 `RetikzCoreError`（`Resolve`）；宿主返回非法度量/TeX 结构或最终尺寸溢出时抛出致命 `RetikzCoreError`（`ContractViolation`）；宿主普通执行异常原样透传
+ * @throws 输入非法（空行数组、非正/非有限配置数值或非法字号）时抛出 `RetikzCoreError`（`Resolve`）；宿主返回非法度量/TeX 结构或最终尺寸溢出时抛出致命 `RetikzCoreError`（`ContractViolation`）；宿主普通执行异常原样透传
  */
 export const measureTextBlock = (
   input: InputTextBlockMeasurement,
   context: TextBlockMeasureContext,
 ): TextBlockMetrics => {
-  const rootFontSize = context.rootFontSize ?? DEFAULT_FONT_SIZE;
-  const nodeDefaults = context.scopeDefaults?.node;
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  const fontTokens = theme.tokens.font;
+  const rootFontSize = fontTokens.size;
+  const nodeDefaults = (context.scopeDefaults ?? theme.defaults).node;
   const lineHeight = input.lineHeight ?? nodeDefaults?.layout.lineHeight;
   const maxTextWidth = input.maxTextWidth ?? nodeDefaults?.layout.maxTextWidth;
   const textWrap = input.textWrap ?? nodeDefaults?.layout.textWrap;
@@ -95,7 +102,11 @@ export const measureTextBlock = (
   }
 
   const mergedFont = mergeFont(nodeDefaults?.style.font, input.font);
-  const baseFont = resolveFont(mergedFont, { rootFontSize, inheritedFont: { size: rootFontSize } });
+  const baseFont = resolveFont(mergedFont, {
+    rootFontSize,
+    inheritedFont: { size: rootFontSize },
+    fontTokens,
+  });
 
   const neutralText = neutralizeTextBlock(input.text);
   const block = resolveTextBlock(
@@ -104,6 +115,8 @@ export const measureTextBlock = (
       rootFontSize,
       inheritedFont: baseFont,
       isInlineMathEnabled: context.lowerTex !== undefined,
+      fontTokens,
+      lineHeightFactor: fontTokens.lineHeight,
     },
   );
 

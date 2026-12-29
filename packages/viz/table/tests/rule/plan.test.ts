@@ -141,7 +141,7 @@ describe('解决了 Table Cell 计划', () => {
     const text = { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis' } };
     const defaults = {
       node: { layout: text, label: text, style: { fillRule: 'evenodd' } },
-      path: { label: text, arrow: { blendMode: 'multiply', fillRule: 'evenodd', shadow: 'sm' } },
+      path: { label: text, arrow: { blendMode: 'multiply', fillRule: 'evenodd', shadow: '$shadow.sm' } },
     };
     const rule = TableCellRuleSchema.parse({
       selector: { cellIds: ['value'] },

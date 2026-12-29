@@ -9,6 +9,7 @@ import type {
   IRSceneAnimationTrack,
 } from './schemas';
 import { AnimationProperty } from './schemas';
+import type { CssColorValue } from './shared';
 
 /** 动画预设的公共配置项，各预设会在此基础上提供各自的默认时长与缓动 */
 export type AnimationPresetOptions = {
@@ -122,9 +123,9 @@ export const slideIn = (options: SlideInOptions = {}): IRElementAnimationTrack =
 /** `colorShift` 变色预设的配置项 */
 export type ColorShiftOptions = AnimationPresetOptions & {
   /** 起始颜色值 */
-  from: string;
+  from: CssColorValue;
   /** 目标颜色值 */
-  to: string;
+  to: CssColorValue;
   /**
    * 生效的颜色通道
    * @default 'fill'

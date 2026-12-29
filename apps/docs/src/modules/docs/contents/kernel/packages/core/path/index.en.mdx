@@ -7,7 +7,7 @@ description: 'Trace Path end-to-end across Core resolution and compilation: defi
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={145}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={341}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={181}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={161}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={143}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={355}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={184}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={159}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
@@ -85,11 +85,11 @@ Custom kinds may call `layoutStroke` during layout and pass the resulting part t
 
 ## Resolution: policy assertions, kind binding, and lazy decorations
 
-Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={474}>`resolvePath`</ApiSourceLink> executes a four-stage dependency chain: mix style/decoration colors and assert policies upfront, bind `PathDefinition` (re-mixing colors only if a custom schema transforms fields), normalize steps and paints, and eagerly bind arrow/mark providers only for built-in `stroke`:
+Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={628}>`resolvePath`</ApiSourceLink> executes a four-stage dependency chain: mix style/decoration colors and assert policies upfront, bind `PathDefinition` (re-mixing colors only if a custom schema transforms fields), normalize steps and paints, and eagerly bind arrow/mark providers only for built-in `stroke`:
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
-The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={285}>`PathResolveContext`</ApiSourceLink> registries, and <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={28}>`resolvePathDefinition`</ApiSourceLink> lookup path map onto the contract below:
+The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={301}>`PathResolveContext`</ApiSourceLink> registries, and <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={28}>`resolvePathDefinition`</ApiSourceLink> lookup path map onto the contract below:
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 
@@ -101,7 +101,7 @@ The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/ke
 
 ## Compilation: target binding, host contract, and slice skipping
 
-Path compilation exposes sibling entries <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={30}>`layoutPath`</ApiSourceLink> and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink>. When callers only need geometry and allocation, `layoutPath` runs without `registerPaint` or `registerClipPath`, using <ApiSourceLink label="createPathLayoutContext" path="packages/kernel/core/src/compile/path/host/layout.ts" startLine={95}>`createPathLayoutContext`</ApiSourceLink> for pure geometry and part layout while freezing host `rotate`/`scale` transforms and `boundsPoints`. For final drawing, callers pass that result as `prepared` to `compilePath`, which hands the same private `outputInput` and part selection to `definition.emit`.
+Path compilation exposes sibling entries <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={30}>`layoutPath`</ApiSourceLink> and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink>. When callers only need geometry and allocation, `layoutPath` runs without `registerPaint` or `registerClipPath`, using <ApiSourceLink label="createPathLayoutContext" path="packages/kernel/core/src/compile/path/host/layout.ts" startLine={104}>`createPathLayoutContext`</ApiSourceLink> for pure geometry and part layout while freezing host `rotate`/`scale` transforms and `boundsPoints`. For final drawing, callers pass that result as `prepared` to `compilePath`, which hands the same private `outputInput` and part selection to `definition.emit`.
 
 <ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
 
@@ -123,7 +123,7 @@ The layout context provides `strokeGeometry`, `materializePath`, `layoutStroke`,
 
 ### `bindPathTargets`: `PropertyPath` indexing and deferred cursor expansion
 
-Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={173}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={131}>`BoundPathResolution`</ApiSourceLink>:
+Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={173}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={129}>`BoundPathResolution`</ApiSourceLink>:
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 

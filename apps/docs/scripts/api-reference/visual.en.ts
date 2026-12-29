@@ -66,10 +66,15 @@ const translations: Partial<Record<string, string>> = {
     'Currently a typed identity function; provides a consistent registry API entry and a location for future validation or normalization',
   'IR shadow 对象分支（可带 preset 与显式字段覆盖）':
     'IR shadow object with an optional preset and explicit field overrides',
-  阴影预设档位值联合: 'Union of shadow preset values',
-  '阴影预设档位关键字（Tailwind 风格刻度）': 'Shadow preset names using a Tailwind-style size scale',
-  '预设字符串 `shadow="md"` 等价于对象 `{ preset:\'md\' }`。\n  `none` = 显式无阴影（当前等价省略，为将来 scope 级联预留）':
-    'The preset string `shadow="md"` is equivalent to `{ preset: \'md\' }`. `none` explicitly disables shadow (described here as equivalent to omission, reserving scope cascading).',
+  'IR shadow 对象分支（主题档位覆写或显式双轴偏移投影）':
+    'IR shadow object (theme preset override or explicit two-axis offset shadow)',
+  "IR shadow 完整取值（`'none'`、`$shadow.*` 或 `IRDropShadow`）":
+    "Complete IR shadow value (`'none'`, `$shadow.*`, or `IRDropShadow`)",
+  '显式双轴偏移投影 IR 类型（也用于主题 `tokens.shadow` 定义）':
+    'Explicit two-axis offset shadow IR type (also used in theme `tokens.shadow` definitions)',
+  '投影档位 Token 引用': 'Theme shadow tier token reference (`$shadow.sm`..`$shadow.2xl`)',
+  投影档位引用: 'Theme shadow tier token reference (`$shadow.sm`..`$shadow.2xl`)',
+  '投影档位 Token 引用（`$shadow.sm`–`$shadow.2xl`）': 'Theme shadow tier token reference (`$shadow.sm`–`$shadow.2xl`)',
   混合模式值联合: 'Union of blend-mode values',
   'W3C 分离式混合模式集（16 个）': 'The set of 16 W3C blend modes',
   '三端共有交集（SVG `mix-blend-mode` / Canvas `globalCompositeOperation`）；混合数学按 W3C 规范两端逐式相同。\n  `normal` 保留为显式值（= 省略，便于显式覆盖）':
@@ -235,13 +240,11 @@ const translations: Partial<Record<string, string>> = {
     'Fill paint value (solid color, scene paint resource reference, or inherited host stroke); omitted means no fill',
   '填充不透明度，范围 `[0, 1]`': 'Fill opacity in `[0, 1]`',
   '整体不透明度，范围 `[0, 1]`': 'Overall opacity in `[0, 1]`',
-  '已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影':
-    'Resolved drop shadow configuration (preset expanded and merged with explicit fields); omitted means no shadow',
+  '已解析的投影配置（主题投影 Token 已展开）；省略表示无投影':
+    'Resolved drop shadow configuration (theme shadow tokens expanded); omitted means no shadow',
   '描边绘制值（纯色、场景绘制资源引用或继承宿主描边）':
     'Stroke paint value (solid color, scene paint resource reference, or inherited host stroke)',
   '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
-  "预设字符串（如 `'md'`）等价于 `{ preset: 'md' }`；`'none'` 表示显式关闭阴影":
-    "A preset string such as `'md'` is equivalent to `{ preset: 'md' }`; `'none'` explicitly disables shadow",
   'W3C 分离式混合模式集合（16 种，SVG 与 Canvas 共有交集）':
     'W3C separable blend modes (16 modes, shared intersection of SVG and Canvas)',
   "为 SVG `mix-blend-mode` 与 Canvas `globalCompositeOperation` 的共有交集；`'normal'` 等价于省略，用于显式覆盖外层设置":

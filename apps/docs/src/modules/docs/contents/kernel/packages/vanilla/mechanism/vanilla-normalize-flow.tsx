@@ -15,7 +15,7 @@ export type VanillaNormalizeFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 normalizeScene 单遍遍历、内置图元与 Tier 2 embed 分派及嵌入绑定如何进入编译选项 */

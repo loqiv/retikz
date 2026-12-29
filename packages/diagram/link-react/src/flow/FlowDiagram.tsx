@@ -43,6 +43,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,
@@ -50,8 +51,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     onArtifacts,
     onCompileResult,
     // 编译选项
-    nodeDistance,
-    fontSize,
     lowerTex,
     shapes,
     boundaries,
@@ -63,7 +62,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     themeDefinitions,
     // FlowDiagram 内容与扩展定义属性
     itemKey,
-    theme,
     id,
     localNamespace,
     transforms,
@@ -96,7 +94,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     const contentProps: FlowDiagramProps = {
       ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
       ...(itemKey === undefined ? {} : { itemKey }),
-      ...(theme === undefined ? {} : { theme }),
       ...(id === undefined ? {} : { id }),
       ...(localNamespace === undefined ? {} : { localNamespace }),
       ...(transforms === undefined ? {} : { transforms }),
@@ -146,15 +143,12 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     position,
     presentation,
     routing,
-    theme,
     transforms,
     zIndex,
   ]);
 
   const compile = useMemo(() => {
     if (
-      nodeDistance === undefined &&
-      fontSize === undefined &&
       lowerTex === undefined &&
       shapes === undefined &&
       boundaries === undefined &&
@@ -169,8 +163,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     }
 
     return {
-      nodeDistance,
-      fontSize,
       lowerTex,
       shapes,
       boundaries,
@@ -181,19 +173,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
       composites,
       themeDefinitions,
     };
-  }, [
-    arrows,
-    boundaries,
-    clips,
-    composites,
-    fontSize,
-    lowerTex,
-    nodeDistance,
-    paths,
-    patterns,
-    shapes,
-    themeDefinitions,
-  ]);
+  }, [arrows, boundaries, clips, composites, lowerTex, paths, patterns, shapes, themeDefinitions]);
 
   const embedId = input.id ?? generatedId;
   const embedElement = useMemo(() => <FlowRuntimeEmbed id={embedId} input={input} />, [embedId, input]);
@@ -208,6 +188,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,

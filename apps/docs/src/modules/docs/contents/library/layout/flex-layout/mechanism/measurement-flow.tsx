@@ -16,7 +16,7 @@ export type MeasurementFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 FlexLayout 单向冻结主轴槽位后再进行精确重测与交叉轴放置的流程 */

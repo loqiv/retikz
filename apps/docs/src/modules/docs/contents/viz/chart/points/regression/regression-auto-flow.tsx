@@ -24,15 +24,15 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
                 id: 'defaults',
                 text: [
                   { text: text.defaults, font: { size: 14 } },
-                  { text: 'linear · quadratic · logarithmic', fill: 'gray', font: { size: 12 } },
-                  { text: 'exponential · power', fill: 'gray', font: { size: 12 } },
+                  { text: 'linear · quadratic · logarithmic', fill: 'gray' as const, font: { size: 12 } },
+                  { text: 'exponential · power', fill: 'gray' as const, font: { size: 12 } },
                 ],
               },
               {
                 id: 'custom',
                 text: [
                   { text: text.custom, font: { size: 14 } },
-                  { text: text.customDetail, fill: 'gray', font: { size: 12 } },
+                  { text: text.customDetail, fill: 'gray' as const, font: { size: 12 } },
                 ],
               },
             ]}
@@ -44,7 +44,7 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
               id: 'score',
               text: [
                 { text: text.score, font: { size: 14 } },
-                { text: text.scoreDetail, fill: 'gray', font: { size: 12 } },
+                { text: text.scoreDetail, fill: 'gray' as const, font: { size: 12 } },
               ],
               style: logicFigureNodeStyle.important,
             },
@@ -52,7 +52,7 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
               id: 'render',
               text: [
                 { text: text.render, font: { size: 14 } },
-                { text: text.renderDetail, fill: 'gray', font: { size: 12 } },
+                { text: text.renderDetail, fill: 'gray' as const, font: { size: 12 } },
               ],
             },
           ]}

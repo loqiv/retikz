@@ -23,9 +23,8 @@ const scopeLayout = (
   const canon = resolveScope(
     { type: 'scope', boundingShape: shape },
     {
-      nodeDistance: 24,
       ...shared.registries,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({}),
       irPath: [],
     },
   );

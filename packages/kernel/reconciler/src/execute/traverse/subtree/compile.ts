@@ -9,7 +9,6 @@ import type {
   LayoutBoundsContribution,
   LayoutMeasurementAxis,
   LayoutProposal,
-  MergedScopeDefaults,
   ScenePrimitive,
   Transform,
   CompositeArtifact,
@@ -66,8 +65,8 @@ export type SubtreeCompileOptions = {
   probe?: boolean;
   /** probe 继承的当前 scope chain */
   transformChains?: ReadonlyArray<Transform>;
-  /** probe 继承的有效默认配置 */
-  scopeDefaults?: MergedScopeDefaults;
+  /** probe 继承的完整作用域继承上下文（theme + scopeDefaults + defaults） */
+  inheritance?: CanonicalScopeInheritance;
   /** 当前 child 根 occurrence；省略时按 canonical IR path 分配 */
   occurrence?: CompileOccurrenceLocator;
   /** 当前执行的 composite 深度 */

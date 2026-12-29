@@ -11,6 +11,7 @@ import type {
   CompositeLayoutContext,
   CompositeLayoutResult,
   CompositeLayoutRequest,
+  CssColorValue,
   LayoutChildHandle,
   CompositeSlotTransfer,
   IRChild,
@@ -65,7 +66,7 @@ import {
 import { blockAffixAppearance, resolveBlockThemeColors } from './theme';
 
 /** 通过 Core 子树上下文向下传播最近外层 `block` 的主题强调色，支持穿透任意容器或自定义复合组件 */
-const BLOCK_COLOR_CONTEXT_KEY = createCompositeContextKey<string>('standard.block.color');
+const BLOCK_COLOR_CONTEXT_KEY = createCompositeContextKey<CssColorValue>('standard.block.color');
 
 type SurfaceOptions = Omit<IRSurface, 'type' | 'namespace' | 'child'>;
 
@@ -135,7 +136,7 @@ const region = (
     : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
 };
 
-const blockTitle = (options: BlockTextOptions, mutedTextColor: string, note?: string): Lowered => {
+const blockTitle = (options: BlockTextOptions, mutedTextColor: CssColorValue, note?: string): Lowered => {
   const title = host.node(composeBlockTitle(options));
   if (!note) return title;
 
@@ -180,7 +181,7 @@ const headerRow = ({
   return region('header', options, 'row', items);
 };
 
-const affix = (child: Lowered, color: string, slot: 'prefix' | 'suffix'): Lowered =>
+const affix = (child: Lowered, color: CssColorValue, slot: 'prefix' | 'suffix'): Lowered =>
   host.surface({
     ...blockAffixAppearance(color, slot),
     child,
@@ -201,7 +202,7 @@ const blockSection = (
     fieldDirection,
     ...options
   }: BlockSectionOptions<Lowered> = {},
-  mutedTextColor: string,
+  mutedTextColor: CssColorValue,
 ): Lowered => {
   void _ratio;
   const gap = options.gap ?? (fieldDirection === 'column' ? 6 : undefined);
@@ -285,8 +286,8 @@ const firstLineCenter = (
     layout: { padding: 0, margin: 0, minimumSize: 0, lineHeight: cell.layout?.lineHeight },
   };
   const natural = sampleLayout('initial', sample, naturalLayoutProposal);
-  const padding = resolveBoxSpacing(cell.layout?.padding, 0);
-  const margin = resolveBoxSpacing(cell.layout?.margin, 0);
+  const padding = resolveBoxSpacing(cell.layout?.padding, 0, context.theme.tokens.spacing);
+  const margin = resolveBoxSpacing(cell.layout?.margin, 0, context.theme.tokens.spacing);
   const sx = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.x ?? cell.scale?.default ?? 1);
   const sy = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.y ?? cell.scale?.default ?? 1);
   const available = (cell.layout?.width ?? width / sx - margin.left - margin.right) - padding.left - padding.right;
@@ -411,7 +412,7 @@ const buildField = (options: BlockFieldOptions, context: CompositeStructureConte
   const twoColumnRow = label !== undefined && !stacked;
   const cellLayoutDefaults = twoColumnRow ? BLOCK_ELLIPSIS_TEXT_LAYOUT : BLOCK_TEXT_LAYOUT;
 
-  const surface = { ...appearance, ...resolveSurfaceFrame(appearance) };
+  const surface = { ...appearance, ...resolveSurfaceFrame(appearance, context.theme.tokens.spacing) };
   const next = context.withScope(surface);
   const { mutedTextColor } = resolveBlockThemeColors(next.theme);
   const createCell = (input: string | BlockTextOptions, isLabel: boolean) =>
@@ -559,7 +560,12 @@ const layoutField = (
   };
 };
 
-const layoutPart = (part: BlockPart<Lowered>, color: string, mutedTextColor: string, note?: string): Lowered => {
+const layoutPart = (
+  part: BlockPart<Lowered>,
+  color: CssColorValue,
+  mutedTextColor: CssColorValue,
+  note?: string,
+): Lowered => {
   switch (part.type) {
     case StandardBlockType.BlockTitle: {
       const { type: _type, ...props } = part;
@@ -608,13 +614,12 @@ const lowerBlock = (
   source: IRBlock,
   path: PropertyPath,
   context: CompositeStructureContext,
-  inheritedColor: string,
+  inheritedColor: CssColorValue,
   note?: string,
 ): Lowered => {
   const { namespace: _namespace, ...part } = source;
   void _namespace;
-  const partContext = 'theme' in part && part.theme !== undefined ? context.withScope({ theme: part.theme }) : context;
-  const { accentColor, mutedTextColor } = resolveBlockThemeColors(partContext.theme);
+  const { accentColor, mutedTextColor } = resolveBlockThemeColors(context.theme);
   const color = part.type === StandardBlockType.Block ? (part.color ?? accentColor) : inheritedColor;
 
   const mapped = mapBlockChildren(part, (node, slot) => {
@@ -625,7 +630,7 @@ const lowerBlock = (
       isBlockPart(node) &&
       node.type === StandardBlockType.BlockField
     ) {
-      const { left, right } = resolveBoxSpacing(sectionPadding(part), 0);
+      const { left, right } = resolveBoxSpacing(sectionPadding(part), 0, context.theme.tokens.spacing);
       return {
         node: {
           ...node,
@@ -646,7 +651,7 @@ const lowerBlock = (
               slot[0] === 'children'
             ? note
             : undefined;
-      return lowerBlock(node, from, partContext, color, childNote);
+      return lowerBlock(node, from, context, color, childNote);
     }
 
     return { node, slots: [{ from, to: [] }] };
@@ -663,14 +668,12 @@ export const prepareBlock: BlockComposite['prepare'] = (source, context) => {
     const { namespace: _namespace, type: _type, ...props } = source;
     return buildField(props, context);
   }
-  const blockContext =
-    'theme' in source && source.theme !== undefined ? context.withScope({ theme: source.theme }) : context;
-  const { accentColor } = resolveBlockThemeColors(blockContext.theme);
+  const { accentColor } = resolveBlockThemeColors(context.theme);
   const resolvedColor =
     source.type === StandardBlockType.Block
       ? (source.color ?? accentColor)
       : (context.readContext(BLOCK_COLOR_CONTEXT_KEY) ?? accentColor);
-  const { node, slots } = lowerBlock(source, [], blockContext, resolvedColor);
+  const { node, slots } = lowerBlock(source, [], context, resolvedColor);
   return {
     kind: 'single',
     child: context.getOrCreateChild('body', () => {

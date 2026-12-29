@@ -1,3 +1,5 @@
+import type { IRSpacingScalar, ResolvedThemeTokens } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, resolveSpacingToken } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -371,15 +373,26 @@ export const withAxisGapOffsets = (
   });
 };
 
-const resolvePartialBoxSpacing = (value: NonNullable<ViewLayout['padding']>): Partial<BoundsInsets> => {
-  if (typeof value === 'number') {
-    return { top: value, right: value, bottom: value, left: value };
+const resolvePaddingScalar = (
+  value: IRSpacingScalar | undefined,
+  tokens: ResolvedThemeTokens,
+  side: string,
+): number | undefined =>
+  value === undefined ? undefined : resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding', side]);
+
+const resolvePartialBoxSpacing = (
+  value: NonNullable<ViewLayout['padding']>,
+  tokens: ResolvedThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
+): Partial<BoundsInsets> => {
+  if (typeof value === 'number' || typeof value === 'string') {
+    const resolved = resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding']);
+    return { top: resolved, right: resolved, bottom: resolved, left: resolved };
   }
 
-  const top = value.top ?? value.y ?? value.default;
-  const right = value.right ?? value.x ?? value.default;
-  const bottom = value.bottom ?? value.y ?? value.default;
-  const left = value.left ?? value.x ?? value.default;
+  const top = resolvePaddingScalar(value.top ?? value.y ?? value.default, tokens, 'top');
+  const right = resolvePaddingScalar(value.right ?? value.x ?? value.default, tokens, 'right');
+  const bottom = resolvePaddingScalar(value.bottom ?? value.y ?? value.default, tokens, 'bottom');
+  const left = resolvePaddingScalar(value.left ?? value.x ?? value.default, tokens, 'left');
 
   return {
     ...(top !== undefined ? { top } : {}),
@@ -393,9 +406,10 @@ const resolvePartialBoxSpacing = (value: NonNullable<ViewLayout['padding']>): Pa
 export const mergeViewMargin = (
   padding: ViewLayout['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
+  tokens?: ResolvedThemeTokens,
 ): Partial<BoundsInsets> | undefined => {
   if (padding === undefined) return margin;
-  const resolvedPadding = resolvePartialBoxSpacing(padding);
+  const resolvedPadding = resolvePartialBoxSpacing(padding, tokens);
   if (margin === undefined) return resolvedPadding;
 
   const top = margin.top ?? resolvedPadding.top;

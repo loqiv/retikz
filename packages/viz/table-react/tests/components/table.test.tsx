@@ -27,7 +27,7 @@ import { renderMountedSvg } from '../helpers/mounted-svg';
 const cleanCoreTheme = defineTheme({
   name: 'clean',
   resolve: () => ({
-    categorical: ['#112233'],
+    tokens: { palette: { categorical: ['#112233'] } },
   }),
 });
 

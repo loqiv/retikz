@@ -2,6 +2,7 @@ import type { PaintValue, ScenePrimitive, SceneResource } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import type { RenderWarning } from '../../_shared';
+import type { CanvasStateTracker } from './state';
 
 /**
  * 单个图元的动画求值指示
@@ -29,8 +30,6 @@ export type DrawOptions = {
   trace?: PerformanceTraceSink;
   /** 接收渲染降级告警；省略时仅在开发环境写入 `console.warn` */
   onWarn?: (warning: RenderWarning) => void;
-  /** 文本图元未指定字体族时使用的默认 CSS `font-family` */
-  defaultFontFamily?: string;
   /**
    * 用来解析 `currentColor` 的实际颜色值
    * @description Canvas 无法自动继承 DOM 的 CSS `color`；省略时保留 `currentColor` 原值
@@ -80,6 +79,8 @@ export type InternalDrawOptions = DrawOptions & CanvasVirtualClockOptions;
 export type CanvasDrawRuntime = {
   /** 当前绘制目标的 Canvas 2D 绘图上下文 */
   context2d: CanvasRenderingContext2D;
+  /** 当前目标上下文的单帧状态追踪器 */
+  state: CanvasStateTracker;
   /** 本次绘制生效的内部绘制选项 */
   options: InternalDrawOptions;
   /** 当前场景的资源只读索引表，按资源 ID 查找填充与裁剪定义 */

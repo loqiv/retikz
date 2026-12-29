@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
+import type { CssColorValue, IRChild, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
@@ -22,7 +22,7 @@ import {
 } from './shared';
 
 type PlacedCellItem = {
-  color: string | undefined;
+  color: CssColorValue | undefined;
   node: IRNode;
   deferredStringShape?: string;
   datumFact?: RenderedDatumFact;

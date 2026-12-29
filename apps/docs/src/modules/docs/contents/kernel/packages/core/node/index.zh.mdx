@@ -7,7 +7,7 @@ description: 纵贯 Node 在 Core 中的声明解析与编译实现：缩放折�
 
 ## 数据结构与转换主链
 
-一个节点在 Core 中依次经历三态数据结构：作者书写的稀疏声明 <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={174}>`IRNode`</ApiSourceLink>、补全默认值并折入缩放的规范化配置 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={206}>`CanonicalNode`</ApiSourceLink>，以及最终交付布局与图元（含可复用分片）的 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink>：
+一个节点在 Core 中依次经历三态数据结构：作者书写的稀疏声明 <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={179}>`IRNode`</ApiSourceLink>、补全默认值并折入缩放的规范化配置 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={219}>`CanonicalNode`</ApiSourceLink>，以及最终交付布局与图元（含可复用分片）的 <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="作者声明的稀疏输入，含样式与布局简写">
@@ -87,17 +87,17 @@ CompiledNode
 | **参与策略** | `paintOnly`、`pointerEvents`    | 独立控制是否抑制名称/布局发布与禁用图元指针命中；不改变 Core 自身排版几何，由外层组装阶段统一附加到输出图元    |
 | **外部数据** | `meta`                          | 承载附加给节点的自定义 JSON 元数据；不参与布局与几何计算，解析与编译期原样透传至 Scene 图元                    |
 
-这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
+这三层数据由 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={158}>`resolveNode`</ApiSourceLink> 与 <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink>（内部串联 <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> 与 <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink>）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> 允许调用方注入已验证有效的 `content`、`frame`、`placement`、`labels` 或 `overall` 切片，让 Core 跳过对应子阶段、只补算缺项：
 
 <ComponentPreview files="node-flow" mode="simple" type="flow" />
 
 ## 声明解析：颜色推导、能力绑定与缩放折入
 
-在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承、Theme 语义色与数值混色基础上，<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 按严格的先后依赖执行五步确定化——先定有效填充色与对比文字色、展开间距并拦截非法宽约束，再绑定 `shape` 供缺省 `boundary` 回退，最后解析绘制资源与正文内容并将双轴 `scale` 折入尺寸与字号：
+在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承、Theme 语义色与数值混色基础上，<ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={158}>`resolveNode`</ApiSourceLink> 按严格的先后依赖执行五步确定化——先定有效填充色与对比文字色、展开间距并拦截非法宽约束，再绑定 `shape` 供缺省 `boundary` 回退，最后解析绘制资源与正文内容并将双轴 `scale` 折入尺寸与字号：
 
 <ComponentPreview files="node-resolve-flow" mode="simple" type="flow" />
 
-对应到具体输入数据结构、<ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={232}>`NodeResolveContext`</ApiSourceLink> 注册表与 `resolveNodeShape` 查表分支如下：
+对应到具体输入数据结构、<ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={245}>`NodeResolveContext`</ApiSourceLink> 注册表与 `resolveNodeShape` 查表分支如下：
 
 <ComponentPreview files="node-resolve" mode="simple" type="code" />
 

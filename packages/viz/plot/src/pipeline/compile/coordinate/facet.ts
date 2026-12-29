@@ -1,4 +1,4 @@
-import type { IRTextBlock } from '@retikz/core';
+import type { CssColorValue, IRTextBlock, ResolvedThemeTokens } from '@retikz/core';
 import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView } from '@retikz/data';
 import { createDataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
@@ -127,7 +127,7 @@ export type CompiledFacetHeader = Readonly<{
   style: IRPlotGuideTextStyle;
   rotate?: number;
   maxTextWidth: number;
-  masterColor: string;
+  masterColor: CssColorValue;
 }>;
 
 /** 分面面板内单个已编译图元条目 */
@@ -171,6 +171,7 @@ export type FacetCompileRuntime = Readonly<{
   height: number;
   options: PlotLayoutOptions;
   viewResolution: ViewResolution;
+  themeTokens: ResolvedThemeTokens;
   resolvedTheme: CanonicalPlotGuideTheme;
   legendGuides: Array<IRPlotLegendGuide>;
   explicitGridGuides: WeakSet<IRPlotAxisGuide>;
@@ -473,7 +474,7 @@ const convergeFacetFrame = (
       width: panelSize.width,
       height: panelSize.height,
       legendReserve: {},
-      margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin),
+      margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin, runtime.themeTokens),
       labelGap: panelLayout?.labelGap,
       markDataViews: sharedFacetViews,
       domainPaddingScope: panelId,
@@ -513,6 +514,7 @@ const convergeFacetFrame = (
         scaleRegistry,
         positionAdjustmentRegistry,
         positionScalePolicies: options.definitions?.positionScalePolicies,
+        themeTokens: runtime.themeTokens,
         getChannels: getMarkChannels,
       });
     }

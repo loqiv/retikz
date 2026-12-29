@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
 /** 图形参数 */
@@ -19,9 +20,9 @@ export type BlendPlaygroundPreviewValues = {
     | 'hue'
     | 'saturation'
     | 'luminosity';
-  background: string;
-  sourceA: string;
-  sourceB: string;
+  background: CssColorValue;
+  sourceA: CssColorValue;
+  sourceB: CssColorValue;
   opacity: number;
 };
 

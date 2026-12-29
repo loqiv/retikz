@@ -26,7 +26,10 @@ const provider = (name: string, value = 1): MockProvider => ({ name, value });
 describe('提供者注册契约', () => {
   it('主题注册保留定义且拒绝同名覆盖', () => {
     const theme = defineTheme({ name: 'custom', resolve: () => ({}) });
-    const replacement = defineTheme({ name: 'custom', resolve: () => ({ semantic: { guide: 'red' } }) });
+    const replacement = defineTheme({
+      name: 'custom',
+      resolve: () => ({ tokens: { color: { foreground: { muted: 'red' } } } }),
+    });
 
     expect(resolveThemeRegistry().size).toBe(0);
     expect(resolveThemeRegistry([theme]).get('custom')).toBe(theme);

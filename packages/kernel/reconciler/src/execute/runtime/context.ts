@@ -14,7 +14,6 @@ import type {
   ThemeDefinition,
 } from '@retikz/core';
 import {
-  DEFAULT_FONT_SIZE,
   DEFAULT_MAX_CLIP_DEPTH,
   DEFAULT_PRECISION,
   createRound,
@@ -31,13 +30,7 @@ import {
 } from '@retikz/core';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
-import type { CompileLayoutOptions, CompileOptions } from '../types';
-
-/** 相对定位默认距离，只在编译配置入口补齐 */
-const DEFAULT_NODE_DISTANCE = 24;
-
-/** 节点标签与节点边界的默认净距，只在编译配置入口补齐 */
-const DEFAULT_LABEL_DISTANCE = 12;
+import type { CompileOptions } from '../types';
 
 /** 复合组件递归深度上限 */
 const DEFAULT_MAX_COMPOSITE_DEPTH = 32;
@@ -73,11 +66,9 @@ export type CompileContextHost = {
 };
 
 /** 已补齐默认值的布局与输出配置 */
-export type CompileContextLayout = Required<Pick<CompileLayoutOptions, 'nodeDistance' | 'labelDistance'>> & {
+export type CompileContextLayout = {
   /** Scene 输出 rounder，由 precision 创建 */
   round: (n: number) => number;
-  /** preset 与 rem 字号解析的根字号 */
-  rootFontSize: number;
 };
 
 /** 编译展开与资源转换的遍历限制 */
@@ -113,29 +104,6 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
     );
   }
 
-  const nodeDistance = options.nodeDistance ?? DEFAULT_NODE_DISTANCE;
-  if (!Number.isFinite(nodeDistance)) {
-    throw new RetikzReconcilerError(
-      RetikzReconcilerErrorCode.Contract,
-      `CompileOptions.nodeDistance '${nodeDistance}' must be a finite number`,
-    );
-  }
-  const labelDistance = options.labelDistance ?? DEFAULT_LABEL_DISTANCE;
-  if (!Number.isFinite(labelDistance) || labelDistance < 0) {
-    throw new RetikzReconcilerError(
-      RetikzReconcilerErrorCode.Contract,
-      `CompileOptions.labelDistance '${labelDistance}' must be a non-negative finite number`,
-    );
-  }
-
-  const rootFontSize = options.fontSize ?? DEFAULT_FONT_SIZE;
-  if (!Number.isFinite(rootFontSize) || rootFontSize <= 0) {
-    throw new RetikzReconcilerError(
-      RetikzReconcilerErrorCode.Contract,
-      `CompileOptions.fontSize must be a positive finite number; received ${rootFontSize}.`,
-    );
-  }
-
   const maxCompositeDepth = options.maxCompositeDepth ?? DEFAULT_MAX_COMPOSITE_DEPTH;
   if (!Number.isSafeInteger(maxCompositeDepth) || maxCompositeDepth < 0) {
     throw new RetikzReconcilerError(
@@ -162,9 +130,6 @@ export const createSharedCompileContext = (options: SharedCompileContextOptions 
     },
     layout: {
       round: createRound(precision),
-      nodeDistance,
-      labelDistance,
-      rootFontSize,
     },
     limits: {
       maxCompositeDepth,

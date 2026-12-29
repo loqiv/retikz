@@ -511,9 +511,9 @@ describe('边界：scope transform 单变体对 relative 的影响', () => {
 
     expect(end).toBeDefined();
 
-    // B 全局 ≈ (20, 0)，boundary clip 偏移最多 ~半宽（注意 scale 后宽度也加倍）
-    expect(Math.abs(end![0] - 20)).toBeLessThan(30);
-    expect(Math.abs(end![1])).toBeLessThan(30);
+    // B 全局 ≈ (20, 0)，boundary clip 偏移最多 ~半宽（注意 scale(2) 后含默认 padding.x=12 宽度也加倍）
+    expect(Math.abs(end![0] - 20)).toBeLessThan(40);
+    expect(Math.abs(end![1])).toBeLessThan(35);
   });
 
   it('scope_rotate_zero_no_op：scope rotate(0) + relative (10, 0) → relative 不变', () => {
@@ -787,30 +787,33 @@ describe('交互场景', () => {
     expect(Math.abs(end![1] - expected)).toBeLessThan(20);
   });
 
-  it('scope_at_with_nodeDistance_compile_option：scope rotate(90) + at 无 distance → 取 nodeDistance 局部度量', () => {
-    const ir = scene([
-      {
-        type: 'scope',
-        transforms: [{ kind: 'rotate', degrees: 90 }],
-        children: [
-          { type: 'node', id: 'A', position: [0, 0], text: 'A' },
-          {
-            type: 'node',
-            id: 'B',
-            position: { direction: 'right', of: 'A' },
-            text: 'B',
-          },
-        ],
-      },
-      {
-        type: 'path',
-        children: [
-          { type: 'step', kind: 'move', to: [200, 200] },
-          { type: 'step', kind: 'line', to: { id: 'B' } },
-        ],
-      },
-    ]);
-    const compiled = compileTestResult(ir, { nodeDistance: 30 }).scene;
+  it('scope_at_with_nodeDistance_default：scope rotate(90) + at 无 distance → 取 theme.defaults.nodeDistance 局部度量', () => {
+    const ir: IRScene = {
+      ...scene([
+        {
+          type: 'scope',
+          transforms: [{ kind: 'rotate', degrees: 90 }],
+          children: [
+            { type: 'node', id: 'A', position: [0, 0], text: 'A' },
+            {
+              type: 'node',
+              id: 'B',
+              position: { direction: 'right', of: 'A' },
+              text: 'B',
+            },
+          ],
+        },
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [200, 200] },
+            { type: 'step', kind: 'line', to: { id: 'B' } },
+          ],
+        },
+      ]),
+      theme: { defaults: { position: { distance: 30 } } },
+    };
+    const compiled = compileTestResult(ir).scene;
     const end = lineTo(topPath(compiled.primitives));
 
     expect(end).toBeDefined();

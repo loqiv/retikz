@@ -19,10 +19,12 @@ type InlineSegmentPaint = {
   readonly opacity?: number;
 };
 
-/** 文本图元输出所需的数值舍入与裁剪路径登记能力 */
+/** 文本图元输出所需的数值舍入、行高倍率与裁剪路径登记能力 */
 export type TextEmitContext = {
   /** 坐标与尺寸舍入函数 */
   round: (value: number) => number;
+  /** 片段级默认行高倍率；省略时回退 `DEFAULT_TEXT_LINE_HEIGHT_FACTOR`（`1.2`） */
+  lineHeightFactor?: number;
   /** 超宽单行文本裁剪时登记裁剪路径 */
   registerClipPath?: ClipRegistry['registerPath'];
 };

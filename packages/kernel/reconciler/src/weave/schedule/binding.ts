@@ -21,6 +21,7 @@ import {
   createDuplicateWarning,
   NamespaceStack,
 } from '../../execute';
+import { isInheritanceEqual } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { ancestorsOf, prepareWeaveEntry, prepareWeaveProjection } from './dependency';
 import { prepareTaskAddress } from './task';
@@ -148,9 +149,7 @@ export const doesContextMatch = (
   const { transaction } = run.context;
   if (
     inheritance &&
-    !isObjectPropertiesEqual(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance, {
-      depth: 2,
-    })
+    !isInheritanceEqual(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance)
   )
     return false;
   const ancestors = ancestorsOf(run, entry);

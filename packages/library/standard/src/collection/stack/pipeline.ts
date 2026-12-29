@@ -1,4 +1,4 @@
-import type { IRPath } from '@retikz/core';
+import type { CompositeContext, IRPath } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import { LINEAR_DIRECTION_VECTOR, layoutCells, createOperationArrow, layoutLinearCells } from '../_cell';
@@ -8,7 +8,8 @@ import { resolveStack } from './resolve';
 import type { IRStack } from './schema';
 
 /** 规范化栈集合配置并生成稳定的布局结构输入 */
-export const prepareStack = (source: IRStack): CanonicalStack => resolveStack(source);
+export const prepareStack = (source: IRStack, context?: CompositeContext): CanonicalStack =>
+  resolveStack(source, context?.theme.tokens.spacing);
 
 /** 计算栈集合的尺寸贡献或单元格、三边开口边框与出入栈箭头布局 */
 export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base) => {

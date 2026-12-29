@@ -81,7 +81,7 @@ describe('Flow 容器宽度', () => {
   it('局部主题改变字号时，测量与最终外框仍保持行等宽', () => {
     const name = 'compact';
     const result = compileTestResultWithArtifacts(
-      { type: 'scene', version: 1, children: [FlowDiagramSchema.parse({ ...source(), theme: { name } })] },
+      { type: 'scene', version: 1, theme: { name }, children: [FlowDiagramSchema.parse(source())] },
       {
         ...resolveCoreProviderDependencies({
           contributions: [

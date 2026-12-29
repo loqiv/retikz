@@ -48,7 +48,7 @@ describe('独立元素编译', () => {
         { type: 'coordinate', id: 'b', position: { direction: 'right' as const, of: 'a', distance: 10 } },
         {
           shared,
-          style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+          style: resolveScopeInheritance({}),
           irPath: ['children', 1],
           namespace: { bindings },
         },
@@ -79,7 +79,7 @@ describe('独立元素编译', () => {
       { type: 'node', position: [2, 3], shape: 'counted' },
       {
         shared,
-        style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+        style: resolveScopeInheritance({}),
         irPath: ['children', 0],
       },
     );
@@ -135,7 +135,7 @@ describe('独立元素编译', () => {
 
   it('引用从 pending 就绪后可重算，祖先包络引用仍报错', () => {
     const shared = createSharedCompileContext();
-    const context = { shared, style: resolveScopeInheritance({}, shared.registries.themeRegistry), irPath: ['a'] };
+    const context = { shared, style: resolveScopeInheritance({}), irPath: ['a'] };
     const input: IRCoordinate = { type: 'coordinate', id: 'c', position: { direction: 'right', of: 'a' } };
     expect(
       testCompileCoordinate(input, {
@@ -176,7 +176,7 @@ describe('独立元素编译', () => {
 
   it('独立编译的不同渐变内容具有不同资源身份', () => {
     const shared = createSharedCompileContext();
-    const context = { shared, style: resolveScopeInheritance({}, shared.registries.themeRegistry), irPath: [] };
+    const context = { shared, style: resolveScopeInheritance({}), irPath: [] };
     const first = testCompileNode(
       {
         type: 'node',
@@ -220,7 +220,7 @@ describe('独立元素编译', () => {
       { type: 'coordinate', id: 'b', position: { direction: 'right', of: 'a' } },
       {
         shared,
-        style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+        style: resolveScopeInheritance({}),
         irPath: ['b'],
         namespace: { bindings: new Map([['a', { state: 'pending', binding: ancestor }]]) },
       },
@@ -235,7 +235,7 @@ describe('独立元素编译', () => {
       },
       {
         shared,
-        style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+        style: resolveScopeInheritance({}),
         irPath: [],
         namespace: { bindings: new Map([['a', { state: 'pending', binding: ancestor }]]) },
       },
@@ -258,7 +258,7 @@ describe('独立元素编译', () => {
     };
     const result = testCompilePath(input, {
       shared,
-      style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      style: resolveScopeInheritance({}),
       irPath: ['scene', 'children', 0],
     });
     if (result.status !== 'compiled') throw new Error('expected compiled');
@@ -275,7 +275,7 @@ describe('独立元素编译', () => {
     const shared = createSharedCompileContext();
     const result = testCompileNode(input, {
       shared,
-      style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      style: resolveScopeInheritance({}),
       irPath: ['scene', 'children', 0],
     });
     expect(result.status).toBe('compiled');
@@ -289,11 +289,11 @@ describe('独立元素编译', () => {
 
   it('Scope 默认样式经同一规则作用于节点', () => {
     const shared = createSharedCompileContext();
-    const scope = { defaults: { node: { style: { fill: 'red' } } } };
+    const scope = { defaults: { node: { style: { fill: 'red' as const } } } };
     const input: IRNode = { type: 'node', position: [0, 0] };
     const result = testCompileNode(input, {
       shared,
-      style: resolveScopeInheritance(scope, shared.registries.themeRegistry),
+      style: resolveScopeInheritance(scope),
       irPath: ['scene', 'children', 0, 'children', 0],
     });
     if (result.status !== 'compiled') throw new Error('expected compiled');

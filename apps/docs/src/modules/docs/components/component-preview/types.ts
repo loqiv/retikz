@@ -1,4 +1,4 @@
-import type { IRScene } from '@retikz/core';
+import type { CssColorValue, IRNodeStyle, IRScene } from '@retikz/core';
 import type { RenderMode } from '@retikz/render';
 import type { FC, ReactNode } from 'react';
 
@@ -334,15 +334,19 @@ type PreviewControlFieldOf<TDefinition extends PreviewControlsDefinition> =
 
 type PreviewControlValueForField<TField extends PreviewPanelControlItem> = TField extends PreviewSelectControlField
   ? TField['options'][number]['value']
-  : TField extends PreviewTextControlField | PreviewColorControlField
-    ? string
-    : TField extends PreviewNumberControlField | PreviewRangeControlField
-      ? number
-      : TField extends PreviewPointControlField
-        ? PreviewControlPoint
-        : TField extends PreviewSwitchControlField
-          ? boolean
-          : never;
+  : TField extends PreviewColorControlField
+    ? TField extends { contrast: true }
+      ? Exclude<IRNodeStyle['textColor'], undefined>
+      : CssColorValue
+    : TField extends PreviewTextControlField
+      ? string
+      : TField extends PreviewNumberControlField | PreviewRangeControlField
+        ? number
+        : TField extends PreviewPointControlField
+          ? PreviewControlPoint
+          : TField extends PreviewSwitchControlField
+            ? boolean
+            : never;
 
 /** 从声明式定义推导出的控件值对象 */
 export type PreviewControlValuesFor<TDefinition extends PreviewControlsDefinition> = {

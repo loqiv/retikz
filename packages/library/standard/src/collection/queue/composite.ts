@@ -1,5 +1,5 @@
 import { defineComposite } from '@retikz/core';
-import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
+import type { CompositeDefinition, CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
@@ -17,7 +17,11 @@ export type InputQueueConfig = IRQueue extends infer TItem
   : never;
 
 /** 队列（Queue）复合组件的注册定义，关联 `QueueSchema` 输入校验与线性队列布局编译流程 */
-export const queueDefinition = defineComposite({
+export const queueDefinition: CompositeDefinition<
+  IRQueue,
+  ReturnType<typeof prepareQueue>,
+  Parameters<typeof composeCells>[1]['outputInput']
+> = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardCollectionType.Queue,
   schema: QueueSchema,

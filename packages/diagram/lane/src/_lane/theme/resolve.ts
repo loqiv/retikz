@@ -100,8 +100,11 @@ export const resolveRegisteredDefaults = <TDefaults>(
   }
 };
 
-const resolveLaneThemeFrame = (frame: LaneDefaultsFrame | undefined): CanonicalLaneThemeFrame => ({
-  padding: resolveBoxSpacing(frame?.padding ?? 16, 0),
+const resolveLaneThemeFrame = (
+  frame: LaneDefaultsFrame | undefined,
+  spacing: CanonicalTheme['tokens']['spacing'],
+): CanonicalLaneThemeFrame => ({
+  padding: resolveBoxSpacing(frame?.padding ?? 16, 0, spacing),
   titleDescriptionGap: frame?.titleDescriptionGap ?? 6,
   headingMainGap: frame?.headingMainGap ?? 16,
   drawingLegendGap: frame?.drawingLegendGap ?? 16,
@@ -130,7 +133,7 @@ export const resolveLaneTheme = (
   const defaults = mergeLaneDefaults(mergeLaneDefaults(neutral, registered), inline);
 
   return Object.freeze({
-    frame: resolveLaneThemeFrame(defaults.frame),
+    frame: resolveLaneThemeFrame(defaults.frame, theme.tokens.spacing),
     presentation: {
       title: resolveLaneThemeText(defaults.presentation?.title),
       description: resolveLaneThemeText(defaults.presentation?.description),

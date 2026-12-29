@@ -64,20 +64,31 @@ type NapiCanvasModule = {
   createCanvas: (width: number, height: number) => NapiCanvas;
 };
 
-const loadCanvas = async (): Promise<NapiCanvasModule> => {
-  try {
-    const packageName = '@napi-rs/canvas';
-    return (await import(packageName)) as NapiCanvasModule;
-  } catch (error) {
-    throw new RetikzRenderError(
-      RetikzRenderErrorCode.CanvasNode,
-      'renderSceneToImage: install optional peer dependency @napi-rs/canvas to use @retikz/render/canvas-node.',
-      {
-        cause: error,
-        details: { reason: 'missing-peer', peer: '@napi-rs/canvas' },
-      },
-    );
-  }
+let resolvedCanvasModule: NapiCanvasModule | undefined;
+let pendingCanvasModule: Promise<NapiCanvasModule> | undefined;
+
+const loadCanvas = (): Promise<NapiCanvasModule> => {
+  if (pendingCanvasModule !== undefined) return pendingCanvasModule;
+  const packageName = '@napi-rs/canvas';
+  const pending = (import(packageName) as Promise<NapiCanvasModule>).then(
+    module => {
+      resolvedCanvasModule = module;
+      return module;
+    },
+    (error: unknown) => {
+      pendingCanvasModule = undefined;
+      throw new RetikzRenderError(
+        RetikzRenderErrorCode.CanvasNode,
+        'renderSceneToImage: install optional peer dependency @napi-rs/canvas to use @retikz/render/canvas-node.',
+        {
+          cause: error,
+          details: { reason: 'missing-peer', peer: '@napi-rs/canvas' },
+        },
+      );
+    },
+  );
+  pendingCanvasModule = pending;
+  return pending;
 };
 
 const encodeCanvas = async (
@@ -128,7 +139,7 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   assertCanvasPositiveNumber('width * devicePixelRatio', scaledWidth, VALIDATION_TARGET);
   assertCanvasPositiveNumber('height * devicePixelRatio', scaledHeight, VALIDATION_TARGET);
   const format = options.format ?? 'png';
-  const canvasApi = await loadCanvas();
+  const canvasApi = resolvedCanvasModule ?? (await loadCanvas());
   const bitmapWidth = Math.max(1, Math.ceil(scaledWidth));
   const bitmapHeight = Math.max(1, Math.ceil(scaledHeight));
   let canvas: NapiCanvas;
@@ -167,7 +178,6 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   context2d.setTransform(...sceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
   drawScene(context2d, scene, {
     ...options,
-    defaultFontFamily: options.defaultFontFamily ?? 'sans-serif',
     currentColor,
     createOffscreen:
       options.createOffscreen ??

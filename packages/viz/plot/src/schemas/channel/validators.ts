@@ -1,4 +1,4 @@
-import type { IRContextualColor, IRFont, IRShapeValue, NodeLabelPlacement } from '@retikz/core';
+import type { CssColorValue, IRContextualColor, IRFont, IRShapeValue, NodeLabelPlacement } from '@retikz/core';
 import {
   ContextualColorSchema,
   CssColorSchema,
@@ -83,7 +83,7 @@ export const parsePositiveFontSize = (value: unknown): JsonValue | undefined =>
   isFiniteNumber(value) && value > 0 ? value : undefined;
 
 /** 校验值是否为合法 Core CSS 颜色字符串 */
-export const isValidCssColor = (value: unknown): value is string =>
+export const isValidCssColor = (value: unknown): value is CssColorValue =>
   typeof value === 'string' && CssColorSchema.safeParse(value).success;
 
 /** 校验值是否为合法 Core 节点形状值 */

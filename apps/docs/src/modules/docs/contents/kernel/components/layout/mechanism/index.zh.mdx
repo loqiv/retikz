@@ -1,25 +1,24 @@
 ---
 title: 实现原理
-description: 解释 Layout 的隐式根作用域、自动视窗、显示尺寸、主题覆盖机制
+description: 解释 Layout 的全局默认样式、自动视窗、显示尺寸、主题覆盖机制
 ---
 
-先读[使用指南](/kernel/components/layout/usage)。这里按属性背后的问题分别解释机制：为什么有时多出一层 Scope、不指定视窗时怎样取景，以及绘图配置如何与页面显示配合。各节可以独立阅读。
+先读[使用指南](/kernel/components/layout/usage)。这里按属性背后的问题分别解释机制：全图默认样式如何通过 `theme.defaults` 下发、不指定视窗时怎样取景，以及绘图配置如何与页面显示配合。各节可以独立阅读。
 
-## 隐式根作用域
+## 全局默认样式
 
-给一组子图元统一设置样式时，`rootScope` 并不是另一套样式系统。Layout 会按需把 JSX children 包进一层普通 Scope，让它们沿用 Scope 的继承与覆盖规则。
+给全图子图元统一设置默认样式时，不再需要额外的隐式根 Scope。场景根级 `theme.defaults`（在 React 中写作 `<Layout theme={{ defaults }}>`）直接由核心主题解析产出，与局部 `Scope.defaults` 共用同一套 `StyleDefaults` 契约与继承规则。
 
-看下面两组相同的节点：A 没有设置填充，B 显式设置橙色。左边通过 `rootScope.defaults.node.style.fill` 提供蓝色默认值，右边把同样的 `defaults` 写在显式 Scope 上。虚线框只标识包装关系，不是 Scope 自动绘制的边框。
+看下面两组相同的节点：A 没有设置填充，B 显式设置橙色。左边通过 `theme.defaults.node.style.fill` 提供蓝色全局默认值，右边把同样的 `defaults` 写在局部 Scope 上。虚线框只标识配置归属，不是 Scope 自动绘制的边框。
 
 <ComponentPreview files="layout-root-scope" mode="simple" type="illustration" />
 
-两边的 A 都继承蓝色，B 都保留橙色。**defaults** 为未显式配置的后代图元提供默认值，不会强制改写节点属性；`rootScope.defaults.style` 则提供 `fill / stroke / opacity` 等通用绘图样式。图中的蓝色使用 `dodgerblue`，橙色使用 `darkorange`，均以低透明度填充，便于同时看清节点文字。
+两边的 A 都继承蓝色，B 都保留橙色。**defaults** 为未显式配置的后代图元提供默认值，不会强制改写节点属性；`defaults.style` 提供 `fill / stroke / opacity` 等通用绘图样式，`defaults.node` / `defaults.path` 分别覆盖节点和路径通道。图中的蓝色使用 `dodgerblue`，橙色使用 `darkorange`，均以低透明度填充，便于同时看清节点文字。
 
-未设置 `rootScope.defaults` 时，Layout 直接使用原 children。显式提供 `defaults` 时就包一层普通 Scope，即使值是 `{}` 或 `{ reset: false }`。React 不检查内部字段。
+- **同一契约，两层作用域**：`theme.defaults`（内置默认 → 外部主题 → 内联覆写）作为全图基线，`Scope.defaults` 叠加在其之上；当内层 Scope 设置 `defaults.reset` 时，只清空外层 Scope 累积的覆写并回落到 `theme.defaults`。
+- **与 `ir` 模式一致**：无论传入 JSX `children` 还是持久化 `ir`，都通过顶层 `theme.defaults` 统一配置全图默认值；Layout 不再额外包裹一层合成 Scope。
 
-- **直接传入 ir**：使用 IR 已描述的完整子图，不能同时传 `children` 或 `rootScope`。要改变其中的作用域，应修改 IR 本身；宿主 CSS `style` 仍然生效。
-
-**这层合成 Scope 不是局部命名空间。** `rootScope` 只接收 `defaults`；需要 `localNamespace` 时，应在子图中显式使用 Scope，命名与引用机制见 [Scope 用法](/kernel/components/scope/usage)。
+需要隔离局部命名空间（`localNamespace`）、施加局部变换或裁剪时，应在子图中显式使用 Scope，见 [Scope 用法](/kernel/components/scope/usage)。
 
 ## 自动视窗
 
@@ -88,21 +87,21 @@ Layout 只设置 `{ mode: 'light' }` 时，仍能保留外层选择的 `clean` �
 
 <ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={23}>`mergeThemeOverlays`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
+最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemes" path="packages/kernel/core/src/resolve/theme.ts" startLine={127}>`mergeThemes`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
 
-合并主题和设置绘图样式是两个问题。**Composite** 是接收高层描述、再展开为基础图元的组合能力，可以消费主题生成自己的图元样式。`theme`、`rootScope` 和宿主 `style` 分别作用于以下位置，不构成同一个配置对象的三层优先级：
+合并主题和设置宿主页面样式是两个问题。`theme` 既承载全局抽象 Token（`tokens` / `dark`），也承载全图图元默认样式（`defaults`），`ThemeProvider` 与 `<Layout theme>` 会逐字段递归合并它们；而宿主 `style` 控制的是外层 SVG / Canvas 的页面 CSS：
 
-| 配置                 | 作用位置                       | 用来决定什么               |
-| -------------------- | ------------------------------ | -------------------------- |
-| `theme`              | 输入场景及消费主题的 Composite | 主题风格与明暗模式         |
-| `rootScope.defaults` | JSX 子图的根作用域             | 绘图样式与图元默认值       |
-| `style`              | SVG / Canvas 宿主              | 页面 CSS，如背景与最大宽度 |
+| 配置             | 作用位置                     | 用来决定什么                                   |
+| ---------------- | ---------------------------- | ---------------------------------------------- |
+| `theme`          | 输入场景、所有图元与复合组件 | 主题风格、明暗模式、全局 Token 与全图默认样式  |
+| `Scope.defaults` | 显式 Scope 内的子树          | 局部共享样式、通道默认与 Scope 链 `reset` 屏障 |
+| `style`          | SVG / Canvas 宿主            | 页面 CSS，如背景与最大宽度                     |
 
-Layout 把主题写入输入场景，供后续处理读取；它不会把主题风格直接转换成每个普通 Node 的填充色。确定普通 Node 的填充色用节点属性或 `rootScope`；限制整幅图在页面上的最大宽度用宿主 `style={{ maxWidth: '100%' }}`。
+Layout 把合并后的主题写入输入场景供 Core 解析：内置默认样式由 Token 驱动（随 `light` / `dark` 自适应），可在 `theme.defaults`、`Scope.defaults` 或具体图元上按需覆盖；限制整幅图在页面上的最大宽度仍使用宿主 `style={{ maxWidth: '100%' }}`。
 
 还有两个与最终颜色有关的边界：
 
-- **Composite 仍遵守作用域覆盖规则**：若它展开出显式橙色的 Node，该颜色覆盖根 Scope 的蓝色默认值；若生成的 Node 没写 fill，则继承蓝色。这与第一节 A、B 的结果相同。
+- **Composite 仍遵守作用域覆盖规则**：若它展开出显式橙色的 Node，该颜色覆盖 `theme.defaults` 或外层 Scope 的蓝色默认值；若生成的 Node 没写 fill，则继承外层默认。这与第一节 A、B 的结果相同。
 - **明暗模式可能参与颜色计算**：图元使用数值颜色（`0..1` 比例，基于 `style.color` 主色在浅色模式下与白色、深色模式下与黑色混合，见 [Node 样式与层级](/kernel/components/node/usage#样式与层级)）时，`mode` 会影响计算；显式的 `'darkorange'` 等字符串颜色则保持原值。切换主题不等于统一替换所有图元样式。
 
 ## 延伸阅读

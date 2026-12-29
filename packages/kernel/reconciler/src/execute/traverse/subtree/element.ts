@@ -4,12 +4,12 @@ import type {
   IRChild,
   IRScope,
   ScenePrimitive,
-  MergedScopeDefaults,
   Transform,
 } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
   CompileExpansionKind,
+  createRootScopeInheritance,
   mergeLayoutBounds,
   createLayoutProbeRecoverableError,
   isFatalProbeError,
@@ -44,9 +44,6 @@ import type {
   SubtreeCompilation,
   SubtreeOutputContribution,
 } from './compile';
-
-/** 缺省根环境无可变成员；跨批共享空值，输出收集容器仍由每次执行独立创建 */
-const emptyDefaults: MergedScopeDefaults = Object.freeze({});
 
 /** 未指定祖先变换时共享只读空链，不作为批内输出容器使用 */
 const emptyTransforms: ReadonlyArray<Transform> = Object.freeze([]);
@@ -115,7 +112,7 @@ export class CompileElementExecutor {
           : {
               compileOwner: this.runtime.state.execution.provenanceTracker.root,
             }),
-        inheritance: { defaults: this.options.scopeDefaults ?? emptyDefaults, theme: this.runtime.context.theme },
+        inheritance: this.options.inheritance ?? createRootScopeInheritance(this.runtime.context.theme),
       },
       state,
     };

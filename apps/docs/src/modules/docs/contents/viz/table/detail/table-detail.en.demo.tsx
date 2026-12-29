@@ -16,7 +16,7 @@ const defaultCellStyle = {
     background: { fill: 0.08 },
     content: {
       defaults: {
-        style: { color: '#1e3a8a' },
+        style: { color: '#1e3a8a' as const },
         node: { style: { font: { family: 'serif', weight: 400 } }, label: { font: { family: 'serif', weight: 400 } } },
         path: { label: { font: { family: 'serif', weight: 400 } } },
       },
@@ -26,7 +26,7 @@ const defaultCellStyle = {
     background: { fill: 0.12 },
     content: {
       defaults: {
-        style: { color: '#7c2d12' },
+        style: { color: '#7c2d12' as const },
         node: { style: { font: { family: 'serif', weight: 500 } }, label: { font: { family: 'serif', weight: 500 } } },
         path: { label: { font: { family: 'serif', weight: 500 } } },
       },

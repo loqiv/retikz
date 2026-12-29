@@ -155,13 +155,13 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 全图默认值
 
-全图默认值通过包住所有图元的根 [Scope](/kernel/components/scope/usage) 设置，React、Vanilla 和 IR 都可以使用。Layout 为 JSX 提供了 `rootScope` 便捷属性，自动创建这层 Scope，并将 `defaults` 传给它；Vanilla 使用 `scope(...)`，IR 则在场景的 `children` 中声明 `type: 'scope'`，同样包住全部图元。
+全图默认值统一通过场景主题的 `theme.defaults` 配置，React、Vanilla 和 IR 共用同一份 `IRStyleDefaults` 结构：React 传入 `<Layout theme={{ defaults }}>`，Vanilla 在 `scene({ theme: { defaults } })` 中声明，IR 直接写在 `IRScene.theme.defaults`。子树局部覆盖则使用 [Scope](/kernel/components/scope/usage) 的 `defaults`。
 
-| 属性        | 类型                             | 描述                                                                                      |
-| ----------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `rootScope` | `Pick<ScopeOptions, 'defaults'>` | 通过 `defaults` 设置共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`） |
+| 属性             | 类型              | 描述                                                                           |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------ |
+| `theme.defaults` | `IRStyleDefaults` | 设置全图共享样式（`style`）与图元通道默认（`node` / `path`，含标签/箭头/标记） |
 
-下面三个 Node 和三条 Path（通过 Draw 声明）都没有局部样式。调整 `rootScope.defaults.style` 的描边与不透明度，观察所有图元一起变化；`rootScope.defaults.node` 的填充和内边距只作用于节点。示例的蓝色、线宽与内边距为演示设置，不是库的默认值。
+下面三个 Node 和三条 Path（通过 Draw 声明）都没有局部样式。调整 `theme.defaults.style` 的描边与不透明度，观察所有图元一起变化；`theme.defaults.node` 的填充和内边距只作用于节点。示例的蓝色、线宽与内边距为演示设置，不是库的默认值。
 
 <ComponentPreview
   files={['layout-defaults', 'layout-defaults.preview.tsx']}
@@ -173,7 +173,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 主题配置
 
-`theme` 为后代 Composite（复合组件）选择主题；它不会自动设置普通 Node / Path 的颜色。普通图元使用自身的 `style`，全图图元默认值使用 `rootScope`。在面板中切换主题名与明暗模式，观察同一卡片的颜色变化；卡片的位置和尺寸保持不变。
+`theme` 在场景根级统一配置主题名（`name`）、明暗模式（`mode`）、抽象 Token 覆写（`tokens` / `dark`）与全图图元默认样式（`defaults`）。内置默认样式由 Token 驱动并随明暗模式自适应，后代普通图元与 Composite（复合组件）都会按级联规则消费它们。在面板中切换主题名与明暗模式，观察同一卡片的颜色变化；卡片的位置和尺寸保持不变。
 
 <ComponentPreview
   files={['theme-inheritance', 'theme-inheritance.preview.tsx', 'theme-card.ts']}
@@ -221,8 +221,8 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
 - **动画开关**：显式传入 `animate={true}` 或 `animate={false}` 会覆盖最近的 `AnimationModeProvider`；省略时继承 Provider，无 Provider 或模式为 `system` 时遵循系统的减少动态效果偏好。
 - **异步来源的数据**：在容器外等待数据就绪后再传入声明，独立组件、嵌入组件与 SSR 使用相同写法，无需为 Layout 额外配置；见[领域数据计算](/viz/data/transform/computation)。
 - **输入二选一**：传入 `ir`，或通过 `children` 声明图元，不能同时提供或同时省略。空 JSX 场景可写作 `<Layout>{null}</Layout>`。
-- **根 Scope 与全图默认值**：传入完整 `ir` 时，应在 IR 中声明根 Scope；`rootScope` 只能与 JSX children 一起使用。未设置 `rootScope.defaults` 时不包装（`rootScope={{}}` 也不会包装）；显式传入 `rootScope={{ defaults: {} }}` 时仍会创建根 Scope。
-- **样式作用范围**：`Layout.style` 始终设置宿主 CSS；图元样式使用 `rootScope.defaults.style`。
+- **全图默认值与局部覆盖**：全图默认值通过 `theme.defaults` 配置，在 JSX 与 `ir` 两种输入下统一生效；需要局部命名空间或局部样式覆写时使用显式 `<Scope>`。
+- **样式作用范围**：`Layout.style` 始终设置宿主 CSS；图元全图默认样式使用 `theme.defaults.style`。
 
 ## 相关属性
 
@@ -251,12 +251,6 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
       description: '控制宿主渲染尺寸；只传单轴时按视框宽高比自动补齐另一轴。',
     },
     {
-      name: 'rootScope',
-      kind: 'property',
-      type: "Pick<ScopeOptions, 'defaults'>",
-      description: 'JSX 子图的隐式根 Scope；为全图设置级联样式和各类图元的默认值。',
-    },
-    {
       name: 'renderer',
       kind: 'property',
       type: "'svg' | 'canvas'",
@@ -274,7 +268,8 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
       name: 'theme',
       kind: 'property',
       type: 'IRTheme',
-      description: '为场景根与消费主题的复合组件覆盖主题名（`name`）或明暗模式（`mode`）。',
+      description:
+        '在场景根配置主题名（`name`）、明暗模式（`mode`）、抽象 Token 覆写（`tokens` / `dark`）与全图默认样式（`defaults`）。',
     },
     {
       name: 'compile',

@@ -268,6 +268,46 @@ export const TableCellAppearanceTracePath = {
   ContentPathArrowDefaultLineCap: '/content/defaults/path/arrow/lineCap',
   /** Path 箭头默认线连接 */
   ContentPathArrowDefaultLineJoin: '/content/defaults/path/arrow/lineJoin',
+  /** Path 沿线标记默认形状 */
+  ContentPathMarkDefaultShape: '/content/defaults/path/mark/shape',
+  /** Path 沿线标记默认比例 */
+  ContentPathMarkDefaultScale: '/content/defaults/path/mark/scale',
+  /** Path 沿线标记默认长度 */
+  ContentPathMarkDefaultLength: '/content/defaults/path/mark/length',
+  /** Path 沿线标记默认宽度 */
+  ContentPathMarkDefaultWidth: '/content/defaults/path/mark/width',
+  /** Path 沿线标记默认主色 */
+  ContentPathMarkDefaultColor: '/content/defaults/path/mark/color',
+  /** Path 沿线标记默认填充 */
+  ContentPathMarkDefaultFill: '/content/defaults/path/mark/fill',
+  /** Path 沿线标记默认填充规则 */
+  ContentPathMarkDefaultFillRule: '/content/defaults/path/mark/fillRule',
+  /** Path 沿线标记默认扩展参数 */
+  ContentPathMarkDefaultParams: '/content/defaults/path/mark/params',
+  /** Path 沿线标记默认混合模式 */
+  ContentPathMarkDefaultBlendMode: '/content/defaults/path/mark/blendMode',
+  /** Path 沿线标记默认阴影 */
+  ContentPathMarkDefaultShadow: '/content/defaults/path/mark/shadow',
+  /** Path 沿线标记默认不透明度 */
+  ContentPathMarkDefaultOpacity: '/content/defaults/path/mark/opacity',
+  /** Path 沿线标记默认描边宽度 */
+  ContentPathMarkDefaultStrokeWidth: '/content/defaults/path/mark/strokeWidth',
+  /** Path 沿线标记默认描边 */
+  ContentPathMarkDefaultStroke: '/content/defaults/path/mark/stroke',
+  /** Path 沿线标记默认虚线图案 */
+  ContentPathMarkDefaultDashPattern: '/content/defaults/path/mark/dashPattern',
+  /** Path 沿线标记默认虚线偏移 */
+  ContentPathMarkDefaultDashOffset: '/content/defaults/path/mark/dashOffset',
+  /** Path 沿线标记默认线帽 */
+  ContentPathMarkDefaultLineCap: '/content/defaults/path/mark/lineCap',
+  /** Path 沿线标记默认线连接 */
+  ContentPathMarkDefaultLineJoin: '/content/defaults/path/mark/lineJoin',
+  /** Path 沿线标记默认定位模式 */
+  ContentPathMarkDefaultPositionMode: '/content/defaults/path/mark/positionMode',
+  /** Path 沿线标记默认定位几何 */
+  ContentPathMarkDefaultPositionGeometry: '/content/defaults/path/mark/positionGeometry',
+  /** Path 沿线标记默认旋转角度 */
+  ContentPathMarkDefaultRotate: '/content/defaults/path/mark/rotate',
   /** 单元格上侧边框 */
   BorderTop: '/borders/top',
   /** 单元格右侧边框 */

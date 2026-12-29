@@ -1,4 +1,4 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { CanonicalAnimationTrack } from '@retikz/core';
 
 import type { ExpandedTrack } from './shared';
 
@@ -43,7 +43,7 @@ export type WaapiDescriptor = {
 };
 
 /** 将展开后的交互动画轨道构建为 WAAPI 描述符 */
-export const buildWaapiDescriptor = (expanded: ExpandedTrack, track: IRAnimationTrack): WaapiDescriptor => {
+export const buildWaapiDescriptor = (expanded: ExpandedTrack, track: CanonicalAnimationTrack): WaapiDescriptor => {
   const key = expanded.cssProperty.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
   const keyframes: Array<WaapiKeyframe> = expanded.frames.map(frame => ({
     offset: frame.offset,

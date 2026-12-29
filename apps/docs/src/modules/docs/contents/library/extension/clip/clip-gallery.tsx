@@ -1,4 +1,4 @@
-import type { IRClip } from '@retikz/core';
+import type { IRClip, CssColorValue } from '@retikz/core';
 import { extensionClipDefinitions } from '@retikz/extension';
 import { Draw, Layout, Node, Scope, Text } from '@retikz/react';
 import type { FC } from 'react';
@@ -6,9 +6,9 @@ import type { FC } from 'react';
 type ClipSample = Readonly<{
   label: string;
   clip: IRClip;
-  fill: string;
-  stroke: string;
-  stripe: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
+  stripe: CssColorValue;
   x: number;
 }>;
 

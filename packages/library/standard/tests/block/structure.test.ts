@@ -11,7 +11,7 @@ import {
   categoricalColorAt,
   CompositeBaseSchema,
   defineComposite,
-  getDefaultCoreThemeColors,
+  getDefaultCoreThemeTokens,
   resolveCoreProviderDependencies,
   ThemeMode,
 } from '@retikz/core';
@@ -37,6 +37,7 @@ import {
   createBlockDescription,
 } from '../../src/block';
 import { createSurface, surfaceDefinition } from '../../src/presentation';
+import { compileTestResult } from '../helpers/compilation';
 import { compileWithLayoutHarnessArtifacts } from '../helpers/layout-harness';
 import { sceneNodeBounds, sceneNodes } from '../helpers/scene-geometry';
 import { groupsOf, pathsOf, textsOf } from '../helpers/scene-primitives';
@@ -446,7 +447,7 @@ describe('Block 内部结构编译', () => {
     const allTexts = textsOf(withFootnote.output.scene.primitives);
     const footnoteText = allTexts.find(item => item.lines.some(line => line.text === 'Note: helper'));
     expect(footnoteText).toBeDefined();
-    expect(footnoteText!.fill).toBe(getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide);
+    expect(footnoteText!.fill).toBe(getDefaultCoreThemeTokens(ThemeMode.Light).color.foreground.muted);
     expect(footnoteText!.fontSize).toBe(12);
     expect(allTexts.at(-1)).toBe(footnoteText);
     expect(withFootnote.observed.slotSize.height).toBeGreaterThan(plain.observed.slotSize.height);
@@ -525,7 +526,9 @@ describe('Block 内部结构编译', () => {
     );
     const allTexts = textsOf(result.output.scene.primitives);
     const titleText = allTexts.find(item => item.fontWeight === 600);
-    const noteText = allTexts.find(item => item.fill === getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide);
+    const noteText = allTexts.find(
+      item => item.fill === getDefaultCoreThemeTokens(ThemeMode.Light).color.foreground.muted,
+    );
     const descText = allTexts.find(item => item.opacity === 0.7);
     expect(titleText).toBeDefined();
     expect(titleText!.align).toBe('start');
@@ -694,29 +697,36 @@ describe('Block 内部结构编译', () => {
       [customWrapper],
     );
     const wrappedTexts = textsOf(wrappedResult.output.scene.primitives);
-    const lightDefaultAccent = categoricalColorAt(getDefaultCoreThemeColors(ThemeMode.Light).categorical, 0);
+    const lightDefaultAccent = categoricalColorAt(getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical, 0);
     expect(wrappedTexts.find(item => item.lines[0]?.text === 'W')?.fill).toBe('#0d9488');
     expect(wrappedTexts.find(item => item.lines[0]?.text === 'N')?.fill).toBe(lightDefaultAccent);
 
-    const darkResult = compile(
-      createBlock({
+    const darkResult = compileTestResult(
+      {
+        version: 1,
+        type: 'scene',
         theme: { mode: ThemeMode.Dark },
         children: [
-          createBlockHeader({ prefix: { type: 'node', text: 'D' } }),
-          createBlockSection({
-            title: 'Meta',
-            footnote: 'Dark note',
-            children: [createBlockField({ label: 'k', value: 'v' })],
+          createBlock({
+            children: [
+              createBlockHeader({ prefix: { type: 'node', text: 'D' } }),
+              createBlockSection({
+                title: 'Meta',
+                footnote: 'Dark note',
+                children: [createBlockField({ label: 'k', value: 'v' })],
+              }),
+            ],
           }),
         ],
-      }),
+      },
+      resolveCoreProviderDependencies({ contributions: [blockProviderContribution] }),
     );
-    const darkColors = getDefaultCoreThemeColors(ThemeMode.Dark);
-    const darkTexts = textsOf(darkResult.output.scene.primitives);
+    const darkTokens = getDefaultCoreThemeTokens(ThemeMode.Dark);
+    const darkTexts = textsOf(darkResult.scene.primitives);
     expect(darkTexts.find(item => item.lines[0]?.text === 'D')?.fill).toBe(
-      categoricalColorAt(darkColors.categorical, 0),
+      categoricalColorAt(darkTokens.palette.categorical, 0),
     );
-    expect(darkTexts.find(item => item.lines[0]?.text === 'Dark note')?.fill).toBe(darkColors.semantic.guide);
-    expect(darkTexts.find(item => item.lines[0]?.text === 'k')?.fill).toBe(darkColors.semantic.guide);
+    expect(darkTexts.find(item => item.lines[0]?.text === 'Dark note')?.fill).toBe(darkTokens.color.foreground.muted);
+    expect(darkTexts.find(item => item.lines[0]?.text === 'k')?.fill).toBe(darkTokens.color.foreground.muted);
   });
 });

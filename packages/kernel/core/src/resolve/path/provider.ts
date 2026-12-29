@@ -5,7 +5,7 @@ import type { AnyPathDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
-import type { IRArrowStyle, IRPathBase } from '../../schemas';
+import type { IRPathBase } from '../../schemas';
 import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
 import { parseProviderPayload, providerElementPayload } from '../provider';
 import { resolveMarkStyle } from './mark';
@@ -33,7 +33,7 @@ export const resolvePathDefinition = (
   const kind = path.kind ?? 'stroke';
   const definition = requireProviderDefinition(pathRegistry, kind);
   if (definition.schema === StrokePathSchema && path.children !== undefined && path.kindOptions === undefined) {
-    return { kind, definition, path };
+    return { kind, definition, path: path as unknown as IRPathBase };
   }
   const parsed = parseProviderPayload({
     capability: 'path',
@@ -107,9 +107,9 @@ const resolveArrowMark = (
 const resolveEndpointArrowProviders = (
   arrow: PathColorSource['arrow'],
   context: PathResolveContext,
-): ReadonlyMap<IRArrowStyle, CanonicalPathArrow> => {
+): ReadonlyMap<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow> => {
   // 按端点声明对象索引的箭头解析结果
-  const resolutionMap = new Map<IRArrowStyle, CanonicalPathArrow>();
+  const resolutionMap = new Map<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow>();
   for (const [side, endpoint] of [
     ['start', arrow?.start],
     ['end', arrow?.end],

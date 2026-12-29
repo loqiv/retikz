@@ -14,6 +14,7 @@ import {
   resolveContextualColor,
   resolveDropShadow,
   resolveGraphicOpacity,
+  resolveStrokeToken,
 } from '@retikz/core';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
@@ -128,13 +129,13 @@ const warnBranchSegmentOverlaps = (
 const comparablePaint = (
   paint: IRPathStyle['fill'] | IRPathStyle['stroke'],
   masterColor: string | undefined,
-  mode: CompositeLayoutContext['theme']['mode'],
+  theme: CompositeLayoutContext['theme'],
   field: 'fill' | 'stroke',
 ): JsonValue => {
   if (paint === undefined) return null;
-  if (typeof paint === 'number') {
+  if (typeof paint === 'number' || typeof paint === 'string') {
     try {
-      return resolveContextualColor(paint, { masterColor, mode, fieldPath: ['style', field] });
+      return resolveContextualColor(paint, { masterColor, theme, fieldPath: ['style', field] });
     } catch (error) {
       if (error instanceof RetikzCoreError) return paint;
       throw error;
@@ -146,18 +147,37 @@ const comparablePaint = (
 const resolveMergedSegmentAppearance = (
   style: IRPathStyle | undefined,
   defaultStyle: IRPathStyle | undefined,
-  mode: CompositeLayoutContext['theme']['mode'],
+  theme: CompositeLayoutContext['theme'],
 ): JsonObject => {
   const merged = mergeGraphicStyle<IRPathStyle>(defaultStyle, style);
   const opacity = resolveGraphicOpacity(merged.opacity);
   const strokeSource = merged.stroke ?? merged.color;
-  const shadow = resolveDropShadow(merged.shadow);
+  let shadow: JsonValue = null;
+  if (merged.shadow !== undefined) {
+    try {
+      shadow = resolveDropShadow(merged.shadow, theme.tokens) ?? null;
+    } catch (error) {
+      if (error instanceof RetikzCoreError) shadow = merged.shadow as JsonValue;
+      else throw error;
+    }
+  }
+  let resolvedStrokeWidth: number | string = 1;
+  if (merged.strokeWidth !== undefined) {
+    try {
+      resolvedStrokeWidth = resolveStrokeToken(merged.strokeWidth, theme.tokens.stroke, ['style', 'strokeWidth']);
+    } catch (error) {
+      if (error instanceof RetikzCoreError) resolvedStrokeWidth = merged.strokeWidth;
+      else throw error;
+    }
+  }
+  const isStrokeEnabled =
+    merged.stroke === 'none' ? false : strokeSource !== undefined || merged.strokeWidth !== undefined;
 
   return {
-    fill: comparablePaint(merged.fill, merged.color, mode, 'fill'),
-    stroke: comparablePaint(strokeSource, merged.color, mode, 'stroke'),
-    strokeWidth: merged.strokeWidth ?? 1,
-    isStrokeEnabled: strokeSource !== undefined || merged.strokeWidth !== undefined,
+    fill: comparablePaint(merged.fill, merged.color, theme, 'fill'),
+    stroke: comparablePaint(strokeSource, merged.color, theme, 'stroke'),
+    strokeWidth: resolvedStrokeWidth,
+    isStrokeEnabled,
     fillRule: merged.fillRule ?? 'nonzero',
     dashPattern: merged.dashPattern === undefined ? [] : [...merged.dashPattern],
     dashOffset: merged.dashOffset ?? 0,
@@ -167,7 +187,7 @@ const resolveMergedSegmentAppearance = (
     opacity: opacity.opacity ?? 1,
     fillOpacity: opacity.fillOpacity ?? 1,
     strokeOpacity: opacity.strokeOpacity ?? 1,
-    shadow: shadow ?? null,
+    shadow,
   };
 };
 
@@ -241,7 +261,7 @@ export const layoutBranchDiagram = (
           : Object.fromEntries(
               Object.entries(branch.style).filter(([, value]: [string, unknown]) => value !== undefined),
             );
-      const appearance = resolveMergedSegmentAppearance(branch.style, defaultSegmentStyle, context.theme.mode);
+      const appearance = resolveMergedSegmentAppearance(branch.style, defaultSegmentStyle, context.theme);
       const key = JSON.stringify([sourceId, targetId]);
       const previous = segmentStyles.get(key);
       if (previous === undefined) {

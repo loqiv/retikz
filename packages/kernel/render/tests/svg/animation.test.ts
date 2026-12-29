@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { RenderWarning } from '../../src';
@@ -15,7 +15,7 @@ const buildSvgFragment = (s: Scene, options: SvgDocumentOptions): Array<SvgNode>
 
 const layout = { x: 0, y: 0, width: 100, height: 100 };
 
-const scene = (primitives: Array<ScenePrimitive>, animations?: Array<IRAnimationTrack>): Scene => ({
+const scene = (primitives: Array<ScenePrimitive>, animations?: Array<CanonicalAnimationTrack>): Scene => ({
   resources: { paints: [], clips: [] },
   primitives,
   layout,
@@ -32,7 +32,7 @@ const rect = (extra: Partial<RectPrimitive> = {}): RectPrimitive => ({
   ...extra,
 });
 
-const FADE: IRAnimationTrack = {
+const FADE: CanonicalAnimationTrack = {
   property: 'opacity',
   keyframes: [
     { at: 0, value: 0 },
@@ -42,7 +42,7 @@ const FADE: IRAnimationTrack = {
   trigger: 'load',
 };
 
-const GROW_UP: IRAnimationTrack = {
+const GROW_UP: CanonicalAnimationTrack = {
   property: 'scaleY',
   keyframes: [
     { at: 0, value: 0 },
@@ -73,7 +73,7 @@ const collectWarns = () => {
 
 describe('Happy：load CSS + 交互 WAAPI + camera', () => {
   it('三项视觉通道同时支持播放与静态截帧', () => {
-    const animations: Array<IRAnimationTrack> = [
+    const animations: Array<CanonicalAnimationTrack> = [
       {
         property: 'fillOpacity',
         keyframes: [
@@ -109,7 +109,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
   });
 
   it('颜色段缓动覆盖轨道缓动，WAAPI 样本与共享求值一致且不重复缓动', () => {
-    const color: IRAnimationTrack = {
+    const color: CanonicalAnimationTrack = {
       property: 'fill',
       trigger: 'manual',
       duration: 400,
@@ -129,7 +129,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
       fill: evaluateTrack(color, 200)?.value,
       easing: 'linear',
     });
-    const cssColor: IRAnimationTrack = { ...color, trigger: 'load' };
+    const cssColor: CanonicalAnimationTrack = { ...color, trigger: 'load' };
     const css = String(
       findTag(buildSvgFragment(scene([rect({ animations: [cssColor] })]), { idPrefix: 't' }), 'style')?.children?.[0],
     );
@@ -137,8 +137,8 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
   });
 
   it.each([false, true])('SVG 跳过与 pathDraw 冲突的 dashOffset：%s', reverse => {
-    const draw: IRAnimationTrack = { ...FADE, property: 'pathDraw' };
-    const dash: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = { ...FADE, property: 'pathDraw' };
+    const dash: CanonicalAnimationTrack = {
       property: 'dashOffset',
       keyframes: [
         { at: 0, value: 100 },
@@ -174,7 +174,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
   });
 
   it('keyframe 级 easing → @keyframes 内逐帧 animation-timing-function（非颜色通道，与 Canvas 一致）', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'opacity',
       keyframes: [
         { at: 0, value: 0, easing: 'ease-in' },
@@ -229,7 +229,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
       ],
       stroke: '#000',
     };
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -237,7 +237,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
       ],
       duration: 600,
     };
-    const sw: IRAnimationTrack = {
+    const sw: CanonicalAnimationTrack = {
       property: 'strokeWidth',
       keyframes: [
         { at: 0, value: 1 },
@@ -259,7 +259,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
   });
 
   it('交互 track（visible）→ 元素带 data-retikz-anim 描述，且无 <style>（无 load 规则）', () => {
-    const visible: IRAnimationTrack = { ...FADE, trigger: 'visible' };
+    const visible: CanonicalAnimationTrack = { ...FADE, trigger: 'visible' };
     const out = buildSvgFragment(scene([rect({ animations: [visible] })]), { idPrefix: 't' });
 
     expect(findTag(out, 'style')).toBeUndefined();
@@ -275,7 +275,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
   });
 
   it('camera（Scene.animations viewBox）→ 包一层 <g> transform 动画', () => {
-    const camera: IRAnimationTrack = {
+    const camera: CanonicalAnimationTrack = {
       property: 'viewBox',
       keyframes: [
         { at: 0, value: [0, 0, 100, 100] },
@@ -296,7 +296,7 @@ describe('Happy：load CSS + 交互 WAAPI + camera', () => {
 });
 
 describe('静态截帧 {at:t}（烘焙 evaluateTrack 求值，不 emit 动画）', () => {
-  const LINEAR_FADE: IRAnimationTrack = {
+  const LINEAR_FADE: CanonicalAnimationTrack = {
     property: 'opacity',
     keyframes: [
       { at: 0, value: 0 },
@@ -306,7 +306,7 @@ describe('静态截帧 {at:t}（烘焙 evaluateTrack 求值，不 emit 动画）
     easing: 'linear',
     trigger: 'load',
   };
-  const LINEAR_GROW: IRAnimationTrack = {
+  const LINEAR_GROW: CanonicalAnimationTrack = {
     property: 'scaleY',
     keyframes: [
       { at: 0, value: 0 },
@@ -350,7 +350,7 @@ describe('静态截帧 {at:t}（烘焙 evaluateTrack 求值，不 emit 动画）
       ],
       stroke: '#000',
     };
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -368,7 +368,7 @@ describe('静态截帧 {at:t}（烘焙 evaluateTrack 求值，不 emit 动画）
   });
 
   it('camera（scene viewBox 线性）at=200 → 外层 <g> 静态 transform 取景', () => {
-    const camera: IRAnimationTrack = {
+    const camera: CanonicalAnimationTrack = {
       property: 'viewBox',
       keyframes: [
         { at: 0, value: [0, 0, 100, 100] },
@@ -385,7 +385,7 @@ describe('静态截帧 {at:t}（烘焙 evaluateTrack 求值，不 emit 动画）
   });
 
   it('非自动播 track（trigger:manual）不参与截帧 → 停 base（settled），不被烘焙', () => {
-    const manualFade: IRAnimationTrack = { ...LINEAR_FADE, trigger: 'manual' };
+    const manualFade: CanonicalAnimationTrack = { ...LINEAR_FADE, trigger: 'manual' };
     const out = buildSvgFragment(scene([rect({ animations: [manualFade] })]), { idPrefix: 't', snapshotAt: 200 });
     const r = findTag(out, 'rect')!;
 
@@ -393,7 +393,7 @@ describe('静态截帧 {at:t}（烘焙 evaluateTrack 求值，不 emit 动画）
   });
 
   it('混合 load + manual 同元素：仅 load track 被烘焙', () => {
-    const manualGrow: IRAnimationTrack = { ...LINEAR_GROW, property: 'scaleX', trigger: 'manual' };
+    const manualGrow: CanonicalAnimationTrack = { ...LINEAR_GROW, property: 'scaleX', trigger: 'manual' };
     const out = buildSvgFragment(scene([rect({ animations: [LINEAR_FADE, manualGrow] })]), {
       idPrefix: 't',
       snapshotAt: 200,
@@ -430,7 +430,7 @@ describe('边界', () => {
   });
 
   it('混合 load + 交互 同元素：各走各载体（class + data-retikz-anim）', () => {
-    const interactive: IRAnimationTrack = {
+    const interactive: CanonicalAnimationTrack = {
       property: 'strokeWidth',
       keyframes: [
         { at: 0, value: 1 },
@@ -450,7 +450,7 @@ describe('边界', () => {
 describe('错误 / 降级', () => {
   it('pathDraw 挂无描边元素 → warn + skip（静态）', () => {
     const w = collectWarns();
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -470,7 +470,7 @@ describe('错误 / 降级', () => {
 
 describe('交互', () => {
   it('oklch 颜色 track → 预采样多帧（>2 块）+ 端点色正确', () => {
-    const color: IRAnimationTrack = {
+    const color: CanonicalAnimationTrack = {
       property: 'fill',
       keyframes: [
         { at: 0, value: '#ff0000' },
@@ -685,7 +685,7 @@ describe('SVG 动画回归守卫（L-12 / B-04 / L-13 / L-15 / 退化镜头）',
   });
 
   it('L-15：非完整 [0.25, 0.75] 区间 transform 轨道在 SVG 展开时自动补齐 0% 与 100% 端点', () => {
-    const partialTransform: IRAnimationTrack = {
+    const partialTransform: CanonicalAnimationTrack = {
       property: 'translateX',
       duration: 400,
       keyframes: [
@@ -703,7 +703,7 @@ describe('SVG 动画回归守卫（L-12 / B-04 / L-13 / L-15 / 退化镜头）',
   });
 
   it('退化零宽高 viewBox 镜头帧被安全跳过，不产生 Infinity transform', () => {
-    const badCamera: IRAnimationTrack = {
+    const badCamera: CanonicalAnimationTrack = {
       property: 'viewBox',
       duration: 200,
       keyframes: [

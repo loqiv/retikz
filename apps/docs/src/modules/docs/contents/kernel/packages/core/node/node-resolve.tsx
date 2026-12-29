@@ -45,9 +45,8 @@ const NodeResolve: FC<NodeResolveProps> = props => {
                 description={t.ctxDesc}
                 sectionTitles={{ attributes: 'Attributes (part)' }}
                 attributes={[
-                  { name: 'scopeDefaults', type: 'MergedScopeDefaults' },
-                  { name: 'mode', type: 'ThemeMode' },
-                  { name: 'nodeDistance', type: 'number' },
+                  { name: 'scopeDefaults?', type: 'MergedStyleDefaults' },
+                  { name: 'theme?', type: 'CanonicalTheme' },
                   { name: 'shapeRegistry', type: 'ProviderRegistry' },
                   { name: 'boundaryRegistry', type: 'ProviderRegistry' },
                 ]}

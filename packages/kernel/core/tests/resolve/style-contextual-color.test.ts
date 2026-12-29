@@ -1,7 +1,7 @@
-import { RetikzFoundationError, RetikzFoundationErrorCode } from '@retikz/foundation';
+import { compositeOpaqueColor, RetikzFoundationError, RetikzFoundationErrorCode } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
-import { RetikzCoreError, RetikzCoreErrorCode, ThemeMode } from '../../src';
+import { getDefaultCoreThemeTokens, resolveTheme, RetikzCoreError, RetikzCoreErrorCode, ThemeMode } from '../../src';
 import { resolveContextualColor } from '../../src/resolve/style/contextual-color';
 
 describe('resolveContextualColor', () => {
@@ -9,20 +9,19 @@ describe('resolveContextualColor', () => {
     expect(
       resolveContextualColor('var(--exact-color)', {
         masterColor: 'currentColor',
-        mode: ThemeMode.Light,
+        theme: resolveTheme({ mode: ThemeMode.Light }),
         fieldPath: ['children', 0, 'fill'],
       }),
     ).toBe('var(--exact-color)');
   });
 
-  it.each([
-    [ThemeMode.Light, '#d6e0eb'],
-    [ThemeMode.Dark, '#0a141f'],
-  ] as const)('按 %s Theme backdrop 从静态主色解析不透明颜色', (mode, expected) => {
+  it.each([ThemeMode.Light, ThemeMode.Dark] as const)('按 %s Theme background.base 从静态主色解析不透明颜色', mode => {
+    const backdrop = getDefaultCoreThemeTokens(mode).color.background.base;
+    const expected = compositeOpaqueColor('#336699', backdrop, 0.2);
     expect(
       resolveContextualColor(0.2, {
         masterColor: '#336699',
-        mode,
+        theme: resolveTheme({ mode }),
         fieldPath: ['children', 0, 'fill'],
       }),
     ).toBe(expected);
@@ -33,7 +32,7 @@ describe('resolveContextualColor', () => {
 
     try {
       resolveContextualColor(0.2, {
-        mode: ThemeMode.Light,
+        theme: resolveTheme({ mode: ThemeMode.Light }),
         fieldPath: ['children', 1, 'stroke'],
       });
     } catch (thrown) {
@@ -54,7 +53,7 @@ describe('resolveContextualColor', () => {
     try {
       resolveContextualColor(0.2, {
         masterColor: 'currentColor',
-        mode: ThemeMode.Dark,
+        theme: resolveTheme({ mode: ThemeMode.Dark }),
         fieldPath: ['children', 0, 'textColor'],
       });
     } catch (thrown) {

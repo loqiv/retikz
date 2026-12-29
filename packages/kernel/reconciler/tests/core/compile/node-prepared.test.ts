@@ -31,7 +31,6 @@ const createFixture = (lowerTex?: TexLowerer) => {
       ...shared.registries,
       ...shared.layout,
       scopeDefaults: {},
-      mode: 'light',
       isInlineMathEnabled: lowerTex !== undefined,
       irPath: [],
       warn: () => {},
@@ -459,8 +458,8 @@ describe('节点绘制复用的外观与资源', () => {
       kind: 'linearGradient' as const,
       angle: 90,
       stops: [
-        { offset: 0, color: 'red' },
-        { offset: 1, color: 'blue' },
+        { offset: 0, color: 'red' as const },
+        { offset: 1, color: 'blue' as const },
       ],
     };
     const canon = resolve({

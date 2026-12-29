@@ -1,4 +1,4 @@
-import type { IRNode } from '@retikz/core';
+import type { IRNode, CssColorValue } from '@retikz/core';
 import { extensionShapeDefinitions } from '@retikz/extension';
 import { Layout, Node, Scope, Text } from '@retikz/react';
 import type { FC } from 'react';
@@ -8,8 +8,8 @@ type ShapeSample = Readonly<{
   shape: NonNullable<IRNode['shape']>;
   width: number;
   height: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   x: number;
   y: number;
 }>;

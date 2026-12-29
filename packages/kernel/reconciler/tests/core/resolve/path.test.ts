@@ -30,7 +30,7 @@ describe('resolvePath', () => {
     expect(resolveStrokePathWithBuiltinProviders(path()).canonicalPath).toMatchObject({
       strokeWidth: 1,
       fill: 'none',
-      stroke: 'currentColor',
+      stroke: '#09090b',
     });
     expect(
       resolveStrokePathWithBuiltinProviders(

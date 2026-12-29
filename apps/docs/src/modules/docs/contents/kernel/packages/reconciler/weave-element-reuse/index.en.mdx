@@ -23,7 +23,7 @@ All four basic elements (and generated leaves that fall back from composite bloc
 
 ## Coordinate Stage Reuse
 
-Among the four basic elements, the coordinate executor <ApiSourceLink label="executeWeaveCoordinate" path="packages/kernel/reconciler/src/weave/element/coordinate/compile.ts" startLine={15}>`executeWeaveCoordinate`</ApiSourceLink> is the simplest: it resolves a named reference point with no visual primitives, so it uses only `resolve` and `compile` short-circuits with no `prepare` slice layer.
+Among the four basic elements, the coordinate executor <ApiSourceLink label="executeWeaveCoordinate" path="packages/kernel/reconciler/src/weave/element/coordinate/compile.ts" startLine={16}>`executeWeaveCoordinate`</ApiSourceLink> is the simplest: it resolves a named reference point with no visual primitives, so it uses only `resolve` and `compile` short-circuits with no `prepare` slice layer.
 
 ### Resolve & Compile Short-Circuits
 
@@ -31,20 +31,20 @@ Without text measurement or primitive emission, Coordinate reuse follows a strai
 
 <ComponentPreview files="coordinate-reuse-flow" mode="simple" type="flow" />
 
-1. **`resolve` short-circuit**: Weave checks whether the coordinate's own input declaration and the global `nodeDistance` setting are unchanged. When both match, the normalized coordinate configuration is guaranteed to match the previous pass, so Weave reuses the cached resolution directly and skips re-applying defaults and normalizing positions. If either changed, it runs resolution again to produce a fresh canonical coordinate.
+1. **`resolve` short-circuit**: Weave checks whether the coordinate's own input declaration, inherited `defaults.position.distance`, and `theme.tokens.spacing` are unchanged. When all match, the normalized coordinate configuration is guaranteed to match the previous pass, so Weave reuses the cached resolution directly and skips re-applying defaults and normalizing positions. If any changed, it runs resolution again to produce a fresh canonical coordinate.
 2. **`compile` short-circuit**: With the current normalized coordinate in hand (whether reused or newly resolved), Weave checks three things in order: whether the normalized coordinate configuration is equivalent to the previous pass, whether the accumulated transforms from ancestor Scopes still match, and whether every external target read during the previous evaluation still resolves to the same location. Even if `resolve` re-ran due to a context change, as long as all three hold, the final point cannot move—Weave restores any associated resources and reuses the previous compiled result. If any check fails, it recomputes the local coordinate and records the fresh set of target reads for the next update.
 
 ## Node Stage Reuse
 
 Node compilation cost concentrates in text measurement, frame sizing, and label layout. <ApiSourceLink label="executeWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={98}>`executeWeaveNode`</ApiSourceLink> and <ApiSourceLink label="compileWeaveNode" path="packages/kernel/reconciler/src/weave/element/node/compile.ts" startLine={31}>`compileWeaveNode`</ApiSourceLink> evaluate reuse progressively across the three-layer funnel. The table below summarizes every external factor affecting a Node's cached output:
 
-| External Factor        | Concrete Input                                             | Affected Stage                           |
-| ---------------------- | ---------------------------------------------------------- | ---------------------------------------- |
-| Authored input         | `child` (`IRNode`)                                         | `resolve` (and downstream `compile`)     |
-| Narrow resolve context | `inheritance.defaults.node`, `inheritance.theme.mode`      | `resolve`                                |
-| Compile environment    | Ancestor `scopeChain`, parent layout `proposal`            | `compile` (including `prepare` entry)    |
-| Reference reads        | Recorded `referenceReads` (e.g. relative position targets) | `compile` (including layout & placement) |
-| Prior diagnostic guard | `previousCompile.diagnostics.length === 0`                 | All short-circuit and slice-reuse gates  |
+| External Factor        | Concrete Input                                                                 | Affected Stage                           |
+| ---------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| Authored input         | `child` (`IRNode`)                                                             | `resolve` (and downstream `compile`)     |
+| Narrow resolve context | `inheritance.defaults.node`, `defaults.position.distance`, `inheritance.theme` | `resolve`                                |
+| Compile environment    | Ancestor `scopeChain`, parent layout `proposal`                                | `compile` (including `prepare` entry)    |
+| Reference reads        | Recorded `referenceReads` (e.g. relative position targets)                     | `compile` (including layout & placement) |
+| Prior diagnostic guard | `previousCompile.diagnostics.length === 0`                                     | All short-circuit and slice-reuse gates  |
 
 The flow diagram below traces `executeWeaveNode` across resolve, full compile, and prepare slice reuse (dashed edges mark short-circuit hits; solid edges follow recomputation or partial reuse):
 
@@ -126,7 +126,7 @@ Scope computation naturally splits into two phases—before visiting children (m
 ### Pre-Child Resolve & Post-Child Compile / Prepare Reuse
 
 1. **Pre-child `resolve` reuse**: Before traversing descendants, <ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={27}>`resolveWeaveScope`</ApiSourceLink> checks the Scope's own configuration and parent inherited styles, reusing the cached resolution when unchanged (and retaining unchanged sub-object references on recompute) so descendants receive stable inheritance context.
-2. **Post-child `compile` & partial slice reuse**: After children finish, <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={65}>`executeWeaveScope`</ApiSourceLink> first checks whether own settings, child geometries, outer transforms, clipping, and external reads all match for a full short-circuit; on a miss, it independently checks two partial slices:
+2. **Post-child `compile` & partial slice reuse**: After children finish, <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={63}>`executeWeaveScope`</ApiSourceLink> first checks whether own settings, child geometries, outer transforms, clipping, and external reads all match for a full short-circuit; on a miss, it independently checks two partial slices:
    - **Envelope geometry reuse (`layout`)**: When no external reference reads are involved and envelope shape, transform, identity settings, and child geometries are unchanged, the cached container envelope and placement are reused directly.
    - **Clip primitive reuse (`emit.clip`)**: When clip settings and the pre-resolved clip path are unchanged, the cached clip output is reused and its clip resources are restored on demand.
 

@@ -253,11 +253,11 @@ describe('分支编译', () => {
         {
           version: 1,
           type: 'scene',
+          theme: { name: 'unregistered-lane-theme' },
           children: [
             BranchDiagramSchema.parse({
               namespace: 'lane',
               type: 'branch',
-              theme: { name: 'unregistered-lane-theme' },
               nodes: [{ id: 'a' }, { id: 'b' }],
               branches: [{ id: 'main', nodes: ['a', 'b'] }],
             }),

@@ -90,13 +90,7 @@ export const buildTextNode = (
           x: primitive.x,
           y: primitive.y,
           'font-size': singleLine.fontSize ?? primitive.fontSize,
-          'font-family':
-            isStatic &&
-            !effectiveFontBlocksHoist &&
-            context.defaultFontFamily !== undefined &&
-            effectiveFontFamily === context.defaultFontFamily
-              ? undefined
-              : effectiveFontFamily,
+          'font-family': effectiveFontFamily,
           'font-weight':
             isStatic && (effectiveFontWeight === 'normal' || effectiveFontWeight === 400)
               ? undefined
@@ -122,9 +116,7 @@ export const buildTextNode = (
   // 多行或存在动态覆盖/相对样式/CSS 变量回退冲突的单行块：保留 <tspan> 并仅省略与父 <text> 有效继承值一致的属性
   const firstDy = firstLineDy(primitive);
   const blockFontUnresolved = isCssWideKeyword(primitive.fontFamily) || hasCssVar(primitive.fontFamily);
-  const parentEffectiveFontFamily = blockFontUnresolved
-    ? undefined
-    : (primitive.fontFamily ?? (isStatic ? context.defaultFontFamily : undefined));
+  const parentEffectiveFontFamily = blockFontUnresolved ? undefined : primitive.fontFamily;
   const parentEffectiveFontWeight = isCssWideKeyword(primitive.fontWeight)
     ? undefined
     : (primitive.fontWeight ?? (isStatic ? 400 : undefined));
@@ -186,13 +178,7 @@ export const buildTextNode = (
         x: primitive.x,
         y: primitive.y,
         'font-size': primitive.fontSize,
-        'font-family':
-          isStatic &&
-          !blockFontUnresolved &&
-          context.defaultFontFamily !== undefined &&
-          primitive.fontFamily === context.defaultFontFamily
-            ? undefined
-            : primitive.fontFamily,
+        'font-family': primitive.fontFamily,
         'font-weight':
           isStatic && (primitive.fontWeight === 'normal' || primitive.fontWeight === 400)
             ? undefined

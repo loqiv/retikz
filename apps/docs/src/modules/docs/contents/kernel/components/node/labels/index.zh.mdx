@@ -128,7 +128,7 @@ import { Node } from '@retikz/react';
 
 ## 间距与内外侧
 
-`distance` 是节点边界与**旋转后标签视觉框**之间沿摆放方向的净距，省略时使用 `<Layout compile={{ labelDistance: 12 }}>`（默认 `12`）；写 `0` 时视觉框恰好贴住边界。`placement: 'inside'` 会把方向转向节点内部，并在边界内侧保留同样的净距；`align`（`'start' | 'middle' | 'end'`，默认 `'middle'`）控制标签沿附着点切线方向的对齐偏移；支持边上比例点的形状（如 `rectangle` / `ellipse` 等实现了 `computeEdgePoint` 的形状）还可以写 `position: { side, fraction }`，把标签附着到某条边界的比例位置上。`position: 'center'` 始终使用最终节点矩形中心，会忽略 `placement`、`distance` 与 `align`。
+`distance` 是节点边界与**旋转后标签视觉框**之间沿摆放方向的净距，支持数值或 `$spacing.*` Token，省略时沿 `Scope.defaults.node.label.distance` → `theme.defaults.node.label.distance` 回落（内置默认 `$spacing.lg`，即 `12`）；写 `0` 时视觉框恰好贴住边界。`placement: 'inside'` 会把方向转向节点内部，并在边界内侧保留同样的净距；`align`（`'start' | 'middle' | 'end'`，默认 `'middle'`）控制标签沿附着点切线方向的对齐偏移；支持边上比例点的形状（如 `rectangle` / `ellipse` 等实现了 `computeEdgePoint` 的形状）还可以写 `position: { side, fraction }`，把标签附着到某条边界的比例位置上。`position: 'center'` 始终使用最终节点矩形中心，会忽略 `placement`、`distance` 与 `align`。
 
 - `side` 接 `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` 是边界上的 0..1 比例位置，缺省 `0.5`
@@ -214,9 +214,9 @@ import { Node } from '@retikz/react';
     {
       name: 'IRNodeLabel.distance',
       kind: 'property',
-      type: 'number',
-      defaultValue: 'CompileOptions.labelDistance（默认 12）',
-      description: '设置节点边界到旋转后标签视觉框的净距，单位为用户坐标。',
+      type: 'SpacingScalar',
+      defaultValue: "theme.defaults.node.label.distance（内置 '$spacing.lg' = 12）",
+      description: '设置节点边界到旋转后标签视觉框的净距，接受用户坐标数值或 `$spacing.*` Token。',
     },
     {
       name: 'IRNodeLabel.rotate',

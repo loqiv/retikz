@@ -15,7 +15,7 @@ export type ReactPipelineProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 JSX 与 IR 双输入如何经 React 收集与事件旁路汇入 Vanilla SceneRuntime 并挂载到 SVG / Canvas 宿主 */

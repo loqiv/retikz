@@ -1,4 +1,5 @@
 import type {
+  CanonicalScopeInheritance,
   PathResolveContext,
   PositionTargetEvaluateContext,
   Transform,
@@ -9,6 +10,7 @@ import type {
 } from '@retikz/core';
 import {
   createPositionEvaluateContext,
+  resolveDefaultPositionDistance,
   resolveNodeBoundary,
   createPathTargetResolver,
   bindPathTargets,
@@ -26,15 +28,17 @@ export const createTreePositionContext = (
   runtime: CompileRuntime,
   scopeChain: ReadonlyArray<Transform>,
   namespace: NamespaceStack = runtime.state.execution.namespaceStack,
+  inheritance?: CanonicalScopeInheritance,
 ): PositionTargetEvaluateContext => {
   const { boundaryStore } = runtime.state.workspace;
   const { shapeRegistry, boundaryRegistry } = runtime.context.registries;
-  const { nodeDistance } = runtime.context.layout;
+  const theme = inheritance?.theme ?? runtime.context.theme;
   const composedTransform = runtime.state.execution.scopeTransformComposer.compose(scopeChain);
   return createPositionEvaluateContext({
     boundaryStore,
     lookupReference: (id, kind) => namespace.lookupReference(id, kind),
-    nodeDistance,
+    nodeDistance: resolveDefaultPositionDistance(inheritance?.defaults, theme),
+    theme,
     transformChain: scopeChain,
     resolveExplicitBoundary: (boundary, referenceContext) =>
       resolveNodeBoundary(boundary, {
@@ -43,6 +47,7 @@ export const createTreePositionContext = (
         shapeRegistry,
         boundaryRegistry,
         irPath: referenceContext.irPath,
+        theme,
       }),
     composedTransform,
   });

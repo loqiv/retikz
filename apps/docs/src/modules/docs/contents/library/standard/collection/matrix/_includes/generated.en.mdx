@@ -4,7 +4,7 @@ MatrixSchema owns persistent Source. Factories preserve sparse input. Explicit p
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Matrix"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={96}>Matrix</ApiSourceLink> / <ApiSourceLink label={"MatrixProps"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={19}>MatrixProps</ApiSourceLink>
+#### <ApiSourceLink label={"Matrix"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={96}>Matrix</ApiSourceLink> / <ApiSourceLink label={"MatrixProps"} path={"packages/library/standard-react/src/collection/matrix/Matrix.tsx"} startLine={18}>MatrixProps</ApiSourceLink>
 
 **Common members**
 
@@ -25,7 +25,6 @@ MatrixSchema owns persistent Source. Factories preserve sparse input. Explicit p
 | `localNamespace?` | `false \| true`                                                                                                                               | —            | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —            | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `position?`       | `IRScopePosition`                                                                                                                             | —            | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —            | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRMatrix['transforms']`                                                                                                                      | —            | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`         | `number`                                                                                                                                      | —            | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
@@ -252,7 +251,6 @@ export type MatrixCellProps = CellMarkerProps;
 | `localNamespace?` | `false \| true`                                                                                                                               | —            | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —            | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `position?`       | `IRScopePosition`                                                                                                                             | —            | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —            | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRMatrix['transforms']`                                                                                                                      | —            | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`         | `number`                                                                                                                                      | —            | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
@@ -347,7 +345,7 @@ export declare const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix>;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRMatrix"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={152}>IRMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"IRMatrix"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={151}>IRMatrix</ApiSourceLink>
 
 **Common members**
 
@@ -369,7 +367,6 @@ export declare const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix>;
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —            | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `namespace`       | `"standard"`                                                                                                                                  | —            | Standard composite namespace.                                                                                                                   |
 | `position?`       | `IRScopePosition`                                                                                                                             | —            | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —            | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —            | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `type`            | `"matrix"`                                                                                                                                    | —            | Rectangular cell presentation.                                                                                                                  |
 | `zIndex?`         | `number`                                                                                                                                      | —            | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
@@ -459,7 +456,7 @@ export type IRMatrix = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRMatrixAxisIndex"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={149}>IRMatrixAxisIndex</ApiSourceLink>
+#### <ApiSourceLink label={"IRMatrixAxisIndex"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={148}>IRMatrixAxisIndex</ApiSourceLink>
 
 **Common members**
 
@@ -512,13 +509,13 @@ export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MatrixSchema"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={71}>MatrixSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MatrixSchema"} path={"packages/library/standard/src/collection/matrix/schema.ts"} startLine={68}>MatrixSchema</ApiSourceLink>
 
 <ZodSchema name="MatrixSchema" description="Rectangular cells, JSON data, or schematic skeletons" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"matrixDefinition"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={19}>matrixDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"matrixDefinition"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={20}>matrixDefinition</ApiSourceLink>
 
 ```ts
 export const matrixDefinition = defineComposite({
@@ -531,13 +528,13 @@ export const matrixDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"matrixProvider"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={40}>matrixProvider</ApiSourceLink>
+#### <ApiSourceLink label={"matrixProvider"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={41}>matrixProvider</ApiSourceLink>
 
 ```ts
 export declare const matrixProvider: CoreDependencyProvider;
 ```
 
-#### <ApiSourceLink label={"matrixProviderContribution"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={47}>matrixProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"matrixProviderContribution"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={48}>matrixProviderContribution</ApiSourceLink>
 
 Complete provider contribution for Matrix, bundling its provider and required transitive dependencies.
 
@@ -547,7 +544,7 @@ export declare const matrixProviderContribution: CoreProviderContribution;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createMatrix"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={33}>createMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"createMatrix"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={34}>createMatrix</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

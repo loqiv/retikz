@@ -758,7 +758,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
           id: 'label',
           position: [40, 40],
           text: 'One',
-          font: { family: 'Inter, sans-serif' },
+          style: { font: { family: 'Inter, sans-serif' } },
         },
       ],
     };
@@ -778,16 +778,15 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
           id: 'label',
           position: [40, 40],
           text: [{ text: 'Line 1' }, { text: 'Line 2' }],
-          font: { family: 'Inter, sans-serif' },
+          style: { font: { family: 'Inter, sans-serif' } },
         },
       ],
     };
 
-    // 1. 真实 SSR 字符串（带 defaultFontFamily）在 hydratable 模式下保留匹配根字体的文本 font-family
+    // 1. 真实 SSR 字符串在 hydratable 模式下保留文本 font-family
     const seed = createCorePair(baseIr, multiLineIr);
     const ssrMarkup = renderToSvgString(seed.current.scene, {
       idPrefix: 'builtin-test',
-      defaultFontFamily: 'Inter, sans-serif',
     });
     const wrapper = document.createElement('div');
     wrapper.innerHTML = ssrMarkup;

@@ -89,8 +89,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '后代共享视觉默认值，逐字段继承与覆盖': 'Shared descendant visual defaults, inherited and overridden per field',
   'Scope 通过 defaults.style 提供级联视觉默认值，并在 defaults 中提供两个宿主通道与 reset 继承屏障':
     'Scope supplies cascading visual defaults through defaults.style, with two host channels and the reset inheritance barrier in defaults',
-  'Scope 的级联视觉覆盖与后代默认通道，Layout 通过 rootScope 承载':
-    'Cascading visual overrides and child-default channels for Scope; Layout carries them through rootScope',
+  'Scope 的级联视觉覆盖与后代默认通道；全局默认通道由 Layout 的 theme.defaults 承载':
+    'Cascading visual overrides and child-default channels for Scope; global defaults are carried by Layout theme.defaults',
   '作用域级视觉覆盖；已声明字段按层级向后代 Composite 逐字段继承':
     'Scope-level visual overrides cascade declared fields to descendant Composites',
   '为后代 Node、Path、Label 与 Arrow 提供默认样式；元素显式值优先，reset 可阻断指定外层通道':

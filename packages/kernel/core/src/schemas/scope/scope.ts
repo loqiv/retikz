@@ -16,7 +16,6 @@ import { requireRecursiveChildSchema } from '../scene/recursive';
 import { ClipSchema } from './clip';
 import { ScopeDefaultsSchema } from './defaults';
 import { ScopeSelfPointSchema } from './self-point';
-import { ThemeSchema } from './theme';
 
 /**
  * 作用域命名包络的几何形状（闭合枚举）
@@ -54,7 +53,6 @@ export const ScopePositionSchema = union([PositionSchema, ScopeAnchorPositionSch
 /** 作用域容器属性配置 */
 export const ScopePropertiesSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
-  theme: ThemeSchema.optional().describe('Sparse Theme override inherited by this Scope descendants.'),
   id: NonBlankStringSchema.optional().describe(
     'Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.',
   ),

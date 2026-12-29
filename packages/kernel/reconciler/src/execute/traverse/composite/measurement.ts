@@ -161,7 +161,7 @@ export const createChildQueries = (
       const { preliminaryTransforms, positionTarget } = prepareScopePlacement(
         { type: 'scope', position: scope.position, transforms: scope.transforms && [...scope.transforms] },
         {
-          positionContext: createTreePositionContext(runtime, chain),
+          positionContext: createTreePositionContext(runtime, chain, undefined, inheritance),
           irPath: occurrence.sourcePath,
           onWarn: w => {
             throw createContractViolationError(owner.label + ' invalid layout environment: ' + w.message);
@@ -183,8 +183,7 @@ export const createChildQueries = (
     const environment = {
       scopeChain: chain,
       scopeChainApplied: item.environment !== undefined,
-      scopeDefaults: inheritance.defaults,
-      theme: inheritance.theme,
+      inheritance,
       inputs,
     };
     return { target, childContext, environment };
@@ -491,8 +490,7 @@ export const createChildQueries = (
         environment: placement.environment ?? item.environment,
       },
       nestedIds: opaqueDescendantIds(child),
-      defaults: inheritance.defaults,
-      theme: inheritance.theme,
+      inheritance,
       emit: (actual: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => {
         if (item.references) {
           const namespace = runtime.state.execution.namespaceStack;

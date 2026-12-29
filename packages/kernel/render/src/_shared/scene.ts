@@ -1,4 +1,10 @@
-import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
+import type {
+  CanonicalAnimationTrack,
+  Scene,
+  SceneContentVisitContext,
+  ScenePrimitive,
+  SceneResource,
+} from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
@@ -11,7 +17,7 @@ type PreparedSceneContent = {
   /** 含动画的图元使用处列表，共享资源按宿主分别保存 */
   animationOccurrences: Array<{ primitive: ScenePrimitive; context: SceneContentVisitContext }>;
   /** 按主树图元归集自身及所用资源的动画轨道，共享资源按使用处登记 */
-  primitiveTracksMap: Map<ScenePrimitive, Array<IRAnimationTrack>>;
+  primitiveTracksMap: Map<ScenePrimitive, Array<CanonicalAnimationTrack>>;
 };
 
 /** 仅保存显式接收的 Runtime 快照或私有副本；普通可变 Scene 不进入此缓存 */

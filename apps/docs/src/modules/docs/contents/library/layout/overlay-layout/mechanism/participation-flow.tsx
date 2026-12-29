@@ -16,7 +16,7 @@ export type ParticipationFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 OverlayLayout 中 include 子项参与容器定尺寸、exclude 子项旁路直接进入最终放置的双规则流程 */

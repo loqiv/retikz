@@ -141,7 +141,6 @@ const expectedSource = {
   namespace: 'link',
   type: 'flow',
   id: 'architecture',
-  theme: { mode: 'dark' },
   nodes: [
     { id: 'jsx', text: 'JSX', rank: 0 },
     { id: 'kernel', text: ['Kernel', 'IR compiler'] },
@@ -633,7 +632,7 @@ describe('@retikz/link-react/flow', () => {
     const input = convertReactToInputScene(
       createElement(
         FlowDiagram,
-        { id: 'architecture', theme: { mode: 'dark' }, defaultFlow: { layout: { nodeGap: 0, rankGap: 48 } } },
+        { id: 'architecture', defaultFlow: { layout: { nodeGap: 0, rankGap: 48 } } },
         flowChildren(FlowNode, FlowGroup, FlowLayout, FlowEdge),
       ),
     );
@@ -784,7 +783,7 @@ it('通过 React、Vanilla 和直接 Source 相同地编译弯曲和完整标签
       interrupt: true,
       gap: 6,
       font: { size: 18 },
-      textColor: '#123456',
+      textColor: '#123456' as const,
     },
   };
   const entities = [

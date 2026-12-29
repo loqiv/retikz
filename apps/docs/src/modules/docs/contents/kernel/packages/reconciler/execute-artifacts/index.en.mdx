@@ -7,7 +7,7 @@ description: How SceneCompilationSnapshot bundles Scene, domain artifacts, diagn
 
 ## Snapshot Structure: Four Entry Points
 
-The finalizer <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={22}>`finalizeSceneCompilation`</ApiSourceLink> seals the finalized subtree output into a frozen <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={126}>`SceneCompilationSnapshot`</ApiSourceLink>—grouping consumer-facing outputs (`scene` and opt-in `artifacts`) under `result`, with `diagnostics` and optional `provenance` alongside at the top level:
+The finalizer <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={22}>`finalizeSceneCompilation`</ApiSourceLink> seals the finalized subtree output into a frozen <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={108}>`SceneCompilationSnapshot`</ApiSourceLink>—grouping consumer-facing outputs (`scene` and opt-in `artifacts`) under `result`, with `diagnostics` and optional `provenance` alongside at the top level:
 
 <ComponentPreview files="snapshot-overview-flow" mode="simple" type="flow" />
 

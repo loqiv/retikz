@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, Scene } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene } from '@retikz/core';
 
 import { animationTriggerKey, IdClockStore, isAutoplayTrigger, tracksDurationMs } from '../../../_animation';
 import type { AnimationControls } from '../../../_animation';
@@ -46,7 +46,7 @@ export type CanvasAnimationState = {
 };
 
 type InputEntryTimelineEnd = {
-  tracks: ReadonlyArray<IRAnimationTrack>;
+  tracks: ReadonlyArray<CanonicalAnimationTrack>;
   token: string;
   clockStore: IdClockStore;
   currentTime: number;

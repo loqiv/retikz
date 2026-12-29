@@ -1,4 +1,4 @@
-import type { IRChild, IRContextualColor, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
+import type { CssColorValue, IRChild, IRNode, IRNodeDefault, IRNodeStyle, IRPaintValue } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
@@ -28,7 +28,10 @@ import {
 type PointGlyphStyleSource = Pick<
   NonNullable<IRPlotPointMark['properties']>,
   'padding' | 'minimumSize' | 'size' | 'stroke' | 'strokeWidth' | 'opacity' | 'rotate'
->;
+> & {
+  /** 是否按数据行编码 stroke；为 true 时不在图层默认中写入 stroke */
+  hasStrokeEncoding: boolean;
+};
 
 type TextNodeStaticProperties = Pick<NonNullable<IRPlotPointMark['properties']>, 'padding' | 'opacity' | 'rotate'>;
 
@@ -40,7 +43,11 @@ const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): 
     style: {
       ...(typeof fill === 'string' ? { color: fill } : {}),
       fill,
-      ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
+      ...(mark.stroke !== undefined
+        ? { stroke: mark.stroke }
+        : !mark.hasStrokeEncoding && typeof fill === 'string' && fill !== 'none'
+          ? { stroke: fill }
+          : {}),
       ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
       ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
     },
@@ -53,7 +60,7 @@ const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): 
 
 const buildTextNodeStyle = (
   baseColor: IRPaintValue,
-  textColor: IRContextualColor | undefined,
+  textColor: IRNodeStyle['textColor'],
   { padding, opacity, rotate }: TextNodeStaticProperties,
 ): IRNodeDefault => ({
   ...(rotate !== undefined ? { rotate } : {}),
@@ -61,12 +68,12 @@ const buildTextNodeStyle = (
     fill: 'none',
     stroke: 'none',
     strokeWidth: 0,
-    ...(typeof textColor === 'string'
+    ...(typeof textColor === 'string' && textColor !== 'contrast'
       ? { color: textColor }
-      : typeof baseColor === 'string'
+      : typeof baseColor === 'string' && baseColor !== 'none'
         ? { color: baseColor }
         : {}),
-    textColor: textColor ?? (typeof baseColor === 'string' ? baseColor : DEFAULT_FILL),
+    textColor: textColor ?? (typeof baseColor === 'string' && baseColor !== 'none' ? baseColor : DEFAULT_FILL),
     ...(opacity === undefined ? {} : { opacity }),
   },
   layout: { padding: padding ?? 0 },
@@ -95,7 +102,7 @@ export const lowerCompiledPointMark = (
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
   const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
-  const placed: Array<{ color: string | undefined; node: IRNode; datumFact?: RenderedDatumFact }> = [];
+  const placed: Array<{ color: CssColorValue | undefined; node: IRNode; datumFact?: RenderedDatumFact }> = [];
   const staticNodeApplier = createStaticNodeApplier(mark);
   const channelDeliveries = ctx?.deliveries;
   const nodeDeliveries = channelDeliveries?.nodeDeliveries ?? [];
@@ -214,6 +221,7 @@ export const lowerCompiledPointMark = (
           size: getUnencodedMarkProperty(mark, 'size'),
           stroke: getUnencodedMarkProperty(mark, 'stroke'),
           strokeWidth: getUnencodedMarkProperty(mark, 'strokeWidth'),
+          hasStrokeEncoding: mark.encodings.stroke !== undefined,
         };
         return (color: IRPaintValue): IRNodeDefault => buildPointGlyphStyle(fillConstant ?? color, staticGlyphProps);
       })();

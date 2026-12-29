@@ -1,7 +1,7 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
 /** CSS Color 关键字对应的 24-bit sRGB 值 */
-const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
+const CSS_NAMED_COLOR_HEX = {
   aliceblue: 0xf0f8ff,
   antiquewhite: 0xfaebd7,
   aqua: 0x00ffff,
@@ -150,7 +150,10 @@ const CSS_NAMED_COLOR_HEX: Readonly<Record<string, number>> = {
   whitesmoke: 0xf5f5f5,
   yellow: 0xffff00,
   yellowgreen: 0x9acd32,
-};
+} as const satisfies Readonly<Record<string, number>>;
+
+/** 标准 CSS Color 4 命名颜色关键字联合 */
+export type CssNamedColor = keyof typeof CSS_NAMED_COLOR_HEX;
 
 const NUMBER_SOURCE = String.raw`[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?`;
 
@@ -362,7 +365,7 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
   if (value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
   if (value.startsWith('#')) return parseHexColor(value);
   if (Object.hasOwn(CSS_NAMED_COLOR_HEX, value)) {
-    const named = CSS_NAMED_COLOR_HEX[value];
+    const named = (CSS_NAMED_COLOR_HEX as Readonly<Record<string, number>>)[value];
     return {
       r: ((named >> 16) & 0xff) / 255,
       g: ((named >> 8) & 0xff) / 255,

@@ -1,3 +1,5 @@
+import type { IRStrokeWidth, ResolvedThemeTokens } from '@retikz/core';
+import { resolveStrokeToken } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
@@ -27,11 +29,13 @@ export const calculateMarkPlacementRangeOverrides = (
     channels,
     dimensions,
     registry,
+    themeTokens,
   }: {
     frame: CoordinateFrame;
     channels: MarkChannels;
     dimensions: { width: number; height: number };
     registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+    themeTokens?: ResolvedThemeTokens;
   },
   {
     boundaryRanges,
@@ -142,7 +146,18 @@ export const calculateMarkPlacementRangeOverrides = (
         throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot resolve role "${role}" normal`);
       }
 
-      const screenExtent = capability.normalExtent(resolution.operation as never, target, normal, channels);
+      const resolveStrokeWidth =
+        themeTokens === undefined
+          ? undefined
+          : (value: IRStrokeWidth): number =>
+              resolveStrokeToken(value, themeTokens.stroke, ['properties', 'strokeWidth']);
+      const screenExtent = capability.normalExtent(
+        resolution.operation as never,
+        target,
+        normal,
+        channels,
+        resolveStrokeWidth,
+      );
       if (screenExtent === undefined || !Number.isFinite(screenExtent) || screenExtent < 0) {
         throw new RetikzPlotError(
           `plot: mark type "${resolution.operation.type}" cannot provide a finite glyph extent for containment`,

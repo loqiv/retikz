@@ -20,6 +20,8 @@ const nodePrefix = (runtime: CompileRuntime, child: IRNode, inheritance: Canonic
     state.getOrCreateIdentity(inheritance.defaults.node) +
     ':' +
     inheritance.theme.mode +
+    ':' +
+    state.getOrCreateIdentity(inheritance.theme) +
     ':'
   );
 };
@@ -74,7 +76,7 @@ const calculateLocalNodeLayout = (
     ...layout,
     isInlineMathEnabled: host.lowerTex !== undefined,
     scopeDefaults: inheritance.defaults,
-    mode: inheritance.theme.mode,
+    theme: inheritance.theme,
     irPath,
     warn,
   });

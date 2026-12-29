@@ -1,4 +1,4 @@
-import { categoricalColorAt, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { categoricalColorAt, getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, compileToScene, normalizeScene, scene, renderToSvg } from '@retikz/vanilla';
@@ -234,7 +234,7 @@ it('packageBlock 与 moduleBlock 支持跨卡字段连线并渲染紫色后缀',
   });
   const compiled = compileToScene(source).scene;
   const svg = renderToSvg(compiled);
-  const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+  const lightCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
   for (const text of [
     '@retikz/core',
     'Package',
@@ -250,7 +250,7 @@ it('packageBlock 与 moduleBlock 支持跨卡字段连线并渲染紫色后缀',
 });
 
 it('objectBlock / typeBlock / classBlock / instanceBlock 正常归一化、自动收集依赖并渲染默认颜色', () => {
-  const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+  const lightCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
   const cases = [
     {
       input: objectBlock({ name: 'config', attributes: [{ name: 'debug', value: true }] }),

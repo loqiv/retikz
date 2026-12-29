@@ -1,7 +1,7 @@
 import type { TextPrimitive } from '@retikz/core';
 
 import { firstLineDy } from '../../../_shared';
-import type { DrawOptions } from '../_shared';
+import type { CanvasDrawRuntime } from '../_shared';
 import { resolveColor } from '../paint';
 
 type CanvasFontSpec = {
@@ -11,13 +11,9 @@ type CanvasFontSpec = {
   fontStyle?: string;
 };
 
-const buildFont = (spec: CanvasFontSpec, defaultFontFamily: string | undefined): string => {
+const buildFont = (spec: CanvasFontSpec): string => {
   const resolvedFontFamily =
-    typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0
-      ? spec.fontFamily
-      : typeof defaultFontFamily === 'string' && defaultFontFamily.trim().length > 0
-        ? defaultFontFamily
-        : 'sans-serif';
+    typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0 ? spec.fontFamily : 'sans-serif';
 
   return [spec.fontStyle, spec.fontWeight, `${spec.fontSize}px`, resolvedFontFamily]
     .filter(part => part !== undefined && part !== '')
@@ -25,10 +21,11 @@ const buildFont = (spec: CanvasFontSpec, defaultFontFamily: string | undefined):
 };
 
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
-export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPrimitive, options: DrawOptions): void => {
-  context2d.font = buildFont(primitive, options.defaultFontFamily);
-  context2d.textAlign = primitive.align === 'middle' ? 'center' : primitive.align;
-  context2d.textBaseline = primitive.baseline;
+export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): void => {
+  const { context2d, state, options } = runtime;
+  state.setFont(buildFont(primitive));
+  state.setTextAlign(primitive.align === 'middle' ? 'center' : primitive.align);
+  state.setTextBaseline(primitive.baseline);
 
   // 确定 fill 基线：缺省 #000（与 SVG 文本省略 fill 时的默认黑一致），避免继承上一个图元残留的脏 fillStyle
   let baseFill: string | undefined = '#000000';
@@ -40,7 +37,7 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
       baseFill = resolved === undefined || resolved === 'none' ? undefined : resolved;
     }
   }
-  if (baseFill !== undefined) context2d.fillStyle = baseFill;
+  if (baseFill !== undefined) state.setFillStyle(baseFill);
 
   const offset = firstLineDy(primitive);
   primitive.lines.forEach((line, index) => {
@@ -59,14 +56,13 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
         line.fontWeight !== undefined ||
         line.fontStyle !== undefined
       ) {
-        context2d.font = buildFont(
-          {
+        state.setFont(
+          buildFont({
             fontSize: line.fontSize ?? primitive.fontSize,
             fontFamily: line.fontFamily ?? primitive.fontFamily,
             fontWeight: line.fontWeight ?? primitive.fontWeight,
             fontStyle: line.fontStyle ?? primitive.fontStyle,
-          },
-          options.defaultFontFamily,
+          }),
         );
       }
 
@@ -78,7 +74,7 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
           const resolved = resolveColor(line.fill, options);
           effectiveFill = resolved === undefined || resolved === 'none' ? undefined : resolved;
         }
-        if (effectiveFill !== undefined) context2d.fillStyle = effectiveFill;
+        if (effectiveFill !== undefined) state.setFillStyle(effectiveFill);
       }
       if (effectiveFill !== undefined) {
         context2d.fillText(
@@ -90,12 +86,7 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
     };
 
     if (shouldRestore) {
-      context2d.save();
-      try {
-        drawLine();
-      } finally {
-        context2d.restore();
-      }
+      state.withScope(drawLine);
     } else {
       drawLine();
     }

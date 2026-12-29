@@ -24,7 +24,7 @@ export const buildChartProviderContribution = <TSource extends IRChartSource>(
 export const wrapChartPanel = (chart: IRChild, panel: InputPlotPanel | undefined): IRChild => {
   if (panel === undefined) return chart;
 
-  const fields = pickDefined(panel, ['transforms', 'position', 'zIndex', 'clip', 'theme']);
+  const fields = pickDefined(panel, ['transforms', 'position', 'zIndex', 'clip']);
   return Object.keys(fields).length === 0 ? chart : { type: 'scope', ...fields, children: [chart] };
 };
 

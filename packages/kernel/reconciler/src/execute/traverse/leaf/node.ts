@@ -139,7 +139,7 @@ export const createNodeResolveContext = (
   ...runtime.context.layout,
   isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
   scopeDefaults: inheritance.defaults,
-  mode: inheritance.theme.mode,
+  theme: inheritance.theme,
   irPath,
   warn: (code, message, path = irPath) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path }),
 });

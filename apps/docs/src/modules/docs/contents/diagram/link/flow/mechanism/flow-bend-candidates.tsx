@@ -77,7 +77,7 @@ const FlowBendCandidates: FC<FlowBendCandidatesProps> = props => {
         <Node
           key={title}
           position={[525, 65 + index * 70]}
-          text={[title, { text: detail, font: { size: 12 }, fill: 'gray' }]}
+          text={[title, { text: detail, font: { size: 12 }, fill: 'gray' as const }]}
           style={{ stroke: 'none', font: { size: 14 } }}
         />
       ))}

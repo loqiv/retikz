@@ -7,6 +7,8 @@ import { ARROW_MARKER_DEFAULT_SIZE, ARROW_MARKER_HOLLOW_DEFAULT_LINE_WIDTH } fro
 import { parseProviderPayload } from '../provider';
 import { resolvePaint } from '../resource';
 import { resolveDropShadow, resolveGraphicOpacity } from '../style';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveStrokeToken } from '../theme-tokens';
 import type { CanonicalPathMark, PathResolveContext, MarkColorSource } from './types';
 
 /** 解析标记样式时的可选诊断归属上下文 */
@@ -24,6 +26,8 @@ export const resolveMarkStyle = (
   context: PathResolveContext,
   options?: MarkStyleResolveOptions,
 ): CanonicalPathMark => {
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  const fieldPath = options?.irPath ?? context.irPath ?? [];
   const rawParams = source.params ?? {};
   const params: JsonObject =
     definition.paramsSchema === undefined
@@ -31,28 +35,41 @@ export const resolveMarkStyle = (
       : parseProviderPayload({
           capability: options?.capability ?? 'mark',
           providerName: definition.name,
-          irPath: [...(options?.irPath ?? context.irPath ?? []), 'params'],
+          irPath: [...fieldPath, 'params'],
           payloadName: 'params',
           schema: definition.paramsSchema,
           value: rawParams,
         });
+  const resolvedStrokeWidth =
+    source.strokeWidth === undefined
+      ? definition.isHollow
+        ? ARROW_MARKER_HOLLOW_DEFAULT_LINE_WIDTH
+        : 1
+      : resolveStrokeToken(source.strokeWidth, theme.tokens.stroke, [...fieldPath, 'strokeWidth']);
+  const paintContext = { ...context, theme };
   const mark = {
     params,
     shape: definition.name,
     scale: source.scale ?? 1,
     length: source.length ?? definition.defaultLength ?? ARROW_MARKER_DEFAULT_SIZE,
     width: source.width ?? definition.defaultWidth ?? ARROW_MARKER_DEFAULT_SIZE,
-    fill: resolvePaint(source.fill ?? (definition.isHollow ? 'none' : source.color), context),
+    fill: resolvePaint(source.fill ?? (definition.isHollow ? 'none' : source.color), {
+      ...paintContext,
+      irPath: [...fieldPath, 'fill'],
+    }),
     ...resolveGraphicOpacity(source.opacity),
     fillRule: source.fillRule,
-    shadow: resolveDropShadow(source.shadow),
+    shadow: resolveDropShadow(source.shadow, theme.tokens, [...fieldPath, 'shadow']),
     blendMode: source.blendMode,
-    stroke: resolvePaint(source.stroke ?? (definition.isHollow ? source.color : 'none'), context),
+    stroke: resolvePaint(source.stroke ?? (definition.isHollow ? source.color : 'none'), {
+      ...paintContext,
+      irPath: [...fieldPath, 'stroke'],
+    }),
     dashPattern: source.dashPattern,
     dashOffset: source.dashOffset,
     lineCap: source.lineCap,
     lineJoin: source.lineJoin,
-    strokeWidth: source.strokeWidth ?? (definition.isHollow ? ARROW_MARKER_HOLLOW_DEFAULT_LINE_WIDTH : 1),
+    strokeWidth: resolvedStrokeWidth,
   };
   const baseSize = definition.baseSize ?? 10;
   const resolvedLength = mark.length * mark.scale;

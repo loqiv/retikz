@@ -446,7 +446,7 @@ describe('ADV — 重复注册/背景', () => {
   });
 
   it('background_arbitrary_string：background 任意串 → 原样进 tile（CSS 串透传）', () => {
-    const tile = tileOf({ kind: 'pattern', shape: 'lines', background: 'not-a-color;}<x>' });
+    const tile = tileOf({ kind: 'pattern', shape: 'lines', background: 'not-a-color;}<x>' as never });
 
     expect(tile?.background).toBe('not-a-color;}<x>');
   });

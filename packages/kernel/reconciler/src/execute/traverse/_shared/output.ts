@@ -84,6 +84,7 @@ export type CompositeElementDispatcher = {
     runtime: CompileRuntime,
     occurrence: CompileOccurrenceLocator,
     ir: IRCoordinate,
+    path: PropertyPath,
     frame: SubtreeCompileContext,
   ) => CompiledCoordinate;
   path: (runtime: CompileRuntime, pending: PendingPathEmission) => CompiledPath;
@@ -91,7 +92,6 @@ export type CompositeElementDispatcher = {
     runtime: CompileRuntime,
     target: { occurrence: CompileOccurrenceLocator; ir: IRScope; path: PropertyPath },
     frame: SubtreeCompileContext,
-    themePath: string,
   ) => CanonicalScope;
   compileScope: (
     runtime: CompileRuntime,

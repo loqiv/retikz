@@ -12,7 +12,7 @@ export type DrawCompilationProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Draw/way 与 Step 归一为 Source IR、解析几何并输出 Scene 图元的编译主链 */

@@ -9,7 +9,7 @@ it('JSX与Vanilla的样式、空格、进入箭头和容器配置等价', () => 
   const props = {
     padding: 12,
     border: { style: { dashPattern: [4, 2] } },
-    arrow: { input: { style: { stroke: 'blue' }, arrowDetail: { shape: 'openStealth' } }, output: false },
+    arrow: { input: { style: { stroke: 'blue' as const }, arrowDetail: { shape: 'openStealth' } }, output: false },
   };
   const jsx = convertReactToInputScene(
     <Stack {...props}>

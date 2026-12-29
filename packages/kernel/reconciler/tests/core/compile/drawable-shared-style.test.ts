@@ -199,7 +199,7 @@ describe('Drawable 共享样式解析结果', () => {
       ]),
     );
 
-    expect(prims[0].stroke).toBe('currentColor');
+    expect(prims[0].stroke).toBe('#09090b');
     expect(prims[0].strokeWidth).toBe(1);
   });
 

@@ -42,7 +42,7 @@ describe('Table Legend 描述符 schema', () => {
     expect(() => TableLegendDescriptorSchema.parse({ ...threshold, edges: [20, 10] })).toThrow();
     expect(() => TableLegendDescriptorSchema.parse({ ...threshold, domain: [{ invalid: true }, 20] })).toThrow();
     expect(() => TableLegendDescriptorSchema.parse({ ...threshold, range: ['green', ' ', 'red'] })).toThrow(
-      'String must contain at least one non-whitespace character.',
+      /non-blank CSS color/i,
     );
     expect(() =>
       TableLegendDescriptorSchema.parse({ ...threshold, form: 'ramp', domain: [0, 1], range: ['#fff', '#000'] }),

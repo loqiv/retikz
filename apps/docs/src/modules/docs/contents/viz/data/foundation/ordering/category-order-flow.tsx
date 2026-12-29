@@ -16,7 +16,7 @@ export type CategoryOrderFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 resolveCategoryDomain 经显式数组、出现序短路与预计算比较器排序的三条分支 */

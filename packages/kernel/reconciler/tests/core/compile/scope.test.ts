@@ -117,16 +117,19 @@ describe('scope.transforms lower 后生成 GroupPrimitive 的 Cartesian transfor
     expect(group?.transforms?.[0]).toEqual({ kind: 'translate', x: 20, y: 0 });
   });
 
-  it('at-translate 缺 distance 走 CompileOption.nodeDistance', () => {
-    const ir = scene([
-      { type: 'node', id: 'A', position: [0, 0], text: 'A' },
-      {
-        type: 'scope',
-        transforms: [{ kind: 'at-translate', direction: 'top', of: 'A' }],
-        children: [{ type: 'node', id: 'inside', position: [0, 0], text: 'I' }],
-      },
-    ]);
-    const compiled = compileTestResult(ir, { nodeDistance: 15 }).scene;
+  it('at-translate 缺 distance 走 theme.defaults.nodeDistance', () => {
+    const ir: IRScene = {
+      ...scene([
+        { type: 'node', id: 'A', position: [0, 0], text: 'A' },
+        {
+          type: 'scope',
+          transforms: [{ kind: 'at-translate', direction: 'top', of: 'A' }],
+          children: [{ type: 'node', id: 'inside', position: [0, 0], text: 'I' }],
+        },
+      ]),
+      theme: { defaults: { position: { distance: 15 } } },
+    };
+    const compiled = compileTestResult(ir).scene;
     const group = findScopeStyleGroup(compiled.primitives, ts => ts[0]?.kind === 'translate');
 
     // top direction = y -15

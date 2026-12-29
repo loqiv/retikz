@@ -1,3 +1,5 @@
+import type { PropertyPath } from '@retikz/foundation';
+
 import type { TextBlockContent, TextContentLine, TextFont } from '../../contract';
 import type {
   IRTextFlow,
@@ -8,6 +10,7 @@ import type {
   IRTextSegment,
   NodeTextAlign,
 } from '../../schemas';
+import type { ResolvedThemeFontTokens } from '../../shared';
 
 /** 公共行内容与解析阶段确定的内部分类信息 */
 export type CanonicalTextLine = TextContentLine & {
@@ -76,6 +79,10 @@ export type FontResolveContext = {
   rootFontSize: number;
   /** 缺省字段的继承字体 */
   inheritedFont: TextFont;
+  /** 当前主题的字体族 Token 表（用于解析 `$font.*`） */
+  fontTokens?: ResolvedThemeFontTokens;
+  /** 字体字段所在 IR 路径（用于诊断定位） */
+  fieldPath?: PropertyPath;
 };
 
 /** 文本行解析所需的字体与诊断配置 */
@@ -92,6 +99,8 @@ export type TextLineResolveContext = FontResolveContext & {
 export type TextBlockResolveContext = TextLineResolveContext & {
   /** 本阶段需要应用的轴向缩放，省略表示宿主在外层执行变换 */
   scale?: { x: number; y: number };
+  /** 缺省行高倍率（默认取 `theme.tokens.font.lineHeight`） */
+  lineHeightFactor?: number;
 };
 
 /** 字号解析所需的根字号与继承字号 */

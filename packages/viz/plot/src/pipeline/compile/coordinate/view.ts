@@ -1,3 +1,4 @@
+import type { ResolvedThemeTokens } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
@@ -139,6 +140,7 @@ export const collectMarkPlacementRangesInto = (
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
     positionAdjustmentRegistry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
     positionScalePolicies: Readonly<Record<string, PositionScalePolicy>> | undefined;
+    themeTokens?: ResolvedThemeTokens;
     getChannels: (source: MarkDataView) => MarkChannels;
   }>,
 ): boolean => {
@@ -160,6 +162,7 @@ export const collectMarkPlacementRangesInto = (
       channels: markChannels,
       dimensions: context.dimensions,
       registry: context.positionAdjustmentRegistry,
+      themeTokens: context.themeTokens,
     },
     {
       boundaryRanges: context.boundaryRanges,

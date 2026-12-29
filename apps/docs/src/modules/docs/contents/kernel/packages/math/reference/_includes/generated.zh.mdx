@@ -46,7 +46,7 @@ export const DEG_TO_RAD = Math.PI / 180;
 export const RAD_TO_DEG = 180 / Math.PI;
 ```
 
-#### <ApiSourceLink label={"alignAngleSweep"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={58}>alignAngleSweep</ApiSourceLink>
+#### <ApiSourceLink label={"alignAngleSweep"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={49}>alignAngleSweep</ApiSourceLink>
 
 `start === end` 时保持零跨度不变；跨度为 360° 的非零整数倍时，顺时针返回 `+360°`，逆时针返回 `-360°`
 
@@ -84,7 +84,7 @@ export declare const alignAngleSweep: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeAngleRange"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={44}>normalizeAngleRange</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeAngleRange"} path={"packages/kernel/math/src/primitives/angle.ts"} startLine={35}>normalizeAngleRange</ApiSourceLink>
 
 沿屏幕坐标系顺时针方向（角度递增）从 `startAngle` 扫到 `endAngle`；当 `endAngle < startAngle` 时视为跨过 360°
 
@@ -1046,7 +1046,7 @@ export declare const collectArcBoundingCandidates: ({
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectEllipseArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={138}>collectEllipseArcBoundingCandidates</ApiSourceLink>
+#### <ApiSourceLink label={"collectEllipseArcBoundingCandidates"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={133}>collectEllipseArcBoundingCandidates</ApiSourceLink>
 
 仅适用于未旋转的轴对齐椭圆弧；包含起终点及扫描区间内经过的 0°、90°、180°、270° 参数角点，跳过与端点重合的轴向角
 
@@ -1143,7 +1143,7 @@ export declare const pointAtArcAngle: (center: Position, radius: number, angleDe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"pointAtEllipseArcAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={127}>pointAtEllipseArcAngle</ApiSourceLink>
+#### <ApiSourceLink label={"pointAtEllipseArcAngle"} path={"packages/kernel/math/src/primitives/arc.ts"} startLine={122}>pointAtEllipseArcAngle</ApiSourceLink>
 
 角度方向与 `pointAtArcAngle` 一致；当 `radiusX !== radiusY` 时，参数角不一定等于从中心出发的真实极角
 
@@ -1405,7 +1405,7 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"boundsRectsIntersect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={222}>boundsRectsIntersect</ApiSourceLink>
+#### <ApiSourceLink label={"boundsRectsIntersect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={225}>boundsRectsIntersect</ApiSourceLink>
 
 调用方须保证输入矩形的宽高非负；边界重合时返回 `true`
 
@@ -1462,7 +1462,7 @@ export declare const boundsToRect: ({ maxX, maxY, minX, minY }: AxisAlignedBound
 
 </DocTabs>
 
-#### <ApiSourceLink label={"centerOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={136}>centerOfBounds</ApiSourceLink>
+#### <ApiSourceLink label={"centerOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={137}>centerOfBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1489,7 +1489,7 @@ export declare const centerOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBou
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cornersOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={170}>cornersOfBounds</ApiSourceLink>
+#### <ApiSourceLink label={"cornersOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={173}>cornersOfBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1516,7 +1516,7 @@ export declare const cornersOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"expandBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={155}>expandBounds</ApiSourceLink>
+#### <ApiSourceLink label={"expandBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={158}>expandBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1547,7 +1547,7 @@ export declare const expandBounds: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"halfAxesOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={145}>halfAxesOfBounds</ApiSourceLink>
+#### <ApiSourceLink label={"halfAxesOfBounds"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={147}>halfAxesOfBounds</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1574,7 +1574,7 @@ export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={235}>intersectBoundsRects</ApiSourceLink>
+#### <ApiSourceLink label={"intersectBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={238}>intersectBoundsRects</ApiSourceLink>
 
 调用方须保证输入矩形的宽高非负；仅边或角接触时返回宽或高为 `0` 的退化矩形，不相交时返回 `undefined`
 
@@ -1685,7 +1685,7 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={182}>mergeBoundsRects</ApiSourceLink>
+#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={185}>mergeBoundsRects</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1843,7 +1843,7 @@ export type InputLineLine = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersect"} path={"packages/kernel/math/src/algorithms/intersect.ts"} startLine={142}>intersect</ApiSourceLink>
+#### <ApiSourceLink label={"intersect"} path={"packages/kernel/math/src/algorithms/intersect.ts"} startLine={147}>intersect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2363,7 +2363,7 @@ export type QuadraticBezierCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={628}>curve</ApiSourceLink>
+#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={627}>curve</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2433,7 +2433,7 @@ export const AFFINE_IDENTITY: AffineMatrix = Object.freeze([1, 0, 0, 1, 0, 0]);
 export const DEFAULT_EPSILON = 1e-9;
 ```
 
-#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={80}>point</ApiSourceLink>
+#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={88}>point</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2600,7 +2600,7 @@ export declare const isFinitePoint: (value: unknown) => value is Position;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={118}>lerp</ApiSourceLink>
+#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={126}>lerp</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

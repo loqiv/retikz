@@ -233,8 +233,7 @@
               "useRendererMode",
               "useTheme",
               "useThemeDefinitions",
-              "mergeThemeDefinitions",
-              "mergeThemeOverlays"
+              "mergeThemeDefinitions"
             ]
           }
         ]

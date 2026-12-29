@@ -108,7 +108,7 @@ describe('[path-blend] 交互', () => {
   it('blend-with-opacity-shadow：blendMode + opacity + shadow 三者共存正确', () => {
     const prim = findPathPrim(
       compilePath({
-        style: { opacity: 0.7, shadow: 'md', blendMode: 'multiply' },
+        style: { opacity: 0.7, shadow: '$shadow.md', blendMode: 'multiply' },
       }).primitives,
     );
 

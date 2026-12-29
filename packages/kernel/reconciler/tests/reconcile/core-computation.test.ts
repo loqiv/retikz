@@ -293,7 +293,7 @@ it('Scope 子内容更新、资源撤销和匿名组删除与全量编译等价'
 });
 
 it('宿主提交失败保留旧编译结果，重试发布完整新树', () => {
-  const sourceWithResources = (text: string, width: number, color: string): IRScene => ({
+  const sourceWithResources = (text: string, width: number, color: 'red' | 'blue' | `#${string}`): IRScene => ({
     version: 1,
     type: 'scene',
     children: [

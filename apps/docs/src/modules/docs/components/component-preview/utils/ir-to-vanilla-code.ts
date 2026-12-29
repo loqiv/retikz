@@ -896,8 +896,9 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     ...(options.branchDefaultLayout === undefined ? {} : { branchDefaultLayout: options.branchDefaultLayout }),
   };
   const childrenStr = childListCode(ir.children, 0, ctx);
+  const effectiveTheme = options.theme ?? ir.theme;
   const figureConfig = {
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(effectiveTheme === undefined ? {} : { theme: effectiveTheme }),
     ...(ir.viewBox ? { viewBox: ir.viewBox } : {}),
     ...(ir.animations ? { animations: ir.animations } : {}),
     children: ir.children,

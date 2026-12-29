@@ -62,7 +62,7 @@ export const compileWeaveNode = (input: IRNode, runtime: WeaveElementRuntime): W
     ...shared.layout,
     isInlineMathEnabled: shared.host.lowerTex !== undefined,
     scopeDefaults: style.defaults,
-    mode: style.theme.mode,
+    theme: style.theme,
     irPath,
     warn,
   });
@@ -96,7 +96,7 @@ export const compileWeaveNode = (input: IRNode, runtime: WeaveElementRuntime): W
 
 /** 记录坐标解析的独立事实，引用投影由发布阶段按需执行 */
 export const compileWeaveCoordinate = (input: IRCoordinate, runtime: WeaveElementRuntime): CompiledCoordinate =>
-  compileCoordinate(resolveCoordinate(input, runtime.options.shared.layout), runtime.positionContext);
+  compileCoordinate(resolveCoordinate(input, { theme: runtime.options.style.theme }), runtime.positionContext);
 
 /** Path 编译结果与所属工作区资源输出 */
 export type WeavePathCompilation = {
@@ -116,7 +116,7 @@ export const compileWeavePath = (input: IRPathBase, runtime: WeaveElementRuntime
     ...shared.registries,
     ...shared.layout,
     scopeDefaults: style.defaults,
-    mode: style.theme.mode,
+    theme: style.theme,
     irPath,
   });
   const compiled = compilePath(canon, {
@@ -157,7 +157,7 @@ export type WeaveScopePreparation = ScopePlacementPreparation &
 export const prepareWeaveScope = (input: InputScopeCompile, runtime: WeaveElementRuntime): WeaveScopePreparation => {
   const { options, workspace, positionContext } = runtime;
   return Object.freeze({
-    scope: resolveScopeInheritance(input, options.shared.registries.themeRegistry, options.style, options.irPath),
+    scope: resolveScopeInheritance(input, options.style),
     ...prepareScopePlacement(input, {
       positionContext,
       irPath: options.irPath,
@@ -187,7 +187,6 @@ export const compileWeaveScope = (
   const { options, workspace, positionContext } = runtime;
   const { shared, irPath } = options;
   const canon = resolveScope(input, {
-    nodeDistance: shared.layout.nodeDistance,
     parent: options.style,
     ...shared.registries,
     irPath,

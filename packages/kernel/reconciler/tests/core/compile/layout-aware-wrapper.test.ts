@@ -497,7 +497,7 @@ describe('布局感知复合运行时包装树', () => {
       layout: (_value, request, context) => {
         const laid = resolvedResultOf(
           context.withScope({
-            defaults: { style: { color: 'red' }, node: { shape: 'circle', style: { fill: 'white' } }, reset: true },
+            defaults: { style: { stroke: 'red' }, node: { shape: 'circle', style: { fill: 'white' } }, reset: true },
           }),
           'child:0',
           node('replayed'),
@@ -516,7 +516,7 @@ describe('布局感知复合运行时包装树', () => {
           context.createScope(
             {
               defaults: {
-                style: { color: 'red' },
+                style: { stroke: 'red' },
                 node: {
                   shape: 'circle',
                   style: { fill: 'white' },
@@ -1051,7 +1051,7 @@ describe('布局感知复合运行时包装树', () => {
         const laid = resolvedResultOf(context, 'child:0', {
           type: 'scope',
           clip: { kind: 'rect', params: { x: -20, y: -20, width: 40, height: 40 } },
-          children: [{ ...node('resource'), fill: paint }],
+          children: [{ ...node('resource'), style: { fill: paint } }],
         });
         return {
           kind: 'layout',

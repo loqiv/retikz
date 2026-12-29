@@ -25,7 +25,7 @@ describe('drawScene currentColor 解析', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, scene);
 
-    expect(context.calls.find(call => call.name === 'fill')?.fillStyle).toBe('#d6e0eb');
+    expect(context.calls.find(call => call.name === 'fill' || call.name === 'fillRect')?.fillStyle).toBe('#d6e0eb');
   });
 
   it('stroke-currentColor：path 描边 currentColor 解析为 DrawOptions.currentColor', () => {
@@ -62,7 +62,7 @@ describe('drawScene currentColor 解析', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, s, { currentColor: '#123456' });
 
-    expect(context.calls.find(c => c.name === 'fill')?.fillStyle).toBe('#123456');
+    expect(context.calls.find(c => c.name === 'fill' || c.name === 'fillRect')?.fillStyle).toBe('#123456');
   });
 
   it('text-currentColor：文本 fill currentColor 解析为 DrawOptions.currentColor', () => {
@@ -443,8 +443,8 @@ describe('drawScene 绘制降级与跨宿主一致性（L-11 / L-16）', () => {
     });
 
     expect(offscreens).toHaveLength(2);
-    expect(offscreens[0].calls.find(c => c.name === 'fill')?.globalAlpha).toBeCloseTo(0.2);
-    expect(offscreens[1].calls.find(c => c.name === 'fill')?.globalAlpha).toBeCloseTo(0.8);
+    expect(offscreens[0].calls.find(c => c.name === 'fill' || c.name === 'fillRect')?.globalAlpha).toBeCloseTo(0.2);
+    expect(offscreens[1].calls.find(c => c.name === 'fill' || c.name === 'fillRect')?.globalAlpha).toBeCloseTo(0.8);
   });
 
   it('B-06：嵌套动画 Pattern 仍按 hostId 隔离缓存，不跨宿主串用', () => {

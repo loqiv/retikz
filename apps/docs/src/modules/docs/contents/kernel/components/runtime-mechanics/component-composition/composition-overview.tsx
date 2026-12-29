@@ -16,7 +16,7 @@ export type CompositionOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 JSX 封装、Sugar 语法糖与 Tier 2 Composite 如何汇入 Reconciler 与 Core 编译管线 */

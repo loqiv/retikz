@@ -12,7 +12,7 @@ import { compileTestResult } from '../helpers/compilation';
 describe('版本内名称与读取', () => {
   it('保留未命中 frame，pending 就绪后使用新结果，祖先引用不放宽', () => {
     const shared = createSharedCompileContext();
-    const context = { shared, style: resolveScopeInheritance({}, shared.registries.themeRegistry), irPath: [] };
+    const context = { shared, style: resolveScopeInheritance({}), irPath: [] };
     const outer = createWeaveNamespaceRegistry();
     const inner = createWeaveNamespaceRegistry(outer.namespace);
     const binding = {};
@@ -62,7 +62,7 @@ describe('版本内名称与读取', () => {
     const bindings = new Map<string, WeaveBinding>([['a', { state: 'pending', binding: {} }]]);
     const options = {
       shared,
-      style: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      style: resolveScopeInheritance({}),
       irPath: [],
       namespace: { bindings },
     };

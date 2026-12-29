@@ -1,3 +1,4 @@
+import type { IRStrokeWidth } from '@retikz/core';
 import type { Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, InputMarkInstance, MarkAdjustmentTarget, MarkChannels } from '../../contract';
@@ -43,6 +44,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
       target: MarkAdjustmentTarget,
       unitNormal: Readonly<Vector2>,
       channels: MarkChannels,
+      resolveStrokeWidth?: (value: IRStrokeWidth) => number,
     ) => number | undefined;
   };
   /** 逐点域留白目标，与 placement 及 renderer 无关 */
@@ -67,6 +69,7 @@ export type AnyMarkDefinition = {
       target: MarkAdjustmentTarget,
       unitNormal: Readonly<Vector2>,
       channels: MarkChannels,
+      resolveStrokeWidth?: (value: IRStrokeWidth) => number,
     ) => number | undefined;
   };
 };

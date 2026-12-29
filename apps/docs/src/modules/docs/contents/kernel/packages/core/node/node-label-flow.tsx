@@ -17,7 +17,7 @@ export type NodeLabelFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示节点附属标签的两级切片复用、零旋转轴对齐采样与相对偏移输出 */

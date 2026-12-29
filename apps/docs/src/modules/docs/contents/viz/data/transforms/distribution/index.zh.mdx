@@ -11,7 +11,7 @@ description: 将连续观测转换为分桶统计行或高斯核密度采样行�
 
 显式 `extent` 的上下界保持不变。例如，`extent: [0, 1e-13]` 会排除 `0.5`。即便两端相减超出浮点数范围，仍可按箱数或步长分箱。例如，`extent: [-1e308, 1e308]` 配合 `count: 2` 或 `step: 1e308` 都以 `0` 为分界，`0` 计入第二箱。
 
-#### <ApiSourceLink label={"IRDataBinTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={141}>IRDataBinTransform</ApiSourceLink> / <ApiSourceLink label={"BinTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={95}>BinTransformSchema</ApiSourceLink> / <ApiSourceLink label={"BinParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={23}>BinParamsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataBinTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={134}>IRDataBinTransform</ApiSourceLink> / <ApiSourceLink label={"BinTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={88}>BinTransformSchema</ApiSourceLink> / <ApiSourceLink label={"BinParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={40}>BinParamsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -92,7 +92,7 @@ export type IRDataBinTransform = ZodInfer<typeof BinTransformSchema>;
 
 计算时先将采样点与观测点之间的距离除以带宽，再平方。两点重合时，标准化距离始终为零。在分布远尾，计算会将高斯核拆成两个因子，先用其中一个除以带宽，避免过早舍入为零。例如，单个样本为 `0`、带宽为 `1e-310` 时，距离样本 39 倍带宽处的密度约为 `2.09e-21`。
 
-#### <ApiSourceLink label={"IRDataDensityTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={147}>IRDataDensityTransform</ApiSourceLink> / <ApiSourceLink label={"IRDataDensityBandwidth"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={144}>IRDataDensityBandwidth</ApiSourceLink> / <ApiSourceLink label={"DensityTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={136}>DensityTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DensityParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={115}>DensityParamsSchema</ApiSourceLink> / <ApiSourceLink label={"DensityBandwidthSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={100}>DensityBandwidthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataDensityTransform"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={140}>IRDataDensityTransform</ApiSourceLink> / <ApiSourceLink label={"IRDataDensityBandwidth"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={137}>IRDataDensityBandwidth</ApiSourceLink> / <ApiSourceLink label={"DensityTransformSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={129}>DensityTransformSchema</ApiSourceLink> / <ApiSourceLink label={"DensityParamsSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={108}>DensityParamsSchema</ApiSourceLink> / <ApiSourceLink label={"DensityBandwidthSchema"} path={"packages/viz/data/src/transform/distribution/schema.ts"} startLine={93}>DensityBandwidthSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

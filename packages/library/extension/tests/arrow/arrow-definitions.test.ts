@@ -13,7 +13,13 @@ import {
 } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult as compileRawTestResult } from '../helpers/compilation';
+
+const compileTestResult = (ir: IRScene, options?: Parameters<typeof compileRawTestResult>[1]) =>
+  compileRawTestResult(
+    ir.theme === undefined ? { ...ir, theme: { defaults: { path: { style: { strokeWidth: 1 } } } } } : ir,
+    options,
+  );
 
 const arrowScene = (shape: string): IRScene => ({
   type: 'scene',
@@ -94,7 +100,7 @@ describe('扩展可选箭头定义', () => {
     ]);
     expect(compiled[0]?.arrowEnd?.marker[0]).toMatchObject({
       type: 'path',
-      fill: { kind: 'contextStroke' },
+      fill: '#09090b',
     });
     expect(compiled[1]?.arrowEnd?.marker[0]).toMatchObject({
       type: 'path',

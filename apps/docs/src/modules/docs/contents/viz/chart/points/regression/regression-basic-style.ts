@@ -1,4 +1,5 @@
 import type { IRRegressionTrendProperties } from '@retikz/chart/point';
+import type { CssColorValue } from '@retikz/core';
 
 /** Regression Showcase 可选趋势线型 */
 export type RegressionTrendLineStyle = 'solid' | 'dashed';
@@ -6,7 +7,7 @@ export type RegressionTrendLineStyle = 'solid' | 'dashed';
 /** 把趋势线 controls 映射为 Regression trend properties */
 export const regressionTrendPropertiesOf = (
   grouped: boolean,
-  stroke: string,
+  stroke: CssColorValue,
   lineStyle: RegressionTrendLineStyle,
   strokeWidth: number,
   strokeOpacity: number,

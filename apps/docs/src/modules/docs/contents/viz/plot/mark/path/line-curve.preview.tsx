@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { PathCurve } from '@retikz/plot';
 import { PathMark, PlotAxis, PointMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -22,7 +23,7 @@ export type LineCurvePreviewValues = {
     | 'natural';
   pathCurveShowPoints: boolean;
   closed: boolean;
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   dashed: boolean;
   opacity: number;

@@ -1,6 +1,5 @@
 import type { CompositeInputBinding, CoreProviderContribution, IRScene, IRTheme, IRViewBox } from '@retikz/core';
-import { convertReactToInputScene, Layout, Scope } from '@retikz/react';
-import type { ScopeProps } from '@retikz/react';
+import { convertReactToInputScene, Layout } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import { normalizeScene } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -17,7 +16,6 @@ const COMPONENT_EXPANSION_LIMIT = 16;
 type PreviewRootProps = {
   theme?: IRTheme;
   compile?: CompileOptions;
-  rootScope?: Pick<ScopeProps, 'defaults'>;
   children?: ReactNode;
   ir?: IRScene;
   viewBox?: IRViewBox;
@@ -69,13 +67,10 @@ export const buildPreviewIR = (Component: ComponentPreviewDemoComponent, lang: L
   const props = (rootElement?.props ?? {}) as PreviewRootProps & Record<string, unknown>;
   const isEmbeddableRoot = rootElement !== null && isPreviewEmbeddable(rootElement.type);
   const EmbeddableRoot = rootElement?.type as FC<Record<string, unknown>> | undefined;
-  let childNode =
+  const childNode =
     isEmbeddableRoot && EmbeddableRoot !== undefined
       ? createElement(EmbeddableRoot, previewEmbedPropsOf(EmbeddableRoot, props))
       : props.children;
-  if (rootElement?.type === Layout && props.ir === undefined && props.rootScope?.defaults !== undefined) {
-    childNode = createElement(Scope, { defaults: props.rootScope.defaults }, props.children);
-  }
 
   const normalized =
     props.ir === undefined

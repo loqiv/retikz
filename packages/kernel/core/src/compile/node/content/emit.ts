@@ -63,6 +63,14 @@ export const emitCompiledNodeText = (
   if (text.kind === 'inline') {
     const baselineYs = nodeBaselineYsOf(layout, round);
     const halfBlockW = layout.geometry.contentSize.width / 2;
+    const inlineContext: TextEmitContext =
+      context.lineHeightFactor !== undefined
+        ? context
+        : {
+            round: context.round,
+            registerClipPath: context.registerClipPath,
+            lineHeightFactor: text.lineHeight / text.font.size,
+          };
 
     return text.lines.flatMap(({ lineLayout, sourceLineIndex }, index) => {
       const originX =
@@ -81,7 +89,7 @@ export const emitCompiledNodeText = (
         },
         originX,
         baselineYs[index],
-        context,
+        inlineContext,
       );
     });
   }

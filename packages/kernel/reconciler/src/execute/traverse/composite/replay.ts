@@ -7,7 +7,6 @@ import {
   projectReferenceGeometry,
   projectPublishedReference,
 } from '@retikz/core';
-import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompositeRuntimeOutputChild } from '../../runtime';
 import {
@@ -15,6 +14,7 @@ import {
   createExecutionInvariantError,
   freezeCompileArtifact,
   importSceneResources,
+  isInheritanceEqual,
   replaceCompileWarningOccurrence,
 } from '../../shared';
 import { applyPrimitiveParticipation } from '../_shared';
@@ -51,10 +51,7 @@ export const commitCompositeReplay = (
 
   const { wrapperClipPath, transaction: preparedTransaction } = prepared;
   const { inheritance } = frame.context;
-  if (
-    !isJsonStructurallyEqual(preparedTransaction.defaults, inheritance.defaults) ||
-    !isJsonStructurallyEqual(preparedTransaction.theme, inheritance.theme)
-  )
+  if (!isInheritanceEqual(preparedTransaction.inheritance, inheritance))
     throw createContractViolationError(
       preparedTransaction.owner.label + ' selected a child under a different scope environment',
     );

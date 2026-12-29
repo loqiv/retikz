@@ -3,7 +3,7 @@ import { selectCompositeInputScope } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import { createExecutionInvariantError, prepareScopeExecution } from '../../execute';
-import { executeWeaveScope, isLocalPolyline, resolveWeaveScope } from '../element';
+import { executeWeaveScope, isInheritanceEqual, isLocalPolyline, resolveWeaveScope } from '../element';
 import type { WeaveReferenceRead, WeaveScopeEntry } from '../shared';
 import { doesContextMatch, getOrCreateOwner } from './binding';
 import { assembleWeaveOutput } from './output';
@@ -67,7 +67,7 @@ export const prepareScheduledScope = (
     !previous.referenceReads.length &&
     canReuse(entry) &&
     doesContextMatch(run, entry, false, false) &&
-    isObjectPropertiesEqual(previous.resolve?.value.inheritance, canon.inheritance, { depth: 2 })
+    isInheritanceEqual(previous.resolve?.value.inheritance, canon.inheritance)
   ) {
     const { clip: oldClip, ...oldProps } = previous.origin.own;
     const { clip, ...props } = own;
@@ -129,13 +129,7 @@ export const prepareScheduledScope = (
     (!!execution.scope.childFrame.context.paintOnly &&
       !!previous?.compile?.context.preparation.positionTarget !== !!execution.scope.preparation.positionTarget) ||
     !doesContextMatch(run, entry, false, false) ||
-    !isObjectPropertiesEqual(
-      entry.current?.resolve?.value.inheritance,
-      execution.scope.childFrame.context.inheritance,
-      {
-        depth: 2,
-      },
-    ) ||
+    !isInheritanceEqual(entry.current?.resolve?.value.inheritance, execution.scope.childFrame.context.inheritance) ||
     !isObjectPropertiesEqual(
       entry.current?.compile?.context.preparation.preliminaryTransforms,
       execution.scope.preparation.preliminaryTransforms,

@@ -16,6 +16,7 @@ import { assertCompositeContextKey, selectCompositeInputScope } from '@retikz/co
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
+import { isInheritanceEqual } from '../../shared';
 import type {
   ChildSlot,
   ChildVariant,
@@ -96,7 +97,7 @@ export class LayoutInstance {
       !this.currentHistory ||
       stored.prepare !== callable.prepare ||
       !isJsonStructurallyEqual(stored.source, callable.source) ||
-      !isJsonStructurallyEqual(stored.inheritance, inheritance)
+      !isInheritanceEqual(stored.inheritance, inheritance)
     )
       return;
     this.structure = { value: stored.value };

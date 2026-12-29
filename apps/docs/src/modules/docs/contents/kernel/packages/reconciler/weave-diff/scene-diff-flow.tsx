@@ -16,7 +16,7 @@ export type SceneDiffFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 WeaveSceneOutput 从 prepareRetained 快路径、collectRegion 到 LIS 通用差分产出 SceneCommit 的过程 */

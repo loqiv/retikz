@@ -260,18 +260,18 @@ describe('扩展可选形状定义', () => {
     const paths = pathsOf(compiled.primitives);
 
     expect(paths[0]?.commands).toEqual([
-      { kind: 'move', to: [-8, -24] },
-      { kind: 'line', to: [8, -24] },
-      { kind: 'line', to: [8, -8] },
-      { kind: 'line', to: [24, -8] },
-      { kind: 'line', to: [24, 8] },
-      { kind: 'line', to: [8, 8] },
-      { kind: 'line', to: [8, 24] },
-      { kind: 'line', to: [-8, 24] },
-      { kind: 'line', to: [-8, 8] },
-      { kind: 'line', to: [-24, 8] },
-      { kind: 'line', to: [-24, -8] },
-      { kind: 'line', to: [-8, -8] },
+      { kind: 'move', to: [-12, -24] },
+      { kind: 'line', to: [12, -24] },
+      { kind: 'line', to: [12, -8] },
+      { kind: 'line', to: [36, -8] },
+      { kind: 'line', to: [36, 8] },
+      { kind: 'line', to: [12, 8] },
+      { kind: 'line', to: [12, 24] },
+      { kind: 'line', to: [-12, 24] },
+      { kind: 'line', to: [-12, 8] },
+      { kind: 'line', to: [-36, 8] },
+      { kind: 'line', to: [-36, -8] },
+      { kind: 'line', to: [-12, -8] },
       { kind: 'close' },
     ]);
     expect(paths[1]?.commands).toEqual([

@@ -1,5 +1,5 @@
 import { defineComposite } from '@retikz/core';
-import type { CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
+import type { CompositeDefinition, CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
@@ -17,7 +17,11 @@ export type InputStackConfig = IRStack extends infer TItem
   : never;
 
 /** 栈（Stack）复合组件的注册定义，关联 `StackSchema` 输入校验与线性堆叠布局编译流程 */
-export const stackDefinition = defineComposite({
+export const stackDefinition: CompositeDefinition<
+  IRStack,
+  ReturnType<typeof prepareStack>,
+  Parameters<typeof composeCells>[1]['outputInput']
+> = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardCollectionType.Stack,
   schema: StackSchema,

@@ -194,8 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={359}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={176}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
-- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={395}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={362}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={179}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={398}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
 
 ### Supported syntax subset
 

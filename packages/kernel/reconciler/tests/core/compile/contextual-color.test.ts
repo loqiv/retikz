@@ -28,7 +28,7 @@ const textOf = (scene: IRScene, value: string): TextPrimitive =>
   textsOf(scene).find(text => text.lines.some(line => line.text === value))!;
 
 describe('Core 上下文颜色编译', () => {
-  it('子级主色不覆盖继承的具体描边，Node 和 Path 的文字使用子级主色', () => {
+  it('子级主色不覆盖继承的具体描边，Path 文字使用子级主色而 Node 文字保持正交默认通道', () => {
     const scene = sceneOf([
       {
         type: 'scope',
@@ -49,13 +49,13 @@ describe('Core 上下文颜色编译', () => {
     ]);
     expect(rectOf(scene).stroke).toBe('black');
     expect(pathsOf(scene)[0].stroke).toBe('black');
-    expect(textOf(scene, 'node').fill).toBe('blue');
+    expect(textOf(scene, 'node').fill).toBe('#09090b');
     expect(textOf(scene, 'path').fill).toBe('blue');
   });
 
   it.each([
     [ThemeMode.Light, '#d6e0eb', '#5c85ad'],
-    [ThemeMode.Dark, '#0a141f', '#29527a'],
+    [ThemeMode.Dark, '#111c27', '#2b537d'],
   ] as const)('Node 在 %s mode 下把 fill / stroke 数值解析为不透明颜色', (mode, fill, stroke) => {
     const rect = rectOf(
       sceneOf(
@@ -160,33 +160,36 @@ describe('Core 上下文颜色编译', () => {
     expect(path.fill).toBe('#adc2d6');
     expect(path.stroke).toBe('#d6e0eb');
     expect(textOf(scene, 'edge').fill).toBe('#85a3c2');
-    expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: '#ccd9e6' });
+    // arrow.end.color=0.8 先由 path.style.color=#336699 合成 #5c85ad，再按 fill=0.25 合成 #d6e1eb
+    expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: '#d6e1eb' });
   });
 
-  it('延迟 Path 捕获其所在 nested Theme mode，且 Scene 颜色槽位不残留 number', () => {
+  it('延迟 Path 捕获场景根级 Theme mode，且 Scene 颜色槽位不残留 number', () => {
     const compiled = compileTestResult(
-      sceneOf([
-        {
-          type: 'scope',
-          theme: { mode: ThemeMode.Dark },
-          children: [
-            {
-              type: 'path',
-              children: [
-                { type: 'step', kind: 'move', to: [0, 0] },
-                { type: 'step', kind: 'line', to: [40, 0] },
-              ],
-              style: { color: '#336699', stroke: 0.2 },
-            },
-          ],
-        },
-      ]),
+      sceneOf(
+        [
+          {
+            type: 'scope',
+            children: [
+              {
+                type: 'path',
+                children: [
+                  { type: 'step', kind: 'move', to: [0, 0] },
+                  { type: 'step', kind: 'line', to: [40, 0] },
+                ],
+                style: { color: '#336699', stroke: 0.2 },
+              },
+            ],
+          },
+        ],
+        ThemeMode.Dark,
+      ),
     ).scene;
     const path = flattenPrims(compiled.primitives).find(
       (primitive): primitive is PathPrimitive => primitive.type === 'path',
     )!;
 
-    expect(path.stroke).toBe('#0a141f');
+    expect(path.stroke).toBe('#111c27');
 
     const contextualKeys = new Set(['color', 'fill', 'stroke', 'textColor']);
 

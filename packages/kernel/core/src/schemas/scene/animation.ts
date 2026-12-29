@@ -11,6 +11,7 @@ import type { infer as ZodInfer, ZodType } from 'zod';
 import { CenterAnchor, Anchor } from '../../shared';
 import { StrokeWidthSchema, StrokeDashOffsetSchema } from '../style/graphic';
 import { CssColorSchema, OpacitySchema } from '../style/primitives';
+import { StrokeTokenRefSchema } from '../style/tokens';
 
 /** 内置变换类可动画属性通道 */
 export const AnimationTransformProperty = {
@@ -138,7 +139,7 @@ export const KeyframeSchema = strictObject({
   at: NormalizedFractionSchema.describe(
     'Normalized keyframe time. Keyframes in one track must be sorted by this field.',
   ),
-  value: union([number(), CssColorSchema, animationViewBoxSchema]).describe(
+  value: union([number(), StrokeTokenRefSchema, CssColorSchema, animationViewBoxSchema]).describe(
     'Absolute property value at this keyframe. Value types are refined by the animation property.',
   ),
   easing: EasingSchema.optional().describe(

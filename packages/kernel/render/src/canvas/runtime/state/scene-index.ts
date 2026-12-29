@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { transformsToMatrix } from '@retikz/core';
 import type { AffineMatrix, BoundsRect } from '@retikz/math';
 import { AFFINE_IDENTITY, boundsToRect, multiplyAffine } from '@retikz/math';
@@ -17,7 +17,7 @@ const EMPTY_ANIMATED_BY_IDENTITY = new SceneIdentityMap<CanvasAnimatedEntry>();
 
 type CanvasAnimatedEntry = Readonly<{
   token: string;
-  tracks: ReadonlyArray<IRAnimationTrack>;
+  tracks: ReadonlyArray<CanonicalAnimationTrack>;
 }>;
 
 /** 含 `visible` 触发器图元的单趟收集记录，按需惰性缓存场景坐标系包围盒 */
@@ -28,7 +28,7 @@ type CanvasVisibleEntry = Readonly<{
 
 type CanvasEventEntry = Readonly<{
   hostId: string;
-  tracks: ReadonlyArray<IRAnimationTrack>;
+  tracks: ReadonlyArray<CanonicalAnimationTrack>;
 }>;
 
 type InputBuildCanvasSceneIndex = {
@@ -46,7 +46,7 @@ type StampContext = {
 };
 
 type AnimationCollector = {
-  primitiveTracksMap: Map<ScenePrimitive, Array<IRAnimationTrack>>;
+  primitiveTracksMap: Map<ScenePrimitive, Array<CanonicalAnimationTrack>>;
   tokensByPublicId: Map<string, Array<string>>;
   animatedEntries: Array<CanvasAnimatedEntry>;
   animatedEntryByIdentity: SceneIdentityMap<CanvasAnimatedEntry>;

@@ -1,6 +1,6 @@
 import type {
+  CanonicalScopeInheritance,
   CanonicalTheme,
-  MergedScopeDefaults,
   CompileOccurrenceLocator,
   CompileWarning,
   CompositeInputScope,
@@ -22,6 +22,7 @@ import type {
 import {
   BuiltinPath,
   BuiltinCompileWarningCode,
+  EMPTY_STYLE_DEFAULTS,
   calculateBoundsOfPrimitives,
   createContractViolationError,
 } from '@retikz/core';
@@ -82,12 +83,12 @@ const createProbeTargetResolver = (
     {
       ...createPathResolveContext(runtime, {
         irPath: ['query'],
-        scopeDefaults: {},
+        scopeDefaults: EMPTY_STYLE_DEFAULTS,
         theme,
       }),
       // 查询仅绑定目标，不消费绘制默认值或向已完成的试算追加诊断
       warn: undefined,
-      scopeDefaults: undefined,
+      scopeDefaults: EMPTY_STYLE_DEFAULTS,
     },
     targetChain,
   );
@@ -124,14 +125,12 @@ export type CompositeProbeTarget = {
   occurrence: CompileOccurrenceLocator;
 };
 
-/** 单次隔离试算继承的变换链、默认配置、主题与运行时输入 */
+/** 单次隔离试算继承的变换链、完整继承上下文与运行时输入 */
 export type CompositeProbeEnvironment = {
   /** 继承的祖先变换链 */
   scopeChain: ReadonlyArray<Transform>;
-  /** 继承的合并默认配置 */
-  scopeDefaults: MergedScopeDefaults;
-  /** 继承的规范化主题 */
-  theme: CanonicalTheme;
+  /** 继承的完整作用域上下文（theme + scopeDefaults + defaults） */
+  inheritance: CanonicalScopeInheritance;
   /** 绑定子项携带的运行时输入作用域 */
   inputs?: CompositeInputScope;
   /** 重放物化时是否已包含当前作用域链 */
@@ -198,12 +197,8 @@ export const evaluateCompositeLayout = (
 ) => {
   const { key, occurrence, compositeDepth, runtime, host } = probeContext;
   const { child, proposal: clonedProposal, occurrence: probeOccurrence } = target;
-  const {
-    scopeChain: probeScopeChain,
-    scopeDefaults: probeScopeDefaults,
-    theme: probeTheme,
-    inputs: probeInputs,
-  } = environment;
+  const { scopeChain: probeScopeChain, inheritance: probeInheritance, inputs: probeInputs } = environment;
+  const probeTheme = probeInheritance.theme;
   const {
     measurementAxis,
     compositeDispatcher = probeContext.host.compositeDispatcher?.probe(probeOccurrence, false).begin(),
@@ -301,7 +296,7 @@ export const evaluateCompositeLayout = (
     host.compileSubtree([child], sandboxRuntime, {
       subtreeContext: probeContext.subtreeContext,
       transformChains: probeScopeChain,
-      scopeDefaults: probeScopeDefaults,
+      inheritance: probeInheritance,
       occurrence: probeOccurrence,
       compositeDepth: compositeDepth + 1,
       compositeDispatcher,
@@ -420,11 +415,11 @@ export const probeCompositeLayout = (
   const { child, proposal: clonedProposal, occurrence: probeOccurrence } = target;
   const {
     scopeChain: probeScopeChain,
-    scopeDefaults: probeScopeDefaults,
-    theme: probeTheme,
+    inheritance: probeInheritance,
     scopeChainApplied = false,
     inputs: probeInputs,
   } = environment;
+  const probeTheme = probeInheritance.theme;
   // 同一出现位置分开记录原始试算与变换后的重放；命中只借用局部产物，replay 凭据仍属于本轮
   const probeStage = host.compositeDispatcher?.probe(probeOccurrence, scopeChainApplied);
   const tracker = runtime.state.execution.provenanceTracker;
@@ -446,8 +441,7 @@ export const probeCompositeLayout = (
     isJsonStructurallyEqual(previous.child, child) &&
     isJsonStructurallyEqual(previous.proposal, clonedProposal) &&
     (isJsonStructurallyEqual(previous.chain, probeScopeChain) || (scopeChainApplied && previous.localPlacement)) &&
-    isJsonStructurallyEqual(previous.contribution.defaults, probeScopeDefaults) &&
-    isJsonStructurallyEqual(previous.contribution.theme, probeTheme)
+    isJsonStructurallyEqual(previous.contribution.inheritance, probeInheritance)
   ) {
     let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
     return {
@@ -533,8 +527,7 @@ export const probeCompositeLayout = (
     resources,
     warnings: [...warnings],
     artifacts: laid.artifacts,
-    defaults: probeScopeDefaults,
-    theme: probeTheme,
+    inheritance: probeInheritance,
     ...(scopeChainApplied ? { scopeChainApplied: true } : {}),
   };
 

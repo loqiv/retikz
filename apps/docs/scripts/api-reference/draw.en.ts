@@ -604,8 +604,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   "混合模式；省略或 `'normal'` 等价于普通 source-over 混合":
     "Blend mode; omitted or `'normal'` uses standard source-over compositing",
   '填充不透明度，范围 `[0, 1]`': 'Fill opacity in `[0, 1]`',
-  '已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影':
-    'Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow',
+  '已解析的投影配置（主题投影 Token 已展开）；省略表示无投影':
+    'Resolved drop shadow configuration (theme shadow tokens expanded); omitted when there is no shadow',
   '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
   可注册路径定义的解析与编译契约: 'Parsing and compilation contract for registerable path definitions',
   '完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase`':
@@ -739,6 +739,17 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and `0` for solid definitions',
   '尖端横坐标；省略时使用已解析的 `baseSize`，沿线放置时以尖端为锚点':
     'Tip x coordinate; defaults to the resolved `baseSize`, with the tip as the anchor for placement along a line',
+  路径标签几何与放置配置: 'Path label geometry and placement options',
+  "宿主路径是否允许 `side: 'center'` 自动断线":
+    "Whether the host path allows automatic interruption for `side: 'center'`",
+  可选主题与字段路径上下文: 'Optional theme and field-path context',
+  规范化后的路径标签放置配置: 'Canonicalized path label placement options',
+  '`distance` 或 `gap` 引用了非法 `$spacing.*` Token 时抛出 `RetikzCoreError`':
+    'Throws `RetikzCoreError` when `distance` or `gap` references an invalid `$spacing.*` token',
+  路径标签放置解析的附加选项: 'Additional options for resolving path label placement',
+  '当前全局规范化主题（用于展开 `$spacing.*` Token）':
+    'Current global canonical theme used to expand `$spacing.*` tokens',
+  '标签所在 IR 路径（用于错误定位）': 'IR property path of the label used for diagnostic locations',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

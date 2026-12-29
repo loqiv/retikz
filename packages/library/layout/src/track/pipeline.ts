@@ -300,7 +300,7 @@ type TrackComposite = CompositeDefinition<
 
 /** 规范化 Track 容器配置并按稳定条目键与槽位索引声明直接子项句柄 */
 export const prepareTrack: TrackComposite['prepare'] = (source, context) => {
-  const node = resolveTrackLayout(source);
+  const node = resolveTrackLayout(source, context.theme.tokens.spacing);
   const itemKeys = resolveItemHandleKeys(node.children, 'row');
   const children = node.children.map((item, i) =>
     item.slots.map((slot, j) =>

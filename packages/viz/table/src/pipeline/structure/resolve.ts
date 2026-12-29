@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing, safeThrownDetail } from '@retikz/core';
 
 import type { SemanticTableModel, TableStructureOutput } from '../../contract';
@@ -19,6 +20,7 @@ import type { TableStructureResolveOptions } from './types';
 const createSemanticTableModel = (
   output: TableStructureOutput,
   defaultCellLayout: TableStructureResolveOptions['defaultCellLayout'],
+  spacing?: ResolvedSpacingScale,
 ): SemanticTableModel => ({
   rows: output.rows.map((row, index) => ({ ...row, index })),
   columns: output.columns.map((column, index) => ({ ...column, index })),
@@ -36,7 +38,11 @@ const createSemanticTableModel = (
       columns: cell.span?.columns ?? 1,
     },
     layout: {
-      padding: resolveBoxSpacing(cell.layout?.padding ?? defaultCellLayout?.[cell.location]?.padding ?? undefined, 0),
+      padding: resolveBoxSpacing(
+        cell.layout?.padding ?? defaultCellLayout?.[cell.location]?.padding ?? undefined,
+        0,
+        spacing,
+      ),
       horizontalAlign: cell.layout?.horizontalAlign ?? TableHorizontalAlignment.Center,
       verticalAlign: cell.layout?.verticalAlign ?? TableVerticalAlignment.Center,
       wrap: cell.layout?.wrap ?? false,
@@ -78,7 +84,7 @@ export const resolveTableStructure = (
       context.data,
     );
 
-    return createSemanticTableModel(output, options.defaultCellLayout);
+    return createSemanticTableModel(output, options.defaultCellLayout, options.spacing);
   } catch (error) {
     throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }

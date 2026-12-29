@@ -60,7 +60,7 @@ Starting at the orange point A, read the figure in three steps:
 
 Canvas coordinates are called world coordinates; coordinates inside the Scope are called local coordinates. The reference `{ id: 'A' }` finds A's position, while the offset `[10, 0]` uses the current Scope's ruler. Adding readings from the two rulers directly would mix their units.
 
-In the implementation, <ApiSourceLink label="toLocal" path="packages/kernel/core/src/compile/reference/context.ts" startLine={45}>`toLocal`</ApiSourceLink> converts to the Scope's reading, and <ApiSourceLink label="toWorld" path="packages/kernel/core/src/compile/reference/context.ts" startLine={46}>`toWorld`</ApiSourceLink> converts back to the canvas reading. The flow below follows the same three steps:
+In the implementation, <ApiSourceLink label="toLocal" path="packages/kernel/core/src/compile/reference/context.ts" startLine={48}>`toLocal`</ApiSourceLink> converts to the Scope's reading, and <ApiSourceLink label="toWorld" path="packages/kernel/core/src/compile/reference/context.ts" startLine={49}>`toWorld`</ApiSourceLink> converts back to the canvas reading. The flow below follows the same three steps:
 
 <ComponentPreview files="scope-coordinate-projection" mode="simple" type="flow" />
 

@@ -66,7 +66,7 @@ const ReferenceDataPlot: FC<{
 /** 将每个聚合结果的两轴统计量绑定为参考点 */
 export const ReferenceDataPointPreview: FC<ReferenceDataValues> = props => {
   const { coordinate, grouped, statistic } = props;
-  const colors = grouped ? ['dodgerblue', 'darkorange'] : ['dodgerblue'];
+  const colors = grouped ? (['dodgerblue', 'darkorange'] as const) : (['dodgerblue'] as const);
   const transform: Array<IRDataTransformDeclaration> = [
     {
       operation: {

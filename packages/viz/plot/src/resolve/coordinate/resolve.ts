@@ -267,6 +267,7 @@ const resolveScaleWithPadding = (
         }) === 'continuous',
     },
     runtime.context.markPadding?.maximumRadiusOf,
+    runtime.context.themeTokens?.spacing,
   );
   runtime.automaticPadding.set(role, automatic);
 

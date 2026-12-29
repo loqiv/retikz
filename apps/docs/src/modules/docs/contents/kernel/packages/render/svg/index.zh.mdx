@@ -13,7 +13,7 @@ SVG 是 retikz 的默认渲染器。它把编译好的图画成一棵真实的 `
 
 SVG 字符串输出默认使用 Scene.layout 的宽高作为显示尺寸。通常省略输出 width / height；只指定一个数值轴时，另一轴按内容比例推导。
 
-`@retikz/render/svg` 的文档构建与字符串输出接受 `defaultFontFamily`，将它写入根 SVG 的 `font-family`，文字自身的字体族仍优先。该选项只影响显示，不重新计算 Scene。
+默认字体由编译阶段的 `theme.tokens.font.sans` 写入各文本图元；若独立手构的 Scene 省略 `fontFamily`，SVG 不写入 `font-family`，直接回退到浏览器默认字体。
 
 ## 怎么用
 
@@ -63,7 +63,7 @@ const svg = renderToSvg(compileResult.scene); // '<svg ...>...</svg>'，可直�
 - **`'static'`**（`SvgOutputMode.Static`）：面向无外部宿主 CSS 与无客户端水合的离线独立 `.svg` 文件，CLI 的 SVG 导出默认启用此模式：
   - `renderToSvgString(scene, { idPrefix, mode: 'static' })` 与 `@retikz/vanilla` 的 `renderToSvg(scene, { output: { mode: 'static' } })` 会在根 `<svg>` 自动写入 `xmlns="http://www.w3.org/2000/svg"`；底层描述树入口 `buildSvgDocument` 同样执行全部静态结构优化，但不写入 `xmlns`。
   - 省略无继承冲突的 SVG 规范继承默认值与无视觉描边，剥离 `data-retikz-id` 与运行时 WAAPI 交互挂点（原生 CSS 自动播放与 `snapshotAt` 静态截帧仍生效；实时动画下的交互/手动轨道降级为静态原貌，在 `@retikz/render/svg` 入口经 `onWarn` 告警，`snapshotAt` 下按截帧语义保持静态原貌）。
-  - 拍平空 `<g>` 并合并单子连续纯变换 `<g>`；未显式传入 `defaultFontFamily` 且全图所有文本均显式声明独立静态字体（不含缺省、全局关键字或 `var(...)`）、最高频字体出现 ≥ 2 次时，将该主字体提升至根 `<svg>`；当净字节数严格缩小时，在描述树层以 `<defs>` / `<use>` 复用重复的匿名几何路径（含箭头与描边路径）。
+  - 拍平空 `<g>` 并合并单子连续纯变换 `<g>`；当全图所有文本均显式声明独立静态字体（不含缺省、全局关键字或 `var(...)`）且最高频字体出现 ≥ 2 次时，将该主字体提升至根 `<svg>`；当净字节数严格缩小时，在描述树层以 `<defs>` / `<use>` 复用重复的匿名几何路径（含箭头与描边路径）。
 
 ## 给 SVG 图加交互
 

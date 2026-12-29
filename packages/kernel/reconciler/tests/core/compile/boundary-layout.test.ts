@@ -22,18 +22,14 @@ const layoutOf = (
 ) => {
   const boundaries = resolveBoundaryRegistry();
   const resolution = resolveNode(source, {
-    nodeDistance: 24,
-    rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
-    mode: 'light',
     shapeRegistry: shapes,
     boundaryRegistry: boundaries,
     patternRegistry: resolvePatternRegistry(),
     round: value => value,
     irPath: [],
     warn: () => {},
-    labelDistance: 12,
   });
 
   return {

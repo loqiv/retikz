@@ -44,7 +44,7 @@ describe('默认文字测量', () => {
       compile: { measureText: () => ({ width: 91, height: 15, ascent: 12, descent: 3 }) },
     });
     expect(measured.scene).toEqual(explicit.scene);
-    expect(context.font).toBe('normal normal 16px serif');
+    expect(context.font).toBe('normal normal 16px system-ui, -apple-system, sans-serif');
     const failure = new Error('measurement failed');
     measureText.mockImplementation(() => {
       throw failure;

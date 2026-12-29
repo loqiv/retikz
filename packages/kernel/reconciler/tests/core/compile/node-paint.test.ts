@@ -18,7 +18,7 @@ const compileTestNode = (
     ...shared.layout,
     isInlineMathEnabled: shared.host.lowerTex !== undefined,
     scopeDefaults: style.defaults,
-    mode: style.theme.mode,
+    theme: style.theme,
     irPath,
     warn: () => {},
   });
@@ -27,7 +27,7 @@ const compileTestNode = (
     registerPaint: createPaintRegistry(shared.layout.round).register,
     measureText: shared.host.measureText,
     positionContext: createPositionEvaluateContext({
-      nodeDistance: shared.layout.nodeDistance,
+      nodeDistance: 24,
       lookupReference: () => undefined,
     }),
   };
@@ -46,7 +46,7 @@ const compileTestNode = (
 describe('节点有效属性与布局复用', () => {
   it('节点与标签引线的虚线变化复用布局并更新绘制输出', () => {
     const shared = createSharedCompileContext();
-    const context = { shared, style: resolveScopeInheritance({}, shared.registries.themeRegistry), irPath: ['root'] };
+    const context = { shared, style: resolveScopeInheritance({}), irPath: ['root'] };
     const source: IRNode = {
       type: 'node',
       position: [0, 0],
@@ -89,7 +89,7 @@ describe('节点有效属性与布局复用', () => {
           { text: 'ccc', fill: 'blue' },
         ],
       },
-      { shared, style: resolveScopeInheritance({}, shared.registries.themeRegistry), irPath: ['root'] },
+      { shared, style: resolveScopeInheritance({}), irPath: ['root'] },
     );
     const measured = measureText.mock.calls.length;
     const output = JSON.stringify(result.output);
@@ -121,7 +121,7 @@ describe('节点有效属性与布局复用', () => {
 
   it('颜色改变有效属性但不改变布局，静态与单元素输出保持一致', () => {
     const shared = createSharedCompileContext();
-    const context = { shared, style: resolveScopeInheritance({}, shared.registries.themeRegistry), irPath: ['root'] };
+    const context = { shared, style: resolveScopeInheritance({}), irPath: ['root'] };
     const source: IRNode = {
       type: 'node',
       id: 'a',

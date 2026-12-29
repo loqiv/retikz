@@ -1,13 +1,15 @@
 import { assertPlainDataContainers, mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 
-import type { ShapeDefinition } from '../../contract';
+import type { CanonicalTheme, ShapeDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
 import type { IRNode, IRShapeRef } from '../../schemas';
 import { BuiltinShape } from '../../schemas';
 import { parseProviderPayload, guardProviderOutput } from '../provider';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveRadiusToken } from '../theme-tokens';
 import type { CanonicalNodeShape } from './types';
 
 /** 节点形状解析所需的输入与缩放参数 */
@@ -22,6 +24,8 @@ type InputNodeShapeResolve = {
   scaleY: number;
   /** 当前节点的 IR 路径，用于形状参数校验错误定位 */
   irPath?: PropertyPath;
+  /** 当前场景全局主题（用于解析内置形状参数中的 `$radius.*`） */
+  theme?: CanonicalTheme;
 };
 
 /** 形状简写展开后的定义名称与参数 */
@@ -74,9 +78,20 @@ export const resolveNodeShapePreset = (shape: IRNode['shape']): NodeShapePresetR
 
 /** 查找节点形状定义、解析参数并在提供 `scaleParams` 时执行节点缩放；未提供 `scaleParams` 时保持参数不变 */
 export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
-  const { node, shapeRegistry, scaleX, scaleY, irPath = [] } = input;
+  const { node, shapeRegistry, scaleX, scaleY, irPath = [], theme = DEFAULT_CANONICAL_THEME } = input;
   const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape);
   const shapeParamsPath = [...irPath, 'shape', 'params'];
+  const materializedShapeParams: JsonObject =
+    (shapeName === BuiltinShape.Rectangle || shapeName === BuiltinShape.Polygon) &&
+    typeof rawShapeParams.cornerRadius === 'string'
+      ? {
+          ...rawShapeParams,
+          cornerRadius: resolveRadiusToken(rawShapeParams.cornerRadius, theme.tokens.radius, [
+            ...shapeParamsPath,
+            'cornerRadius',
+          ]),
+        }
+      : rawShapeParams;
   const shapeDefinition = requireProviderDefinition(shapeRegistry, shapeName);
   const parsedShapeParams: JsonObject = parseProviderPayload({
     capability: 'shape',
@@ -84,7 +99,7 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
     irPath: shapeParamsPath,
     payloadName: 'params',
     schema: shapeDefinition.paramsSchema,
-    value: rawShapeParams,
+    value: materializedShapeParams,
   });
 
   const noScale = scaleX === 1 && scaleY === 1;

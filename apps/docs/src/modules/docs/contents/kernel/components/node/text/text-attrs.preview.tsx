@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node, Text } from '@retikz/react';
 
 import type { Lang } from '@/i18n';
@@ -6,7 +7,7 @@ import { textAttrsI18n } from './text-attrs.i18n';
 
 /** 图形参数 */
 export type TextAttrsPreviewValues = {
-  fill: string;
+  fill: CssColorValue;
   opacity: number;
   fontFamily: 'sans-serif' | 'serif' | 'monospace';
   fontSize: number;

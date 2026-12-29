@@ -42,7 +42,7 @@ describe('Node 标签位置中心', () => {
     expect(fallbackLineCenterY(label!)).toBeCloseTo(30);
   });
 
-  it('省略标签距离时使用 CompileOptions.labelDistance', () => {
+  it('省略标签距离时继承 theme.defaults.node.label.distance', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -60,9 +60,12 @@ describe('Node 标签位置中心', () => {
       t.lines.some(l => (typeof l === 'string' ? l : l.text) === 'right label'),
     );
     const customDistance = 40;
-    const customLabel = collectTexts(compileTestResult(ir, { labelDistance: customDistance }).scene.primitives).find(
-      t => t.lines.some(l => (typeof l === 'string' ? l : l.text) === 'right label'),
-    );
+    const customLabel = collectTexts(
+      compileTestResult({
+        ...ir,
+        theme: { defaults: { node: { label: { distance: customDistance } } } },
+      }).scene.primitives,
+    ).find(t => t.lines.some(l => (typeof l === 'string' ? l : l.text) === 'right label'));
 
     expect(defaultLabel).toBeDefined();
     expect(customLabel).toBeDefined();

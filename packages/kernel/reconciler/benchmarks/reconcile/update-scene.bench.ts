@@ -51,7 +51,7 @@ const sceneUpdateCases: ReadonlyArray<UpdateBenchmarkCase> = [
     label: '混合 Scope 范围填色更新',
     create: count => {
       const { nodes, paths } = createConnectedScene(count);
-      const children = [...nodes.map(node => ({ ...node, style: { stroke: '#334155' } })), ...paths];
+      const children = [...nodes.map(node => ({ ...node, style: { stroke: '#334155' as const } })), ...paths];
       const scope = { type: 'scope' as const, children };
       const own: Omit<IRScope, 'children'> = { type: 'scope', defaults: { node: { style: { fill: '#ef4444' } } } };
       return createUpdateWorkload(

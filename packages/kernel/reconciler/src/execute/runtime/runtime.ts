@@ -1,5 +1,5 @@
-import { DEFAULT_CANONICAL_THEME, resolveCompositeInputScope, resolveTheme } from '@retikz/core';
-import type { IRScene } from '@retikz/core';
+import { resolveCompositeInputScope, resolveTheme } from '@retikz/core';
+import type { CanonicalTheme, IRScene } from '@retikz/core';
 
 import { CompileProvenanceTracker } from '../provenance';
 import type { CompileOptions, ExecuteOptions } from '../types';
@@ -24,20 +24,25 @@ export const createCompileRuntime = (
   executeOptions: ExecuteOptions = {},
   shared = createSharedCompileContext(options),
   deferPathTargets?: (prepare: () => void) => void,
-): CompileRuntime => ({
-  context: {
-    ...shared,
-    deferPathTargets,
-    host: { ...shared.host, measureText: createCachedTextMeasurer(shared.host.measureText) },
-    compositeInputs: resolveCompositeInputScope(ir, options.compositeInputs),
-    theme: resolveTheme(DEFAULT_CANONICAL_THEME, ir.theme, 'scene.theme', shared.registries.themeRegistry),
-    padding: options.padding,
-    shouldCaptureArtifacts: executeOptions.shouldCaptureArtifacts === true,
-  },
-  state: {
-    composite: new CompositeCompileState(),
-    ...createCompileEnvironment(createWorkspaceCompileState(shared), {
-      provenanceTracker: executeOptions.shouldCaptureProvenance === true ? new CompileProvenanceTracker() : undefined,
-    }),
-  },
-});
+  resolvedTheme?: CanonicalTheme,
+): CompileRuntime => {
+  const theme = resolvedTheme ?? resolveTheme(ir.theme, ['theme'], shared.registries.themeRegistry);
+
+  return {
+    context: {
+      ...shared,
+      deferPathTargets,
+      host: { ...shared.host, measureText: createCachedTextMeasurer(shared.host.measureText) },
+      compositeInputs: resolveCompositeInputScope(ir, options.compositeInputs),
+      theme,
+      padding: options.padding,
+      shouldCaptureArtifacts: executeOptions.shouldCaptureArtifacts === true,
+    },
+    state: {
+      composite: new CompositeCompileState(),
+      ...createCompileEnvironment(createWorkspaceCompileState(shared), {
+        provenanceTracker: executeOptions.shouldCaptureProvenance === true ? new CompileProvenanceTracker() : undefined,
+      }),
+    },
+  };
+};

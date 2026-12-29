@@ -24,6 +24,7 @@ import { createContractViolationError } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
+import { isInheritanceEqual } from '../../shared';
 import type { ReferenceRead } from '../../shared';
 import type { CompositeReplayTransaction } from './composite';
 import type { ContextBindings, ContextEnvironment, ProvidedInputs } from './subtree-context';
@@ -95,7 +96,7 @@ export type ChildSlot = {
   inputs: ProvidedInputs;
   placement: object;
   inheritance: CanonicalScopeInheritance;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults' | 'theme'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
   first?: ChildVariant;
   origin?: CompileOccurrenceLocator;
   locator?: CompileOccurrenceLocator;
@@ -258,7 +259,7 @@ const reproveFactEntry = (
   evidence: LayoutEvidence,
   lookup: LayoutFactLookup,
 ): LayoutFact | undefined => {
-  if (!areFactInputsEqual(query.inputs, entry.inputs) || !isJsonStructurallyEqual(query.inheritance, entry.inheritance))
+  if (!areFactInputsEqual(query.inputs, entry.inputs) || !isInheritanceEqual(query.inheritance, entry.inheritance))
     return;
   if (entry.pending) {
     if (query.strict) throw createContractViolationError('Recursive layout fact: ' + String(query.key));

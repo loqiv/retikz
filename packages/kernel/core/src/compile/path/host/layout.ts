@@ -2,7 +2,12 @@ import type { PropertyPath } from '@retikz/foundation';
 
 import type { PathLayoutPart, PathDefinitionLayoutContext, Transform, AnyPathDefinition } from '../../../contract';
 import type { StrokePathResolution } from '../../../resolve';
-import { createContractViolationError, resolvePath, resolveStrokePathProviders } from '../../../resolve';
+import {
+  EMPTY_STYLE_DEFAULTS,
+  createContractViolationError,
+  resolvePath,
+  resolveStrokePathProviders,
+} from '../../../resolve';
 import type { IRPathBase, IRStep, IRPosition } from '../../../schemas';
 import { createPathLabelCallbacks } from '../label';
 import type { LabelPlacement } from '../label';
@@ -51,7 +56,6 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
     boundaryStore,
     resolveTransform,
     lowerTex,
-    rootFontSize,
     registries,
     round,
     measureText,
@@ -60,20 +64,25 @@ export const createPathServices = (resolution: BoundPathResolution, context: Pat
   const targetWarn = (code: string, message: string, node?: { irPath?: PropertyPath }): void =>
     onWarn({ code, message, path: node?.irPath ?? irPath });
   const pathContext = {
-    rootFontSize,
     isInlineMathEnabled: lowerTex !== undefined,
     warn: targetWarn,
-    mode: theme.mode,
+    theme,
     ...registries,
     round,
     irPath,
   };
   const targetView = createPathTargetView(targetMap, targetWarn, boundaryStore, resolveTransform);
   const resolveAndBindPath = (path: IRPathBase, withScopeDefaults = true) =>
-    bindPathTargets(resolvePath(path, withScopeDefaults ? { ...pathContext, scopeDefaults } : pathContext), {
-      scopeChain,
-      targetResolver,
-    });
+    bindPathTargets(
+      resolvePath(
+        path,
+        withScopeDefaults ? { ...pathContext, scopeDefaults } : { ...pathContext, scopeDefaults: EMPTY_STYLE_DEFAULTS },
+      ),
+      {
+        scopeChain,
+        targetResolver,
+      },
+    );
   const strokeOf = (source: BoundPathResolution) =>
     source.stroke === undefined
       ? resolveStrokePathProviders(source, pathContext)
@@ -160,6 +169,7 @@ export const createPathLayoutContext = (
         fill: undefined,
         stroke: undefined,
         strokeWidth: 1,
+        cornerRadius: input?.children === undefined ? base.canonicalPath.cornerRadius : undefined,
         rotate: undefined,
         scale: undefined,
       },

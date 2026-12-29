@@ -20,18 +20,14 @@ const measureText = (): { width: number; height: number; ascent: number } => ({
 const layoutSquare = (node: IRNode) => {
   const boundaries = resolveBoundaryRegistry();
   const resolution = resolveNode(node, {
-    nodeDistance: 24,
-    rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
-    mode: 'light',
     shapeRegistry: BUILTIN_SHAPES,
     boundaryRegistry: boundaries,
     patternRegistry: resolvePatternRegistry(),
     round: value => value,
     irPath: [],
     warn: () => {},
-    labelDistance: 12,
   });
 
   return {

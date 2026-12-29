@@ -79,7 +79,7 @@ it.each([5, -5])('撤销层级 %i 后独立应用移动补丁得到正确同层�
       },
     },
   );
-  const a = { type: 'node' as const, id: 'a', style: { fill: 'red' } };
+  const a = { type: 'node' as const, id: 'a', style: { fill: 'red' as const } };
   session.mount({
     type: 'scene',
     version: 1,
@@ -160,7 +160,7 @@ it('分组平移只提交自身属性，不重新发送组内图元', () => {
 
 it('复用已发布输出块后，仍能在局部改色的下一批正确定位插入锚点', () => {
   const messages: Array<SceneCommit> = [];
-  const node = (id: string, fill: string) => ({ type: 'node' as const, id, style: { fill } });
+  const node = (id: string, fill: 'red' | 'blue' | 'green') => ({ type: 'node' as const, id, style: { fill } });
   const session = new SceneReconciler(
     {},
     {
@@ -208,12 +208,15 @@ it.each([
     compose: ({ reversed }, _layout, ctx) => {
       if (order === 'dabc' && reversed && ctx.canPatch)
         return { patches: [{ kind: 'move', from: { target: 'd' }, to: { target: 'a', position: 'before' } }] };
-      const children = Array.from(reversed ? order : 'abcd', key => ({
-        type: 'node' as const,
-        key,
-        id: key,
-        style: { fill: key === 'a' ? 'red' : 'blue' },
-      }));
+      const children = Array.from(reversed ? order : 'abcd', key => {
+        const fill: 'red' | 'blue' = key === 'a' ? 'red' : 'blue';
+        return {
+          type: 'node' as const,
+          key,
+          id: key,
+          style: { fill },
+        };
+      });
       return { children };
     },
   });

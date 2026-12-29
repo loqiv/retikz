@@ -107,11 +107,12 @@ export const executeWeaveNode = (
   referenceReads: ReadonlyArray<WeaveReferenceRead>;
   reused: boolean;
 } => {
-  // child 来自不可变编辑输入；默认配置只取 Node 通道，registry 与根配置由会话保证稳定
+  // child 来自不可变编辑输入；默认配置只取 Node 与定位通道，registry 与根配置由会话保证稳定
   const resolveInputs = {
     child,
     nodeDefaults: context.inheritance.defaults.node,
-    mode: context.inheritance.theme.mode,
+    positionDefaults: context.inheritance.defaults.position,
+    theme: context.inheritance.theme,
   };
   const compileInputs = { scopeChain: context.transformChains, proposal: context.layout?.childProposal };
   const previousCompile = previous?.compile;
@@ -124,7 +125,10 @@ export const executeWeaveNode = (
   const sameResolveContext =
     priorResolve?.value != null &&
     previousCompile?.diagnostics.length === 0 &&
-    priorResolve.context.mode === resolveInputs.mode &&
+    (priorResolve.context.positionDefaults === resolveInputs.positionDefaults ||
+      isJsonStructurallyEqual(priorResolve.context.positionDefaults, resolveInputs.positionDefaults)) &&
+    (priorResolve.context.theme === resolveInputs.theme ||
+      isJsonStructurallyEqual(priorResolve.context.theme, resolveInputs.theme)) &&
     isJsonStructurallyEqual(priorResolve.context.nodeDefaults, resolveInputs.nodeDefaults);
   // 1. 未命中解析阶段时才创建资源与诊断收集器
   if (!sameResolveContext || !isJsonStructurallyEqual(priorResolve.input, resolveInputs.child)) {
@@ -171,7 +175,11 @@ export const executeWeaveNode = (
     return {
       resolve: {
         input: child,
-        context: { nodeDefaults: resolveInputs.nodeDefaults, mode: resolveInputs.mode },
+        context: {
+          nodeDefaults: resolveInputs.nodeDefaults,
+          positionDefaults: resolveInputs.positionDefaults,
+          theme: resolveInputs.theme,
+        },
         value: canon,
       },
       compile: { ...previousCompile, context: compileInputs },
@@ -206,7 +214,11 @@ export const executeWeaveNode = (
   return {
     resolve: {
       input: child,
-      context: { nodeDefaults: resolveInputs.nodeDefaults, mode: resolveInputs.mode },
+      context: {
+        nodeDefaults: resolveInputs.nodeDefaults,
+        positionDefaults: resolveInputs.positionDefaults,
+        theme: resolveInputs.theme,
+      },
       value: canon,
     },
     compile: { ...observation.facts(), context: compileInputs, value: compiled },

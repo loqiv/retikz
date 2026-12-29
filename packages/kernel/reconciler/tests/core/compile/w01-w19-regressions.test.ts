@@ -108,7 +108,7 @@ describe('W01–W19 生产警告与边界加固回归测试', () => {
 
   describe('W13：Weave 节点引用变更后不保留过期依赖且不重复累积对象 kind', () => {
     it('锚点节点仅改样式命中放置复用时不重复累计结构等价读取；改附属标签走重排不残留旧读取；换目标 B→C 丢弃 B', () => {
-      const makeAnchorNode = (targetId: string, fill: string, labelText?: string): IRNode => ({
+      const makeAnchorNode = (targetId: string, fill: `#${string}`, labelText?: string): IRNode => ({
         type: 'node',
         id: 'consumer',
         position: {
@@ -138,7 +138,7 @@ describe('W01–W19 生产警告与边界加固回归测试', () => {
       const initialDepKinds = readWeaveCurrent(consumer).dependencies.get(entryB)!.length;
 
       // 仅修改填充颜色（不改文本与布局输入），命中局部放置复用分支并保留结构等价读取而不累计
-      for (const fill of ['#22c55e', '#3b82f6', '#a855f7']) {
+      for (const fill of ['#22c55e', '#3b82f6', '#a855f7'] as const) {
         const next = manager.prepareUpdate({
           patched: [
             {

@@ -1124,7 +1124,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '投影',
         en: 'Shadows',
       },
-      members: ['IRDropShadow', 'ShadowPreset'],
+      members: ['IRDropShadow', 'ShadowTokenRef'],
       schemas: [],
     },
     {

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout } from '@retikz/react';
 import { Grid } from '@retikz/standard-react/presentation';
 
@@ -5,14 +6,14 @@ import { Grid } from '@retikz/standard-react/presentation';
 export type GridPlaygroundPreviewValues = {
   boundsStart: [number, number];
   boundsEnd: [number, number];
-  lineStroke: string;
+  lineStroke: CssColorValue;
   lineStrokeWidth: number;
   lineOpacity: number;
   lineDashed: boolean;
   majorEnabled: boolean;
   majorEvery: number;
   majorOffset: number;
-  majorStroke: string;
+  majorStroke: CssColorValue;
   majorStrokeWidth: number;
   majorOpacity: number;
   majorDashed: boolean;
@@ -20,10 +21,10 @@ export type GridPlaygroundPreviewValues = {
   borderPadding: number;
   borderOrder: 'front' | 'behind';
   borderExtendLines: boolean;
-  borderStroke: string;
+  borderStroke: CssColorValue;
   borderStrokeWidth: number;
   borderOpacity: number;
-  borderFill: string;
+  borderFill: CssColorValue;
   borderFillOpacity: number;
   borderDashed: boolean;
   spacingMode: 'uniform' | 'axis';

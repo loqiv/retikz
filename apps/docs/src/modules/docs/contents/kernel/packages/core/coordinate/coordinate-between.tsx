@@ -94,7 +94,7 @@ const CoordinateBetween: FC<CoordinateBetweenProps> = props => {
           position={{ of: 'pt-mid', offset: [8, -28] }}
           text={[
             { text: t.worldPt, font: { size: 12, weight: 600 }, fill: 'darkorange' },
-            { text: t.lerpNote, font: { size: 11 }, fill: 'gray' },
+            { text: t.lerpNote, font: { size: 11 }, fill: 'gray' as const },
           ]}
           style={{ fill: 'none', stroke: 'none' }}
           layout={{ padding: 0, margin: 0, minimumSize: 0 }}
@@ -173,7 +173,7 @@ const CoordinateBetween: FC<CoordinateBetweenProps> = props => {
           position={[136, 146]}
           text={[
             { text: t.localPt, font: { size: 12, weight: 600 }, fill: 'dodgerblue' },
-            { text: t.localNote, font: { size: 11 }, fill: 'gray' },
+            { text: t.localNote, font: { size: 11 }, fill: 'gray' as const },
           ]}
           style={{ fill: 'none', stroke: 'none' }}
           layout={{ padding: 0, margin: 0, minimumSize: 0 }}
