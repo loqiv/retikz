@@ -27,6 +27,7 @@
 | `xxxOfYyy` / `xxxDefinitionOf`            | 从单一主体纯投影稳定属性或直接索引                                                                                 | 不承担 fallback、合并、资源分配或 context 解析                                  |
 | `xxxFromYyy` / `xxxToYyy`                 | 明确来源或表示转换                                                                                                 | 输入与输出表示均须清楚；原地施加变换使用 `applyXxx`                             |
 | `snapshotXxx` / `sealXxx`                 | 分别表达脱离复制，或移除不允许语义并最终冻结                                                                       | 内部包含校验时仍按主要产物动作命名，并在 JSDoc 说明校验                         |
+| `finalizeXxx`                             | 对已构建的中间产物做最后一步收口定型（如空结果裁剪、补齐终态或提交前封口）                                         | 不作为泛化构建、解析或编译动词；移除不允许语义并冻结用 `sealXxx`                |
 | `tryXxx`                                  | 尝试可能失败的动作，将预期失败编码进返回值                                                                         | 成功必然发生或失败仍抛错时不得添加 `try`                                        |
 | `lowerXxx` / `layoutXxx` / `emitXxx`      | 分别表达语义下沉、布局计算和 Scene / primitive 输出                                                                | 不使用 `processXxx`、`handleXxx`、`completeXxx` 等泛化阶段词                    |
 | `prepareXxx` / `layoutXxx` / `composeXxx` | 分别对应 `CompositeDefinition` 的 `prepare`、`layout`、`compose` 三阶段回调                                        | 简单透传或单行声明可直接内联；对外复用的纯数值布局求解器用 `calculateXxxLayout` |
