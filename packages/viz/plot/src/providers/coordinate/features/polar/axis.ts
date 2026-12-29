@@ -1,3 +1,4 @@
+import { pathLabelPositionRatioOf } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
@@ -9,11 +10,7 @@ import type {
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { PolarCoordinateFrame, PolarGuideContext } from '../../../../geometry';
-import {
-  axisTitlePlacementRatioOf,
-  buildPolarFixedRadiusCurve,
-  calculateShiftedAxisTitlePosition,
-} from '../../../../geometry';
+import { buildPolarFixedRadiusCurve } from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
 import {
@@ -29,6 +26,7 @@ import {
   axisTickLabelGapOf,
   axisTickLabelStyleOf,
   calculateAxisTickLength,
+  calculateShiftedAxisTitlePosition,
   axisTickLineStyleOf,
   finalizeAxisLayout,
   axisTitleOf,
@@ -54,7 +52,7 @@ const layoutAngularAxis = (
   const { fontSize, labelGap: configuredLabelGap, angularTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = angularTicks;
-  const scale = frame.primary;
+  const scale = frame.roles.x.scale;
   let outer = frame.outerRadius;
   let radialSign: 1 | -1 = 1;
   if (guide.placement?.kind === AxisPlacementKind.Edge) {
@@ -87,7 +85,7 @@ const layoutAngularAxis = (
     tickLineStyle === false || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const theta = scale.coordinate(value);
+          const theta = scale.map(value);
           return [
             finitePolarPoint(frame.center, theta, outer),
             finitePolarPoint(frame.center, theta, Math.max(0, outer + radialSign * tickLength)),
@@ -98,7 +96,7 @@ const layoutAngularAxis = (
     !shapeTickEnabled || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const theta = scale.coordinate(value);
+          const theta = scale.map(value);
           const point = finitePolarPoint(frame.center, theta, outer);
           const radians = theta * DEG_TO_RAD;
 
@@ -109,7 +107,7 @@ const layoutAngularAxis = (
           };
         });
 
-  const [angleRangeStart, angleRangeEnd] = scale.range();
+  const [angleRangeStart, angleRangeEnd] = scale.range;
   const frameAngularSign = frame.endAngle >= frame.startAngle ? 1 : -1;
   const isAngularReversed =
     angleRangeStart !== angleRangeEnd && (angleRangeEnd >= angleRangeStart ? 1 : -1) !== frameAngularSign;
@@ -122,7 +120,7 @@ const layoutAngularAxis = (
     ? (() => {
         const tickTangents: Array<Vector2> = [];
         const items = ticks.values.map((value, index): AxisTextLayout => {
-          const theta = scale.coordinate(value);
+          const theta = scale.map(value);
           const thetaRadians = theta * DEG_TO_RAD;
           tickTangents.push([
             snapTrigZero(-Math.sin(thetaRadians) * tangentSign),
@@ -160,7 +158,7 @@ const layoutAngularAxis = (
     const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
-    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
+    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
     const titleAngle = angleStart + (angleEnd - angleStart) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
@@ -213,7 +211,7 @@ const layoutRadialAxis = (
   const { fontSize, labelGap: configuredLabelGap, radialTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = radialTicks;
-  const scale = frame.secondary;
+  const scale = frame.roles.y.scale;
   let baseAngle = frame.startAngle;
   let radialOffset = 0;
   let edgeSign: 1 | -1 = -1;
@@ -230,7 +228,7 @@ const layoutRadialAxis = (
     radialOffset = guide.placement.offset ?? 0;
   }
   // 与 mark 及多边形网格共用映射后投影；无效比例尺输出沿用显性非有限坐标
-  const projectRawRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
+  const projectRawRadius = (radius: number): Position => frame.projectPoint([baseAngle, radius]) ?? [NaN, NaN];
   const unitPoint = projectRawRadius(1);
   const direction = Math.atan2(unitPoint[1] - frame.center[1], unitPoint[0] - frame.center[0]);
   const axisTangent: Vector2 = [Math.cos(direction), Math.sin(direction)];
@@ -268,7 +266,7 @@ const layoutRadialAxis = (
     tickLineStyle === false || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const radius = scale.coordinate(value);
+          const radius = scale.map(value);
           const point = projectRadius(radius);
           return [point, [point[0] + outwardNormal[0] * tickLength, point[1] + outwardNormal[1] * tickLength]];
         });
@@ -277,7 +275,7 @@ const layoutRadialAxis = (
     !shapeTickEnabled || ticks.values.length === 0
       ? undefined
       : ticks.values.map(value => {
-          const radius = scale.coordinate(value);
+          const radius = scale.map(value);
           const point = projectRadius(radius);
 
           return {
@@ -291,7 +289,7 @@ const layoutRadialAxis = (
     ? layoutTickLabels(
         guide,
         ticks.values.map((value, index): AxisTextLayout => {
-          const radius = scale.coordinate(value);
+          const radius = scale.map(value);
           const point = projectRadius(radius);
           const text = ticks.labels[index];
 
@@ -318,14 +316,14 @@ const layoutRadialAxis = (
     const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
-    const [radiusRangeStart, radiusRangeEnd] = scale.range();
+    const [radiusRangeStart, radiusRangeEnd] = scale.range;
     const isRadialReversed = radiusRangeStart > radiusRangeEnd;
     const [radiusStart, radiusEnd] = isRadialReversed
       ? [frame.outerRadius, frame.innerRadius]
       : [frame.innerRadius, frame.outerRadius];
     const radialDirectionSign = isRadialReversed ? -1 : 1;
     const directedAxisTangent: Vector2 = [axisTangent[0] * radialDirectionSign, axisTangent[1] * radialDirectionSign];
-    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
+    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
     const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
     const axisNormal: Vector2 = outwardNormal;

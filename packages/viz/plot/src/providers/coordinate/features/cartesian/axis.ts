@@ -1,4 +1,5 @@
 import type { Side } from '@retikz/core';
+import { pathLabelPositionRatioOf } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
@@ -11,11 +12,6 @@ import type {
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
-import {
-  axisTitlePlacementRatioOf,
-  calculateShiftedAxisTitlePosition,
-  defaultOriginAxisTickSideOf,
-} from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisCrossingCorner,
@@ -43,6 +39,7 @@ import {
   axisTitleOf,
   axisTitleRotationOf,
   axisTitleTextStyleOf,
+  calculateShiftedAxisTitlePosition,
   finalizeAxisLayout,
   fixedAxisTickLabelRotationOf,
   hasAxisTickShape,
@@ -156,7 +153,7 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
     placement.kind === AxisPlacementKind.Edge
       ? cartesianAxisSideFromEdge(placement.edge)
       : placement.kind === AxisPlacementKind.Origin
-        ? (placement.tickSide ?? defaultOriginAxisTickSideOf(isX ? 'x' : 'y'))
+        ? (placement.tickSide ?? (isX ? 'bottom' : 'left'))
         : placement.side;
   if (placement.kind === AxisPlacementKind.Origin) {
     if (isX && side !== 'top' && side !== 'bottom') {
@@ -331,7 +328,7 @@ const buildCartesian1DTitleLayout = (
   const titleSupport =
     (Math.abs(geometry.normal[0]) * titleSize.width + Math.abs(geometry.normal[1]) * titleSize.height) / 2;
   const labelOffset = Math.max(tickLength, labelBand) + titlePadding + titleSupport;
-  const placementRatio = axisTitlePlacementRatioOf(title.placement);
+  const placementRatio = pathLabelPositionRatioOf(title.placement);
   const baseScalar = geometry.axisRange[0] + (geometry.axisRange[1] - geometry.axisRange[0]) * placementRatio;
   const basePoint = geometry.pointAtScalar(baseScalar);
   const basePosition: Position = [
@@ -381,20 +378,20 @@ export const layoutCartesianAxis = (
   const originValue = originPlacement?.origin ?? 0;
   const axisY =
     originPlacement !== undefined && isX
-      ? projectY.coordinate(originValue) + (side === 'top' ? -offset : offset)
+      ? projectY.map(originValue) + (side === 'top' ? -offset : offset)
       : side === 'top'
         ? top - offset
         : bottom + offset;
   const axisX =
     originPlacement !== undefined && !isX
-      ? projectX.coordinate(originValue) + (side === 'left' ? -offset : offset)
+      ? projectX.map(originValue) + (side === 'left' ? -offset : offset)
       : side === 'right'
         ? right + offset
         : left - offset;
   const tickDirection = side === 'top' || side === 'left' ? -1 : 1;
 
   const axisLine: Segment = (() => {
-    const [rangeStart, rangeEnd] = project.range();
+    const [rangeStart, rangeEnd] = project.range;
 
     return isX
       ? rangeStart <= rangeEnd
@@ -431,7 +428,7 @@ export const layoutCartesianAxis = (
     ? ticks.values.map((value, index) => ({
         value,
         label: ticks.labels[index],
-        projected: project.coordinate(value),
+        projected: project.map(value),
       }))
     : [];
   const visibleTickMarkEntries =
@@ -539,7 +536,7 @@ export const layoutCartesianAxis = (
       }),
     );
     const labelOffset = Math.max(tickLength, labelBand) + titlePadding + (isX ? titleSize.height : titleSize.width) / 2;
-    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
+    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
     const baseX = axisLine[0][0] + (axisLine[1][0] - axisLine[0][0]) * placementRatio;
     const baseY = axisLine[0][1] + (axisLine[1][1] - axisLine[0][1]) * placementRatio;
     const axisNormal: Vector2 = isX ? [0, tickDirection] : [tickDirection, 0];
@@ -575,7 +572,7 @@ export const layoutCartesian1DAxis = (
   if (guide.crossing !== undefined && guide.crossing !== false) {
     throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
   }
-  const scale = frame.primary;
+  const scale = frame.roles.x.scale;
   const { sideSign, offset } = cartesian1DPlacementOf(guide);
 
   const tangent = calculateUnitDirection(frame.angle);
@@ -586,7 +583,7 @@ export const layoutCartesian1DAxis = (
     shiftedOrigin[1] + tangent[1] * scalar,
   ];
 
-  const [rangeStart, rangeEnd] = scale.range();
+  const [rangeStart, rangeEnd] = scale.range;
   const axisRange: readonly [number, number] = [rangeStart, rangeEnd];
   const geometry: Cartesian1DGeometry = { tangent, normal, shiftedOrigin, axisRange, pointAtScalar };
 
@@ -599,7 +596,7 @@ export const layoutCartesian1DAxis = (
     ? guideContext.xTicks.values.map((value, index) => ({
         value,
         label: guideContext.xTicks.labels[index],
-        projected: scale.coordinate(value),
+        projected: scale.map(value),
       }))
     : [];
   const visibleTickMarkEntries =

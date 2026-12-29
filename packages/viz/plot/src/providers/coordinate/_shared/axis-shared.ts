@@ -1,12 +1,17 @@
 import type { IRPathArrow, IRTextBlock, NodeTextAlign } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { Position, Vector2 } from '@retikz/math';
+import { vector2 } from '@retikz/math';
 
 import type { CoordinateAxisLayout, PositionScale } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { vectorAngleDegrees } from '../../../geometry';
 import { AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../../schemas';
+import type {
+  IRPlotAxisGuide,
+  IRPlotAxisTitleShift,
+  IRPlotGuideLineStyle,
+  IRPlotGuideTextStyle,
+} from '../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
 
 /** 一段直线（首尾两点） */
@@ -223,7 +228,7 @@ export const axisTitleRotationOf = (
     case AxisTitleOrientation.Vertical:
       return -90;
     case AxisTitleOrientation.Axis:
-      return axisTangent !== undefined ? vectorAngleDegrees(axisTangent) : fallback;
+      return axisTangent !== undefined ? vector2.toAngleDegrees(axisTangent) : fallback;
     default:
       return fallback;
   }
@@ -233,6 +238,23 @@ export const axisTitleRotationOf = (
 export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Vector2>): AxisTextStyle => {
   const anchorAlign = axisTitleAlignOf(title, tangent);
   return { ...textStyleProps(title), ...(anchorAlign !== undefined ? { textAlign: anchorAlign } : {}) };
+};
+
+/** 按切向与法向偏移计算轴标题最终锚点坐标 */
+export const calculateShiftedAxisTitlePosition = (
+  position: Position,
+  tangent: Readonly<Vector2>,
+  normal: Readonly<Vector2>,
+  shift: IRPlotAxisTitleShift | undefined,
+): Position => {
+  if (shift === undefined) return position;
+  const tangentOffset = shift.tangent ?? 0;
+  const normalOffset = shift.normal ?? 0;
+
+  return [
+    position[0] + tangent[0] * tangentOffset + normal[0] * normalOffset,
+    position[1] + tangent[1] * tangentOffset + normal[1] * normalOffset,
+  ];
 };
 
 /** 读取刻度标签文字样式，关闭标签时返回 `false` */
@@ -262,14 +284,14 @@ export const calculateGridCoordinate = (
   value: IRDataScalarValue,
   bandPosition: number | undefined,
 ): number => {
-  const coordinate = scale.coordinate(value);
-  if (!Number.isFinite(coordinate) || !Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0) return coordinate;
-  return coordinate + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
+  const mappedValue = scale.map(value);
+  if (!Number.isFinite(mappedValue) || !Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0) return mappedValue;
+  return mappedValue + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
 };
 
-/** 在保留既有顺序的前提下，按最终投影位置追加缺失的映射 `scale.range()` 首尾边界 */
+/** 在保留既有顺序的前提下，按最终投影位置追加缺失的映射 `scale.range` 首尾边界 */
 export const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Array<number>): Array<number> => {
-  const range = scale.range();
+  const range = scale.range;
   const boundaries = range[0] === range[1] ? [range[0]] : [range[0], range[1]];
   const result = [...coordinates];
 

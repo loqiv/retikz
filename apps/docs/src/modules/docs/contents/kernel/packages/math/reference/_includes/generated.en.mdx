@@ -1470,10 +1470,10 @@ export declare const boundsToRect: ({ maxX, maxY, minX, minY }: AxisAlignedBound
 
 <ApiTable variant="parameters">
 
-| Category   | Name                         | Type / signature    | Description         |
-| ---------- | ---------------------------- | ------------------- | ------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds |
-| Returns    | —                            | `Position`          | —                   |
+| Category   | Name                         | Type / signature    | Description                               |
+| ---------- | ---------------------------- | ------------------- | ----------------------------------------- |
+| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds                       |
+| Returns    | —                            | `Position`          | Center coordinates of the bounding bounds |
 
 </ApiTable>
 
@@ -1528,7 +1528,7 @@ export declare const cornersOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBo
 | ---------- | ------------------------------ | ------------------- | -------------------------------------------------------------- |
 | Parameters | `{ maxX, maxY, minX, minY }`   | `AxisAlignedBounds` | Axis-aligned bounds                                            |
 |            | `{ bottom, left, right, top }` | `BoundsInsets`      | Expansion distance on each side; negative values shrink inward |
-| Returns    | —                              | `AxisAlignedBounds` | —                                                              |
+| Returns    | —                              | `AxisAlignedBounds` | New expanded bounding bounds                                   |
 
 </ApiTable>
 
@@ -1555,10 +1555,10 @@ export declare const expandBounds: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name                         | Type / signature    | Description         |
-| ---------- | ---------------------------- | ------------------- | ------------------- |
-| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds |
-| Returns    | —                            | `BoundsHalfAxes`    | —                   |
+| Category   | Name                         | Type / signature    | Description                       |
+| ---------- | ---------------------------- | ------------------- | --------------------------------- |
+| Parameters | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | Axis-aligned bounds               |
+| Returns    | —                            | `BoundsHalfAxes`    | Half-width and half-height object |
 
 </ApiTable>
 
@@ -2433,7 +2433,7 @@ export const AFFINE_IDENTITY: AffineMatrix = Object.freeze([1, 0, 0, 1, 0, 0]);
 export const DEFAULT_EPSILON = 1e-9;
 ```
 
-#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={88}>point</ApiSourceLink>
+#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={90}>point</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2488,6 +2488,7 @@ export declare const point: {
 | `normalize`        | `(a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2` | Normalizes a vector; returns the fallback vector when length is below tolerance<br />`a`: Vector to normalize<br />`fallback?`: Fallback vector returned by reference when degenerate, defaulting to `[1, 0]`<br />`epsilon?`: Length threshold below which the vector is treated as zero, defaulting to `DEFAULT_EPSILON`<br />Returns: Unit vector or `fallback` |
 | `normalizeOrNull`  | `(a: Vector2, epsilon?: number) => Vector2 \| null`             | Normalizes a vector; returns `null` when length is non-finite or no greater than tolerance<br />`a`: Vector to normalize<br />`epsilon?`: Length threshold for treating the vector as zero, defaulting to `0`<br />Returns: Unit vector, or `null` when degenerate                                                                                                 |
 | `fromAngleDegrees` | `(angle: number) => Vector2`                                    | Converts an angle in degrees into a unit direction vector                                                                                                                                                                                                                                                                                                          |
+| `toAngleDegrees`   | `(a: Readonly<Vector2>) => number`                              | Computes the angle of a 2D vector in degrees (`0° = +x`, clockwise toward `+y`, in `(-180, 180]`)                                                                                                                                                                                                                                                                  |
 | `normal`           | `(a: Vector2) => Vector2`                                       | Perpendicular normal vector `[-y, x]`, preserving vector length                                                                                                                                                                                                                                                                                                    |
 
 </ApiTable>
@@ -2507,6 +2508,7 @@ export declare const vector2: {
   normalize: (a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2;
   normalizeOrNull: (a: Vector2, epsilon?: number) => Vector2 | null;
   fromAngleDegrees: (angle: number) => Vector2;
+  toAngleDegrees: (a: Readonly<Vector2>) => number;
   normal: (a: Vector2) => Vector2;
 };
 ```
@@ -2600,7 +2602,7 @@ export declare const isFinitePoint: (value: unknown) => value is Position;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={126}>lerp</ApiSourceLink>
+#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={128}>lerp</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

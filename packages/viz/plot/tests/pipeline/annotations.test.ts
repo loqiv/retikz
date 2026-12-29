@@ -202,15 +202,16 @@ describe('独立注释', () => {
 
   it('使用声明的坐标角色和边缘的最终反转范围', () => {
     const scale: PositionScale = {
-      coordinate: value => Number(value) * 10,
-      domain: () => [0, 10],
+      map: value => Number(value) * 10,
+      domain: [0, 10],
       bandwidth: 0,
       step: 0,
-      range: () => [100, -20],
+      continuity: 'continuous',
+      range: [100, -20],
       ticks: () => ({ values: [], labels: [] }),
     };
     const base = createCartesianCoordinate(scale, scale);
-    const frame: CoordinateFrame = { ...base, roles: ['x', 'y'], roleScales: { x: scale, y: scale } };
+    const frame: CoordinateFrame = { ...base, roles: { x: { scale }, y: { scale } } };
     const mark = PointMarkSchema.parse({
       type: 'point',
       encodings: { position: { x: { edge: 'end' }, y: { value: 2 } } },
@@ -218,8 +219,7 @@ describe('独立注释', () => {
       contributeToDomain: false,
     });
     expect(nodes(lowerGeometry(mark, frame, {})!)[0].position).toEqual([-20, 20]);
-    const { projectMappedRoles: _project, ...unsupported } = frame;
-    expect(() => lowerGeometry(mark, unsupported, {})).toThrow(/projection/i);
+    expect(() => lowerGeometry(mark, { ...frame, projectPoint: () => null }, {})).toThrow(/projection/i);
   });
 
   it('除非选择加入，否则不会让常量或数据绑定注释扩展推断域，且无行时可贡献显式字面量域', () => {

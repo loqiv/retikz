@@ -4,15 +4,15 @@ import type { JsonValue } from '@retikz/foundation';
 
 import type {
   AnyChannelDefinition,
-  ChannelScaleResolution,
   ChannelValueEvaluator,
+  ColorScale,
   LabelResolver,
   MarkChannels,
-  PlotWarningReporter,
 } from '../../contract';
 import type { AnyMarkDefinition, ChannelRegistry, MarkCoreHost } from '../../providers';
 import type { IRPlot, IRPlotPaletteResolution, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext } from '../scale';
+import type { PlotWarningReporter } from './diagnostics';
 
 /** 通道解析所需的只读注册表集合 */
 export type ChannelResolveRegistries = Readonly<{
@@ -41,7 +41,7 @@ export type ChannelResolveContext = {
     operation: IRPlotScaleOperation,
     values: Array<unknown>,
     context: ChannelScaleResolveContext,
-  ) => ChannelScaleResolution;
+  ) => ColorScale;
   /** 按 IR data.model 的 order 计算分类 domain */
   resolveCategoryDomain: (
     values: Array<unknown>,

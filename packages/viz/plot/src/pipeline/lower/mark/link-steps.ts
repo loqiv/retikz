@@ -4,8 +4,9 @@ import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, MarkInstance } from '../../../contract';
-import { mapPositionInput } from '../../../contract';
+import { coordinateRoleNames } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { mapPositionInput } from '../../../providers';
 import type { IRPlotLinkMark, IRPlotLinkStepTarget, IRPlotMarkTarget, IRPlotPositionEncoding } from '../../../schemas';
 import type { CoreMarkLoweringContext } from '../types';
 
@@ -16,8 +17,7 @@ export const createLinkStepsLowerer = (
   context?: CoreMarkLoweringContext,
 ): ((instance: MarkInstance) => Array<IRStep>) => {
   const steps = 'steps' in mark.encodings ? mark.encodings.steps : [];
-  const roles = frame.roles;
-  const roleScales = frame.roleScales;
+  const roles = coordinateRoleNames(frame.roles);
   let activeInstance: MarkInstance = { kind: 'single' };
   let activeRow: DataRecord | undefined;
   let activeStepIndex = 0;
@@ -26,13 +26,13 @@ export const createLinkStepsLowerer = (
     const mapped = new Array<number>(roles.length);
     for (let i = 0; i < roles.length; i += 1) {
       const role = roles[i];
-      const scale = roleScales?.[role];
+      const scale = frame.roles[role]?.scale;
       const input = position[role];
       if (scale === undefined || input === undefined) throw new RetikzPlotError(`Missing link step role ${role}`);
       mapped[i] = mapPositionInput(input, scale, activeRow);
     }
-    const projected = mapped.every(Number.isFinite) ? frame.projectMappedRoles?.(mapped) : undefined;
-    if (projected == null || !projected.every(Number.isFinite))
+    const projected = mapped.every(Number.isFinite) ? frame.projectPoint(mapped) : null;
+    if (projected === null || !projected.every(Number.isFinite))
       throw new RetikzPlotError('Invalid link step projection');
     return projected;
   };

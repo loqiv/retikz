@@ -553,20 +553,20 @@ describe('绘制血缘运行时间', () => {
     const customCoord = defineCoordinate({
       type: 'custom-bound',
       roles: ['x', 'y'],
-      schema: strictObject({ type: literal('custom-bound'), u: NonBlankStringSchema, v: NonBlankStringSchema }),
-      scaleBinding: {
-        read: coord => ({ x: coord.u, y: coord.v }),
-        bind: (coord, names) => ({
-          ...coord,
-          ...(names.x !== undefined ? { u: names.x } : {}),
-          ...(names.y !== undefined ? { v: names.y } : {}),
-        }),
-      },
+      schema: strictObject({ type: literal('custom-bound'), x: NonBlankStringSchema, y: NonBlankStringSchema }),
       layout: (_coord, ctx) => ({
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
         ranges: {},
       }),
-      createFrame: () => createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
+      createFrame: () =>
+        createCoordinateFrame(
+          'custom-bound',
+          { x: {}, y: {} },
+          {
+            mapRoles: ([x, y]) => [Number(x), Number(y)],
+            projectPoint: ([px, py]) => [px, py],
+          },
+        ),
     });
     const coordSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -576,7 +576,7 @@ describe('绘制血缘运行时间', () => {
         { type: 'linear', name: 'su' },
         { type: 'linear', name: 'sv' },
       ],
-      coordinate: { type: 'custom-bound', u: 'su', v: 'sv' },
+      coordinate: { type: 'custom-bound', x: 'su', y: 'sv' },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
     });
     const prepared = preparePlotLineageData(coordSpec, { d: [{ x: 1, y: 2 }] }, {}, {});
@@ -619,18 +619,10 @@ describe('绘制血缘运行时间', () => {
       type: 'lineage-default-coord',
       schema: strictObject({
         type: literal('lineage-default-coord'),
-        u: NonBlankStringSchema.default('su'),
-        v: NonBlankStringSchema.default('sv'),
+        x: NonBlankStringSchema.default('su'),
+        y: NonBlankStringSchema.default('sv'),
       }),
       roles: ['x', 'y'],
-      scaleBinding: {
-        read: op => ({ x: op.u, y: op.v }),
-        bind: (op, names) => ({
-          ...op,
-          ...(names.x !== undefined ? { u: names.x } : {}),
-          ...(names.y !== undefined ? { v: names.y } : {}),
-        }),
-      },
       layout: (_op, ctx) => ({
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
         ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
@@ -638,9 +630,11 @@ describe('绘制血缘运行时间', () => {
       createFrame: (_op, _layout, ctx) =>
         createCoordinateFrame(
           'lineage-default-coord',
-          ['x', 'y'],
-          ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
-          { roleScales: ctx.scales },
+          { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
+          {
+            mapRoles: ([x, y]) => [ctx.scales.x!.map(x), ctx.scales.y!.map(y)],
+            projectPoint: ([px, py]) => [px, py],
+          },
         ),
     });
 

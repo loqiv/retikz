@@ -142,7 +142,7 @@ const createLegendRampTickScale = (
   fieldType: FieldMeasurementType | undefined,
 ): PositionScale => {
   const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
-  const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
+  const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous' });
   return {
     ...scale,
     tickKind:
@@ -289,20 +289,20 @@ const compileColorLegendContent = (
           }),
         };
 
-  if (resolution.edges !== undefined) {
-    const { edges, range: colors } = resolution;
+  if (resolution.thresholds !== undefined) {
+    const { thresholds, range: colors } = resolution;
     if (resolution.scaleType === BuiltinDataScale.Quantile && colors.length === 0) return null;
-    if (colors.length !== edges.length + 1) {
+    if (colors.length !== thresholds.length + 1) {
       throw new RetikzPlotError(
-        `plot: binned color legend expected ${edges.length + 1} colors for ${edges.length} thresholds, got ${colors.length}`,
+        `plot: binned color legend expected ${thresholds.length + 1} colors for ${thresholds.length} thresholds, got ${colors.length}`,
       );
     }
-    const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
+    const format = d3TickFormat(thresholds[0] ?? 0, thresholds.at(-1) ?? 1, 10);
     return buildItemsContent(
       colors.map((color, index) =>
         itemOf(
           buildColorSample(color, index),
-          formatBinnedIntervalLabel(index, edges, { format, separator: '–' }),
+          formatBinnedIntervalLabel(index, thresholds, { format, separator: '–' }),
           ctx,
         ),
       ),

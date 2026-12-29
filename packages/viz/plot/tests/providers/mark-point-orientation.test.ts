@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import type { CoordinateFrame, ScreenPositionAdjustmentDefinition } from '../../src/contract';
+import type { ScreenPositionAdjustmentDefinition } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { createPlotLocator } from '../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
@@ -147,13 +147,8 @@ describe('PointMark 坐标方向与偏移', () => {
       kind: 'nudge',
       space: 'screen',
       schema: strictObject({ kind: literal('nudge') }),
-      bind: () => ({
-        adjust: context =>
-          context.targets.map(target => ({
-            key: target.key,
-            position: target.position && [target.position[0] + 80, target.position[1] - 25],
-          })),
-      }),
+      adjust: (_operation, context) =>
+        context.targets.map(target => target.position && [target.position[0] + 80, target.position[1] - 25]),
     };
     const orientation = { kind: 'coordinate', role: 'y', align: 'tangent' } as const;
     const base = render({ properties: { orientation } })[0];
@@ -225,7 +220,7 @@ describe('PointMark 坐标方向与偏移', () => {
     ).toBeCloseTo(90);
   });
 
-  const custom = (tangentAt?: CoordinateFrame['tangentAt']) =>
+  const custom = (tangentAt?: (role: 'x' | 'y', mappedValues: ReadonlyArray<number>) => [number, number] | null) =>
     defineCoordinate({
       type: 'skew',
       schema: strictObject({ type: literal('skew') }),
@@ -234,12 +229,13 @@ describe('PointMark 坐标方向与偏移', () => {
       createFrame: () =>
         createCoordinateFrame(
           'skew',
-          ['x', 'y'],
-          values => [Number(values[0]) + Number(values[1]), Number(values[1])],
+          {
+            x: tangentAt ? { tangentAt: mappedValues => tangentAt('x', mappedValues) } : {},
+            y: tangentAt ? { tangentAt: mappedValues => tangentAt('y', mappedValues) } : {},
+          },
           {
             mapRoles: values => (values.every(value => Number.isFinite(Number(value))) ? values.map(Number) : null),
-            projectMappedRoles: values => [values[0] + values[1], values[1]],
-            tangentAt,
+            projectPoint: values => [values[0] + values[1], values[1]],
           },
         ),
     });
@@ -260,7 +256,7 @@ describe('PointMark 坐标方向与偏移', () => {
     expect(other.rotate).toBe(45);
   });
 
-  it('缺少坐标方向能力仅在显式请求时失败', () => {
+  it('缺少坐标方向能力仅在显式请求时失败，且按角色精确校验 tangentAt', () => {
     const options = { definitions: { coordinates: [custom()] } };
     expect(render({}, { type: 'skew' }, options)).toHaveLength(1);
     expect(() =>
@@ -268,6 +264,40 @@ describe('PointMark 坐标方向与偏移', () => {
         { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } } },
         { type: 'skew' },
         options,
+      ),
+    ).toThrow(/tangentAt/);
+
+    const xOnlyCoord = defineCoordinate({
+      type: 'skew-x-only',
+      schema: strictObject({ type: literal('skew-x-only') }),
+      roles: ['x', 'y'],
+      layout: () => ({ plotArea: { x: 0, y: 0, width: 300, height: 300 }, ranges: {} }),
+      createFrame: () =>
+        createCoordinateFrame(
+          'skew-x-only',
+          {
+            x: { tangentAt: () => [0, 1] },
+            y: {},
+          },
+          {
+            mapRoles: values => (values.every(value => Number.isFinite(Number(value))) ? values.map(Number) : null),
+            projectPoint: values => [values[0], values[1]],
+          },
+        ),
+    });
+    const xOnlyOpts = { definitions: { coordinates: [xOnlyCoord] } };
+    expect(
+      render(
+        { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } } },
+        { type: 'skew-x-only' },
+        xOnlyOpts,
+      )[0].rotate,
+    ).toBeCloseTo(90);
+    expect(() =>
+      render(
+        { properties: { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } },
+        { type: 'skew-x-only' },
+        xOnlyOpts,
       ),
     ).toThrow(/tangentAt/);
   });
@@ -427,13 +457,8 @@ describe('PointMark 坐标方向与偏移', () => {
       kind: 'shift-x',
       space: 'screen',
       schema: strictObject({ kind: literal('shift-x') }),
-      bind: () => ({
-        adjust: ({ targets }) =>
-          targets.map(target => ({
-            key: target.key,
-            position: target.position === null ? null : [target.position[0] + 5, target.position[1]],
-          })),
-      }),
+      adjust: (_operation, { targets }) =>
+        targets.map(target => (target.position === null ? null : [target.position[0] + 5, target.position[1]])),
     };
     const mutatePosAndRotate = defineChannel<number>({
       channel: 'mutateNode',
@@ -456,16 +481,23 @@ describe('PointMark 坐标方向与偏移', () => {
         plotArea: { x: 0, y: 0, width: 200, height: 200 },
         ranges: { x: [0, 100] as [number, number], y: [0, 100] as [number, number] },
       }),
-      createFrame: (_op, _layout, ctx) =>
-        createCoordinateFrame('t07-plane', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
-          roleScales: ctx.scales,
-          mapRoles: values => (values.every(value => Number.isFinite(Number(value))) ? values.map(Number) : null),
-          projectMappedRoles: ([x, y]) => [x, y],
-          tangentAt: (_role, mapped) => {
-            observedMapped.push([...mapped]);
-            return [0, 1]; // 90 deg
+      createFrame: (_op, _layout, ctx) => {
+        const tangentAt = (mapped: ReadonlyArray<number>): [number, number] => {
+          observedMapped.push([...mapped]);
+          return [0, 1]; // 90 deg
+        };
+        return createCoordinateFrame(
+          't07-plane',
+          {
+            x: { scale: ctx.scales.x, tangentAt },
+            y: { scale: ctx.scales.y, tangentAt },
           },
-        }),
+          {
+            mapRoles: values => (values.every(value => Number.isFinite(Number(value))) ? values.map(Number) : null),
+            projectPoint: ([x, y]) => [x, y],
+          },
+        );
+      },
     });
     const spec = PlotSchema.parse({
       type: 'plot',

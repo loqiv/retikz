@@ -2,8 +2,8 @@ import type { IRChild } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateFrame, PlotWarning, PlotWarningReporter } from '../../contract';
-import type { MarkDataView } from '../../resolve';
+import type { CoordinateFrame, PlotWarning } from '../../contract';
+import type { MarkDataView, PlotWarningReporter } from '../../resolve';
 import type { PlotMark } from '../../schemas';
 import type { CompiledPlotPlan } from '../compile';
 import type { MarkProvenance } from '../provenance';

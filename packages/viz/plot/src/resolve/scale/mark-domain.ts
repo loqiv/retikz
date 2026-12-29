@@ -1,7 +1,7 @@
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type { CoordinateFrame, MarkChannels, MarkPositionResolution, PositionScale } from '../../contract';
+import type { CoordinateFrame, MarkChannels, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition, DomainPaddingTarget } from '../../providers';
 import type { IRPlotMark, IRPlotMarkDomainPadding, IRPlotScaleOperation, PlotMark } from '../../schemas';
@@ -9,6 +9,7 @@ import { PlotDomainPaddingKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
 import { resolveMarkInstances, resolveMarkOperation } from '../mark';
+import type { MarkPositionResolution } from '../position-adjustment';
 import { orientNumericRange, registerPositionScaleRebuilder } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
@@ -109,7 +110,7 @@ const calculateGroupPadding = (
 
   for (const [scope, observation] of observations) {
     const finalScale = observation.mapping.createScale(padding, observation.range);
-    const [start, end] = finalScale.range();
+    const [start, end] = finalScale.range;
 
     for (const sample of observation.samples) {
       if (
@@ -118,8 +119,8 @@ const calculateGroupPadding = (
       )
         continue;
 
-      const coordinate = sample.actual ?? finalScale.coordinate(sample.value);
-      const distance = (coordinate - start) * Math.sign(end - start);
+      const mappedValue = sample.actual ?? finalScale.map(sample.value);
+      const distance = (mappedValue - start) * Math.sign(end - start);
       if (
         !Number.isFinite(distance) ||
         (observation.fixed.lower === undefined && distance < sample.lower + observation.clearance.lower) ||
@@ -336,7 +337,7 @@ export const createMarkPaddingContext = ({
         const inner = mapping.createScale(frozenPadding, effectiveRange);
         const result: PositionScale = registerPositionScaleRebuilder(
           {
-            coordinate: inner.coordinate,
+            map: inner.map,
             domain: inner.domain,
             range: inner.range,
             ticks: inner.ticks,

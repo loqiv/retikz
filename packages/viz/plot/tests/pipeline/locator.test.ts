@@ -1451,10 +1451,10 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         const yScale = ctx.scales.y!;
         return createCoordinateFrame(
           'custom-anchor',
-          ['x', 'y'],
-          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          { x: { scale: xScale }, y: { scale: yScale } },
           {
-            roleScales: { x: xScale, y: yScale },
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
+            projectPoint: ([px, py]) => [px, py],
             projectCell: cell => {
               const x = cell.x ?? [0, 0];
               const y = cell.y ?? [0, 0];
@@ -1532,13 +1532,18 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         },
       }),
       createFrame: (_op, _layout, ctx) =>
-        createCoordinateFrame('custom-cell-no-anchor', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
-          roleScales: ctx.scales,
-          projectCell: () => {
-            projectCellCalls += 1;
-            return { position: [50, 60], shape: 'rectangle', minimumSize: { width: 20, height: 30 } };
+        createCoordinateFrame(
+          'custom-cell-no-anchor',
+          { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
+          {
+            mapRoles: ([x, y]) => [Number(x), Number(y)],
+            projectPoint: ([x, y]) => [x, y],
+            projectCell: () => {
+              projectCellCalls += 1;
+              return { position: [50, 60], shape: 'rectangle', minimumSize: { width: 20, height: 30 } };
+            },
           },
-        }),
+        ),
     });
 
     const inPlaceMutateChannel = defineChannel<number>({
@@ -1603,10 +1608,14 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         },
       }),
       createFrame: (_op, _layout, ctx) =>
-        createCoordinateFrame('default-contour-cell', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
-          roleScales: ctx.scales,
-          projectMappedRoles: ([x, y]) => [x, y],
-        }),
+        createCoordinateFrame(
+          'default-contour-cell',
+          { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
+          {
+            mapRoles: ([x, y]) => [Number(x), Number(y)],
+            projectPoint: ([x, y]) => [x, y],
+          },
+        ),
     });
     const defaultSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -1657,13 +1666,23 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
       }),
       createFrame: (_op, _layout, ctx) =>
-        createCoordinateFrame('t09-counting-coord', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
-          roleScales: ctx.scales,
-          projectCell: () => {
-            projectCellCalls += 1;
-            return { position: [40, 30], anchor: [45, 35], shape: 'rectangle', minimumSize: { width: 10, height: 10 } };
+        createCoordinateFrame(
+          't09-counting-coord',
+          { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
+          {
+            mapRoles: ([x, y]) => [Number(x), Number(y)],
+            projectPoint: ([x, y]) => [x, y],
+            projectCell: () => {
+              projectCellCalls += 1;
+              return {
+                position: [40, 30],
+                anchor: [45, 35],
+                shape: 'rectangle',
+                minimumSize: { width: 10, height: 10 },
+              };
+            },
           },
-        }),
+        ),
     });
     const symbolicPosChannel = defineChannel<string>({
       channel: 'symbolicPos',

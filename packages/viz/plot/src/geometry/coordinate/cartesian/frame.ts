@@ -1,5 +1,5 @@
 import type { PathCommand } from '@retikz/core';
-import type { Position } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, PositionScale } from '../../../contract';
 import { BuiltinPlotCoordinate } from '../../../schemas';
@@ -7,12 +7,21 @@ import { calculateUnitDirection } from '../../../shared';
 import { requireCellInterval } from '../../projection';
 import type { Cartesian1DCoordinateFrame, CartesianCoordinateFrame } from './types';
 
+const UNIT_X: Readonly<Vector2> = [1, 0];
+const UNIT_Y: Readonly<Vector2> = [0, 1];
+const returnUnitX = (): Readonly<Vector2> => UNIT_X;
+const returnUnitY = (): Readonly<Vector2> => UNIT_Y;
+const identityScreenExtent = (_mappedValues: ReadonlyArray<number>, screenExtent: number): number => screenExtent;
+
 const createCartesianCurveProjectors = (
-  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null,
-): Required<Pick<CoordinateFrame, 'projectSegment' | 'projectPolyline'>> => ({
-  projectSegment: (from, to) => {
-    const start = projectMappedRoles(from);
-    const end = projectMappedRoles(to);
+  projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null,
+): {
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+  projectPolyline: NonNullable<CoordinateFrame['projectPolyline']>;
+} => ({
+  projectSegment: ({ from, to }) => {
+    const start = projectPoint(from);
+    const end = projectPoint(to);
     return start && end
       ? [
           { kind: 'move', to: start },
@@ -23,7 +32,7 @@ const createCartesianCurveProjectors = (
   projectPolyline: (vertices, options) => {
     const commands: Array<PathCommand> = [];
     for (const vertex of vertices) {
-      const projected = projectMappedRoles(vertex);
+      const projected = projectPoint(vertex);
       if (projected === null) continue;
       commands.push({ kind: commands.length === 0 ? 'move' : 'line', to: projected });
     }
@@ -39,40 +48,38 @@ export const createCartesianCoordinate = (
   secondary: PositionScale,
 ): CartesianCoordinateFrame => {
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const x = primary.coordinate(values[0]);
-    const y = secondary.coordinate(values[1]);
+    const x = primary.map(values[0]);
+    const y = secondary.map(values[1]);
     return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
   };
 
-  const projectMappedRoles = (values: ReadonlyArray<number>): Position | null => {
-    const x = values[0];
-    const y = values[1];
+  const projectPoint = (mappedValues: ReadonlyArray<number>): Position | null => {
+    const x = mappedValues[0];
+    const y = mappedValues[1];
     return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
-  };
-
-  const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
-    const mapped = mapRoles(values);
-    return mapped === null ? null : projectMappedRoles(mapped);
   };
 
   return {
     type: BuiltinPlotCoordinate.Cartesian2D,
-    roles: ['x', 'y'],
-    primary,
-    secondary,
-    roleScales: { x: primary, y: secondary },
-    projectRoles,
-    mapRoles,
-    projectMappedRoles,
-    supportsClosedPath: true,
-    ...createCartesianCurveProjectors(projectMappedRoles),
-    tangentAt: role => (role === 'x' ? [1, 0] : role === 'y' ? [0, 1] : null),
-    adjustmentBoundary: {
-      isCyclic: () => false,
-      unitNormal: role => (role === 'x' ? [1, 0] : role === 'y' ? [0, 1] : null),
-      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>
-        role === 'x' || role === 'y' ? screenExtent : null,
+    roles: {
+      x: {
+        scale: primary,
+        cyclic: false,
+        tangentAt: returnUnitX,
+        boundaryNormalAt: returnUnitX,
+        screenExtentToRoleUnits: identityScreenExtent,
+      },
+      y: {
+        scale: secondary,
+        cyclic: false,
+        tangentAt: returnUnitY,
+        boundaryNormalAt: returnUnitY,
+        screenExtentToRoleUnits: identityScreenExtent,
+      },
     },
+    mapRoles,
+    projectPoint,
+    ...createCartesianCurveProjectors(projectPoint),
     projectCell: (cell, cellOptions) => {
       const [px0, px1] = requireCellInterval(cell, 'x');
       const [sy0, sy1] = requireCellInterval(cell, 'y');
@@ -96,40 +103,36 @@ export const createCartesian1DCoordinate = (
   origin: Position,
 ): Cartesian1DCoordinateFrame => {
   const [directionX, directionY] = calculateUnitDirection(angle);
+  const direction: Readonly<Vector2> = [directionX, directionY];
+  const returnDirection = (): Readonly<Vector2> => direction;
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-    const position = scale.coordinate(values[0]);
+    const position = scale.map(values[0]);
     return Number.isFinite(position) ? [position] : null;
   };
 
-  const projectMappedRoles = (values: ReadonlyArray<number>): Position | null => {
-    const position = values[0];
+  const projectPoint = (mappedValues: ReadonlyArray<number>): Position | null => {
+    const position = mappedValues[0];
     if (!Number.isFinite(position)) return null;
     return [origin[0] + directionX * position, origin[1] + directionY * position];
   };
 
-  const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
-    const mapped = mapRoles(values);
-    return mapped === null ? null : projectMappedRoles(mapped);
-  };
-
   return {
     type: BuiltinPlotCoordinate.Cartesian1D,
-    supportsPlotArea: false,
-    roles: ['x'],
+    plotAreaGeometry: null,
+    roles: {
+      x: {
+        scale,
+        cyclic: false,
+        tangentAt: returnDirection,
+        boundaryNormalAt: returnDirection,
+        screenExtentToRoleUnits: identityScreenExtent,
+      },
+    },
     angle,
     origin: [origin[0], origin[1]],
-    primary: scale,
-    roleScales: { x: scale },
-    projectRoles,
     mapRoles,
-    projectMappedRoles,
-    ...createCartesianCurveProjectors(projectMappedRoles),
-    tangentAt: role => (role !== 'x' ? null : [directionX, directionY]),
-    adjustmentBoundary: {
-      isCyclic: () => false,
-      unitNormal: role => (role !== 'x' ? null : [directionX, directionY]),
-      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => (role === 'x' ? screenExtent : null),
-    },
+    projectPoint,
+    ...createCartesianCurveProjectors(projectPoint),
   };
 };

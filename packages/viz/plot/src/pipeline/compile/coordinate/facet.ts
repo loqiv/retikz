@@ -9,9 +9,9 @@ import type {
   CoordinateAxisLayout,
   CoordinateFrame,
   MarkChannels,
-  PlotWarningReporter,
   PreparedPlotData,
 } from '../../../contract';
+import { extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -25,6 +25,7 @@ import type {
   MarkChannelResolution,
   MarkDataView,
   MarkPaddingContext,
+  PlotWarningReporter,
   ViewLayout,
   ViewPolicy,
   ViewResolution,
@@ -559,7 +560,7 @@ const compileFacetPanel = (
 
   const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const visibleAxisGuides = panelAxisGuides.filter(isAxisGuide);
-  validateCoordinateGuideBatch(frameResolution.frame, frameResolution.guides, visibleAxisGuides);
+  validateCoordinateGuideBatch(frameResolution.frame, visibleAxisGuides);
 
   const frameAxisGuides = panelFrameGuides.filter(isAxisGuide);
   const frameAxisLayoutByGuide = new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
@@ -572,7 +573,7 @@ const compileFacetPanel = (
       : new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
           resolveCoordinateAxes(frameResolution.frame, frameResolution.guides, {
             axes: resolveCoordinateAxisInputs(
-              frameResolution.frame.roleScales ?? {},
+              extractCoordinateRoleScales(frameResolution.frame.roles),
               missingAxisGuides,
               frameResolution.axisTicksByRole,
             ),

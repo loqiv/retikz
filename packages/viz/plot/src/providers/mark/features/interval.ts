@@ -7,26 +7,35 @@ import type {
   CellProjectionOptions,
   CoordinateCell,
   CoordinateFrame,
-  IntervalContext,
   MarkChannels,
   PositionScale,
 } from '../../../contract';
-import {
-  getChannelValueEvaluator,
-  getIntervalExtentBound,
-  getIntervalGroupField,
-  mapPositionInput,
-  PositionScaleContinuity,
-} from '../../../contract';
+import { coordinateRoleNames, PositionScaleContinuity } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectCell } from '../../../geometry';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
+import { getIntervalExtentBound, getIntervalGroupField, mapPositionInput } from '../position';
 import { mapRoleValue } from '../roles';
 import type { MarkDefinition } from '../types';
 
-type IntervalRoleContext = NonNullable<IntervalContext['byRole'][DimensionRole]>;
+type IntervalRoleContext = {
+  /** 当前角色的类别带宽 */
+  bandwidth: number;
+  /** 分组子带字段；配置 `group` 分组时存在，否则使用整条带宽 */
+  group?: string;
+  /** 分组取值到子带序号的映射，按数据首次出现顺序排列 */
+  seriesRank: Map<string | number, number>;
+  /** 单个子带宽度；无分组时等于 `bandwidth` */
+  subWidth: number;
+};
+
+/** 区间图元摆放上下文；每个区间图元构造一次并逐行复用，提供分类带宽与子带划分信息 */
+export type IntervalContext = {
+  /** 按坐标角色保存的分类带宽与子带划分上下文 */
+  byRole: Partial<Record<DimensionRole, IntervalRoleContext>>;
+};
 
 /** 为 band role 构建摆放上下文并按 group 切分等分子带，供 lowering 与 locator 共用 */
 const buildBandContext = (
@@ -42,39 +51,36 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-/** 构造区间图元分组子带摆放上下文供编译期单元投影使用（定位器直接消费下沉期正向事实）；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `roleScales` 或无正带宽时抛出 `RetikzPlotError` */
+/** 构造区间图元分组子带摆放上下文供编译期单元投影使用（定位器直接消费下沉期正向事实）；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `frame.roles.<role>.scale` 或无正带宽时抛出 `RetikzPlotError` */
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
   frame: CoordinateFrame,
   rows: Array<DataRecord>,
 ): IntervalContext | undefined => {
   const byRole: IntervalContext['byRole'] = {};
+  let hasRole = false;
 
-  for (const role of frame.roles) {
+  for (const role of coordinateRoleNames(frame.roles)) {
     const group = getIntervalGroupField(mark, role);
     if (group === undefined) continue;
-    const scale = frame.roleScales?.[role];
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) {
       throw new RetikzPlotError(
-        `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build grouped band cells`,
+        `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build grouped band cells`,
       );
     }
-    if (!Number.isFinite(scale.bandwidth) || (scale.bandwidth <= 0 && (rows.length > 0 || scale.domain().length > 0))) {
+    if (!Number.isFinite(scale.bandwidth) || (scale.bandwidth <= 0 && (rows.length > 0 || scale.domain.length > 0))) {
       throw new RetikzPlotError(
         `plot: interval mark bounds.${role}.group requires a band scale with positive bandwidth on role "${role}"`,
       );
     }
 
     byRole[role] = buildBandContext(scale.bandwidth, group, rows);
+    hasRole = true;
   }
 
-  return Object.keys(byRole).length === 0 ? undefined : { byRole };
+  return hasRole ? { byRole } : undefined;
 };
-
-type RoleOutputIntervalOptions = Readonly<{
-  frame: CoordinateFrame;
-  ctx?: IntervalContext;
-}>;
 
 /** 将单轴区间编码与比例尺计算为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
 const roleOutputIntervalOf = (
@@ -82,7 +88,8 @@ const roleOutputIntervalOf = (
   scale: PositionScale,
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
-  { frame, ctx }: RoleOutputIntervalOptions,
+  frame: CoordinateFrame,
+  ctx: IntervalContext | undefined,
 ): NumericRange | null => {
   const extent = getIntervalExtentBound(mark, role);
   if (extent !== undefined) {
@@ -92,8 +99,7 @@ const roleOutputIntervalOf = (
   }
 
   const group = getIntervalGroupField(mark, role);
-  const isDiscrete =
-    scale.continuity !== undefined ? scale.continuity === PositionScaleContinuity.Discrete : scale.bandwidth > 0;
+  const isDiscrete = scale.continuity === PositionScaleContinuity.Discrete;
   if (group !== undefined || isDiscrete) {
     if (group !== undefined && (!Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0)) {
       throw new RetikzPlotError(
@@ -119,7 +125,7 @@ const roleOutputIntervalOf = (
     return [center - scale.bandwidth / 2, center + scale.bandwidth / 2];
   }
 
-  const base = scale.coordinate(0);
+  const base = scale.map(0);
   const value = mapRoleValue(mark, role, row, scale);
   return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
 };
@@ -134,16 +140,15 @@ export const buildMarkCell = (
   if (mark.type !== PlotMark.Interval || !canProjectCell(frame)) return null;
 
   const cell: CoordinateCell = {};
-  const roleOptions: RoleOutputIntervalOptions = { frame, ctx };
-  for (const role of frame.roles) {
-    const scale = frame.roleScales?.[role];
+  for (const role of coordinateRoleNames(frame.roles)) {
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) {
       throw new RetikzPlotError(
-        `plot: interval mark under the ${frame.type} coordinate system requires roleScales.${role} to build cells`,
+        `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build cells`,
       );
     }
 
-    const interval = roleOutputIntervalOf(role, scale, mark, row, roleOptions);
+    const interval = roleOutputIntervalOf(role, scale, mark, row, frame, ctx);
     if (interval === null) return null;
     cell[role] = interval;
   }
@@ -168,7 +173,7 @@ export const collectCellProjectionResolvers = (
 
   for (const channelName in cellProjectionChannels) {
     if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const resolver = getChannelValueEvaluator(channels, channelName);
+    const resolver = channels.values?.[channelName];
     if (resolver !== undefined) projectionResolvers.push([cellProjectionChannels[channelName], resolver]);
   }
   return projectionResolvers;

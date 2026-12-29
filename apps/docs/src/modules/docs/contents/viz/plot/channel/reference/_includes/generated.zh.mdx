@@ -135,7 +135,7 @@ x、y、z 全部必填。
 
 ## 通道定义
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={56}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={57}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -179,7 +179,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelWriters"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelWriters</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={16}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -198,7 +198,7 @@ export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
+export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne<{
   node?: (node: IRNode, value: T, context: ChannelDeliveryContext) => void;
   path?: (path: IRPath, value: T, context: ChannelDeliveryContext) => void;
   nodeLabel?: (label: IRNodeLabel, value: T, context: ChannelDeliveryContext) => void;
@@ -223,7 +223,7 @@ export const LegendForm = {
 export type LegendForm = ValueOf<typeof LegendForm>;
 ```
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={33}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={34}>ChannelDefinition</ApiSourceLink>
 
 内置与自定义视觉通道共用同一注册、绑定和投递契约。
 省略 `deliver` 表示纯语义通道，求值器存入 `MarkChannels.values` 由图元或坐标系按语义消费；
@@ -240,7 +240,7 @@ export type LegendForm = ValueOf<typeof LegendForm>;
 | `T` (泛型) | `extends JsonValue = JsonValue`                                         | —      | 通道解析产出的视觉值类型                                                             |
 | `bind`     | `(context: ChannelBindingContext) => ChannelResolution<T> \| undefined` | —      | 结合已预处理的绑定上下文产出逐行求值器与可选图例描述符；无有效映射时返回 `undefined` |
 | `channel`  | `string`                                                                | —      | 通道全局唯一注册键                                                                   |
-| `deliver?` | `ChannelWriters<T>`                                                     | —      | 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费        |
+| `deliver?` | `ChannelDelivery<T>`                                                    | —      | 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费        |
 | `legend?`  | `LegendForm`                                                            | —      | 图例呈现形式；无图例的通道省略                                                       |
 
 </ApiTable>
@@ -254,7 +254,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   channel: string;
   legend?: LegendForm;
   bind: (context: ChannelBindingContext) => ChannelResolution<T> | undefined;
-  deliver?: ChannelWriters<T>;
+  deliver?: ChannelDelivery<T>;
 };
 ```
 
@@ -262,7 +262,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={45}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={46}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -274,7 +274,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 | ---------- | ------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
 | `bind`     | `(context: ChannelBindingContext) => ChannelResolution<JsonValue> \| undefined` | —      | 结合已预处理的绑定上下文产出逐行求值器与可选图例描述符；无有效映射时返回 `undefined` |
 | `channel`  | `string`                                                                        | —      | 通道全局唯一注册键                                                                   |
-| `deliver?` | `ChannelWriters<never>`                                                         | —      | 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入         |
+| `deliver?` | `ChannelDelivery<never>`                                                        | —      | 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入         |
 | `legend?`  | `LegendForm`                                                                    | —      | 图例呈现形式；无图例的通道省略                                                       |
 
 </ApiTable>
@@ -285,7 +285,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 ```ts
 export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'> & {
-  deliver?: ChannelWriters<never>;
+  deliver?: ChannelDelivery<never>;
 };
 ```
 
@@ -295,7 +295,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 
 ## 绑定上下文与映射能力
 
-#### <ApiSourceLink label={"ChannelBindingContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={180}>ChannelBindingContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelBindingContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={176}>ChannelBindingContext</ApiSourceLink>
 
 移除了完整 `IRPlot`、底层解析回调与行级诊断上报权限，统一由上层完成字段与比例尺预查；
 保留当前作用域的 `dataView` 以支持全列统计与自定义训练样本通道
@@ -346,7 +346,7 @@ export type ChannelBindingContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelMappingCapabilities"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={155}>ChannelMappingCapabilities</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelMappingCapabilities"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={153}>ChannelMappingCapabilities</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -354,15 +354,14 @@ export type ChannelBindingContext = Readonly<{
 
 <ApiTable>
 
-| 成员                                | 类型                                                                                                                        | 默认值 | 说明                                                                                                 |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| `readonly attribute`                | `(options?: AttributeMappingOptions) => ScaleResolution`                                                                    | —      | 解析绑定或合成比例尺操作为底层 `ScaleResolution`，与图例采样共享同一数学映射                         |
-| `readonly categoryDomain`           | `(values?: ReadonlyArray<unknown>, order?: NonNullable<IRDataFieldDefinition['order']>) => ReadonlyArray<string \| number>` | —      | 按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `fieldOrder`） |
-| `readonly direct`                   | `<T>(options: DirectChannelOptions<T>) => ChannelResolution<T>`                                                             | —      | 按直接字段解析契约校验并解析非比例尺视觉值（绑定 `scale` 时报错）                                    |
-| `readonly numeric`                  | `(options?: NumericChannelOptions) => ChannelResolution<number>`                                                            | —      | 按数值通道契约解析逐行有限数值与可选图例描述符                                                       |
-| `readonly paint`                    | `(options?: PaintChannelOptions) => ChannelResolution<IRPaintValue>`                                                        | —      | 按颜色比例尺契约解析逐行颜色值与图例描述符                                                           |
-| `readonly palette`                  | `Readonly<IRPlotPaletteResolution> \| undefined`                                                                            | —      | 当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状）                                 |
-| `readonly requireColorInterpolator` | `(schemeName: string) => (t: number) => string`                                                                             | —      | 按注册名称获取 `[0, 1] -> color` 配色插值函数；未注册时报错                                          |
+| 成员                      | 类型                                                                                                                        | 默认值 | 说明                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `readonly attribute`      | `(options?: AttributeMappingOptions) => ScaleResolution`                                                                    | —      | 解析绑定或合成比例尺操作为底层 `ScaleResolution`，与图例采样共享同一数学映射                         |
+| `readonly categoryDomain` | `(values?: ReadonlyArray<unknown>, order?: NonNullable<IRDataFieldDefinition['order']>) => ReadonlyArray<string \| number>` | —      | 按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `fieldOrder`） |
+| `readonly direct`         | `<T extends JsonValue>(options: DirectChannelOptions<T>) => ChannelResolution<T>`                                           | —      | 按直接字段解析契约校验并解析非比例尺视觉值（绑定 `scale` 时报错）                                    |
+| `readonly numeric`        | `(options?: NumericChannelOptions) => ChannelResolution<number>`                                                            | —      | 按数值通道契约解析逐行有限数值与可选图例描述符                                                       |
+| `readonly paint`          | `(options?: PaintChannelOptions) => ChannelResolution<IRPaintValue>`                                                        | —      | 按颜色比例尺契约解析逐行颜色值与图例描述符                                                           |
+| `readonly palette`        | `Readonly<IRPlotPaletteResolution> \| undefined`                                                                            | —      | 当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状）                                 |
 
 </ApiTable>
 
@@ -374,13 +373,12 @@ export type ChannelBindingContext = Readonly<{
 export type ChannelMappingCapabilities = Readonly<{
   numeric: (options?: NumericChannelOptions) => ChannelResolution<number>;
   paint: (options?: PaintChannelOptions) => ChannelResolution<IRPaintValue>;
-  direct: <T>(options: DirectChannelOptions<T>) => ChannelResolution<T>;
+  direct: <T extends JsonValue>(options: DirectChannelOptions<T>) => ChannelResolution<T>;
   attribute: (options?: AttributeMappingOptions) => ScaleResolution;
   categoryDomain: (
     values?: ReadonlyArray<unknown>,
     order?: NonNullable<IRDataFieldDefinition['order']>,
   ) => ReadonlyArray<string | number>;
-  requireColorInterpolator: (schemeName: string) => (t: number) => string;
   palette: Readonly<IRPlotPaletteResolution> | undefined;
 }>;
 ```
@@ -496,7 +494,7 @@ export type PaintChannelOptions = Readonly<{
 
 | 成员                          | 类型                                 | 默认值 | 说明                                                                                |
 | ----------------------------- | ------------------------------------ | ------ | ----------------------------------------------------------------------------------- |
-| `T` (泛型)                    | `—`                                  | —      | 原始字段解析成功时返回的视觉值类型                                                  |
+| `T` (泛型)                    | `extends JsonValue = JsonValue`      | —      | 原始字段解析成功时返回的视觉值类型                                                  |
 | `readonly expectedFieldType?` | `FieldMeasurementType`               | —      | 允许绑定的字段测量类型；省略表示不做类型限制，冲突时在绑定期报错                    |
 | `readonly parse`              | `(value: unknown) => T \| undefined` | —      | 将数据行中的原始字段值转换为目标视觉值；返回 `undefined` 表示该行跳过并触发行级诊断 |
 
@@ -507,7 +505,7 @@ export type PaintChannelOptions = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type DirectChannelOptions<T> = Readonly<{
+export type DirectChannelOptions<T extends JsonValue = JsonValue> = Readonly<{
   expectedFieldType?: FieldMeasurementType;
   parse: (value: unknown) => T | undefined;
 }>;
@@ -528,13 +526,12 @@ export type DirectChannelOptions<T> = Readonly<{
 
 <ApiTable>
 
-| 成员                      | 类型                                                | 默认值 | 说明                                                         |
-| ------------------------- | --------------------------------------------------- | ------ | ------------------------------------------------------------ |
-| `readonly defaultRange?`  | `ReadonlyArray<string> \| ReadonlyArray<number>`    | —      | 比例尺未显式声明 `range` 时的默认输出范围                    |
-| `readonly fieldType?`     | `FieldMeasurementType`                              | —      | 覆盖字段测量类型；省略时取 `context.fieldType`               |
-| `readonly interpolators?` | `ReadonlyMap<string, (fraction: number) => string>` | —      | 供自定义颜色插值比例尺使用的命名插值器映射                   |
-| `readonly operation?`     | `IRPlotScaleOperation`                              | —      | 显式指定或合成的比例尺操作；省略时取当前绑定 `context.scale` |
-| `readonly values?`        | `ReadonlyArray<IRDataScalarValue>`                  | —      | 覆盖训练值序列；省略时从 `dataView.rows` 按绑定字段提取标量  |
+| 成员                     | 类型                                             | 默认值 | 说明                                                         |
+| ------------------------ | ------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `readonly defaultRange?` | `ReadonlyArray<string> \| ReadonlyArray<number>` | —      | 比例尺未显式声明 `range` 时的默认输出范围                    |
+| `readonly fieldType?`    | `FieldMeasurementType`                           | —      | 覆盖字段测量类型；省略时取 `context.fieldType`               |
+| `readonly operation?`    | `IRPlotScaleOperation`                           | —      | 显式指定或合成的比例尺操作；省略时取当前绑定 `context.scale` |
+| `readonly values?`       | `ReadonlyArray<IRDataScalarValue>`               | —      | 覆盖训练值序列；省略时从 `dataView.rows` 按绑定字段提取标量  |
 
 </ApiTable>
 
@@ -548,7 +545,6 @@ export type AttributeMappingOptions = Readonly<{
   values?: ReadonlyArray<IRDataScalarValue>;
   fieldType?: FieldMeasurementType;
   defaultRange?: ReadonlyArray<string> | ReadonlyArray<number>;
-  interpolators?: ReadonlyMap<string, (fraction: number) => string>;
 }>;
 ```
 
@@ -566,7 +562,7 @@ export type AttributeMappingOptions = Readonly<{
 
 | 成员          | 类型                                                               | 默认值 | 说明                                                               |
 | ------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------------------------------ |
-| `categorical` | `Array<string>`                                                    | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
+| `categorical` | `Array<CssColorValue>`                                             | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
 | `diverging`   | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["diverging"]>`  | —      | 发散颜色比例尺（`diverging`）的默认配色方案名                      |
 | `sequential`  | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["sequential"]>` | —      | 连续顺序颜色比例尺（`sequential`）的默认配色方案名                 |
 | `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>`      | —      | 分类 `shape` 通道的默认形状序列                                    |
@@ -612,7 +608,7 @@ export type ChannelValueEvaluator<T extends JsonValue = JsonValue> = (row: DataR
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/mark/label.ts"} startLine={11}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/mark.ts"} startLine={7}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -620,10 +616,10 @@ export type ChannelValueEvaluator<T extends JsonValue = JsonValue> = (row: DataR
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称  | 类型 / 签名  | 说明           |
-| ------ | ----- | ------------ | -------------- |
-| 参数   | `row` | `DataRecord` | —              |
-| 返回值 | —     | `string`     | 该行的标签文本 |
+| 类别   | 名称  | 类型 / 签名  | 说明 |
+| ------ | ----- | ------------ | ---- |
+| 参数   | `row` | `DataRecord` | —    |
+| 返回值 | —     | `string`     | —    |
 
 </ApiTable>
 
@@ -647,11 +643,11 @@ export type LabelResolver = (row: DataRecord) => string;
 
 <ApiTable>
 
-| 成员          | 类型                                  | 默认值 | 说明                                                 |
-| ------------- | ------------------------------------- | ------ | ---------------------------------------------------- |
-| `T` (泛型)    | `—`                                   | —      | 通道解析产出的视觉值类型                             |
-| `descriptor?` | `ChannelScaleDescriptor`              | —      | 视觉通道比例尺描述符；无图例或无需向外暴露映射时省略 |
-| `evaluate`    | `(row: DataRecord) => T \| undefined` | —      | 逐行通道值求值器                                     |
+| 成员          | 类型                            | 默认值 | 说明                                                 |
+| ------------- | ------------------------------- | ------ | ---------------------------------------------------- |
+| `T` (泛型)    | `extends JsonValue = JsonValue` | —      | 通道解析产出的视觉值类型                             |
+| `descriptor?` | `ChannelScaleDescriptor`        | —      | 视觉通道比例尺描述符；无图例或无需向外暴露映射时省略 |
+| `evaluate`    | `ChannelValueEvaluator<T>`      | —      | 逐行通道值求值器                                     |
 
 </ApiTable>
 
@@ -660,8 +656,8 @@ export type LabelResolver = (row: DataRecord) => string;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ChannelResolution<T> = {
-  evaluate: (row: DataRecord) => T | undefined;
+export type ChannelResolution<T extends JsonValue = JsonValue> = {
+  evaluate: ChannelValueEvaluator<T>;
   descriptor?: ChannelScaleDescriptor;
 };
 ```
@@ -678,13 +674,13 @@ export type ChannelResolution<T> = {
 
 <ApiTable>
 
-| 成员         | 类型                     | 默认值 | 说明                                                 |
-| ------------ | ------------------------ | ------ | ---------------------------------------------------- |
-| `channel`    | `string`                 | —      | 对应的视觉通道注册名                                 |
-| `colorScale` | `ChannelScaleResolution` | —      | 颜色通道的比例尺解析结果                             |
-| `field?`     | `string`                 | —      | 绑定的数据字段名                                     |
-| `fieldType?` | `FieldMeasurementType`   | —      | 绑定字段的测量类型；类型未知时省略                   |
-| `scaleName?` | `string`                 | —      | 绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧 |
+| 成员         | 类型                   | 默认值 | 说明                                                 |
+| ------------ | ---------------------- | ------ | ---------------------------------------------------- |
+| `channel`    | `string`               | —      | 对应的视觉通道注册名                                 |
+| `colorScale` | `ColorScale`           | —      | 颜色通道的比例尺解析结果                             |
+| `field?`     | `string`               | —      | 绑定的数据字段名                                     |
+| `fieldType?` | `FieldMeasurementType` | —      | 绑定字段的测量类型；类型未知时省略                   |
+| `scaleName?` | `string`               | —      | 绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧 |
 
 </ApiTable>
 
@@ -694,7 +690,7 @@ export type ChannelResolution<T> = {
 
 ```ts
 export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
-  colorScale: ChannelScaleResolution;
+  colorScale: ColorScale;
 };
 ```
 
@@ -763,9 +759,9 @@ export type ValueChannelScaleDescriptor = ChannelScaleDescriptorBase & {
 
 <ApiTable>
 
-| 成员         | 类型                     | 默认值 | 说明                     |
-| ------------ | ------------------------ | ------ | ------------------------ |
-| `colorScale` | `ChannelScaleResolution` | —      | 颜色通道的比例尺解析结果 |
+| 成员         | 类型         | 默认值 | 说明                     |
+| ------------ | ------------ | ------ | ------------------------ |
+| `colorScale` | `ColorScale` | —      | 颜色通道的比例尺解析结果 |
 
 </ApiTable>
 
@@ -796,7 +792,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={63}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark.ts"} startLine={48}>MarkChannels</ApiSourceLink>
 
 `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；
 `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
@@ -811,12 +807,12 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 | 成员            | 类型                                                           | 默认值 | 说明                                                                                           |
 | --------------- | -------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `defaultColor?` | `string`                                                       | —      | 当前图层未绑定颜色时的默认系列色                                                               |
+| `defaultColor?` | `CssColorValue`                                                | —      | 当前图层未绑定颜色时的默认系列色                                                               |
 | `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                        | —      | 与实际通道映射同源的图例尺度描述                                                               |
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>` | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
 | `scopeStyle?`   | `IRGraphicStyle`                                               | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
 | `text?`         | `ChannelValueEvaluator<IRTextBlock>`                           | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
-| `values?`       | `Readonly<Partial<Record<string, ChannelValueEvaluator>>>`     | —      | 按通道名称索引的逐行视觉值求值函数                                                             |
+| `values?`       | `MarkChannels["values"]`                                       | —      | 按通道名称索引的逐行视觉值求值函数                                                             |
 
 </ApiTable>
 
@@ -826,11 +822,21 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 ```ts
 export type MarkChannels = {
-  defaultColor?: string;
+  defaultColor?: CssColorValue;
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueEvaluator<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
-  values?: Readonly<Partial<Record<string, ChannelValueEvaluator>>>;
+  values?: Readonly<
+    {
+      color?: ChannelValueEvaluator<CssColorValue>;
+      fill?: ChannelValueEvaluator<IRPaintValue>;
+      stroke?: ChannelValueEvaluator<IRPaintValue>;
+      size?: ChannelValueEvaluator<number>;
+      strokeWidth?: ChannelValueEvaluator<number>;
+      'ribbon.width'?: ChannelValueEvaluator<number>;
+      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
+    } & Record<string, ChannelValueEvaluator | undefined>
+  >;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -875,7 +881,7 @@ export type ChannelDeliveryContext = Readonly<{
 
 ## 共享默认值
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={13}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={12}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;
@@ -894,7 +900,7 @@ export const SIZE_MAX_RADIUS = 20;
 | 成员       | 类型                                        | 默认值 | 说明                                            |
 | ---------- | ------------------------------------------- | ------ | ----------------------------------------------- |
 | `channel`  | `string`                                    | —      | 创建的颜色类通道名称                            |
-| `deliver?` | `ChannelWriters<IRPaintValue>`              | —      | 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 |
+| `deliver?` | `ChannelDelivery<IRPaintValue>`             | —      | 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 |
 | `legend?`  | `ChannelDefinition<IRPaintValue>['legend']` | —      | 图例呈现形式；无图例时省略                      |
 
 </ApiTable>
@@ -907,7 +913,7 @@ export const SIZE_MAX_RADIUS = 20;
 export type ColorChannelDefinitionOptions = {
   channel: string;
   legend?: ChannelDefinition<IRPaintValue>['legend'];
-  deliver?: ChannelWriters<IRPaintValue>;
+  deliver?: ChannelDelivery<IRPaintValue>;
 };
 ```
 
@@ -948,7 +954,7 @@ export declare const createColorChannelDefinition: (
 
 ## 字段与取值
 
-#### <ApiSourceLink label={"getChannelField"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={8}>getChannelField</ApiSourceLink>
+#### <ApiSourceLink label={"getChannelField"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={66}>getChannelField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -975,7 +981,7 @@ export declare const getChannelField: (channel: IRPlotChannel) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"getChannelScale"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={16}>getChannelScale</ApiSourceLink>
+#### <ApiSourceLink label={"getChannelScale"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={74}>getChannelScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

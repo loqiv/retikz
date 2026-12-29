@@ -1,4 +1,5 @@
-import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
+import type { CoordinateFrame, MarkChannels } from '../../../contract';
+import type { InputMarkInstance } from '../../../providers';
 import type { IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import { compileIntervalMark } from './interval';

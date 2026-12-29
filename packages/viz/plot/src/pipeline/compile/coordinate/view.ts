@@ -10,7 +10,7 @@ import type {
   MarkChannels,
   PositionScalePolicy,
 } from '../../../contract';
-import { PositionScaleContinuity } from '../../../contract';
+import { coordinateRoleNames, PositionScaleContinuity } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import type { MarkDataView, MarkPaddingContext } from '../../../resolve';
@@ -41,13 +41,16 @@ const areRangesEqual = (left: NumericRange, right: NumericRange): boolean =>
   Math.abs(left[0] - right[0]) <= 1e-6 && Math.abs(left[1] - right[1]) <= 1e-6;
 
 /** 从坐标帧提取各位置角色当前生效的范围表 */
-export const extractFrameRoleRanges = (frame: CoordinateFrame): Partial<Record<DimensionRole, NumericRange>> =>
-  Object.fromEntries(
-    frame.roles.flatMap(role => {
-      const range = frame.roleScales?.[role]?.range();
-      return range === undefined ? [] : [[role, range]];
-    }),
-  ) as Partial<Record<DimensionRole, NumericRange>>;
+export const extractFrameRoleRanges = (frame: CoordinateFrame): Partial<Record<DimensionRole, NumericRange>> => {
+  const ranges: Partial<Record<DimensionRole, NumericRange>> = {};
+  const xRange = frame.roles.x.scale?.range;
+  if (xRange !== undefined) ranges.x = xRange;
+  const yRange = frame.roles.y?.scale?.range;
+  if (yRange !== undefined) ranges.y = yRange;
+  const zRange = frame.roles.z?.scale?.range;
+  if (zRange !== undefined) ranges.z = zRange;
+  return ranges;
+};
 
 /** 应用多视图轴间距偏移，并将源轴引导的显式网格标记延续到新对象 */
 export const withAxisGapPreservingExplicitGrid = (
@@ -166,9 +169,12 @@ export const collectMarkPlacementRangesInto = (
     },
     {
       boundaryRanges: context.boundaryRanges,
-      protectedRoles: context.frame.roles.filter(role =>
-        context.markPadding?.protects(context.frame.roleScales?.[role], view.mark),
-      ),
+      protectedRoles:
+        context.markPadding === undefined
+          ? undefined
+          : coordinateRoleNames(context.frame.roles).filter(role =>
+              context.markPadding!.protects(context.frame.roles[role]?.scale, view.mark),
+            ),
     },
   );
   if (markRanges === undefined) return false;
@@ -315,4 +321,4 @@ export const calculateLogicalRoleRanges = (
 
 /** 判断坐标帧是否具有可承载背景与区域锚点的二维绘图区 */
 export const hasPlotArea = (frame: CoordinateFrame | undefined): boolean =>
-  frame !== undefined && frame.supportsPlotArea !== false;
+  frame !== undefined && frame.plotAreaGeometry !== null;

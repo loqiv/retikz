@@ -67,19 +67,20 @@ const bandStub = (categories: Array<string>, range: [number, number]): PositionS
   const index = new Map(categories.map((cat, i) => [cat, i] as const));
 
   return {
-    coordinate: (value: unknown) => {
+    map: (value: unknown) => {
       const i = typeof value === 'string' ? index.get(value) : undefined;
       return i === undefined ? NaN : r0 + step * (i + 0.5);
     },
-    domain: () => categories,
+    domain: categories,
     get bandwidth() {
       return Math.abs(step);
     },
     get step() {
       return Math.abs(step);
     },
+    continuity: 'discrete',
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
-    range: () => [r0, r1],
+    range: [r0, r1],
   };
 };
 
@@ -88,17 +89,18 @@ const linearStub = (domain: [number, number], range: [number, number]): Position
   const [r0, r1] = range;
 
   return {
-    coordinate: (value: unknown) =>
+    map: (value: unknown) =>
       typeof value === 'number' && Number.isFinite(value) ? r0 + ((value - d0) / (d1 - d0)) * (r1 - r0) : NaN,
-    domain: () => [d0, d1],
+    domain: [d0, d1],
     get bandwidth() {
       return 0;
     },
     get step() {
       return 0;
     },
+    continuity: 'continuous',
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
-    range: () => [r0, r1],
+    range: [r0, r1],
   };
 };
 

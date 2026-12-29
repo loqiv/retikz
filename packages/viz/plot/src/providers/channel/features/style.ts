@@ -1,16 +1,12 @@
 import type { IRContextualColor } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition } from '../../../contract';
 import { ChannelTarget, defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { PlotNodeLabelRotateValue } from '../../../schemas';
-import {
-  parseDashPatternValue,
-  parsePlotContextualColor,
-  parsePlotNodeLabelRotate,
-  parsePlotNodeLabelTextColor,
-} from '../../../schemas';
+import { parsePlotContextualColor, parsePlotNodeLabelRotate } from '../../../schemas';
 import { LegendForm } from '../../../shared';
 
 /** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
@@ -40,6 +36,11 @@ const deliverLabelOpacity = (label: { opacity?: number }, value: number): void =
 const deliverLabelTextColor = (label: { textColor?: IRContextualColor }, value: IRContextualColor): void => {
   label.textColor = value;
 };
+
+const parseDashPatternValue = (value: unknown): Array<number> | undefined =>
+  Array.isArray(value) && value.length > 0 && value.every(item => isFiniteNumber(item) && item >= 0)
+    ? value
+    : undefined;
 
 /** 内置跨宿主通用视觉通道（每个通道名全仓唯一注册一次，按 `deliver` 键支持多宿主投递） */
 export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
@@ -146,7 +147,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
         return {
           evaluate: row => {
             const value = resolution.evaluate(row);
-            return value === undefined ? undefined : parsePlotNodeLabelTextColor(value);
+            return value === undefined ? undefined : parsePlotContextualColor(value);
           },
         };
       }

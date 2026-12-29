@@ -48,17 +48,15 @@ React / Vanilla authoring preserves omitted fields. The single coordinate schema
 
 ## Position projection constraints
 
-A frame that supports Position Adjustment splits placement into two capabilities from the same projection model. `mapRoles(values)` performs position-scale mapping only, and `projectMappedRoles(values)` projects that mapped role tuple to screen space. `projectRoles(values)` remains the ordinary composed entry.
+Every coordinate frame combines a canonical-prefix `roles` capability table (`x`, `x/y`, or `x/y/z`) with the same two-stage projection model: `mapRoles(roleValues)` performs position-scale mapping, and `projectPoint(mappedValues)` projects that mapped value vector to a screen point.
 
-| Capability           | Purpose                                                        |
-| -------------------- | -------------------------------------------------------------- |
-| `roleScales`         | Read final `PositionScale`, range, bandwidth, and step by role |
-| `mapRoles`           | Raw role values → scale-output tuple                           |
-| `projectMappedRoles` | Scale-output tuple → screen position                           |
-| `projectRoles`       | One-step composed projection without adjustments               |
-| `adjustmentBoundary` | Cyclic roles, boundary normals, and glyph-to-role conversion   |
+| Capability     | Purpose                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `roles`        | Per-role `scale`, `cyclic`, `tangentAt`, `boundaryNormalAt`, and `screenExtentToRoleUnits` in canonical order (required) |
+| `mapRoles`     | Raw role values → scale-output value vector (required)                                                                   |
+| `projectPoint` | Scale-output value vector → screen point (required)                                                                      |
 
-A custom coordinate can keep only `projectRoles` when placement is unused. Point placement requires both split projection functions; automatic containment additionally requires `roleScales` and `adjustmentBoundary`, and missing capabilities fail loudly.
+Point placement additionally requires `roles.<role>.scale`; automatic containment for non-cyclic roles also requires `roles.<role>.boundaryNormalAt` and `roles.<role>.screenExtentToRoleUnits`, and missing capabilities fail loudly.
 
 ## PlotViewSchema
 

@@ -1,15 +1,16 @@
 import { createDataView, FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
+import { getChannelField, getChannelScale } from '../../src/contract';
+import { readPositionValue } from '../../src/providers';
+import { createChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
 import {
-  getChannelField,
-  getChannelScale,
+  collectMarkFields,
+  createFieldCollector,
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
-  readPositionValue,
-} from '../../src/contract';
-import { createChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
-import { collectMarkFields, createFieldCollector, isSingleMark } from '../../src/resolve/mark';
+  isSingleMark,
+} from '../../src/resolve/mark';
 import { PointMarkSchema } from '../../src/schemas';
 
 describe('字段编码的消费', () => {

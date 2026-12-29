@@ -3,7 +3,7 @@ import { mergeGraphicStyle } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { ChannelDeliveryContext, ChannelValueEvaluator, ChannelWriters } from '../../../contract';
+import type { ChannelDelivery, ChannelDeliveryContext, ChannelValueEvaluator } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { LabelChannelDeliveryBinding, MarkChannelBindings } from '../../../resolve';
 import type { IRPlotMark } from '../../../schemas';
@@ -90,7 +90,7 @@ const bindLabelDelivery = <TTarget extends IRNodeLabel | IRPathLabel>(
 const collectMarkDeliveries = <TTarget extends IRNode | IRPath>(
   markBindings: MarkChannelBindings['mark'],
   pickWriter: (
-    deliver: ChannelWriters<never> | undefined,
+    deliver: ChannelDelivery<never> | undefined,
   ) => ((target: TTarget, value: never, context: ChannelDeliveryContext) => void) | undefined,
 ): Array<ChannelDeliveryEntry<TTarget>> => {
   const deliveries: Array<ChannelDeliveryEntry<TTarget>> = [];
@@ -105,7 +105,7 @@ const collectMarkDeliveries = <TTarget extends IRNode | IRPath>(
 const collectLabelDeliveriesByIndex = <TTarget extends IRNodeLabel | IRPathLabel>(
   labelBindings: MarkChannelBindings['labels'],
   pickWriter: (
-    deliver: ChannelWriters<never> | undefined,
+    deliver: ChannelDelivery<never> | undefined,
   ) => ((target: TTarget, value: never, context: ChannelDeliveryContext) => void) | undefined,
 ): Record<number, Array<ChannelDeliveryEntry<TTarget>>> | undefined => {
   if (labelBindings === undefined) return undefined;

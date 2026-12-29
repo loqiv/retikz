@@ -2,7 +2,7 @@ import type { CssColorValue, IRChild, IRNode, IRNodeDefault, IRPaintValue } from
 import type { Position } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
-import { getChannelValueEvaluator, getUnencodedMarkProperty } from '../../../contract';
+import { getUnencodedMarkProperty } from '../../../resolve';
 import type { CompiledIntervalMark } from '../../compile';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
@@ -36,15 +36,15 @@ export const lowerCompiledIntervalMark = (
 ): IRChild | null => {
   const { mark, locationSource, items } = compiled;
   const hasExplicitSeries = mark.encodings?.series !== undefined;
-  const colorOf = getChannelValueEvaluator(channels, 'color');
+  const colorOf = channels.values?.color;
   const authoredColor = mark.properties?.color;
   const defaultColor = authoredColor ?? channels.defaultColor;
   const placed: Array<PlacedCellItem> = [];
   let sharedShape: string | null | undefined;
   const paintFallback = {
-    fillOf: mark.encodings?.fill !== undefined && !colorOf ? getChannelValueEvaluator(channels, 'fill') : undefined,
+    fillOf: mark.encodings?.fill !== undefined && !colorOf ? channels.values?.fill : undefined,
     authoredFill: mark.properties?.fill,
-    strokeOf: mark.encodings?.stroke !== undefined ? getChannelValueEvaluator(channels, 'stroke') : undefined,
+    strokeOf: mark.encodings?.stroke !== undefined ? channels.values?.stroke : undefined,
     authoredStroke: mark.properties?.stroke,
   };
   const staticCellApplier = createStaticNodeApplier(mark);

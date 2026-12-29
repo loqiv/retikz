@@ -1,9 +1,33 @@
 import type { IRStrokeWidth } from '@retikz/core';
+import type { DataRecord } from '@retikz/data';
 import type { Vector2 } from '@retikz/math';
 
-import type { CoordinateFrame, InputMarkInstance, MarkAdjustmentTarget, MarkChannels } from '../../contract';
+import type { CoordinateFrame, MarkAdjustmentTarget, MarkChannels, MarkInstance } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
+
+/** 下沉、位置调整与域留白共同消费的实例来源 */
+export type InputMarkInstance =
+  | {
+      /** 实例来源种类：独立无数据实例 */
+      kind: 'single';
+    }
+  | {
+      /** 实例来源种类：逐行数据实例集合 */
+      kind: 'rows';
+      /** 变换后的有效数据行列表 */
+      rows: Array<DataRecord>;
+    };
+
+/** 将图元实例来源展开为稳定有序的实例列表；空行集返回空数组 */
+export const expandMarkInstances = (input: InputMarkInstance): Array<MarkInstance> =>
+  input.kind === 'single'
+    ? [{ kind: 'single' }]
+    : input.rows.map((row, transformedIndex) => ({ kind: 'row', row, transformedIndex }));
+
+/** 取得图元声明内稳定的实例键；独立实例返回 `'single'`，行实例返回变换后行索引字符串 */
+export const formatMarkInstanceKey = (instance: MarkInstance): string =>
+  instance.kind === 'single' ? 'single' : String(instance.transformedIndex);
 
 /** 逐点域留白的独立观测目标 */
 export type DomainPaddingTarget = {

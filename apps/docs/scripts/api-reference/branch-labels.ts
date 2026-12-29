@@ -101,6 +101,30 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'point', field: 'type', type: "'point'", label: { zh: '分类点位', en: 'Category points' } },
     { value: 'custom', field: 'params', label: { zh: '自定义', en: 'Custom' } },
   ],
+  '@retikz/plot#CoordinateRoles': [
+    {
+      value: '1d',
+      field: 'x',
+      label: { zh: '一维（x）', en: '1D (x)' },
+      and: [
+        { field: 'y', type: 'never' },
+        { field: 'z', type: 'never' },
+      ],
+    },
+    {
+      value: '2d',
+      field: 'y',
+      type: 'CoordinateRoleCapability',
+      label: { zh: '二维（x, y）', en: '2D (x, y)' },
+      and: [{ field: 'z', type: 'never' }],
+    },
+    {
+      value: '3d',
+      field: 'z',
+      type: 'CoordinateRoleCapability',
+      label: { zh: '三维（x, y, z）', en: '3D (x, y, z)' },
+    },
+  ],
   '@retikz/plot#CellGeometry': [
     { value: 'rect', field: 'kind', type: "'rect'", label: { zh: '矩形', en: 'Rectangle' } },
     { value: 'sector', field: 'kind', type: "'sector'", label: { zh: '环形扇区', en: 'Annular sector' } },

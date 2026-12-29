@@ -1,5 +1,4 @@
 import type { CssColorValue } from '@retikz/core';
-import { CssColorSchema } from '@retikz/core';
 import {
   BuiltinDataScale,
   coerceTimestamp,
@@ -15,16 +14,26 @@ import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { ChannelScaleResolution, PositionScale, PositionScalePolicy } from '../../contract';
-import { isScaleOperationOf } from '../../contract';
+import type { ColorScale, PositionScale, PositionScalePolicy } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
-import type { IRPlotScaleOperation } from '../../schemas';
+import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
+import { isValidCssColor } from '../../schemas';
 import { LegendForm } from '../../shared';
 import { formatHexColor, sampleSchemeColors } from './color';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext, DomainPaddingScale } from './types';
 
 const positionScaleRebuilders = new WeakMap<PositionScale, (nextRange: NumericRange) => PositionScale>();
+
+/** 判断比例尺操作是否为内置比例尺类型 */
+export const isBuiltinScaleOperation = (operation: IRPlotScaleOperation): operation is IRPlotScale =>
+  isBuiltinDataScale(operation.type);
+
+/** 判断比例尺操作的类型是否满足给定内置映射族守卫，并将操作对象窄化至对应内置分支 */
+export const isScaleOperationOf = <TType extends BuiltinDataScale>(
+  operation: IRPlotScaleOperation,
+  guard: (type: string) => type is TType,
+): operation is Extract<IRPlotScale, { type: TType }> => guard(operation.type);
 
 /** 绑定位置比例尺的内部不可变范围重建器，避免在公开 `PositionScale` 实例上暴露内部方法 */
 export const registerPositionScaleRebuilder = (
@@ -134,14 +143,15 @@ export const createPositionScale = (
     (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous);
 
   const scale: PositionScale = {
-    coordinate: value => {
+    map: value => {
       const result = initial.map(parseScaleScalar(value));
       if (result === undefined) return NaN;
       if (typeof result !== 'number' || !Number.isFinite(result))
         throw new RetikzPlotError(`position scale "${type}" must produce finite numbers`);
       return result;
     },
-    domain: () => initial.domain,
+    domain: initial.domain,
+    range: [rangeStart, rangeEnd] as const,
     bandwidth,
     step,
     continuity,
@@ -161,7 +171,6 @@ export const createPositionScale = (
           : d3TickFormat(low, high, count ?? 5);
       return { values, labels: values.map(value => format(value)) };
     },
-    range: (): NumericRange => [rangeStart, rangeEnd],
   };
 
   return registerPositionScaleRebuilder(scale, nextRange =>
@@ -203,13 +212,13 @@ export const createDomainPaddingScale = (
   mapping: ScaleResolution,
   name: string,
   policy: PositionScalePolicy,
-  reverse?: boolean,
+  options?: { reverse?: boolean; scaleType?: string },
 ): DomainPaddingScale => {
   const rebuild = mapping.rebuild;
   if (rebuild === undefined) throw new RetikzPlotError(`scale "${name}" does not support mark domainPadding`);
   const normalized = rebuild({ range: [0, 1], clamp: false });
   const discrete = policy.continuity === 'discrete';
-  const radial = policy.padding === 'radial';
+  const radial = options?.scaleType === BuiltinDataScale.Radial;
   const square = (value: number): number => Math.sign(value) * value * value;
   const normalize = (value: unknown): number => {
     const mapped = normalized.map(parseScaleScalar(value));
@@ -253,7 +262,7 @@ export const createDomainPaddingScale = (
         const padded = rebuild({ domain: discrete ? undefined : domain, range: nextRange });
         return { ...padded, range: [...next], rebuild: changes => build(changes.range ?? next) };
       };
-      return createPositionScale(build(effectiveRange), name, policy, reverse);
+      return createPositionScale(build(effectiveRange), name, policy, options?.reverse);
     },
   };
 };
@@ -264,7 +273,7 @@ export const resolveColorMapping = (
   values: Array<unknown>,
   context: ChannelScaleResolveContext,
   registry: ReadonlyMap<string, ScaleDefinition>,
-): ChannelScaleResolution => {
+): ColorScale => {
   const mathematical = buildDataScaleOperation(operation);
   const builtin = isScaleOperationOf(operation, isBuiltinDataScale);
   const ordinal = operation.type === 'ordinal';
@@ -331,7 +340,7 @@ export const resolveColorMapping = (
       const midpoint = (numericDomain[index - 1] + numericDomain[index]) / 2;
       if (midpoint !== numericDomain[index - 1] && midpoint !== numericDomain[index]) {
         const probe = mapping.map(midpoint);
-        return typeof probe === 'string' && CssColorSchema.safeParse(probe).success;
+        return isValidCssColor(probe);
       }
     }
     return false;
@@ -360,18 +369,17 @@ export const resolveColorMapping = (
   const validRangeColors = new Set<string>();
   const rangeColors: Array<CssColorValue> = [];
   for (const value of mapping.range) {
-    if (typeof value !== 'string' || !CssColorSchema.safeParse(value).success)
-      throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
+    if (!isValidCssColor(value)) throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     validRangeColors.add(value);
-    rangeColors.push(value as CssColorValue);
+    rangeColors.push(value);
   }
-  const edges = mapping.thresholds;
+  const thresholds = mapping.thresholds;
   const categories = legend === 'categories';
   const convert = (value: IRDataScalarValue | undefined): CssColorValue | undefined => {
     if (value === undefined) return undefined;
     const mapped = mapping.map(value);
     if (mapped === undefined) return undefined;
-    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && !CssColorSchema.safeParse(mapped).success))
+    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && !isValidCssColor(mapped)))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     return (
       isBuiltinGradientDataScale(operation.type) && /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
@@ -384,7 +392,7 @@ export const resolveColorMapping = (
     legendForm: legend === 'continuous' ? LegendForm.Ramp : LegendForm.Swatch,
     domain: legend === 'bins' ? [] : mapping.domain,
     range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? rangeColors[0]),
-    edges: edges === undefined ? undefined : [...edges],
+    thresholds: thresholds === undefined ? undefined : [...thresholds],
     scaleType: operation.type,
   };
 };

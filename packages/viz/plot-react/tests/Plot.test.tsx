@@ -50,13 +50,10 @@ const screenShift = definePositionAdjustment({
   kind: 'react-screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  bind: operation => ({
-    adjust: context =>
-      context.targets.map(target => ({
-        key: target.key,
-        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-      })),
-  }),
+  adjust: (operation, context) =>
+    context.targets.map(target =>
+      target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+    ),
 });
 
 const defaultPlot = {
@@ -423,7 +420,7 @@ describe('<Plot spec data> 薄包装', () => {
       channel: 'position.x',
       field: 'month',
     });
-    expect(lineage?.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(lineage?.view).toEqual({ kind: 'single', coordinateType: 'cartesian2D' });
   });
 
   it('lineage=false 时 React 链路解析保持关闭', () => {

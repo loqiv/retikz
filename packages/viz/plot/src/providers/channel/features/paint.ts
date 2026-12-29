@@ -1,6 +1,6 @@
 import type { IRPaintValue } from '@retikz/core';
 
-import type { AnyChannelDefinition, ChannelDefinition, ChannelWriters } from '../../../contract';
+import type { AnyChannelDefinition, ChannelDefinition, ChannelDelivery } from '../../../contract';
 import { defineChannel } from '../../../contract';
 
 /** 颜色类通道定义的配置选项 */
@@ -10,7 +10,7 @@ export type ColorChannelDefinitionOptions = {
   /** 图例呈现形式；无图例时省略 */
   legend?: ChannelDefinition<IRPaintValue>['legend'];
   /** 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 */
-  deliver?: ChannelWriters<IRPaintValue>;
+  deliver?: ChannelDelivery<IRPaintValue>;
 };
 
 /**

@@ -74,11 +74,9 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
   };
 
   for (const coordinateDefinition of options.coordinates?.values() ?? []) {
-    for (const def of coordinateDefinition.channels ?? []) {
+    for (const def of Object.values(coordinateDefinition.projection?.cellChannels ?? {})) {
       registerExtension(def, coordinateDefinition.type);
-    }
-    for (const channelName of Object.keys(coordinateDefinition.cellProjectionChannels ?? {})) {
-      cellProjectionChannels.add(channelName);
+      cellProjectionChannels.add(def.channel);
     }
   }
 

@@ -46,9 +46,14 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
         },
       }),
       createFrame: (_op, _layout, ctx) =>
-        createCoordinateFrame('compile-only-plane', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
-          roleScales: ctx.scales,
-        }),
+        createCoordinateFrame(
+          'compile-only-plane',
+          { x: { scale: ctx.scales.x }, y: { scale: ctx.scales.y } },
+          {
+            mapRoles: ([x, y]) => [Number(x), Number(y)],
+            projectPoint: ([px, py]) => [px, py],
+          },
+        ),
     });
 
     const customChannel = defineChannel<number>({

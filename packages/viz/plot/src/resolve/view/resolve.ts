@@ -4,7 +4,6 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { defaultOriginAxisTickSideOf } from '../../geometry';
 import type {
   IRPlot,
   IRPlotAxisGuide,
@@ -330,7 +329,7 @@ const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
     case 'side':
       return `side:${placement.side}`;
     case 'origin':
-      return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(guide.dimension)}`;
+      return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (guide.dimension === 'x' ? 'bottom' : 'left')}`;
     default:
       return `edge:${placement.edge}`;
   }

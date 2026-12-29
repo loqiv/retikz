@@ -110,17 +110,15 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 ## 位置投影约束
 
-支持 Position Adjustment 的 frame 把位置处理拆成两个同源能力：`mapRoles(values)` 只完成 position scale 映射，`projectMappedRoles(values)` 再把已映射 role tuple 投到屏幕。`projectRoles(values)` 保留为两者组合的普通投影入口。
+所有坐标帧统一采用按规范前缀（`x` / `x, y` / `x, y, z`）聚合的 `roles` 能力表与两段式位置投影：`mapRoles(roleValues)` 完成 position scale 映射，`projectPoint(mappedValues)` 再把已映射数值向量投到屏幕点。
 
-| 能力                 | 作用                                                       |
-| -------------------- | ---------------------------------------------------------- |
-| `roleScales`         | 按 role 读取最终 `PositionScale`、range、bandwidth 与 step |
-| `mapRoles`           | 原始 role values → scale 输出 tuple                        |
-| `projectMappedRoles` | scale 输出 tuple → 屏幕位置                                |
-| `projectRoles`       | 无 adjustment 时的一步组合入口                             |
-| `adjustmentBoundary` | 循环 role、边界法向与 glyph extent 的 role 单位换算        |
+| 能力           | 作用                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `roles`        | 按规范前缀聚合各角色的 `scale`、`cyclic`、`tangentAt`、`boundaryNormalAt`、`screenExtentToRoleUnits`（必填） |
+| `mapRoles`     | 原始 role values → scale 输出数值向量（必填）                                                                |
+| `projectPoint` | scale 输出数值向量 → 屏幕点坐标（必填）                                                                      |
 
-自定义 coordinate 不使用 placement 时可以只提供 `projectRoles`。Point 声明 placement 时必须同时提供两段投影；要求自动 containment 时还必须提供 `roleScales` 与 `adjustmentBoundary`，缺失能力会 fail-loud。
+Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循环角色要求自动 containment 时还必须提供 `roles.<role>.boundaryNormalAt` 与 `roles.<role>.screenExtentToRoleUnits`，缺失能力会 fail-loud。
 
 ## PlotViewSchema
 

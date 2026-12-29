@@ -19,25 +19,27 @@ import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const fakeScale = (
-  coordinate: (value: number) => number,
+  map: (value: number) => number,
   domain: ReadonlyArray<number> = [0, 1],
   scaleRange: readonly [number, number] = [0, 0],
 ): PositionScale => ({
-  coordinate: value => coordinate(value as number),
-  domain: () => domain,
+  map: value => map(value as number),
+  domain,
   bandwidth: 0,
   step: 0,
+  continuity: 'continuous',
   ticks: () => ({ values: [], labels: [] }),
-  range: () => [scaleRange[0], scaleRange[1]],
+  range: [scaleRange[0], scaleRange[1]],
 });
 
-const fakeTickScale = (coordinate: (value: number) => number, values: Array<number>): PositionScale => ({
-  coordinate: value => coordinate(value as number),
-  domain: () => [values[0], values[values.length - 1]],
+const fakeTickScale = (map: (value: number) => number, values: Array<number>): PositionScale => ({
+  map: value => map(value as number),
+  domain: [values[0], values[values.length - 1]],
   bandwidth: 0,
   step: 0,
+  continuity: 'continuous',
   ticks: () => ({ values, labels: values.map(value => String(value)) }),
-  range: () => [coordinate(values[0]), coordinate(values[values.length - 1])],
+  range: [map(values[0]), map(values[values.length - 1])],
 });
 
 const fakeBandScale = (
@@ -48,13 +50,14 @@ const fakeBandScale = (
     Math.max(...Object.values(coordinates)),
   ],
 ): PositionScale => ({
-  coordinate: value => coordinates[String(value)] ?? Number.NaN,
-  domain: () => Object.keys(coordinates),
+  map: value => coordinates[String(value)] ?? Number.NaN,
+  domain: Object.keys(coordinates),
   bandwidth,
   step: bandwidth,
+  continuity: 'discrete',
   ticks: () => ({ values: Object.keys(coordinates), labels: Object.keys(coordinates) }),
   tickKind: 'categorical',
-  range: () => [scaleRange[0], scaleRange[1]],
+  range: [scaleRange[0], scaleRange[1]],
 });
 
 const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) => {
@@ -64,18 +67,18 @@ const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext)
   const gridLayers = emitCoordinateGridLayers(
     frame,
     {
-      projectGridLine: ({ role, coordinate }) => {
-        if (!Number.isFinite(coordinate)) return null;
+      projectGridLine: ({ role, mappedValue }) => {
+        if (!Number.isFinite(mappedValue)) return null;
         if (role === 'x') {
           return [
-            { kind: 'move', to: [coordinate, plotArea.y] },
-            { kind: 'line', to: [coordinate, plotArea.y + plotArea.height] },
+            { kind: 'move', to: [mappedValue, plotArea.y] },
+            { kind: 'line', to: [mappedValue, plotArea.y + plotArea.height] },
           ];
         }
         if (role === 'y') {
           return [
-            { kind: 'move', to: [plotArea.x, coordinate] },
-            { kind: 'line', to: [plotArea.x + plotArea.width, coordinate] },
+            { kind: 'move', to: [plotArea.x, mappedValue] },
+            { kind: 'line', to: [plotArea.x + plotArea.width, mappedValue] },
           ];
         }
         return null;
@@ -241,7 +244,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
             text: 'x',
             padding: 10,
             placement: 'at-end',
-            shift: { along: -6, normal: 2 },
+            shift: { tangent: -6, normal: 2 },
             anchor: 'end',
           },
         },
@@ -264,12 +267,14 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     const scale = fakeTickScale(value => value * 10, [0, 5, 10]);
     const frame = createCoordinateFrame(
       'custom-line',
-      ['x'],
-      values => {
-        const value = Number(values[0]);
-        return Number.isFinite(value) ? [value * 10, 0] : null;
+      { x: { scale } },
+      {
+        mapRoles: values => {
+          const value = scale.map(values[0]);
+          return Number.isFinite(value) ? [value] : null;
+        },
+        projectPoint: ([px]) => (Number.isFinite(px) ? [px, 0] : null),
       },
-      { roleScales: { x: scale } },
     );
     const axisGuide: IRPlotAxisGuide = { type: 'axis', dimension: 'x', title: { text: 'u', placement: 'at-end' } };
     const ticks = scale.ticks();
@@ -280,7 +285,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
           layoutGenericAxis(
             frame,
             { guide: axisGuide, candidateTicks: ticks, visibleTicks: ticks },
-            { logicalRanges: { x: scale.range() }, fontSize: 11, textMeasurer: measureLabel },
+            { logicalRanges: { x: scale.range }, fontSize: 11, textMeasurer: measureLabel },
           ),
         ],
         { fontSize: 11 },
@@ -933,19 +938,18 @@ describe('管线导轨编排与自定义坐标轴', () => {
         const xScale = coordCtx.scales.x!;
         const yScale = coordCtx.scales.y!;
         const mapRoles = ([x, y]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
-          const px = xScale.coordinate(x);
-          const py = yScale.coordinate(y);
+          const px = xScale.map(x);
+          const py = yScale.map(y);
           return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
         };
-        const projectMappedRoles = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
+        const projectPoint = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
         return createCoordinateFrame(
           'custom-axis-band',
-          ['x', 'y'],
-          values => {
-            const mapped = mapRoles(values);
-            return mapped === null ? null : projectMappedRoles(mapped);
+          { x: { scale: xScale }, y: { scale: yScale } },
+          {
+            mapRoles,
+            projectPoint,
           },
-          { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
         );
       },
     });
@@ -1044,7 +1048,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       createFrame: (coord, layout, coordCtx) => ({
         ...customCoord.createFrame({ ...coord, type: 'custom-axis-band' }, layout, coordCtx),
         type: 'custom-axis-no-grid',
-        supportsSegmentProjection: false,
+        projectSegment: null,
       }),
     });
     expect(() =>
@@ -1108,7 +1112,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
                   title: {
                     text: '10',
                     placement: 'at-end',
-                    shift: { along: 120 },
+                    shift: { tangent: 120 },
                   },
                 }
               : {}),
@@ -1133,11 +1137,11 @@ describe('管线导轨编排与自定义坐标轴', () => {
     });
 
     // 与刻度标签同文 ("10") 的轴标题即使被向右 shift 120px 超出画布，也不应收缩 plotArea（严格仅检测 tickLabels）
-    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roleScales?.x?.range();
-    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roleScales?.x?.range();
+    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roles.x.scale?.range;
+    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roles.x.scale?.range;
     expect(rangeWith).toEqual(rangeWithout);
 
-    // 验证 cartesian2D refineAxisReserve 直接消费 AxisTextLayout.size，不额外调用 textMeasurer
+    // 验证 cartesian2D 内部溢出收敛与缓存复用直接消费 AxisTextLayout.size，不额外调用 textMeasurer
     let measureCalls = 0;
     const countingMeasurer = (input: Parameters<typeof measureLabel>[0]) => {
       measureCalls += 1;
@@ -1170,7 +1174,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       layout: { width: 320, height: 220 },
       textMeasurer: countingMeasurer,
     });
-    // layoutPlotArea（4 次：x 2 刻度 + y 2 刻度）+ layoutCartesianAxis（4 次：x 2 刻度 + y 2 刻度）= 8 次；refineAxisReserve 为 0 次
+    // layoutPlotArea（4 次：x 2 刻度 + y 2 刻度）+ layoutCartesianAxis（4 次：x 2 刻度 + y 2 刻度）= 8 次；内部溢出检测与缓存复用为 0 次
     expect(measureCalls).toBe(8);
   });
 

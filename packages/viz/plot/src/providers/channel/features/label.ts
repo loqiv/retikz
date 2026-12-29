@@ -1,5 +1,6 @@
 import type { IRFont, NodeLabelPlacement } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition } from '../../../contract';
 import { ChannelTarget, defineChannel } from '../../../contract';
@@ -10,8 +11,10 @@ import {
   parsePlotNodeLabelPlacement,
   parsePlotNodeLabelPosition,
   parsePlotPathLabelPosition,
-  parsePositiveFontSize,
 } from '../../../schemas';
+
+const parsePositiveFontSize = (value: unknown): number | undefined =>
+  isFiniteNumber(value) && value > 0 ? value : undefined;
 
 const deliverFontLeaf =
   <TKey extends keyof IRFont>(leaf: TKey) =>

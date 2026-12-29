@@ -53,13 +53,10 @@ const screenShift = definePositionAdjustment({
   kind: 'screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  bind: operation => ({
-    adjust: context =>
-      context.targets.map(target => ({
-        key: target.key,
-        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-      })),
-  }),
+  adjust: (operation, context) =>
+    context.targets.map(target =>
+      target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+    ),
 });
 
 const defaultPlot = {
@@ -305,7 +302,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     expect(result.lineage.dataReference).toBe('sales');
     expect(result.lineage.marks[0]?.rowValues).toEqual([{ revenue: 10 }]);
     expect(result.lineage.scales?.map(scale => scale.name)).toEqual(['x', 'y']);
-    expect(result.lineage.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(result.lineage.view).toEqual({ kind: 'single', coordinateType: 'cartesian2D' });
   });
 
   it('lineage=false 时保持原有 SVG 字符串返回值', () => {

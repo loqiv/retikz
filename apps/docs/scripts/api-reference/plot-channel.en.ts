@@ -626,7 +626,6 @@ const translations: Partial<Record<string, string>> = {
     'Overrides training sample values; defaults to scalar values extracted from `dataView.rows` for the bound field',
   '覆盖字段测量类型；省略时取 `context.fieldType`': 'Overrides field measurement type; defaults to `context.fieldType`',
   '比例尺未显式声明 `range` 时的默认输出范围': 'Fallback output range when the scale operation omits `range`',
-  供自定义颜色插值比例尺使用的命名插值器映射: 'Named interpolator map for custom color-interpolating scales',
   视觉通道绑定阶段可用的预绑定映射能力集合: 'Pre-bound mapping capabilities available during visual channel binding',
   按数值通道契约解析逐行有限数值与可选图例描述符:
     'Resolves per-row finite numeric values and an optional legend descriptor under the numeric channel contract',
@@ -638,8 +637,6 @@ const translations: Partial<Record<string, string>> = {
     'Resolves a bound or synthesized scale operation into a `ScaleResolution` shared with legend sampling',
   '按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `fieldOrder`）':
     'Derives an ordered categorical domain from values (defaults to the bound field column and `fieldOrder`)',
-  '按注册名称获取 `[0, 1] -> color` 配色插值函数；未注册时报错':
-    'Looks up a registered `[0, 1] -> color` scheme interpolator; throws if unregistered',
   视觉通道绑定上下文: 'Visual channel binding context',
   '移除了完整 `IRPlot`、底层解析回调与行级诊断上报权限，统一由上层完成字段与比例尺预查；\n保留当前作用域的 `dataView` 以支持全列统计与自定义训练样本通道':
     'Omits full `IRPlot`, low-level scale resolvers, and row diagnostic reporting—field and scale lookup are prepared upstream; retains the scoped `dataView` for column statistics and custom training samples.',
