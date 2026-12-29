@@ -21,17 +21,17 @@ import {
   AxisTickEndpointAffect,
 } from '../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, buildGuideTextMeasurement } from '../../../shared';
-import type { Segment } from '../_shared';
+import type { Segment, TickLabelLayoutOptions } from '../_shared';
 import {
   axisLineConfigOf,
   axisLineStyleOf,
   axisTickLabelGapOf,
   axisTickLabelStyleOf,
-  calculateAxisTickLength,
   axisTickLineStyleOf,
   axisTitleOf,
   axisTitleRotationOf,
   axisTitleTextStyleOf,
+  calculateAxisTickLength,
   calculateShiftedAxisTitlePosition,
   finalizeAxisLayout,
   fixedAxisTickLabelRotationOf,
@@ -47,7 +47,28 @@ const CROSSING_CORNER_VECTOR = {
   [AxisCrossingCorner.BottomLeft]: [-1, 1],
 } as const satisfies Record<AxisCrossingCorner, Readonly<Vector2>>;
 
-type AxisGuideValue = IRDataScalarValue;
+type CartesianTickEntry = {
+  value: IRDataScalarValue;
+  label: string;
+  projected: number;
+};
+
+type StraightAxisGeometry = Readonly<{
+  axisRange: readonly [number, number];
+  lineTangent: Readonly<Vector2>;
+  uprightTangent: Readonly<Vector2>;
+  tickShapeTangent: Readonly<Vector2>;
+  normal: Readonly<Vector2>;
+  origin: Readonly<Position>;
+  pointAt: (scalar: number) => Position;
+}>;
+
+type StraightAxisLayoutOptions = Readonly<{
+  allowCrossing: boolean;
+  preRotateLabelSupport: boolean;
+  titleFallbackRotation: number | undefined;
+  tickLabelLayoutOptions: TickLabelLayoutOptions;
+}>;
 
 const axisCrossingConfigOf = (guide: IRPlotAxisGuide): IRPlotAxisCrossing | undefined =>
   guide.crossing !== undefined && guide.crossing !== false ? guide.crossing : undefined;
@@ -57,7 +78,7 @@ const axisCrossingCornerOf = (guide: IRPlotAxisGuide): AxisCrossingCorner | unde
   return crossing !== undefined && crossing.label === AxisCrossingLabelPolicy.Corner ? crossing.corner : undefined;
 };
 
-const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean => {
+const isCrossingTickValue = (guide: IRPlotAxisGuide, value: IRDataScalarValue): boolean => {
   const crossing = axisCrossingConfigOf(guide);
   if (crossing === undefined) return false;
   const crossingValue = crossing.value ?? 0;
@@ -66,10 +87,10 @@ const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boo
     : String(crossingValue) === String(value);
 };
 
-const shouldHideCrossingTickLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
+const shouldHideCrossingTickLabel = (guide: IRPlotAxisGuide, value: IRDataScalarValue): boolean =>
   axisCrossingConfigOf(guide)?.label === AxisCrossingLabelPolicy.Hide && isCrossingTickValue(guide, value);
 
-const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
+const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: IRDataScalarValue): boolean =>
   axisCrossingConfigOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
 
 const axisTickEndpointPolicyOf = (guide: IRPlotAxisGuide): IRPlotAxisTickEndpoint | undefined => {
@@ -132,21 +153,10 @@ const cartesianAxisSideFromEdge = (edge: string): Side => {
       `plot: cartesian axis edge placement must be one of top, right, bottom, or left (got "${edge}")`,
     );
   }
-
   return edge;
 };
 
 const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
-  const assertCartesianAxisSideCompatible = (side: Side, isXAxis: boolean): void => {
-    if (isXAxis && side !== 'top' && side !== 'bottom') {
-      throw new RetikzPlotError(`plot: cartesian x axis only supports top or bottom side placement (got "${side}")`);
-    }
-
-    if (!isXAxis && side !== 'left' && side !== 'right') {
-      throw new RetikzPlotError(`plot: cartesian y axis only supports left or right side placement (got "${side}")`);
-    }
-  };
-
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
     return isX ? 'bottom' : 'left';
@@ -158,34 +168,20 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
       : placement.kind === AxisPlacementKind.Origin
         ? (placement.tickSide ?? (isX ? 'bottom' : 'left'))
         : placement.side;
-  if (placement.kind === AxisPlacementKind.Origin) {
-    if (isX && side !== 'top' && side !== 'bottom') {
-      throw new RetikzPlotError(`plot: cartesian x origin axis tickSide must be top or bottom (got "${side}")`);
-    }
-
-    if (!isX && side !== 'left' && side !== 'right') {
-      throw new RetikzPlotError(`plot: cartesian y origin axis tickSide must be left or right (got "${side}")`);
-    }
+  const isValid = isX ? side === 'top' || side === 'bottom' : side === 'left' || side === 'right';
+  if (!isValid) {
+    const axisName = isX ? 'x' : 'y';
+    const expected = isX ? 'top or bottom' : 'left or right';
+    const qualifier = placement.kind === AxisPlacementKind.Origin ? 'origin axis tickSide' : 'axis only supports';
+    throw new RetikzPlotError(
+      placement.kind === AxisPlacementKind.Origin
+        ? `plot: cartesian ${axisName} ${qualifier} must be ${expected} (got "${side}")`
+        : `plot: cartesian ${axisName} ${qualifier} ${expected} side placement (got "${side}")`,
+    );
   }
-
-  assertCartesianAxisSideCompatible(side, isX);
 
   return side;
 };
-
-type CartesianTickEntry = {
-  value: AxisGuideValue;
-  label: string;
-  projected: number;
-};
-
-type Cartesian1DGeometry = Readonly<{
-  tangent: Readonly<Vector2>;
-  normal: Readonly<Vector2>;
-  shiftedOrigin: Readonly<Position>;
-  axisRange: readonly [number, number];
-  pointAtScalar: (scalar: number) => Position;
-}>;
 
 const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
   const placement = guide.placement;
@@ -207,6 +203,9 @@ const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; off
   );
 };
 
+const normalHalfExtentOf = (normal: Readonly<Vector2>, width: number, height: number): number =>
+  (Math.abs(normal[0]) * width + Math.abs(normal[1]) * height) / 2;
+
 const buildAxisBaselineLayout = (guide: IRPlotAxisGuide, axisLine: Segment): AxisBaselineLayout | undefined => {
   if (axisLineStyleOf(guide) === false) return undefined;
   const arrow = axisLineArrowsOf(guide);
@@ -224,129 +223,155 @@ const collectVisibleTickMarkEntries = (
   entries: ReadonlyArray<CartesianTickEntry>,
   axisRange: readonly [number, number],
   tickLength: number,
+  allowCrossing: boolean,
 ): Array<CartesianTickEntry> =>
   entries.filter(entry => {
-    if (axisCrossingConfigOf(guide)?.tick === AxisCrossingTickPolicy.Hide && isCrossingTickValue(guide, entry.value)) {
+    if (
+      allowCrossing &&
+      axisCrossingConfigOf(guide)?.tick === AxisCrossingTickPolicy.Hide &&
+      isCrossingTickValue(guide, entry.value)
+    ) {
       return false;
     }
     return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
   });
 
-const buildCartesian1DTickLabels = (
+/** 笛卡尔一维与二维共用的直线轴布局核心：统一基线、刻度、标签与标题的向量几何排布 */
+const layoutStraightAxis = (
   guide: IRPlotAxisGuide,
-  ctx: Cartesian1DGuideContext,
-  entries: ReadonlyArray<CartesianTickEntry>,
-  geometry: Cartesian1DGeometry,
-): Array<AxisTextLayout> => {
-  const tickLabelStyle = axisTickLabelStyleOf(guide);
-  if (tickLabelStyle === false) return [];
-
-  const measure = ctx.textMeasurer;
-  const { fontSize } = ctx;
-  const tickLength = calculateAxisTickLength(guide);
-  const tickLabelGap = axisTickLabelGapOf(guide);
-  const fixedRotate = fixedAxisTickLabelRotationOf(guide, geometry.tangent) ?? 0;
-  const cornerLabels: Array<AxisTextLayout> = [];
-  const layoutLabels: Array<AxisTextLayout> = [];
-
-  for (const entry of entries) {
-    if (shouldHideCrossingTickLabel(guide, entry.value)) continue;
-    if (shouldHideEndpointTickLabel(guide, entry.projected, geometry.axisRange, tickLength)) continue;
-
-    const point = geometry.pointAtScalar(entry.projected);
-    const isCornerLabel = shouldUseCrossingCornerLabel(guide, entry.value);
-    const size = measure(buildGuideTextMeasurement(entry.label, tickLabelStyle, fontSize));
-    const position: Position = isCornerLabel
-      ? (() => {
-          const vector = CROSSING_CORNER_VECTOR[axisCrossingCornerOf(guide) ?? AxisCrossingCorner.BottomLeft];
-          const distance = tickLength + tickLabelGap + fontSize / 2;
-          return [point[0] + vector[0] * distance, point[1] + vector[1] * distance];
-        })()
-      : (() => {
-          const rotated = calculateRotatedBoxSize(size, fixedRotate);
-          const support =
-            (Math.abs(geometry.normal[0]) * rotated.width + Math.abs(geometry.normal[1]) * rotated.height) / 2;
-          const distance = tickLength + tickLabelGap + support;
-          return [point[0] + geometry.normal[0] * distance, point[1] + geometry.normal[1] * distance];
-        })();
-    const item: AxisTextLayout = {
-      text: entry.label,
-      position,
-      size,
-      ...(isCornerLabel && tickLabelStyle.rotate !== undefined ? { rotate: tickLabelStyle.rotate } : {}),
-      ...(tickLabelStyle.textAlign !== undefined ? { textAlign: tickLabelStyle.textAlign } : {}),
-    };
-
-    if (isCornerLabel) cornerLabels.push(item);
-    else layoutLabels.push(item);
-  }
-
-  return [
-    ...layoutTickLabels(guide, layoutLabels, {
-      mode: 'generic',
-      axis: 'both',
-      axisTangent: geometry.tangent,
-      autoRotateNormal: geometry.normal,
-    }),
-    ...cornerLabels,
-  ];
-};
-
-const buildCartesian1DTitleLayout = (
-  guide: IRPlotAxisGuide,
-  ctx: Cartesian1DGuideContext,
-  labels: ReadonlyArray<AxisTextLayout>,
-  geometry: Cartesian1DGeometry,
-): AxisTextLayout | undefined => {
-  const title = axisTitleOf(guide);
-  if (title === null) return undefined;
-
-  const measure = ctx.textMeasurer;
-  const { fontSize, labelGap: configuredLabelGap } = ctx;
+  {
+    textMeasurer: measure,
+    fontSize,
+    labelGap: configuredLabelGap,
+  }: Pick<Cartesian1DGuideContext, 'textMeasurer' | 'fontSize' | 'labelGap'>,
+  ticks: { values: ReadonlyArray<IRDataScalarValue>; labels: ReadonlyArray<string> },
+  projectScalar: (value: IRDataScalarValue) => number,
+  geometry: StraightAxisGeometry,
+  options: StraightAxisLayoutOptions,
+): CoordinateAxisLayout | null => {
+  const { axisRange, lineTangent, uprightTangent, tickShapeTangent, normal, origin, pointAt } = geometry;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const tickLength = calculateAxisTickLength(guide);
+  const tickLabelGap = axisTickLabelGapOf(guide);
+  const tickLineStyle = axisTickLineStyleOf(guide);
+  const shapeTickEnabled = hasAxisTickShape(guide);
+  const tickLabelStyle = axisTickLabelStyleOf(guide);
+  const showLabels = tickLabelStyle !== false;
+  const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
 
-  const lineTangent: Readonly<Vector2> =
-    geometry.axisRange[1] >= geometry.axisRange[0] ? geometry.tangent : [-geometry.tangent[0], -geometry.tangent[1]];
+  const tickEntries: Array<CartesianTickEntry> = needTickEntries
+    ? ticks.values.map((value, index) => ({
+        value,
+        label: ticks.labels[index],
+        projected: projectScalar(value),
+      }))
+    : [];
+  const visibleTickMarkEntries =
+    tickLineStyle !== false || shapeTickEnabled
+      ? collectVisibleTickMarkEntries(guide, tickEntries, axisRange, tickLength, options.allowCrossing)
+      : [];
 
-  // 1D 轴省略或 auto 连续保持屏幕水平，不随角度跳变；旋转基于正立轴向，锚点与沿轴偏移跟随数据递增方向
-  const rotate = axisTitleRotationOf(title, undefined, geometry.tangent);
-  const titleStyle = axisTitleTextStyleOf(title, lineTangent);
-  const titlePadding = title.padding ?? labelGap;
-  const unrotatedSize = measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize));
-  const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
+  const baseline = buildAxisBaselineLayout(guide, [pointAt(axisRange[0]), pointAt(axisRange[1])]);
+  const tickLines: Array<Segment> | undefined =
+    tickLineStyle === false || visibleTickMarkEntries.length === 0
+      ? undefined
+      : visibleTickMarkEntries.map(entry => {
+          const point = pointAt(entry.projected);
+          return [point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]];
+        });
+  const tickShapes: Array<AxisTickShapePlacement> | undefined =
+    !shapeTickEnabled || visibleTickMarkEntries.length === 0
+      ? undefined
+      : visibleTickMarkEntries.map(entry => ({
+          point: pointAt(entry.projected),
+          normal: [normal[0], normal[1]],
+          tangent: [tickShapeTangent[0], tickShapeTangent[1]],
+        }));
 
-  let labelBand = 0;
-  for (const label of labels) {
-    const size = calculateRotatedBoxSize(label.size, label.rotate ?? 0);
-    const position = label.position;
-    const normalDistance =
-      (position[0] - geometry.shiftedOrigin[0]) * geometry.normal[0] +
-      (position[1] - geometry.shiftedOrigin[1]) * geometry.normal[1];
-    const halfExtent = (Math.abs(geometry.normal[0]) * size.width + Math.abs(geometry.normal[1]) * size.height) / 2;
-    const band = Math.max(0, normalDistance) + halfExtent;
-    if (band > labelBand) labelBand = band;
-  }
+  const tickLabels: Array<AxisTextLayout> = showLabels
+    ? (() => {
+        const fixedRotate = options.preRotateLabelSupport
+          ? (fixedAxisTickLabelRotationOf(guide, uprightTangent) ?? 0)
+          : 0;
+        const cornerLabels: Array<AxisTextLayout> = [];
+        const layoutLabels: Array<AxisTextLayout> = [];
 
-  const titleSupport =
-    (Math.abs(geometry.normal[0]) * titleSize.width + Math.abs(geometry.normal[1]) * titleSize.height) / 2;
-  const labelOffset = Math.max(tickLength, labelBand) + titlePadding + titleSupport;
-  const placementRatio = pathLabelPositionRatioOf(title.placement);
-  const baseScalar = geometry.axisRange[0] + (geometry.axisRange[1] - geometry.axisRange[0]) * placementRatio;
-  const basePoint = geometry.pointAtScalar(baseScalar);
-  const basePosition: Position = [
-    basePoint[0] + geometry.normal[0] * labelOffset,
-    basePoint[1] + geometry.normal[1] * labelOffset,
-  ];
-  const position = calculateShiftedAxisTitlePosition(basePosition, lineTangent, geometry.normal, title.shift);
+        for (const entry of tickEntries) {
+          if (options.allowCrossing && shouldHideCrossingTickLabel(guide, entry.value)) continue;
+          if (shouldHideEndpointTickLabel(guide, entry.projected, axisRange, tickLength)) continue;
 
-  return {
-    text: title.text,
-    position,
-    size: unrotatedSize,
-    ...(rotate !== undefined ? { rotate } : {}),
-    ...(titleStyle.textAlign !== undefined ? { textAlign: titleStyle.textAlign } : {}),
-  };
+          const anchor = pointAt(entry.projected);
+          const isCornerLabel = options.allowCrossing && shouldUseCrossingCornerLabel(guide, entry.value);
+          const size = measure(buildGuideTextMeasurement(entry.label, tickLabelStyle, fontSize));
+          let position: Position;
+          if (isCornerLabel) {
+            const vector = CROSSING_CORNER_VECTOR[axisCrossingCornerOf(guide) ?? AxisCrossingCorner.BottomLeft];
+            const distance = tickLength + tickLabelGap + fontSize / 2;
+            position = [anchor[0] + vector[0] * distance, anchor[1] + vector[1] * distance];
+          } else {
+            const box = options.preRotateLabelSupport ? calculateRotatedBoxSize(size, fixedRotate) : size;
+            const distance = tickLength + tickLabelGap + normalHalfExtentOf(normal, box.width, box.height);
+            position = [anchor[0] + normal[0] * distance, anchor[1] + normal[1] * distance];
+          }
+
+          const item: AxisTextLayout = {
+            text: entry.label,
+            position,
+            size,
+            ...(isCornerLabel && tickLabelStyle.rotate !== undefined ? { rotate: tickLabelStyle.rotate } : {}),
+            ...(tickLabelStyle.textAlign !== undefined ? { textAlign: tickLabelStyle.textAlign } : {}),
+          };
+          if (isCornerLabel) cornerLabels.push(item);
+          else layoutLabels.push(item);
+        }
+
+        return [...layoutTickLabels(guide, layoutLabels, options.tickLabelLayoutOptions), ...cornerLabels];
+      })()
+    : [];
+
+  const title: AxisTextLayout | undefined = (() => {
+    const resolvedTitle = axisTitleOf(guide);
+    if (resolvedTitle === null) return undefined;
+
+    const rotate = axisTitleRotationOf(resolvedTitle, options.titleFallbackRotation, uprightTangent);
+    const titleStyle = axisTitleTextStyleOf(resolvedTitle, lineTangent);
+    const titlePadding = resolvedTitle.padding ?? labelGap;
+    const unrotatedSize = measure(buildGuideTextMeasurement(resolvedTitle.text, titleStyle, fontSize));
+    const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
+
+    let labelBand = 0;
+    for (const label of tickLabels) {
+      const size = calculateRotatedBoxSize(label.size, label.rotate ?? 0);
+      const normalDistance = Math.abs(
+        (label.position[0] - origin[0]) * normal[0] + (label.position[1] - origin[1]) * normal[1],
+      );
+      const band = normalDistance + normalHalfExtentOf(normal, size.width, size.height);
+      if (band > labelBand) labelBand = band;
+    }
+
+    const labelOffset =
+      Math.max(tickLength, labelBand) + titlePadding + normalHalfExtentOf(normal, titleSize.width, titleSize.height);
+    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
+    const basePoint = pointAt(axisRange[0] + (axisRange[1] - axisRange[0]) * placementRatio);
+    const basePosition: Position = [basePoint[0] + normal[0] * labelOffset, basePoint[1] + normal[1] * labelOffset];
+    const position = calculateShiftedAxisTitlePosition(basePosition, lineTangent, normal, resolvedTitle.shift);
+
+    return {
+      text: resolvedTitle.text,
+      position,
+      size: unrotatedSize,
+      ...(rotate !== undefined ? { rotate } : {}),
+      ...(titleStyle.textAlign !== undefined ? { textAlign: titleStyle.textAlign } : {}),
+    };
+  })();
+
+  return finalizeAxisLayout({
+    ...(baseline !== undefined ? { baseline } : {}),
+    ...(tickLines !== undefined ? { tickLines } : {}),
+    ...(tickShapes !== undefined ? { tickShapes } : {}),
+    tickLabels,
+    ...(title !== undefined ? { title } : {}),
+  });
 };
 
 /** 二维笛卡尔坐标轴几何布局：水平 / 垂直基线 + 刻度 + 标签与标题 */
@@ -354,18 +379,11 @@ export const layoutCartesianAxis = (
   guide: IRPlotAxisGuide,
   guideContext: CartesianGuideContext,
 ): CoordinateAxisLayout | null => {
-  const measure = guideContext.textMeasurer;
-
-  const { plotArea, fontSize, labelGap: configuredLabelGap, xTicks, yTicks, projectX, projectY } = guideContext;
-  const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
+  const { plotArea, xTicks, yTicks, projectX, projectY } = guideContext;
   const left = plotArea.x;
   const right = plotArea.x + plotArea.width;
   const top = plotArea.y;
   const bottom = plotArea.y + plotArea.height;
-  const tickLength = calculateAxisTickLength(guide);
-  const tickLabelGap = axisTickLabelGapOf(guide);
-  const tickLabelStyle = axisTickLabelStyleOf(guide);
-  const showLabels = tickLabelStyle !== false;
 
   const isX = guide.dimension === 'x';
   const ticks = isX ? xTicks : yTicks;
@@ -393,177 +411,50 @@ export const layoutCartesianAxis = (
         : left - offset;
   const tickDirection = side === 'top' || side === 'left' ? -1 : 1;
 
-  const axisLine: Segment = (() => {
-    const [rangeStart, rangeEnd] = project.range;
-
-    return isX
-      ? rangeStart <= rangeEnd
-        ? [
-            [left, axisY],
-            [right, axisY],
-          ]
-        : [
-            [right, axisY],
-            [left, axisY],
-          ]
-      : rangeStart >= rangeEnd
-        ? [
-            [axisX, bottom],
-            [axisX, top],
-          ]
-        : [
-            [axisX, top],
-            [axisX, bottom],
-          ];
-  })();
+  const [rangeStart, rangeEnd] = project.range;
   const axisRange: readonly [number, number] = isX
-    ? [axisLine[0][0], axisLine[1][0]]
-    : [axisLine[0][1], axisLine[1][1]];
-  const axisTangent = vector2.normalize([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]], [0, 0]);
+    ? rangeStart <= rangeEnd
+      ? [left, right]
+      : [right, left]
+    : rangeStart >= rangeEnd
+      ? [bottom, top]
+      : [top, bottom];
+  const pointAt = (scalar: number): Position => (isX ? [scalar, axisY] : [axisX, scalar]);
+  const start = pointAt(axisRange[0]);
+  const end = pointAt(axisRange[1]);
+  const lineTangent = vector2.normalize([end[0] - start[0], end[1] - start[1]], [0, 0]);
   // 水平反转轴的切向为 (-1, 0)，文字旋转规范为正立 (+1, 0) 以避免 180° 倒置或产生 -0 角度
-  const uprightAxisTangent: Vector2 =
-    isX && axisTangent[0] < 0 && Math.abs(axisTangent[1]) <= 1e-6 ? [-axisTangent[0], 0] : axisTangent;
+  const uprightTangent: Vector2 =
+    isX && lineTangent[0] < 0 && Math.abs(lineTangent[1]) <= 1e-6 ? [-lineTangent[0], 0] : lineTangent;
+  const normal: Vector2 = isX ? [0, tickDirection] : [tickDirection, 0];
 
-  const tickLineStyle = axisTickLineStyleOf(guide);
-  const shapeTickEnabled = hasAxisTickShape(guide);
-  const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
-  const tickEntries: Array<CartesianTickEntry> = needTickEntries
-    ? ticks.values.map((value, index) => ({
-        value,
-        label: ticks.labels[index],
-        projected: project.map(value),
-      }))
-    : [];
-  const visibleTickMarkEntries =
-    tickLineStyle !== false || shapeTickEnabled
-      ? collectVisibleTickMarkEntries(guide, tickEntries, axisRange, tickLength)
-      : [];
-  const baseline = buildAxisBaselineLayout(guide, axisLine);
-  const tickLines: Array<Segment> | undefined =
-    tickLineStyle === false || visibleTickMarkEntries.length === 0
-      ? undefined
-      : visibleTickMarkEntries.map(entry => {
-          const p = entry.projected;
-          return isX
-            ? [
-                [p, axisY],
-                [p, axisY + tickDirection * tickLength],
-              ]
-            : [
-                [axisX, p],
-                [axisX + tickDirection * tickLength, p],
-              ];
-        });
-  const tickShapes: Array<AxisTickShapePlacement> | undefined =
-    !shapeTickEnabled || visibleTickMarkEntries.length === 0
-      ? undefined
-      : visibleTickMarkEntries.map(entry => {
-          const p = entry.projected;
-          return isX
-            ? { point: [p, axisY], normal: [0, tickDirection], tangent: axisTangent }
-            : { point: [axisX, p], normal: [tickDirection, 0], tangent: axisTangent };
-        });
-
-  const tickLabels: Array<AxisTextLayout> = showLabels
-    ? (() => {
-        const cornerLabels: Array<AxisTextLayout> = [];
-        const layoutLabels = tickEntries.flatMap((entry): Array<AxisTextLayout> => {
-          if (shouldHideCrossingTickLabel(guide, entry.value)) return [];
-          if (shouldHideEndpointTickLabel(guide, entry.projected, axisRange, tickLength)) return [];
-
-          const p = entry.projected;
-          const text = entry.label;
-          const isCornerLabel = shouldUseCrossingCornerLabel(guide, entry.value);
-          const size = measure(buildGuideTextMeasurement(text, tickLabelStyle, fontSize));
-          const position: Position = (() => {
-            if (isCornerLabel) {
-              const vector = CROSSING_CORNER_VECTOR[axisCrossingCornerOf(guide) ?? AxisCrossingCorner.BottomLeft];
-              const distance = tickLength + tickLabelGap + fontSize / 2;
-
-              return isX
-                ? [p + vector[0] * distance, axisY + vector[1] * distance]
-                : [axisX + vector[0] * distance, p + vector[1] * distance];
-            }
-
-            return isX
-              ? [p, axisY + tickDirection * (tickLength + tickLabelGap + size.height / 2)]
-              : [axisX + tickDirection * (tickLength + tickLabelGap + size.width / 2), p];
-          })();
-          const item: AxisTextLayout = {
-            text,
-            position,
-            size,
-            ...(isCornerLabel && tickLabelStyle.rotate !== undefined ? { rotate: tickLabelStyle.rotate } : {}),
-            ...(tickLabelStyle.textAlign !== undefined ? { textAlign: tickLabelStyle.textAlign } : {}),
-          };
-          if (isCornerLabel) {
-            cornerLabels.push(item);
-            return [];
-          }
-
-          return [item];
-        });
-
-        return [
-          ...layoutTickLabels(guide, layoutLabels, {
-            mode: isX ? 'cartesian-x' : 'cartesian-y',
-            axis: isX ? 'x' : 'y',
-            axisRange: isX ? [left, right] : [top, bottom],
-            sideNormal: isX ? [0, tickDirection] : [tickDirection, 0],
-            axisTangent: uprightAxisTangent,
-          }),
-          ...cornerLabels,
-        ];
-      })()
-    : [];
-
-  const title: AxisTextLayout | undefined = (() => {
-    const resolvedTitle = axisTitleOf(guide);
-    if (resolvedTitle === null) return undefined;
-
-    const rotate = axisTitleRotationOf(
-      resolvedTitle,
-      isX ? undefined : side === 'right' ? -90 : 90,
-      uprightAxisTangent,
-    );
-    const titleStyle = axisTitleTextStyleOf(resolvedTitle, axisTangent);
-    const titlePadding = resolvedTitle.padding ?? labelGap;
-    const unrotatedSize = measure(buildGuideTextMeasurement(resolvedTitle.text, titleStyle, fontSize));
-    const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
-    const labelBand = Math.max(
-      0,
-      ...tickLabels.map(label => {
-        const size = calculateRotatedBoxSize(label.size, label.rotate ?? 0);
-        const position = label.position;
-        return isX ? Math.abs(position[1] - axisY) + size.height / 2 : Math.abs(position[0] - axisX) + size.width / 2;
-      }),
-    );
-    const labelOffset = Math.max(tickLength, labelBand) + titlePadding + (isX ? titleSize.height : titleSize.width) / 2;
-    const placementRatio = pathLabelPositionRatioOf(resolvedTitle.placement);
-    const baseX = axisLine[0][0] + (axisLine[1][0] - axisLine[0][0]) * placementRatio;
-    const baseY = axisLine[0][1] + (axisLine[1][1] - axisLine[0][1]) * placementRatio;
-    const axisNormal: Vector2 = isX ? [0, tickDirection] : [tickDirection, 0];
-    const basePosition: Position = isX
-      ? [baseX, baseY + tickDirection * labelOffset]
-      : [baseX + tickDirection * labelOffset, baseY];
-    const position = calculateShiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, resolvedTitle.shift);
-
-    return {
-      text: resolvedTitle.text,
-      position,
-      size: unrotatedSize,
-      ...(rotate !== undefined ? { rotate } : {}),
-      ...(titleStyle.textAlign !== undefined ? { textAlign: titleStyle.textAlign } : {}),
-    };
-  })();
-
-  return finalizeAxisLayout({
-    ...(baseline !== undefined ? { baseline } : {}),
-    ...(tickLines !== undefined ? { tickLines } : {}),
-    ...(tickShapes !== undefined ? { tickShapes } : {}),
-    tickLabels,
-    ...(title !== undefined ? { title } : {}),
-  });
+  return layoutStraightAxis(
+    guide,
+    guideContext,
+    ticks,
+    value => project.map(value),
+    {
+      axisRange,
+      lineTangent,
+      uprightTangent,
+      tickShapeTangent: lineTangent,
+      normal,
+      origin: isX ? [left, axisY] : [axisX, top],
+      pointAt,
+    },
+    {
+      allowCrossing: true,
+      preRotateLabelSupport: false,
+      titleFallbackRotation: isX ? undefined : side === 'right' ? -90 : 90,
+      tickLabelLayoutOptions: {
+        mode: isX ? 'cartesian-x' : 'cartesian-y',
+        axis: isX ? 'x' : 'y',
+        axisRange: isX ? [left, right] : [top, bottom],
+        sideNormal: normal,
+        axisTangent: uprightTangent,
+      },
+    },
+  );
 };
 
 /** 一维笛卡尔任意方向直线轴几何布局；无二维绘图区，不产出网格 */
@@ -575,63 +466,41 @@ export const layoutCartesian1DAxis = (
   if (guide.crossing !== undefined && guide.crossing !== false) {
     throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
   }
+
   const scale = frame.roles.x.scale;
   const { sideSign, offset } = cartesian1DPlacementOf(guide);
-
-  const tangent = calculateUnitDirection(frame.angle);
-  const normal = calculateRightHandNormal(tangent, sideSign);
+  const uprightTangent = calculateUnitDirection(frame.angle);
+  const normal = calculateRightHandNormal(uprightTangent, sideSign);
   const shiftedOrigin: Position = [frame.origin[0] + normal[0] * offset, frame.origin[1] + normal[1] * offset];
-  const pointAtScalar = (scalar: number): Position => [
-    shiftedOrigin[0] + tangent[0] * scalar,
-    shiftedOrigin[1] + tangent[1] * scalar,
-  ];
-
   const [rangeStart, rangeEnd] = scale.range;
   const axisRange: readonly [number, number] = [rangeStart, rangeEnd];
-  const geometry: Cartesian1DGeometry = { tangent, normal, shiftedOrigin, axisRange, pointAtScalar };
+  const lineTangent: Readonly<Vector2> =
+    rangeEnd >= rangeStart ? uprightTangent : [-uprightTangent[0], -uprightTangent[1]];
 
-  const tickLength = calculateAxisTickLength(guide);
-  const tickLineStyle = axisTickLineStyleOf(guide);
-  const shapeTickEnabled = hasAxisTickShape(guide);
-  const showLabels = axisTickLabelStyleOf(guide) !== false;
-  const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
-  const tickEntries: Array<CartesianTickEntry> = needTickEntries
-    ? guideContext.xTicks.values.map((value, index) => ({
-        value,
-        label: guideContext.xTicks.labels[index],
-        projected: scale.map(value),
-      }))
-    : [];
-  const visibleTickMarkEntries =
-    tickLineStyle !== false || shapeTickEnabled
-      ? collectVisibleTickMarkEntries(guide, tickEntries, axisRange, tickLength)
-      : [];
-
-  const baseline = buildAxisBaselineLayout(guide, [pointAtScalar(axisRange[0]), pointAtScalar(axisRange[1])]);
-  const tickLines: Array<Segment> | undefined =
-    tickLineStyle === false || visibleTickMarkEntries.length === 0
-      ? undefined
-      : visibleTickMarkEntries.map(entry => {
-          const point = pointAtScalar(entry.projected);
-          return [point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]];
-        });
-  const tickShapes: Array<AxisTickShapePlacement> | undefined =
-    !shapeTickEnabled || visibleTickMarkEntries.length === 0
-      ? undefined
-      : visibleTickMarkEntries.map(entry => ({
-          point: pointAtScalar(entry.projected),
-          normal,
-          tangent,
-        }));
-
-  const tickLabels = buildCartesian1DTickLabels(guide, guideContext, tickEntries, geometry);
-  const title = buildCartesian1DTitleLayout(guide, guideContext, tickLabels, geometry);
-
-  return finalizeAxisLayout({
-    ...(baseline !== undefined ? { baseline } : {}),
-    ...(tickLines !== undefined ? { tickLines } : {}),
-    ...(tickShapes !== undefined ? { tickShapes } : {}),
-    tickLabels,
-    ...(title !== undefined ? { title } : {}),
-  });
+  return layoutStraightAxis(
+    guide,
+    guideContext,
+    guideContext.xTicks,
+    value => scale.map(value),
+    {
+      axisRange,
+      lineTangent,
+      uprightTangent,
+      tickShapeTangent: uprightTangent,
+      normal,
+      origin: shiftedOrigin,
+      pointAt: scalar => [shiftedOrigin[0] + uprightTangent[0] * scalar, shiftedOrigin[1] + uprightTangent[1] * scalar],
+    },
+    {
+      allowCrossing: false,
+      preRotateLabelSupport: true,
+      titleFallbackRotation: undefined,
+      tickLabelLayoutOptions: {
+        mode: 'generic',
+        axis: 'both',
+        axisTangent: uprightTangent,
+        autoRotateNormal: normal,
+      },
+    },
+  );
 };

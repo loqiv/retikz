@@ -734,14 +734,14 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 <ApiTable>
 
-| Member          | Type                                                           | Default | Description                                                                                                                       |
-| --------------- | -------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultColor?` | `CssColorValue`                                                | —       | Default series color for the layer when no color encoding is bound                                                                |
-| `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                        | —       | Legend scale descriptors derived from the same mapping as the rendered channel                                                    |
-| `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>` | —       | Attached label text evaluators indexed by original label position                                                                 |
-| `scopeStyle?`   | `IRGraphicStyle`                                               | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
-| `text?`         | `ChannelValueEvaluator<IRTextBlock>`                           | —       | Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)         |
-| `values?`       | `MarkChannels["values"]`                                       | —       | Per-row visual value evaluators indexed by channel name                                                                           |
+| Member          | Type                                                                                                                                                                         | Default | Description                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultColor?` | `CssColorValue`                                                                                                                                                              | —       | Default series color for the layer when no color encoding is bound                                                                |
+| `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                                                                                                                                      | —       | Legend scale descriptors derived from the same mapping as the rendered channel                                                    |
+| `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>`                                                                                                               | —       | Attached label text evaluators indexed by original label position                                                                 |
+| `scopeStyle?`   | `IRGraphicStyle`                                                                                                                                                             | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
+| `text?`         | `ChannelValueEvaluator<IRTextBlock>`                                                                                                                                         | —       | Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)         |
+| `values?`       | `Readonly<{`<br />`size?: ChannelValueEvaluator<number>;`<br />`strokeWidth?: ChannelValueEvaluator<number>;`<br />`} & Record<string, ChannelValueEvaluator \| undefined>>` | —       | Per-row visual value evaluators indexed by channel name                                                                           |
 
 </ApiTable>
 
@@ -757,13 +757,8 @@ export type MarkChannels = {
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
   values?: Readonly<
     {
-      color?: ChannelValueEvaluator<CssColorValue>;
-      fill?: ChannelValueEvaluator<IRPaintValue>;
-      stroke?: ChannelValueEvaluator<IRPaintValue>;
       size?: ChannelValueEvaluator<number>;
       strokeWidth?: ChannelValueEvaluator<number>;
-      'ribbon.width'?: ChannelValueEvaluator<number>;
-      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
     } & Record<string, ChannelValueEvaluator | undefined>
   >;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
@@ -1448,7 +1443,7 @@ export type IRPlotMarkLowerReference = ZodInfer<typeof MarkLowerReferenceSchema>
 
 ## Shared defaults
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/point.ts"} startLine={11}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/point.ts"} startLine={10}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;

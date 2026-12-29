@@ -11,8 +11,7 @@ import type {
   PlotLocatorOptions,
   PreparedPlotData,
 } from '../contract';
-import { projectRoleAnchor } from '../providers';
-import { doesFacetValueMatch } from '../resolve';
+import { doesFacetValueMatch, projectRoleAnchor } from '../resolve';
 import type { IRPlot } from '../schemas';
 import { PlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';

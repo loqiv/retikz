@@ -7,13 +7,13 @@ import { createPlotLocator } from '../../src';
 import type {
   PositionScale,
   RoleAdjustmentContext,
-  RolePositionAdjustmentDefinition,
-  ScreenPositionAdjustmentDefinition,
+  RoleAdjustmentDefinition,
+  ScreenAdjustmentDefinition,
 } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { jitterPositionAdjustmentDefinition } from '../../src/providers';
-import type { IRPlot, IRPlotJitterPositionAdjustment } from '../../src/schemas';
+import { jitterAdjustmentDefinition } from '../../src/providers';
+import type { IRPlot, IRPlotJitterAdjustment } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { frameByScopeOf, framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
@@ -129,8 +129,7 @@ describe('标记放置管线', () => {
         { key: '3', instance: { kind: 'single' }, roleValues: [2, 30], mappedValues: [250, 30] },
       ],
     };
-    const run = (operation: IRPlotJitterPositionAdjustment) =>
-      jitterPositionAdjustmentDefinition.adjust(operation, context);
+    const run = (operation: IRPlotJitterAdjustment) => jitterAdjustmentDefinition.adjust(operation, context);
 
     const uniformSeed0 = run({ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 0 });
     expect(uniformSeed0).toEqual([[31.314336694777012, 10], null, [127.86176219582558, 20], [221.6961718350649, 30]]);
@@ -264,7 +263,7 @@ describe('标记放置管线', () => {
   it('投影后运行自定义屏幕空间初始值设定项', () => {
     const NudgeSchema = strictObject({ kind: literal('screen-nudge'), dx: number() });
     type Nudge = { kind: 'screen-nudge'; dx: number };
-    const definition: ScreenPositionAdjustmentDefinition<Nudge> = {
+    const definition: ScreenAdjustmentDefinition<Nudge> = {
       kind: 'screen-nudge',
       space: 'screen',
       schema: NudgeSchema,
@@ -275,7 +274,7 @@ describe('标记放置管线', () => {
     };
     const base = positionsOf(specOf());
     const shifted = positionsOf(specOf([{ kind: 'screen-nudge', dx: 7 }]), {
-      definitions: { positionAdjustments: [definition] },
+      definitions: { adjustments: [definition] },
     });
 
     expect(shifted).toEqual(base.map(([x, y]) => [x + 7, y]));
@@ -283,7 +282,7 @@ describe('标记放置管线', () => {
 
   it('拒绝非法 containment 包络结构', () => {
     const InvalidEnvelopeSchema = strictObject({ kind: literal('invalid-envelope') });
-    const invalidEnvelope: RolePositionAdjustmentDefinition<{ kind: 'invalid-envelope' }> = {
+    const invalidEnvelope: RoleAdjustmentDefinition<{ kind: 'invalid-envelope' }> = {
       kind: 'invalid-envelope',
       space: 'role',
       schema: InvalidEnvelopeSchema,
@@ -293,21 +292,21 @@ describe('标记放置管线', () => {
 
     expect(() =>
       positionsOf(specOf([{ kind: 'invalid-envelope' }]), {
-        definitions: { positionAdjustments: [invalidEnvelope] },
+        definitions: { adjustments: [invalidEnvelope] },
       }),
     ).toThrow(/invalid containment envelope/);
   });
 
   it('拒绝空更改、非有限位置和非 2D 屏幕结果', () => {
     const NullSchema = strictObject({ kind: literal('screen-fill-null') });
-    const fillNull: ScreenPositionAdjustmentDefinition<{ kind: 'screen-fill-null' }> = {
+    const fillNull: ScreenAdjustmentDefinition<{ kind: 'screen-fill-null' }> = {
       kind: 'screen-fill-null',
       space: 'screen',
       schema: NullSchema,
       adjust: (_operation, context) => context.targets.map(target => target.position ?? [0, 0]),
     };
     const NanSchema = strictObject({ kind: literal('screen-nan') });
-    const nan: ScreenPositionAdjustmentDefinition<{ kind: 'screen-nan' }> = {
+    const nan: ScreenAdjustmentDefinition<{ kind: 'screen-nan' }> = {
       kind: 'screen-nan',
       space: 'screen',
       schema: NanSchema,
@@ -315,7 +314,7 @@ describe('标记放置管线', () => {
         context.targets.map(target => (target.position === null ? null : [Number.NaN, target.position[1]])),
     };
     const ThreeDimensionsSchema = strictObject({ kind: literal('screen-three-dimensions') });
-    const threeDimensions: ScreenPositionAdjustmentDefinition<{ kind: 'screen-three-dimensions' }> = {
+    const threeDimensions: ScreenAdjustmentDefinition<{ kind: 'screen-three-dimensions' }> = {
       kind: 'screen-three-dimensions',
       space: 'screen',
       schema: ThreeDimensionsSchema,
@@ -338,16 +337,16 @@ describe('标记放置管线', () => {
     expect(() =>
       positionsOf(
         specOf([{ kind: 'screen-fill-null' }]),
-        { definitions: { positionAdjustments: [fillNull] } },
+        { definitions: { adjustments: [fillNull] } },
         rowsWithNullTarget,
       ),
     ).toThrow(/preserve null placement targets/);
-    expect(() =>
-      positionsOf(specOf([{ kind: 'screen-nan' }]), { definitions: { positionAdjustments: [nan] } }),
-    ).toThrow(/finite values with stable dimensions/);
+    expect(() => positionsOf(specOf([{ kind: 'screen-nan' }]), { definitions: { adjustments: [nan] } })).toThrow(
+      /finite values with stable dimensions/,
+    );
     expect(() =>
       positionsOf(specOf([{ kind: 'screen-three-dimensions' }]), {
-        definitions: { positionAdjustments: [threeDimensions] },
+        definitions: { adjustments: [threeDimensions] },
       }),
     ).toThrow(/finite values with stable dimensions/);
   });
@@ -457,7 +456,7 @@ describe('标记放置管线', () => {
 
   it('在 Plot 所属模块边界处包装自定义角色空间遏制失败', () => {
     const MeasureFailureSchema = strictObject({ kind: literal('measure-failure') });
-    const measureFailure: RolePositionAdjustmentDefinition<{ kind: 'measure-failure' }> = {
+    const measureFailure: RoleAdjustmentDefinition<{ kind: 'measure-failure' }> = {
       kind: 'measure-failure',
       space: 'role',
       schema: MeasureFailureSchema,
@@ -468,7 +467,7 @@ describe('标记放置管线', () => {
     };
 
     expect(() =>
-      positionsOf(specOf([{ kind: 'measure-failure' }]), { definitions: { positionAdjustments: [measureFailure] } }),
+      positionsOf(specOf([{ kind: 'measure-failure' }]), { definitions: { adjustments: [measureFailure] } }),
     ).toThrow('plot: position adjustment "measure-failure" containment failed');
   });
 
@@ -485,7 +484,7 @@ describe('标记放置管线', () => {
             ? null
             : [target.mappedValues[0] + operation.offset, ...target.mappedValues.slice(1)],
         ),
-    } satisfies RolePositionAdjustmentDefinition<FixedAngle>;
+    } satisfies RoleAdjustmentDefinition<FixedAngle>;
     const polarRows = [
       { category: 'A', value: 10 },
       { category: 'B', value: 10 },
@@ -519,7 +518,7 @@ describe('标记放置管线', () => {
     );
     const shifted = positionsOf(
       polarSpec,
-      { layout: { width: 200, height: 200 }, definitions: { positionAdjustments: [fixedAngle] } },
+      { layout: { width: 200, height: 200 }, definitions: { adjustments: [fixedAngle] } },
       polarRows,
     );
 
@@ -540,7 +539,7 @@ describe('标记放置管线', () => {
             ? null
             : [target.mappedValues[0] + operation.offset, ...target.mappedValues.slice(1)],
         ),
-    } satisfies RolePositionAdjustmentDefinition<FixedPolarAngle>;
+    } satisfies RoleAdjustmentDefinition<FixedPolarAngle>;
     const polarRows = [
       { category: 'A', value: 5 },
       { category: 'A', value: 10 },
@@ -575,7 +574,7 @@ describe('标记放置管线', () => {
     );
     const shifted = positionsOf(
       polarSpec,
-      { layout: { width: 200, height: 200 }, definitions: { positionAdjustments: [fixedPolarAngle] } },
+      { layout: { width: 200, height: 200 }, definitions: { adjustments: [fixedPolarAngle] } },
       polarRows,
     );
     const displacement = (index: number): number =>
@@ -597,7 +596,7 @@ describe('标记放置管线', () => {
             ? null
             : [target.mappedValues[0] + operation.offset, ...target.mappedValues.slice(1)],
         ),
-    } satisfies RolePositionAdjustmentDefinition<FixedContinuousAngle>;
+    } satisfies RoleAdjustmentDefinition<FixedContinuousAngle>;
     const continuousRows = [
       { angle: 0, value: 0 },
       { angle: 45, value: 10 },
@@ -629,7 +628,7 @@ describe('标记放置管线', () => {
     );
     const shifted = positionsOf(
       continuousSpec,
-      { layout: { width: 200, height: 200 }, definitions: { positionAdjustments: [fixedContinuousAngle] } },
+      { layout: { width: 200, height: 200 }, definitions: { adjustments: [fixedContinuousAngle] } },
       continuousRows,
     );
     const distanceFromCenter = (position: [number, number]): number =>
@@ -776,7 +775,7 @@ describe('标记放置管线', () => {
       },
     });
     const NoopSchema = strictObject({ kind: literal('screen-noop') });
-    const noop: ScreenPositionAdjustmentDefinition<{ kind: 'screen-noop' }> = {
+    const noop: ScreenAdjustmentDefinition<{ kind: 'screen-noop' }> = {
       kind: 'screen-noop',
       space: 'screen',
       schema: NoopSchema,
@@ -798,7 +797,7 @@ describe('标记放置管线', () => {
     });
 
     expect(() =>
-      positionsOf(customSpec, { definitions: { coordinates: [legacyCoordinate], positionAdjustments: [noop] } }),
+      positionsOf(customSpec, { definitions: { coordinates: [legacyCoordinate], adjustments: [noop] } }),
     ).toThrow(/does not expose frame\.roles\.<role>\.scale/);
   });
 
@@ -905,7 +904,7 @@ describe('标记放置管线', () => {
   it('定位器读取最终调整后的点位置，而不回放初始化程序', () => {
     const CountedSchema = strictObject({ kind: literal('counted-screen-nudge'), dx: number() });
     let initializeCount = 0;
-    const countedNudge: ScreenPositionAdjustmentDefinition<{ kind: 'counted-screen-nudge'; dx: number }> = {
+    const countedNudge: ScreenAdjustmentDefinition<{ kind: 'counted-screen-nudge'; dx: number }> = {
       kind: 'counted-screen-nudge',
       space: 'screen',
       schema: CountedSchema,
@@ -921,7 +920,7 @@ describe('标记放置管线', () => {
     const locator = createPlotLocator(
       adjustedSpec,
       { d: rows },
-      { layout: { width: 200, height: 100 }, definitions: { positionAdjustments: [countedNudge] }, environment: {} },
+      { layout: { width: 200, height: 100 }, definitions: { adjustments: [countedNudge] }, environment: {} },
     );
 
     expect(locator.datum(0)?.position).toEqual([base[0][0] + 6, base[0][1]]);
@@ -937,39 +936,39 @@ describe('标记放置管线', () => {
     );
 
     const BadSchema = strictObject({ kind: literal('bad-output') });
-    const bad: ScreenPositionAdjustmentDefinition<{ kind: 'bad-output' }> = {
+    const bad: ScreenAdjustmentDefinition<{ kind: 'bad-output' }> = {
       kind: 'bad-output',
       space: 'screen',
       schema: BadSchema,
       adjust: () => [],
     };
 
-    expect(() =>
-      positionsOf(specOf([{ kind: 'bad-output' }]), { definitions: { positionAdjustments: [bad] } }),
-    ).toThrow(/preserve placement target count/);
+    expect(() => positionsOf(specOf([{ kind: 'bad-output' }]), { definitions: { adjustments: [bad] } })).toThrow(
+      /preserve placement target count/,
+    );
   });
 
   it('拒绝稀疏或 undefined 的初始值设定项，并显示诊断 Plot 错误', () => {
     const SparseSchema = strictObject({ kind: literal('sparse-screen') });
-    const sparse: ScreenPositionAdjustmentDefinition<{ kind: 'sparse-screen' }> = {
+    const sparse: ScreenAdjustmentDefinition<{ kind: 'sparse-screen' }> = {
       kind: 'sparse-screen',
       space: 'screen',
       schema: SparseSchema,
       adjust: (_operation, context) => new Array(context.targets.length),
     };
     const UndefinedSchema = strictObject({ kind: literal('undefined-screen') });
-    const undefinedEntry: ScreenPositionAdjustmentDefinition<{ kind: 'undefined-screen' }> = {
+    const undefinedEntry: ScreenAdjustmentDefinition<{ kind: 'undefined-screen' }> = {
       kind: 'undefined-screen',
       space: 'screen',
       schema: UndefinedSchema,
       adjust: (_operation, context) => new Array(context.targets.length).fill(undefined),
     };
 
+    expect(() => positionsOf(specOf([{ kind: 'sparse-screen' }]), { definitions: { adjustments: [sparse] } })).toThrow(
+      /preserve placement target order and count/,
+    );
     expect(() =>
-      positionsOf(specOf([{ kind: 'sparse-screen' }]), { definitions: { positionAdjustments: [sparse] } }),
-    ).toThrow(/preserve placement target order and count/);
-    expect(() =>
-      positionsOf(specOf([{ kind: 'undefined-screen' }]), { definitions: { positionAdjustments: [undefinedEntry] } }),
+      positionsOf(specOf([{ kind: 'undefined-screen' }]), { definitions: { adjustments: [undefinedEntry] } }),
     ).toThrow(/finite values with stable dimensions/);
   });
 
@@ -1050,7 +1049,7 @@ describe('标记放置管线', () => {
     // 2. 12 轮内每轮均递增边距的自定义 containment：无 markPadding 时报 containment 不收敛，含 markPadding 时报 domainPadding 共享布局不收敛
     let passCount = 0;
     const DivergingSchema = strictObject({ kind: literal('diverging-contain') });
-    const divergingContain: RolePositionAdjustmentDefinition<{ kind: 'diverging-contain' }> = {
+    const divergingContain: RoleAdjustmentDefinition<{ kind: 'diverging-contain' }> = {
       kind: 'diverging-contain',
       space: 'role',
       schema: DivergingSchema,
@@ -1073,7 +1072,7 @@ describe('标记放置管线', () => {
     });
     expect(() =>
       positionsOf(noAutoPadSpec, {
-        definitions: { positionAdjustments: [divergingContain] },
+        definitions: { adjustments: [divergingContain] },
       }),
     ).toThrow(/containment did not converge/);
     expect(passCount).toBe(12);
@@ -1081,7 +1080,7 @@ describe('标记放置管线', () => {
     passCount = 0;
     expect(() =>
       positionsOf(specOf([{ kind: 'diverging-contain' }]), {
-        definitions: { positionAdjustments: [divergingContain] },
+        definitions: { adjustments: [divergingContain] },
       }),
     ).toThrow(/mark domainPadding shared layout did not converge/);
     expect(passCount).toBe(12);
@@ -1098,11 +1097,11 @@ describe('标记放置管线', () => {
       range: [0, 200],
     });
     const targets = [{ key: '0', instance: { kind: 'single' as const }, roleValues: [0, 0], mappedValues: [100, 50] }];
-    const operation: IRPlotJitterPositionAdjustment = { kind: 'jitter', span: { kind: 'ratio', value: 0.5 }, seed: 7 };
+    const operation: IRPlotJitterAdjustment = { kind: 'jitter', span: { kind: 'ratio', value: 0.5 }, seed: 7 };
 
     // 0 个离散候选 -> 报错
     expect(() =>
-      jitterPositionAdjustmentDefinition.measure?.(operation, {
+      jitterAdjustmentDefinition.measure?.(operation, {
         roles: ['x', 'y'],
         roleScales: { x: makeScale(0), y: makeScale(0) },
         targets,
@@ -1113,7 +1112,7 @@ describe('标记放置管线', () => {
 
     // 2 个离散候选 -> 报错
     expect(() =>
-      jitterPositionAdjustmentDefinition.measure?.(operation, {
+      jitterAdjustmentDefinition.measure?.(operation, {
         roles: ['x', 'y'],
         roleScales: { x: makeScale(40), y: makeScale(40) },
         targets,
@@ -1123,14 +1122,14 @@ describe('标记放置管线', () => {
     ).toThrow(/requires exactly one discrete coordinate role, found 2/);
 
     // 恰好 1 个离散候选 -> 动态跟随 step=40 与 step=80 实时更新包络与位移，并保持确定性重放
-    const env40 = jitterPositionAdjustmentDefinition.measure?.(operation, {
+    const env40 = jitterAdjustmentDefinition.measure?.(operation, {
       roles: ['x', 'y'],
       roleScales: { x: makeScale(40), y: makeScale(0) },
       targets,
       width: 200,
       height: 100,
     });
-    const env80 = jitterPositionAdjustmentDefinition.measure?.(operation, {
+    const env80 = jitterAdjustmentDefinition.measure?.(operation, {
       roles: ['x', 'y'],
       roleScales: { x: makeScale(80), y: makeScale(0) },
       targets,
@@ -1140,21 +1139,21 @@ describe('标记放置管线', () => {
     expect(env40).toEqual({ x: { lower: 10, upper: 10 } });
     expect(env80).toEqual({ x: { lower: 20, upper: 20 } });
 
-    const adj40a = jitterPositionAdjustmentDefinition.adjust(operation, {
+    const adj40a = jitterAdjustmentDefinition.adjust(operation, {
       roles: ['x', 'y'],
       roleScales: { x: makeScale(40), y: makeScale(0) },
       targets,
       width: 200,
       height: 100,
     });
-    const adj40b = jitterPositionAdjustmentDefinition.adjust(operation, {
+    const adj40b = jitterAdjustmentDefinition.adjust(operation, {
       roles: ['x', 'y'],
       roleScales: { x: makeScale(40), y: makeScale(0) },
       targets,
       width: 200,
       height: 100,
     });
-    const adj80 = jitterPositionAdjustmentDefinition.adjust(operation, {
+    const adj80 = jitterAdjustmentDefinition.adjust(operation, {
       roles: ['x', 'y'],
       roleScales: { x: makeScale(80), y: makeScale(0) },
       targets,
@@ -1168,7 +1167,7 @@ describe('标记放置管线', () => {
 
     // 显式角色缺失于 roleScales 时报错
     expect(() =>
-      jitterPositionAdjustmentDefinition.adjust(
+      jitterAdjustmentDefinition.adjust(
         { kind: 'jitter', role: 'x' },
         { roles: ['x', 'y'], roleScales: { y: makeScale(40) }, targets, width: 200, height: 100 },
       ),
@@ -1222,7 +1221,7 @@ describe('标记放置管线', () => {
 
     // 内层 placement 永不收敛时严格遵循单面板 12 轮预算并 fail-loud
     let facetPassCount = 0;
-    const divergingFacetContain: RolePositionAdjustmentDefinition = {
+    const divergingFacetContain: RoleAdjustmentDefinition = {
       kind: 'diverging-facet',
       space: 'role',
       schema: strictObject({ kind: literal('diverging-facet') }),
@@ -1251,7 +1250,7 @@ describe('标记放置管线', () => {
         { d: facetRows },
         {
           layout: { width: 420, height: 220 },
-          definitions: { positionAdjustments: [divergingFacetContain] },
+          definitions: { adjustments: [divergingFacetContain] },
           textMeasurer: measureLabel,
         },
       ),
@@ -1260,14 +1259,14 @@ describe('标记放置管线', () => {
   });
 
   it('位置调整返回稀疏向量或 undefined 条目时抛出 RetikzPlotError 而非透传 NaN 或原生 TypeError', () => {
-    const sparseScreenAdj: ScreenPositionAdjustmentDefinition = {
+    const sparseScreenAdj: ScreenAdjustmentDefinition = {
       kind: 'sparse-screen',
       space: 'screen',
       schema: strictObject({ kind: literal('sparse-screen') }),
       adjust: (_operation, { targets }) =>
         targets.map(target => (target.position === null ? null : (new Array<number>(2) as [number, number]))),
     };
-    const missingPropRoleAdj: RolePositionAdjustmentDefinition = {
+    const missingPropRoleAdj: RoleAdjustmentDefinition = {
       kind: 'missing-prop-role',
       space: 'role',
       schema: strictObject({ kind: literal('missing-prop-role') }),
@@ -1275,19 +1274,19 @@ describe('标记放置管线', () => {
     };
 
     expect(() =>
-      loweredOf(specOf([{ kind: 'sparse-screen' }]), { definitions: { positionAdjustments: [sparseScreenAdj] } }),
+      loweredOf(specOf([{ kind: 'sparse-screen' }]), { definitions: { adjustments: [sparseScreenAdj] } }),
     ).toThrow(/finite values with stable dimensions/);
 
     expect(() =>
       loweredOf(specOf([{ kind: 'missing-prop-role' }]), {
-        definitions: { positionAdjustments: [missingPropRoleAdj] },
+        definitions: { adjustments: [missingPropRoleAdj] },
       }),
     ).toThrow(/finite values with stable dimensions/);
   });
 
   it('分面 markPadding 试算期向位置调整传入当前面板尺寸而非根画布尺寸', () => {
     const observedWidths: Array<number> = [];
-    const widthObserverAdj: RolePositionAdjustmentDefinition = {
+    const widthObserverAdj: RoleAdjustmentDefinition = {
       kind: 'observe-width',
       space: 'role',
       schema: strictObject({ kind: literal('observe-width') }),
@@ -1337,7 +1336,7 @@ describe('标记放置管线', () => {
       },
       {
         layout: { width: 400, height: 200 },
-        definitions: { positionAdjustments: [widthObserverAdj] },
+        definitions: { adjustments: [widthObserverAdj] },
         textMeasurer: measureLabel,
       },
     );

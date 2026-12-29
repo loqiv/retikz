@@ -776,14 +776,14 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 <ApiTable>
 
-| 成员            | 类型                                                           | 默认值 | 说明                                                                                           |
-| --------------- | -------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `defaultColor?` | `CssColorValue`                                                | —      | 当前图层未绑定颜色时的默认系列色                                                               |
-| `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                        | —      | 与实际通道映射同源的图例尺度描述                                                               |
-| `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>` | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
-| `scopeStyle?`   | `IRGraphicStyle`                                               | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
-| `text?`         | `ChannelValueEvaluator<IRTextBlock>`                           | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
-| `values?`       | `MarkChannels["values"]`                                       | —      | 按通道名称索引的逐行视觉值求值函数                                                             |
+| 成员            | 类型                                                                                                                                                                         | 默认值 | 说明                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `defaultColor?` | `CssColorValue`                                                                                                                                                              | —      | 当前图层未绑定颜色时的默认系列色                                                               |
+| `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                                                                                                                                      | —      | 与实际通道映射同源的图例尺度描述                                                               |
+| `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>`                                                                                                               | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
+| `scopeStyle?`   | `IRGraphicStyle`                                                                                                                                                             | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
+| `text?`         | `ChannelValueEvaluator<IRTextBlock>`                                                                                                                                         | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
+| `values?`       | `Readonly<{`<br />`size?: ChannelValueEvaluator<number>;`<br />`strokeWidth?: ChannelValueEvaluator<number>;`<br />`} & Record<string, ChannelValueEvaluator \| undefined>>` | —      | 按通道名称索引的逐行视觉值求值函数                                                             |
 
 </ApiTable>
 
@@ -799,13 +799,8 @@ export type MarkChannels = {
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
   values?: Readonly<
     {
-      color?: ChannelValueEvaluator<CssColorValue>;
-      fill?: ChannelValueEvaluator<IRPaintValue>;
-      stroke?: ChannelValueEvaluator<IRPaintValue>;
       size?: ChannelValueEvaluator<number>;
       strokeWidth?: ChannelValueEvaluator<number>;
-      'ribbon.width'?: ChannelValueEvaluator<number>;
-      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
     } & Record<string, ChannelValueEvaluator | undefined>
   >;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
@@ -1490,7 +1485,7 @@ export type IRPlotMarkLowerReference = ZodInfer<typeof MarkLowerReferenceSchema>
 
 ## 共享默认值
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/point.ts"} startLine={11}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/point.ts"} startLine={10}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;

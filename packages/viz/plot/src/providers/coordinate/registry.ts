@@ -27,7 +27,7 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
  */
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
-): Map<string, AnyCoordinateDefinition> => {
+): ReadonlyMap<string, AnyCoordinateDefinition> => {
   // 校验坐标系定位角色必须为连续规范前缀 ['x'] / ['x', 'y'] / ['x', 'y', 'z']
   const assertCoordinateRoles = (type: string, roles: ReadonlyArray<string>): void => {
     const seen = new Set<string>();

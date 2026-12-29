@@ -1,11 +1,9 @@
-import type { AnyPositionAdjustmentDefinition } from '../../contract';
+import type { AnyAdjustmentDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { jitterPositionAdjustmentDefinition } from './jitter';
+import { jitterAdjustmentDefinition } from './jitter';
 
 /** 内置位置调整定义集合 */
-export const BUILTIN_POSITION_ADJUSTMENTS: ReadonlyArray<AnyPositionAdjustmentDefinition> = [
-  jitterPositionAdjustmentDefinition,
-];
+export const BUILTIN_ADJUSTMENTS: ReadonlyArray<AnyAdjustmentDefinition> = [jitterAdjustmentDefinition];
 
 /**
  * 合并内置与自定义位置调整定义并建立按 `kind` 索引的注册表
@@ -13,15 +11,15 @@ export const BUILTIN_POSITION_ADJUSTMENTS: ReadonlyArray<AnyPositionAdjustmentDe
  * @returns 按位置调整 `kind` 索引的完整注册表
  * @throws {RetikzPlotError} 当自定义定义与内置或已有定义重复注册同一 `kind` 时抛出
  */
-export const resolvePositionAdjustmentRegistry = (
-  custom?: ReadonlyArray<AnyPositionAdjustmentDefinition>,
-): Map<string, AnyPositionAdjustmentDefinition> => {
-  const registry = new Map<string, AnyPositionAdjustmentDefinition>();
+export const resolveAdjustmentRegistry = (
+  custom?: ReadonlyArray<AnyAdjustmentDefinition>,
+): ReadonlyMap<string, AnyAdjustmentDefinition> => {
+  const registry = new Map<string, AnyAdjustmentDefinition>();
 
-  for (const definition of [...BUILTIN_POSITION_ADJUSTMENTS, ...(custom ?? [])]) {
+  for (const definition of [...BUILTIN_ADJUSTMENTS, ...(custom ?? [])]) {
     const { kind } = definition;
     if (registry.has(kind)) {
-      throw new RetikzPlotError(`plot: duplicate position adjustment registration: "${kind}"`, {
+      throw new RetikzPlotError(`plot: duplicate adjustment registration: "${kind}"`, {
         code: RetikzPlotErrorCode.ProviderDuplicate,
         details: { providerKey: kind },
       });

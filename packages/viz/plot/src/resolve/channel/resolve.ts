@@ -4,6 +4,8 @@ import { createDataView, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
+  AnyChannelDefinition,
+  AnyCoordinateDefinition,
   ChannelBindingContext,
   ChannelResolution,
   ChannelScaleDescriptor,
@@ -11,7 +13,7 @@ import type {
 } from '../../contract';
 import { getChannelField, getChannelScale } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import type { ChannelRegistry, MarkCoreHost } from '../../providers';
+import type { MarkCoreHost } from '../../providers';
 import { BUILTIN_LABEL_CHANNELS_BY_HOST } from '../../providers';
 import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import { isBuiltinChannelName, PlotMark } from '../../schemas';
@@ -85,10 +87,67 @@ const BUILTIN_PATH_LABEL_CHANNELS: ReadonlySet<string> = new Set([
   'textColor',
 ]);
 
+/** 按通道名查找坐标系声明的伴生单元投影通道及其所属坐标系 */
+export const findCoordinateCellChannel = (
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition> | undefined,
+  channel: string,
+): Readonly<{ ownerCoordinate: string; definition: AnyChannelDefinition }> | undefined => {
+  for (const coordinateDefinition of coordinates?.values() ?? []) {
+    for (const definition of Object.values(coordinateDefinition.projection?.cellChannels ?? {})) {
+      if (definition.channel === channel) {
+        return { ownerCoordinate: coordinateDefinition.type, definition };
+      }
+    }
+  }
+  return undefined;
+};
+
+/** 校验坐标系伴生单元投影通道不与内置保留名、自定义通道或其他坐标系伴生通道重名 */
+export const validateCoordinateCellChannelCollisions = (
+  channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition>,
+): void => {
+  const seen = new Set<string>();
+  for (const coordinateDefinition of coordinates.values()) {
+    for (const def of Object.values(coordinateDefinition.projection?.cellChannels ?? {})) {
+      if (isBuiltinChannelName(def.channel)) {
+        throw new RetikzPlotError(`plot: custom channel "${def.channel}" collides with a built-in channel name`, {
+          code: RetikzPlotErrorCode.ProviderDuplicate,
+          details: { providerKey: def.channel, channel: def.channel },
+        });
+      }
+      if (seen.has(def.channel) || channelRegistry.has(def.channel)) {
+        throw new RetikzPlotError(`plot: duplicate custom channel registration: "${def.channel}"`, {
+          code: RetikzPlotErrorCode.ProviderDuplicate,
+          details: { providerKey: def.channel, channel: def.channel },
+        });
+      }
+      seen.add(def.channel);
+    }
+  }
+};
+
+const listAvailableCustomChannels = (
+  channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition> | undefined,
+): Array<string> => {
+  const names = new Set<string>();
+  for (const name of channelRegistry.keys()) {
+    if (!isBuiltinChannelName(name)) names.add(name);
+  }
+  for (const coordinateDefinition of coordinates?.values() ?? []) {
+    for (const def of Object.values(coordinateDefinition.projection?.cellChannels ?? {})) {
+      names.add(def.channel);
+    }
+  }
+  return [...names].sort();
+};
+
 const assertCustomMarkChannels = (
   mark: IRPlotMark,
   supportsCellProjection: boolean,
-  channelRegistry: ChannelRegistry,
+  channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition> | undefined,
   coordinateType: string | undefined,
 ): void => {
   const customChannels = mark.encodings?.channels;
@@ -104,25 +163,33 @@ const assertCustomMarkChannels = (
         },
       );
     }
-    const definition = channelRegistry.get(channel);
-    if (!definition) {
-      const available = [...channelRegistry.keys()].filter(name => !isBuiltinChannelName(name)).sort();
+    const cellChannel = findCoordinateCellChannel(coordinates, channel);
+    if (cellChannel !== undefined) {
+      if (coordinateType !== undefined && cellChannel.ownerCoordinate !== coordinateType) {
+        throw new RetikzPlotError(
+          `plot: channel "${channel}" is only supported under "${cellChannel.ownerCoordinate}" coordinate`,
+          {
+            code: RetikzPlotErrorCode.ChannelInvalid,
+            details: { channel, expected: cellChannel.ownerCoordinate, received: coordinateType },
+          },
+        );
+      }
+      if (!supportsCellProjection) {
+        throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`, {
+          code: RetikzPlotErrorCode.ChannelInvalid,
+          details: { channel, expected: 'interval' },
+        });
+      }
+      continue;
+    }
+    if (!channelRegistry.has(channel)) {
       throw new RetikzPlotError(`plot: channel "${channel}" is not registered`, {
         code: RetikzPlotErrorCode.ProviderUnknown,
-        details: { providerKey: channel, channel, available },
-      });
-    }
-    const ownerCoordinate = channelRegistry.coordinateOwners.get(channel);
-    if (ownerCoordinate !== undefined && coordinateType !== undefined && ownerCoordinate !== coordinateType) {
-      throw new RetikzPlotError(`plot: channel "${channel}" is only supported under "${ownerCoordinate}" coordinate`, {
-        code: RetikzPlotErrorCode.ChannelInvalid,
-        details: { channel, expected: ownerCoordinate, received: coordinateType },
-      });
-    }
-    if (channelRegistry.cellProjectionChannels.has(channel) && !supportsCellProjection) {
-      throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`, {
-        code: RetikzPlotErrorCode.ChannelInvalid,
-        details: { channel, expected: 'interval' },
+        details: {
+          providerKey: channel,
+          channel,
+          available: listAvailableCustomChannels(channelRegistry, coordinates),
+        },
       });
     }
   }
@@ -132,8 +199,8 @@ const assertCustomLabelChannels = (
   mark: IRPlotMark,
   labelIndex: number,
   labelChannels: Readonly<Record<string, unknown>>,
-  channelRegistry: ChannelRegistry,
-  coordinateType: string | undefined,
+  channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition> | undefined,
 ): void => {
   for (const target of Object.keys(labelChannels)) {
     if (isBuiltinChannelName(target)) {
@@ -145,7 +212,7 @@ const assertCustomLabelChannels = (
         },
       );
     }
-    if (channelRegistry.cellProjectionChannels.has(target)) {
+    if (findCoordinateCellChannel(coordinates, target) !== undefined) {
       throw new RetikzPlotError(
         `Mark "${mark.id ?? mark.type}" label[${labelIndex}].channels.${target}: coordinate cell projection channel "${target}" is only supported on mark encodings.channels, not label.channels`,
         {
@@ -154,23 +221,18 @@ const assertCustomLabelChannels = (
         },
       );
     }
-    const definition = channelRegistry.get(target);
-    if (definition === undefined) {
-      const available = [...channelRegistry.keys()].filter(name => !isBuiltinChannelName(name)).sort();
+    if (!channelRegistry.has(target)) {
       throw new RetikzPlotError(
         `Mark "${mark.id ?? mark.type}" label[${labelIndex}].${target}: label channel is not registered`,
         {
           code: RetikzPlotErrorCode.ProviderUnknown,
-          details: { channel: `label.${target}`, providerKey: target, available },
+          details: {
+            channel: `label.${target}`,
+            providerKey: target,
+            available: listAvailableCustomChannels(channelRegistry, coordinates),
+          },
         },
       );
-    }
-    const ownerCoordinate = channelRegistry.coordinateOwners.get(target);
-    if (ownerCoordinate !== undefined && coordinateType !== undefined && ownerCoordinate !== coordinateType) {
-      throw new RetikzPlotError(`plot: channel "${target}" is only supported under "${ownerCoordinate}" coordinate`, {
-        code: RetikzPlotErrorCode.ChannelInvalid,
-        details: { channel: `label.${target}`, expected: ownerCoordinate, received: coordinateType },
-      });
     }
   }
 };
@@ -178,13 +240,14 @@ const assertCustomLabelChannels = (
 /** 声明级通道准入校验：独立于分面面板生成与图例收集，保证 0 面板分面下的非法自定义通道绑定仍快速报错 */
 export const validateMarkChannelDeclarations = (
   mark: IRPlotMark,
-  channelRegistry: ChannelRegistry,
+  channelRegistry: ReadonlyMap<string, AnyChannelDefinition>,
+  coordinates: ReadonlyMap<string, AnyCoordinateDefinition> | undefined,
   coordinateType: string | undefined,
 ): void => {
-  assertCustomMarkChannels(mark, mark.type === 'interval', channelRegistry, coordinateType);
+  assertCustomMarkChannels(mark, mark.type === 'interval', channelRegistry, coordinates, coordinateType);
   for (const [index, label] of expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
     if ('channels' in label && label.channels !== undefined) {
-      assertCustomLabelChannels(mark, index, label.channels, channelRegistry, coordinateType);
+      assertCustomLabelChannels(mark, index, label.channels, channelRegistry, coordinates);
     }
   }
 };
@@ -370,7 +433,7 @@ const resolveLabelChannelEvaluators = (
   dataView: DataView,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
 ): MarkLabelChannelEvaluators | undefined => {
-  const { channels: channelRegistry } = context.registries;
+  const { channels: channelRegistry, coordinates } = context.registries;
   const allowedBuiltins = markHost === 'node' ? BUILTIN_NODE_LABEL_CHANNELS : BUILTIN_PATH_LABEL_CHANNELS;
   const hostLabelOverrides = BUILTIN_LABEL_CHANNELS_BY_HOST[markHost];
   const diagnostics = context.diagnostics;
@@ -379,7 +442,7 @@ const resolveLabelChannelEvaluators = (
 
   for (const [index, label] of expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
     if ('channels' in label && label.channels !== undefined) {
-      assertCustomLabelChannels(mark, index, label.channels, channelRegistry, context.coordinateType);
+      assertCustomLabelChannels(mark, index, label.channels, channelRegistry, coordinates);
     }
 
     const bucket: Record<string, LabelChannelEvaluator | undefined> = {};
@@ -454,7 +517,7 @@ export const resolveMarkChannelResolution = (
   mark: IRPlotMark,
   context: ChannelResolveContext,
 ): MarkChannelResolution => {
-  const { channels: channelRegistry, marks: markRegistry } = context.registries;
+  const { channels: channelRegistry, marks: markRegistry, coordinates } = context.registries;
   const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
   const markHost = operationResolution.definition.host;
   const allowedBuiltinMarkChannels = markHost === 'node' ? BUILTIN_NODE_MARK_CHANNELS : BUILTIN_PATH_MARK_CHANNELS;
@@ -463,6 +526,7 @@ export const resolveMarkChannelResolution = (
     mark,
     operationResolution.definition.supportsCellProjection === true,
     channelRegistry,
+    coordinates,
     context.coordinateType,
   );
 
@@ -478,7 +542,7 @@ export const resolveMarkChannelResolution = (
 
   for (const [channel, binding] of collectMarkEncodingBindings(mark)) {
     if (isBuiltinChannelName(channel) && !allowedBuiltinMarkChannels.has(channel)) continue;
-    const definition = channelRegistry.get(channel);
+    const definition = channelRegistry.get(channel) ?? findCoordinateCellChannel(coordinates, channel)?.definition;
     if (definition === undefined) continue;
 
     const bindingContext = createChannelBindingContext(context, dataView, scaleByName, {

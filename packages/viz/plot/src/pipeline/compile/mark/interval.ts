@@ -1,24 +1,69 @@
+import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
+import type { JsonObject, JsonValue } from '@retikz/foundation';
 
-import type { CoordinateFrame, MarkChannels } from '../../../contract';
+import type { CellProjectionOptions, CoordinateFrame, MarkChannels } from '../../../contract';
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectCell, projectCoordinateCell } from '../../../geometry';
 import type { InputMarkInstance } from '../../../providers';
-import {
-  assertFixedRolesMapped,
-  buildCellProjectionOptions,
-  buildIntervalContext,
-  buildMarkCell,
-  collectCellProjectionResolvers,
-  expandMarkInstances,
-  mergeRowCellProjection,
-} from '../../../providers';
-import { parseCoordinateProjection } from '../../../resolve';
+import { buildIntervalContext, buildMarkCell, expandMarkInstances } from '../../../providers';
+import { assertFixedRolesMapped, parseCoordinateProjection } from '../../../resolve';
 import type { IRPlotIntervalMark } from '../../../schemas';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import type { CompiledIntervalItem, CompiledIntervalMark, MarkCompileContext } from './types';
 import { formatUnsupportedMarkMessage } from './types';
+
+type CellProjectionEvaluatorEntry = readonly [string, (row: DataRecord) => JsonValue | undefined];
+
+const collectCellProjectionEvaluators = (
+  mark: IRPlotIntervalMark,
+  cellProjectionChannels: Readonly<Record<string, string>> | undefined,
+  channels: MarkChannels | undefined,
+): Array<CellProjectionEvaluatorEntry> => {
+  const evaluators: Array<CellProjectionEvaluatorEntry> = [];
+  const customChannels = mark.encodings?.channels;
+  if (cellProjectionChannels === undefined || customChannels === undefined || channels === undefined) {
+    return evaluators;
+  }
+
+  for (const channelName in cellProjectionChannels) {
+    if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
+    const evaluate = channels.values?.[channelName];
+    if (evaluate !== undefined) evaluators.push([cellProjectionChannels[channelName], evaluate]);
+  }
+  return evaluators;
+};
+
+const mergeRowCellProjection = (
+  staticProjection: JsonObject | undefined,
+  projectionEvaluators: ReadonlyArray<CellProjectionEvaluatorEntry>,
+  row: DataRecord | undefined,
+): JsonObject | undefined => {
+  if (row === undefined || projectionEvaluators.length === 0) return staticProjection;
+
+  let dynamic: JsonObject | undefined;
+  for (const [optionKey, evaluate] of projectionEvaluators) {
+    const value = evaluate(row);
+    if (value === undefined) continue;
+    if (dynamic === undefined) dynamic = staticProjection === undefined ? {} : { ...staticProjection };
+    dynamic[optionKey] = value;
+  }
+  return dynamic ?? staticProjection;
+};
+
+const buildCellProjectionOptions = (
+  connection: CellProjectionOptions['connection'],
+  params: JsonObject | undefined,
+  cornerRadius: number | undefined,
+): CellProjectionOptions | undefined => {
+  if (connection === undefined && params === undefined && cornerRadius === undefined) return undefined;
+  const options: CellProjectionOptions = {};
+  if (connection !== undefined) options.connection = connection;
+  if (params !== undefined) options.params = params;
+  if (cornerRadius !== undefined) options.cornerRadius = cornerRadius;
+  return options;
+};
 
 /** 编译区间图元：一次性完成单元投影与伴生投影通道解析，供下沉与定位共享且不二次投影 */
 export const compileIntervalMark = (
@@ -41,7 +86,7 @@ export const compileIntervalMark = (
   );
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
-  const projectionResolvers = collectCellProjectionResolvers(
+  const projectionEvaluators = collectCellProjectionEvaluators(
     mark,
     coordinateProjection?.cellProjectionChannels,
     channels,
@@ -78,7 +123,7 @@ export const compileIntervalMark = (
         return;
       }
 
-      const rowProjection = mergeRowCellProjection(staticProjection, projectionResolvers, row);
+      const rowProjection = mergeRowCellProjection(staticProjection, projectionEvaluators, row);
       const geometry = projectCoordinateCell(
         frame,
         cell,

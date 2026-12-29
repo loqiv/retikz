@@ -24,7 +24,8 @@ type TickLabelBox = {
   y1: number;
 };
 
-type TickLabelLayoutOptions = {
+/** 坐标轴刻度标签布局与避让配置 */
+export type TickLabelLayoutOptions = {
   mode: TickLabelLayoutMode;
   axis: TickLabelLayoutAxis;
   axisRange?: readonly [number, number];

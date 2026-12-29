@@ -1,4 +1,4 @@
-import type { CssColorValue, IRGraphicStyle, IRPaintValue, IRTextBlock } from '@retikz/core';
+import type { CssColorValue, IRGraphicStyle, IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 
 import type { ChannelScaleDescriptor, ChannelValueEvaluator } from './channel';
@@ -57,13 +57,8 @@ export type MarkChannels = {
   /** 按通道名称索引的逐行视觉值求值函数 */
   values?: Readonly<
     {
-      color?: ChannelValueEvaluator<CssColorValue>;
-      fill?: ChannelValueEvaluator<IRPaintValue>;
-      stroke?: ChannelValueEvaluator<IRPaintValue>;
       size?: ChannelValueEvaluator<number>;
       strokeWidth?: ChannelValueEvaluator<number>;
-      'ribbon.width'?: ChannelValueEvaluator<number>;
-      'ribbon.endWidth'?: ChannelValueEvaluator<number>;
     } & Record<string, ChannelValueEvaluator | undefined>
   >;
   /** 与实际通道映射同源的图例尺度描述 */

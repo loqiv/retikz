@@ -1,15 +1,8 @@
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
-import type { JsonObject, JsonValue } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 
-import type {
-  CellProjectionOptions,
-  CoordinateCell,
-  CoordinateFrame,
-  MarkChannels,
-  PositionScale,
-} from '../../contract';
+import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../contract';
 import { coordinateRoleNames, PositionScaleContinuity } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { canProjectCell } from '../../geometry';
@@ -154,61 +147,6 @@ export const buildMarkCell = (
   }
 
   return cell;
-};
-
-/** 单条伴生单元投影通道的 `[投影参数键, 行取值函数]` 解析条目 */
-export type CellProjectionResolverEntry = readonly [string, (row: DataRecord) => JsonValue | undefined];
-
-/** 预解析当前区间图元在目标坐标系上生效的伴生单元投影通道求值器列表 */
-export const collectCellProjectionResolvers = (
-  mark: IRPlotIntervalMark,
-  cellProjectionChannels: Readonly<Record<string, string>> | undefined,
-  channels: MarkChannels | undefined,
-): Array<CellProjectionResolverEntry> => {
-  const projectionResolvers: Array<CellProjectionResolverEntry> = [];
-  const customChannels = mark.encodings?.channels;
-  if (cellProjectionChannels === undefined || customChannels === undefined || channels === undefined) {
-    return projectionResolvers;
-  }
-
-  for (const channelName in cellProjectionChannels) {
-    if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const resolver = channels.values?.[channelName];
-    if (resolver !== undefined) projectionResolvers.push([cellProjectionChannels[channelName], resolver]);
-  }
-  return projectionResolvers;
-};
-
-/** 合并区间图元静态投影参数与逐行伴生投影通道值 */
-export const mergeRowCellProjection = (
-  staticProjection: JsonObject | undefined,
-  projectionResolvers: ReadonlyArray<CellProjectionResolverEntry>,
-  row: DataRecord | undefined,
-): JsonObject | undefined => {
-  if (row === undefined || projectionResolvers.length === 0) return staticProjection;
-
-  let dynamic: JsonObject | undefined;
-  for (const [optionKey, resolver] of projectionResolvers) {
-    const value = resolver(row);
-    if (value === undefined) continue;
-    if (dynamic === undefined) dynamic = staticProjection === undefined ? {} : { ...staticProjection };
-    dynamic[optionKey] = value;
-  }
-  return dynamic ?? staticProjection;
-};
-
-/** 构造单元投影选项对象；三项均省略时返回 undefined 避免空对象分配 */
-export const buildCellProjectionOptions = (
-  connection: CellProjectionOptions['connection'],
-  params: JsonObject | undefined,
-  cornerRadius: number | undefined,
-): CellProjectionOptions | undefined => {
-  if (connection === undefined && params === undefined && cornerRadius === undefined) return undefined;
-  const options: CellProjectionOptions = {};
-  if (connection !== undefined) options.connection = connection;
-  if (params !== undefined) options.params = params;
-  if (cornerRadius !== undefined) options.cornerRadius = cornerRadius;
-  return options;
 };
 
 /** 内置 interval mark 纯领域 definition（字段收集归 `resolve/mark`，编译与下沉归 `pipeline/compile/mark` 与 `pipeline/lower/mark`） */

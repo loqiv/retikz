@@ -1,7 +1,7 @@
 import type { Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
-import type { IRPlotPositionAdjustmentOperation } from '../schemas';
+import type { IRPlotAdjustmentOperation } from '../schemas';
 import type { DimensionRole } from '../shared';
 import type { MarkChannels, MarkInstance } from './mark';
 import type { MappedRoleValue, PositionScale, RoleRangeExtents } from './scale';
@@ -57,15 +57,15 @@ export type ScreenAdjustmentContext = Readonly<{
 }>;
 
 /** 角色空间位置调整在各角色数值两侧可能产生的保守偏移包络 */
-export type RolePositionAdjustmentEnvelope = Partial<Record<DimensionRole, RoleRangeExtents>>;
+export type RoleAdjustmentEnvelope = Partial<Record<DimensionRole, RoleRangeExtents>>;
 
 /**
  * 在角色坐标空间调整位置的能力定义
  * @template TOperation schema 校验后传入 `measure` / `adjust` 的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
-export type RolePositionAdjustmentDefinition<
-  TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+export type RoleAdjustmentDefinition<
+  TOperation extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation,
   TKind extends string = TOperation['kind'],
 > = {
   /** 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
@@ -75,7 +75,7 @@ export type RolePositionAdjustmentDefinition<
   /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
   /** 测量当轮角色坐标中调整可能产生的保守偏移包络；提供即声明参与 containment 收敛 */
-  measure?: (operation: TOperation, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope;
+  measure?: (operation: TOperation, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope;
   /** 按 `context.targets` 原顺序返回等长的调整后映射值数组（无效目标保留 `null`） */
   adjust: (
     operation: TOperation,
@@ -88,8 +88,8 @@ export type RolePositionAdjustmentDefinition<
  * @template TOperation schema 校验后传入 `adjust` 的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
-export type ScreenPositionAdjustmentDefinition<
-  TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+export type ScreenAdjustmentDefinition<
+  TOperation extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation,
   TKind extends string = TOperation['kind'],
 > = {
   /** 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
@@ -103,17 +103,17 @@ export type ScreenPositionAdjustmentDefinition<
 };
 
 /**
- * Runtime Position Adjustment Definition；不进入 Plot IR
+ * Runtime Adjustment Definition；不进入 Plot IR
  * @template TOperation 位移定义 schema 与回调共享的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
-export type PositionAdjustmentDefinition<
-  TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+export type AdjustmentDefinition<
+  TOperation extends IRPlotAdjustmentOperation = IRPlotAdjustmentOperation,
   TKind extends string = TOperation['kind'],
-> = RolePositionAdjustmentDefinition<TOperation, TKind> | ScreenPositionAdjustmentDefinition<TOperation, TKind>;
+> = RoleAdjustmentDefinition<TOperation, TKind> | ScreenAdjustmentDefinition<TOperation, TKind>;
 
-/** Position Adjustment registry 内部宽类型 */
-export type AnyPositionAdjustmentDefinition =
+/** Adjustment registry 内部宽类型 */
+export type AnyAdjustmentDefinition =
   | {
       /** 位置调整唯一注册键 */
       kind: string;
@@ -122,7 +122,7 @@ export type AnyPositionAdjustmentDefinition =
       /** 解析调整操作的 schema */
       schema: ZodType;
       /** 测量当轮角色坐标中调整可能产生的保守偏移包络 */
-      measure?: (operation: never, context: RoleAdjustmentContext) => RolePositionAdjustmentEnvelope;
+      measure?: (operation: never, context: RoleAdjustmentContext) => RoleAdjustmentEnvelope;
       /** 计算角色空间调整后的映射值数组 */
       adjust: (
         operation: never,
@@ -147,10 +147,10 @@ export type AnyPositionAdjustmentDefinition =
  * @param definition 角色空间位置调整定义
  * @returns 原样返回传入的角色空间位置调整定义
  */
-export function definePositionAdjustment<
+export function defineAdjustment<
   const TKind extends string,
-  TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> },
->(definition: RolePositionAdjustmentDefinition<TOperation, TKind>): RolePositionAdjustmentDefinition<TOperation, TKind>;
+  TOperation extends IRPlotAdjustmentOperation & { kind: NoInfer<TKind> },
+>(definition: RoleAdjustmentDefinition<TOperation, TKind>): RoleAdjustmentDefinition<TOperation, TKind>;
 /**
  * 定义屏幕空间的位置调整能力
  * @template TKind 位置调整的唯一注册名称
@@ -158,13 +158,11 @@ export function definePositionAdjustment<
  * @param definition 屏幕空间位置调整定义
  * @returns 原样返回传入的屏幕空间位置调整定义
  */
-export function definePositionAdjustment<
+export function defineAdjustment<
   const TKind extends string,
-  TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> },
->(
-  definition: ScreenPositionAdjustmentDefinition<TOperation, TKind>,
-): ScreenPositionAdjustmentDefinition<TOperation, TKind>;
+  TOperation extends IRPlotAdjustmentOperation & { kind: NoInfer<TKind> },
+>(definition: ScreenAdjustmentDefinition<TOperation, TKind>): ScreenAdjustmentDefinition<TOperation, TKind>;
 /** 定义角色空间或屏幕空间的位置调整能力 */
-export function definePositionAdjustment(definition: PositionAdjustmentDefinition): PositionAdjustmentDefinition {
+export function defineAdjustment(definition: AdjustmentDefinition): AdjustmentDefinition {
   return definition;
 }

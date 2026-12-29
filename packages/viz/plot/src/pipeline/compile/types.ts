@@ -16,9 +16,9 @@ import type { BoundsInsets } from '@retikz/math';
 
 import type {
   AnchorIdGenerator,
+  AnyAdjustmentDefinition,
   AnyChannelDefinition,
   AnyCoordinateDefinition,
-  AnyPositionAdjustmentDefinition,
   LabelResolver,
   PlotThemeDefinition,
   PlotWarning,
@@ -75,7 +75,7 @@ export type PlotCompileDefinitions = {
   /** 自定义视觉通道定义列表，图元与标签视觉通道共用注册表 */
   channels?: Array<AnyChannelDefinition>;
   /** 自定义位置调整定义列表，与内置调整按 `kind` 共用注册表 */
-  positionAdjustments?: ReadonlyArray<AnyPositionAdjustmentDefinition>;
+  adjustments?: ReadonlyArray<AnyAdjustmentDefinition>;
   /** 自定义字段格式定义列表，提供推断类型与规范化解析器 */
   formats?: Array<FieldFormatDefinition>;
 };
@@ -170,7 +170,7 @@ export type PreparedPlotRegistries = {
   /** 内置图元行为定义注册表 */
   marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
   /** 位置调整定义注册表 */
-  positionAdjustments: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  adjustments: ReadonlyMap<string, AnyAdjustmentDefinition>;
   /** 分类字段顺序定义注册表 */
   fieldOrders: ReadonlyMap<string, FieldOrderDefinition>;
 };

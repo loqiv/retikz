@@ -130,11 +130,11 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'sector', field: 'kind', type: "'sector'", label: { zh: '环形扇区', en: 'Annular sector' } },
     { value: 'contour', field: 'kind', type: "'contour'", label: { zh: '轮廓', en: 'Contour' } },
   ],
-  '@retikz/plot#PositionAdjustmentDefinition': [
+  '@retikz/plot#AdjustmentDefinition': [
     { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
     { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
   ],
-  '@retikz/plot#AnyPositionAdjustmentDefinition': [
+  '@retikz/plot#AnyAdjustmentDefinition': [
     { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
     { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
   ],

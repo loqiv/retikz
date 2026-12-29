@@ -30,7 +30,7 @@ import {
 
 import { DEFAULT_PLOT_WARNINGS, PlotWarningCode } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
+import { MARK_REGISTRY, resolveAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
 import { assertSourceEncodingFieldsAvailable } from '../../resolve';
 import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
 import { collectSourceFieldSets } from '../source-fields';
@@ -113,14 +113,14 @@ export const preparePlotRegistries = (options: PlotCompileOptions): PreparedPlot
   };
   const scales = resolvePlotScaleRegistry(options.definitions?.scales);
   const marks = MARK_REGISTRY;
-  const positionAdjustments = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
+  const adjustments = resolveAdjustmentRegistry(options.definitions?.adjustments);
 
   return {
     dataTransforms,
     transformContext,
     scales,
     marks,
-    positionAdjustments,
+    adjustments,
     fieldOrders: resolveFieldOrderRegistry(options.definitions?.fieldOrders),
   };
 };

@@ -1,6 +1,6 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
-import { BuiltinPlotPositionAdjustment } from '@retikz/plot';
+import { BuiltinPlotAdjustment } from '@retikz/plot';
 
 import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
@@ -24,7 +24,7 @@ export const resolveStripPointMark = (
       placement: {
         adjustments: [
           {
-            kind: BuiltinPlotPositionAdjustment.Jitter,
+            kind: BuiltinPlotAdjustment.Jitter,
             ...(jitter === undefined ? {} : jitter),
           },
         ],
