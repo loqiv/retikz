@@ -10,7 +10,7 @@ import {
 import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
-import { createExcludedNameSchema } from '../_shared';
+import { buildExcludedNameSchema } from '../_shared';
 import { CssColorSchema, OpacitySchema, PathFillRuleSchema } from './primitives';
 import type { IRContextualColor } from './stroke';
 import {
@@ -232,7 +232,7 @@ export const GridPatternPaintSchema = PatternCommonSchema.extend({
 
 /** 自定义图案填充配置 */
 export const CustomPatternPaintSchema = PatternCommonSchema.extend({
-  shape: createExcludedNameSchema(
+  shape: buildExcludedNameSchema(
     Object.values(BuiltinPatternShape),
     "Builtin pattern shapes ('lines', 'dots', 'grid') must match their builtin params schema.",
   ).describe('Custom pattern motif provider name registered via CompileOptions.patterns.'),

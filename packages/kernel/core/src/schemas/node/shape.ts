@@ -8,7 +8,7 @@ import {
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { createExcludedNameSchema } from '../_shared';
+import { buildExcludedNameSchema } from '../_shared';
 import { CornerRadiusSchema } from '../style/primitives';
 
 /** Core 内置 shape 名称 */
@@ -145,7 +145,7 @@ export const PolygonShapeRefSchema = strictObject({
 
 /** 自定义节点形状引用 */
 export const CustomShapeRefSchema = strictObject({
-  type: createExcludedNameSchema(
+  type: buildExcludedNameSchema(
     Object.values(BuiltinShape),
     'Built-in shape type must match its built-in params schema.',
   ).describe('Custom shape name registered via CompileOptions.shapes.'),

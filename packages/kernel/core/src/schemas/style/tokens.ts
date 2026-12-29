@@ -34,7 +34,7 @@ const CUSTOM_COLOR_TOKEN_PATTERN = /^\$color\.custom\.[^\s.$]+$/;
 
 const PALETTE_COLOR_TOKEN_PATTERN = /^\$palette\.[^\s.$]+\.(?:0|[1-9]\d*)$/;
 
-const createEnumTokenError = (domain: string, candidates: ReadonlyArray<string>) => {
+const makeEnumTokenErrorFormatter = (domain: string, candidates: ReadonlyArray<string>) => {
   const fallbackMessage = `Expected a ${domain} token (${candidates.join(', ')}).`;
   return (issue: { readonly input?: unknown }): string =>
     typeof issue.input === 'string' && issue.input.trimStart().startsWith('$')
@@ -52,7 +52,7 @@ export const CustomTokenKeySchema = string()
 /** 内置 13 个语义颜色 Token 引用 */
 export const BuiltinColorTokenRefSchema: ZodType<BuiltinColorTokenRef, BuiltinColorTokenRef> = zodEnum(
   BUILTIN_COLOR_TOKEN_REFS,
-  { error: createEnumTokenError('color', BUILTIN_COLOR_TOKEN_REFS) },
+  { error: makeEnumTokenErrorFormatter('color', BUILTIN_COLOR_TOKEN_REFS) },
 ).describe('Built-in color token.');
 
 /** 自定义颜色 Token 引用（`$color.custom.<name>`） */
@@ -112,26 +112,26 @@ export const PlainFontFamilySchema = string()
 
 /** 间距封装档位 Token 引用 */
 export const SpacingTokenRefSchema: ZodType<SpacingTokenRef, SpacingTokenRef> = zodEnum(SPACING_TOKEN_REFS, {
-  error: createEnumTokenError('spacing', SPACING_TOKEN_REFS),
+  error: makeEnumTokenErrorFormatter('spacing', SPACING_TOKEN_REFS),
 }).describe('Spacing token ($spacing.xs..xl).');
 
 /** 圆角封装档位 Token 引用 */
 export const RadiusTokenRefSchema: ZodType<RadiusTokenRef, RadiusTokenRef> = zodEnum(RADIUS_TOKEN_REFS, {
-  error: createEnumTokenError('radius', RADIUS_TOKEN_REFS),
+  error: makeEnumTokenErrorFormatter('radius', RADIUS_TOKEN_REFS),
 }).describe('Radius token ($radius.none..full).');
 
 /** 描边线宽封装档位 Token 引用 */
 export const StrokeTokenRefSchema: ZodType<StrokeTokenRef, StrokeTokenRef> = zodEnum(STROKE_TOKEN_REFS, {
-  error: createEnumTokenError('stroke', STROKE_TOKEN_REFS),
+  error: makeEnumTokenErrorFormatter('stroke', STROKE_TOKEN_REFS),
 }).describe('Stroke width token ($stroke.thin|normal|thick).');
 
 /** 字体族 Token 引用 */
 export const FontFamilyTokenRefSchema: ZodType<FontFamilyTokenRef, FontFamilyTokenRef> = zodEnum(
   FONT_FAMILY_TOKEN_REFS,
-  { error: createEnumTokenError('font', FONT_FAMILY_TOKEN_REFS) },
+  { error: makeEnumTokenErrorFormatter('font', FONT_FAMILY_TOKEN_REFS) },
 ).describe('Font family token ($font.sans|serif|mono).');
 
 /** 投影档位 Token 引用 */
 export const ShadowTokenRefSchema: ZodType<ShadowTokenRef, ShadowTokenRef> = zodEnum(SHADOW_TOKEN_REFS, {
-  error: createEnumTokenError('shadow', SHADOW_TOKEN_REFS),
+  error: makeEnumTokenErrorFormatter('shadow', SHADOW_TOKEN_REFS),
 }).describe('Shadow token ($shadow.sm..2xl).');
