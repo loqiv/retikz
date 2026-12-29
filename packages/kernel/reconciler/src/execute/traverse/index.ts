@@ -23,6 +23,7 @@ export {
   projectScopeChildAllocationsAndGuides,
   projectScopeChildBounds,
   shouldEmitScopeGroup,
+  slicePostTransforms,
 } from './scope';
 export type { ScopeExecutionSteps } from './scope';
 export {

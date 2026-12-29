@@ -339,6 +339,14 @@ export const evaluateCompositeLayout = (
       }, compile)
     : compile();
   const namespaceChanges = isMeasurement ? [] : namespaceStack.diffTopFrame(parentNamespace);
+  const probeFrameDepth = namespaceStack.depth - 1;
+  const namespaceChangeOccurrences =
+    namespaceChanges.length === 0
+      ? []
+      : namespaceChanges.map(
+          change => registrationOccurrences?.get(registrationKey(probeFrameDepth, change.id)) ?? probeOccurrence,
+        );
+  const hasRegistrations = (registrationOccurrences?.size ?? 0) > 0;
   // 仅完整布局按需构造查询能力；尺寸贡献不构造或保留额外的引用环境
   let resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult = unavailablePathTargets;
   if (!isMeasurement && !options.committing) {
@@ -357,11 +365,9 @@ export const evaluateCompositeLayout = (
     resolvePathTargets,
     laid,
     workspace,
-    namespaceStack,
     namespaceChanges,
-    registrationOccurrences,
-    registrationKey,
-    probeOccurrence,
+    namespaceChangeOccurrences,
+    hasRegistrations,
     warnings,
     probeProvenanceTracker,
     targetChain,
@@ -425,7 +431,7 @@ export const probeCompositeLayout = (
   transaction: CompositeReplayTransaction;
   resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
 } => {
-  const { owner, key, runtime, host } = probeContext;
+  const { key, runtime, host } = probeContext;
   const { child, proposal: clonedProposal, occurrence: probeOccurrence } = target;
   const {
     scopeChain: probeScopeChain,
@@ -462,7 +468,6 @@ export const probeCompositeLayout = (
       visualBounds: previous.visualBounds,
       transaction: {
         ...previous.contribution,
-        owner,
         originOccurrence: probeOccurrence,
       },
       resolvePathTargets: query => {
@@ -486,13 +491,13 @@ export const probeCompositeLayout = (
         for (const [id, index] of ids) nestedIds.set(id, index);
       }
     : undefined;
+  const isDirectCommit = committing && !eligible;
   const {
     laid,
     workspace,
-    namespaceStack,
     namespaceChanges,
-    registrationOccurrences,
-    registrationKey,
+    namespaceChangeOccurrences,
+    hasRegistrations,
     resolvePathTargets,
     warnings,
     probeProvenanceTracker,
@@ -502,16 +507,14 @@ export const probeCompositeLayout = (
     compositeDispatcher: dispatcher,
     publishNestedIds,
     observeDependencies: eligible,
-    committing: committing && !eligible,
+    committing: isDirectCommit,
   });
-  const resources: SceneResources =
-    committing && !eligible
-      ? { paints: [], clips: [] }
-      : {
-          paints: workspace.paintRegistry.getResources(),
-          clips: workspace.clipRegistry.getResources(),
-        };
-  const probeFrameDepth = namespaceStack.depth - 1;
+  const resources: SceneResources = isDirectCommit
+    ? { paints: [], clips: [] }
+    : {
+        paints: workspace.paintRegistry.getResources(),
+        clips: workspace.clipRegistry.getResources(),
+      };
   const allocationBounds = boundsRectOf(laid);
   if (
     !isFiniteBoundsRect(allocationBounds) ||
@@ -523,8 +526,9 @@ export const probeCompositeLayout = (
     );
   }
   // 槽位、占位及基线已经由选中布局拥有，发射阶段只补视觉投影
-  const visualBounds =
-    committing && !eligible ? undefined : calculateBoundsOfPrimitives(laid.primitives, resources, 'measurement');
+  const visualBounds = isDirectCommit
+    ? undefined
+    : calculateBoundsOfPrimitives(laid.primitives, resources, 'measurement');
   const contribution = {
     nestedIds,
     primitives: laid.primitives,
@@ -533,12 +537,7 @@ export const probeCompositeLayout = (
     bounds: laid.bounds,
     allocations: laid.layout.allocations,
     namespaceChanges,
-    namespaceChangeOccurrences:
-      namespaceChanges.length === 0
-        ? []
-        : namespaceChanges.map(
-            change => registrationOccurrences?.get(registrationKey(probeFrameDepth, change.id)) ?? probeOccurrence,
-          ),
+    namespaceChangeOccurrences,
     ...(probeProvenanceTracker === undefined ? {} : { provenance: probeProvenanceTracker.capture(laid.primitives) }),
     resources,
     warnings: [...warnings],
@@ -549,7 +548,6 @@ export const probeCompositeLayout = (
 
   const transaction: CompositeReplayTransaction = {
     ...contribution,
-    owner,
     originOccurrence: probeOccurrence,
   };
   // 显式局部点定位的 Node 与纯分组不消费祖先变换；名称读写和诊断另在实际执行时核对
@@ -564,7 +562,7 @@ export const probeCompositeLayout = (
     );
   };
 
-  if (eligible && !readReference && (registrationOccurrences?.size ?? 0) === 0 && warnings.length === 0) {
+  if (eligible && !readReference && !hasRegistrations && warnings.length === 0) {
     probeStage.store({
       child,
       proposal: clonedProposal,

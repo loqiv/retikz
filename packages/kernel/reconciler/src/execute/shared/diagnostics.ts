@@ -31,9 +31,6 @@ const duplicateWarningContext = Symbol('duplicateWarningContext');
 const compileWarningPublishHook = Symbol('compileWarningPublishHook');
 
 type DuplicateWarningMetadata = {
-  namespace: CompileNamespaceKey;
-  id: string;
-  frameDepth: number;
   info: DuplicateRegistration;
   frameDepthOffset: number;
 };
@@ -64,12 +61,12 @@ export const compileWarningPublishHookOf = (warning: CompileWarning): (() => voi
 
 /** 判断诊断是否属于可由顶层声明重建重新派发的根命名空间重名告警 */
 export const isRootDuplicateWarning = (warning: CompileWarning): boolean =>
-  (warning as DuplicateCompileWarning)[duplicateWarningContext]?.frameDepth === 0;
+  (warning as DuplicateCompileWarning)[duplicateWarningContext]?.info.frameDepth === 0;
 
 /** 祖先 `localNamespace` 变化后，为复用的局部重名诊断刷新外层命名空间深度偏移 */
 export const rebaseDuplicateWarningDepth = (warning: CompileWarning, frameDepthOffset: number): CompileWarning => {
   const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
-  if (duplicate === undefined || duplicate.frameDepth === 0 || duplicate.frameDepthOffset === frameDepthOffset) {
+  if (duplicate === undefined || duplicate.info.frameDepth === 0 || duplicate.frameDepthOffset === frameDepthOffset) {
     return warning;
   }
   return replaceCompileWarningOccurrence(
@@ -104,15 +101,23 @@ export const createDuplicateWarning = (info: DuplicateRegistration, frameDepthOf
     get: formatMessage,
   });
   Object.defineProperty(warning, duplicateWarningContext, {
-    value: {
-      namespace: info.namespace,
-      id: info.id,
-      frameDepth: info.frameDepth,
-      info,
-      frameDepthOffset,
-    },
+    value: { info, frameDepthOffset },
   });
   return warning;
+};
+
+/** 将原 warning 的内部重名上下文、发布钩子与目标 occurrence 复制到新记录 */
+const copyWarningMetadata = (
+  source: CompileWarning,
+  target: DuplicateCompileWarning,
+  occurrence: CompileOccurrenceLocator,
+): DuplicateCompileWarning => {
+  const duplicate = (source as DuplicateCompileWarning)[duplicateWarningContext];
+  if (duplicate !== undefined) Object.defineProperty(target, duplicateWarningContext, { value: duplicate });
+  const publishHook = (source as DuplicateCompileWarning)[compileWarningPublishHook];
+  if (publishHook !== undefined) Object.defineProperty(target, compileWarningPublishHook, { value: publishHook });
+  Object.defineProperty(target, compileWarningOccurrence, { value: occurrence });
+  return target;
 };
 
 /** 强制替换内部 warning occurrence，供 replay placement 重映射；保留延迟消息 getter，避免提前格式化中间重名诊断 */
@@ -124,12 +129,7 @@ export const replaceCompileWarningOccurrence = (
   const messageDescriptor = Object.getOwnPropertyDescriptor(warning, 'message');
   if (messageDescriptor !== undefined) Object.defineProperty(ordered, 'message', messageDescriptor);
   else ordered.message = warning.message;
-  const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
-  if (duplicate !== undefined) Object.defineProperty(ordered, duplicateWarningContext, { value: duplicate });
-  const publishHook = (warning as DuplicateCompileWarning)[compileWarningPublishHook];
-  if (publishHook !== undefined) Object.defineProperty(ordered, compileWarningPublishHook, { value: publishHook });
-  Object.defineProperty(ordered, compileWarningOccurrence, { value: occurrence });
-  return ordered;
+  return copyWarningMetadata(warning, ordered, occurrence);
 };
 
 /** 为内部 warning 绑定完整 occurrence，公开结构仍只保留 code/message/path */
@@ -155,32 +155,27 @@ export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): A
   warnings.forEach((warning, index) => {
     const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
     if (duplicate === undefined) return;
-    let names = grouped.get(duplicate.namespace);
+    let names = grouped.get(duplicate.info.namespace);
     if (names === undefined) {
       names = new Map();
-      grouped.set(duplicate.namespace, names);
+      grouped.set(duplicate.info.namespace, names);
     }
-    names.set(duplicate.id, index);
+    names.set(duplicate.info.id, index);
   });
   const sorted = warnings
     .filter((warning, index) => {
       const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
-      return duplicate === undefined || grouped.get(duplicate.namespace)?.get(duplicate.id) === index;
+      return duplicate === undefined || grouped.get(duplicate.info.namespace)?.get(duplicate.info.id) === index;
     })
-    .map(warning => {
-      const materialized: DuplicateCompileWarning = {
-        code: warning.code,
-        message: warning.message,
-        path: warning.path,
-      };
-      const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
-      if (duplicate !== undefined) Object.defineProperty(materialized, duplicateWarningContext, { value: duplicate });
-      const publishHook = (warning as DuplicateCompileWarning)[compileWarningPublishHook];
-      if (publishHook !== undefined)
-        Object.defineProperty(materialized, compileWarningPublishHook, { value: publishHook });
-      Object.defineProperty(materialized, compileWarningOccurrence, { value: compileWarningOccurrenceOf(warning) });
-      return Object.freeze(materialized);
-    })
+    .map(warning =>
+      Object.freeze(
+        copyWarningMetadata(
+          warning,
+          { code: warning.code, message: warning.message, path: warning.path },
+          compileWarningOccurrenceOf(warning),
+        ),
+      ),
+    )
     .sort((left, right) =>
       compareCompileOccurrences(compileWarningOccurrenceOf(left), compileWarningOccurrenceOf(right)),
     );

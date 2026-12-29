@@ -370,6 +370,7 @@ export const createChildQueries = (
     return probe;
   };
   const tryLayoutChild: CompositeLayoutContext['tryLayoutChild'] = (handle, proposal, environment) => {
+    check();
     if (invalidEnvironment(environment)) return throwLayoutContractViolation('invalid layout environment');
     return select(requireChildSlot(handle), cloneLayoutProposal(proposal, key, occurrence), environment);
   };
@@ -396,13 +397,20 @@ export const createChildQueries = (
     item.visual = result;
     return result;
   };
+  const recordProjection = <T>(
+    item: ChildVariant,
+    projection: Parameters<LayoutDependencyRecorder['recordProjection']>[1],
+    value: T,
+  ): T => (recorder ? recorder.recordProjection(item, projection, value) : value);
   const measureVisualBounds = (handle: LayoutChildHandle) => {
+    check();
     const item = requireChildVariant(handle);
-    const visualBounds = materialize(handle).visualBounds;
-    return recorder ? recorder.recordProjection(item, 'visual', visualBounds) : visualBounds;
+    return recordProjection(item, 'visual', materialize(handle).visualBounds);
   };
-  const tryMeasureVisualBounds: CompositeLayoutContext['tryMeasureVisualBounds'] = handle =>
-    attempt(requireChildVariant(handle), () => measureVisualBounds(handle));
+  const tryMeasureVisualBounds: CompositeLayoutContext['tryMeasureVisualBounds'] = handle => {
+    check();
+    return attempt(requireChildVariant(handle), () => measureVisualBounds(handle));
+  };
   const privateProjection = (item: ChildVariant, projectionKey: object) => {
     const projection = item.layout!.projection;
     const entry = projection && session.layoutInstances.get(item.inputs)?.projections?.get(projection);
@@ -415,27 +423,23 @@ export const createChildQueries = (
     getAllocationBounds: handle => {
       check();
       const item = requireChildVariant(handle);
-      const value = item.layout!.allocationBounds;
-      return recorder ? recorder.recordProjection(item, 'allocationBounds', value) : value;
+      return recordProjection(item, 'allocationBounds', item.layout!.allocationBounds);
     },
     getAlignmentGuides: handle => {
       check();
       const item = requireChildVariant(handle);
-      const value = item.layout!.alignmentGuides ?? [];
-      return recorder ? recorder.recordProjection(item, 'alignmentGuides', value) : value;
+      return recordProjection(item, 'alignmentGuides', item.layout!.alignmentGuides ?? []);
     },
     getSlotSize: handle => {
       check();
       const item = requireChildVariant(handle);
-      const value = item.layout!.slotSize;
-      return recorder ? recorder.recordProjection(item, 'slotSize', value) : value;
+      return recordProjection(item, 'slotSize', item.layout!.slotSize);
     },
     getChildProjection: <T>(handle: LayoutChildHandle, projectionKey: CompositeContextKey<T>) => {
       check();
       assertCompositeContextKey(projectionKey);
       const item = requireChildVariant(handle);
-      const value = privateProjection(item, projectionKey) as T | undefined;
-      return recorder ? recorder.recordProjection(item, projectionKey, value) : value;
+      return recordProjection(item, projectionKey, privateProjection(item, projectionKey) as T | undefined);
     },
     resolvePathTargets: (handle, query) => {
       check();

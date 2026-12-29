@@ -1,11 +1,4 @@
-import type {
-  CompileOccurrenceLocator,
-  CompositeInputScope,
-  IRChild,
-  IRScope,
-  ScenePrimitive,
-  Transform,
-} from '@retikz/core';
+import type { CompositeInputScope, IRChild, IRScope, ScenePrimitive, Transform } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
   CompileExpansionKind,
@@ -51,13 +44,7 @@ import type {
 const emptyTransforms: ReadonlyArray<Transform> = Object.freeze([]);
 
 /** 编译单个子元素时的可选定位、深度与组件运行时参数 */
-export type CompileChildOptions = {
-  /** 是否为当前子树执行根的直接子项 */
-  isRoot?: boolean;
-  /** 由生成 Scope 继承的父出现位置 */
-  scopeOccurrence?: CompileOccurrenceLocator;
-  /** 当前组件嵌套深度 */
-  compositeDepth?: number;
+export type CompileChildOptions = CompileChildrenOptions & {
   /** 增量作者实例显式传入的运行时输入绑定 */
   authoredInput?: CompositeInputScope;
   /** 作者实例的增量记忆槽位 */
@@ -192,7 +179,6 @@ export class CompileElementExecutor {
     frame: SubtreeCompileFrame,
     options: CompileChildrenOptions = {},
   ): void {
-    const { isRoot = false, scopeOccurrence, compositeDepth = this.options.compositeDepth ?? 0 } = options;
     visitDuplicateSiblingKeys(
       children,
       child => child.key,
@@ -203,8 +189,7 @@ export class CompileElementExecutor {
           path: buildCompileChildPath(frame.context.pathPrefix, index),
         }),
     );
-    for (const [index, child] of children.entries())
-      this.compileChild(child, index, frame, { isRoot, scopeOccurrence, compositeDepth });
+    for (const [index, child] of children.entries()) this.compileChild(child, index, frame, options);
   }
 
   /** 准备声明的来源与输入绑定并编译，不生成子节点计算任务 */
@@ -232,20 +217,21 @@ export class CompileElementExecutor {
             generated,
             this.runtime.state.execution.namespaceStack.identity,
           );
+    const useRootOccurrence = isRoot && this.options.occurrence !== undefined && this.rootChildren.length === 1;
     const occurrence = scopeOccurrence
       ? {
           sourcePath: scopeOccurrence.sourcePath,
           expansionPath: [...scopeOccurrence.expansionPath, { kind: CompileExpansionKind.ScopeChild, index }],
         }
-      : isRoot && this.options.occurrence !== undefined && this.rootChildren.length === 1
-        ? this.options.occurrence
+      : useRootOccurrence
+        ? this.options.occurrence!
         : {
             sourcePath: buildCompileChildPath(frame.context.pathPrefix, index),
             expansionPath: [],
           };
     const runtimeInputs =
       authoredInput ??
-      (isRoot && this.options.occurrence !== undefined && this.rootChildren.length === 1
+      (useRootOccurrence
         ? this.runtime.context.compositeInputs
         : frame.context.compositeInput === undefined
           ? undefined

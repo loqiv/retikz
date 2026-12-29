@@ -96,6 +96,31 @@ export const createCompositeBoundChild = (
   return handle;
 };
 
+/** 校验不透明句柄非空、属于当前编译且归属当前回调 */
+export const requireOwnedHandle = <T extends { owner: { label: string } }>(
+  map: WeakMap<object, T>,
+  handle: unknown,
+  owner: { label: string },
+  descriptor: { article: 'a' | 'an'; label: string; suffix?: string },
+): T => {
+  const { article, label, suffix = '.' } = descriptor;
+  if (handle === null || typeof handle !== 'object') {
+    throw createContractViolationError(`${owner.label} received an invalid or forged ${label}${suffix}`);
+  }
+  const entry = map.get(handle);
+  if (entry === undefined) {
+    throw createContractViolationError(
+      `${owner.label} received ${article} ${label} that does not belong to this compile or was forged${suffix}`,
+    );
+  }
+  if (entry.owner !== owner) {
+    throw createContractViolationError(
+      `${owner.label} received ${article} ${label} that does not belong to this composite callback${suffix}`,
+    );
+  }
+  return entry;
+};
+
 /** 只按本次会话登记的对象身份识别组件输出句柄 */
 export const isCompositeOutputHandle = (
   runtime: CompileRuntime,

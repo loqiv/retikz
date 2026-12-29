@@ -1,10 +1,33 @@
-import type { CanonicalScopeInheritance, IRNode, LayoutProposal } from '@retikz/core';
+import type { CanonicalScopeInheritance, IRNode, LayoutProposal, NodeResolveContext } from '@retikz/core';
 import { createContractViolationError, layoutNodeBody, measureNodeBody, resolveNode } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
 import { boundsOf, boundsToRect } from '@retikz/math';
 
 import type { CompileRuntime } from '../../runtime';
 import { buildCompileChildPath } from '../../shared';
 import { createTreePositionContext } from '../_shared';
+
+/** 创建全量与增量共用的 Node 确定化上下文 */
+export const createNodeResolveContext = (
+  runtime: CompileRuntime,
+  irPath: PropertyPath,
+  inheritance: CanonicalScopeInheritance,
+  warn: NodeResolveContext['warn'] = (code, message, path = irPath) =>
+    runtime.state.workspace.diagnosticCollector.collect({ code, message, path }),
+): NodeResolveContext => {
+  const { shapeRegistry, boundaryRegistry, patternRegistry } = runtime.env.registries;
+  return {
+    shapeRegistry,
+    boundaryRegistry,
+    patternRegistry,
+    round: runtime.env.layout.round,
+    isInlineMathEnabled: runtime.env.host.lowerTex !== undefined,
+    scopeDefaults: inheritance.defaults,
+    theme: inheritance.theme,
+    irPath,
+    warn,
+  };
+};
 
 /** 普通正文只消费有效宽度上限或内在宽度模式 */
 const widthConstraint = ({ x }: LayoutProposal) =>
@@ -70,22 +93,8 @@ const calculateLocalNodeLayout = (
   const warn = () => {
     diagnostics.warned = true;
   };
-  const {
-    registries: { shapeRegistry, boundaryRegistry, patternRegistry },
-    layout,
-    host,
-  } = runtime.env;
-  const canon = resolveNode(child, {
-    shapeRegistry,
-    boundaryRegistry,
-    patternRegistry,
-    round: layout.round,
-    isInlineMathEnabled: host.lowerTex !== undefined,
-    scopeDefaults: inheritance.defaults,
-    theme: inheritance.theme,
-    irPath,
-    warn,
-  });
+  const { layout, host } = runtime.env;
+  const canon = resolveNode(child, createNodeResolveContext(runtime, irPath, inheritance, warn));
   const context = {
     irPath,
     measureText: host.measureText,
@@ -117,19 +126,17 @@ const calculateLocalNodeLayout = (
           body,
         );
   const measured = local?.layout ?? body;
-  const size =
-    local === undefined
-      ? {
-          width: measured.frame.size.width + margin.left + margin.right,
-          height: measured.frame.size.height + margin.top + margin.bottom,
-        }
-      : boundsToRect(boundsOf(local.layout.allocationPoints)!);
+  const bounds = local === undefined ? undefined : boundsToRect(boundsOf(local.layout.allocationPoints)!);
+  const size = bounds ?? {
+    width: measured.frame.size.width + margin.left + margin.right,
+    height: measured.frame.size.height + margin.top + margin.bottom,
+  };
   if (
     !Number.isFinite(size.width) ||
     !Number.isFinite(size.height) ||
     size.width < 0 ||
     size.height < 0 ||
-    ('x' in size && (!Number.isFinite(size.x + size.width) || !Number.isFinite(size.y + size.height)))
+    (bounds !== undefined && (!Number.isFinite(bounds.x + bounds.width) || !Number.isFinite(bounds.y + bounds.height)))
   ) {
     throw createContractViolationError('Node produced invalid allocationBounds.');
   }
@@ -153,7 +160,7 @@ const calculateLocalNodeLayout = (
       state.setMeasurement(key + 'natural', entry);
     }
   }
-  return { size, local };
+  return { size, bounds, local };
 };
 
 /** 测量无需访问名称空间的直接子节点主体尺寸 */
@@ -171,8 +178,7 @@ export const layoutLocalNode = (
   inheritance: CanonicalScopeInheritance,
   proposal: LayoutProposal,
 ) => {
-  const { local } = calculateLocalNodeLayout(runtime, child, inheritance, proposal, true);
-  const bounds = boundsToRect(boundsOf(local!.layout.allocationPoints)!);
+  const { bounds, local } = calculateLocalNodeLayout(runtime, child, inheritance, proposal, true);
   const alignmentGuides = local!.alignmentGuides?.map(guide => {
     if (!Number.isFinite(guide.position)) {
       throw createContractViolationError('Node produced a non-finite alignment guide position.');
@@ -181,10 +187,10 @@ export const layoutLocalNode = (
   });
   return {
     allocationBounds: Object.freeze({
-      x: bounds.x + 0,
-      y: bounds.y + 0,
-      width: bounds.width + 0,
-      height: bounds.height + 0,
+      x: bounds!.x + 0,
+      y: bounds!.y + 0,
+      width: bounds!.width + 0,
+      height: bounds!.height + 0,
     }),
     alignmentGuides: alignmentGuides === undefined ? undefined : Object.freeze(alignmentGuides),
   };

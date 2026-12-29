@@ -4,6 +4,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { LayoutProbeFailureEntry } from '../../runtime';
 import { formatCompileOccurrence, freezeOccurrence } from '../../shared';
+import { requireOwnedHandle } from './handle';
 
 /** 单个 callback 的 failure owner identity */
 type LayoutProbeFailureOwner = {
@@ -40,22 +41,11 @@ export const raiseLayoutChildFailure = (
   owner: LayoutProbeFailureOwner,
   failure: unknown,
 ): never => {
-  if (failure === null || typeof failure !== 'object') {
-    throw createContractViolationError(`${owner.label} received an invalid or forged layout child failure`);
-  }
-
-  const entry = failures.get(failure);
-  if (entry === undefined) {
-    throw createContractViolationError(
-      `${owner.label} received a layout child failure that does not belong to this compile or was forged`,
-    );
-  }
-
-  if (entry.owner !== owner) {
-    throw createContractViolationError(
-      `${owner.label} received a layout child failure that does not belong to this composite callback`,
-    );
-  }
+  const entry = requireOwnedHandle(failures, failure, owner, {
+    article: 'a',
+    label: 'layout child failure',
+    suffix: '',
+  });
 
   if (entry.consumed) {
     throw createContractViolationError(`${owner.label} received a layout child failure that was already raised`);

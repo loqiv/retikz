@@ -431,18 +431,13 @@ export class LayoutDependencyRecorder {
   }
 
   /** 在当前依赖记录中登记一条领域续算事实读边 */
-  recordFact(
-    key: object,
-    inputs: ReadonlyArray<unknown>,
-    inheritance: CanonicalScopeInheritance,
-    entry: LayoutFact,
-  ): void {
+  recordFact(key: object, entry: LayoutFact): void {
     if (!this.current) return;
     if (entry.warnings) for (const warning of entry.warnings) this.recordWarning(warning);
     if (entry.transient) this.markTransient();
     // 绑定和诊断已经沿调用栈传递，无跨轮历史且无未决读取时省掉不可能失效的边
     if (!this.hasHistory && !entry.events?.length && !entry.reads) return;
-    this.appendEvent({ kind: 'fact', key, inputs, inheritance, entry });
+    this.appendEvent({ kind: 'fact', key, inputs: entry.inputs, inheritance: entry.inheritance, entry });
   }
 
   /** 在同步 `getOrCreateLayoutFact` 回调契约内进入子事实录制作用域，退出时恢复父作用域 */

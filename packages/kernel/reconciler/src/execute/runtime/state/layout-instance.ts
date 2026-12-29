@@ -177,7 +177,7 @@ export class LayoutInstance {
     if (prior) {
       if (prior.reads) for (const read of prior.reads.keys()) readBinding(evidence.environment, read);
       if (warn) prior.warnings?.forEach(warn);
-      recorder.recordFact(key, prior.inputs, prior.inheritance, prior);
+      recorder.recordFact(key, prior);
       return prior.value as TValue;
     }
     const facts = (this.facts ??= new Map<object, Array<LayoutFact>>());
@@ -199,7 +199,7 @@ export class LayoutInstance {
       throw error;
     } finally {
       if (entry.pending) recorder.markTransient();
-      else recorder.recordFact(key, entry.inputs, inheritance, entry);
+      else recorder.recordFact(key, entry);
     }
   }
 

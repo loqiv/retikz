@@ -14,16 +14,6 @@ import type { CompileRuntime } from '../../runtime';
 import type { InternalScenePrimitive } from '../_shared';
 import type { SubtreeCompileOptions, SubtreeCompileFrame, SubtreeCompileState } from '../subtree';
 
-/** 创建 Scope 布局占位项所需的遍历位置与父帧 */
-export type ScopeLayoutPlaceholderContext = {
-  /** 本次 Scope 实例的内部身份 */
-  scopeId: string;
-  /** 当前作用域在父层子项中的索引 */
-  index: number;
-  /** 登记占位布局所使用的父遍历帧 */
-  frame: SubtreeCompileFrame;
-};
-
 /** 将已编译的 Scope 子树封装为场景分组所需的坐标、裁剪与身份上下文 */
 export type EmitScopeGroupContext = {
   /** 标记生成的分组为纯绘制边界，不参与外部测量 */

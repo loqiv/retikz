@@ -26,15 +26,17 @@ import { flushPendingPathEmissions } from '../leaf';
 import { createSubtreeCompileState } from '../subtree';
 import type { SubtreeCompileFrame, SubtreeCompileState, SubtreeCompileContext } from '../subtree';
 import { bindScopeOutputAnimations, emitScopeGroup } from './group';
-import type {
-  ScopeLayoutPlaceholderContext,
-  ScopeVisitHost,
-  ScopeExecutionOptions,
-  ScopeExecutionSteps,
-} from './types';
+import type { ScopeVisitHost, ScopeExecutionOptions, ScopeExecutionSteps } from './types';
 
 // ⚡当前 Core 契约要求提供几何；普通匿名分组内部复用空产物，不用于布局查询或发布
 const unusedEnvelope = calculateScopeRectangleEnvelope(undefined);
+
+/** 从完整 Scope 变换链剥离已前置应用的初步变换，得到收尾阶段补投影的增量变换 */
+export const slicePostTransforms = (
+  transforms: ReadonlyArray<Transform>,
+  preliminary: ReadonlyArray<Transform> | undefined,
+): ReadonlyArray<Transform> =>
+  preliminary === undefined ? transforms : transforms.slice(0, transforms.length - preliminary.length);
 
 /** 当前契约下，具名、显式形状及依赖自身锚点的放置仍需包络 */
 export const needsScopeEnvelope = (
@@ -46,38 +48,6 @@ export const needsScopeEnvelope = (
   preparation.positionTarget !== undefined ||
   ((!(ir.paintOnly || parent.paintOnly) || parent.collectPaintGeometry === true) &&
     (ir.id !== undefined || ir.boundingShape !== undefined));
-
-/** 有 scope.id 时注册占位布局，返回后续替换所需的父 namespace frame 深度 */
-const registerScopeLayoutPlaceholder = (
-  runtime: CompileRuntime,
-  id: string | undefined,
-  input: ScopeLayoutPlaceholderContext,
-): number => {
-  const { index, frame, scopeId } = input;
-  const {
-    context: { pathPrefix: locatorPrefix, transformChains },
-  } = frame;
-  const parentFrameDepth = runtime.state.execution.namespaceStack.depth - 1;
-  if (id === undefined) {
-    return parentFrameDepth;
-  }
-
-  const placeholderLayout = {
-    position: runtime.state.execution.scopeTransformComposer.apply([0, 0], transformChains),
-  };
-  runtime.state.execution.namespaceStack.register(
-    id,
-    {
-      geometry: placeholderLayout,
-      irPath: [...buildCompileChildPath(locatorPrefix, index), 'id'],
-      state: 'scope-placeholder',
-      scopeId,
-    },
-    runtime.state.execution.warningOccurrence,
-  );
-
-  return parentFrameDepth;
-};
 
 /** 将 Scope 子项的父布局占位与对齐线按 Scope 最终变换投影到父帧 */
 export const projectScopeChildAllocationsAndGuides = (
@@ -199,7 +169,19 @@ export const prepareScopeExecution = (
       ? transformChains
       : runtime.state.execution.scopeTransformComposer.append(transformChains, preliminaryTransforms);
   const scopeId = runtime.state.execution.namespaceStack.enterScope(paintOnly ? undefined : ir.id);
-  const parentFrameDepth = paintOnly ? -1 : registerScopeLayoutPlaceholder(runtime, ir.id, { index, frame, scopeId });
+  const parentFrameDepth = paintOnly ? -1 : runtime.state.execution.namespaceStack.depth - 1;
+  if (!paintOnly && ir.id !== undefined) {
+    runtime.state.execution.namespaceStack.register(
+      ir.id,
+      {
+        geometry: { position: runtime.state.execution.scopeTransformComposer.apply([0, 0], transformChains) },
+        irPath: [...irPath, 'id'],
+        state: 'scope-placeholder',
+        scopeId,
+      },
+      runtime.state.execution.warningOccurrence,
+    );
+  }
 
   const didPushNamespaceFrame = ir.localNamespace === true;
   if (didPushNamespaceFrame) {
@@ -261,10 +243,7 @@ export const prepareScopeExecution = (
     compiledScope = compiled;
     scopeTransforms = compiled.layout.overall.transforms;
 
-    const postTransforms =
-      preliminaryTransforms === undefined
-        ? scopeTransforms
-        : scopeTransforms.slice(0, scopeTransforms.length - preliminaryTransforms.length);
+    const postTransforms = slicePostTransforms(scopeTransforms, preliminaryTransforms);
 
     if (postTransforms.length === 0) {
       for (const publication of state.publications) frameState.publications.push(publication);
@@ -344,13 +323,7 @@ export const prepareScopeExecution = (
         canon,
         compiledScope!,
         state.primitives.length,
-        {
-          ...scopeGeometryContext,
-          layouts: state.geometries,
-          resolvedClipPath: preResolvedClipPath,
-          registerClip: runtime.state.workspace.clipRegistry.register,
-          registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
-        },
+        compileContext.layouts === state.geometries ? compileContext : { ...compileContext, layouts: state.geometries },
         runtime.context.theme.tokens,
       );
       compiledScope = bound.compiled;

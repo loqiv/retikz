@@ -42,7 +42,7 @@ export type RetainedProbeOutput = {
   /** 重放时只需重新放置已有局部产物 */
   localPlacement: boolean;
   visualBounds: Readonly<BoundsRect> | undefined;
-  contribution: Omit<CompositeReplayTransaction, 'owner' | 'originOccurrence'>;
+  contribution: Omit<CompositeReplayTransaction, 'originOccurrence'>;
 };
 
 /** 局部坐标系块复用调度的结构化请求 */

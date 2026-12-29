@@ -143,7 +143,7 @@ export const createCompositeCallbackContext = (
           },
         }
       : { ...frame.context.subtreeContext };
-  const declaringKeys = new Set<string>();
+  let declaringKeys: Set<string> | undefined;
   let authoredChildren: Map<string, CompositeBoundChild> | undefined;
   const sameChildKind = (original: unknown, generated: unknown): boolean => {
     const authored = readCompositeChild(owner.label, original, 'transfer source');
@@ -288,8 +288,8 @@ export const createCompositeCallbackContext = (
           throw createContractViolationError('Child already declared under a different entry environment: ' + key);
         return known.handle;
       }
-      if (declaringKeys.has(key)) throw createContractViolationError('Recursive child declaration: ' + key);
-      declaringKeys.add(key);
+      if (declaringKeys?.has(key)) throw createContractViolationError('Recursive child declaration: ' + key);
+      (declaringKeys ??= new Set()).add(key);
       let source: ReturnType<typeof create>;
       try {
         source = create();
@@ -334,10 +334,7 @@ export const createCompositeCallbackContext = (
           check();
           return queries!.output.placeChild(handle);
         },
-        measureVisualBounds: handle => {
-          check();
-          return queries!.output.measureVisualBounds(handle);
-        },
+        measureVisualBounds: queries!.output.measureVisualBounds,
         withScope: withScope as CompositeOutputContext['withScope'],
 
         keyed: (key, output) => {
@@ -368,14 +365,8 @@ export const createCompositeCallbackContext = (
       const layout: Omit<CompositeLayoutContext, keyof CallbackProperties | SharedKeys> = {
         getOrCreateChild,
         tryMeasureChild: queries!.layout.tryMeasureChild,
-        tryLayoutChild: (target, proposal, env) => {
-          check();
-          return queries!.layout.tryLayoutChild(target, proposal, env);
-        },
-        tryMeasureVisualBounds: handle => {
-          check();
-          return queries!.layout.tryMeasureVisualBounds(handle);
-        },
+        tryLayoutChild: queries!.layout.tryLayoutChild,
+        tryMeasureVisualBounds: queries!.layout.tryMeasureVisualBounds,
         measureTextBlock: textInput => {
           check();
           return measureTextBlock(textInput, {

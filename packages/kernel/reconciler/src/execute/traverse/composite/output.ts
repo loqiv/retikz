@@ -12,14 +12,10 @@ import { sceneOutputCapture } from '../../provenance';
 import { enterContext } from '../../runtime';
 import type { CompileRuntime, CompositeRuntimeOutputChild } from '../../runtime';
 import { createExecutionInvariantError } from '../../shared';
+import type { SubtreeCompileFrame } from '../subtree';
 import { isCompositeOutputHandle } from './handle';
 import { commitCompositeReplay } from './replay';
-import type {
-  CompositeOutputContext,
-  CompositeOutputTarget,
-  PreparedCompositeOutputs,
-  PreparedRuntimeOutput,
-} from './types';
+import type { CompositeOutputContext, CompositeOutputTarget, PreparedCompositeOutputs } from './types';
 
 /** 匹配仅由普通图元组成的闭合生成分组；含组件句柄或嵌套作用域时不整块缓存 */
 const describeOutputBlock = (
@@ -89,23 +85,25 @@ export const compileCompositeOutputChildren = (
   target: CompositeOutputTarget,
   options: CompositeOutputChildrenOptions = {},
 ): void => {
-  const { execution, compositeDepth, prepared } = context;
+  const { execution, compositeDepth, owner, prepared } = context;
   const { frame, parentOccurrence, scopeSegment, semanticOwner } = target;
   const { offset = 0, clearCompositeInput = false } = options;
   const childFrame = clearCompositeInput
     ? { context: { ...frame.context, compositeInput: undefined }, state: frame.state }
     : frame;
+  const compileIr = (irChild: IRChild, targetFrame: SubtreeCompileFrame, index: number) =>
+    execution.host.compilePreparedChild(irChild, targetFrame, {
+      index,
+      occurrence: buildGeneratedOccurrence(parentOccurrence, scopeSegment, index),
+      compositeDepth,
+      generated: true,
+      semanticOwner: createGeneratedSemanticOwner(execution.runtime, irChild, index, semanticOwner),
+    });
 
   for (const [localIndex, child] of outputs.entries()) {
-    const outputIndex = localIndex + offset;
+    const index = localIndex + offset;
     if (!isCompositeOutputHandle(execution.runtime, child)) {
-      execution.host.compilePreparedChild(child, childFrame, {
-        index: outputIndex,
-        occurrence: buildGeneratedOccurrence(parentOccurrence, scopeSegment, outputIndex),
-        compositeDepth,
-        generated: true,
-        semanticOwner: createGeneratedSemanticOwner(execution.runtime, child, outputIndex, semanticOwner),
-      });
+      compileIr(child, childFrame, index);
       continue;
     }
 
@@ -114,80 +112,60 @@ export const compileCompositeOutputChildren = (
       throw createExecutionInvariantError('internal: composite output child was not preflighted');
     }
 
-    compileCompositeOutput(context, preparedChild, outputIndex, target);
-  }
-};
-
-/** 编译组件句柄所表示的绑定子项、重放或作用域 */
-export const compileCompositeOutput = (
-  context: CompositeOutputContext,
-  preparedChild: PreparedRuntimeOutput,
-  index: number,
-  target: CompositeOutputTarget,
-): void => {
-  const { execution, compositeDepth, owner, prepared } = context;
-  const { output, scopeClipPath: preparedScopeClipPath } = preparedChild;
-  const { frame, parentOccurrence, scopeSegment, semanticOwner } = target;
-
-  if (output.kind === 'bound') {
-    execution.host.compilePreparedChild(
-      output.child,
-      {
-        context: {
-          ...frame.context,
-          subtreeContext: enterContext(frame.context.subtreeContext, output.runtimeInputs.provided),
-          compositeInput: output.runtimeInputs,
-        },
-        state: frame.state,
-      },
-      {
-        index,
-        occurrence: buildGeneratedOccurrence(parentOccurrence, scopeSegment, index),
-        compositeDepth,
-        generated: true,
-        semanticOwner: createGeneratedSemanticOwner(execution.runtime, output.child, index, semanticOwner),
-      },
-    );
-
-    return;
-  }
-
-  if (output.kind === 'replay') {
-    commitCompositeReplay(context, output, index, target);
-    return;
-  }
-
-  const runtimeScopeChild = guardProviderOutput(owner.label, () => runtimeScopeChildOf(output.props));
-  const scopeSemanticOwner = createGeneratedSemanticOwner(execution.runtime, runtimeScopeChild, index, semanticOwner);
-  const scopeOccurrence = buildGeneratedOccurrence(parentOccurrence, scopeSegment, index);
-  const retainedScope = execution.scopes?.get(output);
-  execution.host.compileScopeChild(runtimeScopeChild, index, frame, {
-    generatedOccurrence: scopeOccurrence,
-    // 子项由 compileNested 提交，仅对纯图元生成分组记录完整输出声明供整块复用
-    blockInput:
-      !retainedScope &&
-      execution.host.compositeDispatcher?.block &&
-      (!execution.runtime.state.execution.provenanceTracker ||
-        execution.runtime.state.execution.provenanceTracker[sceneOutputCapture]?.capture)
-        ? describeOutputBlock(output, prepared)
-        : undefined,
-    compositeDepth,
-    semanticOwner: scopeSemanticOwner,
-    compileNested: (scopeFrame, scopePreliminaryTransforms) => {
-      if (retainedScope) return retainedScope(scopeFrame, scopeSemanticOwner, scopePreliminaryTransforms);
-      compileCompositeOutputChildren(
-        context,
-        output.children,
+    const { output, scopeClipPath: preparedScopeClipPath } = preparedChild;
+    if (output.kind === 'bound') {
+      compileIr(
+        output.child,
         {
-          frame: scopeFrame,
-          parentOccurrence: scopeOccurrence,
-          scopeSegment: CompileExpansionKind.ScopeChild,
-          semanticOwner: scopeSemanticOwner,
-          authoredPreliminaryTransforms: scopePreliminaryTransforms,
+          context: {
+            ...frame.context,
+            subtreeContext: enterContext(frame.context.subtreeContext, output.runtimeInputs.provided),
+            compositeInput: output.runtimeInputs,
+          },
+          state: frame.state,
         },
-        { clearCompositeInput: true },
+        index,
       );
-    },
-    preResolvedClipPath: preparedScopeClipPath,
-  });
+      continue;
+    }
+
+    if (output.kind === 'replay') {
+      commitCompositeReplay(context, output, index, target);
+      continue;
+    }
+
+    const runtimeScopeChild = guardProviderOutput(owner.label, () => runtimeScopeChildOf(output.props));
+    const scopeSemanticOwner = createGeneratedSemanticOwner(execution.runtime, runtimeScopeChild, index, semanticOwner);
+    const scopeOccurrence = buildGeneratedOccurrence(parentOccurrence, scopeSegment, index);
+    const retainedScope = execution.scopes?.get(output);
+    execution.host.compileScopeChild(runtimeScopeChild, index, frame, {
+      generatedOccurrence: scopeOccurrence,
+      // 子项由 compileNested 提交，仅对纯图元生成分组记录完整输出声明供整块复用
+      blockInput:
+        !retainedScope &&
+        execution.host.compositeDispatcher?.block &&
+        (!execution.runtime.state.execution.provenanceTracker ||
+          execution.runtime.state.execution.provenanceTracker[sceneOutputCapture]?.capture)
+          ? describeOutputBlock(output, prepared)
+          : undefined,
+      compositeDepth,
+      semanticOwner: scopeSemanticOwner,
+      compileNested: (scopeFrame, scopePreliminaryTransforms) => {
+        if (retainedScope) return retainedScope(scopeFrame, scopeSemanticOwner, scopePreliminaryTransforms);
+        compileCompositeOutputChildren(
+          context,
+          output.children,
+          {
+            frame: scopeFrame,
+            parentOccurrence: scopeOccurrence,
+            scopeSegment: CompileExpansionKind.ScopeChild,
+            semanticOwner: scopeSemanticOwner,
+            authoredPreliminaryTransforms: scopePreliminaryTransforms,
+          },
+          { clearCompositeInput: true },
+        );
+      },
+      preResolvedClipPath: preparedScopeClipPath,
+    });
+  }
 };

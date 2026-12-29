@@ -1,4 +1,4 @@
-import type { IRComposite, IRScope } from '@retikz/core';
+import type { CompileOccurrenceLocator, CompositeOutputChild, IRComposite, IRScope } from '@retikz/core';
 import { allocationPointsOf } from '@retikz/core';
 
 import type { CompileOwnerKey, GeneratedSceneSlot } from '../../provenance';
@@ -8,8 +8,7 @@ import { enterContext } from '../../runtime';
 import { buildCompileChildPath, formatCompileOccurrence } from '../../shared';
 import type { PreparedChildContext } from '../_shared';
 import type { NestedIdsPublisher, SubtreeCompileOptions, SubtreeCompileFrame } from '../subtree';
-import type { CompositeMaterializeOperations } from './declarations';
-import { canCachePage, materializeCompositeDeclaration } from './declarations';
+import { canCachePage } from './declarations';
 import type { CompositeCompileSnapshot } from './evaluate';
 import { evaluateCompositeCallback, prepareCompositeMeasurement, resolveCompositeCallable } from './evaluate';
 import { createCompositeBoundChild, createCompositeScopeChild } from './handle';
@@ -34,17 +33,14 @@ const compilePagedOutputList = (
     rootTarget: CompositeOutputTarget;
   },
   context: CompositeExecutionContext & CompositeProbeContext,
-  options: {
-    compileChildren: (
-      outputs: CompositeCompileSnapshot['children'],
-      target: CompositeOutputTarget,
-      offset?: number,
-    ) => void;
-    semanticOwner?: CompileOwnerKey;
-  },
+  compileChildren: (
+    outputs: CompositeCompileSnapshot['children'],
+    target: CompositeOutputTarget,
+    offset?: number,
+  ) => void,
 ): boolean => {
   const { tree, result, rootTarget } = source;
-  const { compileChildren, semanticOwner } = options;
+  const { semanticOwner } = rootTarget;
   const { runtime, host, owner } = context;
   if (semanticOwner && runtime.state.execution.provenanceTracker?.[sceneOutputCapture]) {
     const slotsOf =
@@ -64,44 +60,67 @@ const compilePagedOutputList = (
 
   context.scopes = new WeakMap();
   const session = runtime.state.composite;
-  const operations: CompositeMaterializeOperations = {
-    identify: host.compositeDispatcher?.identify,
-    freshReplays: result.freshReplays,
-    bind: inputs => createCompositeBoundChild(session, owner, inputs),
-    irScope: (props, list, parent, provided) => {
-      // 只替换 children 的遍历方式；Scope 本身仍走普通 IR 的诊断、裁剪与来源通路
-      const scope: IRScope = { type: 'scope', ...props, children: [] };
-      host.registerScopeChildren(scope, (target, transforms) =>
-        runPages(list, {
-          frame: provided
-            ? {
-                context: { ...target.context, subtreeContext: enterContext(target.context.subtreeContext, provided) },
-                state: target.state,
-              }
-            : target,
-          parentOccurrence: parent,
-          scopeSegment: 'scopeChild',
-          semanticOwner: target.context.compileOwner,
-          authoredPreliminaryTransforms: transforms,
-        }),
-      );
-      return scope;
-    },
-    scope: (props, items) => createCompositeScopeChild(session, owner, props, items),
-    pagedScope: (props, list, parent) => {
-      const handle = createCompositeScopeChild(session, owner, props, []);
+
+  const materialize = (
+    item: Declaration,
+    occurrence: CompileOccurrenceLocator,
+    duplicates?: ReadonlySet<string>,
+  ): CompositeOutputChild => {
+    const index = occurrence.expansionPath.at(-1)?.index;
+    if (duplicates?.has(item.key ?? String(index))) host.compositeDispatcher?.identify(occurrence, null);
+    else if (item.key !== undefined) host.compositeDispatcher?.identify(occurrence, item.key);
+    const value = item.value;
+    switch (value.kind) {
+      case 'ir':
+        return value.child;
+      case 'irScope': {
+        // 只替换 children 的遍历方式；Scope 本身仍走普通 IR 的诊断、裁剪与来源通路
+        const scope: IRScope = { type: 'scope', ...value.props, children: [] };
+        const provided = value.provided;
+        host.registerScopeChildren(scope, (target, transforms) =>
+          runPages(value.children, {
+            frame: provided
+              ? {
+                  context: { ...target.context, subtreeContext: enterContext(target.context.subtreeContext, provided) },
+                  state: target.state,
+                }
+              : target,
+            parentOccurrence: occurrence,
+            scopeSegment: 'scopeChild',
+            semanticOwner: target.context.compileOwner,
+            authoredPreliminaryTransforms: transforms,
+          }),
+        );
+        return scope;
+      }
+      case 'bound':
+        return createCompositeBoundChild(session, owner, value.inputs);
+      case 'replay':
+        return result.freshReplays.get(item) ?? result.restore(value.probe, value.wrapper);
+    }
+    if (value.children.pages.length > 1) {
+      const handle = createCompositeScopeChild(session, owner, value.props, []);
       context.scopes!.set(session.outputChildren.get(handle)!.child, (target, parentOwner, transforms) =>
-        runPages(list, {
+        runPages(value.children, {
           frame: target,
-          parentOccurrence: parent,
+          parentOccurrence: occurrence,
           scopeSegment: 'scopeChild',
           semanticOwner: parentOwner,
           authoredPreliminaryTransforms: transforms,
         }),
       );
       return handle;
-    },
-    replay: result.restore,
+    }
+    const children: Array<CompositeOutputChild> = [];
+    for (const page of value.children.pages)
+      for (const child of page) {
+        const position = {
+          sourcePath: occurrence.sourcePath,
+          expansionPath: [...occurrence.expansionPath, { kind: 'scopeChild' as const, index: children.length }],
+        };
+        children.push(materialize(child, position, value.children.duplicates));
+      }
+    return createCompositeScopeChild(session, owner, value.props, children);
   };
 
   const runPages = (list: CompositeOutputList, target: CompositeOutputTarget) => {
@@ -117,9 +136,7 @@ const compilePagedOutputList = (
         compileChildren(
           result.canBorrowChildren && tree === list && result.children.length
             ? result.children.slice(offset, offset + page.length)
-            : page.map((item, i) =>
-                materializeCompositeDeclaration(item, position(offset + i), operations, list.duplicates),
-              ),
+            : page.map((item, i) => materialize(item, position(offset + i), list.duplicates)),
           pageFrame === targetFrame ? target : { ...target, frame: pageFrame },
           offset,
         );
@@ -196,7 +213,7 @@ const compileCompositeLayout = (
   const tree = result.tree;
   if (!tree) compileChildren(children, rootTarget);
   else {
-    const closed = compilePagedOutputList({ tree, result, rootTarget }, context, { compileChildren, semanticOwner });
+    const closed = compilePagedOutputList({ tree, result, rootTarget }, context, compileChildren);
     if (slot) slot.closedChildren = closed && !tree.authors;
   }
 

@@ -71,8 +71,6 @@ export type CompositeCompileOwner = {
 export type CompositeReplayTransaction = {
   // 只有被选中重放时才参与补丁 id 的所有权判断
   nestedIds?: ReadonlyMap<string, number>;
-  /** 创建 transaction 的 layout-aware composite callback owner */
-  owner: CompositeCompileOwner;
   /** probe 根 occurrence，用于 replay 时保留 probe 内部路径后缀 */
   originOccurrence: CompileOccurrenceLocator;
   /** probe 完成的 primitive tree */
@@ -186,9 +184,6 @@ export class CompositeCompileState {
   /** 对象依赖的编译内身份 */
   private measurementIdentities: WeakMap<object, number> = new WeakMap();
 
-  /** 不可 JSON 编码的原始运行时输入也按值身份区分 */
-  private measurementPrimitiveIdentities: Map<unknown, number> = new Map();
-
   /** 下一个局部身份序号 */
   private nextMeasurementIdentity = 0;
 
@@ -206,16 +201,9 @@ export class CompositeCompileState {
     return this.measurementIdentities.has(child);
   }
 
-  /** 为运行时依赖分配编译内身份，不将其写入作者输入 */
-  getOrCreateIdentity(dependency: unknown): number {
-    if ((typeof dependency !== 'object' || dependency === null) && typeof dependency !== 'function') {
-      const existing = this.measurementPrimitiveIdentities.get(dependency);
-      if (existing !== undefined) return existing;
-      const identity = this.nextMeasurementIdentity++;
-      if (this.measurementPrimitiveIdentities.size >= 4096) this.measurementPrimitiveIdentities.clear();
-      this.measurementPrimitiveIdentities.set(dependency, identity);
-      return identity;
-    }
+  /** 为对象依赖分配编译内身份（`undefined` 统一编码为 `-1`），不写入作者输入 */
+  getOrCreateIdentity(dependency: object | undefined): number {
+    if (dependency === undefined) return -1;
     const existing = this.measurementIdentities.get(dependency);
     if (existing !== undefined) return existing;
     const identity = this.nextMeasurementIdentity++;

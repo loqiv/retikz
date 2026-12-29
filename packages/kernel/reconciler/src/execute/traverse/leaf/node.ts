@@ -1,12 +1,4 @@
-import type {
-  LayoutAlignmentGuide,
-  IRNode,
-  CanonicalNode,
-  CanonicalScopeInheritance,
-  CompiledNode,
-  NodeCompileContext,
-  NodeResolveContext,
-} from '@retikz/core';
+import type { LayoutAlignmentGuide, IRNode, CanonicalNode, CompiledNode, NodeCompileContext } from '@retikz/core';
 import {
   layoutNodeBody,
   compileNode,
@@ -22,7 +14,7 @@ import { buildCompileChildPath } from '../../shared';
 import type { ChildCompileContext, TreeExecutionHost } from '../_shared';
 import { applyPrimitiveParticipation, createTreePositionContext, recordPrimitiveZIndex } from '../_shared';
 import type { SubtreeCompileContext, SubtreeCompileFrame } from '../subtree';
-import { findNodeMeasurement } from './measurement';
+import { createNodeResolveContext, findNodeMeasurement } from './measurement';
 
 /** 装配已完成 Node 所需的声明、路径与来源归属 */
 export type NodeAssemblyTarget = {
@@ -132,27 +124,6 @@ const publishNodeLayout = (
   }
 
   if (!frame.context.skipGeometries) geometries.push(nodeGeometry);
-};
-
-/** 创建全量与增量共用的 Node 确定化上下文 */
-export const createNodeResolveContext = (
-  runtime: CompileRuntime,
-  irPath: PropertyPath,
-  inheritance: CanonicalScopeInheritance,
-): NodeResolveContext => {
-  const { shapeRegistry, boundaryRegistry, patternRegistry } = runtime.env.registries;
-  return {
-    shapeRegistry,
-    boundaryRegistry,
-    patternRegistry,
-    round: runtime.env.layout.round,
-    isInlineMathEnabled: runtime.env.host.lowerTex !== undefined,
-    scopeDefaults: inheritance.defaults,
-    theme: inheritance.theme,
-    irPath,
-    warn: (code, message, path = irPath) =>
-      runtime.state.workspace.diagnosticCollector.collect({ code, message, path }),
-  };
 };
 
 /** 创建 Node 计算上下文，不选择缓存 */

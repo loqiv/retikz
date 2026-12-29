@@ -26,6 +26,7 @@ export {
   resolveCoordinateInput,
   filterUnambiguousAlignmentGuides,
   shouldEmitScopeGroup,
+  slicePostTransforms,
   transformAlignmentGuides,
 } from './traverse';
 export type {

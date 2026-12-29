@@ -91,6 +91,12 @@ type NamespaceFrame = {
   pathMap: Map<string, PathHistoryNode>;
 };
 
+const createNamespaceFrame = (identity: CompileNamespaceKey = {} as CompileNamespaceKey): NamespaceFrame => ({
+  identity,
+  entryMap: new Map(),
+  pathMap: new Map(),
+});
+
 const entryOf = (frame: NamespaceFrame, id: string): NamespaceEntry | undefined => {
   for (let current: NamespaceFrame | undefined = frame; current; current = current.base) {
     const entry = current.entryMap.get(id);
@@ -199,13 +205,7 @@ export class NamespaceStack {
     options: NamespaceStackOptions = {},
     private readonly scopeIds = createIdAllocator('compile/scope'),
   ) {
-    this.frameStack = [
-      {
-        identity: options.rootIdentity ?? ({} as CompileNamespaceKey),
-        entryMap: new Map(),
-        pathMap: new Map(),
-      },
-    ];
+    this.frameStack = [createNamespaceFrame(options.rootIdentity)];
     this.onDuplicate = options.onDuplicate;
     this.onRegister = options.onRegister;
     this.lookupExternal = options.lookupExternal;
@@ -253,14 +253,7 @@ export class NamespaceStack {
         continue;
       }
       // 空增量不延长读取链。复用构造时已创建的空根帧。
-      const local: NamespaceFrame =
-        index === 0
-          ? fork.frameStack[0]
-          : {
-              identity: frame.identity,
-              entryMap: new Map<string, NamespaceEntry>(),
-              pathMap: new Map<string, PathHistoryNode>(),
-            };
+      const local = index === 0 ? fork.frameStack[0] : createNamespaceFrame(frame.identity);
       const base = frame.entryMap.size ? frame : frame.base;
       if (base) local.base = base;
       fork.frameStack[index] = local;
@@ -353,11 +346,7 @@ export class NamespaceStack {
   /** 推入新 frame；通常对应 `<Scope localNamespace>` 入场 */
   pushFrame(): void {
     this.snapshotIdentity = {};
-    this.frameStack.push({
-      identity: {} as CompileNamespaceKey,
-      entryMap: new Map(),
-      pathMap: new Map(),
-    });
+    this.frameStack.push(createNamespaceFrame());
   }
 
   /** 弹出栈顶 frame；根 frame 不可弹出 */
