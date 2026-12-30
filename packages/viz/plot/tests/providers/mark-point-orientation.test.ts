@@ -59,35 +59,30 @@ const render = (
 
 describe('PointMark 坐标方向与偏移', () => {
   it('沿角向切线及正法向旋转，并叠加常量角', () => {
-    expect(
-      render({ properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' }, rotate: 15 } })[0]
-        .rotate,
-    ).toBeCloseTo(195);
-    expect(
-      render({ properties: { orientation: { kind: 'coordinate', role: 'x', align: 'normal' } } })[0].rotate,
-    ).toBeCloseTo(270);
-    expect(
-      render({ properties: { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } })[0].rotate,
-    ).toBeCloseTo(90);
+    expect(render({ properties: { orientation: { role: 'x', align: 'tangent' }, rotate: 15 } })[0].rotate).toBeCloseTo(
+      195,
+    );
+    expect(render({ properties: { orientation: { role: 'x', align: 'normal' } } })[0].rotate).toBeCloseTo(270);
+    expect(render({ properties: { orientation: { role: 'y', align: 'tangent' } } })[0].rotate).toBeCloseTo(90);
   });
 
   it('文本使用同一方向与字段旋转通道', () => {
     expect(
       render({
         encodings: { text: 'text', position: { x: { field: 'angle' }, y: { field: 'radius' } }, rotate: 'rotation' },
-        properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } },
+        properties: { orientation: { role: 'x', align: 'tangent' } },
       })[0].rotate,
     ).toBeCloseTo(195);
   });
 
   it('默认与显式屏幕方向等价，不额外旋转', () => {
-    expect(render()).toEqual(render({ properties: { orientation: { kind: 'screen' } } }));
+    expect(render()).toEqual(render({ properties: { orientation: 'screen' } }));
   });
 
   it('屏幕偏移只移动文本，不改变方向', () => {
     const extra: Partial<IRPlotPointMark> = {
       encodings: { text: 'text', position: { x: { field: 'angle' }, y: { field: 'radius' } } },
-      properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } },
+      properties: { orientation: { role: 'x', align: 'tangent' } },
     };
     const original = render(extra)[0];
     const offset = render({ ...extra, properties: { ...extra.properties, dx: 20, dy: 10 } })[0];
@@ -137,9 +132,9 @@ describe('PointMark 坐标方向与偏移', () => {
   });
 
   it('未知角色明确失败', () => {
-    expect(() =>
-      render({ properties: { orientation: { kind: 'coordinate', role: 'missing', align: 'tangent' } } }),
-    ).toThrow(/orientation.*missing/i);
+    expect(() => render({ properties: { orientation: { role: 'missing', align: 'tangent' } } })).toThrow(
+      /orientation.*missing/i,
+    );
   });
 
   it('屏幕空间调整移动节点但保留方向参考参数', () => {
@@ -150,7 +145,7 @@ describe('PointMark 坐标方向与偏移', () => {
       adjust: (_operation, context) =>
         context.targets.map(target => target.position && [target.position[0] + 80, target.position[1] - 25]),
     };
-    const orientation = { kind: 'coordinate', role: 'y', align: 'tangent' } as const;
+    const orientation = { role: 'y', align: 'tangent' } as const;
     const base = render({ properties: { orientation } })[0];
     const shifted = render(
       { properties: { orientation, placement: { adjustments: [{ kind: 'nudge' }] } } },
@@ -169,7 +164,7 @@ describe('PointMark 坐标方向与偏移', () => {
       {
         encodings: { rotate: 'rotation' },
         properties: {
-          orientation: { kind: 'coordinate', role: 'y', align: 'tangent' },
+          orientation: { role: 'y', align: 'tangent' },
           placement: { adjustments: [{ kind: 'jitter', role: 'x', span: 0, seed: 1 }] },
         },
       },
@@ -189,7 +184,7 @@ describe('PointMark 坐标方向与偏移', () => {
   it('角色抖动后的朝向与实际圆周位置一致', () => {
     const node = render({
       properties: {
-        orientation: { kind: 'coordinate', role: 'y', align: 'tangent' },
+        orientation: { role: 'y', align: 'tangent' },
         placement: { adjustments: [{ kind: 'jitter', role: 'x', span: 80, seed: 3 }] },
       },
     })[0];
@@ -203,20 +198,10 @@ describe('PointMark 坐标方向与偏移', () => {
     const rows = [{ angle: 90, radius: 0, rotation: 0, text: 'A' }];
     const coordinate = { type: 'polar2D', x: 'x', y: 'y', startAngle: 0, endAngle: 360, innerRadius: 0 };
     expect(() =>
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } } },
-        coordinate,
-        {},
-        rows,
-      ),
+      render({ properties: { orientation: { role: 'x', align: 'tangent' } } }, coordinate, {}, rows),
     ).toThrow(/orientation.*target/);
     expect(
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } },
-        coordinate,
-        {},
-        rows,
-      )[0].rotate,
+      render({ properties: { orientation: { role: 'y', align: 'tangent' } } }, coordinate, {}, rows)[0].rotate,
     ).toBeCloseTo(90);
   });
 
@@ -243,12 +228,12 @@ describe('PointMark 坐标方向与偏移', () => {
   it('自定义斜交坐标的正法向不等于另一角色切向', () => {
     const options = { definitions: { coordinates: [custom(role => (role === 'x' ? [1, 0] : [1, 1]))] } };
     const normal = render(
-      { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'normal' } } },
+      { properties: { orientation: { role: 'x', align: 'normal' } } },
       { type: 'skew' },
       options,
     )[0];
     const other = render(
-      { properties: { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } },
+      { properties: { orientation: { role: 'y', align: 'tangent' } } },
       { type: 'skew' },
       options,
     )[0];
@@ -260,11 +245,7 @@ describe('PointMark 坐标方向与偏移', () => {
     const options = { definitions: { coordinates: [custom()] } };
     expect(render({}, { type: 'skew' }, options)).toHaveLength(1);
     expect(() =>
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } } },
-        { type: 'skew' },
-        options,
-      ),
+      render({ properties: { orientation: { role: 'x', align: 'tangent' } } }, { type: 'skew' }, options),
     ).toThrow(/tangentAt/);
 
     const xOnlyCoord = defineCoordinate({
@@ -287,18 +268,11 @@ describe('PointMark 坐标方向与偏移', () => {
     });
     const xOnlyOpts = { definitions: { coordinates: [xOnlyCoord] } };
     expect(
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } } },
-        { type: 'skew-x-only' },
-        xOnlyOpts,
-      )[0].rotate,
+      render({ properties: { orientation: { role: 'x', align: 'tangent' } } }, { type: 'skew-x-only' }, xOnlyOpts)[0]
+        .rotate,
     ).toBeCloseTo(90);
     expect(() =>
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } },
-        { type: 'skew-x-only' },
-        xOnlyOpts,
-      ),
+      render({ properties: { orientation: { role: 'y', align: 'tangent' } } }, { type: 'skew-x-only' }, xOnlyOpts),
     ).toThrow(/tangentAt/);
   });
 
@@ -314,11 +288,7 @@ describe('PointMark 坐标方向与偏移', () => {
       },
     };
     expect(() =>
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } } },
-        { type: 'skew' },
-        options,
-      ),
+      render({ properties: { orientation: { role: 'x', align: 'tangent' } } }, { type: 'skew' }, options),
     ).toThrow(expect.objectContaining({ cause, message: expect.stringContaining('target "0"') }));
   });
 
@@ -327,11 +297,7 @@ describe('PointMark 坐标方向与偏移', () => {
       definitions: { coordinates: [custom(() => (tangent === null ? null : [tangent[0], tangent[1]]))] },
     };
     expect(() =>
-      render(
-        { properties: { orientation: { kind: 'coordinate', role: 'x', align: 'normal' } } },
-        { type: 'skew' },
-        options,
-      ),
+      render({ properties: { orientation: { role: 'x', align: 'normal' } } }, { type: 'skew' }, options),
     ).toThrow(/orientation.*target/);
   });
 
@@ -354,7 +320,7 @@ describe('PointMark 坐标方向与偏移', () => {
             anchorId: { field: 'name', prefix: 'point' },
             encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } } },
             properties: {
-              ...(aligned ? { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } : {}),
+              ...(aligned ? { orientation: { role: 'y', align: 'tangent' } } : {}),
               autoPadding: false,
               shape: 'rectangle',
               minimumSize: { width: 40, height: 10 },
@@ -434,7 +400,7 @@ describe('PointMark 坐标方向与偏移', () => {
           },
           properties: {
             autoPadding: false,
-            orientation: { kind: 'coordinate', role: 'x', align: 'tangent' },
+            orientation: { role: 'x', align: 'tangent' },
           },
         },
       ],
@@ -538,7 +504,7 @@ describe('PointMark 坐标方向与偏移', () => {
             dx: 3,
             dy: 4,
             placement: { adjustments: [{ kind: 'shift-x' }] },
-            orientation: { kind: 'coordinate', role: 'x', align: 'normal' }, // 90 + 90 = 180
+            orientation: { role: 'x', align: 'normal' }, // 90 + 90 = 180
           },
         },
       ],
@@ -584,7 +550,7 @@ describe('PointMark 坐标方向与偏移', () => {
           },
           properties: {
             autoPadding: false,
-            orientation: { kind: 'coordinate', role: 'x', align: 'normal' }, // 90 + 90 = 180
+            orientation: { role: 'x', align: 'normal' }, // 90 + 90 = 180
           },
         },
       ],

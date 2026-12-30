@@ -174,7 +174,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       marks: [
         {
           type: 'point',
-          properties: { autoPadding: false, orientation: { kind: 'coordinate', role: 'x', align: 'tangent' } },
+          properties: { autoPadding: false, orientation: { role: 'x', align: 'tangent' } },
           encodings: { position: { x: { field: 'v' } } },
         },
       ],

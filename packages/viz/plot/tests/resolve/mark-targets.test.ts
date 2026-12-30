@@ -185,7 +185,7 @@ describe('标记目标连接', () => {
   it('拒绝几何参考的坐标插值', () => {
     expect(() =>
       lower(
-        plot([nodes, { ...connection, properties: { connection: 'coordinate' } }]),
+        plot([nodes, { ...connection, properties: { projection: 'coordinate' } }]),
         { data: rows },
         { textMeasurer: measureLabel },
       ),

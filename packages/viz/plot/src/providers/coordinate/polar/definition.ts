@@ -20,9 +20,9 @@ import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
   Polar1DSchema,
-  Polar2DCellProjectionSchema,
+  Polar2DCellProjectionOptionsSchema,
   Polar2DSchema,
-  Polar2DSegmentProjectionSchema,
+  Polar2DSegmentProjectionOptionsSchema,
   PolarInterpolation,
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
@@ -231,8 +231,8 @@ const polar2DCoordinateDefinition = defineCoordinate({
     y: null,
   }),
   projection: {
-    cell: Polar2DCellProjectionSchema,
-    segment: Polar2DSegmentProjectionSchema,
+    cell: Polar2DCellProjectionOptionsSchema,
+    segment: Polar2DSegmentProjectionOptionsSchema,
     cellChannels: {
       pull: polarPullChannel,
     },

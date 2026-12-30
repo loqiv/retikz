@@ -124,11 +124,11 @@ export type CoordinateDomainPaddingCapability = {
   measure?: (context: CoordinateDomainPaddingMeasureContext) => RoleRangeExtents | null;
 };
 
-/** 坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约 */
+/** 坐标系对图元 `properties.projectionOptions` 与伴生单元投影通道的声明契约 */
 export type CoordinateProjectionDefinition = Readonly<{
-  /** 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection` */
+  /** 校验 `projectCell` 类图元（如 `interval`）的 `properties.projectionOptions` */
   cell?: ZodType<JsonObject>;
-  /** 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` */
+  /** 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projectionOptions` */
   segment?: ZodType<JsonObject>;
   /** `projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用） */
   cellChannels?: Readonly<Record<string, AnyChannelDefinition>>;
@@ -160,7 +160,7 @@ export type CoordinateDefinition<
     operation: TCoordinateOperation,
     size: Readonly<{ width: number; height: number }>,
   ) => Readonly<Partial<Record<DimensionRole, NumericRange | null>>>;
-  /** 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约） */
+  /** 该坐标系接受的图元 `properties.projectionOptions` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约） */
   projection?: CoordinateProjectionDefinition;
   /** 第一段纯几何布局：根据预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义布局状态 */
   layout: (operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout;

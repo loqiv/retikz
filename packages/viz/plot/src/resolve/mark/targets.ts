@@ -1,6 +1,6 @@
 import { RetikzPlotError } from '../../error';
 import type { IRPlotMark, IRPlotMarkTarget } from '../../schemas';
-import { PlotMark } from '../../schemas';
+import { PlotMark, ProjectionMode } from '../../schemas';
 import { forEachLinkMarkTarget } from './link';
 
 /** 校验单个视图内全部图元 `id` 唯一性，以及 `LinkMark` 对前序图元锚点引用的静态合法性与声明顺序 */
@@ -35,8 +35,8 @@ export const assertMarkTargetReferences = (
       throw new RetikzPlotError(`Unsupported whole-path mark target: ${describeLinkContext()}`);
     if (declaration.anchorId === undefined)
       throw new RetikzPlotError(`Target mark does not expose anchorId: ${describeLinkContext()}`);
-    if (mark.properties?.connection === 'coordinate')
-      throw new RetikzPlotError(`Mark references cannot use coordinate connection: ${describeLinkContext()}`);
+    if (mark.properties?.projection === ProjectionMode.Coordinate)
+      throw new RetikzPlotError(`Mark references cannot use coordinate projection: ${describeLinkContext()}`);
   };
 
   for (const mark of marks) {

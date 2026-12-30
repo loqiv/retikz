@@ -19,7 +19,7 @@ describe('标记编写奇偶性', () => {
         from: { x: { edge: 'start' }, y: constant ? { value: 5 } : { field: 'y' } },
         to: { x: { value: 10 }, y: { value: 5 } },
       },
-      properties: { stroke: 'blue', connection: 'straight' },
+      properties: { stroke: 'blue', projection: 'screen' },
     };
     const interval: InputPlotIntervalMark = {
       contributeToDomain: false,
@@ -29,7 +29,7 @@ describe('标记编写奇偶性', () => {
           y: { from: { value: 0 }, to: constant ? { value: 7 } : { field: 'y' } },
         },
       },
-      properties: { fill: 'green', connection: 'coordinate' },
+      properties: { fill: 'green', projection: 'coordinate' },
     };
     const source = buildPlotIR(
       <>

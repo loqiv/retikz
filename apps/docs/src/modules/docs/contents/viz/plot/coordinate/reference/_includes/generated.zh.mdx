@@ -172,7 +172,7 @@ export type InputPlotCoordinate =
     };
 ```
 
-#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={53}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={30}>PlotCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={30}>PlotCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -192,7 +192,7 @@ export type IRPlotCoordinate = ZodInput<typeof PlotCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={59}>IRPlotCoordinateOperation</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={62}>IRPlotCoordinateOperation</ApiSourceLink>
 
 ```ts
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
@@ -288,14 +288,14 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCellProjection"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={87}>IRPlotPolar2DCellProjection</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={64}>Polar2DCellProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={87}>IRPlotPolar2DCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={64}>Polar2DCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotPolar2DCellProjection = ZodInfer<typeof Polar2DCellProjectionSchema>;
+export type IRPlotPolar2DCellProjectionOptions = ZodInfer<typeof Polar2DCellProjectionOptionsSchema>;
 ```
 
 </DocTab>
@@ -303,8 +303,8 @@ export type IRPlotPolar2DCellProjection = ZodInfer<typeof Polar2DCellProjectionS
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
-  name="Polar2DCellProjectionSchema"
-  description="polar2D 坐标系在 IntervalMark 的 properties.projection 中接受的单元投影覆盖选项（interpolation、padAngle、pull）；动态外拉经伴生通道 encodings.channels['polar.pull'] 绑定。"
+  name="Polar2DCellProjectionOptionsSchema"
+  description="polar2D 坐标系在 IntervalMark 的 properties.projectionOptions 中接受的单元投影覆写选项（interpolation、padAngle、pull）；动态外拉经伴生通道 encodings.channels['polar.pull'] 绑定。"
   descriptions={{
     interpolation: '覆盖当前区间单元的边界插值空间；省略时继承坐标系配置。',
     padAngle: '扇区角向缝隙（度）；在投影前从两侧各内缩一半角度。',
@@ -316,14 +316,14 @@ export type IRPlotPolar2DCellProjection = ZodInfer<typeof Polar2DCellProjectionS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjection"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={90}>IRPlotPolar2DSegmentProjection</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={77}>Polar2DSegmentProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={90}>IRPlotPolar2DSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={77}>Polar2DSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotPolar2DSegmentProjection = ZodInfer<typeof Polar2DSegmentProjectionSchema>;
+export type IRPlotPolar2DSegmentProjectionOptions = ZodInfer<typeof Polar2DSegmentProjectionOptionsSchema>;
 ```
 
 </DocTab>
@@ -331,8 +331,8 @@ export type IRPlotPolar2DSegmentProjection = ZodInfer<typeof Polar2DSegmentProje
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
-  name="Polar2DSegmentProjectionSchema"
-  description="polar2D 坐标系在 PathMark 与 LinkMark 的 properties.projection 中接受的线段/轨迹投影覆盖选项。"
+  name="Polar2DSegmentProjectionOptionsSchema"
+  description="polar2D 坐标系在 PathMark 与 LinkMark 的 properties.projectionOptions 中接受的线段/轨迹投影覆写选项。"
   descriptions={{
     interpolation: '覆盖当前路径或连接的插值空间；省略时继承坐标系配置。',
   }}
@@ -342,14 +342,14 @@ export type IRPlotPolar2DSegmentProjection = ZodInfer<typeof Polar2DSegmentProje
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCellProjection"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={62}>IRPlotCellProjection</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={43}>PlotCellProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={65}>IRPlotCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={43}>PlotCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotCellProjection = ZodInput<typeof PlotCellProjectionSchema>;
+export type IRPlotCellProjectionOptions = ZodInput<typeof PlotCellProjectionOptionsSchema>;
 ```
 
 </DocTab>
@@ -357,22 +357,22 @@ export type IRPlotCellProjection = ZodInput<typeof PlotCellProjectionSchema>;
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
-  name="PlotCellProjectionSchema"
-  description="单元投影覆盖的开放联合：内置坐标系单元投影选项（如 Polar2DCellProjectionSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
+  name="PlotCellProjectionOptionsSchema"
+  description="单元投影覆写选项的开放联合：内置坐标系单元投影选项（如 Polar2DCellProjectionOptionsSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
 />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSegmentProjection"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={65}>IRPlotSegmentProjection</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={48}>PlotSegmentProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={68}>IRPlotSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={48}>PlotSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotSegmentProjection = ZodInput<typeof PlotSegmentProjectionSchema>;
+export type IRPlotSegmentProjectionOptions = ZodInput<typeof PlotSegmentProjectionOptionsSchema>;
 ```
 
 </DocTab>
@@ -380,15 +380,15 @@ export type IRPlotSegmentProjection = ZodInput<typeof PlotSegmentProjectionSchem
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
-  name="PlotSegmentProjectionSchema"
-  description="线段与轨迹投影覆盖的开放联合：内置坐标系线段投影选项（如 Polar2DSegmentProjectionSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
+  name="PlotSegmentProjectionOptionsSchema"
+  description="线段与轨迹投影覆写选项的开放联合：内置坐标系线段投影选项（如 Polar2DSegmentProjectionOptionsSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
 />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={17}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={59}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={17}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -463,7 +463,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 | `guides?`                     | `CoordinateGuideDefinition<TCoordinateOperation, TLayout>`                                                                                                                     | —      | 可选的静态空间引导几何定义；由 `resolve` 层绑定 `operation`/`frame`/`layout` 产出 `CoordinateGuideCapability`                   |
 | `initialRanges?`              | `(operation: TCoordinateOperation, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —      | 预建阶段各角色的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回该角色范围后再建尺                                    |
 | `layout`                      | `(operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout`                                                                                               | —      | 第一段纯几何布局：根据预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义布局状态                                   |
-| `projection?`                 | `CoordinateProjectionDefinition`                                                                                                                                               | —      | 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）                           |
+| `projection?`                 | `CoordinateProjectionDefinition`                                                                                                                                               | —      | 该坐标系接受的图元 `properties.projectionOptions` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）                    |
 | `roles`                       | `CoordinateRoleTuple`                                                                                                                                                          | —      | 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 |
 | `schema`                      | `ZodType<TCoordinateOperation>`                                                                                                                                                | —      | 完整 coordinate operation schema，其 `type` 字段须与定义一致                                                                    |
 | `type`                        | `TType`                                                                                                                                                                        | —      | 坐标系唯一注册键，须与 `schema` 声明的 `type` 字面量一致                                                                        |
@@ -621,11 +621,11 @@ export type CoordinateFrameContext = Readonly<{
 
 <ApiTable>
 
-| 成员                     | 类型                                             | 默认值 | 说明                                                                                             |
-| ------------------------ | ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------ |
-| `readonly cell?`         | `ZodType<JsonObject>`                            | —      | 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`                             |
-| `readonly cellChannels?` | `Readonly<Record<string, AnyChannelDefinition>>` | —      | `projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用）   |
-| `readonly segment?`      | `ZodType<JsonObject>`                            | —      | 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` |
+| 成员                     | 类型                                             | 默认值 | 说明                                                                                                    |
+| ------------------------ | ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
+| `readonly cell?`         | `ZodType<JsonObject>`                            | —      | 校验 `projectCell` 类图元（如 `interval`）的 `properties.projectionOptions`                             |
+| `readonly cellChannels?` | `Readonly<Record<string, AnyChannelDefinition>>` | —      | `projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用）          |
+| `readonly segment?`      | `ZodType<JsonObject>`                            | —      | 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projectionOptions` |
 
 </ApiTable>
 
@@ -662,7 +662,7 @@ registry 需要存放不同操作与布局泛型的 definition；取出后由具
 | `guides?`        | `CoordinateGuideDefinition<never, never>`                                                                                                                       | —      | 泛型擦除后的静态引导几何定义                                                                                                    |
 | `initialRanges?` | `(operation: never, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —      | 泛型擦除后的预建初始范围声明                                                                                                    |
 | `layout`         | `(operation: never, context: CoordinateLayoutContext) => CoordinateLayout`                                                                                      | —      | 泛型擦除后的第一段纯几何布局钩子                                                                                                |
-| `projection?`    | `CoordinateProjectionDefinition`                                                                                                                                | —      | 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）                           |
+| `projection?`    | `CoordinateProjectionDefinition`                                                                                                                                | —      | 该坐标系接受的图元 `properties.projectionOptions` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）                    |
 | `roles`          | `CoordinateRoleTuple`                                                                                                                                           | —      | 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 |
 | `schema`         | `ZodType`                                                                                                                                                       | —      | 不同 definition 的 schema 泛型不同，registry 只负责执行 parse                                                                   |
 | `type`           | `string`                                                                                                                                                        | —      | 坐标系唯一注册键                                                                                                                |
@@ -1070,7 +1070,7 @@ export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
 
 | 成员      | 类型         | 默认值 | 说明                                     |
 | --------- | ------------ | ------ | ---------------------------------------- |
-| `params?` | `JsonObject` | —      | 当前坐标系接受并已校验的线段投影覆盖参数 |
+| `params?` | `JsonObject` | —      | 当前坐标系接受并已校验的线段投影覆写选项 |
 
 </ApiTable>
 
@@ -1099,7 +1099,7 @@ export type SegmentProjectionOptions = {
 | 成员      | 类型         | 默认值 | 说明                                     |
 | --------- | ------------ | ------ | ---------------------------------------- |
 | `closed?` | `boolean`    | —      | 是否将末点回连首点闭合                   |
-| `params?` | `JsonObject` | —      | 当前坐标系接受并已校验的轨迹投影覆盖参数 |
+| `params?` | `JsonObject` | —      | 当前坐标系接受并已校验的轨迹投影覆写选项 |
 
 </ApiTable>
 
@@ -1634,7 +1634,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={346}>sampleCurveCommands</ApiSourceLink>
+#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={345}>sampleCurveCommands</ApiSourceLink>
 
 遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；`'smooth'` 模式下开放单调共线段自动折叠为单段 `line`，非共线段以向心 Catmull-Rom 拟合为 `cubic` 链
 
@@ -1698,7 +1698,7 @@ export type CoordinateSegment = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={478}>canProjectSegment</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={477}>canProjectSegment</ApiSourceLink>
 
 坐标帧将 `projectSegment` 设为 `null` 时返回 `false`；提供函数或省略时返回 `true`（省略时启用默认参数采样与曲线拟合兜底）
 
@@ -1727,7 +1727,7 @@ export declare const canProjectSegment: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={489}>projectCoordinateSegment</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={488}>projectCoordinateSegment</ApiSourceLink>
 
 优先调用坐标帧自带的闭式或自定义 `projectSegment`；未提供时对满足 `canProjectSegment` 的坐标帧执行线性参数插值采样，共线时自动折叠为单段 `line`，非共线时以向心 Catmull-Rom 拟合为平滑 `cubic` 链
 
@@ -1763,7 +1763,7 @@ export declare const projectCoordinateSegment: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={526}>canProjectPolyline</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={525}>canProjectPolyline</ApiSourceLink>
 
 坐标帧将 `projectPolyline` 设为 `null` 时返回 `false`；提供函数或满足 `canProjectSegment` 时返回 `true`
 
@@ -1792,7 +1792,7 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={538}>projectCoordinatePolyline</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={537}>projectCoordinatePolyline</ApiSourceLink>
 
 优先调用坐标帧自带的 `projectPolyline`；未提供时逐段投影相邻非重合有效顶点并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`
 
@@ -1828,7 +1828,7 @@ export declare const projectCoordinatePolyline: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={613}>canProjectGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={612}>canProjectGridLine</ApiSourceLink>
 
 `guides.projectGridLine === null` 返回 `false`；提供函数时返回 `true`；省略时对满足 `canProjectSegment` 的二维坐标帧返回 `true`
 
@@ -1861,7 +1861,7 @@ export declare const canProjectGridLine: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={673}>projectCoordinateGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={672}>projectCoordinateGridLine</ApiSourceLink>
 
 按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`
 
@@ -1975,11 +1975,11 @@ export type CellGeometry = {
 
 <ApiTable>
 
-| 成员            | 类型                   | 默认值 | 说明                                                                                          |
-| --------------- | ---------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `connection?`   | `CoordinateConnection` | —      | 默认沿坐标几何连接；straight 直接连接投影后的角点                                             |
-| `cornerRadius?` | `number`               | —      | 作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费                            |
-| `params?`       | `JsonObject`           | —      | 当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖） |
+| 成员            | 类型             | 默认值 | 说明                                                                                                 |
+| --------------- | ---------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `cornerRadius?` | `number`         | —      | 作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费                                   |
+| `mode?`         | `ProjectionMode` | —      | 默认沿坐标几何投影；`screen` 直接连接投影后的角点                                                    |
+| `params?`       | `JsonObject`     | —      | 当前坐标系接受并已校验的单元投影覆写选项（含静态 `properties.projectionOptions` 与伴生通道逐行覆盖） |
 
 </ApiTable>
 
@@ -1989,7 +1989,7 @@ export type CellGeometry = {
 
 ```ts
 export type CellProjectionOptions = {
-  connection?: CoordinateConnection;
+  mode?: ProjectionMode;
   cornerRadius?: number;
   params?: JsonObject;
 };
@@ -2030,7 +2030,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 #### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={302}>projectCoordinateCell</ApiSourceLink>
 
-优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
+优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`mode: 'screen'` 直连四角并透传 `cornerRadius`，`mode: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
 
 <DocTabs defaultValue="members">
 
@@ -2042,7 +2042,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 | ------ | ---------- | ----------------------- | --------------------------------------------------------------------------- |
 | 参数   | `frame`    | `CoordinateFrame`       | 当前运行时坐标帧                                                            |
 |        | `cell`     | `CoordinateCell`        | 角色输出空间中的正交单元                                                    |
-|        | `options?` | `CellProjectionOptions` | 可选的连接模式、坐标系投影覆盖与圆角参数                                    |
+|        | `options?` | `CellProjectionOptions` | 可选的投影空间模式、坐标系投影选项与圆角参数                                |
 | 返回值 | —          | `CellGeometry \| null`  | 投影后的 Core 节点几何描述；单元退化或不可渲染时返回 `null`                 |
 | 错误   | —          | —                       | 当坐标帧不支持单元投影、`cell` 缺少所需角色区间，或自定义投影回调抛错时抛出 |
 

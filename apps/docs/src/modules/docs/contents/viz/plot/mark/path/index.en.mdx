@@ -281,13 +281,14 @@ Closed paths, paths with `closure`, and filled paths accept only a boolean. Here
 
 Polar coordinates map x to angle and y to radius. Even with the same endpoints, two connections can follow different routes:
 
-The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can pass coordinate-specific overrides through `properties.projection` (in `polar2D`, `interpolation`; see [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)); the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
+The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can switch between coordinate-space projection (`'coordinate'`, default for linear/step) and screen-space vertex connection (`'screen'`, required for splines) via `properties.projection`, and pass coordinate-specific overrides through `properties.projectionOptions` (in `polar2D`, `interpolation`; see [Polar2DSegmentProjectionOptionsSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojectionoptions--polar2dsegmentprojectionoptionsschema)); the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
 
-| Property                              | Purpose                  | Notes                                                                                                                                                               |
-| ------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Plot.coordinate.interpolation`       | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
-| `properties.projection.interpolation` | Path override            | `polar2D` projection override; inherits the coordinate setting when omitted, otherwise affects only this path                                                       |
-| `closed`                              | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
+| Property                                     | Purpose                  | Notes                                                                                                                                                               |
+| -------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plot.coordinate.interpolation`              | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
+| `properties.projection`                      | Projection mode          | `'coordinate'` projects polylines/steps in coordinate space; `'screen'` joins projected vertices in screen space (required for spline curves)                       |
+| `properties.projectionOptions.interpolation` | Path override            | `polar2D` projection override; inherits the coordinate setting when omitted, otherwise affects only this path                                                       |
+| `closed`                                     | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
 
 <ComponentPreview
   mode="showcase"
@@ -301,7 +302,7 @@ The coordinate system defaults to `polar` for a continuous angular scale and `ch
 ## Errors and limitations
 
 - Coordinates with a plot area (`plotAreaGeometry !== null`, including built-in Cartesian 2D, polar 2D, and custom 2D coordinates) support both open paths and closed regions. Coordinates without a 2D plot area (`plotAreaGeometry: null`, such as 1D frames) reject `PathMark`.
-- `properties.projection` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`); unsupported coordinates reject it.
+- `properties.projectionOptions` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`); unsupported coordinates, screen-space spline curves, and `projection: 'screen'` reject it. Screen-space spline curves (`basis` / `cardinal` / `catmullRom` / `monotoneX` / `monotoneY` / `natural`) also reject `projection: 'coordinate'`.
 - `color` requires a categorical field; continuous and temporal fields are rejected.
 - Closed or filled paths reject stroke objects in `connectNulls`; use a boolean.
 - A path segment needs at least two valid positions. Use [PointMark](/viz/plot/mark/point) for isolated points.
@@ -360,7 +361,7 @@ The default polar connection depends on what the angle axis represents:
 - **Discrete angles default to straight connections**: each angle represents a separate category, such as “speed, strength, endurance” in a radar chart. There is no intermediate category to interpolate between adjacent categories. Connecting the projected data positions directly emphasizes their values and comparisons, producing the familiar polygonal radar outline.
 - **Continuous angles default to sampled connections**: intermediate positions on the angle axis are meaningful. For example, angles vary continuously between 0° and 90°. Interpolating angle and radius before projection follows that angular progression; two positions with the same radius follow the circle instead of taking a straight shortcut.
 
-These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `properties.projection.interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
+These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `properties.projectionOptions.interpolation` explicitly to choose `chord` or `polar`, or set `properties.projection="screen"` to join projected vertices directly in screen space. The `curve` option still determines how the resulting samples are connected.
 
 ## API Reference
 

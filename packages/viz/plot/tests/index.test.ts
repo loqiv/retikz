@@ -477,7 +477,6 @@ describe('@retikz/plot 公开接口', () => {
     'DefinePositionAdjustment',
     'JitterSpanKind',
     'PlotRandomDistributionKind',
-    'MarkOrientationKind',
     'MarkOrientationAlign',
     'PointAutoPaddingKind',
     'LegendSymbolKind',

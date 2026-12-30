@@ -666,7 +666,7 @@ describe('共享图形样式传递', () => {
           properties: {
             kind: 'ribbon',
             ribbon: { width: { kind: 'fixed', value: 6 } },
-            connection: 'straight',
+            projection: 'screen',
             fill: '#60a5fa',
             stroke: '#1d4ed8',
             strokeWidth: 2,
@@ -693,6 +693,6 @@ describe('共享图形样式传递', () => {
     });
     expect(path.style).not.toHaveProperty('kind');
     expect(path.style).not.toHaveProperty('ribbon');
-    expect(path.style).not.toHaveProperty('connection');
+    expect(path.style).not.toHaveProperty('projection');
   });
 });

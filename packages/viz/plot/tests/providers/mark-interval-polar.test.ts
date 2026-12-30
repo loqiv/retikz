@@ -146,7 +146,7 @@ describe('IntervalMark polar2D 玫瑰图（sector）', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'month' }, y: { field: 'amount' } } },
-          properties: { cornerRadius: 8, projection: { padAngle: 6 } },
+          properties: { cornerRadius: 8, projectionOptions: { padAngle: 6 } },
         },
       ],
     });
@@ -318,7 +318,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
     });
 
   it('恒定拉力沿最终中角移动扇区节点中心并同步定位器锚点', () => {
-    const spec = piePullSpec({ properties: { projection: { pull: 20 } } });
+    const spec = piePullSpec({ properties: { projectionOptions: { pull: 20 } } });
     const nodes = sectorNodes(firstLayer(spec, { share }));
 
     expect(nodes).toHaveLength(2);
@@ -352,7 +352,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
         channels: { 'polar.pull': { field: 'offset', scale: 'pull' } },
         series: 'label',
       },
-      properties: { projection: { pull: 99 } },
+      properties: { projectionOptions: { pull: 99 } },
     });
     scaledSpec.scales.push({ type: 'linear', name: 'pull', domain: [0, 18], range: [0, 36] });
     const scaledNodes = sectorNodes(firstLayer(scaledSpec, { share }));
@@ -365,7 +365,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
 
   it('padAngle 与拉动沿填充中角平移，零拉力与省略等价且大拉力不改写半径与角度', () => {
     const padded = sectorNodes(
-      firstLayer(piePullSpec({ properties: { projection: { pull: 12, padAngle: 10 } } }, 0.5), { share }),
+      firstLayer(piePullSpec({ properties: { projectionOptions: { pull: 12, padAngle: 10 } } }, 0.5), { share }),
     );
     const padParams = sectorParams(padded[0]);
     expect(padParams.startAngle).toBeCloseTo(5, 6);
@@ -374,12 +374,16 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
     expect(padParams.outerRadius).toBeCloseTo(200, 6);
     expect(padded[0].position).toEqual(pointAtArcAngle([200, 200], 12, 45));
 
-    const pulledZero = sectorNodes(firstLayer(piePullSpec({ properties: { projection: { pull: 0 } } }), { share }));
+    const pulledZero = sectorNodes(
+      firstLayer(piePullSpec({ properties: { projectionOptions: { pull: 0 } } }), { share }),
+    );
     const plain = sectorNodes(firstLayer(piePullSpec(), { share }));
     expect(pulledZero.map(node => node.position)).toEqual(plain.map(node => node.position));
     expect(pulledZero.map(sectorParams)).toEqual(plain.map(sectorParams));
 
-    const largePull = sectorNodes(firstLayer(piePullSpec({ properties: { projection: { pull: 260 } } }), { share }));
+    const largePull = sectorNodes(
+      firstLayer(piePullSpec({ properties: { projectionOptions: { pull: 260 } } }), { share }),
+    );
     const largeParams = sectorParams(largePull[0]);
     expect(largeParams.innerRadius).toBeCloseTo(0, 6);
     expect(largeParams.outerRadius).toBeCloseTo(200, 6);
@@ -391,7 +395,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
   it('弦插值应用 padAngle 并在轮廓投影之前拉动', () => {
     const spec = piePullSpec({
       properties: {
-        projection: {
+        projectionOptions: {
           pull: 20,
           interpolation: 'chord',
           padAngle: 10,
@@ -404,7 +408,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
     expect(createPlotLocator(spec, { share }, { ...opts, environment: {} }).datum(0)?.position).toEqual(node.position);
   });
 
-  it('笛卡尔区间拒绝 projection 与 polar.pull（含空数据），非 interval 标记拒绝 polar.pull', () => {
+  it('笛卡尔区间拒绝 projectionOptions 与 polar.pull（含空数据），非 interval 标记拒绝 polar.pull', () => {
     const makeCartSpec = (markExtra: Record<string, unknown>) =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -424,13 +428,13 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
         ],
       });
 
-    expect(() => expandOf(makeCartSpec({ properties: { projection: { pull: 8 } } }), { share })).toThrow(
+    expect(() => expandOf(makeCartSpec({ properties: { projectionOptions: { pull: 8 } } }), { share })).toThrow(
       /projection.*not supported|cartesian2D/i,
     );
-    expect(() => expandOf(makeCartSpec({ properties: { projection: { pull: 4 } } }), { share: [] })).toThrow(
+    expect(() => expandOf(makeCartSpec({ properties: { projectionOptions: { pull: 4 } } }), { share: [] })).toThrow(
       /projection.*not supported|cartesian2D/i,
     );
-    expect(() => expandOf(makeCartSpec({ properties: { projection: { padAngle: 6 } } }), { share })).toThrow(
+    expect(() => expandOf(makeCartSpec({ properties: { projectionOptions: { padAngle: 6 } } }), { share })).toThrow(
       /projection.*not supported|cartesian2D/i,
     );
     expect(() =>

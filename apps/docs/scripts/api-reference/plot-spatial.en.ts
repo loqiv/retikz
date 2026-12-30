@@ -529,30 +529,30 @@ const translations: Partial<Record<string, string>> = {
     'Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted',
   '解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
     'Parse and validate segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
-  '当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖）':
-    'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides)',
-  'Polar2D 单元投影覆盖配置': 'Polar2D cell projection override options',
+  '当前坐标系接受并已校验的单元投影覆写选项（含静态 `properties.projectionOptions` 与伴生通道逐行覆盖）':
+    'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projectionOptions` and per-row companion channel overrides)',
+  'Polar2D 单元投影覆写选项': 'Polar2D cell projection override options',
   '沿坐标几何投影有序映射角色顶点序列，支持闭合回连与坐标系专属投影覆盖':
     'Project an ordered list of mapped role vertices along coordinate geometry, supporting closure and coordinate-specific projection overrides',
-  '坐标系对图元 `properties.projection` 声明的投影覆盖 Schema 契约':
-    'Validation schema contract declared by a coordinate system for mark `properties.projection` overrides',
-  '校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`':
-    'Validate `properties.projection` for `projectCell`-based marks (such as `interval`)',
-  '校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection`':
-    'Validate `properties.projection` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)',
+  '坐标系对图元 `properties.projectionOptions` 声明的投影覆盖 Schema 契约':
+    'Validation schema contract declared by a coordinate system for mark `properties.projectionOptions` overrides',
+  '校验 `projectCell` 类图元（如 `interval`）的 `properties.projectionOptions`':
+    'Validate `properties.projectionOptions` for `projectCell`-based marks (such as `interval`)',
+  '校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projectionOptions`':
+    'Validate `properties.projectionOptions` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)',
   坐标折线与轮廓投影选项: 'Options for coordinate polyline and contour projection',
   是否将末点回连首点闭合: 'Whether to connect the last vertex back to the first to form a closed contour',
-  当前坐标系接受并已校验的轨迹投影覆盖参数:
+  当前坐标系接受并已校验的轨迹投影覆写选项:
     'Validated polyline projection overrides accepted by the active coordinate system',
   坐标线段投影选项: 'Options for coordinate segment projection',
-  当前坐标系接受并已校验的线段投影覆盖参数:
+  当前坐标系接受并已校验的线段投影覆写选项:
     'Validated segment projection overrides accepted by the active coordinate system',
   '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 开启 cell 类 mark。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
     'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate segment and polyline projection, closed-path and curve capabilities, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
   '按需声明比例尺、分段投影、路径闭合与单元几何等能力':
     'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, and cell projection',
-  'Polar2D 线段与轨迹投影覆盖配置': 'Polar2D segment and polyline projection override options',
-  '单元投影覆盖配置：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象':
+  'Polar2D 线段与轨迹投影覆写选项': 'Polar2D segment and polyline projection override options',
+  '单元投影覆写选项：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象':
     'Cell projection overrides: built-in coordinate cell projection options or an open JSON object for custom coordinates',
   '线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
     'Segment and polyline projection overrides: built-in coordinate segment projection options or an open JSON object for custom coordinates',
@@ -648,12 +648,12 @@ const translations: Partial<Record<string, string>> = {
   '是否可通过 `projectCoordinateCell` 将 `CoordinateCell` 投影为 `CellGeometry`':
     'Whether `CoordinateCell` can be projected into `CellGeometry` via `projectCoordinateCell`',
   '将正交单元投影为 Core 节点几何描述': 'Projects an orthogonal cell into Core node geometry',
-  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）":
-    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)",
+  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`mode: 'screen'` 直连四角并透传 `cornerRadius`，`mode: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）":
+    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`mode: 'screen'` connects the four corners directly and forwards `cornerRadius`; `mode: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)",
   当前运行时坐标帧: 'Active runtime coordinate frame',
   角色输出空间中的正交单元: 'Orthogonal cell in role output space',
-  '可选的连接模式、坐标系投影覆盖与圆角参数':
-    'Optional connection mode, coordinate projection overrides, and corner radius',
+  '可选的投影空间模式、坐标系投影选项与圆角参数':
+    'Optional projection mode, coordinate projection overrides, and corner radius',
   '投影后的 Core 节点几何描述；单元退化或不可渲染时返回 `null`':
     'Projected Core node geometry, or `null` when the cell is degenerate or unrenderable',
   '当坐标帧不支持单元投影或 `cell` 缺少所需角色区间时抛出':
@@ -1178,10 +1178,14 @@ const translations: Partial<Record<string, string>> = {
   网格线在该角色比例尺映射空间中的值: 'Mapped role-space value of the grid line along this role',
   '单条网格线的角色、角色映射值与可选跨度覆盖':
     'Role, mapped role-space value, and optional span overrides for a single grid line',
-  '坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约':
-    'Declaration contract for mark `properties.projection` validation and companion cell-projection channels',
-  '该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）':
-    'Validation schemas for mark `properties.projection` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)',
+  '坐标系对图元 `properties.projectionOptions` 与伴生单元投影通道的声明契约':
+    'Declaration contract for mark `properties.projectionOptions` validation and companion cell-projection channels',
+  '该坐标系接受的图元 `properties.projectionOptions` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）':
+    'Validation schemas for mark `properties.projectionOptions` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)',
+  '默认沿坐标几何投影；`screen` 直接连接投影后的角点':
+    'Projects along coordinate geometry by default; `screen` connects projected corners directly',
+  '线段与轨迹投影覆写选项：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
+    'Segment and polyline projection override options: built-in coordinate segment options or an open JSON object for custom coordinates',
   '`projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用）':
     'Map from `projectCell` parameter keys to companion cell-projection channel definitions (auto-registered and scoped to this coordinate and interval-like marks)',
   '按规范角色名（`x` / `y` / `z`）读取已精确解析的 coordinate operation 的位置 scale 名称':

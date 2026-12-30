@@ -79,7 +79,7 @@ describe('PathMarkSchema 契约', () => {
     ).toBe(false);
   });
 
-  it('拒绝 closed: false + closure: cycle 以及屏幕样条与 projection 并存', () => {
+  it('拒绝 closed: false + closure: cycle 以及屏幕样条与坐标投影 / projectionOptions 冲突', () => {
     const pos = { x: { field: 'x' }, y: { field: 'y' } };
     expect(
       PathMarkSchema.safeParse({
@@ -88,20 +88,48 @@ describe('PathMarkSchema 契约', () => {
         properties: { closed: false, closure: { kind: 'cycle' } },
       }).success,
     ).toBe(false);
-    for (const curve of ['basis', 'cardinal', 'catmullRom', 'natural'] as const) {
+    for (const curve of ['basis', 'cardinal', 'catmullRom', 'monotoneX', 'monotoneY', 'natural'] as const) {
       expect(
         PathMarkSchema.safeParse({
           type: 'path',
           encodings: { position: pos },
-          properties: { curve, projection: { interpolation: 'chord' } },
+          properties: { curve, projection: 'coordinate' },
         }).success,
       ).toBe(false);
+      expect(
+        PathMarkSchema.safeParse({
+          type: 'path',
+          encodings: { position: pos },
+          properties: { curve, projectionOptions: { interpolation: 'chord' } },
+        }).success,
+      ).toBe(false);
+      expect(
+        PathMarkSchema.safeParse({
+          type: 'path',
+          encodings: { position: pos },
+          properties: { curve, projection: 'screen' },
+        }).success,
+      ).toBe(true);
     }
     expect(
       PathMarkSchema.safeParse({
         type: 'path',
         encodings: { position: pos },
-        properties: { curve: 'linear', projection: { interpolation: 'chord' } },
+        properties: { curve: 'linear', projection: 'screen' },
+      }).success,
+    ).toBe(true);
+    expect(
+      PathMarkSchema.safeParse({
+        type: 'path',
+        encodings: { position: pos },
+        properties: { curve: 'linear', projection: 'screen', projectionOptions: { interpolation: 'chord' } },
+      }).success,
+    ).toBe(false);
+    expect(
+      PathMarkSchema.safeParse({
+        type: 'path',
+        encodings: { position: pos },
+        properties: { curve: 'linear', projection: 'coordinate', projectionOptions: { interpolation: 'chord' } },
       }).success,
     ).toBe(true);
   });
@@ -118,11 +146,15 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     encodings: { steps: [{ kind: 'move', to: [0, 0] }, step] },
   });
 
-  it('接受 stroke/ribbon 联合并校验 from/to、steps 与连接属性互斥', () => {
+  it('接受 stroke/ribbon 联合并校验 from/to、steps 与投影属性互斥', () => {
     const strokeLink = {
       type: 'link',
       encodings: { from: endpointA, to: endpointB, strokeWidth: 'w' },
-      properties: { connection: 'coordinate', projection: { interpolation: 'chord' }, arrow: { end: { length: 7 } } },
+      properties: {
+        projection: 'coordinate',
+        projectionOptions: { interpolation: 'chord' },
+        arrow: { end: { length: 7 } },
+      },
     };
     expect(MarkSchema.parse(strokeLink)).toEqual({ ...strokeLink, contributeToDomain: true });
 
@@ -151,12 +183,12 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
       {
         type: 'link',
         encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
-        properties: { connection: 'straight' },
+        properties: { projection: 'screen' },
       },
       {
         type: 'link',
         encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
-        properties: { projection: { interpolation: 'chord' } },
+        properties: { projectionOptions: { interpolation: 'chord' } },
       },
       {
         type: 'link',
@@ -181,17 +213,17 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
       {
         type: 'link',
         encodings: { from: reference, to: coordinate },
-        properties: { connection: 'coordinate' },
+        properties: { projection: 'coordinate' },
       },
       {
         type: 'link',
         encodings: { from: coordinate, to: reference },
-        properties: { projection: { interpolation: 'chord' } },
+        properties: { projectionOptions: { interpolation: 'chord' } },
       },
       {
         type: 'link',
         encodings: { from: endpointA, to: endpointB },
-        properties: { connection: 'straight', projection: { interpolation: 'chord' } },
+        properties: { projection: 'screen', projectionOptions: { interpolation: 'chord' } },
       },
     ]) {
       expect(MarkSchema.safeParse(invalid).success).toBe(false);
@@ -207,13 +239,13 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     ).toBe(false);
   });
 
-  it('LinkEndpointSchema 区分坐标与图元引用且 properties 省略与空对象均不物化 connection', () => {
+  it('LinkEndpointSchema 区分坐标与图元引用且 properties 省略与空对象均不物化 projection', () => {
     const omitted = LinkMarkSchema.parse({ type: 'link', encodings: { from: coordinate, to: reference } });
-    expect(omitted.properties?.connection).toBeUndefined();
+    expect(omitted.properties?.projection).toBeUndefined();
 
     for (const from of [coordinate, reference]) {
       const parsed = LinkMarkSchema.parse({ type: 'link', encodings: { from, to: reference }, properties: {} });
-      expect(parsed.properties?.connection).toBeUndefined();
+      expect(parsed.properties?.projection).toBeUndefined();
     }
 
     expect(PlotLinkStepSchema.parse({ kind: 'move', to: dataPosition }).kind).toBe('move');

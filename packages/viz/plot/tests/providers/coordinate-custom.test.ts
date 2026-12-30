@@ -2048,7 +2048,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         );
       },
     });
-    const makeLinkSpec = (connection: 'coordinate' | 'straight') =>
+    const makeLinkSpec = (projection: 'coordinate' | 'screen') =>
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -2062,7 +2062,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
               from: { x: { value: 0 }, y: { value: 0 } },
               to: { x: { value: 10 }, y: { value: 10 } },
             },
-            properties: { connection },
+            properties: { projection },
           },
         ],
       });
@@ -2077,12 +2077,12 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
         opts([noSegCoord]),
       ),
-    ).toThrow(/does not support coordinate connection/);
+    ).toThrow(/does not support coordinate projection/);
     expect(
       (
         (
           expandOf(
-            makeLinkSpec('straight'),
+            makeLinkSpec('screen'),
             {
               d: [
                 { x: 0, y: 0 },

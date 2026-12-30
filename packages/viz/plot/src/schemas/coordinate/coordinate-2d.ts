@@ -60,8 +60,8 @@ export const Polar2DSchema = strictObject({
   '2D polar coordinate system; owns the x (angular) / y (radial) scale bindings and the angular sweep / inner-radius geometry',
 );
 
-/** Polar2D 单元投影覆盖配置 */
-export const Polar2DCellProjectionSchema = strictObject({
+/** Polar2D 单元投影覆写选项 */
+export const Polar2DCellProjectionOptionsSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()
     .describe('Polar2D cell-boundary override; omit to inherit the resolved coordinate interpolation'),
@@ -73,8 +73,8 @@ export const Polar2DCellProjectionSchema = strictObject({
   ),
 }).describe('Polar2D cell projection overrides accepted by projectCell-capable marks under polar2D');
 
-/** Polar2D 线段与轨迹投影覆盖配置 */
-export const Polar2DSegmentProjectionSchema = strictObject({
+/** Polar2D 线段与轨迹投影覆写选项 */
+export const Polar2DSegmentProjectionOptionsSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()
     .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
@@ -83,8 +83,8 @@ export const Polar2DSegmentProjectionSchema = strictObject({
 /** 二维极坐标系配置（polar2D） */
 export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
-/** Polar2D 单元投影覆盖配置 */
-export type IRPlotPolar2DCellProjection = ZodInfer<typeof Polar2DCellProjectionSchema>;
+/** Polar2D 单元投影覆写选项 */
+export type IRPlotPolar2DCellProjectionOptions = ZodInfer<typeof Polar2DCellProjectionOptionsSchema>;
 
-/** Polar2D 线段与轨迹投影覆盖配置 */
-export type IRPlotPolar2DSegmentProjection = ZodInfer<typeof Polar2DSegmentProjectionSchema>;
+/** Polar2D 线段与轨迹投影覆写选项 */
+export type IRPlotPolar2DSegmentProjectionOptions = ZodInfer<typeof Polar2DSegmentProjectionOptionsSchema>;

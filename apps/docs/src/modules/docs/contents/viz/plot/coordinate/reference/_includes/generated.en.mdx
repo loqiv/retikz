@@ -76,7 +76,7 @@ export type InputPlotCoordinate =
     };
 ```
 
-#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={53}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={30}>PlotCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={30}>PlotCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -96,7 +96,7 @@ export type IRPlotCoordinate = ZodInput<typeof PlotCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={59}>IRPlotCoordinateOperation</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={62}>IRPlotCoordinateOperation</ApiSourceLink>
 
 ```ts
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
@@ -162,87 +162,87 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCellProjection"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={87}>IRPlotPolar2DCellProjection</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={64}>Polar2DCellProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={87}>IRPlotPolar2DCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={64}>Polar2DCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotPolar2DCellProjection = ZodInfer<typeof Polar2DCellProjectionSchema>;
+export type IRPlotPolar2DCellProjectionOptions = ZodInfer<typeof Polar2DCellProjectionOptionsSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="Polar2DCellProjectionSchema" />
+<ZodSchema name="Polar2DCellProjectionOptionsSchema" />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjection"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={90}>IRPlotPolar2DSegmentProjection</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={77}>Polar2DSegmentProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={90}>IRPlotPolar2DSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={77}>Polar2DSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotPolar2DSegmentProjection = ZodInfer<typeof Polar2DSegmentProjectionSchema>;
+export type IRPlotPolar2DSegmentProjectionOptions = ZodInfer<typeof Polar2DSegmentProjectionOptionsSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="Polar2DSegmentProjectionSchema" />
+<ZodSchema name="Polar2DSegmentProjectionOptionsSchema" />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCellProjection"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={62}>IRPlotCellProjection</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={43}>PlotCellProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={65}>IRPlotCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={43}>PlotCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotCellProjection = ZodInput<typeof PlotCellProjectionSchema>;
+export type IRPlotCellProjectionOptions = ZodInput<typeof PlotCellProjectionOptionsSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="PlotCellProjectionSchema" />
+<ZodSchema name="PlotCellProjectionOptionsSchema" />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSegmentProjection"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={65}>IRPlotSegmentProjection</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={48}>PlotSegmentProjectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={68}>IRPlotSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={48}>PlotSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotSegmentProjection = ZodInput<typeof PlotSegmentProjectionSchema>;
+export type IRPlotSegmentProjectionOptions = ZodInput<typeof PlotSegmentProjectionOptionsSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="PlotSegmentProjectionSchema" />
+<ZodSchema name="PlotSegmentProjectionOptionsSchema" />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={17}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={59}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={17}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -294,20 +294,20 @@ Declares only position-role policy, two-stage pure geometric layout (`layout →
 
 <ApiTable>
 
-| Member                                  | Type                                                                                                                                                                           | Default | Description                                                                                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                                                                                                | —       | Operation type parsed by the coordinate schema                                                                                                                               |
-| `TLayout` (Type parameter)              | `extends CoordinateLayout = CoordinateLayout`                                                                                                                                  | —       | Layout state type returned by `layout` and forwarded to `createFrame` and `guides`                                                                                           |
-| `TType` (Type parameter)                | `extends string = TCoordinateOperation['type']`                                                                                                                                | —       | Coordinate registry key, defaulting to the operation’s `type`                                                                                                                |
-| `createFrame`                           | `(operation: TCoordinateOperation, layout: TLayout, context: CoordinateFrameContext) => CoordinateFrame`                                                                       | —       | Stage 2 pure spatial frame builder: constructs `CoordinateFrame` from final immutable scales and `layout` state                                                              |
-| `domainPadding?`                        | `CoordinateDomainPaddingCapability`                                                                                                                                            | —       | Output-space boundary metrics for position roles                                                                                                                             |
-| `guides?`                               | `CoordinateGuideDefinition<TCoordinateOperation, TLayout>`                                                                                                                     | —       | Optional static spatial guide geometry definition; bound by the `resolve` layer with `operation`, `frame`, and `layout` into a `CoordinateGuideCapability`                   |
-| `initialRanges?`                        | `(operation: TCoordinateOperation, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —       | Provisional initial numeric ranges per role before `layout`; returning `null` for a role defers scale construction until `layout` returns its range                          |
-| `layout`                                | `(operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout`                                                                                               | —       | Stage 1 pure geometric layout: computes `plotArea`, logical `ranges`, and custom layout state from provisional scales and axis inputs                                        |
-| `projection?`                           | `CoordinateProjectionDefinition`                                                                                                                                               | —       | Validation schemas for mark `properties.projection` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)   |
-| `roles`                                 | `CoordinateRoleTuple`                                                                                                                                                          | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation |
-| `schema`                                | `ZodType<TCoordinateOperation>`                                                                                                                                                | —       | Complete coordinate operation schema whose `type` field must match the definition                                                                                            |
-| `type`                                  | `TType`                                                                                                                                                                        | —       | Unique registration key of the coordinate system, matching the literal `type` declared by `schema`                                                                           |
+| Member                                  | Type                                                                                                                                                                           | Default | Description                                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                                                                                                | —       | Operation type parsed by the coordinate schema                                                                                                                                    |
+| `TLayout` (Type parameter)              | `extends CoordinateLayout = CoordinateLayout`                                                                                                                                  | —       | Layout state type returned by `layout` and forwarded to `createFrame` and `guides`                                                                                                |
+| `TType` (Type parameter)                | `extends string = TCoordinateOperation['type']`                                                                                                                                | —       | Coordinate registry key, defaulting to the operation’s `type`                                                                                                                     |
+| `createFrame`                           | `(operation: TCoordinateOperation, layout: TLayout, context: CoordinateFrameContext) => CoordinateFrame`                                                                       | —       | Stage 2 pure spatial frame builder: constructs `CoordinateFrame` from final immutable scales and `layout` state                                                                   |
+| `domainPadding?`                        | `CoordinateDomainPaddingCapability`                                                                                                                                            | —       | Output-space boundary metrics for position roles                                                                                                                                  |
+| `guides?`                               | `CoordinateGuideDefinition<TCoordinateOperation, TLayout>`                                                                                                                     | —       | Optional static spatial guide geometry definition; bound by the `resolve` layer with `operation`, `frame`, and `layout` into a `CoordinateGuideCapability`                        |
+| `initialRanges?`                        | `(operation: TCoordinateOperation, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —       | Provisional initial numeric ranges per role before `layout`; returning `null` for a role defers scale construction until `layout` returns its range                               |
+| `layout`                                | `(operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout`                                                                                               | —       | Stage 1 pure geometric layout: computes `plotArea`, logical `ranges`, and custom layout state from provisional scales and axis inputs                                             |
+| `projection?`                           | `CoordinateProjectionDefinition`                                                                                                                                               | —       | Validation schemas for mark `properties.projectionOptions` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions) |
+| `roles`                                 | `CoordinateRoleTuple`                                                                                                                                                          | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation      |
+| `schema`                                | `ZodType<TCoordinateOperation>`                                                                                                                                                | —       | Complete coordinate operation schema whose `type` field must match the definition                                                                                                 |
+| `type`                                  | `TType`                                                                                                                                                                        | —       | Unique registration key of the coordinate system, matching the literal `type` declared by `schema`                                                                                |
 
 </ApiTable>
 
@@ -464,9 +464,9 @@ export type CoordinateFrameContext = Readonly<{
 
 | Member                   | Type                                             | Default | Description                                                                                                                                                    |
 | ------------------------ | ------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly cell?`         | `ZodType<JsonObject>`                            | —       | Validate `properties.projection` for `projectCell`-based marks (such as `interval`)                                                                            |
+| `readonly cell?`         | `ZodType<JsonObject>`                            | —       | Validate `properties.projectionOptions` for `projectCell`-based marks (such as `interval`)                                                                     |
 | `readonly cellChannels?` | `Readonly<Record<string, AnyChannelDefinition>>` | —       | Map from `projectCell` parameter keys to companion cell-projection channel definitions (auto-registered and scoped to this coordinate and interval-like marks) |
-| `readonly segment?`      | `ZodType<JsonObject>`                            | —       | Validate `properties.projection` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)                                                    |
+| `readonly segment?`      | `ZodType<JsonObject>`                            | —       | Validate `properties.projectionOptions` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)                                             |
 
 </ApiTable>
 
@@ -496,17 +496,17 @@ The registry stores definitions with heterogeneous operation and layout generics
 
 <ApiTable>
 
-| Member           | Type                                                                                                                                                            | Default | Description                                                                                                                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createFrame`    | `(operation: never, layout: never, context: CoordinateFrameContext) => CoordinateFrame`                                                                         | —       | Type-erased stage 2 pure spatial frame builder hook                                                                                                                          |
-| `domainPadding?` | `CoordinateDomainPaddingCapability`                                                                                                                             | —       | Output-space boundary metrics for position roles                                                                                                                             |
-| `guides?`        | `CoordinateGuideDefinition<never, never>`                                                                                                                       | —       | Type-erased static guide geometry definition                                                                                                                                 |
-| `initialRanges?` | `(operation: never, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —       | Type-erased provisional initial range declaration                                                                                                                            |
-| `layout`         | `(operation: never, context: CoordinateLayoutContext) => CoordinateLayout`                                                                                      | —       | Type-erased stage 1 pure geometric layout hook                                                                                                                               |
-| `projection?`    | `CoordinateProjectionDefinition`                                                                                                                                | —       | Validation schemas for mark `properties.projection` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)   |
-| `roles`          | `CoordinateRoleTuple`                                                                                                                                           | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation |
-| `schema`         | `ZodType`                                                                                                                                                       | —       | Definitions have different schema types; the registry only executes parse                                                                                                    |
-| `type`           | `string`                                                                                                                                                        | —       | Unique registration key of the coordinate system                                                                                                                             |
+| Member           | Type                                                                                                                                                            | Default | Description                                                                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createFrame`    | `(operation: never, layout: never, context: CoordinateFrameContext) => CoordinateFrame`                                                                         | —       | Type-erased stage 2 pure spatial frame builder hook                                                                                                                               |
+| `domainPadding?` | `CoordinateDomainPaddingCapability`                                                                                                                             | —       | Output-space boundary metrics for position roles                                                                                                                                  |
+| `guides?`        | `CoordinateGuideDefinition<never, never>`                                                                                                                       | —       | Type-erased static guide geometry definition                                                                                                                                      |
+| `initialRanges?` | `(operation: never, size: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>) => Readonly<Partial<Record<DimensionRole, NumericRange \| null>>>` | —       | Type-erased provisional initial range declaration                                                                                                                                 |
+| `layout`         | `(operation: never, context: CoordinateLayoutContext) => CoordinateLayout`                                                                                      | —       | Type-erased stage 1 pure geometric layout hook                                                                                                                                    |
+| `projection?`    | `CoordinateProjectionDefinition`                                                                                                                                | —       | Validation schemas for mark `properties.projectionOptions` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions) |
+| `roles`          | `CoordinateRoleTuple`                                                                                                                                           | —       | Canonical prefix tuple of position roles consumed by this coordinate (`['x']`, `['x', 'y']`, or `['x', 'y', 'z']`), used for required-channel and guide-dimension validation      |
+| `schema`         | `ZodType`                                                                                                                                                       | —       | Definitions have different schema types; the registry only executes parse                                                                                                         |
+| `type`           | `string`                                                                                                                                                        | —       | Unique registration key of the coordinate system                                                                                                                                  |
 
 </ApiTable>
 
@@ -1473,7 +1473,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={346}>sampleCurveCommands</ApiSourceLink>
+#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={345}>sampleCurveCommands</ApiSourceLink>
 
 Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; under `'smooth'`, collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains
 
@@ -1537,7 +1537,7 @@ export type CoordinateSegment = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={478}>canProjectSegment</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={477}>canProjectSegment</ApiSourceLink>
 
 Returns `false` when `projectSegment` is `null`; returns `true` when provided as a function or omitted (enabling default parametric sampling and curve fitting)
 
@@ -1566,7 +1566,7 @@ export declare const canProjectSegment: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={489}>projectCoordinateSegment</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={488}>projectCoordinateSegment</ApiSourceLink>
 
 Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly samples `projectPoint`, collapsing collinear monotonic curves into a single `line` and fitting curved segments into smooth centripetal Catmull-Rom `cubic` chains
 
@@ -1602,7 +1602,7 @@ export declare const projectCoordinateSegment: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={526}>canProjectPolyline</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={525}>canProjectPolyline</ApiSourceLink>
 
 Returns `false` when `projectPolyline` is `null`; returns `true` when a function is provided or `canProjectSegment` holds
 
@@ -1631,7 +1631,7 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={538}>projectCoordinatePolyline</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={537}>projectCoordinatePolyline</ApiSourceLink>
 
 Prefers the frame’s `projectPolyline`; otherwise projects each consecutive pair of distinct valid vertices and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`
 
@@ -1667,7 +1667,7 @@ export declare const projectCoordinatePolyline: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={613}>canProjectGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={612}>canProjectGridLine</ApiSourceLink>
 
 Returns `false` when `guides.projectGridLine === null`, `true` when a callback is provided, and `true` when omitted on a 2D frame satisfying `canProjectSegment`
 
@@ -1700,7 +1700,7 @@ export declare const canProjectGridLine: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={673}>projectCoordinateGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={672}>projectCoordinateGridLine</ApiSourceLink>
 
 Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback and wraps non-`RetikzPlotError` exceptions; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise
 
@@ -1814,11 +1814,11 @@ export type CellGeometry = {
 
 <ApiTable>
 
-| Member          | Type                   | Default | Description                                                                                                                                                     |
-| --------------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `connection?`   | `CoordinateConnection` | —       | Follows coordinate geometry by default; straight connects projected corners directly                                                                            |
-| `cornerRadius?` | `number`               | —       | Authored corner radius in user units; consumed by the projector according to the emitted geometry                                                               |
-| `params?`       | `JsonObject`           | —       | Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides) |
+| Member          | Type             | Default | Description                                                                                                                                                            |
+| --------------- | ---------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cornerRadius?` | `number`         | —       | Authored corner radius in user units; consumed by the projector according to the emitted geometry                                                                      |
+| `mode?`         | `ProjectionMode` | —       | Projects along coordinate geometry by default; `screen` connects projected corners directly                                                                            |
+| `params?`       | `JsonObject`     | —       | Validated cell projection overrides accepted by the active coordinate system (including static `properties.projectionOptions` and per-row companion channel overrides) |
 
 </ApiTable>
 
@@ -1828,7 +1828,7 @@ export type CellGeometry = {
 
 ```ts
 export type CellProjectionOptions = {
-  connection?: CoordinateConnection;
+  mode?: ProjectionMode;
   cornerRadius?: number;
   params?: JsonObject;
 };
@@ -1869,7 +1869,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 #### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={302}>projectCoordinateCell</ApiSourceLink>
 
-Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)
+Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`mode: 'screen'` connects the four corners directly and forwards `cornerRadius`; `mode: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)
 
 <DocTabs defaultValue="members">
 
@@ -1881,7 +1881,7 @@ Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frame
 | ---------- | ---------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Parameters | `frame`    | `CoordinateFrame`       | Active runtime coordinate frame                                                                                                                       |
 |            | `cell`     | `CoordinateCell`        | Orthogonal cell in role output space                                                                                                                  |
-|            | `options?` | `CellProjectionOptions` | Optional connection mode, coordinate projection overrides, and corner radius                                                                          |
+|            | `options?` | `CellProjectionOptions` | Optional projection mode, coordinate projection overrides, and corner radius                                                                          |
 | Returns    | —          | `CellGeometry \| null`  | Projected Core node geometry, or `null` when the cell is degenerate or unrenderable                                                                   |
 | Throws     | —          | —                       | Throws when the coordinate frame does not support cell projection, `cell` is missing a required role interval, or a custom projection callback throws |
 

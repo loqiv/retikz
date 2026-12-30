@@ -2559,25 +2559,25 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Polar2D',
     url: '/viz/plot/coordinate/reference#irplotpolar2dcoordinate--polar2dschema',
   },
-  Polar2DCellProjectionSchema: {
-    schema: IRPlot.Polar2DCellProjectionSchema,
-    label: 'Polar2DCellProjection',
-    url: '/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema',
+  Polar2DCellProjectionOptionsSchema: {
+    schema: IRPlot.Polar2DCellProjectionOptionsSchema,
+    label: 'Polar2DCellProjectionOptions',
+    url: '/viz/plot/coordinate/reference#irplotpolar2dcellprojectionoptions--polar2dcellprojectionoptionsschema',
   },
-  Polar2DSegmentProjectionSchema: {
-    schema: IRPlot.Polar2DSegmentProjectionSchema,
-    label: 'Polar2DSegmentProjection',
-    url: '/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema',
+  Polar2DSegmentProjectionOptionsSchema: {
+    schema: IRPlot.Polar2DSegmentProjectionOptionsSchema,
+    label: 'Polar2DSegmentProjectionOptions',
+    url: '/viz/plot/coordinate/reference#irplotpolar2dsegmentprojectionoptions--polar2dsegmentprojectionoptionsschema',
   },
-  PlotCellProjectionSchema: {
-    schema: IRPlot.PlotCellProjectionSchema,
-    label: 'PlotCellProjection',
-    url: '/viz/plot/coordinate/reference#irplotcellprojection--plotcellprojectionschema',
+  PlotCellProjectionOptionsSchema: {
+    schema: IRPlot.PlotCellProjectionOptionsSchema,
+    label: 'PlotCellProjectionOptions',
+    url: '/viz/plot/coordinate/reference#irplotcellprojectionoptions--plotcellprojectionoptionsschema',
   },
-  PlotSegmentProjectionSchema: {
-    schema: IRPlot.PlotSegmentProjectionSchema,
-    label: 'PlotSegmentProjection',
-    url: '/viz/plot/coordinate/reference#irplotsegmentprojection--plotsegmentprojectionschema',
+  PlotSegmentProjectionOptionsSchema: {
+    schema: IRPlot.PlotSegmentProjectionOptionsSchema,
+    label: 'PlotSegmentProjectionOptions',
+    url: '/viz/plot/coordinate/reference#irplotsegmentprojectionoptions--plotsegmentprojectionoptionsschema',
   },
   Cartesian1DSchema: {
     schema: IRPlot.Cartesian1DSchema,

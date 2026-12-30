@@ -133,7 +133,7 @@ const polarBarSpec = (interpolation?: 'polar' | 'chord', markInterpolation?: 'po
     marks: [
       {
         type: 'interval',
-        ...(markInterpolation ? { properties: { projection: { interpolation: markInterpolation } } } : {}),
+        ...(markInterpolation ? { properties: { projectionOptions: { interpolation: markInterpolation } } } : {}),
         encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
       },
     ],
@@ -375,14 +375,14 @@ describe('极坐标 interval projection 覆盖与边界校验', () => {
     expect(chordNodes.every(node => (node.shape as { type?: string } | undefined)?.type === 'contour')).toBe(true);
   });
 
-  it('笛卡尔 interval 拒绝 projection 覆盖，极坐标拒绝非法 projection 字段与值', () => {
+  it('笛卡尔 interval 拒绝 projectionOptions 覆盖，极坐标拒绝非法 projectionOptions 字段与值', () => {
     const cartProjection = PlotSchema.parse({
       ...cartesianBarSpec(),
       marks: [
         {
           type: 'interval',
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { projection: { interpolation: 'chord' } },
+          properties: { projectionOptions: { interpolation: 'chord' } },
         },
       ],
     });
@@ -396,7 +396,7 @@ describe('极坐标 interval projection 覆盖与边界校验', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { projection: { interpolation: 'spline' } },
+          properties: { projectionOptions: { interpolation: 'spline' } },
         },
       ],
     });
@@ -406,7 +406,7 @@ describe('极坐标 interval projection 覆盖与边界校验', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { projection: { unknownOption: 1 } },
+          properties: { projectionOptions: { unknownOption: 1 } },
         },
       ],
     });
@@ -617,18 +617,14 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
       ),
     ).toBe(false);
 
-    // TC-02: connection: 'straight' 生成 4 顶点闭合 contour 并透传 cornerRadius
-    const straight = projectCoordinateCell(
-      frame,
-      { x: [20, 80], y: [200, 100] },
-      { connection: 'straight', cornerRadius: 6 },
-    );
-    const straightShape = straight?.shape as
+    // TC-02: mode: 'screen' 生成 4 顶点闭合 contour 并透传 cornerRadius
+    const screen = projectCoordinateCell(frame, { x: [20, 80], y: [200, 100] }, { mode: 'screen', cornerRadius: 6 });
+    const screenShape = screen?.shape as
       | { type?: string; params?: { points?: Array<[number, number]>; cornerRadius?: number } }
       | undefined;
-    expect(straightShape?.type).toBe('contour');
-    expect(straightShape?.params?.points).toHaveLength(4);
-    expect(straightShape?.params?.cornerRadius).toBe(6);
+    expect(screenShape?.type).toBe('contour');
+    expect(screenShape?.params?.points).toHaveLength(4);
+    expect(screenShape?.params?.cornerRadius).toBe(6);
 
     // densifyCellContour 支持显式指定二维切片角色（如 3D 坐标自定义 projectCell 采样 ['x', 'z'] 平面）
     const xzPoints = densifyCellContour({ x: [10, 30], z: [40, 80] }, (x, z) => [x, z], {
@@ -644,7 +640,7 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { connection: 'straight', cornerRadius: 6 },
+          properties: { projection: 'screen', cornerRadius: 6 },
         },
       ],
     }).marks[0] as IRPlotIntervalMark;
@@ -947,7 +943,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             channels: { 'lift.amount': 'extra' },
           },
-          properties: { projection: { lift: 10 } },
+          properties: { projectionOptions: { lift: 10 } },
         },
       ],
     });
@@ -964,7 +960,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { projection: { lift: -5 } },
+          properties: { projectionOptions: { lift: -5 } },
         },
       ],
     });
