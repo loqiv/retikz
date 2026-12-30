@@ -7,7 +7,7 @@ const canInsert = (child: IRChild): child is InputWeaveElement =>
   !('namespace' in child) && (child.type !== 'scope' || child.children.every(canInsert));
 
 /** ⚡基础元素的类型是固定枚举；只有 Composite 的两个开放名称需要长度前缀编码防冲突 */
-const identity = (child: IRChild, index: number): string => {
+const buildChildIdentity = (child: IRChild, index: number): string => {
   const type = 'namespace' in child ? `${child.namespace.length}:${child.namespace}:${child.type}` : child.type;
   if (child.key !== undefined) return type + ':key:' + child.key;
   if (child.id !== undefined) return type + ':id:' + child.id;
@@ -53,9 +53,9 @@ const matchChildren = (previous: ReadonlyArray<IRChild>, next: ReadonlyArray<IRC
   const indexes = new Map<string, number>();
   let aligned = previous.length === next.length;
   for (let i = 0; i < previous.length; i++) {
-    const key = identity(previous[i], i);
+    const key = buildChildIdentity(previous[i], i);
     indexes.set(key, i);
-    if (aligned && previous[i] !== next[i] && key !== identity(next[i], i)) aligned = false;
+    if (aligned && previous[i] !== next[i] && key !== buildChildIdentity(next[i], i)) aligned = false;
   }
   if (indexes.size !== previous.length) return undefined;
   // ⚡同序时一次唯一性检查同时覆盖新旧声明，不构造匹配表和保留集合
@@ -65,7 +65,7 @@ const matchChildren = (previous: ReadonlyArray<IRChild>, next: ReadonlyArray<IRC
   let highest = -1;
   let reordered = false;
   for (let i = 0; i < next.length; i++) {
-    const key = identity(next[i], i);
+    const key = buildChildIdentity(next[i], i);
     const index = indexes.get(key);
     if (index === -1) return undefined;
     indexes.set(key, -1);

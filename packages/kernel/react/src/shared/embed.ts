@@ -1,3 +1,4 @@
+import { RetikzError } from '@retikz/foundation';
 import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactElement } from 'react';
 
@@ -174,7 +175,14 @@ export const createInputEmbedProps = (
 ): unknown => {
   const mappedProps = mapReactItemKey(props);
   const candidate = asMaybeEmbeddable(type);
-  return candidate?.createInputEmbedProps === undefined
-    ? mappedProps
-    : candidate.createInputEmbedProps(mappedProps, context);
+  if (candidate?.createInputEmbedProps === undefined) return mappedProps;
+  try {
+    return candidate.createInputEmbedProps(mappedProps, context);
+  } catch (cause) {
+    if (cause instanceof RetikzError) throw cause;
+    const name = candidate.displayName || candidate.name || '匿名组件';
+    throw new RetikzReactError(RetikzReactErrorCode.Kernel, `[retikz] <${name}> 的 createInputEmbedProps 执行失败`, {
+      cause,
+    });
+  }
 };
