@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defineChannel } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -228,14 +228,21 @@ describe('PointMark 自由文本模式', () => {
     expect(nodes.map(node => node.style?.textColor)).toEqual(['#112233', '#cc3344']);
   });
 
-  it('T06: 文本点缺失主文本但存在附属标签时仍发射节点，且附属标签在节点 writer 之前构造', () => {
+  it('T06: 文本点缺失主文本但存在附属标签时仍发射节点，且附属标签在节点 patch 之前构造', () => {
     const observedLabelsInWriter: Array<unknown> = [];
     const inspectLabelChannel = defineChannel<number>({
       channel: 'inspectLabel',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
-      deliver: {
-        node: node => {
-          observedLabelsInWriter.push(node.label);
+    });
+    const inspectLabelPatch = defineMarkLower({
+      name: 'inspect-label-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          if (ctx.channel('inspectLabel') !== undefined) {
+            observedLabelsInWriter.push(node.label);
+          }
         },
       },
     });
@@ -251,6 +258,7 @@ describe('PointMark 自由文本模式', () => {
       marks: [
         {
           type: 'point',
+          lower: 'inspect-label-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             text: 'main',
@@ -265,7 +273,10 @@ describe('PointMark 自由文本模式', () => {
       expandOf(
         spec,
         { d: [{ x: 5, y: 5, main: null, sub: 'attached', flag: 1 }] },
-        { layout: { width: WIDTH, height: HEIGHT }, definitions: { channels: [inspectLabelChannel] } },
+        {
+          layout: { width: WIDTH, height: HEIGHT },
+          definitions: { channels: [inspectLabelChannel], markLowers: [inspectLabelPatch] },
+        },
       ),
     );
     expect(nodes).toHaveLength(1);

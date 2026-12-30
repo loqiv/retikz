@@ -149,17 +149,7 @@ export class CompileProvenanceTracker {
       [provenance.ownerMap.get(provenance.root)!.namespace, targetNamespace],
     ]);
     if (includeRootEmissions) {
-      for (const emission of provenance.ownerMap.get(provenance.root)!.emissions) {
-        const primitive = readPropertyPath({ primitives }, emission.primitivePath) as ScenePrimitive | undefined;
-        if (primitive === undefined)
-          throw createExecutionInvariantError(
-            `Missing replay primitive at ${formatPropertyPath(emission.primitivePath)}`,
-          );
-        this.primitiveRecordMap.set(primitive, { owner: parent, role: emission.role, ordinal: emission.ordinal });
-        let ordinals = this.ordinalMap.get(parent);
-        if (ordinals === undefined) this.ordinalMap.set(parent, (ordinals = new Map()));
-        ordinals.set(emission.role, Math.max(ordinals.get(emission.role) ?? 0, emission.ordinal + 1));
-      }
+      this.importEmissions(parent, provenance.ownerMap.get(provenance.root)!.emissions, primitives);
     }
     for (const key of provenance.ownerMap.keys()) {
       if (key !== provenance.root) ownerKeyMap.set(key, {} as CompileOwnerKey);
@@ -183,22 +173,7 @@ export class CompileProvenanceTracker {
         index: sourceOwnerParent === provenance.root && !includeRootEmissions ? index : sourceOwnerIndex,
         isGenerated: true,
       });
-
-      for (const emission of emissions) {
-        // 重放实例与 capture 时的图元树同构，路径可直接复用
-        const primitive = readPropertyPath({ primitives }, emission.primitivePath) as ScenePrimitive | undefined;
-        if (primitive === undefined)
-          throw createExecutionInvariantError(
-            `Missing replay primitive at ${formatPropertyPath(emission.primitivePath)}`,
-          );
-        this.primitiveRecordMap.set(primitive, { owner: ownerKey, role: emission.role, ordinal: emission.ordinal });
-        let roleOrdinalMap = this.ordinalMap.get(ownerKey);
-        if (roleOrdinalMap === undefined) {
-          roleOrdinalMap = new Map();
-          this.ordinalMap.set(ownerKey, roleOrdinalMap);
-        }
-        roleOrdinalMap.set(emission.role, Math.max(roleOrdinalMap.get(emission.role) ?? 0, emission.ordinal + 1));
-      }
+      this.importEmissions(ownerKey, emissions, primitives);
     }
   }
 
@@ -271,6 +246,25 @@ export class CompileProvenanceTracker {
       }),
     );
     return key;
+  }
+
+  /** 按同构图元路径把快照发射记录导入目标 owner 并维护最大角色序号 */
+  private importEmissions(
+    ownerKey: CompileOwnerKey,
+    emissions: ReadonlyArray<CompileProvenanceEmission>,
+    primitives: ReadonlyArray<ScenePrimitive>,
+  ): void {
+    for (const emission of emissions) {
+      const primitive = readPropertyPath({ primitives }, emission.primitivePath) as ScenePrimitive | undefined;
+      if (primitive === undefined)
+        throw createExecutionInvariantError(
+          `Missing replay primitive at ${formatPropertyPath(emission.primitivePath)}`,
+        );
+      this.primitiveRecordMap.set(primitive, { owner: ownerKey, role: emission.role, ordinal: emission.ordinal });
+      let ordinals = this.ordinalMap.get(ownerKey);
+      if (ordinals === undefined) this.ordinalMap.set(ownerKey, (ordinals = new Map()));
+      ordinals.set(emission.role, Math.max(ordinals.get(emission.role) ?? 0, emission.ordinal + 1));
+    }
   }
 
   /** 为选定范围登记图元的局部路径，保留没有图元的来源 */

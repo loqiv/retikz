@@ -117,7 +117,13 @@ const emitNodeLabelContentPrimitive = (
       textAlign: labelProperties.text.textAlign,
     },
     [lx - lineLayout.width / 2, ly - lineLayout.height / 2],
-    context,
+    context.lineHeightFactor !== undefined
+      ? context
+      : {
+          round: context.round,
+          registerClipPath: context.registerClipPath,
+          lineHeightFactor: labelProperties.text.lineHeight / labelProperties.text.font.size,
+        },
   );
   return children.length === 1 ? children[0] : { type: 'group', children };
 };

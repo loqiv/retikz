@@ -14,7 +14,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
     shape: String(values.shape),
     scale: Number(values.scale),
     strokeWidth: Number(values.strokeWidth),
-    color: String(values.color),
+    color: values.color,
   };
 
   return (

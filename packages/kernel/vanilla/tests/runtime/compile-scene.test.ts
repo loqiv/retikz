@@ -18,7 +18,7 @@ describe('compileToScene 场景与编译结果', () => {
     const direct = compileToScene({ type: 'scene', version: 1, theme, children: [child] }, {});
 
     expect(vanilla.scene).toEqual(direct.scene);
-    expect(JSON.stringify(vanilla.scene)).toContain('#0a141f');
+    expect(JSON.stringify(vanilla.scene)).toContain('#111c27');
     expect(JSON.stringify(vanilla.scene)).not.toContain('"fill":0.2');
   });
 
@@ -48,8 +48,13 @@ describe('compileToScene 场景与编译结果', () => {
     const themeName = defineTheme({
       name: 'academic',
       resolve: () => ({
-        semantic: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00', guide: '#666666' },
-        categorical: ['#112233'],
+        tokens: {
+          color: {
+            foreground: { muted: '#666666' },
+            status: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00' },
+          },
+          palette: { categorical: ['#112233'] },
+        },
       }),
     });
     const child = { namespace: 'theme-test', type: 'box' } as const;

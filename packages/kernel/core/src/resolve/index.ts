@@ -28,17 +28,28 @@ export type {
 export * from './scope';
 export * from './spacing';
 export {
+  DEFAULT_POSITION_DISTANCE,
+  EMPTY_STYLE_DEFAULTS,
   combineOpacity,
+  getDefaultCoreThemeDefaults,
   mergeArrowDefaults,
   mergeFont,
   mergeGraphicStyle,
+  mergeMarkDefaults,
+  mergeMergedStyleDefaults,
   mergeNodeLabelDefaults,
   mergePathLabel,
+  mergePathLabelDefaults,
+  mergeRawStyleDefaults,
+  mergeScopeDefaults,
+  mergeStyleDefaults,
   resolveContextualColor,
+  resolveCoreThemeDefaults,
+  resolveDefaultPositionDistance,
   resolveDropShadow,
   resolveGraphicOpacity,
 } from './style';
-export type { ContextualColorResolveContext, GraphicOpacityResolution, MergedScopeDefaults } from './style';
+export type { ContextualColorResolveContext, GraphicOpacityResolution, MergedStyleDefaults } from './style';
 export {
   DEFAULT_BOUNDARY_LABEL,
   DEFAULT_TEXT_LINE_HEIGHT_FACTOR,
@@ -48,3 +59,4 @@ export {
 } from './text';
 export type { CanonicalTextBlock, CanonicalTextLine, LabelTextColorSource, TextLineColorSource } from './text';
 export * from './theme';
+export * from './theme-tokens';

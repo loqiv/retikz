@@ -3,7 +3,7 @@ title: Weave / Scene Patches
 description: How WeaveSceneOutput isolates per-author baselines, runs fast paths and LIS diffing to compute minimal SceneOutputPatch lists, and emits SceneCommit
 ---
 
-Across the preceding four pages—[state transactions](/kernel/packages/reconciler/weave-state), [dependency scheduling](/kernel/packages/reconciler/weave-scheduling), and [element](/kernel/packages/reconciler/weave-element-reuse)/[composite reuse](/kernel/packages/reconciler/weave-composite-reuse)—Weave has skipped redundant compilation and reassembled the updated `Scene`. Yet handing a full `Scene` to a renderer for full rebuild on every tick would still waste rendering work. <ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={27}>`WeaveSceneOutput`</ApiSourceLink> therefore computes an ordered list of minimal scene patches right at batch finalization, pairing them with the full `Scene` snapshot.
+Across the preceding four pages—[state transactions](/kernel/packages/reconciler/weave-state), [dependency scheduling](/kernel/packages/reconciler/weave-scheduling), and [element](/kernel/packages/reconciler/weave-element-reuse)/[composite reuse](/kernel/packages/reconciler/weave-composite-reuse)—Weave has skipped redundant compilation and reassembled the updated `Scene`. Yet handing a full `Scene` to a renderer for full rebuild on every tick would still waste rendering work. <ApiSourceLink label="WeaveSceneOutput" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={35}>`WeaveSceneOutput`</ApiSourceLink> therefore computes an ordered list of minimal scene patches right at batch finalization, pairing them with the full `Scene` snapshot.
 
 ## Why Deliver Both a Full Snapshot and Scene Patches
 
@@ -35,7 +35,7 @@ The contract diagram below maps `WeaveSceneOutput` to <ApiSourceLink label="Scen
 
 ### Tier 1: Single-Primitive In-Place Fast Path (`prepareRetained`)
 
-Interactive edits—dragging a node, recoloring a path, or updating a Scope's own transform—often touch a few existing entries whose topology never changed. <ApiSourceLink label="WeaveSceneOutput.prepareRetained" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={43}>`prepareRetained`</ApiSourceLink> (taking `changed`, prior scene `before`, next scene `after`, and target `revision`) checks for this zero-traversal path first:
+Interactive edits—dragging a node, recoloring a path, or updating a Scope's own transform—often touch a few existing entries whose topology never changed. <ApiSourceLink label="WeaveSceneOutput.prepareRetained" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={51}>`prepareRetained`</ApiSourceLink> (taking `changed`, prior scene `before`, next scene `after`, and target `revision`) checks for this zero-traversal path first:
 
 - **Preconditions**:
   - No `composite` changed (`coordinate` entries emit no primitives and are simply ignored while staying on the fast path);
@@ -45,7 +45,7 @@ Interactive edits—dragging a node, recoloring a path, or updating a Scope's ow
 
 ### Tier 2: Single-Author Contiguous Region Shortcut (`collectRegion`)
 
-When the fast path cannot apply, Weave hooks output collection via <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={128}>`begin`</ApiSourceLink> (passing `root`, `revision`, `changed`, and optional prior scene `previous`), then calls the returned `finish(scene)` once the final `Scene` is assembled.
+When the fast path cannot apply, Weave hooks output collection via <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={121}>`begin`</ApiSourceLink> (passing `root`, `revision`, `changed`, and optional prior scene `previous`), then calls the returned `finish(scene)` once the final `Scene` is assembled.
 
 Within that session, when a single non-Scope, non-Coordinate author changed and its primitive count changed (for instance, a node gained a label or a composite added children), if all its old and new primitives share one uniform `zIndex` and its old primitives occupy one contiguous sibling interval in `order`, `collectRegion` inside `begin` reads the outer `{ parent, before }` anchor once and **walks only that author's new primitives**.
 

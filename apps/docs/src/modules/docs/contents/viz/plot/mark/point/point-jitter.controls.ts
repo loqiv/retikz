@@ -168,11 +168,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
         },
       },
     ],
-    relatedApis: [
-      'IRPlotJitterPositionAdjustment.span',
-      'IRPlotJitterPositionAdjustment.distribution',
-      'IRPlotJitterPositionAdjustment.seed',
-    ],
+    relatedApis: ['IRPlotJitterAdjustment.span', 'IRPlotJitterAdjustment.distribution', 'IRPlotJitterAdjustment.seed'],
   } satisfies PreviewControlContract;
 };
 

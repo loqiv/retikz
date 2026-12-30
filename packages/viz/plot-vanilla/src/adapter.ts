@@ -24,9 +24,7 @@ export const plotInputEmbedAdapter = {
             ...(height === undefined ? {} : { height }),
           };
     const panelFields =
-      props.panel === undefined
-        ? undefined
-        : pickDefined(props.panel, ['position', 'transforms', 'zIndex', 'clip', 'theme']);
+      props.panel === undefined ? undefined : pickDefined(props.panel, ['position', 'transforms', 'zIndex', 'clip']);
     const node: IRPlot | IRScope =
       panelFields === undefined || Object.keys(panelFields).length === 0
         ? spec

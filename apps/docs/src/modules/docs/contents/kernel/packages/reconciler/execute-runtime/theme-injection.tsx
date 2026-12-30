@@ -16,7 +16,7 @@ export type ThemeInjectionProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 CanonicalTheme 从根入口解析、进入执行帧并在 Scope 局部派生后被叶子消费的链路 */

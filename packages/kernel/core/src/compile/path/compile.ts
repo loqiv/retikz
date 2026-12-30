@@ -19,7 +19,7 @@ const selections = new WeakMap<PreparedPathLayout, PathSelection>();
 type PathPreparation = Required<Pick<PreparedPathCompilation, 'layout' | 'targetMap'>> &
   Pick<PreparedPathCompilation, 'stroke'>;
 
-const selectionOf = (layout: PreparedPathLayout, resolution: PathResolution) => {
+const requirePathSelection = (layout: PreparedPathLayout, resolution: PathResolution) => {
   const selection = selections.get(layout);
   if (!selection || selection.definition !== resolution.definition)
     throw createContractViolationError('Path layout belongs to a different definition or is not authentic.');
@@ -41,7 +41,7 @@ export const layoutPath = (
   if (prepared?.layout !== undefined) {
     const { layout, targetMap, stroke } = prepared;
     if (targetMap === undefined) throw createContractViolationError('Prepared Path layout requires a targetMap.');
-    if (layout !== null) selectionOf(layout, resolution);
+    if (layout !== null) requirePathSelection(layout, resolution);
     return { layout, targetMap, stroke };
   }
   if (prepared?.stroke?.emit?.overall !== undefined && prepared.stroke.layout?.overall === undefined)
@@ -86,6 +86,11 @@ export const compilePath = (
   if (prepared?.emit !== undefined) return { ...selected, emit: prepared.emit, style };
   if (layout === null) return { ...selected, emit: null, style };
   const bound = bindPathTargets(resolution, context, targetMap);
-  const { primitives, stroke } = emitDefinedPath(bound, context, selectionOf(layout, resolution), selected.stroke);
+  const { primitives, stroke } = emitDefinedPath(
+    bound,
+    context,
+    requirePathSelection(layout, resolution),
+    selected.stroke,
+  );
   return { targetMap, layout, emit: { primitives, boundsPoints: [...layout.boundsPoints] }, stroke, style };
 };

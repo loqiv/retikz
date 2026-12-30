@@ -16,7 +16,7 @@ export type MetricsOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示文本声明经三级测量回退、Core 布局锁定坐标后交由 Render 直接绘制的链路 */

@@ -13,7 +13,7 @@ import type {
   PathPositionMode,
   StrokeDashPattern,
 } from '../../schemas';
-import type { PathCommand, PathPrimitiveAppearance, ScenePrimitive } from '../scene';
+import type { CanonicalAnimationTrack, PathCommand, PathPrimitiveAppearance, ScenePrimitive } from '../scene';
 import type { TextBlockContent } from '../text';
 
 /**
@@ -58,9 +58,11 @@ export type PathDefinitionLabel<TLabel extends IRPathLabel = IRPathLabel> = Omit
 };
 
 type PathDefinitionStep<TStep extends IRStep> = TStep extends unknown
-  ? 'label' extends keyof TStep
-    ? Omit<TStep, 'label'> & { label?: PathDefinitionLabel<Extract<NonNullable<TStep['label']>, IRPathLabel>> }
-    : TStep
+  ? TStep extends { kind: 'rectangle' }
+    ? Omit<TStep, 'cornerRadius'> & { cornerRadius?: number }
+    : 'label' extends keyof TStep
+      ? Omit<TStep, 'label'> & { label?: PathDefinitionLabel<Extract<NonNullable<TStep['label']>, IRPathLabel>> }
+      : TStep
   : never;
 
 /** 扩展回调的确定化配置，保留自定义字段；绘制外观通过 appearance 消费 */
@@ -72,7 +74,11 @@ type ProviderLabelOf<TLabel> =
  * @template TPath 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`
  */
 export type PathDefinitionConfig<TPath extends IRPathBase = IRPathBase> = TPath extends unknown
-  ? Omit<TPath, 'style' | 'children' | 'label'> & {
+  ? Omit<TPath, 'style' | 'children' | 'label' | 'animations' | 'cornerRadius'> & {
+      /** 已物化的路径几何圆角半径 */
+      cornerRadius?: number;
+      /** 已校验并物化 Token 的路径动画 */
+      animations?: Array<CanonicalAnimationTrack>;
       /** 已确定步骤默认值和标签位置的路径 */
       children?: Array<PathDefinitionStep<NonNullable<TPath['children']>[number]>>;
       /** 已确定位置并统一为数组的宿主标签 */

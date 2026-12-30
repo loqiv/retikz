@@ -33,7 +33,7 @@ export const assertCanvasSceneLayout = (scene: Scene, target: CanvasValidationEr
 };
 
 /** 计算场景坐标到 Canvas `setTransform` 的 6 元仿射矩阵（按宽高最小缩放比居中适配并乘以 `devicePixelRatio`） */
-export const sceneFitMatrix = (
+export const calculateSceneFitMatrix = (
   layout: BoundsRect,
   cssWidth: number,
   cssHeight: number,

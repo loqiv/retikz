@@ -127,11 +127,11 @@ describe('Path 三层复用', () => {
   });
 
   it('复用位置后替换和删除唯一渐变消费者，不保留旧资源', () => {
-    const gradient = (color: string) => ({
+    const gradient = (color: `#${string}`) => ({
       kind: 'linearGradient' as const,
       stops: [
         { offset: 0, color },
-        { offset: 1, color: '#ffffff' },
+        { offset: 1, color: '#ffffff' as const },
       ],
     });
     const path: IRPathBase = {
@@ -455,8 +455,8 @@ it.each([false, true])('Scope 换色只沿用有效的几何，派生描边 %s',
   const path: IRPathBase = derived
     ? { type: 'path', kind: 'derived', style: { stroke: 'black' }, children }
     : { type: 'path', children };
-  const scope = (stroke: string) => ({ type: 'scope' as const, defaults: { path: { style: { stroke } } } });
-  const scene = (stroke: string): IRScene => ({
+  const scope = (stroke: 'red' | 'blue') => ({ type: 'scope' as const, defaults: { path: { style: { stroke } } } });
+  const scene = (stroke: 'red' | 'blue'): IRScene => ({
     type: 'scene',
     version: 1,
     children: [{ ...scope(stroke), children: [path] }],

@@ -16,7 +16,7 @@ export type DeferredWarmupFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 DeferredPreparation 从挂载入队、提交后 4 ms 分片预热到新发布取消的生命周期 */

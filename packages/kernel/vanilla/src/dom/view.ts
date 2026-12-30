@@ -30,7 +30,7 @@ export type MountOptions = SceneViewOptions & {
 export type ViewUpdateOptions = Pick<SceneViewOptions, 'animate' | 'snapshotAt'>;
 
 /** 根据当前动画、事件和显示尺寸构造渲染配置 */
-const createRenderConfig = (
+const buildRenderConfig = (
   animation: ViewUpdateOptions,
   handlers: ReadonlyArray<RenderHandlerContribution>,
   size: Pick<SceneViewOptions, 'width' | 'height'>,
@@ -98,7 +98,7 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
       createTarget: reportDiagnostic => {
         const onWarn = (warning: RenderWarning) => reportDiagnostic(toRenderWarningDiagnostic(warning));
         this.render = createDomRenderTarget(renderer, () =>
-          createRenderConfig(this.currentAnimation, this.handlerContributions, this.size, onWarn),
+          buildRenderConfig(this.currentAnimation, this.handlerContributions, this.size, onWarn),
         );
         return this.render.target;
       },

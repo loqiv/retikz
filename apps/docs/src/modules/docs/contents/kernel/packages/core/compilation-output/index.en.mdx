@@ -19,7 +19,7 @@ Union <ApiSourceLink label="ScenePrimitive" path="packages/kernel/core/src/contr
 | <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={158}>`PathPrimitive`</ApiSourceLink>         | **Structured `commands` array** (no SVG `d` string), style, and structured arrow marker data              |
 | <ApiSourceLink label="GroupPrimitive" path="packages/kernel/core/src/contract/scene/group.ts" startLine={91}>`GroupPrimitive`</ApiSourceLink>       | Child primitives, **structured `transforms` array**, `clipRef`, identity metadata, and element animations |
 
-All five primitives extend <ApiSourceLink label="ScenePrimitiveBase" path="packages/kernel/core/src/contract/scene/base.ts" startLine={16}>`ScenePrimitiveBase`</ApiSourceLink>, sharing `id`, `meta`, `animations`, and two independent participation/targeting flags: `paintOnly?: true` (drawn normally while excluded from layout measurement) and `pointerEvents?: 'none'` (disables pointer targeting on the primitive and its subtree for rendering backends).
+All five primitives extend <ApiSourceLink label="ScenePrimitiveBase" path="packages/kernel/core/src/contract/scene/base.ts" startLine={42}>`ScenePrimitiveBase`</ApiSourceLink>, sharing `id`, `meta`, `animations`, and two independent participation/targeting flags: `paintOnly?: true` (drawn normally while excluded from layout measurement) and `pointerEvents?: 'none'` (disables pointer targeting on the primitive and its subtree for rendering backends).
 
 Across the ecosystem, every diagram passes through four conversion tiers—arbitrary high-level Composites expand into Core elements, compile down to these five `ScenePrimitive` types, and fan back out to any rendering backend:
 
@@ -81,7 +81,7 @@ At compile time, <ApiSourceLink label="createPaintRegistry" path="packages/kerne
 
 ### Consumer-side traversal and integrity checks
 
-Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={24}>`visitSceneContent`</ApiSourceLink> to index resources or walk the primitive tree. It returns a read-only `Map` of all declared `paints` and `clips` (including unreferenced ones), recurses into Pattern `tile.motif` and Path arrow `marker` trees (propagating `hostId` and `isResourceContent`), and enforces three checks:
+Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={21}>`visitSceneContent`</ApiSourceLink> to index resources or walk the primitive tree. It returns a read-only `Map` of all declared `paints` and `clips` (including unreferenced ones), recurses into Pattern `tile.motif` and Path arrow `marker` trees (propagating `hostId` and `isResourceContent`), and enforces three checks:
 
 1. Rejects duplicate resource IDs;
 2. Rejects missing references or `paint` / `clip` category mismatches;

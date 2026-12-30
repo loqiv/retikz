@@ -16,7 +16,7 @@ export type SchedulingConceptFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 用白话概念展示拓扑依赖图如何驱动按需拉起、按读取内容止停与局部重装 */

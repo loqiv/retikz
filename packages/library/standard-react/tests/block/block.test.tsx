@@ -1,4 +1,4 @@
-import { categoricalColorAt, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { categoricalColorAt, getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { Node, convertReactToInputScene } from '@retikz/react';
 import * as vanilla from '@retikz/standard-vanilla/block';
 import * as ir from '@retikz/standard/block';
@@ -50,7 +50,7 @@ it('公开入口输出同一可序列化内容并自动收集编译依赖', () =
   expect(svg).toEqual(renderToSvg(compileToScene(input).scene));
 });
 
-it.each([undefined, '#bc3210'])('binds both header slots to the nearest block color: %s', color => {
+it.each([undefined, '#bc3210'] as const)('binds both header slots to the nearest block color: %s', color => {
   const slot = (text: string) => ({ type: 'node' as const, text });
   const jsx = convertReactToInputScene(
     <Block color={color}>
@@ -63,7 +63,7 @@ it.each([undefined, '#bc3210'])('binds both header slots to the nearest block co
   expect(normalizeScene(jsx).ir).toEqual(normalizeScene(input).ir);
   expect(JSON.parse(JSON.stringify(normalizeScene(input).ir.children[0]))).toEqual(JSON.parse(JSON.stringify(direct)));
   const svg = renderToSvg(compileToScene(jsx).scene);
-  const defaultColor = categoricalColorAt(getDefaultCoreThemeColors(ThemeMode.Light).categorical, 0);
+  const defaultColor = categoricalColorAt(getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical, 0);
   expect(svg.match(new RegExp('fill="' + (color ?? defaultColor).replace(/[()]/g, '\\$&') + '"', 'g'))).toHaveLength(4);
   expect(svg).not.toMatch(/<rect\b[^>]* stroke="currentColor"/);
   expect(svg.match(/font-size="14"/g)).toHaveLength(1);
@@ -84,7 +84,7 @@ it('作者 Scope 不截断父级颜色，嵌套 Block 则拥有自己的颜色',
     }),
   );
   const svg = renderToSvg(rendered.scene);
-  const defaultColor = categoricalColorAt(getDefaultCoreThemeColors(ThemeMode.Light).categorical, 0);
+  const defaultColor = categoricalColorAt(getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical, 0);
   for (const color of ['#178164', defaultColor])
     expect(svg.match(new RegExp('fill="' + color.replace(/[()]/g, '\\$&') + '"', 'g'))).toHaveLength(2);
 });

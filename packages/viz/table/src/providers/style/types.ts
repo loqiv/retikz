@@ -3,8 +3,8 @@ import type { CanonicalTheme, ThemeMode } from '@retikz/core';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
-/** 表格主题样式解析器消费的 Core 主题最小上下文 */
-export type TableThemeContext = Pick<CanonicalTheme, 'name' | 'mode' | 'colors'>;
+/** 表格主题样式解析器消费的 Core 主题上下文 */
+export type TableThemeContext = CanonicalTheme;
 
 /** 表格默认样式来源层的分类 */
 type TableThemeDefaultsLayerKind = 'neutral' | 'style';

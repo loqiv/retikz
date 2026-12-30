@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import { MARK_REGISTRY, resolveChannelRegistry, resolvePlotScaleRegistry } from '../../src/providers';
-import { createChannelMappingCapabilities, resolveMarkChannelResolution } from '../../src/resolve/channel';
+import { makeChannelMappingCapabilities, resolveMarkChannelResolution } from '../../src/resolve/channel';
 import { resolveAttributeMapping } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotChannel, IRPlotScaleOperation } from '../../src/schemas';
 
@@ -98,7 +98,7 @@ describe('通道消费数学比例尺', () => {
       resolveChannelOf('opacity', { field: 'value', scale: 'bad' }, [{ type: 'linear', name: 'bad', range: [0, 2] }]),
     ).toThrow(/out-of-range/);
 
-    const mapping = createChannelMappingCapabilities({
+    const mapping = makeChannelMappingCapabilities({
       channel: 'rotate',
       field: 'value',
       fieldType: 'continuous',

@@ -1,10 +1,10 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 
 import { isAutoplayTrigger, isTransformTrack, sampleAnimationTrack } from '../../../_animation';
 import { toSafeSvgToken } from '../_shared';
 import type { SvgAttrs, SvgNode } from '../_shared';
 import type { ExpandedTrack } from './shared';
-import { addSvgNodeAttrs, defaultSvgAnimationWarn, expandTrack, iterationsToCss } from './shared';
+import { addSvgNodeAttrs, expandTrack, iterationsToCss, warnSvgAnimationDefault } from './shared';
 import type { WaapiDescriptor } from './waapi';
 import { buildWaapiDescriptor } from './waapi';
 
@@ -23,7 +23,7 @@ type SvgAnimationCollectorOptions = {
 };
 
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
-const shorthandTiming = (track: IRAnimationTrack): string =>
+const formatAnimationShorthandTiming = (track: CanonicalAnimationTrack): string =>
   [
     `${track.duration}ms`,
     'linear',
@@ -34,7 +34,7 @@ const shorthandTiming = (track: IRAnimationTrack): string =>
   ].join(' ');
 
 /** 将场景镜头 `viewBox` 动画轨道换算为等效的分组变换帧序列 */
-const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): ExpandedTrack | undefined => {
+const expandCameraTrack = (track: CanonicalAnimationTrack, layout: Scene['layout']): ExpandedTrack | undefined => {
   const frames: ExpandedTrack['frames'] = [];
   for (const kf of sampleAnimationTrack(track)) {
     const [vx, vy, vw, vh] = kf.value as Array<number>;
@@ -69,7 +69,7 @@ export class SvgAnimationCollector {
 
   constructor(options: SvgAnimationCollectorOptions) {
     this.idPrefix = toSafeSvgToken(options.idPrefix);
-    this.onWarn = options.onWarn ?? defaultSvgAnimationWarn;
+    this.onWarn = options.onWarn ?? warnSvgAnimationDefault;
     this.isStatic = options.isStatic === true;
     this.wrapperCounts = options.wrapperCounts;
     this.cssAnimatedNodes = options.cssAnimatedNodes;
@@ -102,7 +102,7 @@ export class SvgAnimationCollector {
       if (expanded.setupAttrs) setupAttrs = { ...setupAttrs, ...expanded.setupAttrs };
       if (isAutoplayTrigger(track)) {
         const kf = this.registerKeyframes(expanded);
-        loadEntries.push(`${kf} ${shorthandTiming(track)}`);
+        loadEntries.push(`${kf} ${formatAnimationShorthandTiming(track)}`);
       } else {
         descriptors.push(buildWaapiDescriptor(expanded, track));
       }
@@ -158,7 +158,7 @@ export class SvgAnimationCollector {
       if (isAutoplayTrigger(track)) {
         const kf = this.registerKeyframes(expanded);
         const cls = this.registerClass(
-          `transform-box:view-box;transform-origin:0 0;animation:${kf} ${shorthandTiming(track)}`,
+          `transform-box:view-box;transform-origin:0 0;animation:${kf} ${formatAnimationShorthandTiming(track)}`,
         );
         const wrapped: SvgNode = { tag: 'g', attrs: { class: cls }, children: current };
         this.cssAnimatedNodes?.add(wrapped);
@@ -181,11 +181,11 @@ export class SvgAnimationCollector {
   }
 
   /** 汇总全部 `@keyframes` 与类名规则生成 `<style>` 节点；无规则时返回 `undefined` */
-  styleNode(): SvgNode | undefined {
+  buildStyleNode(): SvgNode | undefined {
     return this.rules.length > 0 ? { tag: 'style', attrs: {}, children: [this.rules.join('')] } : undefined;
   }
 
-  private shouldSkipStaticTrack(track: IRAnimationTrack): boolean {
+  private shouldSkipStaticTrack(track: CanonicalAnimationTrack): boolean {
     if (!this.isStatic || isAutoplayTrigger(track)) return false;
     const { onWarn } = this;
     onWarn(`SVG animation: skipped interactive/manual track on "${track.property}" in static mode; rendering base.`);
@@ -226,7 +226,7 @@ export class SvgAnimationCollector {
   private wrapTransform(
     current: SvgNode,
     expanded: ExpandedTrack,
-    track: IRAnimationTrack,
+    track: CanonicalAnimationTrack,
     ownerId: string | undefined,
   ): SvgNode {
     const owner: SvgAttrs = !this.isStatic && ownerId !== undefined ? { 'data-retikz-animation-owner': ownerId } : {};
@@ -235,7 +235,7 @@ export class SvgAnimationCollector {
       const originRule = expanded.transformOrigin
         ? `transform-box:view-box;transform-origin:${expanded.transformOrigin};`
         : '';
-      const cls = this.registerClass(`${originRule}animation:${kf} ${shorthandTiming(track)}`);
+      const cls = this.registerClass(`${originRule}animation:${kf} ${formatAnimationShorthandTiming(track)}`);
       const wrapped: SvgNode = { tag: 'g', attrs: { class: cls, ...owner }, children: [current] };
       this.cssAnimatedNodes?.add(wrapped);
 

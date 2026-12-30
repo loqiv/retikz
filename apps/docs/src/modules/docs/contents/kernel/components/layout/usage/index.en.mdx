@@ -159,13 +159,13 @@ Use `viewBox` only for fixed framing or clipping. Ordinary figures keep automati
 
 ### Whole-figure defaults
 
-Whole-figure defaults are defined by a root [Scope](/kernel/components/scope/usage) wrapping all primitives, available in React, Vanilla, and IR. Layout provides the `rootScope` shorthand for JSX: it creates this Scope and passes through `defaults`. In Vanilla, use `scope(...)`; in IR, declare `type: 'scope'` in the scene's `children` and wrap all primitives in it.
+Whole-figure defaults are configured through the scene theme's `theme.defaults`, sharing the same `IRStyleDefaults` contract across React (`<Layout theme={{ defaults }}>`), Vanilla (`scene({ theme: { defaults } })`), and IR (`IRScene.theme.defaults`). Use an explicit [Scope](/kernel/components/scope/usage) for subtree-local overrides.
 
-| Property    | Type                             | Description                                                                                                      |
-| ----------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `rootScope` | `Pick<ScopeOptions, 'defaults'>` | Sets shared styles (`style`), host defaults (`node` / `path`), and inheritance barriers (`reset`) via `defaults` |
+| Property         | Type              | Description                                                                                             |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `theme.defaults` | `IRStyleDefaults` | Sets scene-wide shared styles (`style`) and primitive channel defaults (`node` / `path`, labels, marks) |
 
-The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `rootScope.defaults.style` to update every primitive; fill and padding in `rootScope.defaults.node` affect only the nodes. The blue color, stroke width, and padding are chosen for this demo, not library defaults.
+The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `theme.defaults.style` to update every primitive; fill and padding in `theme.defaults.node` affect only the nodes. The blue color, stroke width, and padding are chosen for this demo, not library defaults.
 
 <ComponentPreview
   files={['layout-defaults', 'layout-defaults.preview.tsx']}
@@ -177,7 +177,7 @@ The three Nodes and three Paths (declared with Draw) have no local styles. Chang
 
 ### Theme configuration
 
-`theme` selects the theme for descendant Composites (compound components); it does not automatically style ordinary Node / Path primitives. Use each primitive's `style` and `rootScope` for figure-wide defaults. Switch the theme name and color mode in the panel to observe color changes on the same card; its position and dimensions stay fixed.
+`theme` configures the scene-root theme name (`name`), color mode (`mode`), abstract token overrides (`tokens` / `dark`), and scene-wide primitive defaults (`defaults`). Built-in defaults are token-driven and adapt to light and dark modes, consumed by both ordinary primitives and Composites. Switch the theme name and color mode in the panel to observe color changes on the same card; its position and dimensions stay fixed.
 
 <ComponentPreview
   files={['theme-inheritance', 'theme-inheritance.preview.tsx', 'theme-card.ts']}
@@ -225,8 +225,8 @@ If replacing the input fails, the last successful result stays visible. Both mod
 - **Animation toggle**: An explicit `animate={true}` or `animate={false}` overrides the nearest `AnimationModeProvider`; omit it to inherit the provider, or follow the system reduced-motion preference when no provider is present or in `system` mode.
 - **Asynchronous data sources**: Await external data outside the container before passing declarations; standalone components, embedded components, and SSR follow the same pattern without special Layout options. See [domain data computation](/viz/data/transform/computation).
 - **Choose one input**: Supply either `ir` or JSX `children`, never both or neither. Use `<Layout>{null}</Layout>` for an empty JSX scene.
-- **Root Scope and whole-figure defaults**: With complete `ir`, declare the root Scope in the IR itself; only the JSX children branch accepts `rootScope`. Omitting `rootScope.defaults` (including `rootScope={{}}`) leaves children unwrapped, while passing `rootScope={{ defaults: {} }}` still creates a root Scope.
-- **Style scope**: `Layout.style` always sets host CSS; use `rootScope.defaults.style` for primitive styles.
+- **Whole-figure defaults and local overrides**: Configure scene-wide defaults via `theme.defaults` consistently in both JSX and `ir` modes; use an explicit `<Scope>` for subtree-local overrides or namespaces.
+- **Style scope**: `Layout.style` always sets host CSS; use `theme.defaults.style` for scene-wide primitive styles.
 
 ## Related props
 
@@ -257,13 +257,6 @@ The most common props on this page are listed below. See the [API Reference](/ke
         'Controls the rendered host dimensions. Supplying only one axis derives the other proportionally from the viewport.',
     },
     {
-      name: 'rootScope',
-      kind: 'property',
-      type: "Pick<ScopeOptions, 'defaults'>",
-      description:
-        'The implicit root Scope for JSX children. Use it to set figure-wide cascading styles and primitive defaults.',
-    },
-    {
       name: 'renderer',
       kind: 'property',
       type: "'svg' | 'canvas'",
@@ -281,7 +274,8 @@ The most common props on this page are listed below. See the [API Reference](/ke
       name: 'theme',
       kind: 'property',
       type: 'IRTheme',
-      description: 'Overrides the root theme `name` or `mode` for theme-aware composites.',
+      description:
+        'Configures the root theme `name`, `mode`, abstract token overrides (`tokens` / `dark`), and scene-wide primitive `defaults`.',
     },
     {
       name: 'compile',

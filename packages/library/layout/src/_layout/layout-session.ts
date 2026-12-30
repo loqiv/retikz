@@ -157,7 +157,7 @@ const createLayoutScope = (
   let scopeChildren = children;
   if (guideRender !== undefined) {
     const guides = guideRender.guides.draw(guideRender.artifact, {
-      color: categoricalColorAt(context.theme.colors.categorical, guideRender.guides.colorIndex),
+      color: categoricalColorAt(context.theme.tokens.palette.categorical, guideRender.guides.colorIndex),
     });
     if (!Array.isArray(guides))
       throw createContractViolationError('Layout guides must return an array of drawing elements.');

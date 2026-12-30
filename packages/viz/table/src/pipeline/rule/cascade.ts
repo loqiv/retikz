@@ -162,7 +162,7 @@ export const cascadeTableCellAppearance = (
           });
         };
 
-        const { style, layout, label, arrow, ...root } = defaultPatch as Record<string, unknown>;
+        const { style, layout, label, arrow, mark, ...root } = defaultPatch as Record<string, unknown>;
         applyFields(target, root, `/content/defaults/${channel}`);
 
         for (const [group, fields] of [
@@ -170,6 +170,7 @@ export const cascadeTableCellAppearance = (
           ['layout', layout],
           ['label', label],
           ['arrow', arrow],
+          ['mark', mark],
         ] as const) {
           if (fields === undefined) continue;
 

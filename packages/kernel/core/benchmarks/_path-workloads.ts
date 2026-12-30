@@ -14,7 +14,6 @@ import {
   resolvePathRegistry,
   resolvePatternRegistry,
   resolveScopeInheritance,
-  resolveThemeRegistry,
   samplePathRoute,
 } from '@retikz/core';
 import type {
@@ -348,7 +347,7 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
     markRegistry: resolveMarkRegistry(undefined, arrowRegistry),
     patternRegistry: resolvePatternRegistry(),
   };
-  const theme = resolveScopeInheritance({}, resolveThemeRegistry()).theme;
+  const theme = resolveScopeInheritance({}).theme;
   const boundaryStore = createBoundaryStore();
   const scopeChain: Array<Transform> = kind === 'reference-clip' ? [{ kind: 'translate', x: 20, y: 30 }] : [];
   const composedTransform = composeScopeTransform(scopeChain);
@@ -374,8 +373,6 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
   const resolve = (path: IRPathBase): PathResolution =>
     resolvePath(path, {
       ...registries,
-      mode: 'light',
-      rootFontSize: 10,
       isInlineMathEnabled: false,
       scopeDefaults: {},
       round: roundPathBenchmark,
@@ -393,7 +390,6 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
     registries,
     targetResolver: createPathTargetResolver(() => positionContext),
     round: roundPathBenchmark,
-    rootFontSize: 10,
     measureText: textBenchmarkContext.measureText,
     boundaryStore,
     registerPaint: paintRegistry.register,
@@ -785,9 +781,8 @@ export const createPathBenchmarkStroke = () => {
   const bound = bindPathTargets(fixture.resolution, fixture.freshContext());
   const resolution = resolveStrokePathProviders(bound, {
     ...fixture.context.registries,
-    mode: 'light',
-    rootFontSize: 10,
     isInlineMathEnabled: false,
+    theme: fixture.context.theme,
     round: fixture.context.round,
     warn: failPathBenchmarkWarning,
   });

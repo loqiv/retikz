@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout, Node } from '@retikz/react';
 import type { WayDSL } from '@retikz/vanilla';
 
@@ -30,7 +31,7 @@ export type DrawLabelPreviewValues = {
   cornerRadius: number;
   side: 'top' | 'bottom' | 'left' | 'right' | 'center';
   sloped: boolean;
-  textColor: string;
+  textColor: CssColorValue;
   /** 文本块内部对齐 */
   textAlign: 'start' | 'middle' | 'end';
   /** 最小行槽高度 */

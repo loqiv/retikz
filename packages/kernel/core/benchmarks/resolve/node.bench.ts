@@ -10,10 +10,7 @@ for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as c
     { id: `resolve/node/${kind}`, dimensions: ['Node 解析', kind, kind === 'labels' ? '单节点，16 标签' : '单节点'] },
     () => {
       const context: NodeResolveContext = {
-        nodeDistance: 24,
-        rootFontSize: 16,
         isInlineMathEnabled: false,
-        mode: 'light',
         scopeDefaults:
           kind === 'inherited'
             ? mergeScopeDefaults({
@@ -27,7 +24,6 @@ for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as c
         round: value => value,
         irPath: [],
         warn: () => {},
-        labelDistance: 12,
       };
       const source: IRNode = {
         type: 'node',

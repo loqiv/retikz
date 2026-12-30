@@ -103,7 +103,7 @@ export const resolveTableThemeDefaults = (
   canonicalTheme: TableThemeContext = DEFAULT_CANONICAL_THEME,
   tableThemeDefinitions: ReadonlyArray<TableThemeDefinition> | undefined = undefined,
 ): TableThemeDefaultsResolution => {
-  const { name, mode, colors } = canonicalTheme;
+  const { name, mode, tokens } = canonicalTheme;
   const definitions = resolveTableThemeRegistry(tableThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
@@ -116,7 +116,7 @@ export const resolveTableThemeDefaults = (
   }
 
   const neutralDefaults = mergeTableDefaults(cloneTableBaselineDefaults(mode), {
-    defaultVisual: { categorical: [...colors.categorical] },
+    defaultVisual: { categorical: [...tokens.palette.categorical] },
   });
   const layers: Array<TableThemeDefaultsSource> = [
     { kind: 'neutral', path: `$default/${mode}`, defaults: neutralDefaults },

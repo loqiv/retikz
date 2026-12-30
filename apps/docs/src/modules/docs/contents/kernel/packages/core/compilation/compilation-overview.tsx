@@ -16,7 +16,7 @@ export type CompilationOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Core 单实体的 resolve → canon → compile(prepared?) → compiled 契约及调用方边界 */

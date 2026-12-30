@@ -3,6 +3,7 @@ import type {
   CompositeLayoutContext,
   CompositeCoreProviderKey,
   CompositeDefinition,
+  CssColorValue,
   LayoutChildHandle,
   CoreDependencyProvider,
   IRChild,
@@ -53,11 +54,11 @@ export type GroupShellMetrics = Readonly<{
 
 const defaultGroupShellAppearance = (theme: CanonicalTheme) => ({
   background: {
-    fill: theme.colors.semantic.guide,
+    fill: theme.tokens.color.foreground.muted,
     opacity: { fill: theme.mode === ThemeMode.Dark ? 0.14 : 0.08 },
   },
   border: {
-    stroke: theme.colors.semantic.guide,
+    stroke: theme.tokens.color.foreground.muted,
     strokeWidth: 1,
   },
   cornerRadius: 8,
@@ -202,7 +203,7 @@ const lowerGroupLabelHost = (
   labels: ReadonlyArray<IRNodeLabel> | undefined,
   width: number,
   height: number,
-  defaultTextColor: string,
+  defaultTextColor: CssColorValue,
 ): IRNode => ({
   type: 'node',
   position: [width / 2, height / 2],
@@ -227,7 +228,7 @@ const lowerGroupLabelHost = (
 /** 测量分组外框的最小尺寸与正文区域内缩 */
 export const measureGroupShell = (source: IRLinkGroupShell, context: CompositeLayoutContext): GroupShellMetrics => {
   const scopedContext = context.withScope(source);
-  const padding = resolveBoxSpacing(source.padding ?? DEFAULT_GROUP_PADDING, 0);
+  const padding = resolveBoxSpacing(source.padding ?? DEFAULT_GROUP_PADDING, 0, scopedContext.theme.tokens.spacing);
   const caption = lowerGroupCaptionComposition(source.caption);
   let captionWidth = 0;
   let captionHeight = 0;
@@ -314,7 +315,7 @@ export const linkGroupShellDefinition: LinkGroupShellComposite = defineComposite
         ctx.createScope(groupScopeProps(source), [
           ctx.placeChild(outputInput),
           ctx.createScope({ defaults: { reset: ['node'] } }, [
-            lowerGroupLabelHost(source.labels, width, height, ctx.theme.colors.semantic.guide),
+            lowerGroupLabelHost(source.labels, width, height, ctx.theme.tokens.color.foreground.muted),
           ]),
         ]),
       ],

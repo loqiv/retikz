@@ -3,45 +3,26 @@ import type { ViteUserConfig } from 'vitest/config';
 
 import { createNativeEsmBenchConfig } from '../../../scripts/benchmarks/native-esm';
 import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';
-import type { BenchmarkBudget, BenchmarkScenario } from '../../../scripts/benchmarks/types';
-import { compareBackends } from './benchmarks/_comparison';
+import type { BenchmarkReport } from '../../../scripts/benchmarks/types';
+import { sceneBenchmarkFiles } from '../_benchmarks/scene-scales';
+import { resolveRenderBudget } from './benchmarks/_budgets';
 
-/** P50 消费预算：空提交与命中不随背景规模放宽，万级仅报告 */
-const budget = ({ dimensions = [] }: BenchmarkScenario): BenchmarkBudget | undefined => {
-  const [backend, mode, , change, size] = dimensions;
-  if (size === '10000') return undefined;
-  const small = Number(size) <= 100;
-  if (backend === 'canvas-node') {
-    const [warningMs, errorMs] = small ? [25, 50] : [50, 100];
-    return {
-      kind: 'workload',
-      metric: 'p50',
-      warningMs,
-      errorMs,
-      rationale: 'Node 图片导出包含完整 Canvas 绘制与原生 PNG 压缩，按导出交互响应时间预分配',
-    };
-  }
-  const [warningMs, errorMs] =
-    change === '空提交' || change === '命中'
-      ? [1, 4]
-      : mode === '更新'
-        ? small
-          ? [4, 8]
-          : [8, 16.6]
-        : small
-          ? [4, 8]
-          : [25, 50];
-  return {
-    kind: 'workload',
-    metric: 'p50',
-    warningMs,
-    errorMs,
-    rationale: '按一次同步渲染所占交互时间预分配；同规模两后端使用相同预算',
-  };
-};
+type RenderBenchConfigOptions = Readonly<{
+  env: string;
+  include: Array<string>;
+  browser?: boolean;
+  dimensionLabels: Array<string>;
+  appendix?: (report: BenchmarkReport) => string;
+}>;
 
-/** Node 专项与浏览器矩阵复用报告协议，不比较不同宿主的绝对值 */
-export const renderBenchConfig = (env: string, include: Array<string>, browser = false): ViteUserConfig =>
+/** Node 静态专项与 Chromium 浏览器矩阵复用同一原生 ESM dist 加载与报告协议 */
+export const renderBenchConfig = ({
+  env,
+  include,
+  browser = false,
+  dimensionLabels,
+  appendix,
+}: RenderBenchConfigOptions): ViteUserConfig =>
   mergeConfig(createNativeEsmBenchConfig({ browser }), {
     test: {
       include: [],
@@ -55,21 +36,33 @@ export const renderBenchConfig = (env: string, include: Array<string>, browser =
           sourceDirectory: 'src',
           sourceDependencies: ['../foundation/src', '../math/src', '../core/src', '../reconciler/src'],
           configFiles: [
+            ...sceneBenchmarkFiles,
             'vite.config.ts',
             'vitest.bench.config.ts',
             'vitest.browser.bench.config.ts',
             'package.json',
             '../../../config/vite/library-config.ts',
-            '../reconciler/benchmarks/reconcile/_workload.ts',
+            'benchmarks/_budgets.ts',
+            'benchmarks/_static-workloads.ts',
           ],
-          dimensionLabels: ['后端', '模式', '场景', '变化', '主体数'],
-          budgets: budget,
-          appendix: compareBackends,
+          dimensionLabels,
+          budgets: resolveRenderBudget,
+          ...(appendix === undefined ? {} : { appendix }),
         }),
       ],
     },
   });
 
 export default defineConfig(
-  renderBenchConfig('Node 原生 ESM', ['benchmarks/svg/string.bench.ts', 'benchmarks/canvas/node-image.bench.ts']),
+  renderBenchConfig({
+    env: 'Node 原生 ESM 静态套件',
+    include: [
+      'benchmarks/_shared/*.bench.ts',
+      'benchmarks/_animation/*.bench.ts',
+      'benchmarks/_hydration/*.bench.ts',
+      'benchmarks/svg/{document,string}.bench.ts',
+      'benchmarks/canvas/node-image.bench.ts',
+    ],
+    dimensionLabels: ['操作', '输入形态', '规模'],
+  }),
 );

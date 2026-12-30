@@ -3,7 +3,7 @@ import type { FC } from 'react';
 
 const Demo: FC = () => (
   <Layout
-    rootScope={{
+    theme={{
       defaults: {
         node: {
           style: { stroke: 'gray', dashed: true },

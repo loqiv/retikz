@@ -4,7 +4,6 @@ import type { CoreProviderContribution } from '@retikz/core';
 import { FlowDiagram, FlowNode } from '@retikz/link-react/flow';
 import { Plot, PointMark } from '@retikz/plot-react';
 import { Draw, Layout, Node } from '@retikz/react';
-import type { ScopeProps } from '@retikz/react';
 import { Circle, Ellipse, Rectangle, Polygon, Star, Arc, Sector } from '@retikz/standard-react/shape';
 import { block } from '@retikz/standard-vanilla/block';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -141,11 +140,9 @@ describe('buildPreviewIR', () => {
     expect(vanilla.svg).toContain('<path');
   });
 
-  it('在 Source IR 和 Vanilla 输出中保留 rootScope 样式及默认值', () => {
+  it('在 Source IR 和 Vanilla 输出中保留 theme.defaults 样式及默认值且不包裹隐式 Scope', () => {
     const preview = buildPreviewIR(() => (
-      <Layout
-        rootScope={{ defaults: { style: { stroke: '#123456', strokeWidth: 3 }, node: { layout: { padding: 12 } } } }}
-      >
+      <Layout theme={{ defaults: { style: { stroke: '#123456', strokeWidth: 3 }, node: { layout: { padding: 12 } } } }}>
         <Node id="A" position={[0, 0]}>
           a
         </Node>
@@ -157,36 +154,31 @@ describe('buildPreviewIR', () => {
     ));
 
     for (const scene of [preview.sourceIr, preview.ir]) {
-      expect(scene.children).toHaveLength(1);
-      expect(scene.children[0]).toMatchObject({
-        type: 'scope',
-
+      expect(scene.theme).toEqual({
         defaults: { style: { stroke: '#123456', strokeWidth: 3 }, node: { layout: { padding: 12 } } },
-        children: [{ type: 'node', id: 'A' }, { type: 'node', id: 'B' }, { type: 'path' }],
       });
+      expect(scene.children).toHaveLength(3);
+      expect(scene.children.every(child => child.type !== 'scope')).toBe(true);
     }
 
     const vanilla = buildVanillaPreview(preview);
 
-    expect(vanilla.code).toContain('scope(');
+    expect(vanilla.code).toContain('defaults:');
     expect(vanilla.code).toContain('#123456');
     expect(vanilla.code).toContain('padding: 12');
     expect(vanilla.svg).toContain('stroke="#123456"');
   });
 
-  it.each<Pick<ScopeProps, 'defaults'> | undefined>([undefined, {}, { defaults: undefined }])(
-    'rootScope %j 没有 defaults 时不添加 Scope',
-    rootScope => {
-      const preview = buildPreviewIR(() => (
-        <Layout rootScope={rootScope} style={{ opacity: 0.5 }}>
-          <Node id="A" position={[0, 0]} />
-        </Layout>
-      ));
+  it('未传 theme.defaults 时保持扁平 children 不添加 Scope', () => {
+    const preview = buildPreviewIR(() => (
+      <Layout style={{ opacity: 0.5 }}>
+        <Node id="A" position={[0, 0]} />
+      </Layout>
+    ));
 
-      expect(preview.sourceIr.children).toHaveLength(1);
-      expect(preview.sourceIr.children[0]).toMatchObject({ type: 'node', id: 'A' });
-    },
-  );
+    expect(preview.sourceIr.children).toHaveLength(1);
+    expect(preview.sourceIr.children[0]).toMatchObject({ type: 'node', id: 'A' });
+  });
 
   it('直接传入完整 IR 时保留其引用', () => {
     const ir = { type: 'scene' as const, version: 1 as const, children: [] };

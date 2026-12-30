@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { PerformanceTraceSink, ValueOf } from '@retikz/foundation';
 
 /** 渲染后端与会话提交的性能追踪环节 */
 export const RenderTracePhase = {
@@ -21,3 +21,25 @@ export const RenderTraceUnit = {
 
 /** 渲染性能追踪计数单位名称 */
 export type RenderTraceUnit = ValueOf<typeof RenderTraceUnit>;
+
+/** 向可选性能追踪回调上报一次全量图元渲染事件；回调抛错时静默吞并以免影响渲染 */
+export const reportFullRenderTrace = (
+  trace: PerformanceTraceSink | undefined,
+  owner: string,
+  visited: number,
+): void => {
+  if (trace === undefined) return;
+  try {
+    trace({
+      owner,
+      phase: RenderTracePhase.Commit,
+      unit: RenderTraceUnit.ScenePrimitive,
+      outcome: 'full',
+      visited,
+      reused: 0,
+      changed: visited,
+    });
+  } catch {
+    /* 观测失败不影响绘制结果 */
+  }
+};

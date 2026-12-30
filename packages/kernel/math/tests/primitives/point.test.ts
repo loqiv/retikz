@@ -53,6 +53,11 @@ describe('point / vector2 原语', () => {
     expect(v).toEqual([0, 5]);
     expect(vector2.fromAngleDegrees(90)[0]).toBeCloseTo(0);
     expect(vector2.fromAngleDegrees(90)[1]).toBeCloseTo(1);
+    expect(vector2.toAngleDegrees([1, 0])).toBeCloseTo(0);
+    expect(vector2.toAngleDegrees([0, 1])).toBeCloseTo(90);
+    expect(vector2.toAngleDegrees([-1, 0])).toBeCloseTo(180);
+    expect(vector2.toAngleDegrees([0, -1])).toBeCloseTo(-90);
+    expect(vector2.toAngleDegrees([1, 1])).toBeCloseTo(45);
     expect(vector2.normalize([0, 5])).toEqual([0, 1]);
   });
 

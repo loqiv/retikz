@@ -20,6 +20,11 @@ const textAlignValues = ['start', 'middle', 'end'] as const;
 
 const edgeDirectionValues: ReadonlyArray<FlowEdgeDirection> = ['forward', 'reverse', 'both', 'none'];
 
+const flowColorOptions = ['#cf3f3f', '#3b9b63', '#d97706', 'dodgerblue'] as const;
+
+const isFlowColor = (value: string): value is (typeof flowColorOptions)[number] =>
+  flowColorOptions.some(color => color === value);
+
 const isSubtitleFontSize = (value: string): value is WebFontSizePreset =>
   subtitleFontSizes.some(size => size === value);
 
@@ -53,8 +58,8 @@ export const renderFlowBasicPreview = (
   lang: Lang,
 ): ReactElement => {
   const direction = isEdgeDirection(values.edgeDirection) ? values.edgeDirection : 'forward';
-  const edgeStyle = values.edgeStroke === 'none' ? undefined : { stroke: values.edgeStroke };
-  const nodeStyle = values.formColor === 'none' ? undefined : { color: values.formColor };
+  const edgeStyle = isFlowColor(values.edgeStroke) ? { stroke: values.edgeStroke } : undefined;
+  const nodeStyle = isFlowColor(values.formColor) ? { color: values.formColor } : undefined;
 
   return (
     <FlowDiagram>

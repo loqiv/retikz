@@ -1,4 +1,4 @@
-export { createContextBuilder, createLayoutPointProjector, noopAnimationControls } from './context';
+export { makeHydrationContextBuilder, makeLayoutPointProjector, noopAnimationControls } from './context';
 export type { HydrationAnimationControls, HydrationContext, HydrationContextBuilder } from './context';
 export { HydrationController } from './controller';
 export type { HydrationUpdateInput } from './controller';

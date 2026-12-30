@@ -20,7 +20,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { CompiledBoundaryGeometry } from '../../../core/src/compile';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../src/error';
-import type { SharedCompileContext, WorkspaceCompileState } from '../../src/execute';
+import type { SharedCompileEnv, WorkspaceCompileState } from '../../src/execute';
 import { createWorkspaceCompileState } from '../../src/execute';
 import { orderCompileWarnings, withCompileWarningOccurrence } from '../../src/execute/shared';
 
@@ -52,7 +52,7 @@ export type WeaveCompileRead = Readonly<{
 /** Weave 驱动独有的计算输入，不传入 Core 原子阶段 */
 export type WeaveCompileOptions = Readonly<{
   /** 稳定环境 */
-  shared: SharedCompileContext;
+  shared: SharedCompileEnv;
   /** 当前有效样式 */
   style: CanonicalScopeInheritance;
   /** 来源路径 */
@@ -123,7 +123,7 @@ export const runWeaveCompilation = <TCompiled>(
   const composedTransform = composeScopeTransform(transforms);
   let pending: RetikzReconcilerError | undefined;
   const positionContext = createPositionEvaluateContext({
-    nodeDistance: options.shared.layout.nodeDistance,
+    nodeDistance: 24,
     transformChain: transforms,
     composedTransform,
     boundaryStore: workspace.boundaryStore,

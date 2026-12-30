@@ -15,7 +15,7 @@ const compile = (tree: IRTree) => compileMeasured(tree, { composites: [treeDefin
 
 describe('Tree 编译、层级布局、连线边界与命名隔离契约', () => {
   it('样式字段按节点/连线细粒度覆盖，undefined 不遮蔽树默认值', () => {
-    const rootWith = (stroke?: string) =>
+    const rootWith = (stroke?: 'blue') =>
       resolveTree({ ...base, defaultNode: { style: { stroke: 'red' } }, root: { node: { style: { stroke } } } }).root
         ?.node.style?.stroke;
     expect(rootWith()).toBe('red');

@@ -168,8 +168,9 @@ it.each(['replays', 'base', 'direct', 'raw', 'single'] as const)('同源候选�
         };
       }
       const a = ctx.provideContext(source, record, 'candidate A');
-      const b = ctx.withTheme({ mode: 'dark' }).provideContext(source, record, 'candidate B');
-      const measured = probe(mode === 'single' ? ctx.withTheme({ mode: 'dark' }) : ctx, a);
+      const scoped = ctx.withScope({ defaults: { node: { style: { strokeWidth: 3 } } } });
+      const b = scoped.provideContext(source, record, 'candidate B');
+      const measured = probe(mode === 'single' ? scoped : ctx, a);
       const placements = [{ layout: measured }];
       if (mode !== 'single') {
         const secondary = ctx.tryLayoutChild(
@@ -192,7 +193,9 @@ it.each(['replays', 'base', 'direct', 'raw', 'single'] as const)('同源候选�
       const children = chosen.placements!.map(p => ctx.placeChild(p.layout));
       return {
         children:
-          mode === 'single' ? [ctx.keyed('body', ctx.createScope({ theme: { mode: 'dark' } }, children))] : children,
+          mode === 'single'
+            ? [ctx.keyed('body', ctx.createScope({ defaults: { node: { style: { strokeWidth: 3 } } } }, children))]
+            : children,
       };
     },
   });

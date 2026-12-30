@@ -96,7 +96,10 @@ export const resolveLaneFoundation = (
     titleDescriptionGap: explicitFrame?.titleDescriptionGap ?? theme.frame.titleDescriptionGap,
     headingMainGap: explicitFrame?.headingMainGap ?? theme.frame.headingMainGap,
     drawingLegendGap: explicitFrame?.drawingLegendGap ?? theme.frame.drawingLegendGap,
-    padding: explicitFrame?.padding === undefined ? theme.frame.padding : resolveBoxSpacing(explicitFrame.padding, 0),
+    padding:
+      explicitFrame?.padding === undefined
+        ? theme.frame.padding
+        : resolveBoxSpacing(explicitFrame.padding, 0, context.theme.tokens.spacing),
     cornerRadius: explicitFrame?.cornerRadius ?? theme.frame.cornerRadius,
     overflow: explicitFrame?.overflow ?? LayoutOverflow.Visible,
     ...(explicitFrame?.background === undefined

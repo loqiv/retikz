@@ -13,7 +13,7 @@ The preview below uses the same shared IR as the [Canvas page](/kernel/packages/
 
 SVG string output defaults to the dimensions of Scene.layout. Usually omit output width / height; when one numeric axis is provided, the other follows the content aspect ratio.
 
-Document builders and string output in `@retikz/render/svg` accept `defaultFontFamily`, writing it to the root SVG's `font-family`. An explicit text font family takes precedence. This option affects display without recalculating the Scene.
+Default fonts are resolved during compilation from `theme.tokens.font.sans` onto each text primitive; if a hand-built Scene omits `fontFamily`, SVG omits `font-family` and lets the browser default font apply.
 
 ## How to use it
 
@@ -63,7 +63,7 @@ String and descriptor output support two `SvgOutputMode` values (the enum is exp
 - **`'static'` (`SvgOutputMode.Static`)**: Targets standalone offline `.svg` files without external host CSS or client hydration; CLI SVG exports enable this mode by default:
   - `renderToSvgString(scene, { idPrefix, mode: 'static' })` and `@retikz/vanilla`'s `renderToSvg(scene, { output: { mode: 'static' } })` automatically emit `xmlns="http://www.w3.org/2000/svg"` on the root `<svg>`. The descriptor-level `buildSvgDocument` applies the same static optimizations without adding `xmlns`.
   - Omits safe inherited SVG defaults and visually invisible strokes, and strips `data-retikz-id` and runtime WAAPI attributes (native CSS autoplay and `snapshotAt` snapshots keep working; in live animation mode, interactive/manual tracks degrade to base state and report via `onWarn` on `@retikz/render/svg` entrypoints, while `snapshotAt` keeps interactive tracks at base state).
-  - Collapses empty `<g>` wrappers and merges single-child transform-only `<g>` chains; when `defaultFontFamily` is omitted and every text node specifies an independent static font (no unspecified, CSS-wide keyword, or `var(...)` fonts) with a dominant font appearing at least twice, hoists that font to `<svg>`; shares repeated anonymous geometric paths (including stroked paths and arrows) via `<defs>` and `<use>` whenever net serialized size strictly shrinks.
+  - Collapses empty `<g>` wrappers and merges single-child transform-only `<g>` chains; when every text node specifies an independent static font (no unspecified, CSS-wide keyword, or `var(...)` fonts) with a dominant font appearing at least twice, hoists that font to `<svg>`; shares repeated anonymous geometric paths (including stroked paths and arrows) via `<defs>` and `<use>` whenever net serialized size strictly shrinks.
 
 ## Adding interaction to an SVG figure
 

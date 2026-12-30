@@ -16,7 +16,7 @@ export type UpdateReuseProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 对照纯样式变化与几何位移两种更新下，依赖传播与缓存复用的范围差异 */

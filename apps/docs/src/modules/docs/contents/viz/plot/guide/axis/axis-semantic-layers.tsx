@@ -17,7 +17,7 @@ const Diagram: FC<AxisSemanticLayersProps> = props => {
     value.split('\n').map((line, index) => ({
       text: line,
       font: { size: index === 0 ? 14 : 12 },
-      ...(index === 0 ? {} : { fill: 'gray' }),
+      ...(index === 0 ? {} : { fill: 'gray' as const }),
     }));
   return (
     <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>

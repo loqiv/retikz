@@ -1,20 +1,21 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { FieldMeasurementType, resolveScaleRegistry } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType, resolveScaleRegistry } from '@retikz/data';
 
+import { PositionScaleContinuity } from '../../contract';
 import type { PositionScalePolicy } from '../../contract';
 import { RetikzPlotError } from '../../error';
 
 /** 内置位置比例尺的几何连续性、基线与刻度消费策略 */
 export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
-  linear: { continuity: 'continuous', allowsBaseline: true },
-  log: { continuity: 'continuous', allowsBaseline: false },
-  pow: { continuity: 'continuous', allowsBaseline: false },
-  sqrt: { continuity: 'continuous', allowsBaseline: false },
-  symlog: { continuity: 'continuous', allowsBaseline: false },
-  radial: { continuity: 'continuous', allowsBaseline: true, padding: 'radial' },
-  time: { continuity: 'continuous', allowsBaseline: true, tickKind: FieldMeasurementType.Temporal },
-  band: { continuity: 'discrete', allowsBaseline: true },
-  point: { continuity: 'discrete', allowsBaseline: true },
+  [BuiltinDataScale.Linear]: { continuity: PositionScaleContinuity.Continuous },
+  [BuiltinDataScale.Log]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Pow]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Sqrt]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Symlog]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
+  [BuiltinDataScale.Radial]: { continuity: PositionScaleContinuity.Continuous },
+  [BuiltinDataScale.Time]: { continuity: PositionScaleContinuity.Continuous, tickKind: FieldMeasurementType.Temporal },
+  [BuiltinDataScale.Band]: { continuity: PositionScaleContinuity.Discrete },
+  [BuiltinDataScale.Point]: { continuity: PositionScaleContinuity.Discrete },
 };
 
 /** Plot 消费的内置数据比例尺数学定义集合 */
@@ -26,7 +27,9 @@ export const BUILTIN_PLOT_SCALES: ReadonlyArray<ScaleDefinition> = [...resolveSc
  * @returns 按比例尺类型名称索引的注册表
  * @throws {RetikzPlotError} 当自定义比例尺定义存在冲突或非法配置时抛出
  */
-export const resolvePlotScaleRegistry = (custom: ReadonlyArray<ScaleDefinition> = []): Map<string, ScaleDefinition> => {
+export const resolvePlotScaleRegistry = (
+  custom: ReadonlyArray<ScaleDefinition> = [],
+): ReadonlyMap<string, ScaleDefinition> => {
   try {
     return new Map(resolveScaleRegistry(custom));
   } catch (cause) {

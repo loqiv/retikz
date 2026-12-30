@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PathPrimitive, ScenePrimitive } from '../../../../core/src/contract';
-import { SHADOW_PRESETS } from '../../../../core/src/resolve/style';
+import { getDefaultCoreThemeTokens } from '../../../../core/src/providers';
 import type { IRScene } from '../../../../core/src/schemas';
 import { PathSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 import { pathArrows } from '../../helpers/path-arrows';
+
+const SHADOW_PRESETS = getDefaultCoreThemeTokens('light').shadow;
 
 const silent = { onWarn: () => {} };
 
@@ -41,10 +43,10 @@ describe('路径阴影正常行为', () => {
     expect(prim.shadow).toEqual({ offsetX: 1, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.4)' });
   });
 
-  it('path-shadow-preset：shadow="md" → PathPrimitive 带 SHADOW_PRESETS.md', () => {
+  it('path-shadow-preset：shadow="$shadow.md" → PathPrimitive 带默认主题 shadow.md', () => {
     const prim = findPathPrim(
       compilePath({
-        style: { stroke: 'steelblue', shadow: 'md' },
+        style: { stroke: 'steelblue', shadow: '$shadow.md' },
       }).primitives,
     );
 
@@ -77,36 +79,6 @@ describe('[path-shadow] 边界', () => {
     );
 
     expect(prim.shadow!.blur).toBe(0);
-  });
-
-  it('预设字符串等于预设对象：shadow="md" ≡ {preset:"md"}', () => {
-    const a = findPathPrim(
-      compilePath({
-        style: { shadow: 'md' },
-      }).primitives,
-    );
-    const b = findPathPrim(
-      compilePath({
-        style: { shadow: { preset: 'md' } },
-      }).primitives,
-    );
-
-    expect(a.shadow).toEqual(b.shadow);
-  });
-
-  it('override-priority：{preset:"sm", offsetY:99} → offsetY=99、其余取 sm', () => {
-    const prim = findPathPrim(
-      compilePath({
-        style: { shadow: { preset: 'sm', offsetY: 99 } },
-      }).primitives,
-    );
-
-    expect(prim.shadow).toEqual({
-      offsetX: SHADOW_PRESETS.sm!.offsetX,
-      offsetY: 99,
-      blur: SHADOW_PRESETS.sm!.blur,
-      color: SHADOW_PRESETS.sm!.color,
-    });
   });
 
   it('preset-none-noop：shadow="none" → PathPrimitive 无 shadow', () => {
@@ -155,7 +127,7 @@ describe('[path-shadow] 交互', () => {
     const prim = findPathPrim(
       compilePath({
         arrow: pathArrows('->'),
-        style: { stroke: 'steelblue', shadow: 'md' },
+        style: { stroke: 'steelblue', shadow: '$shadow.md' },
       }).primitives,
     );
 
@@ -167,7 +139,7 @@ describe('[path-shadow] 交互', () => {
   it('shadow-with-opacity：shadow + path opacity 共存，互不吞没', () => {
     const prim = findPathPrim(
       compilePath({
-        style: { opacity: 0.6, shadow: 'md' },
+        style: { opacity: 0.6, shadow: '$shadow.md' },
       }).primitives,
     );
 

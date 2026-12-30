@@ -382,15 +382,23 @@ describe('Node 标签距离契约', () => {
     expect(NodeLabelSchema.shape.distance.description).not.toMatch(/label center/i);
   });
 
-  it('在任何布局之前验证 CompileOptions.labelDistance', () => {
-    const empty: IRScene = { version: 1, type: 'scene', children: [] };
+  it('默认标签距离经由 theme.defaults.node.label.distance 配置，非法距离在 Schema 入口拒绝', () => {
+    const base: IRScene = {
+      version: 1,
+      type: 'scene',
+      theme: { defaults: { node: { label: { distance: 0 } } } },
+      children: [{ type: 'node', id: 'a', position: [0, 0], label: { text: 'L', position: 'right' } }],
+    };
 
-    expect(() => compileTestResult(empty, { labelDistance: 0 }).scene).not.toThrow();
+    expect(() => compileTestResult(base).scene).not.toThrow();
 
     for (const invalid of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => compileTestResult(empty, { labelDistance: invalid }).scene).toThrow(
-        /labelDistance.*non-negative finite number/,
-      );
+      expect(
+        NodeLabelSchema.safeParse({
+          text: 'L',
+          distance: invalid,
+        }).success,
+      ).toBe(false);
     }
   });
 });

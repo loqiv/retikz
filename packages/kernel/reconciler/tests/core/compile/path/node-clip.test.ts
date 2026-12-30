@@ -15,6 +15,7 @@ describe('compile path: 多节点连线段独立 clip（bugfix tikz-from-ir.demo
     const ir: IRScene = {
       version: 1,
       type: 'scene',
+      theme: { defaults: { node: { shape: 'rectangle', layout: { padding: 8 } } } },
       children: [
         { type: 'node', id: 'A', position: [0, 0] },
         { type: 'node', id: 'B', position: [120, 0] },
@@ -46,6 +47,7 @@ describe('compile path: 多节点连线段独立 clip（bugfix tikz-from-ir.demo
     const ir: IRScene = {
       version: 1,
       type: 'scene',
+      theme: { defaults: { node: { shape: 'rectangle', layout: { padding: 8 } } } },
       children: [
         {
           type: 'path',

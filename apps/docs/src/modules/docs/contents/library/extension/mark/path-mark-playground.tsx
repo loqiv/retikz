@@ -13,7 +13,7 @@ export const previewControls = previewControlContract.controls;
 const controlledPreview = defineControlledPreview(previewControlContract, values => {
   const shape = String(values.shape);
   const scale = Number(values.scale);
-  const color = String(values.color);
+  const color = values.color;
   const count = Number(values.count) as 1 | 2 | 3;
 
   let mark: Omit<IRPathMark, 'position'>;

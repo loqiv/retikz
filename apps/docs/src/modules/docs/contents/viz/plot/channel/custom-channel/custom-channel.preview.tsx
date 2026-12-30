@@ -1,7 +1,7 @@
 import { Plot, PlotAxis, PlotLegend, PointMark, PlotScale } from '@retikz/plot-react';
 
 import { customChannelPoints } from './custom-channel.data';
-import { intensityChannel } from './custom-channel.definition';
+import { intensityChannel, intensityPointLower } from './custom-channel.definition';
 
 /** 图形参数 */
 export type CustomChannelPreviewValues = {
@@ -17,11 +17,12 @@ export const CustomChannelPreview = (values: CustomChannelPreviewValues) => (
     rows={customChannelPoints}
     width={values.width ?? 440}
     height={220}
-    definitions={{ channels: [intensityChannel] }}
+    definitions={{ channels: [intensityChannel], markLowers: [intensityPointLower] }}
   >
     <PlotScale dimension="x" type="linear" domainPadding={16} />
     <PlotScale dimension="y" type="linear" domainPadding={16} />
     <PointMark
+      lower={values.bindingMode === 'field' ? 'intensity-point' : undefined}
       encodings={{
         ...(values.bindingMode === 'field' ? { channels: { intensity: 'score' } } : {}),
         position: { x: { field: 'x' }, y: { field: 'y' } },

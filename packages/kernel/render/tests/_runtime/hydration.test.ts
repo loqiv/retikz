@@ -363,6 +363,10 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
           if (key === 'isPointInPath')
             return (x: number, y: number) => x >= state.currentX && x <= state.currentX + 20 && y >= 0 && y <= 20;
           if (key === 'isPointInStroke') return () => false;
+          if (key === 'fillRect')
+            return (x: number) => {
+              if (this.isConnected) fills.push(Object.freeze({ x, alpha: target.globalAlpha }));
+            };
           if (key === 'fill')
             return () => {
               if (this.isConnected) fills.push(Object.freeze({ x: state.currentX, alpha: target.globalAlpha }));
@@ -1146,7 +1150,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('F-14：Canvas 空补丁纯回调更新直接复用既有 CanvasHitCache，不重复克隆命中场景', async () => {
-    const { CanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
+    const { createCanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     const sharedScene: SceneRuntimeSnapshot['scene'] = {
@@ -1165,7 +1169,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
     const host = document.createElement('canvas');
 
-    const first = CanvasHydrationBinding.create({
+    const first = createCanvasHydrationBinding({
       host,
       snapshot: makeSnap(0),
       config: { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
@@ -1176,7 +1180,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     expect(first.hitCache).toBeDefined();
 
     // 新 revision 的空补丁 snapshot 对象不同，但 canReuseHitCache=true 时必须复用同一 hitCache 实例
-    const second = CanvasHydrationBinding.create({
+    const second = createCanvasHydrationBinding({
       host,
       snapshot: makeSnap(1),
       config: { handlerContributions: [{ registration: 1, handlers: { box: { click: vi.fn() } } }] },
@@ -1396,7 +1400,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
   });
 
   it('Canvas 水合绑定提交期惰性构建 hitCache，首次 locate 前不遍历 topology 也不克隆 hitScene', async () => {
-    const { CanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
+    const { createCanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     let topologyReads = 0;
@@ -1448,7 +1452,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       toJSON: () => ({}),
     });
 
-    const { binding, hitCache } = CanvasHydrationBinding.create({
+    const { binding, hitCache } = createCanvasHydrationBinding({
       host,
       snapshot,
       config: { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
@@ -1482,7 +1486,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
 
   it('动画 Canvas 场景的水合直接共享动画单趟 CanvasSceneIndex，命中测试零二次场景克隆与拓扑遍历', async () => {
     const { createCanvasAnimation } = await import('../../src/canvas/runtime/animation');
-    const { CanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
+    const { createCanvasHydrationBinding } = await import('../../src/canvas/runtime/hydration');
     const root = createSceneIdentity(['root']);
     const boxId = createSceneIdentity(['box']);
     let topologyReads = 0;
@@ -1565,7 +1569,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const readsAfterAnimationBuild = topologyReads;
 
     // 构造水合绑定（含 onEvent 轨道合并）与首次 locate 均直接复用 animation.sceneIndex，零额外拓扑遍历
-    const { binding, hitCache } = CanvasHydrationBinding.create({
+    const { binding, hitCache } = createCanvasHydrationBinding({
       host,
       snapshot,
       config: { handlerContributions: [] },

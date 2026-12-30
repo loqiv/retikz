@@ -16,7 +16,7 @@ import { detailTable, manualTable, renderTable } from '../../src';
 const cleanCoreTheme = defineTheme({
   name: 'clean',
   resolve: () => ({
-    categorical: ['#112233'],
+    tokens: { palette: { categorical: ['#112233'] } },
   }),
 });
 

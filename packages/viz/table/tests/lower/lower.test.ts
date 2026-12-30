@@ -143,7 +143,7 @@ describe('Table 布局感知下沉', () => {
 
   it.each([
     ['light', '#d6e0eb', '#d6adad', '#c28585'],
-    ['dark', '#0a141f', '#3d1414', '#5c1f1f'],
+    ['dark', '#111c27', '#431a1b', '#5f2223'],
   ] as const)(
     '在 %s 模式下从其自己的内容母版解析 Cell 和 Header 上下文颜色',
     (mode, cellBackground, headerBackground, headerBorder) => {

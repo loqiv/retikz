@@ -1,6 +1,7 @@
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import type { IRNodeLabelDefault, IRPathLabelDefault, IRPathLabel } from '../../schemas';
+import type { CssColorValue } from '../../shared';
 import { mergeFont } from './merge';
 
 /** 合并路径标签默认值，own 的非 undefined 字段优先，字体逐字段继承 */
@@ -32,7 +33,7 @@ export const mergeNodeLabelDefaults = (
 export const mergePathLabel = (
   label: IRPathLabel,
   labelDefault: IRPathLabelDefault,
-  masterColor: string | undefined,
+  masterColor: CssColorValue | undefined,
 ): IRPathLabel => {
   const { color, ...configuration } = mergePathLabelDefaults(labelDefault, label);
   const out: IRPathLabel = { ...configuration, text: label.text };

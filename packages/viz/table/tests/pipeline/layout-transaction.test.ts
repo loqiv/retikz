@@ -859,6 +859,8 @@ describe('Table 布局事务', () => {
         let border: CompositeChildHandle | undefined;
         const tableContext: CompositeLayoutContext = {
           ...context,
+          theme: context.theme,
+          defaults: context.defaults,
           getOrCreateChild(key, create) {
             const child = context.getOrCreateChild(key, create);
             if (key.startsWith('border:')) border = child;

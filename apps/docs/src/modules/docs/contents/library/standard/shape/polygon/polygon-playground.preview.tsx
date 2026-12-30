@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import { Circle, Polygon } from '@retikz/standard-react/shape';
 
@@ -6,8 +7,8 @@ export type PolygonPlaygroundPreviewValues = {
   rotate: number;
   radius: number;
   sides: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
 };
 

@@ -6,6 +6,7 @@
 
 - **工程门禁与包元信息基线**：核对 `check:full`（`lint`、`typecheck:full`、`check:release-groups`、`check:deprecations`、`check:test-boundaries`、`check:core-boundaries`）、跨子域/跨包循环依赖与 barrel 越界，以及各包 `package.json` 的 `catalog:`、`peerDependencies`、`exports` / `publishConfig` / `files` 一致性。
 - **跨包契约与多宿主对等**：按能力族横向核对 IR / Vanilla / React / CLI 对等性，并追踪上游公共契约收紧在全部下游消费包的闭环。
+- **属性值收敛与同功能属性合并**：按[代码质量](../focus/code-quality.md)核查公开契约、配置对象与 Schema 中的可收敛属性，集中排查 1:1 开关与配置值拆分（合并为单一三态字段以消除矛盾态）、同功能重叠属性、可收敛为数值/联合的受限布尔开关，以及无真实缺省语义的可选字段。
 - **成员引用与公开 API 收敛**：按[成员引用与公开 API 收敛](../focus/member-usage.md)统计导出消费与零引用候选。
 - **历史债务与死代码（独立专项）**：按[历史债务与死代码](../focus/legacy-debt.md)分配独立只读专项细读，承接 `review:members` 的内部零引用候选并深化排查只写不读字段、不可达路径、兼容双轨、退化包装与历史特判，不与常规代码质量混审；报告区分可直接清理的纯内部项与须裁决的公开项。
 - **包就绪性检查**：按[包就绪性](../../develop/reference/package-readiness.md)核对工程配套与机制接入缺口；该项发现**一般不直接修改，只向用户报告提醒并交由用户判断是否补齐及处理时机**。

@@ -15,7 +15,7 @@ const ChannelOverview: FC<ChannelOverviewProps> = props => {
   const text = (index: number) =>
     channelOverviewI18n[lang][index].map((line, row) => ({
       text: line,
-      ...(row ? { fill: 'gray', font: { size: 12 } } : {}),
+      ...(row ? { fill: 'gray' as const, font: { size: 12 } } : {}),
     }));
   return (
     <PreviewFlowDiagram

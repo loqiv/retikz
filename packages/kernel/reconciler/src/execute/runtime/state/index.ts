@@ -1,5 +1,5 @@
 export * from './composite';
-export { sameProposal } from './layout-history';
+export { isLayoutProposalEqual, LayoutDependencyRecorder } from './layout-history';
 export type { ChildSlot, ChildVariant, LayoutEvidence, LayoutHistory } from './layout-history';
 export { LayoutInstance } from './layout-instance';
 export * from './namespace';

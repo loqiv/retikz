@@ -20,7 +20,7 @@ const PointPaddingFigure: FC<PointPaddingFigureProps> = props => {
     [0.65, 0.35],
     [1, 1],
   ];
-  const labelStyle = { fill: 'none', stroke: 'none', font: { size: 14 } };
+  const labelStyle = { fill: 'none' as const, stroke: 'none' as const, font: { size: 14 } };
 
   return (
     <Layout viewBox={{ x: 0, y: 0, width: 720, height: 290 }} style={{ maxWidth: '100%', height: 'auto' }}>

@@ -24,7 +24,7 @@ const fixedMeasurer: TextMeasurer = text => ({
   descent: 2,
 });
 
-const gradient = (first: string, second: string): IRPaint => ({
+const gradient = (first: `#${string}`, second: `#${string}`): IRPaint => ({
   kind: 'linearGradient',
   stops: [
     { offset: 0, color: first },
@@ -286,7 +286,7 @@ describe('三层布局提案关闭', () => {
     expect(selectedObservation.text.slotSize).toEqual({ width: 50, height: 20 });
     expect(selectedObservation.text.allocationBounds).toEqual({ x: -25, y: -10, width: 50, height: 20 });
 
-    // 首行 baseline 使用 measurer 的 ascent；视觉范围仍包含文字与节点描边
+    // 首行 baseline 使用 measurer 的 ascent；视觉范围仍包含文字与节点描边（默认描边 1）
     expect(selectedObservation.text.visualBounds).toEqual({ x: -25.5, y: -12, width: 51, height: 22.5 });
     expect(selectedObservation.path.slotSize).toEqual({ width: 50, height: 10 });
     expect(selectedObservation.path.allocationBounds).toEqual({ x: 0, y: 0, width: 40, height: 10 });

@@ -4,7 +4,7 @@ import { DEG_TO_RAD, localToWorld, normalizeDegrees, verticesToSegments } from '
 import type { ScenePrimitive, ShapeAnchorName } from '../../contract';
 import { contourToPathCommands, contourToPathPrimitive, defineShape } from '../../contract';
 import type { PolygonShapeParams } from '../../schemas';
-import { BuiltinShape, PolygonShapeParamsSchema } from '../../schemas';
+import { BuiltinShape, NumericPolygonShapeParamsSchema } from '../../schemas';
 import {
   CenterAnchor,
   boundaryFromContour,
@@ -87,7 +87,7 @@ const polygonVertices = (bounds: CenteredBox, params: PolygonShapeParams): Array
 /** 内置正多边形节点形状定义；由 `sides`、`rotate` 与 `cornerRadius` 决定几何，四边形配合 `aspectRatio` 生成扁菱形，`diamond` 预设编译时展开为此形状 */
 export const polygonShape = defineShape<PolygonShapeParams>({
   name: BuiltinShape.Polygon,
-  paramsSchema: PolygonShapeParamsSchema,
+  paramsSchema: NumericPolygonShapeParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) => {
     if (isAspectRatioDiamond(params)) {
       const halfHeight = hw / params.aspectRatio + hh;

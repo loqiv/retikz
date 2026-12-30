@@ -30,7 +30,7 @@ export const PathBoundaryPreview = (values: PathBoundaryPreviewValues) => {
     <Layout
       viewBox={{ x: -180, y: -110, width: 360, height: 220 }}
       compile={{ shapes: [starShapeDefinition] }}
-      rootScope={{
+      theme={{
         defaults: {
           node: {
             style: { stroke: 'gray', dashed: true },

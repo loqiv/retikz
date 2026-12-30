@@ -9,8 +9,6 @@ import { applyRoundedCorners } from './rounded-corners';
 
 const DISTANCE_EPSILON = 1e-7;
 
-type StrokeParameterBoundaryOwner = 'previous' | 'next';
-
 /** Stroke command 在未断开的逻辑路径中的一次绘制 occurrence */
 export type StrokeCommandOccurrence = {
   /** 原始 Scene command */
@@ -125,7 +123,7 @@ export const sampleStrokeOccurrence = (occurrence: StrokeCommandOccurrence, para
 };
 
 /** 从最终 commands 与其 source step provenance 建立逻辑绘制 occurrence */
-export const createStrokePathGeometry = (
+export const buildStrokePathGeometry = (
   commands: ReadonlyArray<PathCommand>,
   sourceStepIndexes: ReadonlyArray<number>,
 ): StrokePathGeometry => {
@@ -243,43 +241,6 @@ const sampleStrokePathGeometry = (geometry: StrokePathGeometry, position: number
   return undefined;
 };
 
-/** 建立单次编译内的步骤索引并按 step-local 参数语义采样；普通 step 按单命令采样，`fold`/`smooth` 按产物命令等分 */
-const createStrokeStepSampler = (geometry: StrokePathGeometry) => {
-  const occurrencesByStep = new Map<number, Array<StrokeCommandOccurrence>>();
-  for (const occurrence of geometry.occurrences) {
-    const occurrences = occurrencesByStep.get(occurrence.sourceStepIndex);
-    if (occurrences === undefined) occurrencesByStep.set(occurrence.sourceStepIndex, [occurrence]);
-    else occurrences.push(occurrence);
-  }
-  return (
-    sourceStepIndex: number,
-    position: number,
-    boundaryOwner: StrokeParameterBoundaryOwner = 'next',
-  ): StrokeLabelSample | undefined => {
-    const occurrences = occurrencesByStep.get(sourceStepIndex);
-    if (occurrences === undefined || occurrences.length === 0) return undefined;
-
-    const scaled = clampUnit(position) * occurrences.length;
-    const isInteriorBoundary =
-      scaled > DISTANCE_EPSILON &&
-      scaled < occurrences.length - DISTANCE_EPSILON &&
-      Math.abs(scaled - Math.round(scaled)) <= DISTANCE_EPSILON;
-    const occurrenceIndex =
-      boundaryOwner === 'previous' && isInteriorBoundary
-        ? Math.max(0, Math.ceil(scaled) - 1)
-        : Math.min(Math.floor(scaled), occurrences.length - 1);
-    const localParameter = position === 1 ? 1 : scaled - occurrenceIndex;
-    const occurrence = occurrences[occurrenceIndex];
-    const localDistance = curveMetrics.distanceAt(occurrence.metrics, localParameter);
-
-    return {
-      sample: sampleStrokeOccurrence(occurrence, localParameter),
-      logicalDistance: occurrence.logicalStart + localDistance,
-      occurrence,
-    };
-  };
-};
-
 /** 保留原曲线形状，输出给定参数区间的命令 */
 export const sliceOccurrenceCommand = (
   occurrence: StrokeCommandOccurrence,
@@ -363,12 +324,11 @@ export const samplePathRoute = (
       radius: cornerRadius,
       round: coordinate => coordinate,
     });
-    return sampleStrokePathGeometry(createStrokePathGeometry(rounded.commands, rounded.sourceStepIndexes), t)?.sample;
+    return sampleStrokePathGeometry(buildStrokePathGeometry(rounded.commands, rounded.sourceStepIndexes), t)?.sample;
   }
-  const geometry = createStrokePathGeometry(commands, sourceStepIndexes);
+  const geometry = buildStrokePathGeometry(commands, sourceStepIndexes);
   if (geometry.occurrences.length === 0) return undefined;
   const scaled = t * geometry.occurrences.length;
   const index = Math.min(Math.floor(scaled), geometry.occurrences.length - 1);
-  return createStrokeStepSampler(geometry)(geometry.occurrences[index].sourceStepIndex, t === 1 ? 1 : scaled - index)
-    ?.sample;
+  return sampleStrokeOccurrence(geometry.occurrences[index], t === 1 ? 1 : scaled - index);
 };

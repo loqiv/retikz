@@ -1,13 +1,13 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { AnyPathDefinition } from '../../contract';
+import type { AnyPathDefinition, CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
-import type { IRArrowStyle, IRPathBase } from '../../schemas';
+import type { IRPathBase } from '../../schemas';
 import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
-import { parseProviderPayload, providerElementPayload } from '../provider';
+import { extractProviderElementPayload, parseProviderPayload } from '../provider';
 import { resolveMarkStyle } from './mark';
 import type {
   CanonicalPathArrowGeometry,
@@ -33,7 +33,7 @@ export const resolvePathDefinition = (
   const kind = path.kind ?? 'stroke';
   const definition = requireProviderDefinition(pathRegistry, kind);
   if (definition.schema === StrokePathSchema && path.children !== undefined && path.kindOptions === undefined) {
-    return { kind, definition, path };
+    return { kind, definition, path: path as unknown as IRPathBase };
   }
   const parsed = parseProviderPayload({
     capability: 'path',
@@ -41,16 +41,18 @@ export const resolvePathDefinition = (
     irPath,
     payloadName: 'path',
     schema: definition.schema,
-    value: providerElementPayload(path),
+    value: extractProviderElementPayload(path),
   });
 
   return { kind, definition, path: parsed as IRPathBase };
 };
 
+type NormalizedStrokeResolveContext = PathResolveContext & Readonly<{ theme: CanonicalTheme }>;
+
 /** 绑定箭头定义，确定外观、有效尺寸及端点接触与收缩参数 */
 const resolveArrowMark = (
   mark: MarkColorSource,
-  context: PathResolveContext,
+  context: NormalizedStrokeResolveContext,
   side: 'start' | 'end',
 ): CanonicalPathArrow => {
   const shape = mark.shape ?? DEFAULT_ARROW_SHAPE;
@@ -106,10 +108,10 @@ const resolveArrowMark = (
 /** 解析已声明的起点、终点箭头，并以声明对象为键保存结果 */
 const resolveEndpointArrowProviders = (
   arrow: PathColorSource['arrow'],
-  context: PathResolveContext,
-): ReadonlyMap<IRArrowStyle, CanonicalPathArrow> => {
+  context: NormalizedStrokeResolveContext,
+): ReadonlyMap<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow> => {
   // 按端点声明对象索引的箭头解析结果
-  const resolutionMap = new Map<IRArrowStyle, CanonicalPathArrow>();
+  const resolutionMap = new Map<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow>();
   for (const [side, endpoint] of [
     ['start', arrow?.start],
     ['end', arrow?.end],
@@ -122,7 +124,7 @@ const resolveEndpointArrowProviders = (
 /** 为 Stroke 路径补齐缺省填充和描边并绑定箭头与沿线标记定义；不足以绘制的步骤序列（单个矩形步骤除外）返回空绑定表 */
 export const resolveStrokePathProviders = <TResolution extends PathResolution>(
   resolution: TResolution,
-  context: PathResolveContext,
+  context: NormalizedStrokeResolveContext,
 ): TResolution & StrokePathResolution => {
   const path = {
     ...resolution.canonicalPath,

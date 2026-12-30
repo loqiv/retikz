@@ -9,7 +9,7 @@ description: 配置 @retikz/react 的 Layout 宿主容器、Theme / Renderer / A
 
 `<Layout>` 的属性类型 `LayoutProps` 由三部分组合而成：
 
-- **场景声明**（二选一）：传入 `children`（JSX 图元树，可配 `rootScope={{ defaults }}` 为整棵 JSX 子树包裹一层隐式根 `<Scope>`）**或**传入 `ir`（完整持久化 `IRScene`，此时不可传 `children` 或 `rootScope`）。顶层也支持 `theme`、`viewBox`、`animations` 与 `authoring`（`authoring` 为可选的作者来源元数据，仅在 JSX 输入分支写入 `InputScene` 并在归一化时剥离）。
+- **场景声明**（二选一）：传入 `children`（JSX 图元树）**或**传入 `ir`（完整持久化 `IRScene`，此时不可传 `children`）。顶层也支持 `theme`（含全局抽象 Token 与全图图元默认样式 `defaults`）、`viewBox`、`animations` 与 `authoring`（`authoring` 为可选的作者来源元数据，仅在 JSX 输入分支写入 `InputScene` 并在归一化时剥离）。
 - **共享视图选项**（继承自 `@retikz/vanilla` 的 `SceneViewOptions`）：`renderer`、`width`、`height`、`idPrefix`、`animate`、`snapshotAt`、`handlers`、`compile`、`reconciler`。
 - **React 宿主专属属性**：
 
@@ -36,7 +36,7 @@ SVG 渲染会为渐变、图案、阴影、箭头与裁剪生成 `<defs>` 引用
 
 `ThemeProvider` 接收可选的 `theme`（稀疏 `IRTheme` 覆盖）与 `themeDefinitions`（自定义主题定义列表），支持任意深度嵌套：
 
-- **`theme` 合并顺序**：逐字段合并 `祖先 ThemeProvider` → `内层 ThemeProvider` → `输入 scene.theme`（`ir.theme`）→ `<Layout theme>`；未声明的字段继续沿用上层值，不会原地修改传入的 `ir`。
+- **`theme` 合并顺序**：逐字段合并 `祖先 ThemeProvider` → `内层 ThemeProvider` → `输入 scene.theme`（`ir.theme`）→ `<Layout theme>`；`tokens`、`dark` 与 `defaults` 均按嵌套字段递归合并，未声明的字段继续沿用上层值，不会原地修改传入的 `ir`。
 - **`themeDefinitions` 合并顺序**：按 `祖先 ThemeProvider` → `内层 ThemeProvider` → `Layout.compile.themeDefinitions` 的顺序拼接，重名检测由 `@retikz/core` 注册表统一处理。
 - 在业务组件中可通过 `useTheme()` 读取当前合并后的 `IRTheme`，通过 `useThemeDefinitions()` 读取当前合并后的定义列表。
 
@@ -46,9 +46,15 @@ import { Layout, Node, ThemeProvider } from '@retikz/react';
 
 const brandTheme = defineTheme({
   name: 'brand',
-  resolve: ({ mode }) => ({
-    semantic: {
-      guide: mode === 'dark' ? '#93c5fd' : '#1d4ed8',
+  resolve: () => ({
+    tokens: {
+      color: { emphasis: { primary: '#1d4ed8' } },
+    },
+    dark: {
+      color: { emphasis: { primary: '#93c5fd' } },
+    },
+    defaults: {
+      node: { style: { stroke: '$color.emphasis.primary' } },
     },
   }),
 });
@@ -56,8 +62,8 @@ const brandTheme = defineTheme({
 export const App = ({ dark }: { dark: boolean }) => (
   <ThemeProvider theme={{ name: 'brand', mode: dark ? 'dark' : 'light' }} themeDefinitions={[brandTheme]}>
     <Layout>
-      {/* Theme 提供 semantic / categorical 令牌供领域组件与主题解析消费；基础图元默认样式通过 Scope defaults 或显式 CSS 颜色指定 */}
-      <Node id="a" position={[0, 0]} style={{ stroke: '#1d4ed8' }}>
+      {/* Theme 提供抽象 Token 与全图 defaults；基础图元自动继承并可按需在 Scope 或实例上覆盖 */}
+      <Node id="a" position={[0, 0]}>
         Follows Provider
       </Node>
     </Layout>

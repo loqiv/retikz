@@ -16,7 +16,7 @@ export type WeaveBatchFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 WeaveBatch 经写时浅拷贝、索引刷新、阶段复用调度到三段提交/回滚的事务主链 */

@@ -3,10 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defineChannel, PlotWarningCode } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { bindMarkChannelDeliveries } from '../../src/pipeline/lower';
-import { MARK_REGISTRY, resolveChannelRegistry } from '../../src/providers';
-import { resolveMarkChannelResolution } from '../../src/resolve';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -411,22 +408,31 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     expect(collectNodes(root)[0].label).toEqual({ text: 'second', font: { size: 15 } });
   });
 
-  it('对自定义标签通道使用相同的注册表和依赖路径', () => {
+  it('对自定义标签通道使用相同的注册表与 MarkLowerDefinition.patch.nodeLabel 路径', () => {
     const definition = defineChannel<boolean>({
       channel: 'emphasis',
       bind: ctx => ({
         evaluate: row => ctx.read(row) === 'high',
       }),
-      deliver: {
-        nodeLabel: (label, value) => {
-          label.font = { ...label.font, weight: value ? 'bold' : 'normal' };
+    });
+    const emphasisPatch = defineMarkLower({
+      name: 'emphasis-label-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        nodeLabel: (label, ctx) => {
+          const value = ctx.labelChannel(ctx.labelIndex, 'emphasis');
+          if (typeof value === 'boolean') {
+            label.font = { ...label.font, weight: value ? 'bold' : 'normal' };
+          }
         },
       },
     });
+    const mark = { ...constantPoint({ channels: { emphasis: 'active' } }), lower: 'emphasis-label-patch' };
     const root = expandOf(
-      fixedDomains([constantPoint({ channels: { emphasis: 'active' } })]),
+      fixedDomains([mark]),
       { d: [{ active: 'high' }, { active: 'low' }] },
-      { ...opts, definitions: { channels: [definition] } },
+      { ...opts, definitions: { channels: [definition], markLowers: [emphasisPatch] } },
     );
     expect(collectNodes(root).map(node => node.label)).toEqual([
       { text: 'fixed', font: { weight: 'bold' } },
@@ -530,32 +536,39 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     expect(compile(encoded)).toEqual(compile(fixed));
   });
 
-  it('自定义标签投递支持属性删除提交、抛错时嵌套属性回滚、nodeLabel/pathLabel 宿主分派与缺失诊断归因计数', () => {
+  it('自定义标签补丁支持属性删除提交、抛错时嵌套属性回滚、nodeLabel/pathLabel 宿主分派与缺失诊断归因计数', () => {
     // 1. 成功时属性删除被完整同步到最终标签对象
     const stripDistance = defineChannel<boolean>({
       channel: 'stripDistance',
       bind: ctx => ({
         evaluate: row => ctx.read(row) === 'yes',
       }),
-      deliver: {
-        nodeLabel: (label, shouldStrip) => {
-          if (shouldStrip) delete label.distance;
+    });
+    const stripDistancePatch = defineMarkLower({
+      name: 'strip-distance-patch',
+      mode: 'patch',
+      patch: {
+        nodeLabel: (label, ctx) => {
+          if (ctx.labelChannel(ctx.labelIndex, 'stripDistance') === true) delete label.distance;
         },
-        pathLabel: (label, shouldStrip) => {
-          if (shouldStrip) delete label.distance;
+        pathLabel: (label, ctx) => {
+          if (ctx.labelChannel(ctx.labelIndex, 'stripDistance') === true) delete label.distance;
         },
       },
     });
 
     const nodeDeletionRoot = expandOf(
       fixedDomains([
-        constantPoint(
-          { channels: { stripDistance: 'flag' } },
-          { text: 'fixed', distance: 12, font: { weight: 'normal' } },
-        ),
+        {
+          ...constantPoint(
+            { channels: { stripDistance: 'flag' } },
+            { text: 'fixed', distance: 12, font: { weight: 'normal' } },
+          ),
+          lower: 'strip-distance-patch',
+        },
       ]),
       { d: [{ flag: 'yes' }, { flag: 'no' }] },
-      { ...opts, definitions: { channels: [stripDistance] } },
+      { ...opts, definitions: { channels: [stripDistance], markLowers: [stripDistancePatch] } },
     );
     const nodeLabels = collectNodes(nodeDeletionRoot).map(node => node.label as IRNodeLabel);
     expect(nodeLabels[0]).not.toHaveProperty('distance');
@@ -574,6 +587,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       marks: [
         {
           type: 'path',
+          lower: 'strip-distance-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             label: { channels: { stripDistance: 'flag' } },
@@ -590,13 +604,13 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
           { x: 1, y: 1, flag: 'yes' },
         ],
       },
-      { ...opts, definitions: { channels: [stripDistance] } },
+      { ...opts, definitions: { channels: [stripDistance], markLowers: [stripDistancePatch] } },
     );
     const [pathLabel] = collectPaths(pathRoot).map(path => path.label as { text: string; distance?: number });
     expect(pathLabel.text).toBe('series');
     expect(pathLabel).not.toHaveProperty('distance');
 
-    // 3. 自定义标签写入器原地修改嵌套 font.weight 再抛错时，原嵌套对象不被污染且保留 cause
+    // 3. 自定义标签补丁原地修改嵌套 font.weight 再抛错时，原嵌套对象不被污染且保留 cause
     const rawLabelBoom = new Error('writer exploded');
     const throwingLabelChannel = defineChannel<string>({
       channel: 'boomFont',
@@ -606,62 +620,58 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
           return typeof raw === 'string' ? raw : undefined;
         },
       }),
-      deliver: {
-        nodeLabel: (label, value) => {
-          if (label.font !== undefined) {
+    });
+    let liveEmittedLabel: IRNodeLabel | undefined;
+    let liveEmittedFont: IRNodeLabel['font'] | undefined;
+    const throwingLabelPatch = defineMarkLower({
+      name: 'boom-font-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: node => {
+          liveEmittedLabel = node.label as IRNodeLabel | undefined;
+          liveEmittedFont = liveEmittedLabel?.font;
+        },
+        nodeLabel: (label, ctx) => {
+          const value = ctx.labelChannel(ctx.labelIndex, 'boomFont');
+          if (label.font !== undefined && typeof value === 'string') {
             label.font.weight = 'bold';
             label.font.family = value;
           }
+          label.opacity = 0.25;
+          delete (label as { position?: unknown }).position;
           throw rawLabelBoom;
         },
       },
     });
+    const originalFont = { weight: 'normal' as const, family: 'sans' };
     const boomSpec = fixedDomains([
       {
         id: 'm1',
         type: 'point',
+        lower: 'boom-font-patch',
         encodings: { position: { x: { value: 0 }, y: { value: 0 } }, label: { channels: { boomFont: 'tone' } } },
-        properties: { label: { text: 'fixed', font: { weight: 'normal', family: 'sans' } } },
+        properties: { label: { text: 'fixed', position: 'top', font: originalFont } },
       },
     ]);
-    const resolution = resolveMarkChannelResolution(boomSpec.marks[0], {
-      resolveScaleMapping: () => {
-        throw new Error('unused');
-      },
-      plot: boomSpec,
-      rows: [{ tone: 'mono' }],
-      model: [{ name: 'tone', type: 'categorical' }],
-      registries: {
-        channels: resolveChannelRegistry({ custom: [throwingLabelChannel] }),
-        marks: MARK_REGISTRY,
-      },
-      defaultColor: '#000',
-      resolveChannelScale: () => {
-        throw new Error('unused');
-      },
-      resolveCategoryDomain: () => [],
-      resolveColorScheme: () => () => '#000',
-    });
-    const deliveries = bindMarkChannelDeliveries(resolution.bindings);
-    const originalFont = { weight: 'normal' as const, family: 'sans' };
-    const targetLabel: IRNodeLabel = { text: 'fixed', font: originalFont };
     let caughtLabelError: unknown;
     try {
-      deliveries.nodeLabelDeliveries?.[0]?.[0]?.deliver(targetLabel, 'mono', {
-        mark: boomSpec.marks[0],
-        row: { tone: 'mono' },
-      });
+      expandOf(
+        boomSpec,
+        { d: [{ tone: 'mono' }] },
+        { ...opts, definitions: { channels: [throwingLabelChannel], markLowers: [throwingLabelPatch] } },
+      );
     } catch (error) {
       caughtLabelError = error;
     }
     expect(caughtLabelError).toBeInstanceOf(Error);
-    expect((caughtLabelError as Error).message).toMatch(
-      /Mark "m1" label\[0\]\.boomFont: label channel delivery failed/,
-    );
+    expect((caughtLabelError as Error).message).toMatch(/Mark "m1" label\[0\]: mark lower label patch failed/);
     expect((caughtLabelError as Error & { cause?: unknown }).cause).toBe(rawLabelBoom);
-    // 嵌套 font 对象原地修改已被完整回滚，未污染原对象引用
-    expect(originalFont).toEqual({ weight: 'normal', family: 'sans' });
-    expect(targetLabel.font).toEqual({ weight: 'normal', family: 'sans' });
+    // 校验的是实际已发射的 live Core IRNodeLabel 与其嵌套 font 引用，证明草稿隔离在抛错时完整回滚
+    expect(liveEmittedLabel).toBeDefined();
+    expect(liveEmittedLabel).toMatchObject({ text: 'fixed', position: 'top' });
+    expect(liveEmittedLabel?.opacity).toBeUndefined();
+    expect(liveEmittedFont).toEqual({ weight: 'normal', family: 'sans' });
 
     // 4. 方法形态自定义标签 evaluate 访问 this.descriptor 时保持 receiver 不丢失
     const methodReceiverChannel = defineChannel<string>({
@@ -669,7 +679,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       bind: ctx => ({
         descriptor: {
           channel: 'methodTag',
-          field: ctx.field,
+          field: ctx.field.name,
           scaleType: 'ordinal',
           domain: ['ok'],
           range: ['#2563eb'],
@@ -678,9 +688,15 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
           return this.descriptor && ctx.read(row) === 'ok' ? '#2563eb' : undefined;
         },
       }),
-      deliver: {
-        nodeLabel: (label, value) => {
-          label.textColor = value;
+    });
+    const methodReceiverPatch = defineMarkLower({
+      name: 'method-tag-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        nodeLabel: (label, ctx) => {
+          const value = ctx.labelChannel(ctx.labelIndex, 'methodTag');
+          if (typeof value === 'string') label.textColor = value as `#${string}`;
         },
       },
     });
@@ -688,6 +704,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       {
         id: 'mRecv',
         type: 'point',
+        lower: 'method-tag-patch',
         encodings: { position: { x: { value: 0 }, y: { value: 0 } }, label: { channels: { methodTag: 'flag' } } },
         properties: { label: { text: 'fixed' } },
       },
@@ -695,12 +712,12 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     const receiverRoot = expandOf(
       receiverSpec,
       { d: [{ flag: 'ok' }] },
-      { ...opts, definitions: { channels: [methodReceiverChannel] } },
+      { ...opts, definitions: { channels: [methodReceiverChannel], markLowers: [methodReceiverPatch] } },
     );
     const [receiverLabel] = collectNodes(receiverRoot).map(node => node.label as IRNodeLabel);
     expect(receiverLabel.textColor).toBe('#2563eb');
 
-    // 5. 自定义 node 宿主投递器抛出原始 Error 时统一包装并保留 cause
+    // 5. 自定义 node 补丁抛出原始 Error 时统一包装并保留 cause
     const rawNodeBoom = new Error('node writer exploded');
     const throwingNodeChannel = defineChannel<string>({
       channel: 'boomNode',
@@ -710,8 +727,14 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
           return typeof raw === 'string' ? raw : undefined;
         },
       }),
-      deliver: {
-        node: () => {
+    });
+    const throwingNodePatch = defineMarkLower({
+      name: 'boom-node-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (_node, ctx) => {
+          ctx.channel('boomNode');
           throw rawNodeBoom;
         },
       },
@@ -720,17 +743,22 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       {
         id: 'mNodeBoom',
         type: 'point',
+        lower: 'boom-node-patch',
         encodings: { position: { x: { value: 0 }, y: { value: 0 } }, channels: { boomNode: 'tone' } },
       },
     ]);
     let caughtNodeError: unknown;
     try {
-      expandOf(nodeBoomSpec, { d: [{ tone: 'x' }] }, { ...opts, definitions: { channels: [throwingNodeChannel] } });
+      expandOf(
+        nodeBoomSpec,
+        { d: [{ tone: 'x' }] },
+        { ...opts, definitions: { channels: [throwingNodeChannel], markLowers: [throwingNodePatch] } },
+      );
     } catch (error) {
       caughtNodeError = error;
     }
     expect(caughtNodeError).toBeInstanceOf(Error);
-    expect((caughtNodeError as Error).message).toMatch(/Mark "mNodeBoom" channel "boomNode": channel delivery failed/);
+    expect((caughtNodeError as Error).message).toMatch(/Mark "mNodeBoom" lower "boom-node-patch": node patch failed/);
     expect((caughtNodeError as Error & { cause?: unknown }).cause).toBe(rawNodeBoom);
 
     // 6. 缺失值行级诊断归因与计数精确（channel = 'label.safeTag', labelIndex = 0, affectedRows = 2）
@@ -742,9 +770,15 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
           return typeof raw === 'string' ? raw : undefined;
         },
       }),
-      deliver: {
-        nodeLabel: (label, value) => {
-          label.textColor = value;
+    });
+    const safeLabelPatch = defineMarkLower({
+      name: 'safe-tag-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        nodeLabel: (label, ctx) => {
+          const value = ctx.labelChannel(ctx.labelIndex, 'safeTag');
+          if (typeof value === 'string') label.textColor = value as `#${string}`;
         },
       },
     });
@@ -752,6 +786,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       {
         id: 'mDiag',
         type: 'point',
+        lower: 'safe-tag-patch',
         encodings: { position: { x: { value: 0 }, y: { value: 0 } }, label: { channels: { safeTag: 'tone' } } },
         properties: { label: { text: 'fixed' } },
       },
@@ -761,7 +796,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       { d: [{ tone: '#111' }, { tone: null }, { tone: undefined }] },
       {
         ...opts,
-        definitions: { channels: [safeLabelChannel] },
+        definitions: { channels: [safeLabelChannel], markLowers: [safeLabelPatch] },
         warnings: Object.values(PlotWarningCode),
         textMeasurer: measureLabel,
       },
@@ -772,7 +807,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     expect(labelWarning?.labelIndex).toBe(0);
     expect(labelWarning?.field).toBe('tone');
 
-    // 7. 稀疏多标签隔离回归：label[0] 缺失被跳过、label[1] 自定义 writer 改嵌套 font 后抛错时，nodeLabel 与 pathLabel 双宿主均不污染基础配置并保留精确下标 label[1]
+    // 7. 稀疏多标签隔离回归：label[0] 缺失被跳过、label[1] 自定义补丁改嵌套 font 后抛错时，nodeLabel 与 pathLabel 双宿主均不污染基础配置并保留精确下标 label[1]
     const dualHostBoom = new Error('dual-host boom');
     const dualThrowingChannel = defineChannel<string>({
       channel: 'dualBoom',
@@ -782,13 +817,19 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
           return typeof raw === 'string' ? raw : undefined;
         },
       }),
-      deliver: {
-        nodeLabel: (label, value) => {
-          if (label.font !== undefined) label.font.family = value;
+    });
+    const dualThrowingPatch = defineMarkLower({
+      name: 'dual-boom-patch',
+      mode: 'patch',
+      patch: {
+        nodeLabel: (label, ctx) => {
+          const value = ctx.labelChannel(ctx.labelIndex, 'dualBoom');
+          if (label.font !== undefined && typeof value === 'string') label.font.family = value;
           throw dualHostBoom;
         },
-        pathLabel: (label, value) => {
-          if (label.font !== undefined) label.font.family = value;
+        pathLabel: (label, ctx) => {
+          const value = ctx.labelChannel(ctx.labelIndex, 'dualBoom');
+          if (label.font !== undefined && typeof value === 'string') label.font.family = value;
           throw dualHostBoom;
         },
       },
@@ -799,6 +840,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       {
         id: 'mSparseNode',
         type: 'point',
+        lower: 'dual-boom-patch',
         encodings: {
           position: { x: { value: 0 }, y: { value: 0 } },
           label: [{ text: 'missingText' }, { channels: { dualBoom: 'tone' } }],
@@ -811,13 +853,13 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       expandOf(
         sparseNodeSpec,
         { d: [{ missingText: null, tone: 'mutated' }] },
-        { ...opts, definitions: { channels: [dualThrowingChannel] } },
+        { ...opts, definitions: { channels: [dualThrowingChannel], markLowers: [dualThrowingPatch] } },
       );
     } catch (error) {
       sparseNodeErr = error;
     }
     expect(sparseNodeErr).toBeInstanceOf(Error);
-    expect((sparseNodeErr as Error).message).toMatch(/Mark "mSparseNode" label\[1\]\.dualBoom/);
+    expect((sparseNodeErr as Error).message).toMatch(/Mark "mSparseNode" label\[1\]/);
     expect((sparseNodeErr as Error & { cause?: unknown }).cause).toBe(dualHostBoom);
     expect(sparseNodeFont).toEqual({ weight: 'normal', family: 'sans' });
 
@@ -835,6 +877,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
         {
           id: 'mSparsePath',
           type: 'path',
+          lower: 'dual-boom-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             label: [{ text: 'missingText' }, { channels: { dualBoom: 'tone' } }],
@@ -853,13 +896,13 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
             { x: 1, y: 1, missingText: null, tone: 'mutated' },
           ],
         },
-        { ...opts, definitions: { channels: [dualThrowingChannel] } },
+        { ...opts, definitions: { channels: [dualThrowingChannel], markLowers: [dualThrowingPatch] } },
       );
     } catch (error) {
       sparsePathErr = error;
     }
     expect(sparsePathErr).toBeInstanceOf(Error);
-    expect((sparsePathErr as Error).message).toMatch(/Mark "mSparsePath" label\[1\]\.dualBoom/);
+    expect((sparsePathErr as Error).message).toMatch(/Mark "mSparsePath" label\[1\]/);
     expect((sparsePathErr as Error & { cause?: unknown }).cause).toBe(dualHostBoom);
     expect(sparsePathFont).toEqual({ weight: 'normal', family: 'sans' });
   });

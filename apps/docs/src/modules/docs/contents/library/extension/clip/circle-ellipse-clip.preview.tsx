@@ -1,7 +1,8 @@
+import type { CssColorValue } from '@retikz/core';
 import { circleClipDefinition, ellipseClipDefinition } from '@retikz/extension';
 import { Layout, Node, Scope, Text } from '@retikz/react';
 
-const clippedContent = (centerX: number, background: string, stripe: string) => (
+const clippedContent = (centerX: number, background: CssColorValue, stripe: CssColorValue) => (
   <Node
     position={[centerX, 0]}
     shape="rectangle"

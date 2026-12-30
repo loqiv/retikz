@@ -18,7 +18,7 @@ const hashKey = (key: string): string => {
 };
 
 /** 精确判断两份阴影配置是否完全一致（用于区分短哈希碰撞） */
-export const isSameShadow = (left: CanonicalDropShadow, right: CanonicalDropShadow): boolean =>
+export const isShadowEqual = (left: CanonicalDropShadow, right: CanonicalDropShadow): boolean =>
   left.offsetX === right.offsetX &&
   left.offsetY === right.offsetY &&
   left.blur === right.blur &&
@@ -26,7 +26,7 @@ export const isSameShadow = (left: CanonicalDropShadow, right: CanonicalDropShad
   left.opacity === right.opacity;
 
 /** 根据阴影配置生成稳定的短哈希，用于拼接去重后的 SVG 滤镜 ID */
-export const shadowHash = (shadow: CanonicalDropShadow): string =>
+export const formatShadowHash = (shadow: CanonicalDropShadow): string =>
   hashKey(JSON.stringify([shadow.offsetX, shadow.offsetY, shadow.blur ?? null, shadow.color, shadow.opacity ?? null]));
 
 /** 构建带指定 ID 的投影 `<filter>` 节点，合并外扩视口与引用图元的局部边界以防阴影被裁切 */

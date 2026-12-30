@@ -7,7 +7,7 @@ Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers 
 
 ## Materializing defaults and sharing the track solver
 
-During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={95}>`resolveTrackLayout`</ApiSourceLink> and <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={68}>`materializeTrackLayoutTracks`</ApiSourceLink> fill track definitions up to `Math.max(tracks.length, maxItemSlotCount)`: slot `0` defaults to `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`, and slots `>= 1` default to `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`.
+During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={96}>`resolveTrackLayout`</ApiSourceLink> and <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={69}>`materializeTrackLayoutTracks`</ApiSourceLink> fill track definitions up to `Math.max(tracks.length, maxItemSlotCount)`: slot `0` defaults to `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`, and slots `>= 1` default to `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`.
 
 `TrackLayout` then shares the same track solver primitives as `GridLayout`—<ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={112}>`calculateLayoutTrackProfiles`</ApiSourceLink> and <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={246}>`applyFractionTrackSizes`</ApiSourceLink>:
 

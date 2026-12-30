@@ -8,8 +8,8 @@ import { evaluationFlowI18n } from './evaluation-flow.i18n';
 /** 逐帧比较同一子项的宽度、候选几何、待提交位移和正式位置 */
 const EvaluationFlow: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => {
   const { titles, captions } = evaluationFlowI18n[lang];
-  const label = { stroke: 'none', fill: 'none', font: { size: 13 } };
-  const guide = { stroke: 'gray', dashPattern: [2, 3] };
+  const label = { stroke: 'none' as const, fill: 'none' as const, font: { size: 13 } };
+  const guide = { stroke: 'gray' as const, dashPattern: [2, 3] };
   return (
     <Layout style={{ maxWidth: '100%', height: 'auto' }}>
       {titles.map((title, index) => (

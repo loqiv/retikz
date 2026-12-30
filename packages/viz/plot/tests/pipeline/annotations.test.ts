@@ -5,11 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { defineChannel } from '../../src/contract';
-import { createCartesianCoordinate } from '../../src/geometry';
 import { preparePlotData } from '../../src/pipeline/compile';
 import { createPlotLineageLocator, lowerPlotWithLineage } from '../../src/pipeline/lineage';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { MARK_REGISTRY } from '../../src/providers';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
+import { createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlotMark } from '../../src/schemas';
 import { MarkSchema, PlotSchema, PointMarkSchema } from '../../src/schemas';
@@ -92,6 +91,7 @@ describe('独立注释', () => {
       { ...point, properties: { text: 'target', font: { size: 24 } } },
       {
         ...point,
+        lower: 'test-width-patch',
         encodings: { ...point.encodings, shape: 'shape', channels: { testWidth: 'shape' } },
         properties: {},
       },
@@ -100,13 +100,19 @@ describe('独立注释', () => {
     const custom = defineChannel<number>({
       channel: 'testWidth',
       bind: () => ({ evaluate }),
-      deliver: {
-        node: (node, value) => {
-          node.style = { ...node.style, strokeWidth: value };
+    });
+    const customPatch = defineMarkLower({
+      name: 'test-width-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('testWidth');
+          if (typeof value === 'number') node.style = { ...node.style, strokeWidth: value };
         },
       },
     });
-    const options = { textMeasurer: measureLabel, definitions: { channels: [custom] } };
+    const options = { textMeasurer: measureLabel, definitions: { channels: [custom], markLowers: [customPatch] } };
     const output = nodes(lowerPlotCandidate(source, { data: [] }, options).child);
 
     expect(output).toHaveLength(2);
@@ -202,15 +208,16 @@ describe('独立注释', () => {
 
   it('使用声明的坐标角色和边缘的最终反转范围', () => {
     const scale: PositionScale = {
-      coordinate: value => Number(value) * 10,
-      domain: () => [0, 10],
+      map: value => Number(value) * 10,
+      domain: [0, 10],
       bandwidth: 0,
       step: 0,
-      range: () => [100, -20],
+      continuity: 'continuous',
+      range: [100, -20],
       ticks: () => ({ values: [], labels: [] }),
     };
     const base = createCartesianCoordinate(scale, scale);
-    const frame: CoordinateFrame = { ...base, roles: ['x', 'y'], roleScales: { x: scale, y: scale } };
+    const frame: CoordinateFrame = { ...base, roles: { x: { scale }, y: { scale } } };
     const mark = PointMarkSchema.parse({
       type: 'point',
       encodings: { position: { x: { edge: 'end' }, y: { value: 2 } } },
@@ -218,8 +225,7 @@ describe('独立注释', () => {
       contributeToDomain: false,
     });
     expect(nodes(lowerGeometry(mark, frame, {})!)[0].position).toEqual([-20, 20]);
-    const { projectMappedRoles: _project, ...unsupported } = frame;
-    expect(() => lowerGeometry(mark, unsupported, {})).toThrow(/projection/i);
+    expect(() => lowerGeometry(mark, { ...frame, projectPoint: () => null }, {})).toThrow(/projection/i);
   });
 
   it('除非选择加入，否则不会让常量或数据绑定注释扩展推断域，且无行时可贡献显式字面量域', () => {

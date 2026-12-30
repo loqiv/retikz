@@ -3,7 +3,7 @@ import { createOpenStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { createExcludedNameSchema } from '../_shared';
+import { buildExcludedNameSchema } from '../_shared';
 import { BuiltinShape, DiamondShapeRefSchema, PolygonShapeRefSchema } from './shape';
 
 /** 连接面内置关键字：Self 是编译期保留语义，Circle 由内置 boundary provider 解析 */
@@ -56,7 +56,7 @@ export const EllipseBoundaryRefSchema = strictObject({
 
 /** 自定义连接面或自定义形状回退引用 */
 export const CustomBoundaryRefSchema = strictObject({
-  type: createExcludedNameSchema(
+  type: buildExcludedNameSchema(
     [BuiltinBoundary.Self, ...Object.values(BuiltinShape)],
     'Built-in boundary type must match its built-in params schema.',
   ).describe('Custom boundary or shape name registered via CompileOptions.boundaries or CompileOptions.shapes.'),

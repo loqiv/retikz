@@ -131,15 +131,15 @@ export const calculateNodeLabelExtentPoints = (
   const rad = layout.geometry.rect.rotate ?? 0;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
-  const pts: Array<Position> = [];
+  const points: Array<Position> = [];
 
-  for (const lab of layout.labels) {
+  for (const label of layout.labels) {
     // ⚡以标量中心和角点符号直接生成包络，省去中心坐标与四角偏移的临时数组
-    const lx = cx + lab.centerOffset[0];
-    const ly = cy + lab.centerOffset[1];
-    const halfW = lab.lineLayout.width / 2;
-    const halfH = lab.lineLayout.height / 2;
-    const labelRad = lab.rotateDeg * DEG_TO_RAD;
+    const lx = cx + label.centerOffset[0];
+    const ly = cy + label.centerOffset[1];
+    const halfW = label.lineLayout.width / 2;
+    const halfH = label.lineLayout.height / 2;
+    const labelRad = label.rotateDeg * DEG_TO_RAD;
     const labelCos = Math.cos(labelRad);
     const labelSin = Math.sin(labelRad);
     for (let corner = 0; corner < 4; corner++) {
@@ -148,16 +148,16 @@ export const calculateNodeLabelExtentPoints = (
       const px = lx + offsetX * labelCos - offsetY * labelSin;
       const py = ly + offsetX * labelSin + offsetY * labelCos;
       if (rad === 0) {
-        pts.push([px, py]);
+        points.push([px, py]);
       } else {
         const dx = px - cx;
         const dy = py - cy;
-        pts.push([cx + dx * cos - dy * sin, cy + dx * sin + dy * cos]);
+        points.push([cx + dx * cos - dy * sin, cy + dx * sin + dy * cos]);
       }
     }
   }
 
-  return pts;
+  return points;
 };
 
 /** 测量单个节点附属标签，不读取主体几何或附着配置 */
@@ -166,17 +166,12 @@ export const measureNodeLabel = (
   context: Pick<NodeCompileContext, 'measureText' | 'texLowering'>,
 ): MeasuredNodeLabel => {
   const { measureText, texLowering } = context;
-  const lineLayout = layoutTextBlock(
-    canon.text.lines,
-    {
-      lineHeight: canon.text.lineHeight,
-      textWrap: canon.text.textWrap,
-      textOverflow: canon.text.textOverflow,
-      maxTextWidth: canon.text.maxTextWidth,
-    },
-    { measureText, lowerTex: texLowering?.lowerTex, font: canon.text.font, warn: texLowering?.warn },
-  );
   return {
-    lineLayout,
+    lineLayout: layoutTextBlock(canon.text.lines, canon.text, {
+      measureText,
+      lowerTex: texLowering?.lowerTex,
+      font: canon.text.font,
+      warn: texLowering?.warn,
+    }),
   };
 };

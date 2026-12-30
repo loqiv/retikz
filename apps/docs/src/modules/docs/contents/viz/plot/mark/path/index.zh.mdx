@@ -199,18 +199,18 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 `curve` 决定相邻点如何连接。直线和阶梯线强调观测间的变化，平滑曲线改变点之间的走向；不同曲线不一定都穿过原始点。灰色数据点仅用于比较曲线和原始位置。
 
-描边色、线宽、虚线和透明度控制路径外观。极坐标下 `monotoneX`、`monotoneY` 按 `linear` 处理。
+描边色、线宽、虚线和透明度控制路径外观。`monotoneX`、`monotoneY` 等平滑曲线统一直接作用于投影后的屏幕点，不按坐标系静默降级。
 
-| 属性                  | 含义             | 说明                                                                                      |
-| --------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
-| `curve`               | 连接方式         | 默认 `linear`；可选择阶梯或平滑曲线。极坐标中的 `monotoneX`、`monotoneY` 按 `linear` 处理 |
-| `dashOffset`          | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，作为固定属性配置                                       |
-| `lineCap`、`lineJoin` | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；作为固定属性配置            |
-| `stroke`              | 描边颜色         | 支持字段或常量；需要强制常量时使用 `{ kind: 'constant', value }`                          |
-| `strokeWidth`         | 描边宽度         | 支持常量或字段映射，值非负                                                                |
-| `dashPattern`         | 虚线间隔         | 数值数组交替指定实线段与间隔长度；示例的虚线开关控制此属性                                |
-| `opacity`             | 透明度           | 控制整体或填充、描边的不透明度                                                            |
-| `closed`              | 首尾连接         | 是否把末点连回首点；不决定两点之间采用哪种曲线                                            |
+| 属性                  | 含义             | 说明                                                                           |
+| --------------------- | ---------------- | ------------------------------------------------------------------------------ |
+| `curve`               | 连接方式         | 默认 `linear`；可选择阶梯或平滑曲线（平滑样条直接作用于投影后的屏幕点）        |
+| `dashOffset`          | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，作为固定属性配置                            |
+| `lineCap`、`lineJoin` | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；作为固定属性配置 |
+| `stroke`              | 描边颜色         | 支持字段或常量；需要强制常量时使用 `{ kind: 'constant', value }`               |
+| `strokeWidth`         | 描边宽度         | 支持常量或字段映射，值非负                                                     |
+| `dashPattern`         | 虚线间隔         | 数值数组交替指定实线段与间隔长度；示例的虚线开关控制此属性                     |
+| `opacity`             | 透明度           | 控制整体或填充、描边的不透明度                                                 |
+| `closed`              | 首尾连接         | 是否把末点连回首点；不决定两点之间采用哪种曲线                                 |
 
 固定 `fill`、`stroke` 可使用 CSS 颜色、结构化 Paint 或 0–1 的主色权重（`0` 也是有效值）。固定 `opacity: 0.6` 等价于 `{ overall: 0.6 }`；`encodings.opacity` 同样支持通道简写（等价于 `{ overall }`）或按 `overall`、`fill`、`stroke` 独立绑定，只覆盖对应的固定分量。
 
@@ -227,13 +227,13 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ### 闭合与填充
 
-`closed` 决定是否把末点连回首点：笛卡尔坐标默认开放，极坐标默认闭合。需要指定区域的下边界时使用 `closure`，再用 `fill` 设置填充颜色。
+`closed` 决定是否把末点连回首点：主角色非循环（如笛卡尔坐标、非整圆极坐标扇区）时默认开放，主角色为周期闭合（`roles.x.cyclic === true`，如整圆极坐标）时默认闭合。需要指定区域的下边界时使用 `closure`，再用 `fill` 设置填充颜色。
 
 下面比较开放路径、首尾闭合和固定基线。`baseline` 省略时，值轴 domain 包含 0 就使用 0，否则使用离 0 最近的边界。
 
 | 属性                          | 含义         | 说明                                                                            |
 | ----------------------------- | ------------ | ------------------------------------------------------------------------------- |
-| `closed`                      | 首尾连接     | 笛卡尔坐标默认 `false`，极坐标默认 `true`                                       |
+| `closed`                      | 首尾连接     | 主角色循环闭合（如整圆极坐标）默认 `true`，其余坐标默认 `false`                 |
 | `properties.closure`          | 静态闭合边界 | `cycle` 回到首点，`baseline` 回到固定基线；与 `encodings.closure.baseline` 互斥 |
 | `properties.closure.baseline` | 固定基线值   | 仅 `baseline` 使用；省略时取 0 或离 0 最近的值域边界                            |
 | `encodings.closure.baseline`  | 逐行基线字段 | 数据驱动的堆叠下边界字段；无需再写 `properties.closure`                         |
@@ -299,7 +299,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ## 错误与限制
 
-- 支持闭合路径能力（`supportsClosedPath`）的坐标系（如内置二维笛卡尔与极坐标）支持路径及闭合区域；未声明该能力的自定义二维坐标帧仅支持未设置 `closure` 且 `closed` 不为 `true` 的开放路径。
+- 具备绘图区的坐标系（未设置 `plotAreaGeometry: null`，如内置二维笛卡尔、极坐标及自定义二维坐标）均支持开放路径与闭合区域；一维等无二维绘图区的坐标系（`plotAreaGeometry: null`）会拒绝 `PathMark`。
 - `properties.projection` 由当前坐标系定义校验并消费（例如 `polar2D` 接受 `interpolation`）；在不支持的坐标系下显式设置会报错。
 - `color` 用于分类颜色，不接受连续或时间字段。
 - 闭合或填充路径不能给 `connectNulls` 传描边对象；改用 boolean。

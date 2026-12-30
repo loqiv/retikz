@@ -9,7 +9,6 @@ import type {
   LayoutBoundsContribution,
   LayoutMeasurementAxis,
   LayoutProposal,
-  MergedScopeDefaults,
   ScenePrimitive,
   Transform,
   CompositeArtifact,
@@ -49,11 +48,16 @@ export type SubtreeCompilation = {
   artifacts: Array<CompositeArtifact>;
 };
 
+/** 嵌套复合组件向父级报告不可写输出 ID 集合的局部发布器 */
+export type NestedIdsPublisher = (occurrence: CompileOccurrenceLocator, ids: ReadonlyMap<string, number>) => void;
+
 /** 子树调度继承的初始位置和执行策略，不持有工作区或会话 */
 export type SubtreeCompileOptions = {
   subtreeContext?: ContextEnvironment;
   /** 隔离试算沿用同一实例的元素阶段，不共享回调句柄 */
   compositeDispatcher?: CompositeElementDispatcher;
+  /** 嵌套输出向所属 Composite 报告声明 ID 的局部发布回调 */
+  publishNestedIds?: NestedIdsPublisher;
   /** 仅作用于本次执行根组件的需求 */
   measurementAxis?: LayoutMeasurementAxis;
   /** 查询 probe 在 Scope 出栈前读取最终引用环境，不向公共 context 暴露可变状态 */
@@ -66,8 +70,8 @@ export type SubtreeCompileOptions = {
   probe?: boolean;
   /** probe 继承的当前 scope chain */
   transformChains?: ReadonlyArray<Transform>;
-  /** probe 继承的有效默认配置 */
-  scopeDefaults?: MergedScopeDefaults;
+  /** probe 继承的完整作用域继承上下文（theme + scopeDefaults + defaults） */
+  inheritance?: CanonicalScopeInheritance;
   /** 当前 child 根 occurrence；省略时按 canonical IR path 分配 */
   occurrence?: CompileOccurrenceLocator;
   /** 当前执行的 composite 深度 */
@@ -119,6 +123,8 @@ export type SubtreeCompileHost = {
 /** 当前递归子树的继承环境和布局输入 */
 export type SubtreeCompileContext = {
   subtreeContext?: ContextEnvironment;
+  /** 嵌套输出向所属 Composite 报告声明 ID 的局部发布回调 */
+  publishNestedIds?: NestedIdsPublisher;
   /** 不发布语义贡献；true 表示需标记输出根，group 表示祖先分组已标记 */
   paintOnly?: true | 'group';
   /** 由无单一根图元的组件传播到其输出根 */
@@ -168,8 +174,20 @@ export type SubtreeCompileState = {
   artifacts: Array<CompositeArtifact>;
 };
 
+/** 创建当前递归子树的可变收集容器 */
+export const createSubtreeCompileState = (): SubtreeCompileState => ({
+  primitives: [],
+  geometries: [],
+  paths: [],
+  publications: [],
+  bounds: [],
+  allocations: [],
+  alignmentGuides: [],
+  artifacts: [],
+});
+
 /** 当前递归子树的输入环境与收集状态 */
-export type SubtreeCompileRuntime = {
+export type SubtreeCompileFrame = {
   /** 当前子树的稳定输入 */
   context: SubtreeCompileContext;
   /** 当前子树的可变收集容器 */

@@ -18,7 +18,7 @@ export type BuiltinNodePreviewValues = {
   /** 节点缩放比例 */
   scale: number;
   /** 阴影预设 */
-  shadow: 'none' | 'sm' | 'md' | 'lg' | 'xl';
+  shadow: 'none' | '$shadow.sm' | '$shadow.md' | '$shadow.lg' | '$shadow.xl';
   /** 颜色混合模式 */
   blendMode: 'overlay' | 'normal' | 'multiply' | 'screen';
 };

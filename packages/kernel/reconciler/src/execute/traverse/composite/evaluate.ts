@@ -31,17 +31,15 @@ import { cloneAndFreezeJson, formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';
-import { LayoutInstance, sameProposal } from '../../runtime';
-import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
-import type { SubtreeCompileRuntime } from '../subtree';
+import { LayoutDependencyRecorder, LayoutInstance, isLayoutProposalEqual } from '../../runtime';
+import { buildCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
+import type { SubtreeCompileFrame } from '../subtree';
 import { createCompositeCallbackContext } from './context';
 import { createCompositeDeclarations } from './declarations';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { reportOutputKeyWarnings } from './output-list';
 import type { CompositeProbeContext, CompositeProbeEnvironment, CompositeProbeTarget } from './probe';
 import type { CompositeMemoSlot } from './types';
-
-type CallbackFrame = Pick<SubtreeCompileRuntime, 'context'>;
 
 const wrapCompositeCallbackError = (
   thrown: unknown,
@@ -68,7 +66,7 @@ const snapshotCompositeCompileResult = (
   context: {
     definition: Pick<CompositeResolution, 'artifactSchema' | 'namespace' | 'type'>;
     probe: Pick<CompositeProbeContext, 'runtime' | 'owner' | 'key' | 'occurrence'>;
-    paintOnly?: SubtreeCompileRuntime['context']['paintOnly'];
+    paintOnly?: SubtreeCompileFrame['context']['paintOnly'];
   },
   memoSlot?: CompositeMemoSlot,
 ) => {
@@ -161,7 +159,7 @@ export const resolveCompositeCallable = (
 ) => {
   const { ir, irPath, occurrence } = target;
   const { compositeDepth, probe } = options;
-  const binding = bindComposite(ir, runtime.context.registries.compositeRegistry);
+  const binding = bindComposite(ir, runtime.env.registries.compositeRegistry);
   const { key } = binding;
   if (binding.kind === 'unregistered') {
     if (probe === true) {
@@ -181,10 +179,10 @@ export const resolveCompositeCallable = (
   }
 
   // 检查展开深度，并按定义的 schema 解析组件输入，交给同一定义的编译回调
-  if (compositeDepth >= runtime.context.limits.maxCompositeDepth) {
+  if (compositeDepth >= runtime.env.limits.maxCompositeDepth) {
     throw new RetikzReconcilerError(
       RetikzReconcilerErrorCode.Compile,
-      `COMPOSITE_NEST_TOO_DEEP: composite expansion exceeded ${runtime.context.limits.maxCompositeDepth} levels at ${formatPropertyPath(occurrence.sourcePath)}`,
+      `COMPOSITE_NEST_TOO_DEEP: composite expansion exceeded ${runtime.env.limits.maxCompositeDepth} levels at ${formatPropertyPath(occurrence.sourcePath)}`,
     );
   }
 
@@ -200,7 +198,7 @@ type CompositeLayoutOptions = {
 /** 同一声明只执行一次结构回调，选择只依赖对应提案的局部布局 */
 const layoutComposite = (
   callable: CompositeResolution,
-  frame: CallbackFrame,
+  frame: Pick<SubtreeCompileFrame, 'context'>,
   context: CompositeProbeContext,
   instance: LayoutInstance,
   options: CompositeLayoutOptions,
@@ -211,13 +209,14 @@ const layoutComposite = (
     instance.beginHistory(callable.layout, memoSlot?.history ?? instance.previousHistory);
   if (memoSlot) memoSlot.history = instance.currentHistory;
   let warnings: Array<CompileWarning> | undefined;
+  const recorder = new LayoutDependencyRecorder(instance.currentHistory !== undefined);
   const local = {
     ...context,
     checkWarning: (warning: CompileWarning) => {
       context.checkWarning?.(warning);
       if (warnings?.includes(warning)) return;
       (warnings ??= []).push(warning);
-      instance.recordWarning(warning);
+      recorder.recordWarning(warning);
     },
   };
   const stable = !!instance.currentHistory && !memoSlot?.memo && !frame.context.compositeInput?.bindings.length;
@@ -239,16 +238,20 @@ const layoutComposite = (
     }
   }
   const proposal = frame.context.layout?.childProposal ?? naturalLayoutProposal;
-  const previous = instance.layouts.find(item => sameProposal(item.proposal, proposal));
+  const previous = instance.layouts.find(item => isLayoutProposalEqual(item.proposal, proposal));
   if (previous && !measurementAxis) return { kind: 'layout', layout: previous.layout };
   warnings = undefined;
-  const stage = createCompositeCallbackContext(callable.source, frame, local, instance, { irPath, phase: 'layout' });
+  const stage = createCompositeCallbackContext(callable.source, frame, local, instance, {
+    irPath,
+    phase: 'layout',
+    recorder,
+  });
   try {
     if (!measurementAxis && stable && instance.previousHistory?.selected) {
-      const retained = instance.reuseLayout(proposal, stage.queries!.getEvidence());
+      const retained = instance.reuseLayout(proposal, stage.queries!.getOrCreateLayoutEvidence());
       if (retained) return { kind: 'layout', layout: retained };
     }
-    const dependencies = instance.startLayout(frame.context.inheritance);
+    const dependencies = recorder.begin(frame.context.inheritance);
     const callbackResult = callable.layout(
       instance.structure.value,
       measurementAxis ? { kind: 'contribution', proposal, axis: measurementAxis } : { kind: 'layout', proposal },
@@ -284,12 +287,12 @@ const layoutComposite = (
         alignmentGuides: alignmentGuides && snapshotAlignmentGuides(alignmentGuides, owner.label),
         placements: placements && Object.freeze(placements.map(p => Object.freeze({ ...p }))),
       });
-      stage.queries!.validate(snapshot);
+      stage.queries!.assertValidLayout(snapshot);
       instance.layouts.push({ proposal, layout: snapshot, warnings, dependencies });
       return { kind: 'layout' as const, layout: snapshot };
     });
   } finally {
-    instance.endLayout();
+    recorder.end();
     stage.finish();
   }
 };
@@ -297,7 +300,7 @@ const layoutComposite = (
 /** 串联 `prepare`、`layout` 与 `compose` 三阶段回调，并产出已校验的输出快照 */
 export const evaluateCompositeCallback = (
   callable: CompositeResolution,
-  frame: CallbackFrame,
+  frame: Pick<SubtreeCompileFrame, 'context'>,
   irPath: PropertyPath,
   context: CompositeProbeContext,
   options: { memoSlot?: CompositeMemoSlot; probe?: boolean } = {},
@@ -376,8 +379,8 @@ export const prepareCompositeMeasurement = (
   checkWarning: NonNullable<CompositeProbeContext['checkWarning']>,
 ) => {
   const compositeDepth = parent.compositeDepth + 1;
-  const { inputs, theme, scopeDefaults, scopeChain } = environment;
-  const irPath = createCompileChildPath([], 0);
+  const { inputs, inheritance, scopeChain } = environment;
+  const irPath = buildCompileChildPath([], 0);
   const instances = parent.runtime.state.composite.layoutInstances;
   const input = inputs ?? { source: child, bindings: [] };
   const instance = instances.get(input) ?? new LayoutInstance();
@@ -388,7 +391,7 @@ export const prepareCompositeMeasurement = (
   const { key } = callable;
   const owner = { label: "Composite '" + key + "' at " + formatCompileOccurrence(occurrence) };
   const runtime = parent.runtime.context.shouldCaptureArtifacts
-    ? { context: { ...parent.runtime.context, shouldCaptureArtifacts: false }, state: parent.runtime.state }
+    ? { ...parent.runtime, context: { ...parent.runtime.context, shouldCaptureArtifacts: false } }
     : parent.runtime;
   const context: CompositeProbeContext = {
     runtime,
@@ -404,7 +407,7 @@ export const prepareCompositeMeasurement = (
   const frame = {
     context: {
       compositeInput: input,
-      inheritance: { defaults: scopeDefaults, theme },
+      inheritance,
       pathPrefix: [],
       transformChains: scopeChain,
       subtreeContext: parent.subtreeContext,

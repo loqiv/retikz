@@ -6,13 +6,14 @@ import type {
 } from '../../../contract';
 import { visitSceneContent } from '../../../contract';
 import { strokePath } from '../../../providers';
-import { createContractViolationError, guardProviderOutput } from '../../../resolve';
+import { createContractViolationError, guardProviderOutput, resolveStrokePathProviders } from '../../../resolve';
 import { snapshotProviderOutputJson, snapshotScenePrimitives } from '../../_shared';
+import { emitPathHostLabels } from '../label';
 import { emitStrokePath, wrapPathPrimitiveOutput } from '../stroke';
 import type { PreparedStrokePathCompilation } from '../stroke';
 import type { BoundPathResolution, PathCompileContext, PathEmitOutput } from '../types';
 import type { PathSelection } from './layout';
-import { createPathServices, resolveExposedPath } from './layout';
+import { resolveExposedPath } from './layout';
 
 /** ⚡只复制宿主已生成的 JSON 描边数据，保留共享引用与 undefined，避免通用结构化克隆开销 */
 const cloneStrokeOutput = (output: PathEmitOutput): PathEmitOutput => {
@@ -54,11 +55,28 @@ export const emitDefinedPath = (
   const { parts, outputInput, transforms } = selection;
   const allowedResourceIds = new Set<string>();
   const hostClips = new WeakMap<object, ScenePrimitive>();
-  const { labels, contextOf, strokeOf } = createPathServices(resolution, context);
+  const strokeEmitContext = {
+    round,
+    options: {
+      registerPaint: context.registerPaint,
+      registerClipPath: context.registerClipPath,
+    },
+  };
+  const resolveHostStroke = () =>
+    resolution.stroke === undefined
+      ? resolveStrokePathProviders(resolution, {
+          isInlineMathEnabled: context.lowerTex !== undefined,
+          warn: (code, message) => context.onWarn({ code, message, path: resolution.irPath }),
+          theme: context.theme,
+          ...context.registries,
+          round,
+          irPath: resolution.irPath,
+        })
+      : { ...resolution, stroke: resolution.stroke };
   const cache = new Map<object, Array<ScenePrimitive>>();
   let stroke = prepared;
   let active = true;
-  const check = () => {
+  const assertActive = () => {
     if (!active) throw createContractViolationError('Expired Path emit context.');
   };
   const registerPaint: PathCompileContext['registerPaint'] = paint => {
@@ -104,33 +122,19 @@ export const emitDefinedPath = (
   };
 
   const emitPart = (part: PathLayoutPart<'stroke' | 'labels'>) => {
-    check();
+    assertActive();
     const slot = parts.get(part);
     if (!slot) throw createContractViolationError('Path part must belong to the selected layout.');
     let primitives = cache.get(part);
     if (!primitives) {
-      if (slot.kind === 'labels') primitives = labels.emitLabels(slot.items, context.registerClipPath);
+      if (slot.kind === 'labels') primitives = emitPathHostLabels(resolution, slot.items, context);
       else {
         const source = slot.derived
           ? slot.source
           : resolution === slot.source || resolution.canonicalPath === slot.source.canonicalPath
             ? slot.source
-            : strokeOf(resolution);
-        const local = contextOf(source);
-        const emit = emitStrokePath(
-          source,
-          slot.layout,
-          {
-            ...local,
-            options: {
-              ...local.options,
-              registerPaint: context.registerPaint,
-              registerClipPath: context.registerClipPath,
-              resources,
-            },
-          },
-          slot.derived ? undefined : prepared?.emit,
-        );
+            : resolveHostStroke();
+        const emit = emitStrokePath(source, slot.layout, strokeEmitContext, slot.derived ? undefined : prepared?.emit);
         if (!slot.derived) stroke = { layout: prepared?.layout, emit };
         const raw = emit.overall?.primitives ?? [];
         primitives =
@@ -159,15 +163,15 @@ export const emitDefinedPath = (
   const exposedPath = resolveExposedPath(resolution);
   const api: PathDefinitionEmitContext = {
     get path() {
-      check();
+      assertActive();
       return exposedPath;
     },
     round: value => {
-      check();
+      assertActive();
       return round(value);
     },
     get appearance() {
-      check();
+      assertActive();
       return getOrCreateAppearance();
     },
     emitPart,

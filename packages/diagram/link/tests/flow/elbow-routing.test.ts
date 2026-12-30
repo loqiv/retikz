@@ -107,7 +107,7 @@ describe('Flow 单弯头铣削', () => {
       }),
     ).toThrow(
       expect.objectContaining({
-        cause: expect.objectContaining({ code: RetikzLinkErrorCode.FlowLayoutCapabilityUnsupported }),
+        code: RetikzLinkErrorCode.FlowLayoutCapabilityUnsupported,
       }),
     );
     expect(calls).toBe(priorCalls);

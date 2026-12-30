@@ -43,7 +43,7 @@ describe('分散 Chart 精确的 Source schema', () => {
         lineCap: 'round',
         lineJoin: 'bevel',
         font: { family: 'sans-serif', size: 12 },
-        shadow: 'sm',
+        shadow: '$shadow.sm',
         blendMode: 'multiply',
       }),
     ).toMatchObject({
@@ -51,7 +51,7 @@ describe('分散 Chart 精确的 Source schema', () => {
       dashOffset: 2,
       lineCap: 'round',
       lineJoin: 'bevel',
-      shadow: 'sm',
+      shadow: '$shadow.sm',
       blendMode: 'multiply',
     });
 

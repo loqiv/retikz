@@ -17,8 +17,8 @@ const IntegrationDemo: FC<IntegrationDemoProps> = props => {
     <Layout viewBox={{ x: -65, y: -65, width: 330, height: 155 }}>
       <Scope
         defaults={{
-          node: { style: { fill: 'lightskyblue', shadow: 'lg' } },
-          path: { style: { fill: 'lightskyblue', shadow: 'lg' } },
+          node: { style: { fill: 'lightskyblue', shadow: '$shadow.lg' } },
+          path: { style: { fill: 'lightskyblue', shadow: '$shadow.lg' } },
         }}
       >
         <Node position={[0, 0]} layout={{ minimumSize: 75 }}>

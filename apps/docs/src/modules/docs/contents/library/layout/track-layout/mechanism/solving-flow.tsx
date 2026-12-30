@@ -16,7 +16,7 @@ export type SolvingFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 TrackLayout 初测非空槽、折流分组与冻结水平轨宽、受约束重测纵轴高度的单向求解链 */

@@ -29,7 +29,6 @@ const ScopeResolve: FC<ScopeResolveProps> = props => {
                 sectionTitles={{ attributes: 'Attributes (part)' }}
                 attributes={[
                   { name: 'defaults?', type: 'IRScopeDefaults' },
-                  { name: 'theme?', type: 'IRTheme' },
                   { name: 'boundingShape?', type: 'ScopeBoundingShape' },
                   { name: 'position?', type: 'IRScopePosition' },
                   { name: 'transforms?', type: 'IRTransform[]' },
@@ -46,8 +45,6 @@ const ScopeResolve: FC<ScopeResolveProps> = props => {
                 sectionTitles={{ attributes: 'Attributes (part)' }}
                 attributes={[
                   { name: 'parent', type: 'CanonicalScopeInheritance' },
-                  { name: 'nodeDistance', type: 'number' },
-                  { name: 'themeRegistry', type: 'ProviderRegistry' },
                   { name: 'shapeRegistry', type: 'ProviderRegistry' },
                   { name: 'clipRegistry', type: 'ProviderRegistry' },
                 ]}
@@ -83,7 +80,7 @@ const ScopeResolve: FC<ScopeResolveProps> = props => {
                 description={t.inhDesc}
                 hiddenSectionTitles={true}
                 params={[
-                  { name: 'scope', type: 'defaults? / theme?' },
+                  { name: 'scope', type: 'Pick<IRScope, "defaults">' },
                   { name: 'parent', type: 'CanonicalScopeInheritance?' },
                 ]}
                 body={[...t.inhBody]}

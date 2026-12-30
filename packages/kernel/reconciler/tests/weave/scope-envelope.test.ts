@@ -32,7 +32,7 @@ describe('Scope 子贡献事务', () => {
         id: `c${i}`,
         position: [i, i % 3],
       }));
-      let node: IRNode = { type: 'node', id: 'body', position: [80, 20], layout: { width: 20 } };
+      let node: IRNode = { type: 'node', id: 'body', position: [80, 20], layout: { width: 20, padding: 8 } };
       let inner: IRScope = {
         type: 'scope',
         transforms: [{ kind: 'rotate', degrees: 31 }],
@@ -60,7 +60,7 @@ describe('Scope 子贡献事务', () => {
       const verify = () =>
         expect(session.read().compilation).toEqual(compileTestSnapshot(makeScene(), {}, { shouldCaptureProvenance }));
       for (const width of [100, 20]) {
-        node = { ...node, layout: { width } };
+        node = { ...node, layout: { width, padding: 8 } };
         inner = { ...inner, children: [...background, node] };
         scope = { ...scope, children: [inner] };
         const batch = {

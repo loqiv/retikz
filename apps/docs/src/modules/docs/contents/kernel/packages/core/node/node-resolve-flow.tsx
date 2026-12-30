@@ -16,7 +16,7 @@ export type NodeResolveFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 resolveNode 五步概念主链、各步外部来源依赖与三个 Node 专属重点步骤 */

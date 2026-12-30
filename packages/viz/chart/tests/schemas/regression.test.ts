@@ -84,7 +84,7 @@ describe('回归精确的 Source schema', () => {
             lineJoin: 'round',
             zIndex: 2,
             dashPattern: [4, 2],
-            shadow: 'sm',
+            shadow: '$shadow.sm',
             blendMode: 'multiply',
           },
         },

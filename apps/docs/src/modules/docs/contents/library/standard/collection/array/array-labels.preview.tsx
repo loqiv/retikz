@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout } from '@retikz/react';
 import { Array } from '@retikz/standard-react/collection';
 
@@ -12,7 +13,7 @@ export type ArrayLabelsPreviewValues = {
   distance: number;
   rotate: number;
   fontSize: number;
-  color: string;
+  color: CssColorValue;
   pin: boolean;
 };
 

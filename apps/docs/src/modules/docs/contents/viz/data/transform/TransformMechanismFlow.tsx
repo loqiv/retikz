@@ -21,7 +21,7 @@ export type TransformMechanismFlowProps = Readonly<{
 
 const stageLines = (stage: TransformMechanismStage) => [
   { text: stage.title, font: { size: 13 } },
-  { text: stage.detail, font: { size: 11 }, fill: 'gray' },
+  { text: stage.detail, font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 复用 Flow 自动排列单条线性执行链 */

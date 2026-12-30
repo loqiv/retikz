@@ -1,3 +1,4 @@
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { IRPathBase, PathDefinition, PathDefinitionLayoutContext, PathLayoutPart } from '@retikz/core';
 import { expect } from 'vitest';
 
@@ -47,8 +48,7 @@ for (const empty of [false, true]) {
         },
         materializePath: () => [],
         resolveHostLabel: label =>
-          resolvePathLabelContent(resolvePathLabelColors(label, undefined, 'light', []), false, {
-            rootFontSize: 16,
+          resolvePathLabelContent(resolvePathLabelColors(label, undefined, DEFAULT_CANONICAL_THEME, []), false, {
             isInlineMathEnabled: false,
           }),
         layoutHostLabels: unexpected,

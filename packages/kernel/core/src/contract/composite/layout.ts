@@ -9,13 +9,12 @@ import type {
   IRPosition,
   IRScopeProperties,
   IRTarget,
-  IRTheme,
   IRTransform,
 } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
 import type { Transform } from '../scene';
-import type { MergedScopeDefaults } from '../scope';
+import type { MergedStyleDefaults } from '../scope';
 import type { TextBlockMeasurer } from '../text';
+import type { CanonicalTheme } from '../theme';
 import type { CompositeContextKey } from './context-key';
 import type { CompositeBoundChild, CompositeRuntimeInputContext } from './input';
 
@@ -216,8 +215,8 @@ export type CompositeWarnOptions = Readonly<{
 export type CompositeContext = Readonly<{
   /** 当前作用域生效的规范化主题 */
   theme: CanonicalTheme;
-  /** 当前作用域合并后的只读默认配置快照（含祖先与 `withScope` 叠加后的 `node` / `path` 默认值） */
-  defaults: Readonly<MergedScopeDefaults>;
+  /** 当前作用域合并后的只读默认配置快照（含全局 `theme.defaults` 与祖先、`withScope` 叠加后的 `node` / `path` 默认值） */
+  defaults: Readonly<MergedStyleDefaults>;
   /** 读取最近祖先提供的子树上下文值，未提供时返回 `undefined` */
   readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
   /** 发出组件诊断告警，`subPath` 省略时定位到当前组件来源路径 */
@@ -234,10 +233,8 @@ export type CompositeStructureContext = CompositeContext &
       key: CompositeContextKey<TValue>,
       value: NoInfer<TValue>,
     ) => CompositeBoundChild;
-    /** 派生应用新主题后的子上下文，不修改当前上下文 */
-    withTheme: (theme: IRTheme) => CompositeStructureContext;
-    /** 派生应用作用域默认值或主题覆盖后的子上下文，不修改当前上下文 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeStructureContext;
+    /** 派生应用作用域默认值后的子上下文，不修改当前上下文 */
+    withScope: (scope: Pick<IRScopeProperties, 'defaults'>) => CompositeStructureContext;
     /** 按本实例内唯一非空 `childKey` 获取或声明直接子位置句柄，工厂仅在首次声明时同步执行 */
     getOrCreateChild: (childKey: string, createChild: () => IRChild | CompositeBoundChild) => CompositeChildHandle;
   }>;
@@ -300,12 +297,10 @@ export type LayoutChildProbe<TResult> =
   | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
 
 /** 按需测量直接子项，读取投影，复用领域事实 */
-export type CompositeLayoutContext = Omit<CompositeStructureContext, 'withScope' | 'withTheme'> &
+export type CompositeLayoutContext = Omit<CompositeStructureContext, 'withScope'> &
   Readonly<{
-    /** 派生应用新主题后的布局上下文，不修改当前上下文 */
-    withTheme: (theme: IRTheme) => CompositeLayoutContext;
-    /** 派生应用作用域默认值或主题覆盖后的布局上下文，不修改当前上下文 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeLayoutContext;
+    /** 派生应用作用域默认值后的布局上下文，不修改当前上下文 */
+    withScope: (scope: Pick<IRScopeProperties, 'defaults'>) => CompositeLayoutContext;
     /** 按稳定键与显式参数获取或计算可跨请求复用的领域事实 */
     getOrCreateLayoutFact: <TValue>(
       key: CompositeContextKey<TValue>,
@@ -371,10 +366,8 @@ export type CompositeOutputContext = CompositeContext &
     canPatch: boolean;
     /** 当前正式输出是否开启领域产物捕获（纯绘制或隔离查询下始终为 `false`） */
     shouldCaptureArtifacts: boolean;
-    /** 派生应用新主题后的输出上下文，不修改当前上下文 */
-    withTheme: (theme: IRTheme) => CompositeOutputContext;
-    /** 派生应用作用域默认值或主题覆盖后的输出上下文，不修改当前上下文 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeOutputContext;
+    /** 派生应用作用域默认值后的输出上下文，不修改当前上下文 */
+    withScope: (scope: Pick<IRScopeProperties, 'defaults'>) => CompositeOutputContext;
     /** 按需计算已选子布局的视觉包络，无可见内容时返回 `undefined`，失败时直接抛出 */
     measureVisualBounds: (layout: LayoutChildHandle) => Readonly<BoundsRect> | undefined;
     /** 将本次 `placements` 选中的直接子布局放入输出树，每个选中位置须且仅能放置一次 */

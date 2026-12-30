@@ -63,7 +63,7 @@ describe('margin：border 类 anchor 外扩（happy）', () => {
   });
 
   it('autoclip-margin-regression：自动连线端点仍停在 shape 外 margin（行为不变）', () => {
-    // 默认无 text、padding=8 → rect 16×16；A=(0,0) 朝 B=(100,0) → 端点 = 8 + 10 = 18
+    // 默认无 text、padding.x=12/padding.y=8 → rect 24×16；A=(0,0) 朝 B=(100,0) → 端点 = 12 + 10 = 22
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -85,7 +85,7 @@ describe('margin：border 类 anchor 外扩（happy）', () => {
     };
     const p = compileTestResult(ir).scene.primitives.find(x => x.type === 'path');
 
-    expect(p?.type === 'path' ? p.commands : undefined).toEqual([move([18, 0]), line([100, 0])]);
+    expect(p?.type === 'path' ? p.commands : undefined).toEqual([move([22, 0]), line([100, 0])]);
   });
 
   it('layout-footprint：margin 计入 viewBox（节点占位四向各 +margin）', () => {

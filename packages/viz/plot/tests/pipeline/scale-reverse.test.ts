@@ -1,9 +1,9 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PolarCoordinateFrame } from '../../src/geometry';
 import { PlotLayerZIndex } from '../../src/pipeline/layer';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import type { PolarCoordinateFrame } from '../../src/providers';
 import { buildDataScaleOperation } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotScaleOperation } from '../../src/schemas';
 import { PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
@@ -94,11 +94,11 @@ describe('Plot 比例尺方向反转行为契约', () => {
       { d: rows },
     );
     const frameY = scopeFrameOf(reversedY);
-    const yScale = frameY.roleScales!.y!;
-    const [yStart, yEnd] = yScale.range();
+    const yScale = frameY.roles.y!.scale!;
+    const [yStart, yEnd] = yScale.range;
     expect(yStart).toBeLessThan(yEnd);
-    expect(yScale.coordinate(0)).toBeCloseTo(yStart);
-    expect(yScale.coordinate(100)).toBeCloseTo(yEnd);
+    expect(yScale.map(0)).toBeCloseTo(yStart);
+    expect(yScale.map(100)).toBeCloseTo(yEnd);
 
     const reversedX = lowerOf(
       {
@@ -115,11 +115,11 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    const xScale = scopeFrameOf(reversedX).roleScales!.x!;
-    const [xStart, xEnd] = xScale.range();
+    const xScale = scopeFrameOf(reversedX).roles.x.scale!;
+    const [xStart, xEnd] = xScale.range;
     expect(xStart).toBeGreaterThan(xEnd);
-    expect(xScale.coordinate(0)).toBeCloseTo(xStart);
-    expect(xScale.coordinate(100)).toBeCloseTo(xEnd);
+    expect(xScale.map(0)).toBeCloseTo(xStart);
+    expect(xScale.map(100)).toBeCloseTo(xEnd);
   });
 
   it('P-04: Cartesian2D 显式连续 range + reverse 不被坐标系覆盖且遵循异或语义', () => {
@@ -141,7 +141,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(scopeFrameOf(singleFlip).roleScales!.x!.range()).toEqual([300, 20]);
+    expect(scopeFrameOf(singleFlip).roles.x.scale!.range).toEqual([300, 20]);
 
     const doubleFlip = lowerOf(
       {
@@ -157,7 +157,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(scopeFrameOf(doubleFlip).roleScales!.x!.range()).toEqual([20, 300]);
+    expect(scopeFrameOf(doubleFlip).roles.x.scale!.range).toEqual([20, 300]);
   });
 
   it('P-05: Cartesian1D 任意方向 + reverse 保持倒序 range 且端标签不越界', () => {
@@ -174,8 +174,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
         },
         { d: [{ v: 0 }, { v: 100 }] },
       );
-      const scale = scopeFrameOf(result).roleScales!.x!;
-      const [start, end] = scale.range();
+      const scale = scopeFrameOf(result).roles.x.scale!;
+      const [start, end] = scale.range;
       expect(start).toBeGreaterThan(end);
       expect(end).toBeCloseTo(0);
     }
@@ -228,9 +228,9 @@ describe('Plot 比例尺方向反转行为契约', () => {
     );
     const frame = scopeFrameOf(polar2D) as PolarCoordinateFrame;
     expect(frame.innerRadius).toBeLessThan(frame.outerRadius);
-    expect(frame.primary.coordinate(0)).toBeGreaterThan(frame.primary.coordinate(100));
-    expect(frame.secondary.coordinate(0)).toBeCloseTo(frame.outerRadius);
-    expect(frame.secondary.coordinate(100)).toBeCloseTo(frame.innerRadius);
+    expect(frame.roles.x.scale.map(0)).toBeGreaterThan(frame.roles.x.scale.map(100));
+    expect(frame.roles.y.scale.map(0)).toBeCloseTo(frame.outerRadius);
+    expect(frame.roles.y.scale.map(100)).toBeCloseTo(frame.innerRadius);
 
     const polar1D = lowerOf(
       {
@@ -243,8 +243,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ a: 0 }, { a: 100 }] },
     );
-    const p1Scale = scopeFrameOf(polar1D).roleScales!.x!;
-    expect(p1Scale.range()).toEqual([180, 0]);
+    const p1Scale = scopeFrameOf(polar1D).roles.x.scale!;
+    expect(p1Scale.range).toEqual([180, 0]);
   });
 
   it('P-07: band / point 反转保持非负 bandwidth/step，兼容 jitter 与 bandPosition 网格', () => {
@@ -275,18 +275,18 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const bandScale = scopeFrameOf(result).roleScales!.x!;
+    const bandScale = scopeFrameOf(result).roles.x.scale!;
     expect(bandScale.bandwidth).toBeGreaterThan(0);
     expect(bandScale.step).toBeGreaterThan(0);
-    expect(bandScale.coordinate('A')).toBeGreaterThan(bandScale.coordinate('B'));
-    expect(bandScale.coordinate('B')).toBeGreaterThan(bandScale.coordinate('C'));
+    expect(bandScale.map('A')).toBeGreaterThan(bandScale.map('B'));
+    expect(bandScale.map('B')).toBeGreaterThan(bandScale.map('C'));
     expect(collectNodes(result.child).length).toBeGreaterThanOrEqual(3);
     const gridScope = findScope(result.child, s => s.zIndex === PlotLayerZIndex.Grid)!;
     const gridXs = collectPaths(gridScope)
       .flatMap(path => path.children)
       .filter((step): step is { type: 'step'; kind: 'move'; to: [number, number] } => step.kind === 'move')
       .map(step => step.to[0]);
-    expect(gridXs[0]).toBeCloseTo(bandScale.coordinate('A') - bandScale.bandwidth / 2);
+    expect(gridXs[0]).toBeCloseTo(bandScale.map('A') - bandScale.bandwidth / 2);
 
     // point 比例尺 + Cartesian2D Y 分类 band + Polar2D 分类 band 均支持反转且保持正 step
     const pointAndYBand = lowerOf(
@@ -309,12 +309,12 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const pyFrame = scopeFrameOf(pointAndYBand);
-    expect(pyFrame.roleScales!.x!.step).toBeGreaterThan(0);
-    expect(pyFrame.roleScales!.x!.coordinate('P1')).toBeGreaterThan(pyFrame.roleScales!.x!.coordinate('P3'));
-    expect(pyFrame.roleScales!.y!.bandwidth).toBeGreaterThan(0);
-    expect(pyFrame.roleScales!.y!.step).toBeGreaterThan(0);
+    expect(pyFrame.roles.x.scale!.step).toBeGreaterThan(0);
+    expect(pyFrame.roles.x.scale!.map('P1')).toBeGreaterThan(pyFrame.roles.x.scale!.map('P3'));
+    expect(pyFrame.roles.y!.scale!.bandwidth).toBeGreaterThan(0);
+    expect(pyFrame.roles.y!.scale!.step).toBeGreaterThan(0);
     // Cartesian2D y 反转：R1 在上方（较小 y），R2 在下方（较大 y）
-    expect(pyFrame.roleScales!.y!.coordinate('R1')).toBeLessThan(pyFrame.roleScales!.y!.coordinate('R2'));
+    expect(pyFrame.roles.y!.scale!.map('R1')).toBeLessThan(pyFrame.roles.y!.scale!.map('R2'));
 
     const polarBand = lowerOf(
       {
@@ -335,9 +335,9 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const paScale = scopeFrameOf(polarBand).roleScales!.x!;
+    const paScale = scopeFrameOf(polarBand).roles.x.scale!;
     expect(paScale.step).toBeGreaterThan(0);
-    expect(paScale.coordinate('A')).toBeGreaterThan(paScale.coordinate('C'));
+    expect(paScale.map('A')).toBeGreaterThan(paScale.map('C'));
   });
 
   it('P-08: IntervalMark 基准方向（Y 倒挂 / X 向左 / 极坐标向心 sector & chord / 极坐标角向反转饼图）', () => {
@@ -357,8 +357,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
       { d: [{ c: 'A', v: 40 }] },
     );
     const hangingFrame = scopeFrameOf(hanging);
-    const y0 = hangingFrame.roleScales!.y!.coordinate(0);
-    const y40 = hangingFrame.roleScales!.y!.coordinate(40);
+    const y0 = hangingFrame.roles.y!.scale!.map(0);
+    const y40 = hangingFrame.roles.y!.scale!.map(40);
     const barNode = collectNodes(hanging.child).find(n => n.layout?.minimumSize !== undefined)!;
     expect((barNode.position as [number, number])[1]).toBeCloseTo((y0 + y40) / 2);
     const barSize = barNode.layout?.minimumSize as { height: number } | undefined;
@@ -386,8 +386,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
       { d: [{ c: 'A', v: 40 }] },
     );
     const hFrame = scopeFrameOf(leftBar);
-    const x0 = hFrame.roleScales!.x!.coordinate(0);
-    const x40 = hFrame.roleScales!.x!.coordinate(40);
+    const x0 = hFrame.roles.x.scale!.map(0);
+    const x40 = hFrame.roles.x.scale!.map(40);
     const hNode = collectNodes(leftBar.child).find(n => n.layout?.minimumSize !== undefined)!;
     expect(x0).toBeGreaterThan(x40);
     expect((hNode.position as [number, number])[0]).toBeCloseTo((x0 + x40) / 2);
@@ -525,7 +525,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const yZero = scopeFrameOf(area).roleScales!.y!.coordinate(0);
+    const yZero = scopeFrameOf(area).roles.y!.scale!.map(0);
     const areaPath = collectPaths(area.child)[0];
     const points = areaPath.children
       .filter((step): step is { type: 'step'; kind: 'move' | 'line'; to: [number, number] } => 'to' in step)
@@ -607,10 +607,10 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const radialScale = scopeFrameOf(radialPad).roleScales!.y!;
-    expect(radialScale.range()).toEqual([100, 0]);
-    expect(radialScale.coordinate(50)).toBeCloseTo(90, 4);
-    expect(radialScale.coordinate(100)).toBeCloseTo(10, 4);
+    const radialScale = scopeFrameOf(radialPad).roles.y!.scale!;
+    expect(radialScale.range).toEqual([100, 0]);
+    expect(radialScale.map(50)).toBeCloseTo(90, 4);
+    expect(radialScale.map(100)).toBeCloseTo(10, 4);
 
     // 2. 反转 Y 轴 + PointMark 方向性 clearance: { top: 20, bottom: 2 } -> top 落在低端 (y=0), bottom 落在高端 (y=100)
     const dirAutoPad = lowerOf(
@@ -638,11 +638,11 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const yAutoScale = scopeFrameOf(dirAutoPad).roleScales!.y!;
-    const [topEdge, bottomEdge] = yAutoScale.range();
+    const yAutoScale = scopeFrameOf(dirAutoPad).roles.y!.scale!;
+    const [topEdge, bottomEdge] = yAutoScale.range;
     expect(topEdge).toBeLessThan(bottomEdge);
-    const topGap = yAutoScale.coordinate(0) - topEdge;
-    const bottomGap = bottomEdge - yAutoScale.coordinate(100);
+    const topGap = yAutoScale.map(0) - topEdge;
+    const bottomGap = bottomEdge - yAutoScale.map(100);
     expect(topGap).toBeCloseTo(28, 1);
     expect(bottomGap).toBeCloseTo(6, 1);
 
@@ -672,11 +672,11 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const prScale = scopeFrameOf(polarAutoPad).roleScales!.y!;
-    const [pr0, pr1] = prScale.range();
+    const prScale = scopeFrameOf(polarAutoPad).roles.y!.scale!;
+    const [pr0, pr1] = prScale.range;
     expect(pr0).toBeGreaterThan(pr1);
-    expect(prScale.coordinate(0)).toBeGreaterThan(prScale.coordinate(100));
-    expect(pr0 - prScale.coordinate(0)).toBeGreaterThanOrEqual(5.9);
+    expect(prScale.map(0)).toBeGreaterThan(prScale.map(100));
+    expect(pr0 - prScale.map(0)).toBeGreaterThanOrEqual(5.9);
 
     // 4. ratio / 分类 band / 显式 mark domainPadding 与反转 X 轴方向性 clearance (left/right)
     const ratioAndBandPad = lowerOf(
@@ -711,9 +711,9 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const rbFrame = scopeFrameOf(ratioAndBandPad);
-    expect(rbFrame.roleScales!.x!.coordinate('A')).toBeGreaterThan(rbFrame.roleScales!.x!.coordinate('B'));
-    expect(rbFrame.roleScales!.y!.domain()).toEqual([-20, 110]);
-    expect(rbFrame.roleScales!.y!.coordinate(0)).toBeLessThan(rbFrame.roleScales!.y!.coordinate(100));
+    expect(rbFrame.roles.x.scale!.map('A')).toBeGreaterThan(rbFrame.roles.x.scale!.map('B'));
+    expect(rbFrame.roles.y!.scale!.domain).toEqual([-20, 110]);
+    expect(rbFrame.roles.y!.scale!.map(0)).toBeLessThan(rbFrame.roles.y!.scale!.map(100));
 
     const explicitMarkAndXClearance = lowerOf(
       {
@@ -748,14 +748,14 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const xmFrame = scopeFrameOf(explicitMarkAndXClearance);
-    const [xrRight, xrLeft] = xmFrame.roleScales!.x!.range();
+    const [xrRight, xrLeft] = xmFrame.roles.x.scale!.range;
     expect(xrRight).toBeGreaterThan(xrLeft);
     // 反转 X 轴：0 在右侧、100 在左侧；clearance.right(24) 落在低端(右侧)、clearance.left(2) 落在高端(左侧)
-    expect(xrRight - xmFrame.roleScales!.x!.coordinate(0)).toBeCloseTo(28, 1);
-    expect(xmFrame.roleScales!.x!.coordinate(100) - xrLeft).toBeCloseTo(6, 1);
-    const [yrTop, yrBottom] = xmFrame.roleScales!.y!.range();
+    expect(xrRight - xmFrame.roles.x.scale!.map(0)).toBeCloseTo(28, 1);
+    expect(xmFrame.roles.x.scale!.map(100) - xrLeft).toBeCloseTo(6, 1);
+    const [yrTop, yrBottom] = xmFrame.roles.y!.scale!.range;
     expect(yrTop).toBeLessThan(yrBottom);
-    expect(xmFrame.roleScales!.y!.coordinate(0) - yrTop).toBeGreaterThanOrEqual(9.9);
+    expect(xmFrame.roles.y!.scale!.map(0) - yrTop).toBeGreaterThanOrEqual(9.9);
   });
 
   it('P-11: scaffold/track（含共享反转与带轴反转）及 placement 约束（含分面与 Cartesian1D）均不双翻', () => {
@@ -818,11 +818,11 @@ describe('Plot 比例尺方向反转行为契约', () => {
     const t1Frame = scopeFrameOf(scaffoldSpec, 't1');
     const t2Frame = scopeFrameOf(scaffoldSpec, 't2');
     // 共享 x 轴保持反转不双翻
-    expect(t1Frame.roleScales!.x!.coordinate(0)).toBeGreaterThan(t1Frame.roleScales!.x!.coordinate(100));
-    expect(t2Frame.roleScales!.x!.coordinate(0)).toBeGreaterThan(t2Frame.roleScales!.x!.coordinate(100));
+    expect(t1Frame.roles.x.scale!.map(0)).toBeGreaterThan(t1Frame.roles.x.scale!.map(100));
+    expect(t2Frame.roles.x.scale!.map(0)).toBeGreaterThan(t2Frame.roles.x.scale!.map(100));
     // t1 y 未反转（下→上，coordinate(0) > coordinate(10)），t2 y 独立反转（上→下，coordinate(0) < coordinate(10)）
-    expect(t1Frame.roleScales!.y!.coordinate(0)).toBeGreaterThan(t1Frame.roleScales!.y!.coordinate(10));
-    expect(t2Frame.roleScales!.y!.coordinate(0)).toBeLessThan(t2Frame.roleScales!.y!.coordinate(10));
+    expect(t1Frame.roles.y!.scale!.map(0)).toBeGreaterThan(t1Frame.roles.y!.scale!.map(10));
+    expect(t2Frame.roles.y!.scale!.map(0)).toBeLessThan(t2Frame.roles.y!.scale!.map(10));
 
     // 分面面板 + placement jitter + reverse 收敛且保持反转
     const facetPlacement = lowerOf(
@@ -893,8 +893,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A' }, { c: 'B' }] },
     );
-    const c1dScale = scopeFrameOf(c1dPlacement).roleScales!.x!;
-    expect(c1dScale.coordinate('A')).toBeGreaterThan(c1dScale.coordinate('B'));
+    const c1dScale = scopeFrameOf(c1dPlacement).roles.x.scale!;
+    expect(c1dScale.map('A')).toBeGreaterThan(c1dScale.map('B'));
   });
 
   it('P-12: Cartesian2D / Cartesian1D / Polar2D 反转轴线方向、箭头与标题正立保护', () => {
@@ -916,7 +916,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             dimension: 'x',
             line: { arrow: { positive: true, negative: true } },
             tickLabels: { orientation: 'axis' },
-            title: { text: 'XTitle', placement: 'at-end', anchor: 'end', orientation: 'axis', shift: { along: 10 } },
+            title: { text: 'XTitle', placement: 'at-end', anchor: 'end', orientation: 'axis', shift: { tangent: 10 } },
           },
           {
             type: 'axis',
@@ -935,8 +935,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
     );
     const frame = scopeFrameOf(c2d);
-    const [xHigh, xLow] = frame.roleScales!.x!.range(); // xHigh > xLow
-    const [yTop, yBottom] = frame.roleScales!.y!.range(); // yTop < yBottom
+    const [xHigh, xLow] = frame.roles.x.scale!.range; // xHigh > xLow
+    const [yTop, yBottom] = frame.roles.y!.scale!.range; // yTop < yBottom
 
     const xScope = findScope(c2d.child, s => s.id === 'xAxis')!;
     const xLine = collectPaths(xScope).find(p => p.arrow !== undefined)!;
@@ -1001,12 +1001,12 @@ describe('Plot 比例尺方向反转行为契约', () => {
     const oxLine = collectPaths(oxScope).find(p => p.arrow !== undefined)!;
     const oxFrom = (oxLine.children[0] as { to: [number, number] }).to;
     const oxTo = (oxLine.children[1] as { to: [number, number] }).to;
-    expect(oxFrom[1]).toBeCloseTo(oxFrame.roleScales!.y!.coordinate(0));
-    expect(oxFrom[0]).toBeCloseTo(oxFrame.roleScales!.x!.coordinate(-10));
-    expect(oxTo[0]).toBeCloseTo(oxFrame.roleScales!.x!.coordinate(10));
+    expect(oxFrom[1]).toBeCloseTo(oxFrame.roles.y!.scale!.map(0));
+    expect(oxFrom[0]).toBeCloseTo(oxFrame.roles.x.scale!.map(-10));
+    expect(oxTo[0]).toBeCloseTo(oxFrame.roles.x.scale!.map(10));
     expect(oxFrom[0]).toBeGreaterThan(oxTo[0]);
 
-    // Cartesian1D 反转轴：atEnd 在左端，shift.along 沿数据递增方向（向左）偏移
+    // Cartesian1D 反转轴：atEnd 在左端，shift.tangent 沿数据递增方向（向左）偏移
     const c1d = lowerOf(
       {
         namespace: 'plot',
@@ -1020,7 +1020,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             type: 'axis',
             id: 'c1dAxis',
             dimension: 'x',
-            title: { text: '1DTitle', placement: 'at-end', anchor: 'end', shift: { along: 12 } },
+            title: { text: '1DTitle', placement: 'at-end', anchor: 'end', shift: { tangent: 12 } },
           },
         ],
       },

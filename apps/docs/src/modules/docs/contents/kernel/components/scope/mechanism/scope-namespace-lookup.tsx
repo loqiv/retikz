@@ -16,7 +16,7 @@ export type ScopeNamespaceLookupProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 区分由内向外首次命中即止的查找链路与仅写当前 frame 的注册链路 */

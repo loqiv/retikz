@@ -1,4 +1,5 @@
 import { BubbleChart, BubbleEncodings, BubbleProperties } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 
 import { gapminderBubbleData } from './bubble-basic.data';
 
@@ -6,7 +7,7 @@ import { gapminderBubbleData } from './bubble-basic.data';
 export type BubbleAppearancePreviewValues = {
   coordinateSystem: 'cartesian2D' | 'polar2D';
   opacity: { fill: number };
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   shape: 'circle' | 'rectangle' | 'diamond';
 };

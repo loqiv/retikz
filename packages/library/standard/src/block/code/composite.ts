@@ -46,12 +46,12 @@ export const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
     layout: layoutSingleChild,
     compose: composeSingleChild,
     prepare: (source: TSource, context) => {
-      const theme = context.withScope({ theme: source.theme }).theme;
+      const { theme } = context;
       try {
         const codeBlockTokens = {
           textColor: 'currentColor' as const,
-          mutedTextColor: theme.colors.semantic.guide,
-          accentColor: theme.colors.categorical[0],
+          mutedTextColor: theme.tokens.color.foreground.muted,
+          accentColor: theme.tokens.palette.categorical[0],
           codeFontFamily: 'monospace',
           ...mergeDefinedProperties([definition.resolveTokens?.(theme)]),
         };

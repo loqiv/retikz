@@ -1,4 +1,4 @@
-import type { IRBoundary } from '@retikz/core';
+import type { IRBoundary, CssColorValue } from '@retikz/core';
 import { extensionBoundaryDefinitions } from '@retikz/extension';
 import { Draw, Layout, Node, Scope, Text } from '@retikz/react';
 import type { FC } from 'react';
@@ -9,15 +9,15 @@ type DashedGuide = Readonly<{
   width: number;
   height: number;
   cornerRadius?: number;
-  stroke: string;
+  stroke: CssColorValue;
 }>;
 
 type BoundarySample = Readonly<{
   id: string;
   label: string;
   boundary: IRBoundary;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   x: number;
   y: number;
   rays: ReadonlyArray<readonly [number, number]>;

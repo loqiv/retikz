@@ -62,7 +62,7 @@ describe('扩展功能区定义', () => {
       kindOptions: { mode: 'boundary', upper: line, lower: line.map(step => ({ ...step, to: [step.to[0], -2] })) },
     });
 
-    expect(scene.primitives.find(value => value.type === 'path')).toMatchObject({ fill: 'currentColor' });
+    expect(scene.primitives.find(value => value.type === 'path')).toMatchObject({ fill: '#09090b' });
   });
 
   it('端帽与宽度剖面诊断区分未知注册 available 与参数 AuthoringInvalid 路径', () => {

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 
 import { pointStyleRows } from './builtin-point-style.data';
@@ -5,7 +6,7 @@ import { pointStyleRows } from './builtin-point-style.data';
 /** 图形参数 */
 export type BuiltinPointStylePreviewValues = {
   paintChannel: 'color' | 'stroke' | 'fill';
-  paint: string;
+  paint: CssColorValue;
   strokeWidth: number;
   opacity: number;
   fillOpacity: number;

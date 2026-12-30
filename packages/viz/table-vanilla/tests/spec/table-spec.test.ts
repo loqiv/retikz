@@ -12,13 +12,13 @@ describe('Table Vanilla 简单编写', () => {
       columns: [{ id: 'name', field: 'name', header: 'Name' }],
     };
     const manualInput = {
-      defaultTable: { defaultVisual: { categorical: ['#123456'] } },
+      defaultTable: { defaultVisual: { categorical: ['#123456' as const] } },
       encodings: [
         {
           id: 'score',
           selector: { locations: ['body' as const] },
           channel: 'backgroundFill' as const,
-          scale: { name: 'ordinal-color', options: { domain: [98], range: ['#123456'] } },
+          scale: { name: 'ordinal-color', options: { domain: [98], range: ['#123456' as const] } },
         },
       ],
       rows: [

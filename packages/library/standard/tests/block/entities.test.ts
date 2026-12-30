@@ -4,7 +4,7 @@ import {
   CompositeBaseSchema,
   createCompositeInputBindings,
   defineComposite,
-  getDefaultCoreThemeColors,
+  getDefaultCoreThemeTokens,
   resolveCoreProviderDependencies,
   ThemeMode,
 } from '@retikz/core';
@@ -59,8 +59,8 @@ const entityOptions = resolveCoreProviderDependencies({
 
 describe('内置代码实体主责包编译契约', () => {
   it('全部 8 个内置代码实体正确编译展开、应用四色主题强调色并支持暗色模式与显式 color 覆盖', () => {
-    const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
-    const darkCategorical = getDefaultCoreThemeColors(ThemeMode.Dark).categorical;
+    const lightCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
+    const darkCategorical = getDefaultCoreThemeTokens(ThemeMode.Dark).palette.categorical;
     const cases = [
       {
         ir: createObjectBlock({ name: 'cfg', attributes: [{ name: 'retry', value: 3 }] }),

@@ -28,7 +28,7 @@ import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
 import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
 
-type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer'> &
+type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer' | 'theme'> &
   Pick<NonNullable<LayoutProps['compile']>, 'themeDefinitions'>;
 
 /** React `<Plot>` 暴露的运行时图元血缘属性 */
@@ -46,6 +46,7 @@ const PLOT_STANDALONE_PROP_KEYS = [
   'className',
   'style',
   'renderer',
+  'theme',
   'themeDefinitions',
   'lineage',
   'onLineage',
@@ -122,7 +123,7 @@ export type PlotProps = PlotIRProps | PlotDslProps;
 
 /** 从 React 面板 props 组装 Plot Vanilla Input 的 Scope 部分 */
 const createPlotPanelInput = (props: InputPlotPanel): InputPlotPanel | undefined => {
-  const panel = pickDefined(props, ['position', 'transforms', 'zIndex', 'clip', 'theme']);
+  const panel = pickDefined(props, ['position', 'transforms', 'zIndex', 'clip']);
   return Object.keys(panel).length === 0 ? undefined : panel;
 };
 
@@ -163,6 +164,7 @@ const PlotComponent: FC<PlotProps> = props => {
     className,
     style,
     renderer,
+    theme,
     themeDefinitions,
     lineage,
     onLineage,
@@ -171,7 +173,6 @@ const PlotComponent: FC<PlotProps> = props => {
     transforms,
     zIndex,
     clip,
-    theme,
     // Plot 共享与下沉属性
     width,
     height,
@@ -297,8 +298,8 @@ const PlotComponent: FC<PlotProps> = props => {
   ]);
 
   const panel = useMemo(
-    () => createPlotPanelInput({ position, transforms, zIndex, clip, theme }),
-    [clip, position, theme, transforms, zIndex],
+    () => createPlotPanelInput({ position, transforms, zIndex, clip }),
+    [clip, position, transforms, zIndex],
   );
   const request = onLineage && lineage !== false ? (lineage ?? DEFAULT_LINEAGE) : undefined;
   const { prepared, pendingEvents } = useMemo(() => {
@@ -356,7 +357,14 @@ const PlotComponent: FC<PlotProps> = props => {
   );
 
   return (
-    <Layout className={className} style={style} renderer={renderer} compile={compile} onCompileResult={notifyLineage}>
+    <Layout
+      className={className}
+      style={style}
+      renderer={renderer}
+      theme={theme}
+      compile={compile}
+      onCompileResult={notifyLineage}
+    >
       {embedElement}
     </Layout>
   );
@@ -364,7 +372,7 @@ const PlotComponent: FC<PlotProps> = props => {
 
 /**
  * 独立渲染图表或嵌入外层 `<Layout>`
- * @description 嵌入时将 `className`、`style`、`renderer` 交给外层布局，将 `themeDefinitions` 放入外层 `compile`，移除 `lineage`、`onLineage`
+ * @description 嵌入时将 `className`、`style`、`renderer`、`theme` 交给外层布局，将 `themeDefinitions` 放入外层 `compile`，移除 `lineage`、`onLineage`
  * @throws {RetikzPlotReactError} 嵌入时传入上述任一独立属性就会报错，即使值是 `undefined`
  */
 export const Plot = PlotComponent as ReactEmbeddableComponent<

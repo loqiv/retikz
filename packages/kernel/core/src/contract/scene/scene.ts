@@ -1,6 +1,6 @@
 import type { BoundsRect } from '@retikz/math';
 
-import type { IRAnimationTrack } from '../../schemas';
+import type { CanonicalAnimationTrack } from './base';
 import type { EllipsePrimitive } from './ellipse';
 import type { ClipResource, GroupPrimitive } from './group';
 import type { PaintResource } from './paint';
@@ -37,5 +37,5 @@ export type Scene = {
   /** 按绘制与裁剪分类的资源，无资源时两张表均为空 */
   resources: SceneResources;
   /** 已解析的根镜头动画轨道，无根轨道时为空数组 */
-  animations: Array<IRAnimationTrack>;
+  animations: Array<CanonicalAnimationTrack>;
 };

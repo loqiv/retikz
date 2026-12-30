@@ -16,7 +16,7 @@ export type EntryStageFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示单条目 origin → resolve → compile → contribution 的阶段计算与相同内容跳过路径 */

@@ -1,4 +1,4 @@
-import type { IRPath } from '@retikz/core';
+import type { CompositeContext, IRPath } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import { LINEAR_DIRECTION_VECTOR, layoutCells, createOperationArrow, layoutLinearCells } from '../_cell';
@@ -8,7 +8,8 @@ import { resolveQueue } from './resolve';
 import type { IRQueue } from './schema';
 
 /** 规范化队列集合配置并生成稳定的布局结构输入 */
-export const prepareQueue = (source: IRQueue): CanonicalQueue => resolveQueue(source);
+export const prepareQueue = (source: IRQueue, context?: CompositeContext): CanonicalQueue =>
+  resolveQueue(source, context?.theme.tokens.spacing);
 
 /** 计算队列集合的尺寸贡献或单元格、双边开口边框与出入队箭头布局 */
 export const layoutQueue: CellLayout<CanonicalQueue> = (structure, request, base) => {

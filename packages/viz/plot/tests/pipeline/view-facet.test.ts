@@ -771,7 +771,7 @@ describe('分面网格数据路由下沉', () => {
     const panelFrames = framesOf(lowered.plan);
     expect(panelFrames).toHaveLength(2);
     for (const frame of panelFrames) {
-      const yRange = frame.roleScales?.y?.range();
+      const yRange = frame.roles.y?.scale?.range;
       expect(yRange).toBeDefined();
       // 正常 cartesian2D y range 为 [bottom, top]（递减）；reverse: true 翻转为 [top, bottom]（递增），containment 后仍保持递增方向
       expect(yRange![0]).toBeLessThan(yRange![1]);

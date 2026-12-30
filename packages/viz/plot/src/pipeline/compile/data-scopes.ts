@@ -30,9 +30,9 @@ import {
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import type { ProvenanceContext } from '../provenance';
 import { collectMarkEncodingFields } from '../source-fields';
-import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
+import { getPlotDataExecution, preparePlotRegistries, prepareRows } from './data';
 import { plotMarkTransformsOf } from './preparation';
-import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
+import type { PlotCompileOptions, PreparedPlotRegistries } from './types';
 
 /** 静态推导单个图元局部变换链的输出字段模型，避免零面板时为取模型而执行变换 */
 export const getMarkOutputModel = (
@@ -95,7 +95,7 @@ type PlotMarkDataResult = { markDataView: MarkDataView; lineage?: DataLineageRun
 export const preparePlotDataScopes = (
   node: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions,
+  options: PlotCompileOptions,
   {
     lineageOptions,
     preparedData,
@@ -201,31 +201,23 @@ export const preparePlotDataScopes = (
         ...(prepared.lineage === undefined ? {} : { lineage: prepared.lineage }),
       };
 
-    const transform = plotMarkTransformsOf(mark).map(declaration => declaration.operation);
-    if (lineageOptions === undefined || transform.length === 0) {
+    const operations = plotMarkTransformsOf(mark).map(declaration => declaration.operation);
+    if (operations.length === 0) {
       return {
-        markDataView: {
-          markIndex,
-          mark,
-          dataView: applyMarkTransforms(mark, inputDataView, {
-            registries: { transforms: dataTransformRegistry },
-            context: transformContext,
-          }),
-        },
+        markDataView: { markIndex, mark, dataView: inputDataView },
         ...(lineageOptions !== undefined ? { lineage: { events: [] } satisfies DataLineageRun } : {}),
       };
     }
 
-    const result = applyDataTransforms(inputDataView, transform, {
-      provenance: true,
+    const result = applyDataTransforms(inputDataView, operations, {
+      ...(lineageOptions === undefined ? {} : { provenance: true, lineage: lineageOptions }),
       registries: { transforms: dataTransformRegistry },
       context: transformContext,
-      lineage: lineageOptions,
     });
 
     return {
       markDataView: { markIndex, mark, dataView: result.dataView },
-      lineage: result.lineage,
+      ...(lineageOptions === undefined ? {} : { lineage: result.lineage }),
     };
   };
 
@@ -281,7 +273,7 @@ export const preparePlotDataScopes = (
 export const preparePlotLineageData = (
   node: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions,
+  options: PlotCompileOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
   const viewResolution = resolveView(node);

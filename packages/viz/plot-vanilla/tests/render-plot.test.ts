@@ -1,7 +1,14 @@
 import type { Datasets } from '@retikz/data';
 import { defineFieldOrder } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
-import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
+import {
+  createPlotCompositeDefinitions,
+  defineAdjustment,
+  defineChannel,
+  defineMarkLower,
+  LegendForm,
+  RetikzPlotErrorCode,
+} from '@retikz/plot';
 import { compileToScene, embed, renderToSvg, scene as createScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
@@ -21,7 +28,7 @@ import {
   smoothData,
 } from '../../plot/tests/helpers/plot-spec-fixtures';
 import type { InputPlotEmbed } from '../src';
-import { plotInputEmbedAdapter, renderPlot } from '../src';
+import { plot, plotInputEmbedAdapter, renderPlot } from '../src';
 import { compileTestResult } from './helpers/compilation';
 
 const spec: IRPlot = {
@@ -49,17 +56,14 @@ const data: Datasets = {
 
 const ScreenShiftSchema = strictObject({ kind: literal('screen-shift'), dx: number() });
 
-const screenShift = definePositionAdjustment({
+const screenShift = defineAdjustment({
   kind: 'screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  bind: operation => ({
-    adjust: context =>
-      context.targets.map(target => ({
-        key: target.key,
-        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-      })),
-  }),
+  adjust: (operation, context) =>
+    context.targets.map(target =>
+      target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+    ),
 });
 
 const defaultPlot = {
@@ -152,7 +156,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     expect(viaRenderPlot).toBe(renderToSvg(scene, { output: { width: 360, height: 200 } }));
   });
 
-  it('把 positionAdjustmentDefinitions 传到 lowering 并保持 SSR 与直接 Plot lowering 等价', () => {
+  it('把 adjustment definitions 传到 lowering 并保持 SSR 与直接 Plot lowering 等价', () => {
     const placementSpec: IRPlot = {
       ...spec,
       marks: [
@@ -163,7 +167,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
         },
       ],
     };
-    const options = { layout: { width: 480, height: 300 }, definitions: { positionAdjustments: [screenShift] } };
+    const options = { layout: { width: 480, height: 300 }, definitions: { adjustments: [screenShift] } };
     const viaRenderPlot = renderPlot(placementSpec, data, options);
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [placementSpec] },
@@ -305,7 +309,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
     expect(result.lineage.dataReference).toBe('sales');
     expect(result.lineage.marks[0]?.rowValues).toEqual([{ revenue: 10 }]);
     expect(result.lineage.scales?.map(scale => scale.name)).toEqual(['x', 'y']);
-    expect(result.lineage.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(result.lineage.view).toEqual({ kind: 'single', coordinateType: 'cartesian2D' });
   });
 
   it('lineage=false 时保持原有 SVG 字符串返回值', () => {
@@ -742,4 +746,79 @@ it('透传 warnings 白名单与 onWarning 回调并保持 renderPlot 字符串�
   expect(renderToSvg(siblingResult.scene)).toContain('<svg');
   expect(siblingA).toEqual([]);
   expect(siblingB).toEqual(['invalid-channel-value']);
+});
+
+it('TC-18: Vanilla plot() + renderPlot 透传 mark.lower 与 definitions.markLowers，与 JSON IR 等价且缺定义报 ProviderUnknown', () => {
+  const intensityChannel = defineChannel<number>({
+    channel: 'intensity',
+    bind: ctx => ctx.mapping.numeric({ range: [0.3, 1], clamp: true, legendForm: LegendForm.Ramp }),
+  });
+  const glowPatch = defineMarkLower({
+    name: 'glow-point',
+    mode: 'patch',
+    marks: ['point'],
+    parseParams: raw => ({ scale: typeof raw?.scale === 'number' ? raw.scale : 1 }),
+    patch: {
+      node: (node, ctx) => {
+        const intensity = ctx.channel('intensity');
+        if (typeof intensity === 'number') {
+          node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity * ctx.params.scale } });
+        }
+      },
+    },
+  });
+
+  const rows = [
+    { x: 0, y: 0, score: 0 },
+    { x: 10, y: 10, score: 10 },
+  ];
+  const jsonSpec: IRPlot = {
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'd' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10] },
+      { type: 'linear', name: 'y', domain: [0, 10] },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [
+      {
+        type: 'point',
+        lower: { name: 'glow-point', params: { scale: 0.9 } },
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } },
+      },
+    ],
+  };
+  const vanillaSpec = plot({
+    data: { reference: 'd' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10] },
+      { type: 'linear', name: 'y', domain: [0, 10] },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [
+      {
+        type: 'point',
+        lower: { name: 'glow-point', params: { scale: 0.9 } },
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } },
+      },
+    ],
+  });
+
+  const jsonSvg = renderPlot(
+    jsonSpec,
+    { d: rows },
+    { definitions: { channels: [intensityChannel], markLowers: [glowPatch] } },
+  );
+  const vanillaSvg = renderPlot(
+    vanillaSpec,
+    { d: rows },
+    { definitions: { channels: [intensityChannel], markLowers: [glowPatch] } },
+  );
+  expect(vanillaSvg).toBe(jsonSvg);
+  expect(vanillaSvg).toContain('opacity="0.9"');
+
+  expect(() => renderPlot(vanillaSpec, { d: rows }, { definitions: { channels: [intensityChannel] } })).toThrow(
+    expect.objectContaining({ code: RetikzPlotErrorCode.ProviderUnknown }),
+  );
 });

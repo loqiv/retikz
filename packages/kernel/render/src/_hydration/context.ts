@@ -6,7 +6,7 @@ import type { BoundsRect } from '@retikz/math';
 import type { RenderMode } from '../_runtime';
 import { calculateMeetFit } from '../_shared';
 import type { HydrationGeometry } from './geometry';
-import { calculateHydrationGeometry, geometryAtPaths } from './geometry';
+import { calculateGeometryAtPaths, calculateHydrationGeometry } from './geometry';
 
 /**
  * 事件回调中按元素 ID 控制动画播放的句柄
@@ -58,8 +58,8 @@ export type HydrationContext = {
 /** 命中元素后构造事件上下文的内部回调 */
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
-/** 构造水合上下文所需的后端回调集合 */
-type HydrationContextBuilderOptions = {
+/** 构造水合上下文所需的后端数据与解析回调 */
+type InputHydrationContextBuilder = {
   /** 当前渲染后端 */
   renderer: RenderMode;
   /** 图形根容器元素 */
@@ -103,7 +103,7 @@ const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined => {
 };
 
 /** 创建将指针视口坐标逆映射为场景坐标的投影函数；非指针事件或退化尺寸返回 `null` */
-export const createLayoutPointProjector =
+export const makeLayoutPointProjector =
   (root: Element, layout: BoundsRect) =>
   (event: Event): HydrationContext['point'] => {
     const mouse = event as MouseEvent;
@@ -120,10 +120,10 @@ export const createLayoutPointProjector =
   };
 
 /** 组装 `buildContext`：根据当前快照 `scene` 与后端专有回调构造完整的 `HydrationContext` */
-export const createContextBuilder = (sources: HydrationContextBuilderOptions): HydrationContextBuilder => {
-  const { renderer, root, scene, resolvePrimitivePaths, resolveElement, resolvePoint, makeAnimation } = sources;
+export const makeHydrationContextBuilder = (input: InputHydrationContextBuilder): HydrationContextBuilder => {
+  const { renderer, root, scene, resolvePrimitivePaths, resolveElement, resolvePoint, makeAnimation } = input;
 
-  const metaAtPaths = (paths: ReadonlyArray<PropertyPath>): JsonObject | undefined => {
+  const findMetaAtPaths = (paths: ReadonlyArray<PropertyPath>): JsonObject | undefined => {
     for (const path of paths) {
       const primitive = readPropertyPath(scene, path) as ScenePrimitive | undefined;
       if (primitive?.meta !== undefined) return primitive.meta;
@@ -137,13 +137,15 @@ export const createContextBuilder = (sources: HydrationContextBuilderOptions): H
 
     return {
       id,
-      meta: primitivePaths === undefined ? findSceneMeta(scene, id) : metaAtPaths(primitivePaths),
+      meta: primitivePaths === undefined ? findSceneMeta(scene, id) : findMetaAtPaths(primitivePaths),
       renderer,
       element: resolveElement(event, id),
       root,
       point: resolvePoint(event),
       geometry:
-        primitivePaths === undefined ? calculateHydrationGeometry(scene, id) : geometryAtPaths(scene, primitivePaths),
+        primitivePaths === undefined
+          ? calculateHydrationGeometry(scene, id)
+          : calculateGeometryAtPaths(scene, primitivePaths),
       animation: makeAnimation(id, event),
       scene,
     };

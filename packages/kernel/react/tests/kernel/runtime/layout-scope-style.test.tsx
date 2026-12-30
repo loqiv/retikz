@@ -2,6 +2,7 @@
 
 import type {
   IRScene,
+  IRStyleDefaults,
   EllipsePrimitive,
   PathPrimitive,
   RectPrimitive,
@@ -16,14 +17,11 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Draw, StepLabel, Layout, Node, Scope, Step, Path } from '../../../src';
-import type { ScopeProps } from '../../../src';
 import { compileTestResult } from '../../helpers/compilation';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 import { normalizeReactInput } from '../../helpers/normalize-input';
 
-// --- helpers ---------------------------------------------------------------
-
-/** 递归展开 GroupPrimitive，把所有叶子 primitive 拍平（合成 scope 的子元素都在 GroupPrimitive 内） */
+/** 递归展开 GroupPrimitive，把所有叶子 primitive 拍平 */
 const flatten = (prims: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> => {
   const out: Array<ScenePrimitive> = [];
 
@@ -36,7 +34,7 @@ const flatten = (prims: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
 };
 
 /** 读取 Layout 实际交给 Vanilla SceneRuntime 的归一化 IR，不执行待测输入的编译 */
-const layoutIR = (rootScope: Pick<ScopeProps, 'defaults'>, children: ReactNode): IRScene => {
+const layoutIR = (defaults: IRStyleDefaults | undefined, children: ReactNode): IRScene => {
   let captured: IRScene | undefined;
   const originalNormalize = vanilla.normalizeScene;
   const normalizeSpy = vi.spyOn(vanilla, 'normalizeScene').mockImplementation(input => {
@@ -47,7 +45,7 @@ const layoutIR = (rootScope: Pick<ScopeProps, 'defaults'>, children: ReactNode):
   const container = document.createElement('div');
   const root = createRoot(container);
   try {
-    flushSync(() => root.render(<Layout rootScope={rootScope}>{children}</Layout>));
+    flushSync(() => root.render(<Layout theme={defaults === undefined ? undefined : { defaults }}>{children}</Layout>));
     if (captured === undefined) throw new Error('Layout did not normalize scene input');
     return captured;
   } finally {
@@ -57,8 +55,8 @@ const layoutIR = (rootScope: Pick<ScopeProps, 'defaults'>, children: ReactNode):
 };
 
 /** Layout 流水线编译后的全部叶子 primitive */
-const layoutPrims = (style: Pick<ScopeProps, 'defaults'>, children: ReactNode): Array<ScenePrimitive> =>
-  flatten(compileTestResult(layoutIR(style, children)).scene.primitives);
+const layoutPrims = (defaults: IRStyleDefaults | undefined, children: ReactNode): Array<ScenePrimitive> =>
+  flatten(compileTestResult(layoutIR(defaults, children)).scene.primitives);
 
 const rectOf = (prims: Array<ScenePrimitive>): RectPrimitive | undefined =>
   prims.find((p): p is RectPrimitive => p.type === 'rect');
@@ -89,36 +87,38 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * <Layout> 顶层级联样式 props 测试（隐式根 Scope）
- * @description Layout 设级联样式 props（color / stroke / nodeDefault / pathDefault / labelDefault / ...）时把
- *   children 包进合成根 `<Scope>`，编译产物 = 用户手写一层根 `<Scope>` 的同一 IR。覆盖：
- *   - happy：node / path / label 各通道继承 + 主色级联
- *   - 边界：无样式 prop 时 IR 形态逐字节不变（不包空 scope）/ 空 children / 单通道只进该通道
- *   - 错误路径：非法 nodeDefault 不被 Layout 吞掉、走 schema 校验报错
- *   - 交互：内层 `<Scope>` 覆盖 / 图元显式属性胜出 / 内层 `<Scope resetStyle>` 屏障切断继承
- *   断言层：从 Layout 读取编译输入并通过 Vanilla normalize 出 IR 形态；SceneReconciler 出已解析 primitive 样式
- */
-describe('rootScope 的空覆盖与命名空间边界', () => {
-  it.each<Pick<ScopeProps, 'defaults'>>([{}, { defaults: undefined }])('没有 defaults 时保留原子树', rootScope => {
+describe('<Layout theme={{ defaults }}> 根默认样式与无隐式 Scope 契约', () => {
+  it('不注入隐式根 Scope，直接写入 scene.theme.defaults 并保持 children 扁平结构', () => {
     const children = (
-      <Scope id="explicit">
-        <Node id="n" position={[0, 0]} />
-      </Scope>
+      <>
+        <Node id="A" position={[0, 0]}>
+          A
+        </Node>
+        <Node id="B" position={[80, 0]}>
+          B
+        </Node>
+      </>
     );
+    const ir = layoutIR({ node: { style: { fill: 'lightblue' } } }, children);
+    const plain = normalizeReactInput(children);
 
-    expect(layoutIR(rootScope, children)).toEqual(normalizeReactInput(children));
+    expect(ir.theme).toEqual({ defaults: { node: { style: { fill: 'lightblue' } } } });
+    expect(ir.children).toEqual(plain.children);
+    expect(ir.children.every(c => c.type !== 'scope')).toBe(true);
+
+    // 验证 rootScope 已从 LayoutProps 彻底移除
+    const invalidLayout = (
+      // @ts-expect-error ADR-007: Layout 不再接受 rootScope 属性
+      <Layout rootScope={{ defaults: { style: { stroke: 'red' } } }}>
+        <Node position={[0, 0]} />
+      </Layout>
+    );
+    expect(invalidLayout).toBeDefined();
   });
 
-  it('已有复合叶子 font 的空对象仍是明确覆盖', () => {
-    const source = layoutIR({ defaults: { node: { style: { font: {} } } } }, <Node position={[0, 0]} />);
-
-    expect(source.children[0]).toMatchObject({ type: 'scope', defaults: { node: { style: { font: {} } } } });
-  });
-
-  it('宿主 CSS 与绘图覆盖独立', () => {
+  it('宿主 CSS 与 theme.defaults 绘图覆盖独立', () => {
     const markup = mountedMarkup(
-      <Layout style={{ backgroundColor: 'yellow' }} rootScope={{ defaults: { style: { fill: 'red' } } }}>
+      <Layout style={{ backgroundColor: 'yellow' }} theme={{ defaults: { node: { style: { fill: 'red' } } } }}>
         <Node position={[0, 0]} />
       </Layout>,
     );
@@ -126,79 +126,28 @@ describe('rootScope 的空覆盖与命名空间边界', () => {
     expect(markup).toMatch(/background-color:\s*yellow/);
     expect(markup).toContain('fill="red"');
   });
-});
 
-// ===========================================================================
-// Happy path（≥ 3）
-// ===========================================================================
-
-describe('Happy：Layout 级联样式 → 子图元继承', () => {
-  it('layout_nodedefault_inherits：nodeDefault={{fill, stroke:none}} → 子 Node 未单设时继承', () => {
-    const prims = layoutPrims(
-      {
-        defaults: {
-          node: {
-            style: { fill: 'lightblue', stroke: 'none' },
-          },
-        },
-      },
+  it('node / path / label 通道默认样式向下级联，主色仅进入 color 通道与 path 描边', () => {
+    const nodePrims = layoutPrims(
+      { node: { style: { fill: 'lightblue', stroke: 'none' } } },
       <Node id="A" position={[0, 0]}>
         A
       </Node>,
     );
-    const rect = rectOf(prims);
+    expect(rectOf(nodePrims)?.fill).toBe('lightblue');
+    expect(rectOf(nodePrims)?.stroke).toBe('none');
 
-    expect(rect?.fill).toBe('lightblue');
-    expect(rect?.stroke).toBe('none');
-  });
+    const pathPrims = layoutPrims({ path: { style: { strokeWidth: 5, lineCap: 'round' } } }, twoNodesAndDraw());
+    expect(linePathOf(pathPrims)?.strokeWidth).toBe(5);
+    expect(linePathOf(pathPrims)?.lineCap).toBe('round');
 
-  it('layout_pathdefault_inherits：pathDefault={{strokeWidth:5, lineCap:round}} → 子 Draw 继承', () => {
-    const prims = layoutPrims(
-      {
-        defaults: {
-          path: {
-            style: { strokeWidth: 5, lineCap: 'round' },
-          },
-        },
-      },
-      twoNodesAndDraw(),
-    );
-    const path = linePathOf(prims);
+    const colorPrims = layoutPrims({ style: { color: 'blue' } }, twoNodesAndDraw());
+    expect(linePathOf(colorPrims)?.stroke).toBe('blue');
+    // Node.style.color 正交于 fill / stroke 默认通道，不覆写内置表面色与描边色
+    expect(rectOf(colorPrims)?.fill).not.toBe('blue');
 
-    expect(path?.strokeWidth).toBe(5);
-    expect(path?.lineCap).toBe('round');
-  });
-
-  it('layout_color_cascades：color="blue" → node 边/填充 + path stroke 全蓝', () => {
-    const prims = layoutPrims(
-      {
-        defaults: { style: { color: 'blue' } },
-      },
-      twoNodesAndDraw(),
-    );
-    const rect = rectOf(prims);
-
-    expect(rect?.stroke).toBe('blue');
-    expect(rect?.fill).toBe('blue');
-    expect(linePathOf(prims)?.stroke).toBe('blue');
-
-    // 端到端：真实 <Layout> 组件渲染也应把主色透出到 SVG
-    const svg = mountedMarkup(
-      <Layout rootScope={{ defaults: { style: { color: 'blue' } } }}>
-        <Node id="A" position={[0, 0]}>
-          A
-        </Node>
-      </Layout>,
-    );
-
-    expect(svg).toContain('blue');
-  });
-
-  it('layout_labeldefault_inherits：labelDefault={{textColor:green}} → 边 label 文字继承', () => {
-    const prims = layoutPrims(
-      {
-        defaults: { node: { label: { textColor: 'green' } }, path: { label: { textColor: 'green' } } },
-      },
+    const labelPrims = layoutPrims(
+      { path: { label: { textColor: 'green' } } },
       <>
         <Node id="a" position={[0, 0]}>
           a
@@ -214,254 +163,79 @@ describe('Happy：Layout 级联样式 → 子图元继承', () => {
         </Path>
       </>,
     );
-
-    expect(textWith(prims, 'e')?.fill).toBe('green');
-  });
-});
-
-// ===========================================================================
-// 边界（≥ 2）
-// ===========================================================================
-
-describe('边界：无样式 / 空 children / 单通道', () => {
-  it('layout_no_style_prop_ir_unchanged：不带样式 prop → IR 与 Vanilla normalize(children) 逐字段一致（不包空 scope）', () => {
-    const children = (
-      <>
-        <Node id="A" position={[0, 0]}>
-          A
-        </Node>
-        <Node id="B" position={[80, 0]}>
-          B
-        </Node>
-      </>
-    );
-    const wrapped = layoutIR({}, children);
-    const plain = normalizeReactInput(children);
-
-    expect(wrapped).toEqual(plain);
-
-    // 顶层不应出现合成 scope
-    expect(wrapped.children.every(c => c.type !== 'scope')).toBe(true);
+    expect(textWith(labelPrims, 'e')?.fill).toBe('green');
   });
 
-  it('layout_style_prop_empty_children：带样式 prop 但 children 为空 → 合成空 scope 合法、不报错', () => {
-    const ir = layoutIR(
-      {
-        defaults: { style: { stroke: 'red' } },
-      },
-      undefined,
-    );
-    const scope = ir.children[0];
-
-    expect(scope).toMatchObject({
-      type: 'scope',
-      children: [],
-      defaults: { style: { stroke: 'red' } },
-    });
-    expect(() => compileTestResult(ir).scene).not.toThrow();
-  });
-
-  it.each<NonNullable<ScopeProps['defaults']>>([{}, { style: {} }, { reset: false }, { reset: [] }])(
-    '显式提供 defaults %j 即创建根 Scope',
-    defaults => {
-      const ir = layoutIR({ defaults }, <Node id="A" />);
-      expect(ir.children[0]).toMatchObject({ type: 'scope', defaults, children: [{ type: 'node', id: 'A' }] });
-    },
-  );
-
-  it('保留为零的样式值', () => {
-    const children = <Node id="A" />;
-    const zeroWidth = layoutIR(
-      {
-        defaults: { style: { strokeWidth: 0 } },
-      },
-      children,
-    );
-
-    expect(zeroWidth.children[0]).toMatchObject({
-      type: 'scope',
-      defaults: { style: { strokeWidth: 0 } },
-    });
-  });
-
-  it('layout_single_style_channel：只设 stroke → 合成 scope 只进 stroke 通道，其余不出现', () => {
-    const ir = layoutIR(
-      {
-        defaults: { style: { stroke: 'red' } },
-      },
-      <Node id="A" position={[0, 0]}>
-        A
-      </Node>,
-    );
-    const scope = ir.children[0];
-
-    expect(scope).toMatchObject({
-      type: 'scope',
-      defaults: { style: { stroke: 'red' } },
-    });
-    expect(scope).not.toHaveProperty('color');
-    expect(scope).not.toHaveProperty('fill');
-    expect(scope).not.toHaveProperty('nodeDefault');
-    expect(scope).not.toHaveProperty('pathDefault');
-  });
-});
-
-// ===========================================================================
-// 非法默认配置
-// ===========================================================================
-
-describe('非法默认配置', () => {
-  it('layout_invalid_nodedefault_rejected：非法 nodeDefault 不被 Layout 吞掉、走 schema 校验报错', () => {
-    // fill 期望 string | IRPaint，给 number 是非法结构（模拟无类型 JS 调用方 / LLM 生成）
-    const badIr = layoutIR(
-      {
-        defaults: {
-          node: {
-            style: { fill: 42 },
-          },
-        },
-      },
-      <Node id="A" position={[0, 0]}>
-        A
-      </Node>,
-    );
-
-    // Layout / Vanilla Input 原样透传，不在自己这层 sanitize
-    expect(badIr.children[0]).toMatchObject({
-      type: 'scope',
-      defaults: {
-        node: {
-          style: { fill: 42 },
-        },
-      },
-    });
-
-    // 既有 IRScope schema 校验路径拒掉
+  it('非法 theme.defaults.node.style.fill 仍由 SceneSchema 校验拒绝', () => {
+    const badIr = layoutIR({ node: { style: { fill: 42 } } }, <Node id="A" position={[0, 0]} />);
     expect(SceneSchema.safeParse(badIr).success).toBe(false);
 
-    // 对照：合法 fill 同路径通过
-    const okIr = layoutIR(
-      {
-        defaults: {
-          node: {
-            style: { fill: 'lightblue' },
-          },
-        },
-      },
-      <Node id="A" position={[0, 0]}>
-        A
-      </Node>,
-    );
-
+    const okIr = layoutIR({ node: { style: { fill: 'lightblue' } } }, <Node id="A" position={[0, 0]} />);
     expect(SceneSchema.safeParse(okIr).success).toBe(true);
   });
-});
 
-// ===========================================================================
-// 交互（≥ 2）
-// ===========================================================================
-
-describe('交互：内层 Scope 覆盖 / 显式属性胜出 / resetStyle 屏障', () => {
-  it('layout_style_overridden_by_inner_scope：内层 Scope pathDefault 覆盖 Layout pathDefault', () => {
-    const prims = layoutPrims(
-      {
-        defaults: {
-          path: {
-            style: { strokeWidth: 5 },
-          },
-        },
-      },
-      <Scope
-        defaults={{
-          path: {
-            style: { strokeWidth: 2 },
-          },
-        }}
-      >
-        {twoNodesAndDraw()}
-      </Scope>,
+  it('内层 Scope 覆盖、元素显式属性优先，且 Scope reset 仅重置 Scope 链路并回落 theme.defaults', () => {
+    const overridden = layoutPrims(
+      { path: { style: { strokeWidth: 5 } } },
+      <Scope defaults={{ path: { style: { strokeWidth: 2 } } }}>{twoNodesAndDraw()}</Scope>,
     );
+    expect(linePathOf(overridden)?.strokeWidth).toBe(2);
 
-    expect(linePathOf(prims)?.strokeWidth).toBe(2);
-  });
-
-  it('layout_style_overridden_by_node_prop：Node 显式 stroke 胜过 Layout nodeDefault', () => {
-    const prims = layoutPrims(
-      {
-        defaults: {
-          node: {
-            style: { stroke: 'none' },
-          },
-        },
-      },
+    const explicitProp = layoutPrims(
+      { node: { style: { stroke: 'none' } } },
       <Node id="A" position={[0, 0]} style={{ stroke: 'red' }}>
         A
       </Node>,
     );
-    const shape = rectOf(prims) ?? ellipseOf(prims);
-
+    const shape = rectOf(explicitProp) ?? ellipseOf(explicitProp);
     expect(shape?.stroke).toBe('red');
-  });
 
-  it('layout_color_with_inner_resetstyle：内层 Scope resetStyle 切断 Layout color 继承', () => {
-    const prims = layoutPrims(
-      {
-        defaults: { style: { color: 'red' } },
-      },
-      <Scope defaults={{ reset: true }}>
-        <Node id="A" position={[0, 0]}>
-          A
-        </Node>
+    // theme.defaults.node.style.fill = '#aabbcc' -> outer Scope 改为 '#ff0000' -> inner Scope reset: true 回落到 '#aabbcc'
+    const resetPrims = layoutPrims(
+      { node: { style: { fill: '#aabbcc' } } },
+      <Scope defaults={{ node: { style: { fill: '#ff0000' } } }}>
+        <Scope defaults={{ reset: true }}>
+          <Node id="A" position={[0, 0]}>
+            A
+          </Node>
+        </Scope>
       </Scope>,
     );
-    const rect = rectOf(prims);
-
-    // 屏障切断：内层 node 不染成 red
-    expect(rect?.stroke).not.toBe('red');
-    expect(rect?.fill).not.toBe('red');
+    expect(rectOf(resetPrims)?.fill).toBe('#aabbcc');
   });
-});
 
-// ===========================================================================
-// 等价性：Layout 样式 props === 用户手写根 <Scope>
-// ===========================================================================
-
-describe('等价性：合成根 scope 与手写根 <Scope> 同 IR', () => {
-  it('layout_synthetic_scope_equals_manual：<Layout stroke nodeDefault> 与 <Scope stroke nodeDefault> 包同 children → 同一 scene.children', () => {
-    const children = (
+  it('与 Vanilla 直接编译同 theme.defaults 的 IRScene 产物逐字段一致', () => {
+    const defaults: IRStyleDefaults = {
+      node: { style: { fill: '#eef2ff', stroke: '#4f46e5' } },
+      path: { style: { strokeWidth: 2.5 }, mark: { shape: 'circle', scale: 1.5 } },
+    };
+    const reactIr = layoutIR(
+      defaults,
       <>
         <Node id="A" position={[0, 0]}>
           A
         </Node>
-        <Node id="B" position={[80, 0]}>
+        <Node id="B" position={[100, 0]}>
           B
         </Node>
-      </>
+        <Draw way={['A', 'B']} />
+      </>,
     );
-    const synthetic = layoutIR(
-      {
-        defaults: {
-          style: { stroke: 'currentColor' },
-          node: {
-            style: { fill: 'none' },
-          },
+    const vanillaScene = vanilla.compileToScene({
+      type: 'scene',
+      theme: { defaults },
+      children: [
+        { type: 'node', id: 'A', position: [0, 0], text: 'A' },
+        { type: 'node', id: 'B', position: [100, 0], text: 'B' },
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: { id: 'A' } },
+            { type: 'step', kind: 'line', to: { id: 'B' } },
+          ],
         },
-      },
-      children,
-    );
-    const manual = normalizeReactInput(
-      <Scope
-        defaults={{
-          style: { stroke: 'currentColor' },
-          node: {
-            style: { fill: 'none' },
-          },
-        }}
-      >
-        {children}
-      </Scope>,
-    );
-
-    expect(synthetic).toEqual(manual);
+      ],
+    });
+    expect(compileTestResult(reactIr).scene).toEqual(vanillaScene.scene);
   });
 });

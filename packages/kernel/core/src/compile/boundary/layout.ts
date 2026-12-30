@@ -53,6 +53,37 @@ const snapshotConnectionEnvelope = (
   return { halfWidth, halfHeight };
 };
 
+/** 挂载在已缓存包络对象上的不可枚举回退标记，生命周期严格绑定缓存项本身 */
+const BOUNDARY_FALLBACK_ENVELOPE = Symbol('boundaryFallbackEnvelope');
+
+/** 挂载在单次求值局部状态上的不可枚举回退种类收集器，避免模块级可变状态 */
+const BOUNDARY_FALLBACK_OBSERVER = Symbol('boundaryFallbackObserver');
+
+const readFallbackObserver = (state: BoundaryState | undefined): Set<ConnectionEnvelopeKind> | undefined =>
+  state === undefined
+    ? undefined
+    : (Reflect.get(state, BOUNDARY_FALLBACK_OBSERVER) as Set<ConnectionEnvelopeKind> | undefined);
+
+/** 为单次求值局部状态挂载回退种类追踪器 */
+export const trackBoundaryFallbackKinds = (state: BoundaryState, kinds: Set<ConnectionEnvelopeKind>): void => {
+  Object.defineProperty(state, BOUNDARY_FALLBACK_OBSERVER, { value: kinds, configurable: true });
+};
+
+/** 向当前诊断状态发布一次紧致连接面回退告警；无有效 `warn` 时不占用去重记录 */
+export const emitBoundaryTightFallbackWarning = (
+  shapeName: string,
+  kind: ConnectionEnvelopeKind,
+  state: Pick<BoundaryState, 'connectionEnvelopeWarnings' | 'warn'>,
+): void => {
+  const { connectionEnvelopeWarnings, warn } = state;
+  if (warn === undefined || connectionEnvelopeWarnings?.has(kind)) return;
+  connectionEnvelopeWarnings?.add(kind);
+  warn(
+    BuiltinCompileWarningCode.BoundaryTightFallback,
+    `Shape '${shapeName}' does not provide a ${kind} connection envelope; falling back to visual bounds.`,
+  );
+};
+
 /** 解析并缓存视觉 shape 对规则连接面的安全包络矩形 */
 const getOrCreateConnectionEnvelope = (
   kind: ConnectionEnvelopeKind,
@@ -60,11 +91,23 @@ const getOrCreateConnectionEnvelope = (
   state: BoundaryState,
 ) => {
   const { definition, rect: visualRect, params } = visual;
-  const { connectionEnvelopeCache, connectionEnvelopeWarnings, warn, irPath } = state;
+  const { connectionEnvelopeCache, irPath } = state;
+  const observer = readFallbackObserver(state);
   // 同一 layout 在局部 / 全局投影后尺寸可能不同，缓存 key 必须包含 rect 几何
   const cacheKey = `${kind}:${visualRect.x}:${visualRect.y}:${visualRect.width}:${visualRect.height}:${visualRect.rotate ?? 0}`;
   const cached = connectionEnvelopeCache?.get(cacheKey);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    if (Reflect.get(cached, BOUNDARY_FALLBACK_ENVELOPE) === true) {
+      observer?.add(kind);
+      if (state.warn !== undefined) {
+        emitBoundaryTightFallbackWarning(definition.name, kind, state);
+        if (state.connectionEnvelopeWarnings === undefined) {
+          Reflect.set(cached, BOUNDARY_FALLBACK_ENVELOPE, false);
+        }
+      }
+    }
+    return cached;
+  }
 
   const rawOwn = definition.computeConnectionEnvelope?.(visualRect, kind, params);
   const own =
@@ -74,19 +117,23 @@ const getOrCreateConnectionEnvelope = (
           snapshotConnectionEnvelope(definition.name, kind, rawOwn, irPath),
         );
   const envelope = own ?? boundsConnectionEnvelope(visualRect, kind);
-  if (own === undefined && !connectionEnvelopeWarnings?.has(kind)) {
-    connectionEnvelopeWarnings?.add(kind);
-    warn?.(
-      BuiltinCompileWarningCode.BoundaryTightFallback,
-      `Shape '${definition.name}' does not provide a ${kind} connection envelope; falling back to visual bounds.`,
-    );
-  }
-
-  const resolved = {
+  const resolved: CenteredBox = {
     ...visualRect,
     width: envelope.halfWidth * 2,
     height: envelope.halfHeight * 2,
   };
+  if (own === undefined) {
+    observer?.add(kind);
+    if (state.connectionEnvelopeWarnings !== undefined || state.warn === undefined) {
+      Object.defineProperty(resolved, BOUNDARY_FALLBACK_ENVELOPE, {
+        value: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    emitBoundaryTightFallbackWarning(definition.name, kind, state);
+  }
+
   connectionEnvelopeCache?.set(cacheKey, resolved);
 
   return resolved;
@@ -215,10 +262,13 @@ const bindLayoutBoundary = (layout: CompiledBoundaryGeometry, options: BoundaryE
     );
   }
 
+  const boundState: BoundaryState = { ...state, warn: warn ?? state?.warn };
+  const observer = readFallbackObserver(state);
+  if (observer !== undefined) trackBoundaryFallbackKinds(boundState, observer);
   return bindBoundary(
     resolution,
     { definition: layout.shape.definition, rect: layout.geometry.rect, params: layout.shape.params },
-    { ...state, warn: state?.warn ?? warn },
+    boundState,
   );
 };
 

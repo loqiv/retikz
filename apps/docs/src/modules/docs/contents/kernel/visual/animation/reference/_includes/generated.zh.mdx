@@ -6,7 +6,7 @@ Core IR 只保存声明式动画数据：属性名、关键帧、时间参数和
 
 ## 预设与编排
 
-#### <ApiSourceLink label={"AnimationPresetOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={14}>AnimationPresetOptions</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationPresetOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={15}>AnimationPresetOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -40,7 +40,7 @@ export type AnimationPresetOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CameraToOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={151}>CameraToOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CameraToOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={152}>CameraToOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -74,7 +74,7 @@ export type CameraToOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorShiftOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={123}>ColorShiftOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorShiftOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={124}>ColorShiftOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -110,7 +110,7 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LoopOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={174}>LoopOptions</ApiSourceLink>
+#### <ApiSourceLink label={"LoopOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={175}>LoopOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -140,7 +140,7 @@ export type LoopOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={69}>ScaleInOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={70}>ScaleInOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -174,7 +174,7 @@ export type ScaleInOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SlideInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={95}>SlideInOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SlideInOptions"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={96}>SlideInOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -208,7 +208,7 @@ export type SlideInOptions = AnimationPresetOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"cameraTo"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={164}>cameraTo</ApiSourceLink>
+#### <ApiSourceLink label={"cameraTo"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={165}>cameraTo</ApiSourceLink>
 
 应挂在场景根级 `animations` 上使用
 
@@ -237,7 +237,7 @@ export declare const cameraTo: (options: CameraToOptions) => IRSceneAnimationTra
 
 </DocTabs>
 
-#### <ApiSourceLink label={"colorShift"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={141}>colorShift</ApiSourceLink>
+#### <ApiSourceLink label={"colorShift"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={142}>colorShift</ApiSourceLink>
 
 渲染层按 OKLCH 空间执行颜色插值
 
@@ -266,7 +266,7 @@ export declare const colorShift: (options: ColorShiftOptions) => IRElementAnimat
 
 </DocTabs>
 
-#### <ApiSourceLink label={"drawOn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={59}>drawOn</ApiSourceLink>
+#### <ApiSourceLink label={"drawOn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={60}>drawOn</ApiSourceLink>
 
 仅对带有描边的图形元素有效
 
@@ -295,7 +295,7 @@ export declare const drawOn: (options?: AnimationPresetOptions) => IRElementAnim
 
 </DocTabs>
 
-#### <ApiSourceLink label={"fadeIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={44}>fadeIn</ApiSourceLink>
+#### <ApiSourceLink label={"fadeIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={45}>fadeIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -322,7 +322,7 @@ export declare const fadeIn: (options?: AnimationPresetOptions) => IRElementAnim
 
 </DocTabs>
 
-#### <ApiSourceLink label={"loop"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={190}>loop</ApiSourceLink>
+#### <ApiSourceLink label={"loop"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={191}>loop</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -351,7 +351,7 @@ export declare const loop: <TTrack extends IRAnimationTrack>(track: TTrack, opti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"scaleIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={84}>scaleIn</ApiSourceLink>
+#### <ApiSourceLink label={"scaleIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={85}>scaleIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -378,7 +378,7 @@ export declare const scaleIn: (options?: ScaleInOptions) => IRElementAnimationTr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"slideIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={113}>slideIn</ApiSourceLink>
+#### <ApiSourceLink label={"slideIn"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={114}>slideIn</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -405,7 +405,7 @@ export declare const slideIn: (options?: SlideInOptions) => IRElementAnimationTr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"stagger"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={210}>stagger</ApiSourceLink>
+#### <ApiSourceLink label={"stagger"} path={"packages/kernel/core/src/animation-presets.ts"} startLine={211}>stagger</ApiSourceLink>
 
 第 `i` 条轨道的延迟设为 `startMs + i * stepMs`，会覆盖各轨道原有的 `delay`，不修改输入数组与原轨道对象
 
@@ -451,7 +451,7 @@ export declare const stagger: <TTrack extends IRAnimationTrack>(
 
 ## 动画声明
 
-#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={245}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={233}>AnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={246}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={234}>AnimationTrackSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -592,7 +592,7 @@ export type IRAnimationTrack = ZodInfer<typeof AnimationTrackSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={248}>IRKeyframe</ApiSourceLink>
+#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={249}>IRKeyframe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -620,7 +620,7 @@ export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={73}>AnimationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={74}>AnimationDirection</ApiSourceLink>
 
 ```ts
 export const AnimationDirection = {
@@ -633,7 +633,7 @@ export const AnimationDirection = {
 export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 ```
 
-#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={84}>AnimationFill</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={85}>AnimationFill</ApiSourceLink>
 
 ```ts
 export const AnimationFill = {
@@ -646,7 +646,7 @@ export const AnimationFill = {
 export type AnimationFill = ValueOf<typeof AnimationFill>;
 ```
 
-#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={95}>AnimationTrigger</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={96}>AnimationTrigger</ApiSourceLink>
 
 ```ts
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
@@ -654,7 +654,7 @@ export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'man
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;
 ```
 
-#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={61}>AnimationEasing</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={62}>AnimationEasing</ApiSourceLink>
 
 ```ts
 export const AnimationEasing = {
@@ -668,7 +668,7 @@ export const AnimationEasing = {
 export type AnimationEasing = ValueOf<typeof AnimationEasing>;
 ```
 
-#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={35}>AnimationProperty</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={36}>AnimationProperty</ApiSourceLink>
 
 ```ts
 export const AnimationProperty = {
@@ -687,7 +687,7 @@ export const AnimationProperty = {
 export type AnimationProperty = ValueOf<typeof AnimationProperty>;
 ```
 
-#### <ApiSourceLink label={"AnimationTransformProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={16}>AnimationTransformProperty</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTransformProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={17}>AnimationTransformProperty</ApiSourceLink>
 
 ```ts
 export const AnimationTransformProperty = {
@@ -744,7 +744,7 @@ export type AnimationControls = {
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"ElementAnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={210}>ElementAnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ElementAnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={211}>ElementAnimationTrackSchema</ApiSourceLink>
 
 <ZodSchema
   name="ElementAnimationTrackSchema"
@@ -763,7 +763,7 @@ export type AnimationControls = {
   }}
 />
 
-#### <ApiSourceLink label={"SceneAnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={227}>SceneAnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SceneAnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={228}>SceneAnimationTrackSchema</ApiSourceLink>
 
 <ZodSchema
   name="SceneAnimationTrackSchema"

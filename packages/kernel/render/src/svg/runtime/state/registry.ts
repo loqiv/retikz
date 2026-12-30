@@ -20,7 +20,7 @@ export type GroupedSvgWaapiElements = Readonly<{
 }>;
 
 /** 构造 `SvgDomRegistry` 的可选保留态分片集合 */
-type InputSvgDomRegistry = {
+type SvgDomRegistryOptions = {
   elements?: SceneIdentityMap<SVGElement>;
   idIndex?: SvgIdIndex;
   targetIndex?: SvgTargetIndex;
@@ -51,13 +51,13 @@ export class SvgDomRegistry {
     return new SvgDomRegistry();
   }
 
-  constructor(input: InputSvgDomRegistry = {}) {
-    this.elements = input.elements ?? new SceneIdentityMap<SVGElement>();
-    this.idIndex = input.idIndex ?? new SvgIdIndex();
-    this.targetIndex = input.targetIndex ?? new SvgTargetIndex();
-    this.waapi = input.waapi ?? EMPTY_WAAPI;
-    this.cssAnimatedElements = input.cssAnimatedElements ?? EMPTY_ELEMENTS;
-    this.animationOwnerIndex = input.animationOwnerIndex ?? EMPTY_ANIMATION_OWNERS;
+  constructor(options: SvgDomRegistryOptions = {}) {
+    this.elements = options.elements ?? new SceneIdentityMap<SVGElement>();
+    this.idIndex = options.idIndex ?? new SvgIdIndex();
+    this.targetIndex = options.targetIndex ?? new SvgTargetIndex();
+    this.waapi = options.waapi ?? EMPTY_WAAPI;
+    this.cssAnimatedElements = options.cssAnimatedElements ?? EMPTY_ELEMENTS;
+    this.animationOwnerIndex = options.animationOwnerIndex ?? EMPTY_ANIMATION_OWNERS;
   }
 
   /** 增量同步单个元素的属性/标签替换与 `data-retikz-id` / 水合元数据，挂入事务日志支持回滚 */

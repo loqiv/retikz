@@ -1,30 +1,38 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz/data';
+import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType, isBuiltinContinuousDataScale } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
-import type {
-  ChannelScaleResolution,
-  PositionScale,
-  PositionScaleContinuity,
-  PositionScalePolicy,
-} from '../../contract';
-import { isBuiltinScaleOperation } from '../../contract';
+import type { ColorScale, PositionScale, PositionScaleContinuity, PositionScalePolicy } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
+import { POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePathClosure } from '../mark';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
-  createPositionScale,
-  registerPositionScaleRebuilder,
-  resolvePositionMapping,
   createDomainPaddingScale,
+  createPositionScale,
+  isBuiltinScaleOperation,
+  isScaleOperationOf,
   orientNumericRange,
+  registerPositionScaleRebuilder,
   resolveColorMapping,
+  resolvePositionMapping,
 } from './mapping';
 import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
+
+/** 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]` */
+const calculateSafeExtent = (values: Array<number>): NumericRange => {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    if (value < lo) lo = value;
+    if (value > hi) hi = value;
+  }
+  return lo <= hi ? [lo, hi] : [0, 1];
+};
 
 /**
  * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）
@@ -110,142 +118,41 @@ export const resolveBuiltinPositionOperation = (
   values: Array<unknown>,
   fallbackRange: NumericRange,
 ): IRPlotScaleOperation => {
-  if (!isBuiltinScaleOperation(operation)) return operation;
+  if (!isScaleOperationOf(operation, isBuiltinContinuousDataScale)) return operation;
 
-  switch (operation.type) {
-    case BuiltinDataScale.Linear:
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'linear',
-            domain: operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber)),
-            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-          }),
-        ),
-      };
-    case BuiltinDataScale.Log: {
-      const domain =
-        operation.domain ??
-        (() => {
-          const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
-          return positiveValues.length === 0 ? ([1, 10] as const) : calculateSafeExtent(positiveValues);
-        })();
+  const domain = inferBuiltinContinuousDomain(operation, values);
+  if (domain === undefined) return operation;
 
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'log',
-            domain,
-            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-            base: operation.base,
-          }),
-        ),
-      };
+  if (operation.type === BuiltinDataScale.Pow) {
+    const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
+    if (!Number.isInteger(exponent) && (domain[0] < 0 || domain[1] < 0)) {
+      throw new RetikzPlotError(
+        `plot: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${domain[0]}, ${domain[1]}])`,
+        {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type, received: domain },
+        },
+      );
     }
-    case BuiltinDataScale.Pow: {
-      const sourceDomain = operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber));
-      const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
-      if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
-        throw new RetikzPlotError(
-          `plot: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${sourceDomain[0]}, ${sourceDomain[1]}])`,
-          {
-            code: RetikzPlotErrorCode.ScaleInvalid,
-            details: { scaleName: operation.name, providerKey: operation.type, received: sourceDomain },
-          },
-        );
-      }
-
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'pow',
-            domain: sourceDomain,
-            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-            exponent,
-          }),
-        ),
-      };
-    }
-    case BuiltinDataScale.Sqrt:
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'sqrt',
-            domain:
-              operation.domain ??
-              calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-          }),
-        ),
-      };
-    case BuiltinDataScale.Symlog:
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'symlog',
-            domain: operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber)),
-            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-            constant: operation.constant,
-          }),
-        ),
-      };
-    case BuiltinDataScale.Radial:
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'radial',
-            domain:
-              operation.domain ??
-              calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-          }),
-        ),
-      };
-    case BuiltinDataScale.Time: {
-      const domain =
-        operation.domain ??
-        calculateSafeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
-      return {
-        ...operation,
-        domain: toDomainTuple(
-          resolvePaddedDomain({
-            scaleName: operation.name,
-            family: 'time',
-            domain,
-            range: orientNumericRange(fallbackRange, operation.reverse),
-            domainPadding: operation.domainPadding,
-            singleValueSpan: operation.singleValueSpan,
-          }),
-        ),
-      };
-    }
-    default:
-      return operation;
   }
+
+  const rawRange = operation.type === BuiltinDataScale.Time ? fallbackRange : (operation.range ?? fallbackRange);
+  return {
+    ...operation,
+    domain: toDomainTuple(
+      resolvePaddedDomain({
+        scaleName: operation.name,
+        family: operation.type,
+        domain,
+        range: orientNumericRange(rawRange, operation.reverse),
+        domainPadding: operation.domainPadding,
+        singleValueSpan: operation.singleValueSpan,
+        ...(operation.type === BuiltinDataScale.Log ? { base: operation.base } : {}),
+        ...(operation.type === BuiltinDataScale.Pow ? { exponent: operation.exponent ?? DEFAULT_POW_EXPONENT } : {}),
+        ...(operation.type === BuiltinDataScale.Symlog ? { constant: operation.constant } : {}),
+      }),
+    ),
+  };
 };
 
 const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean => {
@@ -258,6 +165,50 @@ const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean =
     (padding.kind === undefined || padding.kind === PlotDomainPaddingKind.Range) &&
     ((padding.lower ?? 0) > 0 || (padding.upper ?? 0) > 0)
   );
+};
+
+const buildRangeOrRatioPaddedPositionScale = (
+  operation: IRPlotScaleOperation,
+  mapping: ReturnType<typeof resolvePositionMapping>,
+  policy: PositionScalePolicy,
+  {
+    padding,
+    initialRange,
+    emptyRangeMessage,
+  }: Readonly<{
+    padding: NonNullable<Extract<IRPlotScaleOperation, { domainPadding?: unknown }>['domainPadding']>;
+    initialRange: NumericRange;
+    emptyRangeMessage: string;
+  }>,
+): PositionScale => {
+  if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark) {
+    throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
+      code: RetikzPlotErrorCode.ScaleInvalid,
+      details: { scaleName: operation.name, providerKey: operation.type },
+    });
+  }
+  const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
+  const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
+  const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
+  const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, {
+    reverse: operation.reverse,
+    scaleType: operation.type,
+  });
+  const buildForRange = (targetRange: NumericRange): PositionScale => {
+    const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
+    if (divisor <= 0 || lower + upper >= divisor) {
+      throw new RetikzPlotError(emptyRangeMessage, {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
+    }
+    const created = domainPaddingScale.createScale(
+      { lower: lower / divisor, upper: upper / divisor },
+      orientNumericRange(targetRange, operation.reverse),
+    );
+    return isRatio ? created : registerPositionScaleRebuilder(created, buildForRange);
+  };
+  return buildForRange(initialRange);
 };
 
 /** 根据 position scale operation 建立不可变位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
@@ -309,40 +260,21 @@ export const resolvePositionScale = (
       });
     }
     const padding = operation.domainPadding;
-    if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
-      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
-        code: RetikzPlotErrorCode.ScaleInvalid,
-        details: { scaleName: operation.name, providerKey: operation.type },
-      });
+    const isMarkPadding = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark;
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
-    if (lower > 0 || upper > 0) {
-      const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
-      const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-      const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
-        const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
-        if (divisor <= 0 || lower + upper >= divisor) {
-          throw new RetikzPlotError(
-            `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
-            {
-              code: RetikzPlotErrorCode.ScaleInvalid,
-              details: { scaleName: operation.name, providerKey: operation.type },
-            },
-          );
-        }
-        const created = domainPaddingScale.createScale(
-          { lower: lower / divisor, upper: upper / divisor },
-          orientNumericRange(targetRange, operation.reverse),
-        );
-        return isRatio ? created : registerPositionScaleRebuilder(created, buildCustomForRange);
-      };
+    if (isMarkPadding || lower > 0 || upper > 0) {
       const explicitRange =
         Array.isArray(operation.range) &&
         operation.range.length === 2 &&
         operation.range.every((value): value is number => typeof value === 'number' && Number.isFinite(value))
           ? ([operation.range[0], operation.range[1]] as const)
           : undefined;
-      return buildCustomForRange(explicitRange ?? fallbackRange);
+      return buildRangeOrRatioPaddedPositionScale(operation, mapping, policy, {
+        padding,
+        initialRange: explicitRange ?? fallbackRange,
+        emptyRangeMessage: `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
+      });
     }
   }
   if (
@@ -350,30 +282,11 @@ export const resolvePositionScale = (
     (operation.type === 'band' || operation.type === 'point') &&
     operation.domainPadding !== undefined
   ) {
-    const padding = operation.domainPadding;
-    if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
-      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
-        code: RetikzPlotErrorCode.ScaleInvalid,
-        details: { scaleName: operation.name, providerKey: operation.type },
-      });
-    const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
-    const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
-    const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
-    const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-    const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
-      const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
-      if (divisor <= 0 || lower + upper >= divisor)
-        throw new RetikzPlotError('categorical domainPadding leaves no positive range', {
-          code: RetikzPlotErrorCode.ScaleInvalid,
-          details: { scaleName: operation.name, providerKey: operation.type },
-        });
-      const created = domainPaddingScale.createScale(
-        { lower: lower / divisor, upper: upper / divisor },
-        orientNumericRange(targetRange, operation.reverse),
-      );
-      return isRatio ? created : registerPositionScaleRebuilder(created, buildCategoricalForRange);
-    };
-    return buildCategoricalForRange(fallbackRange);
+    return buildRangeOrRatioPaddedPositionScale(operation, mapping, policy, {
+      padding: operation.domainPadding,
+      initialRange: fallbackRange,
+      emptyRangeMessage: 'categorical domainPadding leaves no positive range',
+    });
   }
 
   if (hasStaticRangeDomainPadding(operation) && isBuiltinScaleOperation(operation)) {
@@ -444,7 +357,7 @@ export const resolveChannelScale = (
   values: Array<unknown>,
   context: ChannelScaleResolveContext,
   scaleContext: ScaleResolveContext,
-): ChannelScaleResolution => {
+): ColorScale => {
   const def = requireScaleDefinition(operation, scaleContext.registry);
   if (!def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(

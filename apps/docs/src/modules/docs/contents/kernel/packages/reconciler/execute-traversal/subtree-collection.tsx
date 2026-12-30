@@ -12,7 +12,7 @@ export type SubtreeCollectionProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 SubtreeCompileState 从空帧初始化、三类子项分流写入到收尾回填与交付的完整收集流程 */

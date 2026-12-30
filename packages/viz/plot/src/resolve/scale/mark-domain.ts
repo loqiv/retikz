@@ -1,12 +1,13 @@
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type { CoordinateFrame, MarkChannels, MarkPositionResolution, PositionScale } from '../../contract';
+import type { CoordinateFrame, MarkChannels, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition, DomainPaddingTarget } from '../../providers';
 import type { IRPlotMark, IRPlotMarkDomainPadding, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import { PlotDomainPaddingKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
+import type { MarkPositionResolution } from '../adjustment';
 import type { MarkDataView } from '../mark';
 import { resolveMarkInstances, resolveMarkOperation } from '../mark';
 import { orientNumericRange, registerPositionScaleRebuilder } from './mapping';
@@ -109,7 +110,7 @@ const calculateGroupPadding = (
 
   for (const [scope, observation] of observations) {
     const finalScale = observation.mapping.createScale(padding, observation.range);
-    const [start, end] = finalScale.range();
+    const [start, end] = finalScale.range;
 
     for (const sample of observation.samples) {
       if (
@@ -118,8 +119,8 @@ const calculateGroupPadding = (
       )
         continue;
 
-      const coordinate = sample.actual ?? finalScale.coordinate(sample.value);
-      const distance = (coordinate - start) * Math.sign(end - start);
+      const mappedValue = sample.actual ?? finalScale.map(sample.value);
+      const distance = (mappedValue - start) * Math.sign(end - start);
       if (
         !Number.isFinite(distance) ||
         (observation.fixed.lower === undefined && distance < sample.lower + observation.clearance.lower) ||
@@ -134,8 +135,8 @@ const calculateGroupPadding = (
   return padding;
 };
 
-/** 创建 `MarkPaddingContext` 所需的纯依赖项（不耦合通道解析上下文，消除 `resolve/scale -> resolve/channel` 反向依赖） */
-export type MarkPaddingContextOptions = Readonly<{
+/** 创建 `MarkPaddingState` 所需的纯依赖项（不耦合通道解析上下文，消除 `resolve/scale -> resolve/channel` 反向依赖） */
+export type MarkPaddingStateOptions = Readonly<{
   markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
   getMarkChannels: (view: MarkDataView) => MarkChannels;
   place?: (
@@ -146,11 +147,11 @@ export type MarkPaddingContextOptions = Readonly<{
 }>;
 
 /** 创建一次编译的尺寸缓存及共享域约束协调器 */
-export const createMarkPaddingContext = ({
+export const createMarkPaddingState = ({
   markRegistry,
   getMarkChannels,
   place,
-}: MarkPaddingContextOptions): MarkPaddingContext => {
+}: MarkPaddingStateOptions): MarkPaddingState => {
   const identities = new WeakMap<Array<DataRecord>, number>();
   let nextIdentity = 0;
   let revision = 0;
@@ -336,7 +337,7 @@ export const createMarkPaddingContext = ({
         const inner = mapping.createScale(frozenPadding, effectiveRange);
         const result: PositionScale = registerPositionScaleRebuilder(
           {
-            coordinate: inner.coordinate,
+            map: inner.map,
             domain: inner.domain,
             range: inner.range,
             ticks: inner.ticks,
@@ -357,7 +358,7 @@ export const createMarkPaddingContext = ({
 };
 
 /** 一次编译内共享的数据与求解状态，不写入 Source */
-export type MarkPaddingContext = Readonly<{
+export type MarkPaddingState = Readonly<{
   maximumRadiusOf: (view: MarkDataView) => number;
   beginLayout: () => void;
   finishLayout: () => boolean;

@@ -7,7 +7,7 @@ description: 理解多槽轨道的单向求解顺序、轨道宽度同步与产�
 
 ## 先补齐默认轨道，再统一消费共享求解器
 
-解析配置时，<ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={95}>`resolveTrackLayout`</ApiSourceLink> 与 <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={68}>`materializeTrackLayoutTracks`</ApiSourceLink> 会根据 `Math.max(tracks.length, maxItemSlotCount)` 补齐槽轨道：槽 `0` 默认 `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`，槽 `>= 1` 默认 `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`。
+解析配置时，<ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={96}>`resolveTrackLayout`</ApiSourceLink> 与 <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={69}>`materializeTrackLayoutTracks`</ApiSourceLink> 会根据 `Math.max(tracks.length, maxItemSlotCount)` 补齐槽轨道：槽 `0` 默认 `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`，槽 `>= 1` 默认 `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`。
 
 随后 `TrackLayout` 与 `GridLayout` 复用同一套底层轨道求解器 <ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={112}>`calculateLayoutTrackProfiles`</ApiSourceLink> 与 <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={246}>`applyFractionTrackSizes`</ApiSourceLink>：
 

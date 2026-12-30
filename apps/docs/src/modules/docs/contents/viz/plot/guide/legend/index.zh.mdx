@@ -250,7 +250,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
   description="日常使用只需保证 mark 上存在数据驱动的通道绑定；这一节说明 PlotLegend 如何复用通道和 scale 已生成的描述信息。"
 />
 
-PlotLegend 会按 `channel` 和可选 `scale` 找到通道描述与 scale。颜色形态来自 scale，其它通道形态来自同一 registry 中的 `ChannelDefinition.legend`，因此自定义通道不需要单独的 PlotLegend 分支。样式由 `Plot.defaultPlot.legend` 提供默认值，单个图例可以用 `style` 局部覆盖。
+PlotLegend 会按 `channel` 和可选 `scale` 找到通道描述与 scale。颜色形态来自颜色比例尺，其它通道形态来自通道在 `bind` 中产出的 `ValueChannelScaleDescriptor.legendForm`，图例无需访问通道注册表，自定义通道也不用单独增加 PlotLegend 分支。样式由 `Plot.defaultPlot.legend` 提供默认值，单个图例可以用 `style` 局部覆盖。
 
 <ComponentPreview files="legend-lowering-flow" size="lg" hideCode type="flow" />
 

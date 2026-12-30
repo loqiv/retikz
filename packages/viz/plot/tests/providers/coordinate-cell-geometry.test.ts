@@ -8,18 +8,11 @@ import { literal, number, object, strictObject } from 'zod';
 
 import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
-import type { CartesianCoordinateFrame } from '../../src/geometry';
-import {
-  canProjectCell,
-  createCartesianCoordinate,
-  createPolarCoordinate,
-  DEFAULT_CURVE_SAMPLES,
-  densifyCellContour,
-  projectCoordinateCell,
-} from '../../src/geometry';
+import { canProjectCell, DEFAULT_CURVE_SAMPLES, densifyCellContour, projectCoordinateCell } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
-import { MARK_REGISTRY } from '../../src/providers';
+import type { CartesianCoordinateFrame } from '../../src/providers';
+import { createCartesianCoordinate, createPolarCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
@@ -80,17 +73,18 @@ const linearStub = (domain: [number, number], range: [number, number], bandwidth
   const [r0, r1] = range;
 
   return {
-    coordinate: (value: unknown) =>
+    map: (value: unknown) =>
       typeof value === 'number' && Number.isFinite(value) ? r0 + ((value - d0) / (d1 - d0)) * (r1 - r0) : NaN,
-    domain: () => [d0, d1],
+    domain: [d0, d1],
     get bandwidth() {
       return bandwidth;
     },
     get step() {
       return bandwidth;
     },
+    continuity: bandwidth > 0 ? 'discrete' : 'continuous',
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
-    range: () => [r0, r1],
+    range: [r0, r1],
   };
 };
 
@@ -158,7 +152,7 @@ const curvedFrame = (): CartesianCoordinateFrame => {
   return {
     ...base,
     projectCell: cell => {
-      const points = densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false });
+      const points = densifyCellContour(cell, projectFn, { samples: { primary: DEFAULT_CURVE_SAMPLES } });
       const position = calculateContourAabbCenter(points);
       return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
     },
@@ -179,7 +173,7 @@ describe('极坐标映射角色投影', () => {
 
     expect(start).not.toBeNull();
     expect(end).not.toBeNull();
-    expect(frame.projectMappedRoles([67.5, 100])).toEqual([
+    expect(frame.projectPoint([67.5, 100])).toEqual([
       (start?.[0] ?? 0) * 0.75 + (end?.[0] ?? 0) * 0.25,
       (start?.[1] ?? 0) * 0.75 + (end?.[1] ?? 0) * 0.25,
     ]);
@@ -188,14 +182,14 @@ describe('极坐标映射角色投影', () => {
   it('在圆形投影上保持极弦角和连续弦角', () => {
     const expected = squarePolarFrame(PolarInterpolation.Polar).projectPolar(67.5, 100);
 
-    expect(squarePolarFrame(PolarInterpolation.Polar).projectMappedRoles([67.5, 100])).toEqual(expected);
-    expect(squarePolarFrame(PolarInterpolation.Chord, 0).projectMappedRoles([67.5, 100])).toEqual(expected);
+    expect(squarePolarFrame(PolarInterpolation.Polar).projectPoint([67.5, 100])).toEqual(expected);
+    expect(squarePolarFrame(PolarInterpolation.Chord, 0).projectPoint([67.5, 100])).toEqual(expected);
   });
 
   it('在正向和反向扫描中插入循环接缝', () => {
     const expected = [Math.SQRT1_2 * 100, -Math.SQRT1_2 * 50];
-    const forward = squarePolarFrame(PolarInterpolation.Chord).projectMappedRoles([337.5, 100]);
-    const reversed = squarePolarFrame(PolarInterpolation.Chord, 90, 360, 0).projectMappedRoles([337.5, 100]);
+    const forward = squarePolarFrame(PolarInterpolation.Chord).projectPoint([337.5, 100]);
+    const reversed = squarePolarFrame(PolarInterpolation.Chord, 90, 360, 0).projectPoint([337.5, 100]);
 
     expect(forward?.[0]).toBeCloseTo(expected[0], 6);
     expect(forward?.[1]).toBeCloseTo(expected[1], 6);
@@ -206,11 +200,8 @@ describe('极坐标映射角色投影', () => {
   it('使用弦长和多边形边缘深度转换字形范围', () => {
     const frame = squarePolarFrame(PolarInterpolation.Chord);
 
-    expect(frame.adjustmentBoundary.glyphExtentInRoleUnits('x', [67.5, 100], 10)).toBeCloseTo(
-      10 / ((Math.SQRT2 * 100) / 90),
-      6,
-    );
-    expect(frame.adjustmentBoundary.glyphExtentInRoleUnits('y', [67.5, 100], 10)).toBeCloseTo(10 / Math.SQRT1_2, 6);
+    expect(frame.roles.x.screenExtentToRoleUnits([67.5, 100], 10)).toBeCloseTo(10 / ((Math.SQRT2 * 100) / 90), 6);
+    expect(frame.roles.y.screenExtentToRoleUnits([67.5, 100], 10)).toBeCloseTo(10 / Math.SQRT1_2, 6);
   });
 });
 
@@ -437,23 +428,35 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
     ]);
   });
 
-  it('单元格轮廓加密后保持密集且闭合', () => {
+  it('单元格轮廓加密后保持密集且闭合，支持自定义标量/分轴细分点数并拦截非法采样数', () => {
     const cell: CoordinateCell = { x: [0, 200], y: [200, 100] };
     const projectFn = (px: number, py: number): [number, number] => [px, py + 20 * Math.sin((px / 200) * Math.PI)];
-    const points = densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false });
+    const points = densifyCellContour(cell, projectFn, { samples: { primary: DEFAULT_CURVE_SAMPLES } });
 
     expect(points.length).toBe(2 * (DEFAULT_CURVE_SAMPLES + 1) + 2);
     expect(points[points.length - 1]).toEqual([0, 200]);
 
     const mid = points[Math.floor((DEFAULT_CURVE_SAMPLES + 1) / 2)];
     expect(Math.abs(mid[1] - 200)).toBeGreaterThan(1e-6);
+
+    expect(densifyCellContour(cell, (px, py) => [px, py], { samples: 0 })).toHaveLength(4);
+    expect(densifyCellContour(cell, (px, py) => [px, py], { samples: 4 })).toHaveLength(20);
+    expect(densifyCellContour(cell, (px, py) => [px, py], { samples: { primary: 8, secondary: 2 } })).toHaveLength(24);
+
+    for (const invalid of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 257]) {
+      expect(() => densifyCellContour(cell, (px, py) => [px, py], { samples: invalid })).toThrow(
+        /samples must be an integer between 0 and 256/,
+      );
+      expect(() => densifyCellContour(cell, (px, py) => [px, py], { samples: { secondary: invalid } })).toThrow(
+        /secondary samples must be an integer between 0 and 256/,
+      );
+    }
   });
 
   it('densifyCellContour 支持逻辑角点按折线弧长退让倒圆角（不被曲边短采样段钳制，含超大半径钳制与三边退化楔形）', () => {
     // 1. 100×100 正交单元在 17 段细分（段长 ~5.88）下指定 cornerRadius: 10，验证圆角不被短采样段钳制
     const rounded = densifyCellContour({ x: [0, 100], y: [0, 100] }, (x, y) => [x, y], {
-      curvedPrimary: true,
-      curvedSecondary: true,
+      samples: DEFAULT_CURVE_SAMPLES,
       cornerRadius: 10,
     });
     expect(rounded.some(([x, y]) => Math.hypot(x, y) < 1e-6)).toBe(false);
@@ -465,8 +468,7 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
 
     // 2. 超大 cornerRadius 按边长比例钳制到半边（50），所有点留在 [0, 100]×[0, 100] 内且落在半径 50 圆周上
     const clamped = densifyCellContour({ x: [0, 100], y: [0, 100] }, (x, y) => [x, y], {
-      curvedPrimary: true,
-      curvedSecondary: true,
+      samples: DEFAULT_CURVE_SAMPLES,
       cornerRadius: 80,
     });
     expect(clamped.length).toBeGreaterThanOrEqual(16);
@@ -482,20 +484,26 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
     const wedge = densifyCellContour(
       { x: [0, Math.PI / 2], y: [0, 100] },
       (angle, radius) => [radius * Math.cos(angle), radius * Math.sin(angle)],
-      { curvedPrimary: true, curvedSecondary: false, cornerRadius: 8 },
+      { samples: { primary: DEFAULT_CURVE_SAMPLES }, cornerRadius: 8 },
     );
     expect(wedge.some(([x, y]) => Math.hypot(x, y) < 1e-6)).toBe(false);
     expect(wedge.some(([x, y]) => x > 0 && x < 10 && y > 0 && y < 10)).toBe(true);
   });
 
-  it('自定义 interval 缺少 roleScales 时明确报错', () => {
-    const custom = createCoordinateFrame('curved-cell', ['x', 'y'], values => [Number(values[0]), Number(values[1])], {
-      projectCell: (cell: CoordinateCell) => {
-        const points = densifyCellContour(cell, (p, s) => [p, s], { curvedPrimary: false, curvedSecondary: false });
-        const position = calculateContourAabbCenter(points);
-        return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+  it('自定义 interval 缺少角色 scale 时明确报错', () => {
+    const custom = createCoordinateFrame(
+      'curved-cell',
+      { x: {}, y: {} },
+      {
+        mapRoles: values => [Number(values[0]), Number(values[1])],
+        projectPoint: ([px, py]) => [px, py],
+        projectCell: (cell: CoordinateCell) => {
+          const points = densifyCellContour(cell, (p, s) => [p, s], { samples: 0 });
+          const position = calculateContourAabbCenter(points);
+          return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+        },
       },
-    });
+    );
     const mark = firstIntervalMark(cartesianBarSpec());
 
     expect(() => lowerMark(mark, [{ m: 2, v: 3 }], custom)).toThrow(/not supported|interval|custom/i);
@@ -569,19 +577,17 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
 });
 
 describe('默认二维采样兜底与正向定位事实同源', () => {
-  it('TC-01/02/03: 二维帧未实现 projectCell 时通过 projectMappedRoles 自动采样生成闭合 contour、支持 straight 圆角并跳过退化单元', () => {
+  it('TC-01/02/03: 二维帧未实现 projectCell 时通过 projectPoint 自动采样生成闭合 contour、支持 straight 圆角并跳过退化单元', () => {
     const xScale = linearStub([0, 10], [0, 200], 40);
     const yScale = linearStub([0, 10], [200, 0]);
     const warp = ([px, py]: ReadonlyArray<number>): [number, number] | null =>
       Number.isFinite(px) && Number.isFinite(py) ? [px, py + 15 * Math.sin((px / 200) * Math.PI)] : null;
     const frame = createCoordinateFrame(
       'warp-2d',
-      ['x', 'y'],
-      values => warp([xScale.coordinate(values[0]), yScale.coordinate(values[1])]),
+      { x: { scale: xScale }, y: { scale: yScale } },
       {
-        roleScales: { x: xScale, y: yScale },
-        mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-        projectMappedRoles: warp,
+        mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
+        projectPoint: warp,
       },
     );
 
@@ -624,25 +630,12 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
     expect(straightShape?.params?.points).toHaveLength(4);
     expect(straightShape?.params?.cornerRadius).toBe(6);
 
-    // 非标准角色序 ['y', 'x'] 与 ['x', 'z'] 必须按 frame.roles 顺序传给 projectMappedRoles
-    const swappedFrame = createCoordinateFrame('swapped-2d', ['y', 'x'], () => null, {
-      projectMappedRoles: ([first, second]) => [first * 10, second],
+    // densifyCellContour 支持显式指定二维切片角色（如 3D 坐标自定义 projectCell 采样 ['x', 'z'] 平面）
+    const xzPoints = densifyCellContour({ x: [10, 30], z: [40, 80] }, (x, z) => [x, z], {
+      samples: 0,
+      roles: ['x', 'z'],
     });
-    const swappedCell = projectCoordinateCell(swappedFrame, { y: [1, 2], x: [50, 60] }, { connection: 'straight' });
-    const swappedPoints = (swappedCell?.shape as { params?: { points?: Array<[number, number]> } } | undefined)?.params
-      ?.points;
-    expect(swappedPoints).toEqual([
-      [20, 50],
-      [20, 60],
-      [10, 60],
-      [10, 50],
-    ]);
-
-    const xzFrame = createCoordinateFrame('xz-2d', ['x', 'z'], () => null, {
-      projectMappedRoles: ([x, z]) => [x, z],
-    });
-    const xzCell = projectCoordinateCell(xzFrame, { x: [10, 30], z: [40, 80] }, { connection: 'straight' });
-    expect(xzCell?.position).toEqual([20, 60]);
+    expect(calculateContourAabbCenter(xzPoints)).toEqual([20, 60]);
 
     // 端到端通过 IntervalMark 消费默认兜底
     const mark = PlotSchema.parse({
@@ -663,25 +656,28 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
     // TC-03: 部分/全部点投影非有限导致有效顶点 < 3 时返回 null，IntervalMark 跳过不产非法节点
     const partialFrame = createCoordinateFrame(
       'partial-2d',
-      ['x', 'y'],
-      values => [Number(values[0]), Number(values[1])],
+      { x: { scale: xScale }, y: { scale: yScale } },
       {
-        roleScales: { x: xScale, y: yScale },
-        projectMappedRoles: ([px, py]) => (px > 50 ? null : [px, py]),
+        mapRoles: values => [Number(values[0]), Number(values[1])],
+        projectPoint: ([px, py]) => (px > 50 ? null : [px, py]),
       },
     );
     expect(projectCoordinateCell(partialFrame, { x: [60, 80], y: [200, 100] })).toBeNull();
     expect(lowerMark(firstIntervalMark(cartesianBarSpec()), [{ m: 5, v: 4 }], partialFrame)).toBeNull();
   });
 
-  it('TC-04: supportsCellProjection: false 或缺少 projectMappedRoles 且无 projectCell 时 fail-loud', () => {
+  it('TC-04: projectCell: null 时禁用单元投影并 fail-loud', () => {
     const xScale = linearStub([0, 10], [0, 200], 40);
     const yScale = linearStub([0, 10], [200, 0]);
-    const disabledFrame = createCoordinateFrame('disabled-cell', ['x', 'y'], () => [0, 0], {
-      roleScales: { x: xScale, y: yScale },
-      projectMappedRoles: ([px, py]) => [px, py],
-      supportsCellProjection: false,
-    });
+    const disabledFrame = createCoordinateFrame(
+      'disabled-cell',
+      { x: { scale: xScale }, y: { scale: yScale } },
+      {
+        mapRoles: () => [0, 0],
+        projectPoint: ([px, py]) => [px, py],
+        projectCell: null,
+      },
+    );
     expect(canProjectCell(disabledFrame)).toBe(false);
     expect(() => lowerMark(firstIntervalMark(cartesianBarSpec()), [{ m: 2, v: 3 }], disabledFrame)).toThrow(
       /disabled-cell|not supported/i,
@@ -698,10 +694,15 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
       shape: { type: 'polygon', params: { sides: 6 } },
       minimumSize: { width: 24, height: 24 },
     }));
-    const customFrame = createCoordinateFrame('hex-cell', ['x', 'y'], () => [0, 0], {
-      roleScales: { x: xScale, y: yScale },
-      projectCell,
-    });
+    const customFrame = createCoordinateFrame(
+      'hex-cell',
+      { x: { scale: xScale }, y: { scale: yScale } },
+      {
+        mapRoles: () => [0, 0],
+        projectPoint: () => [0, 0],
+        projectCell,
+      },
+    );
     const mark = firstIntervalMark(cartesianBarSpec());
     const rows = [{ m: 2, v: 3 }];
     const { layer, facts } = lowerMarkWithDatumFacts(mark, rows, customFrame);
@@ -738,7 +739,7 @@ describe('默认二维采样兜底与正向定位事实同源', () => {
 });
 
 describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
-  it('缺少 projectMappedRoles 且无 projectCell 的自定义坐标系上 interval 明确报错', () => {
+  it('缺少 projectPoint 且无 projectCell 的自定义坐标系上 interval 明确报错', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -764,11 +765,19 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
             createFrame: (_operation, _layout, ctx) => {
               const xScale = ctx.scales.x!;
               const yScale = ctx.scales.y!;
-              return createCoordinateFrame('noproj', ['x', 'y'], values => {
-                const x = xScale.coordinate(values[0]);
-                const y = yScale.coordinate(values[1]);
-                return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
-              });
+              return createCoordinateFrame(
+                'noproj',
+                { x: {}, y: {} },
+                {
+                  mapRoles: values => {
+                    const x = xScale.map(values[0]);
+                    const y = yScale.map(values[1]);
+                    return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+                  },
+                  projectPoint: ([x, y]) => [x, y],
+                  projectCell: null,
+                },
+              );
             },
           }),
         ],
@@ -794,22 +803,25 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
         const yScale = ctx.scales.y!;
         const width = layout.plotArea.width;
 
-        const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
-          const x = xScale.coordinate(values[0]);
-          const y = yScale.coordinate(values[1]);
-          return Number.isFinite(x) && Number.isFinite(y) ? [x, y + 16 * Math.sin((x / width) * Math.PI)] : null;
-        };
-
-        return createCoordinateFrame('curved-cell', ['x', 'y'], projectRoles, {
-          roleScales: { x: xScale, y: yScale },
-          projectCell: cell => {
-            const points = densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / width) * Math.PI)], {
-              curvedPrimary: true,
-            });
-            const position = calculateContourAabbCenter(points);
-            return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+        return createCoordinateFrame(
+          'curved-cell',
+          { x: { scale: xScale }, y: { scale: yScale } },
+          {
+            mapRoles: values => {
+              const x = xScale.map(values[0]);
+              const y = yScale.map(values[1]);
+              return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+            },
+            projectPoint: ([x, y]) => [x, y + 16 * Math.sin((x / width) * Math.PI)],
+            projectCell: cell => {
+              const points = densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / width) * Math.PI)], {
+                samples: { primary: DEFAULT_CURVE_SAMPLES },
+              });
+              const position = calculateContourAabbCenter(points);
+              return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+            },
           },
-        });
+        );
       },
     });
     const options: PlotsLoweringOptions = {
@@ -865,28 +877,27 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
     );
   });
 
-  it('自定义坐标系通过 projectionSchemas、伴生 channels 与 cellProjectionChannels 与内置坐标系走同一契约', () => {
+  it('自定义坐标系通过 projection 与内置坐标系走同一契约', () => {
     const liftCoordinate = defineCoordinate({
       type: 'lift-cell',
       schema: object({ type: literal('lift-cell') }),
       roles: ['x', 'y'],
-      projectionSchemas: {
+      projection: {
         cell: strictObject({
           lift: number().min(0).optional(),
         }),
-      },
-      channels: [
-        defineChannel<number>({
-          channel: 'lift.amount',
-          bind: ctx => ({
-            evaluate: row => {
-              const value = Number(ctx.read(row));
-              return Number.isFinite(value) && value >= 0 ? value : undefined;
-            },
+        cellChannels: {
+          lift: defineChannel<number>({
+            channel: 'lift.amount',
+            bind: ctx => ({
+              evaluate: row => {
+                const value = Number(ctx.read(row));
+                return Number.isFinite(value) && value >= 0 ? value : undefined;
+              },
+            }),
           }),
-        }),
-      ],
-      cellProjectionChannels: { 'lift.amount': 'lift' },
+        },
+      },
       layout: (_operation, ctx) => ({
         plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
         ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
@@ -894,21 +905,24 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
       createFrame: (_operation, _layout, ctx) => {
         const xScale = ctx.scales.x!;
         const yScale = ctx.scales.y!;
-        const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
-          const x = xScale.coordinate(values[0]);
-          const y = yScale.coordinate(values[1]);
-          return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
-        };
-
-        return createCoordinateFrame('lift-cell', ['x', 'y'], projectRoles, {
-          roleScales: { x: xScale, y: yScale },
-          projectCell: (cell, options) => {
-            const lift = typeof options?.params?.lift === 'number' ? options.params.lift : 0;
-            const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
-            const position = calculateContourAabbCenter(points);
-            return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+        return createCoordinateFrame(
+          'lift-cell',
+          { x: { scale: xScale }, y: { scale: yScale } },
+          {
+            mapRoles: values => {
+              const x = xScale.map(values[0]);
+              const y = yScale.map(values[1]);
+              return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+            },
+            projectPoint: ([x, y]) => [x, y],
+            projectCell: (cell, options) => {
+              const lift = typeof options?.params?.lift === 'number' ? options.params.lift : 0;
+              const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
+              const position = calculateContourAabbCenter(points);
+              return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+            },
           },
-        });
+        );
       },
     });
 

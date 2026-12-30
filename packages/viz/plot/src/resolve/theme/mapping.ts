@@ -9,7 +9,8 @@ import type {
   IRPlotTypographyDefaults,
 } from '../../schemas';
 
-const mergeOpacity = (
+/** 合并图形不透明度；当任一侧为因子对象时复用 Core `mergeGraphicStyle` 按因子继承，双标量保持标量形态 */
+export const mergeOpacityValue = (
   base: IRGraphicStyle['opacity'],
   override: IRGraphicStyle['opacity'],
 ): IRGraphicStyle['opacity'] => {
@@ -37,7 +38,8 @@ const discriminatorOf = (value: Record<string, unknown>): string | undefined => 
   return typeof type === 'string' ? type : undefined;
 };
 
-const stripAxisTextRotation = <TBase extends { orientation?: unknown; rotate?: unknown }>(
+/** 根据覆盖层的 orientation / rotate 显式配置，清除基线中会被取代的互斥旋转字段 */
+export const stripConflictingAxisTextRotation = <TBase extends { orientation?: unknown; rotate?: unknown }>(
   base: TBase,
   override: { orientation?: unknown; rotate?: unknown } | undefined,
 ): TBase => {
@@ -60,7 +62,7 @@ const stripAxisTextRotation = <TBase extends { orientation?: unknown; rotate?: u
 const mergeSourceValue = (base: unknown, override: unknown, field: string | undefined = undefined): unknown => {
   if (override === undefined || !hasDefinedValue(override, field)) return base;
   if (field === 'opacity' && (isRecord(base) || isRecord(override))) {
-    return mergeOpacity(base as IRGraphicStyle['opacity'], override as IRGraphicStyle['opacity']);
+    return mergeOpacityValue(base as IRGraphicStyle['opacity'], override as IRGraphicStyle['opacity']);
   }
   if (field === 'textOverflow' || field === 'shape') return override;
   if (!isRecord(base) || !isRecord(override)) return override;
@@ -84,13 +86,14 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
   }
 
   if (field === 'tickLabels' || field === 'title') {
-    return stripAxisTextRotation(merged, override);
+    return stripConflictingAxisTextRotation(merged, override);
   }
 
   return merged;
 };
 
-const mergeTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>
+/** 合并 guide 文本样式；`font` 逐字段继承合并，`textOverflow` 作为原子字段整体替换 */
+export const mergeGuideTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>
   (mergeSourceValue(base ?? {}, override) ?? {}) as T;
 
 const typographyAppliedToAxis = (
@@ -101,11 +104,11 @@ const typographyAppliedToAxis = (
 
   const result: IRPlotAxisDefaults = { ...axis };
   if (axis.tickLabels !== undefined && axis.tickLabels !== false) {
-    result.tickLabels = mergeTextStyle(axis.tickLabels, typography);
+    result.tickLabels = mergeGuideTextStyle(axis.tickLabels, typography);
   }
 
   if (axis.title !== undefined && axis.title !== false) {
-    result.title = mergeTextStyle(axis.title, typography);
+    result.title = mergeGuideTextStyle(axis.title, typography);
   }
 
   return result;
@@ -119,16 +122,10 @@ const typographyAppliedToLegend = (
 
   return {
     ...legend,
-    ...(legend.title === undefined ? {} : { title: mergeTextStyle(legend.title, typography) }),
-    ...(legend.label === undefined ? {} : { label: mergeTextStyle(legend.label, typography) }),
+    ...(legend.title === undefined ? {} : { title: mergeGuideTextStyle(legend.title, typography) }),
+    ...(legend.label === undefined ? {} : { label: mergeGuideTextStyle(legend.label, typography) }),
   };
 };
-
-/** 根据覆盖层的 orientation / rotate 显式配置，清除基线中会被取代的互斥旋转字段 */
-export const stripConflictingAxisTextRotation = stripAxisTextRotation;
-
-/** 合并图形不透明度；当任一侧为因子对象时复用 Core `mergeGraphicStyle` 按因子继承，双标量保持标量形态 */
-export const mergeOpacityValue = mergeOpacity;
 
 /**
  * 按字段粒度合并两份 Plot 视觉默认配置
@@ -141,9 +138,6 @@ export const mergePlotDefaults = (
   base: IRPlotDefaults | undefined,
   override: IRPlotDefaults | undefined,
 ): IRPlotDefaults => mergeSourceValue(base ?? {}, override) ?? {};
-
-/** 合并 guide 文本样式；`font` 逐字段继承合并，`textOverflow` 作为原子字段整体替换 */
-export const mergeGuideTextStyle = mergeTextStyle;
 
 /** 按单来源内部顺序应用 Plot defaults；先以 typography 覆盖先前来源文字样式，再应用本来源专用字段 */
 export const applyPlotDefaults = (

@@ -1,4 +1,4 @@
-import type { IRPosition, PathCommand } from '@retikz/core';
+import type { IRPosition, PathCommand, CssColorValue } from '@retikz/core';
 import { defineShape } from '@retikz/core';
 import { DEFAULT_EPSILON, localToWorld, worldToLocal } from '@retikz/math';
 import { Draw, Layout, Node } from '@retikz/react';
@@ -96,8 +96,8 @@ const ngon = defineShape({
 export type NgonPreviewValues = {
   sides: number;
   scale: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
 };
 

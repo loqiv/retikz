@@ -43,6 +43,7 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,
@@ -50,8 +51,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     onArtifacts,
     onCompileResult,
     // 编译选项
-    nodeDistance,
-    fontSize,
     lowerTex,
     shapes,
     boundaries,
@@ -63,7 +62,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     themeDefinitions,
     // BranchDiagram 内容与扩展定义属性
     itemKey,
-    theme,
     id,
     localNamespace,
     transforms,
@@ -94,7 +92,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     const contentProps: BranchDiagramProps = {
       ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
       ...(itemKey === undefined ? {} : { itemKey }),
-      ...(theme === undefined ? {} : { theme }),
       ...(id === undefined ? {} : { id }),
       ...(localNamespace === undefined ? {} : { localNamespace }),
       ...(transforms === undefined ? {} : { transforms }),
@@ -140,15 +137,12 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     pointerEvents,
     position,
     presentation,
-    theme,
     transforms,
     zIndex,
   ]);
 
   const compile = useMemo(() => {
     if (
-      nodeDistance === undefined &&
-      fontSize === undefined &&
       lowerTex === undefined &&
       shapes === undefined &&
       boundaries === undefined &&
@@ -163,8 +157,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     }
 
     return {
-      nodeDistance,
-      fontSize,
       lowerTex,
       shapes,
       boundaries,
@@ -175,19 +167,7 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
       composites,
       themeDefinitions,
     };
-  }, [
-    arrows,
-    boundaries,
-    clips,
-    composites,
-    fontSize,
-    lowerTex,
-    nodeDistance,
-    paths,
-    patterns,
-    shapes,
-    themeDefinitions,
-  ]);
+  }, [arrows, boundaries, clips, composites, lowerTex, paths, patterns, shapes, themeDefinitions]);
 
   const embedId = input.id ?? generatedId;
   const embedElement = useMemo(() => <BranchRuntimeEmbed id={embedId} input={input} />, [embedId, input]);
@@ -202,6 +182,7 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     className,
     style,
     renderer,
+    theme,
     animate,
     snapshotAt,
     animationRef,

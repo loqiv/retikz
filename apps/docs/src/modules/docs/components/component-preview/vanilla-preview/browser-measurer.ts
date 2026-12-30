@@ -20,19 +20,12 @@ const getContext = (): CanvasRenderingContext2D | null => {
   return context;
 };
 
-/** 读取文档页面默认字体族，保持 SVG 与 Canvas 的字体路径一致 */
-const defaultFontFamily = (): string | undefined => {
-  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return undefined;
-  const family = getComputedStyle(document.body).fontFamily.trim();
-  return family.length > 0 ? family : undefined;
-};
-
 /** ComponentPreview 使用的浏览器文字度量器；SSR 下自动回退 Core 估算器 */
 export const browserMeasurer: TextMeasurer = (text, font) => {
   const currentContext = getContext();
   if (currentContext === null) return fallbackMeasurer(text, font);
 
-  const family = font.family ?? defaultFontFamily() ?? 'sans-serif';
+  const family = font.family ?? 'sans-serif';
   const weight = font.weight ?? 'normal';
   const style = font.style ?? 'normal';
   currentContext.font = `${style} ${weight} ${font.size}px ${family}`;

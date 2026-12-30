@@ -243,7 +243,7 @@ describe('Queue 编译、开放双边边框与四向操作箭头契约', () => {
     const disabled = compile({ ...source, arrow: { input: false, output: false } });
     const path = (points: ReadonlyArray<readonly [number, number]>) => ({
       type: 'path' as const,
-      style: { stroke: 'currentColor', strokeWidth: 1, fill: 'none' },
+      style: { stroke: 'currentColor' as const, strokeWidth: 1, fill: 'none' as const },
       arrow: { end: {} },
       children: points.map((point, index) => ({
         type: 'step' as const,

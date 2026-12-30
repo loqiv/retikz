@@ -16,7 +16,7 @@ export type ScopeReferenceEnvelopeProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示子树布局汇总为包络后核对父 frame 占位身份，未覆盖时回填占位、已覆盖时保留后定义子节点 */
