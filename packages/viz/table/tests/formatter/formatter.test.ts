@@ -28,7 +28,7 @@ const layout = {
   overflow: 'visible',
 } as const;
 
-const modelOf = (value: string | number | boolean | null, formatter?: { name: string; options?: JsonObject }) =>
+const modelOf = (value: string | number | boolean | null, formatter?: { name: string; params?: JsonObject }) =>
   ({
     rows: [{ id: 'row.0', index: 0, kind: TableRowKind.Body }],
     columns: [{ id: 'amount', index: 0, field: 'amount' }],
@@ -62,8 +62,8 @@ describe('Cell 格式化程序注册表', () => {
   it('通过同一注册表调度内置定义和自定义定义', () => {
     const prefix = defineCellFormatter({
       name: 'prefix',
-      optionsSchema: strictObject({ prefix: string() }),
-      format: ({ value, context }, options) => `${options.prefix}${String(value)}@${context.cellId}`,
+      paramsSchema: strictObject({ prefix: string() }),
+      format: ({ value, context }, params) => `${params.prefix}${String(value)}@${context.cellId}`,
     });
     const registry = resolveCellFormatterRegistry([prefix]);
 
@@ -76,7 +76,7 @@ describe('Cell 格式化程序注册表', () => {
     const formatterOf = (name: string) =>
       defineCellFormatter({
         name,
-        optionsSchema: strictObject({}),
+        paramsSchema: strictObject({}),
         format: ({ value }) => value,
       });
     const formatter = formatterOf('custom');
@@ -108,7 +108,7 @@ describe('格式化的 Table 模型', () => {
   });
 
   it('使用私有确定性区域设置格式化数字', () => {
-    const before = formatDefaultTable(modelOf(-1234.5, { name: 'number', options: { specifier: '$,.2f' } }));
+    const before = formatDefaultTable(modelOf(-1234.5, { name: 'number', params: { specifier: '$,.2f' } }));
 
     try {
       formatDefaultLocale({
@@ -119,7 +119,7 @@ describe('格式化的 Table 模型', () => {
         minus: '-',
         nan: 'not-a-number',
       });
-      const after = formatDefaultTable(modelOf(-1234.5, { name: 'number', options: { specifier: '$,.2f' } }));
+      const after = formatDefaultTable(modelOf(-1234.5, { name: 'number', params: { specifier: '$,.2f' } }));
 
       expect(before.cells[0]).toMatchObject({ value: '−$1,234.50', formatterName: 'number' });
       expect(after.cells[0]).toEqual(before.cells[0]);
@@ -138,11 +138,11 @@ describe('格式化的 Table 模型', () => {
 
   it('处理数字和布尔空标签，无需真值或数字强制', () => {
     expect(formatDefaultTable(modelOf(null, { name: 'number' })).cells[0]).toMatchObject({ value: null });
-    expect(formatDefaultTable(modelOf(null, { name: 'number', options: { nullText: '' } })).cells[0]).toMatchObject({
+    expect(formatDefaultTable(modelOf(null, { name: 'number', params: { nullText: '' } })).cells[0]).toMatchObject({
       value: '',
     });
     expect(
-      formatDefaultTable(modelOf(false, { name: 'boolean', options: { falseText: 'Unavailable' } })).cells[0],
+      formatDefaultTable(modelOf(false, { name: 'boolean', params: { falseText: 'Unavailable' } })).cells[0],
     ).toMatchObject({ value: 'Unavailable' });
     expect(() => formatDefaultTable(modelOf('12.5', { name: 'number' }))).toThrow(
       /table: formatter "number" for cell "cell\.0"/i,
@@ -152,14 +152,14 @@ describe('格式化的 Table 模型', () => {
     );
   });
 
-  it('将不可变的规范上下文传递给自定义格式化程序并保护选项/输出', () => {
+  it('将不可变的规范上下文传递给自定义格式化程序并保护参数/输出', () => {
     let observed: unknown;
     const inspect = defineCellFormatter({
       name: 'inspect',
-      optionsSchema: strictObject({ suffix: string().default('!') }),
-      format: (input, options) => {
+      paramsSchema: strictObject({ suffix: string().default('!') }),
+      format: (input, params) => {
         observed = input.context;
-        return `${String(input.value)}${options.suffix}`;
+        return `${String(input.value)}${params.suffix}`;
       },
     });
     const formatted = formatDefaultTable(modelOf('ok', { name: 'inspect' }), [inspect]);
@@ -176,20 +176,20 @@ describe('格式化的 Table 模型', () => {
       source: { kind: 'field', reference: 'sales', sourceIndex: 0, field: 'amount' },
     });
 
-    const transformedOptions = defineCellFormatter({
-      name: 'transformed-options',
-      optionsSchema: strictObject({}).transform(() => ({ value: Number.NaN })),
-      format: (_input, options) => (Number.isNaN(options.value) ? 'transformed' : 'unexpected'),
+    const transformedParams = defineCellFormatter({
+      name: 'transformed-params',
+      paramsSchema: strictObject({}).transform(() => ({ value: Number.NaN })),
+      format: (_input, params) => (Number.isNaN(params.value) ? 'transformed' : 'unexpected'),
     });
 
-    expect(
-      formatDefaultTable(modelOf(1, { name: 'transformed-options' }), [transformedOptions]).cells[0],
-    ).toMatchObject({ value: 'transformed' });
+    expect(formatDefaultTable(modelOf(1, { name: 'transformed-params' }), [transformedParams]).cells[0]).toMatchObject({
+      value: 'transformed',
+    });
 
     const providerCause = new Error('provider failed');
     const thrown = defineCellFormatter({
       name: 'thrown',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       format: () => {
         throw providerCause;
       },
@@ -210,7 +210,7 @@ describe('格式化的 Table 模型', () => {
     let observed: unknown;
     const inspect = defineCellFormatter({
       name: 'anonymous-inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       format: input => {
         observed = input.context;
         return input.value;
@@ -241,7 +241,7 @@ describe('格式化的 Table 模型', () => {
           {
             id: 'amount',
             field: 'amount',
-            formatter: { name: 'number', options: { specifier: ',.2f' } },
+            formatter: { name: 'number', params: { specifier: ',.2f' } },
             header: { kind: 'value', value: 'Amount' },
           },
         ],
@@ -259,14 +259,14 @@ describe('格式化的 Table 模型', () => {
   it('将原始标量和格式化标量传递到表示 ABI 中', () => {
     const inspect = defineCellPresentation({
       name: 'inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: ({ rawValue, value, context }) => ({
         type: 'node',
         position: [0, 0],
         text: `${String(rawValue)}>${String(value)}@${context.cellId}`,
       }),
     });
-    const base = modelOf(12.5, { name: 'number', options: { specifier: '.2f' } });
+    const base = modelOf(12.5, { name: 'number', params: { specifier: '.2f' } });
     const semantic: SemanticTableModel = {
       ...base,
       cells: [

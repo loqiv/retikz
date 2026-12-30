@@ -2,7 +2,7 @@ import type { IRChild } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
-import type { TableStructureOutput } from '../../src';
+import type { TableStructureDescriptor } from '../../src';
 import {
   defineCellPresentation,
   defineTableStructure,
@@ -279,7 +279,7 @@ describe('resolveTableStructure', () => {
           columns: [],
           cells: [],
           mutate: () => undefined,
-        }) as unknown as TableStructureOutput,
+        }) as unknown as TableStructureDescriptor,
     });
 
     expect(() => resolveTableStructure({ kind: 'invalid' }, { structureDefinitions: [invalid] })).toThrow(
@@ -316,7 +316,7 @@ describe('resolveTableStructure', () => {
     });
     const custom = defineCellPresentation({
       name: 'upper',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: ({ value }) => ({ type: 'node', position: [0, 0], text: String(value).toUpperCase() }),
     });
     const semanticWithCustom = resolveTableStructure({

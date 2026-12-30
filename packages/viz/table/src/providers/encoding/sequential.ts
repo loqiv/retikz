@@ -16,24 +16,24 @@ const rangeSchema = tuple([CssColorSchema, CssColorSchema]);
 /** 将连续数值线性插值为颜色的内置视觉比例尺 */
 export const SEQUENTIAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
   name: BuiltinTableCellVisualScale.SequentialColor,
-  optionsSchema: strictObject({
+  paramsSchema: strictObject({
     domain: domainSchema.optional(),
     range: rangeSchema.optional(),
   }),
-  resolve: (options, values, context) => {
-    if (options.domain === undefined && values.length === 0) return undefined;
+  resolve: (params, values, context) => {
+    if (params.domain === undefined && values.length === 0) return undefined;
     // Data 自动推域会跳过非有限值；表格须让这些值进入显式域校验。
     let minimum = Infinity;
     let maximum = -Infinity;
     for (const value of values) {
       if (typeof value !== 'number') throw new RetikzTableError('sequential-color selected values must be numbers');
-      if (options.domain === undefined) {
+      if (params.domain === undefined) {
         minimum = Math.min(minimum, value);
         maximum = Math.max(maximum, value);
       }
     }
-    const domain: NumericRange = options.domain ?? [minimum, maximum];
-    const selectedRange = options.range ?? context.sequentialColors;
+    const domain: NumericRange = params.domain ?? [minimum, maximum];
+    const selectedRange = params.range ?? context.sequentialColors;
     if (selectedRange === undefined) {
       throw new RetikzTableError('sequential-color requires a range or sequential Table defaults');
     }

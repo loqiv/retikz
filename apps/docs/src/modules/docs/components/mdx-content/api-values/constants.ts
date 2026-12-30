@@ -67,8 +67,8 @@ import {
 import {
   TableBorderKind,
   TableBorderMode,
-  TableCellFit,
-  TableCellOverflow,
+  TableCellFitPolicy,
+  TableCellOverflowPolicy,
   TableHorizontalAlignment,
   TableStructureKind,
   TableTrackSizeKind,
@@ -263,11 +263,11 @@ export const API_VALUE_REGISTRY = {
   TableBorderMode: {
     values: Object.values(TableBorderMode),
   },
-  TableCellFit: {
-    values: Object.values(TableCellFit),
+  TableCellFitPolicy: {
+    values: Object.values(TableCellFitPolicy),
   },
-  TableCellOverflow: {
-    values: Object.values(TableCellOverflow),
+  TableCellOverflowPolicy: {
+    values: Object.values(TableCellOverflowPolicy),
   },
   TableHorizontalAlignment: {
     values: Object.values(TableHorizontalAlignment),

@@ -1727,15 +1727,15 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'CompiledTableCellLayout',
     url: '/viz/table/reference/contract-layout#tablecelllayoutschema',
   },
-  TableCellFitSchema: {
-    schema: IRTable.TableCellFitSchema,
-    label: 'TableCellFit',
-    url: '/viz/table/reference/contract-layout#tablecellfitschema',
+  TableCellFitPolicySchema: {
+    schema: IRTable.TableCellFitPolicySchema,
+    label: 'TableCellFitPolicy',
+    url: '/viz/table/reference/contract-layout#tablecellfitpolicyschema',
   },
-  TableCellOverflowSchema: {
-    schema: IRTable.TableCellOverflowSchema,
-    label: 'TableCellOverflow',
-    url: '/viz/table/reference/contract-layout#tablecelloverflowschema',
+  TableCellOverflowPolicySchema: {
+    schema: IRTable.TableCellOverflowPolicySchema,
+    label: 'TableCellOverflowPolicy',
+    url: '/viz/table/reference/contract-layout#tablecelloverflowpolicyschema',
   },
   TableLayoutSchema: {
     schema: IRTable.TableLayoutSchema,

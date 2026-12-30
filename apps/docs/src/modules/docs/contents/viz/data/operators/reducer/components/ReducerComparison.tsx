@@ -52,7 +52,7 @@ export const ReducerComparison: FC<ReducerComparisonProps> = props => {
           field,
           header: field,
           ...(result.some(row => typeof row[field] === 'number')
-            ? { formatter: { name: 'number', options: { specifier: '.3~f' } } }
+            ? { formatter: { name: 'number', params: { specifier: '.3~f' } } }
             : {}),
         })),
         caption: labels.summaryRows,

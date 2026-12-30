@@ -2,7 +2,7 @@
 import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, defineTheme } from '@retikz/core';
 import { Layout, ThemeProvider } from '@retikz/react';
-import type { IRTable, TableStructureOutput } from '@retikz/table';
+import type { IRTable, TableStructureDescriptor } from '@retikz/table';
 import {
   createDetailTableIR,
   createManualTableIR,
@@ -22,6 +22,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
 import { DetailTable, ManualTable, Table, TableThemeProvider } from '../../src';
+import { TableDisplayName } from '../../src/display-name';
 import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const cleanCoreTheme = defineTheme({
@@ -80,8 +81,13 @@ const contributionOf = <TProps,>(component: InputTableComponent, props: TProps, 
   tableInputEmbedAdapter.lower(inputOf(component, props), contextOf(id));
 
 describe('Table React 元件', () => {
+  it('通用表格与嵌入组件的显示名只包含一次 Table', () => {
+    expect(Table.displayName).toBe('RetikzTable');
+    expect(TableDisplayName.TableRuntimeEmbed).toBe('RetikzTableRuntimeEmbed');
+  });
+
   it('通过相同的 Table 运行时呈现通用手册、详细信息和自定义 Table 规格', () => {
-    const customOutput: TableStructureOutput = {
+    const customDescriptor: TableStructureDescriptor = {
       rows: [{ id: 'row.0', kind: TableRowKind.Body }],
       columns: [{ id: 'column.0' }],
       cells: [
@@ -99,7 +105,7 @@ describe('Table React 元件', () => {
     const customDefinition = defineTableStructure({
       kind: 'fixture',
       schema: strictObject({ kind: literal('fixture') }),
-      build: () => customOutput,
+      build: () => customDescriptor,
     });
     const customSpec: IRTable = {
       namespace: TABLE_NAMESPACE,
@@ -120,8 +126,8 @@ describe('Table React 元件', () => {
   it('在独立运行时和嵌入式运行时中保持 Table 默认值、编码和自定义视觉比例相同', () => {
     const visualScale = defineCellVisualScale({
       name: 'react-palette',
-      optionsSchema: strictObject({}),
-      resolve: (_options, _values, context) => ({
+      paramsSchema: strictObject({}),
+      resolve: (_params, _values, context) => ({
         of: () => context.categoricalColors?.[0] ?? '#000000',
         legendForm: 'swatch',
         domain: [1],

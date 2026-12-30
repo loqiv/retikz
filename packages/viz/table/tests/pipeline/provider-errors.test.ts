@@ -33,12 +33,12 @@ it.each(['structure', 'formatter', 'presentation'] as const)('%s 保留不可转
       kind: 'manual',
       rows: [[{ id: 'amount', value: 1, [stage]: { name: 'broken' } }]],
     });
-    const optionsSchema = strictObject({});
+    const paramsSchema = strictObject({});
     if (stage === 'formatter') {
-      return formatDefaultTable(model, [defineCellFormatter({ name: 'broken', optionsSchema, format: fail })]);
+      return formatDefaultTable(model, [defineCellFormatter({ name: 'broken', paramsSchema, format: fail })]);
     }
     return presentTable(formatDefaultTable(model), {
-      presentationDefinitions: [defineCellPresentation({ name: 'broken', optionsSchema, present: fail })],
+      presentationDefinitions: [defineCellPresentation({ name: 'broken', paramsSchema, present: fail })],
     });
   };
 
@@ -53,10 +53,10 @@ it.each(['structure', 'formatter', 'presentation'] as const)('%s 保留不可转
   }
 });
 
-it('视觉编码比例尺 optionsSchema 校验失败时包装为 RetikzTableError 并保留 encodings[i].scale.options 路径', () => {
+it('视觉编码比例尺 paramsSchema 校验失败时包装为 RetikzTableError 并保留 encodings[i].scale.params 路径', () => {
   const customScale = defineCellVisualScale({
     name: 'strict-band',
-    optionsSchema: strictObject({
+    paramsSchema: strictObject({
       steps: number().int().positive(),
     }),
     resolve: () => ({
@@ -84,7 +84,7 @@ it('视觉编码比例尺 optionsSchema 校验失败时包装为 RetikzTableErro
           id: 'enc-0',
           selector: { locations: ['body'] },
           channel: 'backgroundFill',
-          scale: { name: 'strict-band', options: { steps: -2 } },
+          scale: { name: 'strict-band', params: { steps: -2 } },
         },
       ],
     });
@@ -97,6 +97,6 @@ it('视觉编码比例尺 optionsSchema 校验失败时包装为 RetikzTableErro
   expect(typed.code).toBe(RetikzTableErrorCode.EncodingInvalid);
   expect(typed.cause).toBeInstanceOf(ZodError);
   expect(typed.details.providerKey).toBe('strict-band');
-  expect(typed.details.path).toEqual(['encodings', 0, 'scale', 'options', 'steps']);
-  expect(typed.details.issues?.[0]?.path).toEqual(['encodings', 0, 'scale', 'options', 'steps']);
+  expect(typed.details.path).toEqual(['encodings', 0, 'scale', 'params', 'steps']);
+  expect(typed.details.issues?.[0]?.path).toEqual(['encodings', 0, 'scale', 'params', 'steps']);
 });

@@ -7,7 +7,7 @@ IRTable stores only JSON-safe structure. Datasets, Definitions, Core compile opt
 
 > This page explains runtime wiring and execution without repeating schema fields. See [Table contracts](/viz/table/reference/contract-table) for IRTable and Cell content, [Layout contracts](/viz/table/reference/contract-layout) for track and border inputs, and [Artifact contracts](/viz/table/reference/manifest) for compile outputs.
 
-`createDetailTableIR()` and `createManualTableIR()` assemble detached sparse Source; use `TableSchema.parse()` for external JSON. Layout resolvers apply defaults, while formatter / presentation consume resolved internal configuration. Custom-plugin options and outputs are still validated at their own boundaries.
+`createDetailTableIR()` and `createManualTableIR()` assemble detached sparse Source; use `TableSchema.parse()` for external JSON. Layout resolvers apply defaults, while formatter / presentation consume resolved internal configuration. Custom-plugin params and outputs are still validated at their own boundaries.
 
 ## Data transforms and async preparation
 
@@ -71,16 +71,16 @@ The two `ManualTable` authoring modes are mutually exclusive. Props mode forward
 
 `TableLayoutHostProps` precisely reuses the host fields currently supported by Kernel `<Layout ir>`: handlers, output size/viewBox, renderer, animation, resource ids, Core provider definitions, and the TeX lowerer. Standalone host CSS uses `containerStyle`; it is renamed to internal Layout `style` exactly once and never enters IRTable. See the authoritative [Layout API](/kernel/components/layout/reference) for complete field semantics. Scope defaults, full `compile`, and `artifacts/onArtifacts` are not part of the Table-root public surface.
 
-| Shared prop                | Type                                               | Default | Description                                            |
-| -------------------------- | -------------------------------------------------- | ------- | ------------------------------------------------------ |
-| `containerStyle?`          | `CSSProperties`                                    | —       | Standalone host CSS; unsupported when embedded         |
-| `formatterDefinitions?`    | `TablesLoweringOptions['formatterDefinitions']`    | `[]`    | Custom Cell formatter definitions                      |
-| `structureDefinitions?`    | `TablesLoweringOptions['structureDefinitions']`    | `[]`    | Custom Structure definitions                           |
-| `presentationDefinitions?` | `TablesLoweringOptions['presentationDefinitions']` | `[]`    | Custom Cell presentation definitions                   |
-| `visualScaleDefinitions?`  | `TablesLoweringOptions['visualScaleDefinitions']`  | `[]`    | Custom Cell visual-scale definitions                   |
-| `tableThemeDefinitions?`   | `TablesLoweringOptions['tableThemeDefinitions']`   | `[]`    | Table baseline definitions sharing the Core theme name |
-| `composites?`              | `ReadonlyArray<AnyCompositeDefinition>`            | `[]`    | Extra definitions required by Tier 2 Cell content      |
-| `onManifest?`              | `(manifest: TableLayoutManifest) => void`          | —       | Reports the same compile's root manifest after commit  |
+| Shared prop                | Type                                           | Default | Description                                            |
+| -------------------------- | ---------------------------------------------- | ------- | ------------------------------------------------------ |
+| `containerStyle?`          | `CSSProperties`                                | —       | Standalone host CSS; unsupported when embedded         |
+| `formatterDefinitions?`    | `TableLowerOptions['formatterDefinitions']`    | `[]`    | Custom Cell formatter definitions                      |
+| `structureDefinitions?`    | `TableLowerOptions['structureDefinitions']`    | `[]`    | Custom Structure definitions                           |
+| `presentationDefinitions?` | `TableLowerOptions['presentationDefinitions']` | `[]`    | Custom Cell presentation definitions                   |
+| `visualScaleDefinitions?`  | `TableLowerOptions['visualScaleDefinitions']`  | `[]`    | Custom Cell visual-scale definitions                   |
+| `tableThemeDefinitions?`   | `TableLowerOptions['tableThemeDefinitions']`   | `[]`    | Table baseline definitions sharing the Core theme name |
+| `composites?`              | `ReadonlyArray<AnyCompositeDefinition>`        | `[]`    | Extra definitions required by Tier 2 Cell content      |
+| `onManifest?`              | `(manifest: TableLayoutManifest) => void`      | —       | Reports the same compile's root manifest after commit  |
 
 The standalone runtime builds a canonical `children[0]` Scene. When `onManifest` is provided, it passes `reconciler={{ shouldCaptureArtifacts: true }}` to the internal `<Layout>` and selects from `Layout.onArtifacts` exactly one artifact with definition key `table.table`, `sourcePath: 'children[0]'`, and `expansionPath: []`. Notifications are deduplicated by serialized manifest content, and SSR render causes no callback side effect.
 
@@ -102,7 +102,7 @@ A Table used as a parent `<Layout>` child may remain anonymous. Only an explicit
 
 ## Custom Visual Scales
 
-A Visual Scale Definition's `resolve()` receives JSON-safe options, non-null raw values in canonical Cell order, and the same-transaction Table style palette. Each encoding resolves exactly once and returns a runtime-only resolution:
+A Visual Scale Definition's `resolve()` receives JSON-safe params, non-null raw values in canonical Cell order, and the same-transaction Table style palette. Each encoding resolves exactly once and returns a runtime-only resolution:
 
 ```ts
 import { defineCellVisualScale } from '@retikz/table';
@@ -110,20 +110,20 @@ import { z } from 'zod';
 
 const riskScale = defineCellVisualScale({
   name: 'risk-color',
-  optionsSchema: z.strictObject({
+  paramsSchema: z.strictObject({
     edge: z.number(),
     low: z.string(),
     high: z.string(),
   }),
-  resolve: options => ({
+  resolve: params => ({
     of: value => {
       if (typeof value !== 'number') throw new Error('risk-color values must be numbers');
-      return value < options.edge ? options.low : options.high;
+      return value < params.edge ? params.low : params.high;
     },
     legendForm: 'swatch',
-    domain: [options.edge],
-    range: [options.low, options.high],
-    edges: [options.edge],
+    domain: [params.edge],
+    range: [params.low, params.high],
+    edges: [params.edge],
   }),
 });
 ```
@@ -135,7 +135,7 @@ const riskScale = defineCellVisualScale({
 | `domain` / `range` | JSON-safe domain and color sequence produced by the same resolution                    |
 | `edges?`           | Strictly increasing thresholds for a `swatch` descriptor                               |
 
-Table parses options through the Definition’s precise schema, then checks form-array relationships, finite ordered thresholds, and deterministic repeated evaluation. Descriptor data is copied and frozen. Authors ensure that domain, range, and evaluator results satisfy their types; scalar and color schemas are not rerun for each value. Authors must also keep `of()` consistent with the descriptor.
+Table parses params through the Definition’s precise schema, then checks form-array relationships, finite ordered thresholds, and deterministic repeated evaluation. Descriptor data is copied and frozen. Authors ensure that domain, range, and evaluator results satisfy their types; scalar and color schemas are not rerun for each value. Authors must also keep `of()` consistent with the descriptor.
 
 The built-ins are `ordinal-color`, `sequential-color`, and `threshold-color`. An encoding produces a descriptor seed only when it explicitly authors `legend: { ... }` and the resolution is nonempty. Alpha.3 closes at that seed; automatic Standard Legend rendering, `legendLayout`, and the final Legend-artifact join are planned for Table alpha.6.
 
@@ -165,7 +165,7 @@ result.manifest;
 | -------------------- | --------------------------------- | ------- | --------------------------------------------------------------- |
 | `theme?`             | `IRScene['theme']`                | —       | Core Theme written to the standalone root Scene                 |
 | `data?`              | `Datasets`                        | `{}`    | Table datasets                                                  |
-| `lowerOptions?`      | `TablesLoweringOptions`           | `{}`    | Formatter / Structure / Presentation / Visual Scale definitions |
+| `lowerOptions?`      | `TableLowerOptions`               | `{}`    | Formatter / Structure / Presentation / Visual Scale definitions |
 | `compile?`           | `ProcessOptions['compile']`       | `{}`    | Core compile options; extra composites live here                |
 | `animation?`         | `RenderToSvgOptions['animation']` | `{}`    | SSR animation, snapshot, and easing options                     |
 | `output?`            | `RenderToSvgOptions['output']`    | `{}`    | SVG id prefix and display dimensions                            |

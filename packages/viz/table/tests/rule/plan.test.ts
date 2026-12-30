@@ -14,7 +14,7 @@ const modelOf = () =>
         {
           id: 'value',
           value: 12,
-          formatter: { name: 'number', options: { specifier: '.0f' } },
+          formatter: { name: 'number', params: { specifier: '.0f' } },
           presentation: { name: 'text' },
           layout: { borders: { bottom: { kind: 'line', stroke: '#111111', width: 1 } } },
         },

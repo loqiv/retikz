@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
-import type { TableStructureOutput } from '../../src';
+import type { TableStructureDescriptor } from '../../src';
 import { defineTableStructure, TableCellLocation, TableCellRole, TableRowKind } from '../../src';
 import { resolveTableStructure } from '../../src/pipeline/structure';
 
-const validOutput = (): TableStructureOutput => ({
+const validDescriptor = (): TableStructureDescriptor => ({
   rows: [{ id: 'row.0', kind: TableRowKind.Body }],
   columns: [{ id: 'column.0' }],
   cells: [
@@ -21,16 +21,16 @@ const validOutput = (): TableStructureOutput => ({
   ],
 });
 
-const definitionOf = (kind: string, output: TableStructureOutput) =>
+const definitionOf = (kind: string, descriptor: TableStructureDescriptor) =>
   defineTableStructure({
     kind,
     schema: strictObject({ kind: literal(kind) }),
     build: () =>
       kind === 'extension'
-        ? output
+        ? descriptor
         : {
-            ...output,
-            cells: output.cells.map(cell =>
+            ...descriptor,
+            cells: descriptor.cells.map(cell =>
               cell.source?.kind === 'generated' && cell.source.structureKind === 'extension'
                 ? { ...cell, source: { ...cell.source, structureKind: kind } }
                 : cell,
@@ -40,18 +40,18 @@ const definitionOf = (kind: string, output: TableStructureOutput) =>
 
 const normalizeCustom = (
   kind: string,
-  output: TableStructureOutput,
+  descriptor: TableStructureDescriptor,
   options: Parameters<typeof resolveTableStructure>[1] = {},
-) => resolveTableStructure({ kind }, { ...options, structureDefinitions: [definitionOf(kind, output)] });
+) => resolveTableStructure({ kind }, { ...options, structureDefinitions: [definitionOf(kind, descriptor)] });
 
 const illegalSourceCases: Array<
-  readonly [string, TableStructureOutput, Parameters<typeof resolveTableStructure>[1], RegExp]
+  readonly [string, TableStructureDescriptor, Parameters<typeof resolveTableStructure>[1], RegExp]
 > = [
   [
     'manual-source',
     {
-      ...validOutput(),
-      cells: [{ ...validOutput().cells[0], source: { kind: 'manual', row: 0, column: 0 } }],
+      ...validDescriptor(),
+      cells: [{ ...validDescriptor().cells[0], source: { kind: 'manual', row: 0, column: 0 } }],
     },
     {},
     /manual source outside manual/i,
@@ -59,11 +59,11 @@ const illegalSourceCases: Array<
   [
     'field-header-source',
     {
-      ...validOutput(),
+      ...validDescriptor(),
       rows: [{ id: 'row.header', kind: TableRowKind.ColumnHeader }],
       cells: [
         {
-          ...validOutput().cells[0],
+          ...validDescriptor().cells[0],
           location: TableCellLocation.ColumnHeader,
           roles: [TableCellRole.ColumnHeader],
           source: { kind: 'field', reference: 'sales', sourceIndex: 0, field: 'value' },
@@ -76,10 +76,10 @@ const illegalSourceCases: Array<
   [
     'generated-source',
     {
-      ...validOutput(),
+      ...validDescriptor(),
       cells: [
         {
-          ...validOutput().cells[0],
+          ...validDescriptor().cells[0],
           source: { kind: 'generated', structureKind: 'another-structure' },
         },
       ],
@@ -94,7 +94,7 @@ describe('自定义 Table 结构运行时防护', () => {
     [
       'duplicate-row',
       {
-        ...validOutput(),
+        ...validDescriptor(),
         rows: [
           { id: 'same', kind: TableRowKind.Body },
           { id: 'same', kind: TableRowKind.Body },
@@ -105,7 +105,7 @@ describe('自定义 Table 结构运行时防护', () => {
     [
       'duplicate-column',
       {
-        ...validOutput(),
+        ...validDescriptor(),
         columns: [{ id: 'same' }, { id: 'same' }],
       },
       /duplicate column/i,
@@ -113,26 +113,26 @@ describe('自定义 Table 结构运行时防护', () => {
     [
       'duplicate-cell',
       {
-        ...validOutput(),
+        ...validDescriptor(),
         columns: [{ id: 'column.0' }, { id: 'column.1' }],
         cells: [
-          { ...validOutput().cells[0], id: 'same' },
-          { ...validOutput().cells[0], id: 'same', column: 1 },
+          { ...validDescriptor().cells[0], id: 'same' },
+          { ...validDescriptor().cells[0], id: 'same', column: 1 },
         ],
       },
       /duplicate cell/i,
     ],
-  ] as const)('拒绝 %s 所属模块身份冲突', (kind, output, message) => {
-    expect(() => normalizeCustom(kind, output)).toThrow(message);
+  ] as const)('拒绝 %s 所属模块身份冲突', (kind, descriptor, message) => {
+    expect(() => normalizeCustom(kind, descriptor)).toThrow(message);
   });
 
   it('拒绝与包含行类型不一致的位置和角色', () => {
-    const output: TableStructureOutput = {
-      ...validOutput(),
+    const descriptor: TableStructureDescriptor = {
+      ...validDescriptor(),
       rows: [{ id: 'row.header', kind: TableRowKind.ColumnHeader }],
       cells: [
         {
-          ...validOutput().cells[0],
+          ...validDescriptor().cells[0],
           location: TableCellLocation.Body,
           roles: [TableCellRole.Data],
           source: { kind: 'generated', structureKind: 'semantic-mismatch' },
@@ -140,11 +140,11 @@ describe('自定义 Table 结构运行时防护', () => {
       ],
     };
 
-    expect(() => normalizeCustom('semantic-mismatch', output)).toThrow(/location\/roles/i);
+    expect(() => normalizeCustom('semantic-mismatch', descriptor)).toThrow(/location\/roles/i);
   });
 
-  it.each(illegalSourceCases)('拒绝非法的 %s 矩阵', (kind, output, options, message) => {
-    expect(() => normalizeCustom(kind, output, options)).toThrow(message);
+  it.each(illegalSourceCases)('拒绝非法的 %s 矩阵', (kind, descriptor, options, message) => {
+    expect(() => normalizeCustom(kind, descriptor, options)).toThrow(message);
   });
 
   it('直接将定义字段转换结果传递给构建', () => {
@@ -159,10 +159,10 @@ describe('自定义 Table 结构运行时防护', () => {
       build: operation => {
         observed = operation.option;
         return {
-          ...validOutput(),
+          ...validDescriptor(),
           cells: [
             {
-              ...validOutput().cells[0],
+              ...validDescriptor().cells[0],
               source: { kind: 'generated', structureKind: 'transformed-option' },
             },
           ],
@@ -180,7 +180,7 @@ describe('自定义 Table 结构运行时防护', () => {
   it('保留提供者输出的规范语义结构', () => {
     const payload = { kind: 'value' as const, value: 'before' };
     const source = { kind: 'generated' as const, structureKind: 'extension' };
-    const output = {
+    const descriptor = {
       rows: [{ id: 'row.0', kind: TableRowKind.Body }],
       columns: [{ id: 'column.0' }],
       cells: [
@@ -195,7 +195,7 @@ describe('自定义 Table 结构运行时防护', () => {
         },
       ],
     };
-    const model = normalizeCustom('extension', output);
+    const model = normalizeCustom('extension', descriptor);
 
     expect(model.rows[0].id).toBe('row.0');
     expect(model.cells[0].payload).toEqual({ kind: 'value', value: 'before' });
@@ -206,12 +206,12 @@ describe('自定义 Table 结构运行时防护', () => {
     ['negative-padding', { right: -1 }],
     ['non-finite-padding', { left: Number.NaN }],
   ] as const)('拒绝自定义结构返回的非法单元格内边距 %s', (_label, padding) => {
-    const base = validOutput();
-    const invalidPaddingOutput: TableStructureOutput = {
+    const base = validDescriptor();
+    const invalidPaddingDescriptor: TableStructureDescriptor = {
       ...base,
       cells: [{ ...base.cells[0], layout: { padding } }],
     };
 
-    expect(() => normalizeCustom('extension', invalidPaddingOutput)).toThrow(/padding/i);
+    expect(() => normalizeCustom('extension', invalidPaddingDescriptor)).toThrow(/padding/i);
   });
 });

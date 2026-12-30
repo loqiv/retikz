@@ -39,11 +39,11 @@ describe('Cell 表示注册表', () => {
   it('使用原始、格式化、上下文和外观输入调度自定义定义', () => {
     const badge = defineCellPresentation({
       name: 'badge',
-      optionsSchema: strictObject({ prefix: string() }),
-      present: ({ rawValue, value, context, appearance }, options) => ({
+      paramsSchema: strictObject({ prefix: string() }),
+      present: ({ rawValue, value, context, appearance }, params) => ({
         type: 'node',
         position: [0, 0],
-        text: `${options.prefix}${String(rawValue)}>${String(value)}@${context.cellId}:${String(
+        text: `${params.prefix}${String(rawValue)}>${String(value)}@${context.cellId}:${String(
           appearance.background?.fill,
         )}`,
       }),
@@ -51,7 +51,7 @@ describe('Cell 表示注册表', () => {
     const formatted = formatDefaultTable(
       resolveTableStructure({
         kind: 'manual',
-        rows: [[{ id: 'cell.r0.c0', value: 7, presentation: { name: 'badge', options: { prefix: '#' } } }]],
+        rows: [[{ id: 'cell.r0.c0', value: 7, presentation: { name: 'badge', params: { prefix: '#' } } }]],
       }),
     );
     const presented = presentTable(formatted, {
@@ -59,7 +59,7 @@ describe('Cell 表示注册表', () => {
         {
           kind: 'value',
           cellId: 'cell.r0.c0',
-          presentation: { name: 'badge', options: { prefix: '#' } },
+          presentation: { name: 'badge', params: { prefix: '#' } },
           appearance: { background: { fill: '#fff4e5' } },
         },
       ],
@@ -73,7 +73,7 @@ describe('Cell 表示注册表', () => {
     let observed: unknown;
     const inspect = defineCellPresentation({
       name: 'anonymous-inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: input => {
         observed = input.context;
         return { type: 'node', position: [0, 0], text: String(input.value) };
@@ -98,14 +98,14 @@ describe('Cell 表示注册表', () => {
     });
   });
 
-  it('将省略的选项验证为空对象', () => {
+  it('将省略的参数验证为空对象', () => {
     const empty = defineCellPresentation({
       name: 'empty',
-      optionsSchema: strictObject({}),
-      present: ({ value }, options) => ({
+      paramsSchema: strictObject({}),
+      present: ({ value }, params) => ({
         type: 'node',
         position: [0, 0],
-        text: `${String(value)}:${Object.keys(options).length}`,
+        text: `${String(value)}:${Object.keys(params).length}`,
       }),
     });
 
@@ -117,7 +117,7 @@ describe('Cell 表示注册表', () => {
   it('拒绝重复、内置冲突和缺失的定义', () => {
     const definition = defineCellPresentation({
       name: 'badge',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: () => ({ type: 'node', position: [0, 0] }),
     });
     const duplicate = defineCellPresentation({ ...definition });
@@ -130,24 +130,24 @@ describe('Cell 表示注册表', () => {
     );
   });
 
-  it('使用精确选项转换并保留快照错误', () => {
-    const transformedOptions = defineCellPresentation({
-      name: 'transformed-options',
-      optionsSchema: strictObject({}).transform(() => ({ value: Number.NaN })),
-      present: (_input, options) => ({
+  it('使用精确参数转换并保留快照错误', () => {
+    const transformedParams = defineCellPresentation({
+      name: 'transformed-params',
+      paramsSchema: strictObject({}).transform(() => ({ value: Number.NaN })),
+      present: (_input, params) => ({
         type: 'node',
         position: [0, 0],
-        text: Number.isNaN(options.value) ? 'transformed' : 'unexpected',
+        text: Number.isNaN(params.value) ? 'transformed' : 'unexpected',
       }),
     });
     const nonJsonOutput = defineCellPresentation({
       name: 'non-json-output',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: () => ({ namespace: 'custom', type: 'child', render: () => 'x' }),
     });
 
     expect(
-      presentedCellOf({ value: 1, presentation: { name: 'transformed-options' } }, [transformedOptions]).content,
+      presentedCellOf({ value: 1, presentation: { name: 'transformed-params' } }, [transformedParams]).content,
     ).toMatchObject({ text: 'transformed' });
     expect(() => presentedCellOf({ value: 1, presentation: { name: 'non-json-output' } }, [nonJsonOutput])).toThrow(
       /table: presentation "non-json-output" for cell "cell\.r0\.c0"/,
@@ -162,7 +162,7 @@ describe('Cell 表示注册表', () => {
     };
     const nested = defineCellPresentation({
       name: 'nested',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: () => nestedOutput,
     });
     const directContent = presentedCellOf({ content: direct }).content;

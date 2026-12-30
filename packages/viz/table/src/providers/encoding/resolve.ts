@@ -13,7 +13,7 @@ import { requireCellVisualScaleDefinition } from './registry';
 
 /** 包内解析单次视觉比例尺的输入参数 */
 type InputCellVisualScaleResolution = Readonly<{
-  /** 视觉编码引用的比例尺名称与选项 */
+  /** 视觉编码引用的比例尺名称与参数 */
   scaleReference: IRTableVisualScaleReference;
   /** 视觉编码选择器命中的非空原始标量值列表 */
   values: ReadonlyArray<IRDataScalarValue>;
@@ -102,16 +102,16 @@ const guardResolution = (name: string, resolution: CellVisualScaleResolution): C
   };
 };
 
-/** 解析单元格视觉比例尺并校验选项、结果结构与求值确定性；输入不足返回 `undefined` 时透传，未注册或违反不变量时抛出错误 */
+/** 解析单元格视觉比例尺并校验参数、结果结构与求值确定性；输入不足返回 `undefined` 时透传，未注册或违反不变量时抛出错误 */
 export const resolveCellVisualScale = (
   input: InputCellVisualScaleResolution,
 ): CellVisualScaleResolution | undefined => {
   const definition = requireCellVisualScaleDefinition(input.scaleReference.name, input.registry);
   const basePath: PropertyPath =
-    input.encodingIndex === undefined ? ['scale', 'options'] : ['encodings', input.encodingIndex, 'scale', 'options'];
-  let parsedOptions: unknown;
+    input.encodingIndex === undefined ? ['scale', 'params'] : ['encodings', input.encodingIndex, 'scale', 'params'];
+  let parsedParams: unknown;
   try {
-    parsedOptions = definition.optionsSchema.parse(input.scaleReference.options ?? {});
+    parsedParams = definition.paramsSchema.parse(input.scaleReference.params ?? {});
   } catch (cause) {
     if (cause instanceof RetikzTableError) throw cause;
     if (cause instanceof ZodError) {
@@ -128,7 +128,7 @@ export const resolveCellVisualScale = (
       const issueDetail = firstIssue === undefined ? '' : ` at ${firstIssue.path.join('.')}: ${firstIssue.message}`;
       throw new RetikzTableError({
         code: RetikzTableErrorCode.EncodingInvalid,
-        message: `table: visual scale "${definition.name}" options are invalid${issueDetail}`,
+        message: `table: visual scale "${definition.name}" params are invalid${issueDetail}`,
         details: {
           providerKey: definition.name,
           path: firstIssue?.path ?? basePath,
@@ -139,13 +139,13 @@ export const resolveCellVisualScale = (
     }
     throw new RetikzTableError({
       code: RetikzTableErrorCode.EncodingInvalid,
-      message: `table: visual scale "${definition.name}" options could not be parsed`,
+      message: `table: visual scale "${definition.name}" params could not be parsed`,
       details: { providerKey: definition.name, path: basePath },
       cause,
     });
   }
 
-  const resolution = definition.resolve(parsedOptions as never, [...input.values], input.context);
+  const resolution = definition.resolve(parsedParams as never, [...input.values], input.context);
 
   return resolution === undefined ? undefined : guardResolution(definition.name, resolution);
 };

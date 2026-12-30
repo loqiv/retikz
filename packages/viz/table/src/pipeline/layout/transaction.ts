@@ -44,7 +44,7 @@ import type {
 } from '../rule';
 import { presentationInputsOfTableCellPlans, resolveTableCellPlans } from '../rule';
 import { resolveTableStructure } from '../structure';
-import type { TablesLoweringOptions } from '../types';
+import type { TableLowerOptions } from '../types';
 import type { TableBorderCandidateResolution, TableBorderGraph, TableBorderSide } from './border';
 import { buildTableBorderGraph } from './border';
 import { calculateTableCellBox, calculateTableCellContentBox, calculateTableCellOuterSize } from './cell';
@@ -221,7 +221,7 @@ const trackLayoutsOf = (
 const resolveTableDefaults = (
   theme: CompositeLayoutContext['theme'],
   spec: Pick<IRTable, 'layout' | 'defaultTable'> | undefined,
-  tableThemeDefinitions: TablesLoweringOptions['tableThemeDefinitions'] | undefined,
+  tableThemeDefinitions: TableLowerOptions['tableThemeDefinitions'] | undefined,
 ): TableDefaultsResolution => {
   const base = resolveTableThemeDefaults(theme, tableThemeDefinitions);
   const layers: Array<TableDefaultsLayer> = [...base.layers];
@@ -848,7 +848,7 @@ export const composeTable: CompositeDefinition<
 export const layoutTableTransaction = (
   spec: IRTable,
   datasets: Datasets,
-  options: TablesLoweringOptions,
+  options: TableLowerOptions,
   context: CompositeLayoutContext,
   request: CompositeLayoutRequest,
 ): TableTransactionCompilation => {

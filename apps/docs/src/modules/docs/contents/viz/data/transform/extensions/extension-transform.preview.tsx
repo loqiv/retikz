@@ -33,7 +33,7 @@ export const ExtensionTransformPreview: FC<ExtensionTransformPreviewProps> = pro
           id: field,
           field,
           header: field,
-          ...(field === 'scaledX' ? { formatter: { name: 'number' as const, options: { specifier: '.2~f' } } } : {}),
+          ...(field === 'scaledX' ? { formatter: { name: 'number' as const, params: { specifier: '.2~f' } } } : {}),
         })),
         caption: i18n.resultCaption,
         columnWidth: 74,

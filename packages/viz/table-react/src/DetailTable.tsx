@@ -8,7 +8,7 @@ import type { FC, ReactNode } from 'react';
 
 import { TableDisplayName } from './display-name';
 import type { TableCommonProps, DetailTableDatasetProps } from './Table';
-import { createReactTableInput, ReactTableRuntimeKind, buildReactTableRuntime } from './table-runtime';
+import { createReactTableInput, ReactTableEntryKind, buildReactTableViewInput } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
 type DetailTableRootProps = TableCommonProps &
@@ -26,7 +26,7 @@ export type DetailTableProps = DetailTableRootProps &
   }>;
 
 const DetailTableComponent: FC<DetailTableProps> = props => (
-  <TableRuntimeView runtime={buildReactTableRuntime(ReactTableRuntimeKind.Detail, props)} />
+  <TableRuntimeView input={buildReactTableViewInput(ReactTableEntryKind.Detail, props)} />
 );
 
 /** 根据记录数据与列配置构造并渲染明细表格，既可独立使用也可嵌入 Core `<Layout>` */
@@ -41,4 +41,4 @@ DetailTable.displayName = TableDisplayName.DetailTable;
 DetailTable.isTier2Embeddable = true;
 DetailTable.inputEmbedAdapter = tableInputEmbedAdapter;
 DetailTable.createInputEmbedProps = props =>
-  createReactTableInput(ReactTableRuntimeKind.Detail, props as DetailTableProps);
+  createReactTableInput(ReactTableEntryKind.Detail, props as DetailTableProps);

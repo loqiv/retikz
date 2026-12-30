@@ -25,7 +25,7 @@ export const GroupSummarizePreview: FC<GroupSummarizePreviewProps> = props => {
       field,
       header: field,
       ...(!['team', 'item', 'record', 'sourceId', 'targetId'].includes(field)
-        ? { formatter: { name: 'number', options: { specifier: '.3~f' } } }
+        ? { formatter: { name: 'number', params: { specifier: '.3~f' } } }
         : {}),
     }));
   return (
