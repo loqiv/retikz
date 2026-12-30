@@ -5,7 +5,7 @@ import { expect } from 'vitest';
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import type { PathEmitOutput } from '../../src/compile';
 import { BUILTIN_PATHS } from '../../src/providers/path';
-import { resolvePathLabelColors, resolvePathLabelContent } from '../../src/resolve/path/resolve';
+import { resolvePathLabelColors, resolvePathLabelContent } from '../../src/resolve/path';
 
 // 注册表擦除了泛型；此处验证已知的内置 stroke 委托契约
 const stroke = BUILTIN_PATHS.get('stroke')! as PathDefinition<IRPathBase, PathLayoutPart<'stroke'>>;

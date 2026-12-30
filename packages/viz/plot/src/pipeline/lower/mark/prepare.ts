@@ -34,7 +34,7 @@ export type PreparedLinkItem = Readonly<{
 }>;
 
 /** 按图元类型判别的已准备下沉输入 */
-export type PreparedMarkLowerInput =
+export type InputPreparedMarkLower =
   | Readonly<{
       kind: 'point';
       compiledInput: MarkLowerCompiledInputByType['point'];
@@ -195,7 +195,7 @@ const preparePathSegments = (compiled: CompiledPathMark): Array<InternalPathSegm
 export const prepareMarkLowerInput = (
   compiled: CompiledMark,
   markContext: CoreMarkLoweringContext | undefined,
-): PreparedMarkLowerInput | null => {
+): InputPreparedMarkLower | null => {
   if (compiled.kind === 'point') {
     return {
       kind: 'point',
@@ -251,7 +251,7 @@ export const prepareMarkLowerInput = (
 /** 构造绑定显式行号诊断上报的逐项通道与文本读取器 */
 export const makeMarkLowerReaders = (
   compiled: CompiledMark,
-  prepared: PreparedMarkLowerInput,
+  prepared: InputPreparedMarkLower,
   channels: MarkChannels,
   markContext: CoreMarkLoweringContext | undefined,
 ): MarkLowerItemReaders => {

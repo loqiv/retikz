@@ -56,7 +56,7 @@ const contextOf = (
 ): PositionTargetEvaluateContext => {
   const byId = new Map(references.map(item => [item.id, item]));
   return {
-    nodeDistance: 24,
+    positionDistance: 24,
     lookupReference: id => byId.get(id),
     toLocal: world => [world[0] - 100, world[1] - 50],
     toWorld: local => [local[0] + 100, local[1] + 50],
@@ -82,7 +82,7 @@ describe('compiled layout references', () => {
       ['A', 'B'].map(id => [id, { state: 'resolved', geometry: layout, irPath: ['aliases', id] }]),
     );
     const context = createPositionEvaluateContext({
-      nodeDistance: 24,
+      positionDistance: 24,
       boundaryStore: store,
       lookupReference: id => references.get(id),
       resolveExplicitBoundary: (_boundary, input) => {
@@ -108,7 +108,7 @@ describe('compiled layout references', () => {
     const original = rectangleLayout();
     let layout = original;
     const context = createPositionEvaluateContext({
-      nodeDistance: 24,
+      positionDistance: 24,
       boundaryStore: createBoundaryStore(),
       lookupReference: () => ({ state: 'resolved', geometry: layout }),
     });
@@ -219,7 +219,7 @@ describe('evaluatePositionTarget', () => {
       ['B', b],
     ]);
     const context = createPositionEvaluateContext({
-      nodeDistance: 24,
+      positionDistance: 24,
       transformChain: [{ kind: 'scale', x: 0, y: 1 }],
       lookupReference: id => refs.get(id),
     });

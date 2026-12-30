@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { assertPositiveNumber } from '@retikz/foundation';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './core/error.js';
-import type { Diagnostic } from './core/index.js';
+import type { CliDiagnostic } from './core/index.js';
 import { describeSchema } from './core/registry.js';
 import { inspectRuntime } from './doctor.js';
 import { loadTex } from './tex.js';
@@ -34,7 +34,7 @@ const PARSE_OPTIONS = {
 
 interface CommandResult {
   data?: unknown;
-  warnings?: Array<Diagnostic>;
+  warnings?: Array<CliDiagnostic>;
   artifacts?: Array<{ path: string; format: string; bytes: number }>;
   rawText?: string;
 }
@@ -314,7 +314,7 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
   let command = raw.command;
   let exitCode = 0;
   let result: CommandResult = {};
-  let errors: Array<Diagnostic> = [];
+  let errors: Array<CliDiagnostic> = [];
 
   try {
     let parsed;

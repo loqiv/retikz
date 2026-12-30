@@ -7,7 +7,7 @@ import type { StrokeCommandOccurrence } from '../geometry';
 import { buildStrokePathGeometry, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
 
 /** 路径首尾箭头 */
-export type EndpointArrowSpecs = {
+export type CompiledEndpointArrows = {
   /** 首端箭头及其局部几何 */
   arrowStart?: CompiledArrowEnd;
   /** 末端箭头及其局部几何 */

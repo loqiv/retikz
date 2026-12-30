@@ -5,7 +5,7 @@ import { RetikzPlotError } from '../../../error';
 import { POINT_DEFAULT_RADIUS } from '../../../providers';
 import { getUnencodedMarkProperty } from '../../../resolve';
 import type { IRPlotPointMark } from '../../../schemas';
-import { MarkOrientationAlign, MarkOrientationKind, PlotMark } from '../../../schemas';
+import { MarkOrientationAlign, PlotMark } from '../../../schemas';
 import {
   evaluateBuiltinNodeChannelValues,
   selectActiveBuiltinNodeWriters,
@@ -85,6 +85,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
     const { mark, frame, compiled } = ctx;
     const { orientationRole, items } = compiled;
     const orientation = mark.properties?.orientation;
+    const coordinateOrientation = typeof orientation === 'object' ? orientation : undefined;
     const hasColorEncoding = mark.encodings.color !== undefined;
     const authoredColor = mark.properties?.color;
     const paintOptions = buildItemFillStrokeOptions(mark, hasColorEncoding);
@@ -94,7 +95,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
     const staticNodeApplier = makeStaticNodeApplier(mark);
     const activeNodeWriters = selectActiveBuiltinNodeWriters(mark);
     const orientationTangentAt =
-      orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined
+      coordinateOrientation !== undefined && orientationRole !== undefined
         ? frame.roles[orientationRole]?.tangentAt
         : undefined;
     const staticRotate = getUnencodedMarkProperty(mark, 'rotate') ?? 0;
@@ -108,7 +109,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
       staticNodeApplier?.applyBase(node);
       writeBuiltinNodeChannelValues(node, evaluatedChannels, ctx.mergeGraphicStyle);
       staticNodeApplier?.applyDeferredShape?.(node);
-      if (orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined) {
+      if (coordinateOrientation !== undefined && orientationRole !== undefined) {
         let tangent;
         try {
           tangent = mappedValues && orientationTangentAt ? orientationTangentAt(mappedValues) : null;
@@ -128,7 +129,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
         const rotateBase = node.rotate ?? staticRotate;
         node.rotate =
           (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI +
-          (orientation.align === MarkOrientationAlign.Normal ? 90 : 0) +
+          (coordinateOrientation.align === MarkOrientationAlign.Normal ? 90 : 0) +
           rotateBase;
       }
     };

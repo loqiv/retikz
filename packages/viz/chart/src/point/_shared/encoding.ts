@@ -5,7 +5,7 @@ import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide } from '@retikz/plot';
 
 import { chartRecipeId } from '../../_chart/resolve';
-import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
+import type { ChartEncodingSlotDescriptor } from '../../_chart/resolve';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 
 const invalidPoint = (message: string, path: ReadonlyArray<string | number>): RetikzChartError =>
@@ -47,10 +47,10 @@ type PointFieldEncodingSlot = 'x' | 'y' | 'color' | 'size' | 'opacity' | 'shape'
 
 type PointPositionFieldEncodingSlot = Extract<PointFieldEncodingSlot, 'x' | 'y'>;
 
-/** 为指定 Point `chartType` 创建 `x`、`y` 位置通道的字段消费声明 */
-export const pointPositionFieldConsumersOf = (
+/** 为指定 Point `chartType` 创建 `x`、`y` 位置通道的字段槽位描述符 */
+export const pointPositionSlotDescriptorsOf = (
   chartType: string,
-): ReadonlyArray<ChartEncodingFieldConsumer<PointPositionFieldEncodingSlot>> => [
+): ReadonlyArray<ChartEncodingSlotDescriptor<PointPositionFieldEncodingSlot>> => [
   {
     slot: 'x',
     scale: {
@@ -69,11 +69,11 @@ export const pointPositionFieldConsumersOf = (
   },
 ];
 
-/** 为指定 Point `chartType` 创建包含位置、颜色、尺寸、透明度与形状通道的完整字段消费声明 */
-export const pointFieldConsumersOf = (
+/** 为指定 Point `chartType` 创建包含位置、颜色、尺寸、透明度与形状通道的完整字段槽位描述符 */
+export const pointSlotDescriptorsOf = (
   chartType: string,
-): ReadonlyArray<ChartEncodingFieldConsumer<PointFieldEncodingSlot>> => [
-  ...pointPositionFieldConsumersOf(chartType),
+): ReadonlyArray<ChartEncodingSlotDescriptor<PointFieldEncodingSlot>> => [
+  ...pointPositionSlotDescriptorsOf(chartType),
   { slot: 'color', scale: { family: 'channel' } },
   {
     slot: 'size',

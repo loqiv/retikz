@@ -6,7 +6,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={31}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
+#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={33}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
 
 通过子步骤描述路径，也可由自定义路径定义提供几何
 
@@ -19,6 +19,7 @@
 | `animations?`       | `PathOptions['animations']`                                                                  | —      | 声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档                                                                                         |
 | `arrow?`            | `InputPathArrow`                                                                             | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
 | `authoring?`        | `unknown`                                                                                    | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
+| `className?`        | `IRClassValue`                                                                               | —      | 路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM                                                                                                                         |
 | `cornerRadius?`     | `number \| "$radius.full" \| "$radius.lg" \| "$radius.md" \| "$radius.none" \| "$radius.sm"` | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
 | `id?`               | `string`                                                                                     | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
 | `readonly itemKey?` | `string`                                                                                     | —      | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性                                                                                |
@@ -81,10 +82,11 @@
 ```ts
 export declare const Path: FC<PathProps>;
 
-export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
+export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key' | 'class'> &
   ReactItemKeyProps &
-  HydrationEventProps &
-  (
+  HydrationEventProps & {
+    className?: IRClassValue;
+  } & (
     | {
         children: Exclude<ReactNode, undefined>;
       }
@@ -115,6 +117,7 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
 | `readonly arrow?`          | `InputPathArrow`                                                                             | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
 | `readonly authoring?`      | `unknown`                                                                                    | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
 | `readonly children?`       | `ReactElement \| ReadonlyArray<ReactElement>`                                                | —      | 附加的整条路径标签，不接受额外步骤                                                                                                                                           |
+| `readonly className?`      | `IRClassValue`                                                                               | —      | 路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM                                                                                                                         |
 | `readonly cornerRadius?`   | `number \| "$radius.full" \| "$radius.lg" \| "$radius.md" \| "$radius.none" \| "$radius.sm"` | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
 | `readonly id?`             | `string`                                                                                     | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
 | `readonly itemKey?`        | `string`                                                                                     | —      | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性                                                                                |
@@ -793,7 +796,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={48}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={49}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -826,7 +829,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 ```ts
 export type CanonicalPathLabelPlacement = Omit<
-  PathLabelGeometryOptions,
+  InputPathLabelPlacement,
   'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'
 > & {
   position: number;
@@ -844,10 +847,10 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"InputPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={46}>InputPathLabelPlacement</ApiSourceLink>
 
 ```ts
-export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
+export type InputPathLabelPlacement = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
 ```
 
 #### <ApiSourceLink label={"PathPositionMode"} path={"packages/kernel/core/src/schemas/path/position.ts"} startLine={5}>PathPositionMode</ApiSourceLink>
@@ -1030,7 +1033,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | 成员                    | 类型                           | 默认值 | 说明                                 |
 | ----------------------- | ------------------------------ | ------ | ------------------------------------ |
 | `TKind` (泛型)          | `extends 'stroke' \| 'labels'` | —      | 部件类别（`'stroke'` 或 `'labels'`） |
-| `__@pathPartBrand@855`  | `TKind`                        | —      | —                                    |
+| `__@pathPartBrand@844`  | `TKind`                        | —      | —                                    |
 | `readonly boundsPoints` | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集             |
 
 </ApiTable>
@@ -1178,7 +1181,7 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={48}>pathLabelPositionRatioOf</ApiSourceLink>
+#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/label.ts"} startLine={46}>pathLabelPositionRatioOf</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1205,7 +1208,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={160}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/label.ts"} startLine={86}>resolvePathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1215,7 +1218,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 | 类别   | 名称                        | 类型 / 签名                   | 说明                                                                       |
 | ------ | --------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
-| 参数   | `label`                     | `PathLabelGeometryOptions`    | 路径标签几何与放置配置                                                     |
+| 参数   | `label`                     | `InputPathLabelPlacement`     | 路径标签几何与放置配置                                                     |
 |        | `canAutomaticallyInterrupt` | `boolean`                     | 宿主路径是否允许 `side: 'center'` 自动断线                                 |
 |        | `options?`                  | `PathLabelPlacementOptions`   | 可选主题与字段路径上下文                                                   |
 | 返回值 | —                           | `CanonicalPathLabelPlacement` | 规范化后的路径标签放置配置                                                 |
@@ -1229,7 +1232,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 ```ts
 export declare const resolvePathLabelPlacement: (
-  label: PathLabelGeometryOptions,
+  label: InputPathLabelPlacement,
   canAutomaticallyInterrupt: boolean,
   options?: PathLabelPlacementOptions,
 ) => CanonicalPathLabelPlacement;
@@ -1239,7 +1242,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={350}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={311}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1286,6 +1289,7 @@ export declare const samplePathRoute: (
 | `animations?`    | `PathOptions['animations']`                                                                  | —      | 声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档                                                                                         |
 | `arrow?`         | `InputPathArrow`                                                                             | —      | 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头                                                                                                                     |
 | `authoring?`     | `unknown`                                                                                    | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                                                                                     |
+| `class?`         | `string \| Array<string>`                                                                    | —      | 可选语义类名或有序类名数组；命中 theme.classes 时按序叠加样式，未定义类名保留为 Scene 标签                                                                                   |
 | `cornerRadius?`  | `number \| "$radius.full" \| "$radius.lg" \| "$radius.md" \| "$radius.none" \| "$radius.sm"` | —      | 线段相交处的几何圆角半径；与只改变描边外观的 `lineJoin` 不同                                                                                                                 |
 | `id?`            | `string`                                                                                     | —      | 可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）                                                                       |
 | `key?`           | `string`                                                                                     | —      | 同级声明身份，省略时按位置匹配                                                                                                                                               |
@@ -1688,6 +1692,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
     'style.shadow': '主几何阴影预设或显式阴影对象',
     'style.blendMode': '主几何与下方内容的混合模式',
     id: '可选稳定 id：供其它元素 anchor 引用，也是水合事件绑定的挂点（带 id 才能给 path 绑 onClick 等 handler）',
+    class: '可选语义类名或有序类名数组；命中 theme.classes 时按序叠加样式，未定义类名保留为 Scene 标签',
     meta: 'provenance 元数据：原样透传进本路径 emit 的 Scene 图元，renderer 忽略、不参与布局 / 样式；典型由 Tier 2 lowering 注入（标记来自哪个 datum / series / layer），须为 JSON 对象',
     animations: '声明式动画 track 数组（关键帧 + 时长 / 缓动 / 触发器）；用法与 preset 见动画组件文档',
     zIndex: '显式栈序：大者在上；缺省 0、同值保持声明顺序；只在同层子节点间生效',

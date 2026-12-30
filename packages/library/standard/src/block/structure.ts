@@ -1,7 +1,7 @@
 import type { IRNode } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
-import type { BlockOptions, BlockTextOptions } from './schema';
+import type { InputBlockConfig, InputBlockTextConfig } from './schema';
 
 /** Block 各结构区域（外壳、头部、内容区、底部与分区）的默认内边距、间距、对齐方式及外框样式 */
 export const BLOCK_STRUCTURE_DEFAULTS = {
@@ -27,7 +27,7 @@ export const BLOCK_STRUCTURE_DEFAULTS = {
   },
   footer: { padding: 12, gap: 8, justifyContent: 'end', alignItems: 'center' },
   section: { padding: 0, gap: 4, justifyContent: 'start', alignItems: 'stretch' },
-} satisfies Record<string, Omit<BlockOptions, 'children'>>;
+} satisfies Record<string, Omit<InputBlockConfig, 'children'>>;
 
 /** `blockHeader` 中间纵向内容堆叠区（如标题与说明之间）的默认间距（像素） */
 export const BLOCK_HEADER_CONTENT_GAP = 4;
@@ -55,7 +55,7 @@ const BLOCK_TEXT_STYLES = {
 
 /** 将 Block 文本配置与角色默认样式、布局合并为 Core `IRNode`；显式设 `textWrap: 'wrap'` 且未指定 `textOverflow` 时自动切回允许折行的默认布局 */
 export const composeText = (
-  options: BlockTextOptions,
+  options: InputBlockTextConfig,
   defaults: NonNullable<IRNode['style']>,
   layoutDefaults: NonNullable<IRNode['layout']> = BLOCK_TEXT_LAYOUT,
 ): IRNode => {
@@ -76,9 +76,9 @@ export const composeText = (
 };
 
 /** 将主标题配置合并为 Core `IRNode`，默认使用 14px、字重 600、起始端对齐且单行省略的样式与布局 */
-export const composeBlockTitle = (options: BlockTextOptions): IRNode =>
+export const composeBlockTitle = (options: InputBlockTextConfig): IRNode =>
   composeText(options, BLOCK_TEXT_STYLES.title, BLOCK_ELLIPSIS_TEXT_LAYOUT);
 
 /** 将辅助说明配置合并为 Core `IRNode`，默认使用 `xs` 字号、0.7 透明度、起始端对齐且支持换行的样式与布局 */
-export const composeBlockDescription = (options: BlockTextOptions): IRNode =>
+export const composeBlockDescription = (options: InputBlockTextConfig): IRNode =>
   composeText(options, BLOCK_TEXT_STYLES.description, BLOCK_TEXT_LAYOUT);

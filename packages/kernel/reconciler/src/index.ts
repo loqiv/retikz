@@ -1,16 +1,12 @@
 export * from './error';
 export { SCENE_ROOT_IDENTITY, createSceneIdentity, isSceneIdentityEqual } from './execute';
 export type {
-  CompileCompositeOptions,
-  CompileHostOptions,
-  CompileLayoutOptions,
   CompileNamespaceKey,
   CompileOptions,
   CompileOwnerKey,
   CompileProvenanceEmission,
   CompileProvenanceOwner,
   CompileProvenanceSnapshot,
-  CompileProviderOptions,
   CompileResult,
   CompileSceneOccurrence,
   CompileSceneProvenance,

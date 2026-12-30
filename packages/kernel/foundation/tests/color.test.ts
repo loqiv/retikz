@@ -46,9 +46,49 @@ describe('parseStaticCssColor', () => {
     ['legacy hsla without alpha', 'hsla(120, 100%, 50%)', { r: 0, g: 1, b: 0, a: 1 }],
     ['modern hsl', 'hsl(240 100% 50%)', { r: 0, g: 0, b: 1, a: 1 }],
     ['modern hsla with alpha', 'hsla(240 100% 50% / 50%)', { r: 0, g: 0, b: 1, a: 0.5 }],
+    ['oklch black', 'oklch(0% 0 0)', { r: 0, g: 0, b: 0, a: 1 }],
+    ['oklch white with none hue', 'oklch(1 0 none / 50%)', { r: 1, g: 1, b: 1, a: 0.5 }],
     ['transparent', 'transparent', { r: 0, g: 0, b: 0, a: 0 }],
   ])('解析 %s，不依赖于宿主 CSS 环境', (_name, input, expected) => {
     expect(parseStaticCssColor(input)).toEqual(expected);
+  });
+
+  it('解析 oklch 彩色与百分比/角度语法并支持 compositeOpaqueColor', () => {
+    const red = parseStaticCssColor('oklch(0.627955 0.257683 29.233885deg)');
+    expect(red).not.toBeNull();
+    expect(red!.r).toBeCloseTo(1, 3);
+    expect(red!.g).toBeCloseTo(0, 3);
+    expect(red!.b).toBeCloseTo(0, 3);
+    expect(red!.a).toBe(1);
+
+    const gray = parseStaticCssColor('oklch(60% 0% 0.5turn / 0.5)');
+    expect(gray).not.toBeNull();
+    expect(gray!.r).toBeCloseTo(gray!.g, 5);
+    expect(gray!.g).toBeCloseTo(gray!.b, 5);
+    expect(gray!.a).toBe(0.5);
+
+    expect(compositeOpaqueColor('oklch(60% 0 0)', 'oklch(100% 0 0)', 0.5)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(parseStaticCssColor('oklch(60%, 0, 0)')).toBeNull();
+    expect(parseStaticCssColor('rgb(255, 50%, 0)')).toBeNull();
+    expect(parseStaticCssColor('rgb(255, none, 0)')).toBeNull();
+    expect(parseStaticCssColor('hsl(0, 50, 50%)')).toBeNull();
+  });
+
+  it('支持 CSS Color 4 现代空格语法的混用单位、无单位 HSL 与 none 分量', () => {
+    expect(parseStaticCssColor('rgb(255 50% 0)')).toEqual({ r: 1, g: 0.5, b: 0, a: 1 });
+    expect(parseStaticCssColor('rgb(1 2% 3)')).toEqual({ r: 1 / 255, g: 0.02, b: 3 / 255, a: 1 });
+    expect(parseStaticCssColor('rgb(none 255 none / 50%)')).toEqual({ r: 0, g: 1, b: 0, a: 0.5 });
+    expect(parseStaticCssColor('rgb(255 0 0 / none)')).toEqual({ r: 1, g: 0, b: 0, a: 0 });
+
+    const hsl = parseStaticCssColor('hsl(0 50 50%)');
+    expect(hsl).not.toBeNull();
+    expect(hsl!.r).toBeCloseTo(0.75, 5);
+    expect(hsl!.g).toBeCloseTo(0.25, 5);
+    expect(hsl!.b).toBeCloseTo(0.25, 5);
+    expect(hsl!.a).toBe(1);
+
+    const hslNone = parseStaticCssColor('hsl(none none 50 / none)');
+    expect(hslNone).toEqual({ r: 0.5, g: 0.5, b: 0.5, a: 0 });
   });
 
   it.each([

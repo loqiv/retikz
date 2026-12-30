@@ -14,7 +14,7 @@ import {
   resolvePathSeriesField,
 } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
-import { PathCurve } from '../../../schemas';
+import { PathCurve, ProjectionMode } from '../../../schemas';
 import { formatIdentifierSlug } from '../../provenance';
 import type { IndexedPathRow } from './path-segments';
 import {
@@ -58,8 +58,14 @@ export const compilePathMark = (
   channels: MarkChannels,
   ctx?: MarkCompileContext,
 ): CompiledPathMark | null => {
+  const projectionMode = mark.properties?.projection;
+  const rawProjectionOptions = mark.properties?.projectionOptions;
+  if (projectionMode === ProjectionMode.Screen && rawProjectionOptions !== undefined) {
+    throw new RetikzPlotError('plot: screen path projection cannot use projectionOptions');
+  }
+
   if (input.kind === 'single') {
-    parseCoordinateProjection(mark.properties?.projection, ctx?.coordinateProjection, frame.type, 'segment');
+    parseCoordinateProjection(rawProjectionOptions, ctx?.coordinateProjection, frame.type, 'segment');
     return null;
   }
 
@@ -70,17 +76,26 @@ export const compilePathMark = (
     throw new RetikzPlotError(formatUnsupportedMarkMessage(mark.type, frame.type));
   }
 
-  const projection = parseCoordinateProjection(
-    mark.properties?.projection,
+  const effectiveCurve = mark.properties?.curve ?? PathCurve.Linear;
+  if (
+    projectionMode === ProjectionMode.Coordinate &&
+    !canUseCoordinatePolyline(frame, effectiveCurve, ProjectionMode.Coordinate)
+  ) {
+    throw new RetikzPlotError(
+      `plot: coordinate projection is not supported with effective curve "${effectiveCurve}" on coordinate "${frame.type}"`,
+    );
+  }
+
+  const projectionOptions = parseCoordinateProjection(
+    rawProjectionOptions,
     ctx?.coordinateProjection,
     frame.type,
     'segment',
   );
-  if (projection !== undefined) {
-    const effectiveCurve = mark.properties?.curve ?? PathCurve.Linear;
-    if (!canUseCoordinatePolyline(frame, effectiveCurve)) {
+  if (projectionOptions !== undefined) {
+    if (!canUseCoordinatePolyline(frame, effectiveCurve, projectionMode)) {
       throw new RetikzPlotError(
-        `plot: path projection override is not supported with effective curve "${effectiveCurve}" on coordinate "${frame.type}"`,
+        `plot: path projectionOptions override is not supported with effective curve "${effectiveCurve}" on coordinate "${frame.type}"`,
       );
     }
   }
@@ -132,10 +147,10 @@ export const compilePathMark = (
     !closed && !closure && isOpenSegmentFilled(segmentEntries)
       ? buildPathRowSegments(mark, segmentEntries, frame, undefined, onSkippedRow).flatMap(run => {
           const runRows = run.map(entry => entry.row);
-          const curve = buildPathCurve(mark, runRows, frame, false, projection);
+          const curve = buildPathCurve(mark, runRows, frame, false, projectionOptions);
           return curve === null ? [] : [buildPathSegment(run, curve, { rows: runRows })];
         })
-      : buildLineCurveSegments(mark, segmentEntries, frame, { closed, projection, onSkippedRow });
+      : buildLineCurveSegments(mark, segmentEntries, frame, { closed, projectionOptions, onSkippedRow });
 
   const projectAnchorPoints = (): Array<CompiledPathAnchorPoint> => {
     if (mark.anchorId === undefined) return [];
@@ -171,7 +186,7 @@ export const compilePathMark = (
     for (const series of seriesValues) {
       const seriesEntries = entriesBySeries.get(series) ?? [];
       const segments = closure
-        ? buildClosureCurveSegments(mark, seriesEntries, frame, { closure, closed, projection, onSkippedRow })
+        ? buildClosureCurveSegments(mark, seriesEntries, frame, { closure, closed, projectionOptions, onSkippedRow })
         : buildLineSegments(seriesEntries);
 
       if (segments.length === 0) continue;
@@ -203,7 +218,7 @@ export const compilePathMark = (
   }
 
   const segments = closure
-    ? buildClosureCurveSegments(mark, indexedRows, frame, { closure, closed, projection, onSkippedRow })
+    ? buildClosureCurveSegments(mark, indexedRows, frame, { closure, closed, projectionOptions, onSkippedRow })
     : buildLineSegments(indexedRows);
   if (segments.length === 0) return null;
 

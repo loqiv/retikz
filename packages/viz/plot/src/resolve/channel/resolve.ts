@@ -252,7 +252,7 @@ export const assertMarkChannelDeclarations = (
   }
 };
 
-type ResolvedTextFieldBinding = Readonly<{
+type TextFieldBinding = Readonly<{
   evaluate: ChannelValueEvaluator<IRTextBlock>;
   diagnostic?: TextChannelDiagnosticBinding;
 }>;
@@ -265,7 +265,7 @@ const makeTextFieldEvaluator = (
     displayFormat?: string;
     runtime?: NonNullable<ChannelResolveContext['resolveLabel']>[string];
   },
-): ResolvedTextFieldBinding | undefined => {
+): TextFieldBinding | undefined => {
   const { field, fixedText, displayFormat, runtime } = options;
   if (field === undefined && fixedText === undefined && runtime === undefined) return undefined;
 

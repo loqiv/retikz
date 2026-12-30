@@ -1,4 +1,4 @@
-import type { GroupPrimitive, ScenePrimitive, Transform } from '../../../contract';
+import type { ScenePrimitive, Transform } from '../../../contract';
 import type { CanonicalPath } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import { partitionGroupElementAnimations } from '../../_shared';
@@ -8,9 +8,7 @@ import { calculatePathBoundsCenter, lowerPathTransforms, applyPathTransforms } f
 type InputPathPrimitiveWrapping = {
   /** 原始 IR path，用于读取 transform 与水合元数据 */
   path: CanonicalPath;
-  /** 主体 primitive；无整体 transform 时 id/meta/animations 会落在这里 */
-  primitive: ScenePrimitive;
-  /** 主体、label、mark primitives */
+  /** 主体在首位，后续独立标签、箭头和标记不承接宿主身份 */
   bodyPrimitives: Array<ScenePrimitive>;
   /** 以本次布局的占位点计算的宿主变换 */
   transforms: Array<Transform>;
@@ -51,25 +49,16 @@ export const projectPathHostTransforms = (
 };
 
 /** 包装路径最终输出：`rotate`/`scale` 与标记共用宿主分组，`id`/`meta` 与变换/整体不透明度归属宿主，绘制与描边通道归属主线 */
-export const wrapPathPrimitiveOutput = ({
-  path,
-  primitive,
-  bodyPrimitives,
-  transforms,
-}: InputPathPrimitiveWrapping) => {
-  const sourcePrimitive = primitive;
-  primitive = { ...primitive };
+export const wrapPathPrimitiveOutput = ({ path, bodyPrimitives, transforms }: InputPathPrimitiveWrapping) => {
+  if (bodyPrimitives.length === 0) return bodyPrimitives;
+  const sourcePrimitive = bodyPrimitives[0];
+  const primitive = { ...sourcePrimitive };
   bodyPrimitives = bodyPrimitives.map(child => (child === sourcePrimitive ? primitive : child));
-  if (transforms.length > 0) {
-    const group: GroupPrimitive = { type: 'group', transforms, children: bodyPrimitives };
-    if (path.id !== undefined) group.id = path.id;
-    if (path.meta !== undefined) group.meta = path.meta;
-    assignPathAnimations(group, primitive, path.animations);
-
-    return [group];
-  }
-
-  const owner: ScenePrimitive = path.marks?.length ? { type: 'group', children: bodyPrimitives } : primitive;
+  const owner: ScenePrimitive =
+    transforms.length > 0 || path.marks?.length
+      ? { type: 'group', children: bodyPrimitives, ...(transforms.length ? { transforms } : {}) }
+      : primitive;
+  if (path.classes !== undefined) owner.classes = path.classes;
   if (path.id !== undefined) owner.id = path.id;
   if (path.meta !== undefined) owner.meta = path.meta;
   assignPathAnimations(owner, primitive, path.animations);

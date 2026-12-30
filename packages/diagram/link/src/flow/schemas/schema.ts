@@ -52,7 +52,7 @@ import {
 import {
   FlowDirection,
   FlowEdgeDirection,
-  FlowEndpointOverlap,
+  FlowEndpointOverlapPolicy,
   FlowLayoutAlignment,
   FlowPlacementKind,
   FlowRoutingKind,
@@ -323,14 +323,16 @@ export const FlowDefaultsGroupSchema = strictObject({
 }).describe('Sparse Flow Group defaults without overflow or layout strategy.');
 
 /** Flow 同侧边端点重叠策略 */
-export const FlowEndpointOverlapSchema = zodEnum(FlowEndpointOverlap)
+export const FlowEndpointOverlapPolicySchema = zodEnum(FlowEndpointOverlapPolicy)
   .describe(
     'allow permits coincident connection points; separate gives this endpoint its own equally spaced side slot.',
   )
   .default('allow');
 
 /** Flow 边端点默认配置 */
-export const FlowEndpointDefaultsSchema = strictObject({ overlap: FlowEndpointOverlapSchema.unwrap().optional() });
+export const FlowEndpointDefaultsSchema = strictObject({
+  overlap: FlowEndpointOverlapPolicySchema.unwrap().optional(),
+});
 
 /** Flow 边端点定位目标 */
 export const FlowEndpointTargetSchema = strictObject({
@@ -349,7 +351,7 @@ export const FlowEndpointSchema = union([
       .describe(
         'Constrain the connection to this side; fraction remains automatic. Usually omit. Mutually exclusive with anchor.',
       ),
-    overlap: FlowEndpointOverlapSchema.unwrap().optional(),
+    overlap: FlowEndpointOverlapPolicySchema.unwrap().optional(),
   }),
   strictObject({
     id: NonBlankStringSchema,
@@ -357,7 +359,7 @@ export const FlowEndpointSchema = union([
     anchor: AnchorRefSchema.describe(
       'Exact Core anchor. Last resort for precise positioning; never moved by automatic separation. Mutually exclusive with side.',
     ),
-    overlap: FlowEndpointOverlapSchema.unwrap().optional(),
+    overlap: FlowEndpointOverlapPolicySchema.unwrap().optional(),
   }),
 ]);
 

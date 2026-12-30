@@ -66,7 +66,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
     normalExtent?: (
       mark: T,
       target: MarkAdjustmentTarget,
-      unitNormal: Readonly<Vector2>,
+      normal: Readonly<Vector2>,
       channels: MarkChannels,
       resolveStrokeWidth?: (value: IRStrokeWidth) => number,
     ) => number | undefined;
@@ -91,7 +91,7 @@ export type AnyMarkDefinition = {
     normalExtent?: (
       mark: never,
       target: MarkAdjustmentTarget,
-      unitNormal: Readonly<Vector2>,
+      normal: Readonly<Vector2>,
       channels: MarkChannels,
       resolveStrokeWidth?: (value: IRStrokeWidth) => number,
     ) => number | undefined;

@@ -1,5 +1,5 @@
 import { PositiveNumberSchema } from '@retikz/foundation';
-import type { ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 import { lazy, union, strictObject, number, literal, array } from 'zod';
 
 import { CoordinateSchema } from '../node/coordinate';
@@ -42,7 +42,7 @@ export const SceneSchema = strictObject({
   type: literal('scene').describe('Discriminator marking this object as the root scene'),
   version: literal(CURRENT_IR_VERSION).describe('Scene format version, independent of package version.'),
   theme: ThemeSchema.optional().describe(
-    'Global scene theme: external name/mode selector and optional inline tokens, dark, and defaults overrides.',
+    'Global scene theme: external name/mode selector and optional inline tokens, dark, defaults, and classes overrides.',
   ),
   children: array(ChildSchema).describe('Ordered top-level scene children; an empty array is allowed.'),
   viewBox: ViewBoxSchema.optional().describe(
@@ -61,4 +61,4 @@ export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite
 export type IRViewBox = ZodInfer<typeof ViewBoxSchema>;
 
 /** retikz 顶层绘制 IR，可序列化 JSON 形式的绘制描述 */
-export type IRScene = ZodInfer<typeof SceneSchema>;
+export type IRScene = ZodInput<typeof SceneSchema>;

@@ -12,19 +12,19 @@ Source 保留作者选择的输入形式；工厂不展开骨架、不填充默�
 
 | 成员                 | 类型                                                                                                                                                                                                                                                                                                | 默认值 | 说明                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `animations?`        | `InputChain['animations']`                                                                                                                                                                                                                                                                          | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `animations?`        | `ChainOptions['animations']`                                                                                                                                                                                                                                                                        | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
 | `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                                                                                                                                                                           | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
 | `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                                                                                                       | —      | 以 scope 局部坐标描述的裁剪区域                                                      |
-| `defaultCell?`       | `InputChain['defaultCell']`                                                                                                                                                                                                                                                                         | —      | 共享单元格默认配置                                                                   |
+| `defaultCell?`       | `ChainOptions['defaultCell']`                                                                                                                                                                                                                                                                       | —      | 共享单元格默认配置                                                                   |
 | `defaultConnection?` | `InputChainConnection`                                                                                                                                                                                                                                                                              | —      | 链整体的连接线默认配置                                                               |
-| `defaults?`          | `InputChain['defaults']`                                                                                                                                                                                                                                                                            | —      | 后代默认值通道及继承屏障                                                             |
+| `defaults?`          | `ChainOptions['defaults']`                                                                                                                                                                                                                                                                          | —      | 后代默认值通道及继承屏障                                                             |
 | `id?`                | `string`                                                                                                                                                                                                                                                                                            | —      | 可选引用 id；始终注册到父级命名空间                                                  |
-| `label?`             | `InputChain['label']`                                                                                                                                                                                                                                                                               | —      | 容器附属标签，通过 position 与 distance 定位                                         |
+| `label?`             | `ChainOptions['label']`                                                                                                                                                                                                                                                                             | —      | 容器附属标签，通过 position 与 distance 定位                                         |
 | `layout?`            | `{ direction?: "right" \| "down" \| undefined; gap?: number \| undefined; branchGap?: number \| undefined; branchAlign?: "center" \| "start" \| "end" \| { branch: number; } \| undefined; spacing?: "independent" \| "steps" \| undefined; justify?: "center" \| "start" \| "end" \| undefined; }` | —      | 尺寸和结构排布；并行块仅覆盖结构字段                                                 |
 | `localNamespace?`    | `false \| true`                                                                                                                                                                                                                                                                                     | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
 | `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                                                                                                         | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
 | `position?`          | `IRScopePosition`                                                                                                                                                                                                                                                                                   | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
-| `transforms?`        | `InputChain['transforms']`                                                                                                                                                                                                                                                                          | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `transforms?`        | `ChainOptions['transforms']`                                                                                                                                                                                                                                                                        | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
 | `zIndex?`            | `number`                                                                                                                                                                                                                                                                                            | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
 
 </ApiTable>
@@ -37,13 +37,13 @@ Source 保留作者选择的输入形式；工厂不展开骨架、不填充默�
 
 <ApiTable>
 
-| 成员          | 类型                    | 默认值 | 说明                                         |
-| ------------- | ----------------------- | ------ | -------------------------------------------- |
-| `children?`   | `never`                 | —      | —                                            |
-| `data?`       | `never`                 | —      | —                                            |
-| `dataExpand?` | `never`                 | —      | —                                            |
-| `items`       | `Array<ChainItemProps>` | —      | 显式串行项及嵌套并行分支，与其它内容入口互斥 |
-| `skeleton?`   | `never`                 | —      | —                                            |
+| 成员          | 类型                         | 默认值 | 说明                                         |
+| ------------- | ---------------------------- | ------ | -------------------------------------------- |
+| `children?`   | `never`                      | —      | —                                            |
+| `data?`       | `never`                      | —      | —                                            |
+| `dataExpand?` | `never`                      | —      | —                                            |
+| `items`       | `Array<ChainCollectionItem>` | —      | 显式串行项及嵌套并行分支，与其它内容入口互斥 |
+| `skeleton?`   | `never`                      | —      | —                                            |
 
 </ApiTable>
 
@@ -53,13 +53,13 @@ Source 保留作者选择的输入形式；工厂不展开骨架、不填充默�
 
 <ApiTable>
 
-| 成员          | 类型                              | 默认值 | 说明                                                        |
-| ------------- | --------------------------------- | ------ | ----------------------------------------------------------- |
-| `children?`   | `never`                           | —      | —                                                           |
-| `data`        | `NonNullable<InputChain['data']>` | —      | 用于展开链单元格的数据，与 items、skeleton 和 children 互斥 |
-| `dataExpand?` | `InputChain['dataExpand']`        | —      | 仅对 data 入口生效的数据展开策略                            |
-| `items?`      | `never`                           | —      | —                                                           |
-| `skeleton?`   | `never`                           | —      | —                                                           |
+| 成员          | 类型                                | 默认值 | 说明                                                        |
+| ------------- | ----------------------------------- | ------ | ----------------------------------------------------------- |
+| `children?`   | `never`                             | —      | —                                                           |
+| `data`        | `NonNullable<ChainOptions['data']>` | —      | 用于展开链单元格的数据，与 items、skeleton 和 children 互斥 |
+| `dataExpand?` | `ChainOptions['dataExpand']`        | —      | 仅对 data 入口生效的数据展开策略                            |
+| `items?`      | `never`                             | —      | —                                                           |
+| `skeleton?`   | `never`                             | —      | —                                                           |
 
 </ApiTable>
 
@@ -69,13 +69,13 @@ Source 保留作者选择的输入形式；工厂不展开骨架、不填充默�
 
 <ApiTable>
 
-| 成员          | 类型                                  | 默认值 | 说明                                         |
-| ------------- | ------------------------------------- | ------ | -------------------------------------------- |
-| `children?`   | `never`                               | —      | —                                            |
-| `data?`       | `never`                               | —      | —                                            |
-| `dataExpand?` | `never`                               | —      | —                                            |
-| `items?`      | `never`                               | —      | —                                            |
-| `skeleton`    | `NonNullable<InputChain['skeleton']>` | —      | 用于构造空链项的结构声明，与其它内容入口互斥 |
+| 成员          | 类型                                    | 默认值 | 说明                                         |
+| ------------- | --------------------------------------- | ------ | -------------------------------------------- |
+| `children?`   | `never`                                 | —      | —                                            |
+| `data?`       | `never`                                 | —      | —                                            |
+| `dataExpand?` | `never`                                 | —      | —                                            |
+| `items?`      | `never`                                 | —      | —                                            |
+| `skeleton`    | `NonNullable<ChainOptions['skeleton']>` | —      | 用于构造空链项的结构声明，与其它内容入口互斥 |
 
 </ApiTable>
 
@@ -104,24 +104,24 @@ export declare const Chain: {
   (props: ChainProps, context?: any): ReactNode;
 };
 
-export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataExpand'> &
+export type ChainProps = Omit<ChainOptions, 'items' | 'data' | 'skeleton' | 'dataExpand'> &
   (
     | {
-        items: Array<ChainItemProps>;
+        items: Array<ChainCollectionItem>;
         data?: never;
         skeleton?: never;
         children?: never;
         dataExpand?: never;
       }
     | {
-        data: NonNullable<InputChain['data']>;
+        data: NonNullable<ChainOptions['data']>;
         items?: never;
         skeleton?: never;
         children?: never;
-        dataExpand?: InputChain['dataExpand'];
+        dataExpand?: ChainOptions['dataExpand'];
       }
     | {
-        skeleton: NonNullable<InputChain['skeleton']>;
+        skeleton: NonNullable<ChainOptions['skeleton']>;
         items?: never;
         data?: never;
         children?: never;
@@ -263,7 +263,7 @@ export type ChainBranchProps = {
 
 **直接调用**
 
-#### <ApiSourceLink label={"chain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={159}>chain</ApiSourceLink> / <ApiSourceLink label={"InputChain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={42}>InputChain</ApiSourceLink>
+#### <ApiSourceLink label={"chain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={159}>chain</ApiSourceLink> / <ApiSourceLink label={"ChainOptions"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={42}>ChainOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -340,9 +340,9 @@ export type ChainBranchProps = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const chain: (input: InputChain) => InputEmbed<InputChain>;
+export declare const chain: (options: ChainOptions) => InputEmbed<ChainOptions>;
 
-export type InputChain = Omit<
+export type ChainOptions = Omit<
   IRChain,
   'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand' | 'defaultConnection'
 > & {
@@ -376,7 +376,7 @@ export type InputChain = Omit<
 #### <ApiSourceLink label={"chainInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={95}>chainInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const chainInputEmbedAdapter: InputEmbedAdapter<InputChain>;
+export declare const chainInputEmbedAdapter: InputEmbedAdapter<ChainOptions>;
 ```
 
 **持久化配置**
@@ -500,7 +500,7 @@ export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProperties | 
 export const chainDefinition: CompositeDefinition<
   IRChain,
   ChainStructure,
-  CellOutput,
+  CellLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardCollectionType.Chain
 > = defineComposite({

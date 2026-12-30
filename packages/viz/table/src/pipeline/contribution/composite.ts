@@ -22,7 +22,7 @@ import type { IRTable } from '../../schemas';
 import { TABLE_NAMESPACE, TableSchema, TableType } from '../../schemas';
 import { composeTable, layoutTableTransaction } from '../layout';
 import type { TableLayoutOutput } from '../layout';
-import type { TablesLoweringOptions } from '../types';
+import type { TableLowerOptions } from '../types';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
 
 /**
@@ -33,7 +33,7 @@ import { TABLE_DEFINITION_KEYS } from './option-keys';
  */
 export const createTableCompositeDefinitions = (
   datasets: Datasets,
-  options: TablesLoweringOptions = {},
+  options: TableLowerOptions = {},
 ): Array<
   CompositeDefinition<
     IRTable,
@@ -62,7 +62,7 @@ export type TableProviderParams = Readonly<{
   /** 按引用名索引的外部行数据集 */
   datasets: Datasets;
   /** 表格编译与扩展选项 */
-  lowerOptions: TablesLoweringOptions;
+  lowerOptions: TableLowerOptions;
 }>;
 
 /** 表格组合提供者在宿主依赖注册中的公开键 */
@@ -74,8 +74,8 @@ export const tableProviderKey: CompositeCoreProviderKey = Object.freeze({
 
 /** 按稳定键合并多个定义列表，同键条目必须指向同一对象引用 */
 const mergeByIdentity = <T>(
-  optionSets: ReadonlyArray<TablesLoweringOptions>,
-  entriesOf: (options: TablesLoweringOptions) => ReadonlyArray<T> | undefined,
+  optionSets: ReadonlyArray<TableLowerOptions>,
+  entriesOf: (options: TableLowerOptions) => ReadonlyArray<T> | undefined,
   keyOf: (value: T) => string,
   label: string,
 ): Array<T> => {
@@ -99,7 +99,7 @@ const mergeByIdentity = <T>(
 };
 
 /** 合并除注册定义外的其余表格编译选项并在值冲突时抛出错误 */
-const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Record<string, unknown> => {
+const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TableLowerOptions>): Record<string, unknown> => {
   const merged: Record<string, unknown> = {};
 
   for (const options of optionSets) {
@@ -118,7 +118,7 @@ const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions
 };
 
 /** 合并多份表格贡献中的编译选项 */
-const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): TablesLoweringOptions => {
+const mergeLowerOptions = (optionSets: ReadonlyArray<TableLowerOptions>): TableLowerOptions => {
   const structureDefinitions = mergeByIdentity<AnyTableStructureDefinition>(
     optionSets,
     options => options.structureDefinitions,
@@ -244,7 +244,7 @@ const makeNestedDefinition: CoreDependencyProvider<AnyCompositeDefinition>['make
  */
 export const createTableProvider = (
   data: Datasets,
-  lowerOptions: TablesLoweringOptions,
+  lowerOptions: TableLowerOptions,
 ): CoreDependencyProvider<TableProviderParams> =>
   Object.freeze({
     key: tableProviderKey,

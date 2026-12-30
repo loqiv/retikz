@@ -22,13 +22,13 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
             referenceCoordinateControl(lang),
             {
               kind: 'select',
-              id: 'connection',
+              id: 'projection',
               visibleWhen: { controlId: 'coordinate', oneOf: ['polar-continuous', 'polar-discrete'] },
-              label: text.connection,
+              label: text.projection,
               defaultValue: 'coordinate',
               options: [
-                { value: 'coordinate', label: text.connection0 },
-                { value: 'straight', label: text.connection1 },
+                { value: 'coordinate', label: text.projection0 },
+                { value: 'screen', label: text.projection1 },
               ],
             },
             referenceCategoryControl(lang, 'startCategory', 'B', 'start'),
@@ -74,7 +74,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
     }),
     canonicalValues: {
       coordinate: 'cartesian',
-      connection: 'coordinate',
+      projection: 'coordinate',
       startCategory: 'B',
       endCategory: 'E',
       from: 20,
@@ -86,7 +86,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       labelPosition: 'top',
     },
     relatedApis: [
-      'IntervalMark.properties.connection',
+      'IntervalMark.properties.projection',
       'IntervalMark.encodings.bounds.x',
       'IntervalMark.encodings.bounds.y',
       'IntervalMark.properties.opacity',

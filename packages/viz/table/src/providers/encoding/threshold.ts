@@ -19,25 +19,25 @@ const rangeSchema = array(CssColorSchema).min(1);
 /** 按递增数值阈值分档映射颜色的内置视觉比例尺 */
 export const THRESHOLD_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
   name: BuiltinTableCellVisualScale.ThresholdColor,
-  optionsSchema: strictObject({
+  paramsSchema: strictObject({
     thresholds: thresholdsSchema,
     range: rangeSchema.optional(),
   }),
-  resolve: (options, values, context) => {
+  resolve: (params, values, context) => {
     values.forEach(value => {
       if (typeof value !== 'number') throw new RetikzTableError('threshold-color selected values must be numbers');
     });
     const defaults = context.categoricalColors;
-    if (options.range === undefined && defaults === undefined) {
+    if (params.range === undefined && defaults === undefined) {
       throw new RetikzTableError('threshold-color requires a range or categorical Table defaults');
     }
 
-    const range = [...(options.range ?? defaults?.slice(0, options.thresholds.length + 1) ?? [])];
-    if (range.length !== options.thresholds.length + 1) {
-      throw new RetikzTableError(`threshold-color range must contain ${options.thresholds.length + 1} colors`);
+    const range = [...(params.range ?? defaults?.slice(0, params.thresholds.length + 1) ?? [])];
+    if (range.length !== params.thresholds.length + 1) {
+      throw new RetikzTableError(`threshold-color range must contain ${params.thresholds.length + 1} colors`);
     }
 
-    const domain = [...options.thresholds];
+    const domain = [...params.thresholds];
     const mapping = resolveScale({ kind: 'threshold', range, params: { breakpoints: domain } }, { values });
 
     return {

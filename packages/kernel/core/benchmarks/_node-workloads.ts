@@ -153,7 +153,7 @@ export const createNodeBenchmarkFixture = (
     composedTransform,
     boundaryState: boundaryStore.getOrCreateState(canon.shape),
     positionContext: createPositionEvaluateContext({
-      nodeDistance: 24,
+      positionDistance: 24,
       boundaryStore,
       transformChain: chain,
       composedTransform,

@@ -8,7 +8,7 @@ import type {
 } from '@retikz/core';
 import { defineComposite, LayoutAxisProposalKind, LayoutChildProbeKind } from '@retikz/core';
 import { flexLayoutProvider } from '@retikz/layout';
-import type { PlotsLoweringOptions } from '@retikz/plot';
+import type { PlotLowerOptions } from '@retikz/plot';
 import { plotProviderKey } from '@retikz/plot';
 import { surfaceProvider } from '@retikz/standard/presentation';
 
@@ -154,7 +154,7 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
     /** 当前编译边界可见的命名主题定义 */
     chartThemeDefinitions?: ReadonlyArray<ChartThemeDefinition>;
     /** 与 Plot provider 共享的 lowering 运行期定义选项 */
-    lowerOptions?: PlotsLoweringOptions;
+    lowerOptions?: PlotLowerOptions;
   }>,
 ): ChartProviderContribution => {
   const contribution: ChartRecipeProviderContribution = Object.freeze({
@@ -162,9 +162,9 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
     recipe: eraseChartRecipeDefinition(input.recipe),
     chartThemeDefinitions: Object.freeze([...(input.chartThemeDefinitions ?? [])]),
     runtimeDefinitions: Object.freeze({
-      ...(input.lowerOptions?.definitions?.positionScalePolicies === undefined
+      ...(input.lowerOptions?.definitions?.positionScaleDescriptors === undefined
         ? {}
-        : { positionScalePolicies: input.lowerOptions.definitions.positionScalePolicies }),
+        : { positionScaleDescriptors: input.lowerOptions.definitions.positionScaleDescriptors }),
       ...(input.lowerOptions?.definitions?.coordinates === undefined
         ? {}
         : { coordinates: input.lowerOptions.definitions.coordinates }),

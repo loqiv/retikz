@@ -670,8 +670,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '原样返回箭头定义（擦除为可存入注册表的 `ArrowDefinition`）':
     'Returns the arrow definition unchanged (type-erased to `ArrowDefinition` for registry storage)',
   '圆弧与椭圆弧组件 `Arc` 的属性配置': 'Props for the circular/elliptical arc component `Arc`',
-  '合并 `@retikz/standard-vanilla/shape` 的 `InputArc` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项':
-    'Combines `InputArc` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
+  '合并 `@retikz/standard-vanilla/shape` 的 `ArcOptions` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项':
+    'Combines `ArcOptions` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
   '显式指定的图形路径标识，用于锚点引用、连线定位或事件关联':
     'Explicit path identifier for anchor references, edge targeting, or host events',
   '绘制圆弧或椭圆弧的声明式 React 组件，对应 `@retikz/standard/shape` 的 `arc` 复合图元':
@@ -679,8 +679,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '支持单一数值半径（圆弧）或 `{ x, y }` 双半轴（椭圆弧），通过 `closed` 控制开放弧、弦闭合或扇形闭合，并支持附着路径标注与宿主交互事件':
     'Supports a scalar radius (circular arc) or `{ x, y }` semi-axes (elliptical arc), controls open/chord/sector closure via `closed`, and supports path labels and host interaction events',
   '扇形与环形扇区组件 `Sector` 的属性配置': 'Props for the solid or annular sector component `Sector`',
-  '合并 `@retikz/standard-vanilla/shape` 的 `InputSector` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项':
-    'Combines `InputSector` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
+  '合并 `@retikz/standard-vanilla/shape` 的 `SectorOptions` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项':
+    'Combines `SectorOptions` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
   '绘制实心扇形或环形扇区的声明式 React 组件，对应 `@retikz/standard/shape` 的 `sector` 复合图元':
     'Declarative React component that draws a solid or annular sector, corresponding to the `sector` composite in `@retikz/standard/shape`',
   '支持圆形与椭圆轮廓；省略 `innerRadius` 或取零值时绘制实心扇形，指定正值 `innerRadius` 时绘制环形扇区（此时 `center` 须为字面笛卡尔坐标），并支持附着路径标注与宿主交互事件':
@@ -750,6 +750,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '当前全局规范化主题（用于展开 `$spacing.*` Token）':
     'Current global canonical theme used to expand `$spacing.*` tokens',
   '标签所在 IR 路径（用于错误定位）': 'IR property path of the label used for diagnostic locations',
+  '路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM':
+    'Retikz class name(s) for the path. Pass an array to apply multiple classes in order; never written to the DOM',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

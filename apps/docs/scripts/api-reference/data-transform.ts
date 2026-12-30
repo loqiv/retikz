@@ -53,7 +53,7 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'IRDataRegressionMethod',
 
         'DataTransformOutputDescriptor',
-        'DataTransformOutputModel',
+        'DataTransformOutputModelDescriptor',
         'DataOperatorRegistries',
         'DataTransformDefinitionRegistries',
         'DataTransformRegistries',

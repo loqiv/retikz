@@ -22,7 +22,7 @@ describe('Table Cell 规则 schema', () => {
     });
     const rule = TableCellRuleSchema.parse({
       selector,
-      formatter: { name: 'number', options: { specifier: '.1f' } },
+      formatter: { name: 'number', params: { specifier: '.1f' } },
       style: { background: { fill: '#ffffff' } },
     });
     const spec = TableSchema.parse({

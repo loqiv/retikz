@@ -5,7 +5,7 @@ import { measureGroupShell } from '../../_link';
 import { selectDiagramPart, visualOf } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
   FlowLayoutDefaults,
   FlowLayoutDefinition,
   InputFlowLayoutElement,
@@ -23,7 +23,7 @@ import type { FlowElementMeasurement, FlowMeasurement } from './types';
 type MeasurementState = {
   nodeContexts: Map<string, CompositeLayoutContext>;
   elementMeasurements: Map<string, FlowElementMeasurement>;
-  resolvedLayoutMap: Map<string, CanonicalFlowLayoutOptions>;
+  resolvedLayoutMap: Map<string, CanonicalFlowLayoutConfig>;
   scopePaths: Map<string, ReadonlyArray<string>>;
 };
 
@@ -84,7 +84,7 @@ const applyLayoutItemWidth = (
 const measureFailure = (element: CanonicalFlowElement | CanonicalFlowEdge, cause: unknown): never => {
   if (cause instanceof RetikzLinkError) throw cause;
   const isElement = 'type' in element;
-  const relatedIds = isElement ? [element.id] : [element.source.source.id, element.source.target.id];
+  const relatedIds = isElement ? [element.id] : [element.sourceEndpoint.id, element.targetEndpoint.id];
   const label = isElement ? `${element.type} '${element.id}'` : `edge at ${element.path.join('.')}`;
   throw new RetikzLinkError({
     code: RetikzLinkErrorCode.FlowMeasurementFailed,
@@ -148,7 +148,7 @@ const measureElements = (
   elements: ReadonlyArray<CanonicalFlowElement>,
   context: CompositeLayoutContext,
   defaults: FlowLayoutDefaults,
-  inheritedLayout: CanonicalFlowLayoutOptions,
+  inheritedLayout: CanonicalFlowLayoutConfig,
   inheritedNodeGap: number | undefined,
   ancestorScopeIds: ReadonlyArray<string>,
   state: MeasurementState,
@@ -237,12 +237,12 @@ const edgeInputs = (
   edges: ReadonlyArray<CanonicalFlowEdge>,
   context: CompositeLayoutContext,
   defaults: FlowLayoutDefaults,
-  rootLayout: CanonicalFlowLayoutOptions,
+  rootLayout: CanonicalFlowLayoutConfig,
   state: MeasurementState,
 ): ReadonlyArray<InputFlowLayoutEdge> =>
   edges.map(edge => {
-    const sourceScopes = state.scopePaths.get(edge.source.source.id) ?? [];
-    const targetScopes = state.scopePaths.get(edge.source.target.id) ?? [];
+    const sourceScopes = state.scopePaths.get(edge.sourceEndpoint.id) ?? [];
+    const targetScopes = state.scopePaths.get(edge.targetEndpoint.id) ?? [];
     const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
     const scopeLayout = scopeId === undefined ? rootLayout : (state.resolvedLayoutMap.get(scopeId) ?? rootLayout);
     const routing = resolveFlowLayout(defaults, {}, scopeLayout, edge.routing).routing;
@@ -254,8 +254,8 @@ const edgeInputs = (
         : undefined;
 
     return {
-      source: edge.source.source,
-      target: edge.source.target,
+      source: edge.sourceEndpoint,
+      target: edge.targetEndpoint,
       direction: edge.direction,
       routing,
       ...(labelSize === undefined ? {} : { labelSize }),

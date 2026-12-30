@@ -91,17 +91,17 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
     return null;
   }
 
-  /** 基于当前 DOM 父链与增量元数据按需解析目标；自有 id 的图元 O(1) 返回，匿名图元再回退 semanticOwner 与祖先继承 */
+  /** 基于当前 DOM 父链与水合目标索引按需解析目标；自有 id 的图元 O(1) 返回，匿名图元再回退 semanticOwner 与祖先继承 */
   private resolveTarget(element: Element): HydrationTarget | null {
-    const meta = this.registry.targetIndex.get(element);
-    if (meta === undefined) return null;
-    if (meta.publicId !== undefined) return meta;
+    const ownTarget = this.registry.targetIndex.get(element);
+    if (ownTarget === undefined) return null;
+    if (ownTarget.publicId !== undefined) return ownTarget;
 
     const cached = this.resolvedTargets.get(element);
     if (cached !== undefined) return cached;
 
     const publicIdByOwner = this.getOrCreatePublicIdByOwner();
-    let publicId = publicIdByOwner.get(meta.semanticOwner);
+    let publicId = publicIdByOwner.get(ownTarget.semanticOwner);
 
     let cursor: Element | null = element.parentElement;
     while (publicId === undefined && cursor !== null && cursor !== this.host) {
@@ -114,10 +114,10 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
 
     const target: HydrationTarget =
       publicId === undefined
-        ? meta
+        ? ownTarget
         : Object.freeze({
-            identity: meta.identity,
-            semanticOwner: meta.semanticOwner,
+            identity: ownTarget.identity,
+            semanticOwner: ownTarget.semanticOwner,
             publicId,
           });
     this.resolvedTargets.set(element, target);

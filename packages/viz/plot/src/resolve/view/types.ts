@@ -36,7 +36,7 @@ export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof Coord
 export type ScaffoldTrack = SharedScaffold['tracks'][number];
 
 /** view spacing 消费态 */
-export type ViewLayout = NonNullable<PlotView['spacing']>;
+export type ViewSpacing = NonNullable<PlotView['spacing']>;
 
 /** view policy 消费态 */
 export type ViewPolicy = NonNullable<PlotView['policy']>;
@@ -50,7 +50,7 @@ export type ViewPolicyContext = {
 };
 
 /** 多视图 axis 输出策略解析值 */
-export type ResolvedViewAxisMode = 'perScope' | 'outerShared' | 'none';
+export type ViewAxisMode = 'perScope' | 'outerShared' | 'none';
 
 /** axis grid 显式目标选择器 */
 export type GridTargetSelector = Extract<IRPlotAxisGrid, { select: unknown }>['select'];
@@ -137,7 +137,7 @@ export type ViewResolution = {
   /** 已确定的坐标视图及默认选择 */
   coordinateScopes: CoordinateScopeRegistry;
   /** 视图区域间距与外边距配置 */
-  layout?: ViewLayout;
+  spacing?: ViewSpacing;
   /** 各维度的共享尺度与坐标轴策略 */
   policy?: ViewPolicy;
   /** 已收集的分面与轨道排列声明 */

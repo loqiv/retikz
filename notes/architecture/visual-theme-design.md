@@ -22,7 +22,7 @@
 
 | 入口                     | 职责                                                                                |
 | ------------------------ | ----------------------------------------------------------------------------------- |
-| Core `IRScene.theme`     | 场景根级全局视觉环境（`name?`, `mode?`, `tokens?`, `dark?`），不再在 Scope 局部配置 |
+| Core `IRScene.theme`     | 场景根级全局视觉环境（`name?`, `mode?`, `tokens?`, `dark?`, `defaults?`, `classes?`），不再在 Scope 局部配置 |
 | 实例 `style`             | 当前对象的直接视觉覆盖；Scope 只接受其既有可级联字段                                |
 | 实例 `layout`            | 当前对象的尺寸、间距与内容排布                                                      |
 | 容器 `defaults`          | 后代具名默认通道与既有继承屏障                                                      |
@@ -30,9 +30,9 @@
 | 领域 rules               | 按真实语义选择目标后应用受限的 Source 覆盖                                          |
 | 已确定的 appearance      | resolve、manifest、inspection 等消费结果，不是作者输入的平行结构                    |
 
-Core 在场景根级持久化全局 `IRScene.theme`（`name?`、`mode?`、`tokens?`、`dark?`），经 `ThemeDefinition` 注册表与内联覆写解析为 7 大图元无关的抽象 Token 域（`color`、`palette`、`spacing`、`radius`、`stroke`、`font`、`shadow`）并向 `Composite` 传递只读 `CanonicalTheme`；Scope 局部视觉覆写统一归 `IRScope.defaults`，不再维护 `IRScope.theme`。领域 definition 接收环境并产生本地默认片段。Core 不静态引用领域 Theme 类型，不把领域配置放入 Scene 的主题对象。
+Core 在场景根级持久化全局 `IRScene.theme`（`name?`、`mode?`、`tokens?`、`dark?`、`defaults?`、`classes?`），经 `ThemeDefinition` 注册表与内联覆写解析为 7 大图元无关的抽象 Token 域（`color`、`palette`、`spacing`、`radius`、`stroke`、`font`、`shadow`）、根默认样式与具名类表，并向 `Composite` 传递只读 `CanonicalTheme`；Scope 局部视觉覆写统一归 `IRScope.defaults` 与 `IRScope.class`，不再维护 `IRScope.theme`。领域 definition 接收环境并产生本地默认片段。Core 不静态引用任何领域类型或构建全仓领域 bag；但作为面向轻量多实例可复用 Composite（如 Standard 组件或宿主自定义组件）的 opt-in 扩展协议，Core `StyleDefaultsSchema` 允许同级 `"namespace:type"` 通道并经对应 `CompositeDefinition.defaultsSchema` 校验，由该 Composite owner 自行消费合并。
 
-领域入口使用 default 前缀： `defaultGraph`、`defaultDiagram`、`defaultFlow`、`defaultPlot`、`defaultChart`、`defaultTable`，按 owner 实际能力提供，不为无消费者的包预建入口。条件规则单独承载，例如 `graphRules`；不把规则数组塞入无条件 defaults。现有 Core `defaults` 仍负责 style、node、path 等继承通道，标签与箭头配置归所属通道，不新增 `defaults.graph` 或全仓领域 bag。`xxxDefault`、`xxxDefaultStyle`、同义 `xxxTheme` 和 flat tokens 不与新入口并存。
+领域入口使用 default 前缀： `defaultGraph`、`defaultDiagram`、`defaultFlow`、`defaultPlot`、`defaultChart`、`defaultTable`，按 owner 实际能力提供，不为无消费者的包预建入口。条件规则单独承载，例如 `graphRules`；不把规则数组塞入无条件 defaults。已拥有独立 `defaultXxx` 入口的整图级领域包不得同时声明 `CompositeDefinition.defaultsSchema`，确保每个领域保持唯一作者入口；声明 `defaultsSchema` 的轻量 Composite 仍须严格遵守第 4.2 节可默认化边界（仅派生自正式 Source 视觉片段，闭合、稀疏，禁止身份、内容、数据绑定与结构/provider 选择）。现有 Core `defaults` 仍负责 style、position、node、path 等基础继承通道，标签与箭头配置归所属通道，不新增 `defaults.graph` 或全仓领域 bag。`xxxDefault`、`xxxDefaultStyle`、同义 `xxxTheme` 和 flat tokens 不与新入口并存。
 
 具名 Theme 通过 definition 扩展，既可内置也可由宿主注入，不是内置关键字白名单。需要按条件生成默认的 definition 可以返回分离的 defaults 与 rules；其中默认片段与 `defaultXxx` 复用同一 schema，不再经 token 字典转译。普通作者直接配置默认值无需声明新 Theme 或运行 callback。
 
@@ -122,7 +122,7 @@ Core 先在场景根级确定全局 `CanonicalTheme`（含 7 大抽象 Token 域
 
 | Owner          | 拥有                                                                           | 不拥有                                     |
 | -------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
-| Core           | 场景根级全局主题、7 大抽象 Token 域、`$token` 引用解析、通用绘图片段与默认通道 | 领域 Theme 字段和领域规则                  |
+| Core           | 场景根级全局主题、7 大抽象 Token 域、`$token` 引用解析、通用绘图片段、具名类表、默认通道与 `CompositeDefinition.defaultsSchema` 校验协议 | 领域 Theme 字段实现、领域合并语义与领域规则 |
 | Standard       | 去除领域词汇后的 presentation / drawing 能力及自身消费                         | Chart recipe、Table model、Plot scale 语义 |
 | Graph          | Entity / Relation / Group / Block 默认片段与语义规则                           | Flow 布局与自动路由                        |
 | Diagram / Flow | 外围 presentation、frame、Flow 受限片段与布局编排                              | 放宽 Graph 角色约束、复制 Graph resolver   |

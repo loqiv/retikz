@@ -1,4 +1,4 @@
-import type { IRLine, IRNodeLabel, IRTextBlock } from '@retikz/core';
+import type { IRClassValue, IRLine, IRNodeLabel, IRTextBlock } from '@retikz/core';
 import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type { InputNode, NodeOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -12,10 +12,12 @@ import { convertTextProps } from './Text';
 import type { TextProps } from './Text';
 
 /** 可定位、可连接的节点输入，组合文字、视觉形状和连接面 */
-export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
+export type NodeProps = Omit<NodeOptions, 'text' | 'key' | 'class'> &
   ReactItemKeyProps &
-  HydrationEventProps &
-  (
+  HydrationEventProps & {
+    /** 节点的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM */
+    className?: IRClassValue;
+  } & (
     | { text: IRTextBlock; children?: ReactElement | ReadonlyArray<ReactElement> }
     | {
         text?: never;
@@ -157,6 +159,7 @@ export const convertNodeProps = (props: NodeProps): InputNode => {
   return {
     type: 'node',
     ...(props.itemKey === undefined ? {} : { key: props.itemKey }),
+    ...(props.className === undefined ? {} : { class: props.className }),
     ...pickDefined(props, [
       'paintOnly',
       'pointerEvents',

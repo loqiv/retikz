@@ -30,12 +30,12 @@ export const flowDiagramInputEmbedAdapter: InputEmbedAdapter<FlowDiagramOptions>
 
 /**
  * 创建 Flow 流程图嵌入节点，用于嵌入 Vanilla 场景中
- * @param input 流程图节点、分组、布局、边、展示外框及可选扩展定义
+ * @param options 流程图节点、分组、布局、边、展示外框及可选扩展定义
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */
-export const flowDiagram = (input: FlowDiagramOptions): InputEmbed<FlowDiagramOptions> =>
+export const flowDiagram = (options: FlowDiagramOptions): InputEmbed<FlowDiagramOptions> =>
   embed({
     adapter: flowDiagramInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

@@ -19,7 +19,7 @@ export type InputPositionEvaluateContext = Readonly<{
   /** 与节点布局及路径裁剪共享的几何消费状态 */
   boundaryStore?: BoundaryStore;
   /** 相对定位默认距离 */
-  nodeDistance: number;
+  positionDistance: number;
   /** 当前规范化主题（用于解析方向定位中的 `$spacing.*` Token） */
   theme?: CanonicalTheme;
   /** 当前 Scope 累积 transform */
@@ -48,7 +48,7 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
   const {
     lookupReference,
     boundaryStore = createBoundaryStore(),
-    nodeDistance,
+    positionDistance,
     theme,
     transformChain = [],
     composedTransform,
@@ -107,7 +107,7 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
     evaluatePositionTargetWorld(between, context).referencePoint;
 
   const context: PositionTargetEvaluateContext = {
-    nodeDistance,
+    positionDistance,
     ...(theme === undefined ? {} : { theme }),
     lookupReference,
     toLocal,

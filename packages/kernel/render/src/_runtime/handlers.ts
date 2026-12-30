@@ -7,7 +7,7 @@ import type {
   HydrationContextBuilder,
   HydrationHandler,
   HydrationHandlers,
-  HydrationUpdateInput,
+  HydrationUpdateOptions,
   Locate,
 } from '../_hydration';
 import type { InputRenderRuntimeConfig, RenderHandlerContribution } from './config';
@@ -17,7 +17,7 @@ import type { RenderMode } from './renderer';
 
 const EMPTY_HYDRATION_LOCATE: Locate = () => null;
 const EMPTY_HANDLERS: HydrationHandlers = Object.freeze(Object.create(null) as HydrationHandlers);
-const EMPTY_HYDRATION_UPDATE: HydrationUpdateInput = Object.freeze({
+const EMPTY_HYDRATION_UPDATE: HydrationUpdateOptions = Object.freeze({
   handlers: EMPTY_HANDLERS,
   locate: EMPTY_HYDRATION_LOCATE,
   buildContext: undefined,

@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputMatrix } from '@retikz/standard-vanilla/collection';
+import type { MatrixOptions } from '@retikz/standard-vanilla/collection';
 import { matrixInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRMatrix } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
@@ -56,12 +56,12 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
       }
   );
 
-/** 将 `Matrix` 组件属性转换为 Vanilla `InputMatrix`（透传 `skeleton`/`data`，或收集 `items`/`MatrixRow`/`MatrixCell` 并保留 `items` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
+/** 将 `Matrix` 组件属性转换为 Vanilla `MatrixOptions`（透传 `skeleton`/`data`，或收集 `items`/`MatrixRow`/`MatrixCell` 并保留 `items` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { items, data, skeleton, children, dataExpand, ...input } = mapReactItemKey(props as MatrixProps);
-  if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMatrix;
+  if (skeleton !== undefined) return { ...input, skeleton } satisfies MatrixOptions;
   if (data !== undefined)
-    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputMatrix;
+    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies MatrixOptions;
 
   let cursor = 0;
   if (items !== undefined) {
@@ -73,7 +73,7 @@ const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: Re
           return typeof cell === 'string' ? cell : convertDrawableCell(cell, index, context.id);
         }),
       ),
-    } satisfies InputMatrix;
+    } satisfies MatrixOptions;
   }
 
   return {
@@ -83,7 +83,7 @@ const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: Re
         convertDrawableCell(markerCell(cell), cursor++, context.id),
       ),
     ),
-  } satisfies InputMatrix;
+  } satisfies MatrixOptions;
 };
 
 const MatrixComponent: FC<MatrixProps> = () => null;

@@ -166,7 +166,8 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 |            | `id` + `boundingShape`        | 让整组可从外部引用；包络不计入 path 走线                   |
 | 子树上下文 | `transforms`                  | 整体变换子图；不计算子元素原始位置                         |
 |            | `localNamespace`              | 隔离可复用子图 id；`scope.id` 仍注册到外层                 |
-|            | `defaults`                    | 统一默认值；元素显式值仍然优先                             |
+|            | `defaults`                    | 统一默认值与继承屏障；元素显式值仍然优先                   |
+|            | `className` / `class`         | 复用 `theme.classes` 样式并下传给后代，同时标记当前分组    |
 |            | `clip`                        | 限制子树可见区域；不定义 renderer 专属语义                 |
 |            | `zIndex`                      | 调整整组相对父级内容的栈序；不重排组内 children            |
 |            | `paintOnly` / `pointerEvents` | 将子树作为辅助绘制层（不发布名称与视口贡献）或关闭指针命中 |
@@ -252,9 +253,9 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
   defaultSourceFile="scope-z-index.preview.tsx"
 />
 
-### 样式默认值
+### 样式默认值与具名类
 
-主题（`theme`）统一配置在场景根级 `IRScene.theme` / `<Layout theme>`（见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)），`Scope` 不再承载局部 `theme`。局部样式复用与覆盖统一通过 `Scope.defaults` 完成，且支持直接引用全局 `$token`（如 `$color.*`、`$spacing.*`、`$shadow.*`）。
+主题（`theme`）统一配置在场景根级 `IRScene.theme` / `<Layout theme>`（见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)），`Scope` 不承载局部 `theme`。局部样式复用与覆盖统一通过 `Scope.defaults` 与 `Scope.class`（React 中为 `className`）完成，且支持直接引用全局 `$token`（如 `$color.*`、`$spacing.*`、`$shadow.*`）。
 
 **样式默认值。** Scope 与 `theme.defaults` 共用同一套默认值通道：`defaults.style.color`、`defaults.style` 中的共享视觉属性（含 `lineCap`、`lineJoin`、`shadow` 与 `blendMode`，其中阴影和混合模式逐个作用于后代主体几何，不会把 Scope 合成为一张图层）以及 `defaults.node` / `defaults.path`（其中 `defaults.path.arrow` 只作用于端点箭头，`defaults.path.mark` 独立配置沿线标记 `path.marks`）。这些值逐字段向内继承，元素显式值优先；`defaults.reset` 只切断外层 Scope 链的累积覆写并回落到 `theme.defaults`。
 
@@ -276,9 +277,21 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 </Scope>
 ```
 
-`font` 在嵌套 Scope 与实例之间按字段继承，只改字号不会清除字体族或字重。`reset: ['node']` 只切断外层 Scope 累积的节点与其标签覆写并回落到 `theme.defaults.node`；`reset: ['path']` 切断外层 Scope 的路径、标签、箭头与标记覆写并回落到 `theme.defaults.path`；`true` 切断全部外层 Scope 覆写并回落到 `theme.defaults`，当前层配置仍然生效。
+`font` 在嵌套 Scope 与实例之间按字段继承，只改字号不会清除字体族或字重。`reset` 会同时切断外层 `Scope.defaults` 与外层 `Scope.class` 累积的对应通道并回落到 `theme.defaults`：`reset: ['position']` 切断方向定位默认距离；`reset: ['node']` 切断外层节点与其标签覆写；`reset: ['path']` 切断外层路径、标签、箭头与标记覆写；数组中还可列出 `"namespace:type"` 精确截断指定复合组件的默认通道；`true` 切断全部外层 Scope 覆写，当前层的 `class` 与 `defaults` 仍然生效。
 
 共享描边包含 `stroke`、`strokeWidth`、`dashPattern` 和 `dashOffset`。例如 `defaults: { style: { dashPattern: [6, 2], dashOffset: -2 } }` 同时影响后代 Node 边框和 Path。当前层的通道默认覆盖共享默认，元素显式样式再覆盖通道默认；虚线数组整体替换，`dashOffset: 0` 可覆盖继承相位。省略字段继续继承，使用 `defaults: { reset: ['node'] }` 可切断 Node 通道的外层虚线而保留 Path 通道；空虚线数组不合法。
+
+**作用域具名类。** 给 Scope 传 `className`（IR / Vanilla 中为 `class`，接受单个类名或有序数组 `string | Array<string>`）时，命中场景 `theme.classes` 的样式会按 `reset → Scope.class → Scope.defaults` 合并并向后代传递；同时，去重后的类名作为语义标签仅保存在该 Scope 自身输出的分组图元（`GroupPrimitive.classes`）上，不会复制给子节点，也不会写入 SVG DOM `class` 属性（即使 Scope 为空，带有语义标签时仍会保留分组）：
+
+```tsx
+<Layout theme={{ classes: { muted: { style: { opacity: 0.65 } } } }}>
+  <Scope className="muted" defaults={{ node: { style: { strokeWidth: 2 } } }}>
+    <Node id="a" position={[0, 0]}>
+      A
+    </Node>
+  </Scope>
+</Layout>
+```
 
 <ComponentAlert
   type="tip"
@@ -362,10 +375,18 @@ Scope 保留内容包络与引用，但不绘制自身外框。需要背景、�
       description: '调整 Scope 整体与同层兄弟的栈序，不改变其内部 children 的相对顺序。',
     },
     {
+      name: 'className',
+      kind: 'property',
+      type: 'IRClassValue',
+      description:
+        '作用域自身的 Retikz 类名（`string | Array<string>`，IR 中为 `class`）；命中 `theme.classes` 的样式并入默认通道下传给后代，语义标签仅归属当前 Scope。',
+    },
+    {
       name: 'defaults',
       kind: 'property',
       type: 'IRScopeDefaults',
-      description: '设置子树共享样式（`style`）、宿主默认（`node` / `path`）与继承屏障（`reset`）。',
+      description:
+        '设置子树共享样式（`style`）、宿主默认（`position` / `node` / `path`）、可选 `namespace:type` 复合默认通道与继承屏障（`reset`）。',
     },
     {
       name: 'paintOnly',

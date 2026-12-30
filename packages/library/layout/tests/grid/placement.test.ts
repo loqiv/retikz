@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from '../../src';
+import { LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlapPolicy } from '../../src';
 import { assignGridCells } from '../../src/grid/cell-placement';
 
 const item = (
@@ -25,7 +25,7 @@ describe('GridLayout 布局解算器', () => {
         item('item-2', { column: { start: 0, span: 1 } }),
         item('item-3'),
       ],
-      { explicitColumns: 2, explicitRows: 0, autoFlow: GridAutoFlow.Row, overlap: GridOverlap.Reject },
+      { explicitColumns: 2, explicitRows: 0, autoFlow: GridAutoFlow.Row, overlap: GridOverlapPolicy.Reject },
     );
 
     expect(result).toEqual({
@@ -47,13 +47,13 @@ describe('GridLayout 布局解算器', () => {
         item('item-1', { column: { start: 0, span: 2 } }),
         item('item-2'),
       ],
-      { explicitColumns: 3, explicitRows: 1, autoFlow: GridAutoFlow.Row, overlap: GridOverlap.Reject },
+      { explicitColumns: 3, explicitRows: 1, autoFlow: GridAutoFlow.Row, overlap: GridOverlapPolicy.Reject },
     );
     const columnFlow = assignGridCells([item('item-0'), item('item-1'), item('item-2')], {
       explicitColumns: 1,
       explicitRows: 0,
       autoFlow: GridAutoFlow.Column,
-      overlap: GridOverlap.Reject,
+      overlap: GridOverlapPolicy.Reject,
     });
 
     expect(rowFlow.items.map(value => [value.rowStart, value.columnStart])).toEqual([
@@ -81,7 +81,7 @@ describe('GridLayout 布局解算器', () => {
         explicitColumns: 1,
         explicitRows: 1,
         autoFlow: GridAutoFlow.Row,
-        overlap: GridOverlap.Reject,
+        overlap: GridOverlapPolicy.Reject,
       });
     } catch (error) {
       overlapError = error;
@@ -100,7 +100,7 @@ describe('GridLayout 布局解算器', () => {
         explicitColumns: 1,
         explicitRows: 1,
         autoFlow: GridAutoFlow.Row,
-        overlap: GridOverlap.Allow,
+        overlap: GridOverlapPolicy.Allow,
       }).items.map(value => [value.key, value.rowStart, value.columnStart]),
     ).toEqual([
       ['item-0', 0, 0],
@@ -118,7 +118,7 @@ describe('GridLayout 布局解算器', () => {
             row: { start: 0, span: 1 },
           }),
         ],
-        { explicitColumns: 1, explicitRows: 1, autoFlow: GridAutoFlow.Row, overlap: GridOverlap.Reject },
+        { explicitColumns: 1, explicitRows: 1, autoFlow: GridAutoFlow.Row, overlap: GridOverlapPolicy.Reject },
       ).columnCount,
     ).toBe(LAYOUT_MAX_TRACKS_PER_AXIS);
 
@@ -132,7 +132,7 @@ describe('GridLayout 布局解算器', () => {
           explicitColumns: 1,
           explicitRows: 1,
           autoFlow: GridAutoFlow.Row,
-          overlap: GridOverlap.Reject,
+          overlap: GridOverlapPolicy.Reject,
         }),
       ).toThrow(/item-0.*column/i);
     }
@@ -146,7 +146,7 @@ describe('GridLayout 布局解算器', () => {
         explicitColumns: 1,
         explicitRows: 0,
         autoFlow: GridAutoFlow.Column,
-        overlap: GridOverlap.Reject,
+        overlap: GridOverlapPolicy.Reject,
       }),
     ).toThrow(/item-10000.*column/i);
   });
@@ -161,7 +161,7 @@ describe('GridLayout 布局解算器', () => {
         explicitColumns: 2,
         explicitRows: 1,
         autoFlow: GridAutoFlow.Row,
-        overlap: GridOverlap.Reject,
+        overlap: GridOverlapPolicy.Reject,
       },
     );
 
@@ -181,7 +181,7 @@ describe('GridLayout 布局解算器', () => {
         explicitColumns: 1,
         explicitRows: 0,
         autoFlow: GridAutoFlow.Column,
-        overlap: GridOverlap.Reject,
+        overlap: GridOverlapPolicy.Reject,
       },
     );
 

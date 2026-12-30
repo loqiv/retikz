@@ -3,7 +3,7 @@ import type { ZodType } from 'zod';
 
 import type { IRTableStructureOperation } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
-import type { TableStructureOutput } from './output';
+import type { TableStructureDescriptor } from './output';
 
 /** 表格结构定义在构建阶段可读取的只读数据上下文 */
 export type TableStructureContext = Readonly<{
@@ -44,12 +44,12 @@ export type TableStructureDefinition<
   /** 校验结构操作的运行时 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TStructure>;
   /**
-   * 将结构操作转换为声明式的规范行列与单元格候选输出
+   * 根据结构操作构建行、列与单元格的候选描述符
    * @param spec 经 `schema` 校验后的结构操作
    * @param context 只读数据访问上下文
-   * @returns 供表格管线校验并规范化的行列与单元格结构
+   * @returns 供表格管线校验并规范化的结构描述符
    */
-  build: (spec: TStructure, context: TableStructureContext) => TableStructureOutput;
+  build: (spec: TStructure, context: TableStructureContext) => TableStructureDescriptor;
 };
 
 /** 擦除结构操作泛型后的表格结构定义，供注册表统一持有 */
@@ -62,7 +62,7 @@ export type AnyTableStructureDefinition = Omit<TableStructureDefinition, 'kind' 
    * 运行时结构构建函数，由注册表在 `schema` 校验后调用
    * @param spec 经 `schema` 校验后的结构操作
    * @param context 只读数据访问上下文
-   * @returns 供表格管线校验并规范化的行列与单元格结构
+   * @returns 供表格管线校验并规范化的结构描述符
    */
-  build: (spec: never, context: TableStructureContext) => TableStructureOutput;
+  build: (spec: never, context: TableStructureContext) => TableStructureDescriptor;
 };

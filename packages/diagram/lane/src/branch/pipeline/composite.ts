@@ -8,7 +8,7 @@ import { LANE_NAMESPACE, LaneType } from '../../_lane';
 import type { BranchDiagramDefinitionOptions } from '../contract';
 import { resolveBranchDefinitionOptions } from '../providers';
 import { BranchDiagramArtifactSchema, BranchDiagramSchema } from '../schema';
-import { composeBranchDiagram, layoutBranchDiagram, resolveBranchCompileOptions } from './compile';
+import { composeBranchDiagram, layoutBranchDiagram } from './compile';
 
 /** Branch 分支图复合组件提供者的唯一标识键 */
 export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
@@ -18,8 +18,7 @@ export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze(
 });
 
 const makeDefinition: CoreDependencyProvider<BranchDiagramDefinitionOptions>['makeDefinition'] = optionSets => {
-  const { definition, options } = resolveBranchDefinitionOptions(optionSets);
-  const compileOptions = resolveBranchCompileOptions(options);
+  const { definition, registries } = resolveBranchDefinitionOptions(optionSets);
 
   return defineComposite({
     namespace: LANE_NAMESPACE,
@@ -27,7 +26,7 @@ const makeDefinition: CoreDependencyProvider<BranchDiagramDefinitionOptions>['ma
     schema: BranchDiagramSchema,
     artifactSchema: BranchDiagramArtifactSchema,
     prepare: source => source,
-    layout: (source, request, context) => layoutBranchDiagram(source, request, context, definition, compileOptions),
+    layout: (source, request, context) => layoutBranchDiagram(source, request, context, definition, registries),
     compose: composeBranchDiagram,
   });
 };

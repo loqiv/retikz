@@ -8,7 +8,7 @@ This page selects Scope-owned and directly clipping-related schemas from `@retik
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Scope"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={22}>Scope</ApiSourceLink> / <ApiSourceLink label={"ScopeProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={11}>ScopeProps</ApiSourceLink>
+#### <ApiSourceLink label={"Scope"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={25}>Scope</ApiSourceLink> / <ApiSourceLink label={"ScopeProps"} path={"packages/kernel/react/src/components/Scope.tsx"} startLine={12}>ScopeProps</ApiSourceLink>
 
 Groups child elements under shared styles, transforms, and clipping
 
@@ -30,7 +30,8 @@ Groups child elements under shared styles, transforms, and clipping
 |           | `clip?`                | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | —                                                                                                                                                            |
 |           | `position?`            | `ScopeOptions['position']`                                                                                                                    | —       | —                                                                                                                                                            |
 |           | `transforms?`          | `ScopeOptions['transforms']`                                                                                                                  | —       | —                                                                                                                                                            |
-| Style     | `defaults?`            | `ScopeOptions['defaults']`                                                                                                                    | —       | —                                                                                                                                                            |
+| Style     | `className?`           | `IRClassValue`                                                                                                                                | —       | Retikz class name(s) for this Scope. Pass an array to apply multiple classes in order; descendants inherit only styles, not the Scope tag                    |
+|           | `defaults?`            | `IRScopeDefaults`                                                                                                                             | —       | —                                                                                                                                                            |
 |           | `zIndex?`              | `number`                                                                                                                                      | —       | —                                                                                                                                                            |
 | Callbacks | `onClick?`             | `HydrationHandler`                                                                                                                            | —       | Click on this element (DOM `click`)                                                                                                                          |
 |           | `onDoubleClick?`       | `HydrationHandler`                                                                                                                            | —       | Double-click on this element (DOM `dblclick`)                                                                                                                |
@@ -56,9 +57,10 @@ Groups child elements under shared styles, transforms, and clipping
 ```ts
 export declare const Scope: FC<ScopeProps>;
 
-export type ScopeProps = Omit<ScopeOptions, 'key'> &
+export type ScopeProps = Omit<ScopeOptions, 'key' | 'class'> &
   ReactItemKeyProps &
   HydrationEventProps & {
+    className?: IRClassValue;
     children?: ReactNode;
   };
 ```
@@ -90,7 +92,8 @@ export type ScopeProps = Omit<ScopeOptions, 'key'> &
 |           | `clip?`                | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 |           | `position?`            | `IRScope['position']`                                                                                                                         | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 |           | `transforms?`          | `IRScope['transforms']`                                                                                                                       | —       | Local transforms on all children; the last item acts first.                                                                                    |
-| Style     | `defaults?`            | `IRScope['defaults']`                                                                                                                         | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
+| Style     | `class?`               | `string \| Array<string>`                                                                                                                     | —       | Scope classes: matched styles cascade after reset and before defaults; tags apply only to this Scope group.                                    |
+|           | `defaults?`            | `IRScopeDefaults`                                                                                                                             | —       | Descendant defaults and Scope-chain reset barrier (overrides this Scope class).                                                                |
 |           | `zIndex?`              | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
 | Animation | `animations?`          | `IRScope['animations']`                                                                                                                       | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
 | Runtime   | `authoring?`           | `unknown`                                                                                                                                     | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                        |
@@ -126,7 +129,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRScope"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={109}>IRScope</ApiSourceLink>
+#### <ApiSourceLink label={"IRScope"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={115}>IRScope</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -147,7 +150,8 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 |           | `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 |           | `position?`       | `IRScopeProperties['position']`                                                                                                               | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 |           | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —       | Local transforms on all children; the last item acts first.                                                                                    |
-| Style     | `defaults?`       | `IRScopeProperties['defaults']`                                                                                                               | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
+| Style     | `class?`          | `string \| Array<string>`                                                                                                                     | —       | Scope classes: matched styles cascade after reset and before defaults; tags apply only to this Scope group.                                    |
+|           | `defaults?`       | `IRScopeDefaults`                                                                                                                             | —       | Descendant defaults and Scope-chain reset barrier (overrides this Scope class).                                                                |
 |           | `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
 | Animation | `animations?`     | `IRScopeProperties['animations']`                                                                                                             | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
 | Runtime   | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
@@ -169,7 +173,7 @@ export type IRScope = IRScopeProperties & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={29}>IRScopeDefaults</ApiSourceLink> / <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={21}>ScopeDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={53}>IRScopeDefaults</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -177,13 +181,14 @@ export type IRScope = IRScopeProperties & {
 
 <ApiTable>
 
-| Member      | Type                                                     | Default | Description                                                                                                                                                                           |
-| ----------- | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node?`     | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`     | —       | Default configuration applied to nodes. Independent from the path channel.                                                                                                            |
-| `path?`     | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`     | —       | Default configuration applied to path-like drawables. Includes label, arrow, and mark defaults.                                                                                       |
-| `position?` | `{ distance?: IRPositionDistance \| undefined; }`        | —       | Default positioning configuration inherited by nodes, coordinates, and scopes.                                                                                                        |
-| `reset?`    | `false \| true \| Array<"node" \| "path" \| "position">` | —       | Inheritance barrier for enclosing Scope.defaults only; clears accumulated Scope overrides for all or listed channels and falls back to theme.defaults (built-in + external + inline). |
-| `style?`    | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>`    | —       | Shared graphic defaults inherited by nodes and paths.                                                                                                                                 |
+| Member          | Type                                                                                   | Default | Description |
+| --------------- | -------------------------------------------------------------------------------------- | ------- | ----------- |
+| `node?`         | `IRStyleDefaults['node']`                                                              | —       | —           |
+| `path?`         | `IRStyleDefaults['path']`                                                              | —       | —           |
+| `position?`     | `{ distance?: IRPositionDistance \| undefined; }`                                      | —       | —           |
+| `reset?`        | `ZodInfer<typeof ScopeResetSchema>`                                                    | —       | —           |
+| `style?`        | `IRStyleDefaults['style']`                                                             | —       | —           |
+| Index signature | `[key: `${string}:${string}`]: Record<string, import("@retikz/foundation").JsonValue>` | —       | —           |
 
 </ApiTable>
 
@@ -192,20 +197,16 @@ export type IRScope = IRScopeProperties & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRScopeDefaults = ZodInfer<typeof ScopeDefaultsSchema>;
+export type IRScopeDefaults = IRStyleDefaults & {
+  reset?: ZodInfer<typeof ScopeResetSchema>;
+};
 ```
-
-</DocTab>
-
-<DocTab value="schema" label="Schema">
-
-<ZodSchema shallow name="ScopeDefaultsSchema" />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopePosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={103}>IRScopePosition</ApiSourceLink> / <ApiSourceLink label={"ScopePositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={49}>ScopePositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopePosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={109}>IRScopePosition</ApiSourceLink> / <ApiSourceLink label={"ScopePositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={50}>ScopePositionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -225,13 +226,13 @@ export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopePositionTarget"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={100}>IRScopePositionTarget</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopePositionTarget"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={106}>IRScopePositionTarget</ApiSourceLink>
 
 ```ts
 export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 ```
 
-#### <ApiSourceLink label={"IRScopeProperties"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={106}>IRScopeProperties</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeProperties"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={112}>IRScopeProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -243,8 +244,9 @@ export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`     | `ZodInput<typeof ScopePropertiesSchema.shape["animations"]>`                                                                                  | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
 | `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `class?`          | `string \| Array<string>`                                                                                                                     | —       | Scope classes: matched styles cascade after reset and before defaults; tags apply only to this Scope group.                                    |
 | `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
-| `defaults?`       | `ZodInput<typeof ScopePropertiesSchema.shape["defaults"]>`                                                                                    | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
+| `defaults?`       | `IRScopeDefaults`                                                                                                                             | —       | Descendant defaults and Scope-chain reset barrier (overrides this Scope class).                                                                |
 | `id?`             | `string`                                                                                                                                      | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
 | `key?`            | `string`                                                                                                                                      | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
 | `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
@@ -269,19 +271,23 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={89}>ScopeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={95}>ScopeSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ScopeSchema" />
 
 Theme is configured globally at the scene root (`IRScene.theme`); `Scope` no longer carries a local `theme`. Subtree visual reuse and overrides are handled through `defaults` and `$token` references.
 
-#### <ApiSourceLink label={"ScopeAnchorPositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={40}>ScopeAnchorPositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeAnchorPositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={41}>ScopeAnchorPositionSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ScopeAnchorPositionSchema" />
 
 #### <ApiSourceLink label={"ScopeSelfPointSchema"} path={"packages/kernel/core/src/schemas/scope/self-point.ts"} startLine={8}>ScopeSelfPointSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ScopeSelfPointSchema" />
+
+#### <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={41}>ScopeDefaultsSchema</ApiSourceLink>
+
+<ZodSchema shallow name="ScopeDefaultsSchema" />
 
 #### <ApiSourceLink label={"ClipSchema"} path={"packages/kernel/core/src/schemas/scope/clip.ts"} startLine={43}>ClipSchema</ApiSourceLink>
 

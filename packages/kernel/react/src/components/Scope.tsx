@@ -1,3 +1,4 @@
+import type { IRClassValue } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import type { InputChild, InputScope, ScopeOptions } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
@@ -8,9 +9,11 @@ import { KernelDisplayName } from '../shared';
 /**
  * 为一组图元设置局部样式、命名空间、变换、裁剪和引用包络
  */
-export type ScopeProps = Omit<ScopeOptions, 'key'> &
+export type ScopeProps = Omit<ScopeOptions, 'key' | 'class'> &
   ReactItemKeyProps &
   HydrationEventProps & {
+    /** 作用域自身的 Retikz 类名。多类用数组按顺序叠加，子图元只继承样式 */
+    className?: IRClassValue;
     /** 当前作用域内按声明顺序收集的 JSX 图元 */
     children?: ReactNode;
   };
@@ -26,6 +29,7 @@ Scope.displayName = KernelDisplayName.Scope;
 export const convertScopeProps = (props: ScopeProps, children: ReadonlyArray<InputChild>): InputScope => ({
   type: 'scope',
   ...(props.itemKey === undefined ? {} : { key: props.itemKey }),
+  ...(props.className === undefined ? {} : { class: props.className }),
   ...pickDefined(props, [
     'paintOnly',
     'pointerEvents',

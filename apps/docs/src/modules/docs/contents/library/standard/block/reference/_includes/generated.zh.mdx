@@ -128,7 +128,7 @@ export declare const BlockDescription: ({
 
 #### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={122}>BlockContent</ApiSourceLink>
 
-按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置
+按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `InputBlockRegionConfig` 中的外观与弹性布局配置
 
 <DocTabs defaultValue="members">
 
@@ -136,10 +136,10 @@ export declare const BlockDescription: ({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                   | 说明 |
-| ------ | ------- | --------------------------------------------- | ---- |
-| 参数   | `props` | `WithChildren<BlockRegionOptions<ReactNode>>` | —    |
-| 返回值 | —       | `import("react/jsx-runtime").JSX.Element`     | —    |
+| 类别   | 名称    | 类型 / 签名                                       | 说明 |
+| ------ | ------- | ------------------------------------------------- | ---- |
+| 参数   | `props` | `WithChildren<InputBlockRegionConfig<ReactNode>>` | —    |
+| 返回值 | —       | `import("react/jsx-runtime").JSX.Element`         | —    |
 
 </ApiTable>
 
@@ -149,7 +149,7 @@ export declare const BlockDescription: ({
 
 ```ts
 export declare const BlockContent: (
-  props: WithChildren<BlockRegionOptions<ReactNode>>,
+  props: WithChildren<InputBlockRegionConfig<ReactNode>>,
 ) => import('react/jsx-runtime').JSX.Element;
 ```
 
@@ -217,7 +217,7 @@ export declare const BlockField: (props: BlockFieldProps) => import('react/jsx-r
 
 #### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={129}>BlockFooter</ApiSourceLink>
 
-默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置
+默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `InputBlockRegionConfig` 中的外观与弹性布局配置
 
 <DocTabs defaultValue="members">
 
@@ -225,10 +225,10 @@ export declare const BlockField: (props: BlockFieldProps) => import('react/jsx-r
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                   | 说明 |
-| ------ | ------- | --------------------------------------------- | ---- |
-| 参数   | `props` | `WithChildren<BlockRegionOptions<ReactNode>>` | —    |
-| 返回值 | —       | `import("react/jsx-runtime").JSX.Element`     | —    |
+| 类别   | 名称    | 类型 / 签名                                       | 说明 |
+| ------ | ------- | ------------------------------------------------- | ---- |
+| 参数   | `props` | `WithChildren<InputBlockRegionConfig<ReactNode>>` | —    |
+| 返回值 | —       | `import("react/jsx-runtime").JSX.Element`         | —    |
 
 </ApiTable>
 
@@ -238,7 +238,7 @@ export declare const BlockField: (props: BlockFieldProps) => import('react/jsx-r
 
 ```ts
 export declare const BlockFooter: (
-  props: WithChildren<BlockRegionOptions<ReactNode>>,
+  props: WithChildren<InputBlockRegionConfig<ReactNode>>,
 ) => import('react/jsx-runtime').JSX.Element;
 ```
 
@@ -488,7 +488,7 @@ export declare const ModuleBlock: ReactEmbeddableComponent<CodeEntityReactProps<
 
 #### <ApiSourceLink label={"BlockProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={33}>BlockProps</ApiSourceLink>
 
-继承 `@retikz/standard/block` 的 `BlockOptions`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`
+继承 `@retikz/standard/block` 的 `InputBlockConfig`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`
 
 <DocTabs defaultValue="members">
 
@@ -531,7 +531,7 @@ export declare const ModuleBlock: ReactEmbeddableComponent<CodeEntityReactProps<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
+export type BlockProps = WithChildren<InputBlockConfig<ReactNode>>;
 ```
 
 </DocTab>
@@ -540,7 +540,7 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 
 #### <ApiSourceLink label={"BlockSectionProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={45}>BlockSectionProps</ApiSourceLink>
 
-继承 `@retikz/standard/block` 的 `BlockSectionOptions`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`
+继承 `@retikz/standard/block` 的 `InputBlockSectionConfig`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`
 
 <DocTabs defaultValue="members">
 
@@ -587,7 +587,7 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
+export type BlockSectionProps = WithChildren<InputBlockSectionConfig<ReactNode>>;
 ```
 
 </DocTab>
@@ -596,7 +596,7 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 
 #### <ApiSourceLink label={"BlockFieldProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={51}>BlockFieldProps</ApiSourceLink>
 
-直接对应 `@retikz/standard/block` 的 `BlockFieldOptions`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
+直接对应 `@retikz/standard/block` 的 `InputBlockFieldConfig`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
 
 <DocTabs defaultValue="members">
 
@@ -621,7 +621,7 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 | `id?`               | `string`                                                                                                                                                 | —                        | —                                                                                          |
 | `readonly itemKey?` | `string`                                                                                                                                                 | —                        | —                                                                                          |
 | `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                    | —                        | —                                                                                          |
-| `label?`            | `string \| BlockTextOptions`                                                                                                                             | —                        | 可选字段标签（纯文本或完整文本节点配置）；省略时仅渲染单列值文本                           |
+| `label?`            | `string \| InputBlockTextConfig`                                                                                                                         | —                        | 可选字段标签（纯文本或完整文本节点配置）；省略时仅渲染单列值文本                           |
 | `localNamespace?`   | `false \| true`                                                                                                                                          | —                        | —                                                                                          |
 | `meta?`             | `Record<string, JsonValue>`                                                                                                                              | —                        | —                                                                                          |
 | `overflow?`         | `"clip" \| "visible"`                                                                                                                                    | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
@@ -631,7 +631,7 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 | `position?`         | `BlockFieldProps["position"]`                                                                                                                            | —                        | —                                                                                          |
 | `size?`             | `BlockFieldProps["size"]`                                                                                                                                | —                        | —                                                                                          |
 | `transforms?`       | `BlockFieldProps["transforms"]`                                                                                                                          | —                        | —                                                                                          |
-| `value`             | `string \| BlockTextOptions`                                                                                                                             | —                        | 必填字段值（纯文本或完整文本节点配置）                                                     |
+| `value`             | `string \| InputBlockTextConfig`                                                                                                                         | —                        | 必填字段值（纯文本或完整文本节点配置）                                                     |
 | `zIndex?`           | `number`                                                                                                                                                 | —                        | —                                                                                          |
 
 </ApiTable>
@@ -641,7 +641,7 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
+export type BlockFieldProps = WithReactItemKey<InputBlockFieldConfig>;
 ```
 
 </DocTab>
@@ -660,7 +660,7 @@ export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
 
 | 类别   | 名称       | 类型 / 签名                                                   | 说明 |
 | ------ | ---------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options?` | `BlockOptions<TChild>`                                        | —    |
+| 参数   | `options?` | `InputBlockConfig<TChild>`                                    | —    |
 | 返回值 | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -671,7 +671,7 @@ export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
 
 ```ts
 export declare const block: {
-  (options?: BlockOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -689,7 +689,7 @@ export declare const block: {
 
 | 类别   | 名称       | 类型 / 签名                                                   | 说明 |
 | ------ | ---------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options?` | `BlockHeaderOptions<TChild>`                                  | —    |
+| 参数   | `options?` | `InputBlockHeaderConfig<TChild>`                              | —    |
 | 返回值 | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -700,7 +700,7 @@ export declare const block: {
 
 ```ts
 export declare const blockHeader: {
-  (options?: BlockHeaderOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockHeaderConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -718,7 +718,7 @@ export declare const blockHeader: {
 
 | 类别   | 名称      | 类型 / 签名                                                   | 说明 |
 | ------ | --------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options` | `BlockTextOptions`                                            | —    |
+| 参数   | `options` | `InputBlockTextConfig`                                        | —    |
 | 返回值 | —         | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -729,7 +729,7 @@ export declare const blockHeader: {
 
 ```ts
 export declare const blockTitle: {
-  (options: BlockTextOptions): InputEmbed<BlockPart<InputChild>>;
+  (options: InputBlockTextConfig): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -747,7 +747,7 @@ export declare const blockTitle: {
 
 | 类别   | 名称      | 类型 / 签名                                                   | 说明 |
 | ------ | --------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options` | `BlockTextOptions`                                            | —    |
+| 参数   | `options` | `InputBlockTextConfig`                                        | —    |
 | 返回值 | —         | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -758,7 +758,7 @@ export declare const blockTitle: {
 
 ```ts
 export declare const blockDescription: {
-  (options: BlockTextOptions): InputEmbed<BlockPart<InputChild>>;
+  (options: InputBlockTextConfig): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -776,7 +776,7 @@ export declare const blockDescription: {
 
 | 类别   | 名称       | 类型 / 签名                                                   | 说明 |
 | ------ | ---------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options?` | `BlockRegionOptions<TChild>`                                  | —    |
+| 参数   | `options?` | `InputBlockRegionConfig<TChild>`                              | —    |
 | 返回值 | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -787,7 +787,7 @@ export declare const blockDescription: {
 
 ```ts
 export declare const blockContent: {
-  (options?: BlockRegionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockRegionConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -805,7 +805,7 @@ export declare const blockContent: {
 
 | 类别   | 名称       | 类型 / 签名                                                   | 说明 |
 | ------ | ---------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options?` | `BlockSectionOptions<TChild>`                                 | —    |
+| 参数   | `options?` | `InputBlockSectionConfig<TChild>`                             | —    |
 | 返回值 | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -816,7 +816,7 @@ export declare const blockContent: {
 
 ```ts
 export declare const blockSection: {
-  (options?: BlockSectionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockSectionConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -834,7 +834,7 @@ export declare const blockSection: {
 
 | 类别   | 名称      | 类型 / 签名                                                   | 说明 |
 | ------ | --------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options` | `BlockFieldOptions`                                           | —    |
+| 参数   | `options` | `InputBlockFieldConfig`                                       | —    |
 | 返回值 | —         | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -845,7 +845,7 @@ export declare const blockSection: {
 
 ```ts
 export declare const blockField: {
-  (options: BlockFieldOptions): InputEmbed<BlockPart<InputChild>>;
+  (options: InputBlockFieldConfig): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -863,7 +863,7 @@ export declare const blockField: {
 
 | 类别   | 名称       | 类型 / 签名                                                   | 说明 |
 | ------ | ---------- | ------------------------------------------------------------- | ---- |
-| 参数   | `options?` | `BlockRegionOptions<TChild>`                                  | —    |
+| 参数   | `options?` | `InputBlockRegionConfig<TChild>`                              | —    |
 | 返回值 | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —    |
 
 </ApiTable>
@@ -874,7 +874,7 @@ export declare const blockField: {
 
 ```ts
 export declare const blockFooter: {
-  (options?: BlockRegionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockRegionConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -890,10 +890,10 @@ export declare const blockFooter: {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                                    |
-| ------ | ------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'objectBlock'>`             | 对象结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'objectBlock'>>` | 绑定 `objectBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR |
+| 类别   | 名称      | 类型 / 签名                                        | 说明                                                                                    |
+| ------ | --------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 参数   | `options` | `InputCodeEntityConfig<'objectBlock'>`             | 对象结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —         | `InputEmbed<InputCodeEntityConfig<'objectBlock'>>` | 绑定 `objectBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR |
 
 </ApiTable>
 
@@ -903,15 +903,15 @@ export declare const blockFooter: {
 
 ```ts
 export declare const objectBlock: (
-  props: CodeEntityOptions<'objectBlock'>,
-) => InputEmbed<CodeEntityOptions<'objectBlock'>>;
+  options: InputCodeEntityConfig<'objectBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'objectBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={203}>typeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={205}>typeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -919,10 +919,10 @@ export declare const objectBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                  | 说明                                                                                |
-| ------ | ------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'typeBlock'>`             | 类型结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'typeBlock'>>` | 绑定 `typeBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR |
+| 类别   | 名称      | 类型 / 签名                                      | 说明                                                                                |
+| ------ | --------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| 参数   | `options` | `InputCodeEntityConfig<'typeBlock'>`             | 类型结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                    |
+| 返回值 | —         | `InputEmbed<InputCodeEntityConfig<'typeBlock'>>` | 绑定 `typeBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR |
 
 </ApiTable>
 
@@ -931,14 +931,16 @@ export declare const objectBlock: (
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => InputEmbed<CodeEntityOptions<'typeBlock'>>;
+export declare const typeBlock: (
+  options: InputCodeEntityConfig<'typeBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'typeBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={211}>classBlock</ApiSourceLink>
+#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={215}>classBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -946,10 +948,10 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                   | 说明                                                                                  |
-| ------ | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'classBlock'>`             | 类结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'classBlock'>>` | 绑定 `classBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR |
+| 类别   | 名称      | 类型 / 签名                                       | 说明                                                                                  |
+| ------ | --------- | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 参数   | `options` | `InputCodeEntityConfig<'classBlock'>`             | 类结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —         | `InputEmbed<InputCodeEntityConfig<'classBlock'>>` | 绑定 `classBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR |
 
 </ApiTable>
 
@@ -959,15 +961,15 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 ```ts
 export declare const classBlock: (
-  props: CodeEntityOptions<'classBlock'>,
-) => InputEmbed<CodeEntityOptions<'classBlock'>>;
+  options: InputCodeEntityConfig<'classBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'classBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={219}>instanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={225}>instanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -975,10 +977,10 @@ export declare const classBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                      | 说明                                                                                        |
-| ------ | ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'instanceBlock'>`             | 实例结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                            |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'instanceBlock'>>` | 绑定 `instanceBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR |
+| 类别   | 名称      | 类型 / 签名                                          | 说明                                                                                        |
+| ------ | --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 参数   | `options` | `InputCodeEntityConfig<'instanceBlock'>`             | 实例结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                            |
+| 返回值 | —         | `InputEmbed<InputCodeEntityConfig<'instanceBlock'>>` | 绑定 `instanceBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR |
 
 </ApiTable>
 
@@ -988,15 +990,15 @@ export declare const classBlock: (
 
 ```ts
 export declare const instanceBlock: (
-  props: CodeEntityOptions<'instanceBlock'>,
-) => InputEmbed<CodeEntityOptions<'instanceBlock'>>;
+  options: InputCodeEntityConfig<'instanceBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'instanceBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={229}>functionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={235}>functionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1004,10 +1006,10 @@ export declare const instanceBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                        | 说明                                                                                                                 |
-| ------ | ------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 参数   | `props` | `FunctionBlockOptions`             | 函数结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识            |
-| 返回值 | —       | `InputEmbed<FunctionBlockOptions>` | 绑定 `functionBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元 |
+| 类别   | 名称      | 类型 / 签名                        | 说明                                                                                                                 |
+| ------ | --------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 参数   | `options` | `FunctionBlockOptions`             | 函数结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识            |
+| 返回值 | —         | `InputEmbed<FunctionBlockOptions>` | 绑定 `functionBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元 |
 
 </ApiTable>
 
@@ -1016,14 +1018,14 @@ export declare const instanceBlock: (
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<FunctionBlockOptions>;
+export declare const functionBlock: (options: FunctionBlockOptions) => InputEmbed<FunctionBlockOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"logicBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={237}>logicBlock</ApiSourceLink>
+#### <ApiSourceLink label={"logicBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={243}>logicBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1031,10 +1033,10 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                     | 说明                                                                                                           |
-| ------ | ------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 参数   | `props` | `LogicBlockOptions`             | 逻辑结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识      |
-| 返回值 | —       | `InputEmbed<LogicBlockOptions>` | 绑定 `logicBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `logicBlock` IR 并归一化逻辑区内的子图元 |
+| 类别   | 名称      | 类型 / 签名                     | 说明                                                                                                           |
+| ------ | --------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 参数   | `options` | `LogicBlockOptions`             | 逻辑结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识      |
+| 返回值 | —         | `InputEmbed<LogicBlockOptions>` | 绑定 `logicBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `logicBlock` IR 并归一化逻辑区内的子图元 |
 
 </ApiTable>
 
@@ -1043,14 +1045,14 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const logicBlock: (props: LogicBlockOptions) => InputEmbed<LogicBlockOptions>;
+export declare const logicBlock: (options: LogicBlockOptions) => InputEmbed<LogicBlockOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={245}>packageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={251}>packageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1058,10 +1060,10 @@ export declare const logicBlock: (props: LogicBlockOptions) => InputEmbed<LogicB
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                     | 说明                                                                                      |
-| ------ | ------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'packageBlock'>`             | 分发包结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'packageBlock'>>` | 绑定 `packageBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR |
+| 类别   | 名称      | 类型 / 签名                                         | 说明                                                                                      |
+| ------ | --------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 参数   | `options` | `InputCodeEntityConfig<'packageBlock'>`             | 分发包结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —         | `InputEmbed<InputCodeEntityConfig<'packageBlock'>>` | 绑定 `packageBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR |
 
 </ApiTable>
 
@@ -1071,15 +1073,15 @@ export declare const logicBlock: (props: LogicBlockOptions) => InputEmbed<LogicB
 
 ```ts
 export declare const packageBlock: (
-  props: CodeEntityOptions<'packageBlock'>,
-) => InputEmbed<CodeEntityOptions<'packageBlock'>>;
+  options: InputCodeEntityConfig<'packageBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'packageBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={253}>moduleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={261}>moduleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1087,10 +1089,10 @@ export declare const packageBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                                    |
-| ------ | ------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 参数   | `props` | `CodeEntityOptions<'moduleBlock'>`             | 模块结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'moduleBlock'>>` | 绑定 `moduleBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR |
+| 类别   | 名称      | 类型 / 签名                                        | 说明                                                                                    |
+| ------ | --------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 参数   | `options` | `InputCodeEntityConfig<'moduleBlock'>`             | 模块结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                        |
+| 返回值 | —         | `InputEmbed<InputCodeEntityConfig<'moduleBlock'>>` | 绑定 `moduleBlockInputEmbedAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR |
 
 </ApiTable>
 
@@ -1100,8 +1102,8 @@ export declare const packageBlock: (
 
 ```ts
 export declare const moduleBlock: (
-  props: CodeEntityOptions<'moduleBlock'>,
-) => InputEmbed<CodeEntityOptions<'moduleBlock'>>;
+  options: InputCodeEntityConfig<'moduleBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'moduleBlock'>>;
 ```
 
 </DocTab>
@@ -1118,7 +1120,7 @@ export type IRBlock = {
 } & BlockPart<IRChild>;
 ```
 
-#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={183}>BlockOptions</ApiSourceLink>
+#### <ApiSourceLink label={"InputBlockConfig"} path={"packages/library/standard/src/block/schema.ts"} startLine={183}>InputBlockConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1137,7 +1139,7 @@ export type IRBlock = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+export type InputBlockConfig<TChild = IRChild> = InputBlockRegionConfig<TChild> &
   Pick<ZodInput<typeof BlockSchema>, 'color' | 'note'>;
 ```
 
@@ -1538,7 +1540,7 @@ export type IRCodeBlock = IRCodeBlockFields & {
 
 | 类别   | 名称      | 类型 / 签名                                                                            | 说明                                       |
 | ------ | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.ObjectBlock>`                              | 对象结构块的名称、属性、方法及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.ObjectBlock>`                          | 对象结构块的名称、属性、方法及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.ObjectBlock;`<br />`}>` | 完整的 `objectBlock` IR 节点               |
 
 </ApiTable>
@@ -1548,7 +1550,9 @@ export type IRCodeBlock = IRCodeBlockFields & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createObjectBlock: (options: CodeEntityOptions<typeof StandardBlockType.ObjectBlock>) => Extract<
+export declare const createObjectBlock: (
+  options: InputCodeEntityConfig<typeof StandardBlockType.ObjectBlock>,
+) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.ObjectBlock;
@@ -1570,7 +1574,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 
 | 类别   | 名称      | 类型 / 签名                                                                          | 说明                                                 |
 | ------ | --------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.TypeBlock>`                              | 类型结构块的名称、表达式定义或结构成员及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.TypeBlock>`                          | 类型结构块的名称、表达式定义或结构成员及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.TypeBlock;`<br />`}>` | 完整的 `typeBlock` IR 节点                           |
 
 </ApiTable>
@@ -1580,7 +1584,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createTypeBlock: (options: CodeEntityOptions<typeof StandardBlockType.TypeBlock>) => Extract<
+export declare const createTypeBlock: (options: InputCodeEntityConfig<typeof StandardBlockType.TypeBlock>) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.TypeBlock;
@@ -1602,7 +1606,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 
 | 类别   | 名称      | 类型 / 签名                                                                           | 说明                                                   |
 | ------ | --------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.ClassBlock>`                              | 类结构块的名称、实例与静态成员、构造函数及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.ClassBlock>`                          | 类结构块的名称、实例与静态成员、构造函数及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.ClassBlock;`<br />`}>` | 完整的 `classBlock` IR 节点                            |
 
 </ApiTable>
@@ -1612,7 +1616,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createClassBlock: (options: CodeEntityOptions<typeof StandardBlockType.ClassBlock>) => Extract<
+export declare const createClassBlock: (options: InputCodeEntityConfig<typeof StandardBlockType.ClassBlock>) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.ClassBlock;
@@ -1634,7 +1638,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 | 类别   | 名称      | 类型 / 签名                                                                              | 说明                                                         |
 | ------ | --------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.InstanceBlock>`                              | 实例结构块的名称、所属类名、状态属性、构造信息及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.InstanceBlock>`                          | 实例结构块的名称、所属类名、状态属性、构造信息及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.InstanceBlock;`<br />`}>` | 完整的 `instanceBlock` IR 节点                               |
 
 </ApiTable>
@@ -1645,7 +1649,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 ```ts
 export declare const createInstanceBlock: (
-  options: CodeEntityOptions<typeof StandardBlockType.InstanceBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.InstanceBlock>,
 ) => Extract<
   IRCodeEntity,
   {
@@ -1668,7 +1672,7 @@ export declare const createInstanceBlock: (
 
 | 类别   | 名称      | 类型 / 签名                                                                              | 说明                                                       |
 | ------ | --------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.FunctionBlock>`                              | 函数结构块的名称、泛型、形参、逻辑区、返回值及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.FunctionBlock>`                          | 函数结构块的名称、泛型、形参、逻辑区、返回值及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.FunctionBlock;`<br />`}>` | 完整的 `functionBlock` IR 节点                             |
 
 </ApiTable>
@@ -1679,7 +1683,7 @@ export declare const createInstanceBlock: (
 
 ```ts
 export declare const createFunctionBlock: (
-  options: CodeEntityOptions<typeof StandardBlockType.FunctionBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.FunctionBlock>,
 ) => Extract<
   IRCodeEntity,
   {
@@ -1702,7 +1706,7 @@ export declare const createFunctionBlock: (
 
 | 类别   | 名称      | 类型 / 签名                                                                           | 说明                                   |
 | ------ | --------- | ------------------------------------------------------------------------------------- | -------------------------------------- |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.LogicBlock>`                              | 逻辑结构块的名称、逻辑体及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.LogicBlock>`                          | 逻辑结构块的名称、逻辑体及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.LogicBlock;`<br />`}>` | 完整的 `logicBlock` IR 节点            |
 
 </ApiTable>
@@ -1712,7 +1716,7 @@ export declare const createFunctionBlock: (
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createLogicBlock: (options: CodeEntityOptions<typeof StandardBlockType.LogicBlock>) => Extract<
+export declare const createLogicBlock: (options: InputCodeEntityConfig<typeof StandardBlockType.LogicBlock>) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.LogicBlock;
@@ -1734,7 +1738,7 @@ export declare const createLogicBlock: (options: CodeEntityOptions<typeof Standa
 
 | 类别   | 名称      | 类型 / 签名                                                                             | 说明                                                   |
 | ------ | --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.PackageBlock>`                              | 包结构块的名称、依赖、入口、子模块、导出及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.PackageBlock>`                          | 包结构块的名称、依赖、入口、子模块、导出及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.PackageBlock;`<br />`}>` | 完整的 `packageBlock` IR 节点                          |
 
 </ApiTable>
@@ -1744,7 +1748,9 @@ export declare const createLogicBlock: (options: CodeEntityOptions<typeof Standa
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createPackageBlock: (options: CodeEntityOptions<typeof StandardBlockType.PackageBlock>) => Extract<
+export declare const createPackageBlock: (
+  options: InputCodeEntityConfig<typeof StandardBlockType.PackageBlock>,
+) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.PackageBlock;
@@ -1766,7 +1772,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 
 | 类别   | 名称      | 类型 / 签名                                                                            | 说明                                                         |
 | ------ | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 参数   | `options` | `CodeEntityOptions<typeof StandardBlockType.ModuleBlock>`                              | 模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置 |
+| 参数   | `options` | `InputCodeEntityConfig<typeof StandardBlockType.ModuleBlock>`                          | 模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置 |
 | 返回值 | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.ModuleBlock;`<br />`}>` | 完整的 `moduleBlock` IR 节点                                 |
 
 </ApiTable>
@@ -1776,7 +1782,9 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createModuleBlock: (options: CodeEntityOptions<typeof StandardBlockType.ModuleBlock>) => Extract<
+export declare const createModuleBlock: (
+  options: InputCodeEntityConfig<typeof StandardBlockType.ModuleBlock>,
+) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.ModuleBlock;

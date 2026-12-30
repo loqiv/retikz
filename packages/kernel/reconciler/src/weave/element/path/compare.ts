@@ -11,6 +11,7 @@ import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/founda
 import { isPaintResolutionEqual } from '../../shared';
 
 const PATH_PAINT_KEYS: ReadonlySet<string> = new Set([
+  'classes',
   'opacity',
   'color',
   'strokeOpacity',
@@ -142,6 +143,7 @@ export const isPathResolutionEqual = (previous: PathResolution, current: PathRes
   (previous.definition === current.definition &&
     isCanonicalPathEqual(previous.canonicalPath, current.canonicalPath) &&
     isJsonStructurallyEqual(previous.definitionPath, current.definitionPath) &&
+    isJsonStructurallyEqual(previous.labelDefaults, current.labelDefaults) &&
     isStrokeBindingsEqual(previous.stroke, current.stroke));
 
 /** 保留等价解析结果；canonicalPath 与以其声明对象为键的绑定 Map 必须成组复用 */

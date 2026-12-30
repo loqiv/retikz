@@ -1,15 +1,9 @@
-import { AnimationClock, IdClockStore, hasSceneAnimations } from '../../../_animation';
+import { AnimationClock, IdClockStore } from '../../../_animation';
 import type { AnimationControls } from '../../../_animation';
 import { noopAnimationControls, toDomEventType } from '../../../_hydration';
 import type { HydrationAnimationControls } from '../../../_hydration';
 import { runBestEffortCleanup } from '../../../_runtime';
-import type {
-  AnimationDiff,
-  InputRenderRuntimeConfig,
-  RenderAnimationConfig,
-  SceneRuntimeSnapshot,
-} from '../../../_runtime';
-import { prepareSceneContent } from '../../../_shared';
+import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../../_runtime';
 import { renderCanvasElement } from '../../emit';
 import { buildCanvasSceneIndex } from '../state';
 import type { CanvasSceneIndex } from '../state';
@@ -34,23 +28,16 @@ type CommittedAnimationSnapshot = CanvasTimelineState & {
   onWarn: InputRenderRuntimeConfig['onWarn'];
 };
 
-type InputCanvasAnimationController = {
+/** 构造 Canvas 动画控制器的输入 */
+export type InputCanvasAnimationController = {
   host: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
-  getImage: CanvasImageResolver;
-  onWarn?: InputRenderRuntimeConfig['onWarn'];
-};
-
-type InputCreateCanvasAnimation = {
-  host: HTMLCanvasElement;
-  snapshot: SceneRuntimeSnapshot;
-  animation: RenderAnimationConfig | undefined;
   getImage: CanvasImageResolver;
   onWarn?: InputRenderRuntimeConfig['onWarn'];
 };
 
 /** 编排 Canvas 共享物理时钟、按 ID 虚拟时钟存储、可见性监听与事务生命周期 */
-class CanvasAnimationController implements CanvasAnimationState {
+export class CanvasAnimationController implements CanvasAnimationState {
   readonly controls: AnimationControls;
 
   private readonly host: HTMLCanvasElement;
@@ -483,27 +470,3 @@ class CanvasAnimationController implements CanvasAnimationState {
     return false;
   }
 }
-
-/** 创建由共享主时钟与按图元虚拟时钟存储驱动的 Canvas 动画控制器 */
-export const createCanvasAnimation = (input: InputCreateCanvasAnimation): CanvasAnimationState | undefined => {
-  const { host, snapshot, animation, getImage, onWarn } = input;
-  if (animation?.enabled === false || animation?.snapshotAt !== undefined) return undefined;
-  prepareSceneContent(snapshot.scene);
-  if (!hasSceneAnimations(snapshot.scene)) return undefined;
-
-  const controller = new CanvasAnimationController({ host, snapshot, getImage, onWarn });
-
-  try {
-    controller.initialize();
-  } catch (cause) {
-    try {
-      controller.dispose();
-    } catch {
-      // 忽略初始化回滚清理异常，保持原始异常为主错误
-    }
-
-    throw cause;
-  }
-
-  return controller;
-};

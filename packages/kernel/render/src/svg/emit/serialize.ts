@@ -85,7 +85,7 @@ const writeNode = (node: SvgNode | string, out: Array<string>): void => {
  * 将场景序列化为完整的 SVG 字符串，适用于服务端渲染与独立静态文件导出
  * @description 相同场景配合相同 `idPrefix` 会生成确定性一致的 SVG 标记；默认 `hydratable` 模式可用于客户端水合，`static` 模式自动写入 `xmlns` 并启用离线体积优化
  * @param scene 待序列化的场景对象
- * @param options ID 前缀、输出模式、显示尺寸、字体与动画等配置
+ * @param options ID 前缀、输出模式、显示尺寸与动画等配置
  * @returns 完整的 `<svg>...</svg>` 字符串
  */
 export const renderToSvgString = (scene: Scene, options: RenderToStringOptions): string => {

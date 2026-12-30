@@ -23,7 +23,7 @@ const isTickValueEqual = (left: number, right: number): boolean =>
   Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8;
 
 /** 校验单轴刻度来源的合法性以及刻度标签与实际生成刻度的唯一对应关系 */
-const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
+const refineAxisTicks = (axis: ParsedAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
   if (axis.ticks === undefined || axis.ticks === false) return;
 
   const extent = resolveAxesExtent(axis.extent);
@@ -96,14 +96,14 @@ const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: Refinemen
 };
 
 /** 判断单条坐标轴是否至少启用了一项可见元素（基线、刻度、网格或轴名称） */
-const hasAxisOutput = (axis: InputAxesAxis): boolean =>
+const hasAxisOutput = (axis: ParsedAxesAxis): boolean =>
   axis.line !== false ||
   (axis.ticks !== undefined && axis.ticks !== false) ||
   (axis.grid !== undefined && axis.grid !== false) ||
   axis.label !== false;
 
 /** 校验单条坐标轴的正向长度、辅助网格格点上限及刻度配置 */
-const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
+const refineAxis = (axis: ParsedAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
   const extent = resolveAxesExtent(axis.extent);
   if (extent.negative === 0 && extent.positive === 0) {
     ctx.addIssue({
@@ -262,7 +262,7 @@ export const AxesSchema = CompositeBaseSchema.extend({
   refineAxis(axes.y, 'y', ctx);
 });
 
-type InputAxesAxis = ZodInfer<typeof AxesAxisSchema>;
+type ParsedAxesAxis = ZodInfer<typeof AxesAxisSchema>;
 
 /** 静态笛卡尔参考坐标轴的持久化复合图元输入类型 */
 export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProperties> & IRScopeProperties;

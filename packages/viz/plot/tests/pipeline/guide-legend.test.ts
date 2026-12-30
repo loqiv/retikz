@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { strictObject, string } from 'zod';
 
 import { createPlotCompositeDefinitions, defineChannel, LegendForm, RetikzPlotErrorCode } from '../../src';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -19,9 +19,9 @@ import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions = opts): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotLowerOptions = opts): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';

@@ -29,13 +29,13 @@ export type MeasuredTreeItem = {
   childStart: number;
 };
 
-type TreeSelection = {
+type TreeLayoutOutput = {
   nodes: Array<LayoutChildPlacement>;
   anonymous: Array<LayoutChildPlacement>;
   placed: Array<{ measured: MeasuredTreeItem }>;
 };
 
-type TreeComposite = CompositeDefinition<IRTree, CanonicalTree, TreeSelection>;
+type TreeComposite = CompositeDefinition<IRTree, CanonicalTree, TreeLayoutOutput>;
 
 /** 规范化树集合配置并生成稳定的布局结构输入 */
 export const prepareTree: TreeComposite['prepare'] = source => resolveTree(source);

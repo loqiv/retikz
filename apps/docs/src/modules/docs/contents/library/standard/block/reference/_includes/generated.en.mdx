@@ -128,7 +128,7 @@ export declare const BlockDescription: ({
 
 #### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={122}>BlockContent</ApiSourceLink>
 
-Stacks `BlockSection`, `BlockField`, or other drawings vertically in author order. Accepts the appearance and flex layout settings in `BlockRegionOptions`.
+Stacks `BlockSection`, `BlockField`, or other drawings vertically in author order. Accepts the appearance and flex layout settings in `InputBlockRegionConfig`.
 
 <DocTabs defaultValue="members">
 
@@ -136,10 +136,10 @@ Stacks `BlockSection`, `BlockField`, or other drawings vertically in author orde
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                              | Description |
-| ---------- | ------- | --------------------------------------------- | ----------- |
-| Parameters | `props` | `WithChildren<BlockRegionOptions<ReactNode>>` | —           |
-| Returns    | —       | `import("react/jsx-runtime").JSX.Element`     | —           |
+| Category   | Name    | Type / signature                                  | Description |
+| ---------- | ------- | ------------------------------------------------- | ----------- |
+| Parameters | `props` | `WithChildren<InputBlockRegionConfig<ReactNode>>` | —           |
+| Returns    | —       | `import("react/jsx-runtime").JSX.Element`         | —           |
 
 </ApiTable>
 
@@ -149,7 +149,7 @@ Stacks `BlockSection`, `BlockField`, or other drawings vertically in author orde
 
 ```ts
 export declare const BlockContent: (
-  props: WithChildren<BlockRegionOptions<ReactNode>>,
+  props: WithChildren<InputBlockRegionConfig<ReactNode>>,
 ) => import('react/jsx-runtime').JSX.Element;
 ```
 
@@ -217,7 +217,7 @@ export declare const BlockField: (props: BlockFieldProps) => import('react/jsx-r
 
 #### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={129}>BlockFooter</ApiSourceLink>
 
-Places actions, status indicators, or drawings in an end-aligned row by default. Accepts appearance and flex layout settings from `BlockRegionOptions`.
+Places actions, status indicators, or drawings in an end-aligned row by default. Accepts appearance and flex layout settings from `InputBlockRegionConfig`.
 
 <DocTabs defaultValue="members">
 
@@ -225,10 +225,10 @@ Places actions, status indicators, or drawings in an end-aligned row by default.
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                              | Description |
-| ---------- | ------- | --------------------------------------------- | ----------- |
-| Parameters | `props` | `WithChildren<BlockRegionOptions<ReactNode>>` | —           |
-| Returns    | —       | `import("react/jsx-runtime").JSX.Element`     | —           |
+| Category   | Name    | Type / signature                                  | Description |
+| ---------- | ------- | ------------------------------------------------- | ----------- |
+| Parameters | `props` | `WithChildren<InputBlockRegionConfig<ReactNode>>` | —           |
+| Returns    | —       | `import("react/jsx-runtime").JSX.Element`         | —           |
 
 </ApiTable>
 
@@ -238,7 +238,7 @@ Places actions, status indicators, or drawings in an end-aligned row by default.
 
 ```ts
 export declare const BlockFooter: (
-  props: WithChildren<BlockRegionOptions<ReactNode>>,
+  props: WithChildren<InputBlockRegionConfig<ReactNode>>,
 ) => import('react/jsx-runtime').JSX.Element;
 ```
 
@@ -488,7 +488,7 @@ export declare const ModuleBlock: ReactEmbeddableComponent<CodeEntityReactProps<
 
 #### <ApiSourceLink label={"BlockProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={33}>BlockProps</ApiSourceLink>
 
-Extends `BlockOptions` from `@retikz/standard/block`. Use `color` for the header accent and `note` beside the direct header title. React `children` support `Fragment` expansion.
+Extends `InputBlockConfig` from `@retikz/standard/block`. Use `color` for the header accent and `note` beside the direct header title. React `children` support `Fragment` expansion.
 
 <DocTabs defaultValue="members">
 
@@ -531,7 +531,7 @@ Extends `BlockOptions` from `@retikz/standard/block`. Use `color` for the header
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
+export type BlockProps = WithChildren<InputBlockConfig<ReactNode>>;
 ```
 
 </DocTab>
@@ -540,7 +540,7 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 
 #### <ApiSourceLink label={"BlockSectionProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={45}>BlockSectionProps</ApiSourceLink>
 
-Extends `BlockSectionOptions` from `@retikz/standard/block` with a heading, inline `summary`, `footnote`, default layout for direct fields, and React `children`.
+Extends `InputBlockSectionConfig` from `@retikz/standard/block` with a heading, inline `summary`, `footnote`, default layout for direct fields, and React `children`.
 
 <DocTabs defaultValue="members">
 
@@ -587,7 +587,7 @@ Extends `BlockSectionOptions` from `@retikz/standard/block` with a heading, inli
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
+export type BlockSectionProps = WithChildren<InputBlockSectionConfig<ReactNode>>;
 ```
 
 </DocTab>
@@ -596,7 +596,7 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 
 #### <ApiSourceLink label={"BlockFieldProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={51}>BlockFieldProps</ApiSourceLink>
 
-Maps to `BlockFieldOptions` from `@retikz/standard/block`: required `value`, optional `label`, column ratio, direction, and first-line anchor outsets.
+Maps to `InputBlockFieldConfig` from `@retikz/standard/block`: required `value`, optional `label`, column ratio, direction, and first-line anchor outsets.
 
 <DocTabs defaultValue="members">
 
@@ -621,7 +621,7 @@ Maps to `BlockFieldOptions` from `@retikz/standard/block`: required `value`, opt
 | `id?`               | `string`                                                                                                                                                 | —                        | —                                                                                                          |
 | `readonly itemKey?` | `string`                                                                                                                                                 | —                        | —                                                                                                          |
 | `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                    | —                        | —                                                                                                          |
-| `label?`            | `string \| BlockTextOptions`                                                                                                                             | —                        | Optional label as text or a full text node. Omit for a single value column.                                |
+| `label?`            | `string \| InputBlockTextConfig`                                                                                                                         | —                        | Optional label as text or a full text node. Omit for a single value column.                                |
 | `localNamespace?`   | `false \| true`                                                                                                                                          | —                        | —                                                                                                          |
 | `meta?`             | `Record<string, JsonValue>`                                                                                                                              | —                        | —                                                                                                          |
 | `overflow?`         | `"clip" \| "visible"`                                                                                                                                    | `LayoutOverflow.Visible` | Whether content outside the rounded panel stays visible or is clipped                                      |
@@ -631,7 +631,7 @@ Maps to `BlockFieldOptions` from `@retikz/standard/block`: required `value`, opt
 | `position?`         | `BlockFieldProps["position"]`                                                                                                                            | —                        | —                                                                                                          |
 | `size?`             | `BlockFieldProps["size"]`                                                                                                                                | —                        | —                                                                                                          |
 | `transforms?`       | `BlockFieldProps["transforms"]`                                                                                                                          | —                        | —                                                                                                          |
-| `value`             | `string \| BlockTextOptions`                                                                                                                             | —                        | Required value as text or a full text node                                                                 |
+| `value`             | `string \| InputBlockTextConfig`                                                                                                                         | —                        | Required value as text or a full text node                                                                 |
 | `zIndex?`           | `number`                                                                                                                                                 | —                        | —                                                                                                          |
 
 </ApiTable>
@@ -641,7 +641,7 @@ Maps to `BlockFieldOptions` from `@retikz/standard/block`: required `value`, opt
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
+export type BlockFieldProps = WithReactItemKey<InputBlockFieldConfig>;
 ```
 
 </DocTab>
@@ -660,7 +660,7 @@ export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
 
 | Category   | Name       | Type / signature                                              | Description |
 | ---------- | ---------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options?` | `BlockOptions<TChild>`                                        | —           |
+| Parameters | `options?` | `InputBlockConfig<TChild>`                                    | —           |
 | Returns    | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -671,7 +671,7 @@ export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
 
 ```ts
 export declare const block: {
-  (options?: BlockOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -689,7 +689,7 @@ export declare const block: {
 
 | Category   | Name       | Type / signature                                              | Description |
 | ---------- | ---------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options?` | `BlockHeaderOptions<TChild>`                                  | —           |
+| Parameters | `options?` | `InputBlockHeaderConfig<TChild>`                              | —           |
 | Returns    | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -700,7 +700,7 @@ export declare const block: {
 
 ```ts
 export declare const blockHeader: {
-  (options?: BlockHeaderOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockHeaderConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -718,7 +718,7 @@ export declare const blockHeader: {
 
 | Category   | Name      | Type / signature                                              | Description |
 | ---------- | --------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options` | `BlockTextOptions`                                            | —           |
+| Parameters | `options` | `InputBlockTextConfig`                                        | —           |
 | Returns    | —         | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -729,7 +729,7 @@ export declare const blockHeader: {
 
 ```ts
 export declare const blockTitle: {
-  (options: BlockTextOptions): InputEmbed<BlockPart<InputChild>>;
+  (options: InputBlockTextConfig): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -747,7 +747,7 @@ export declare const blockTitle: {
 
 | Category   | Name      | Type / signature                                              | Description |
 | ---------- | --------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options` | `BlockTextOptions`                                            | —           |
+| Parameters | `options` | `InputBlockTextConfig`                                        | —           |
 | Returns    | —         | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -758,7 +758,7 @@ export declare const blockTitle: {
 
 ```ts
 export declare const blockDescription: {
-  (options: BlockTextOptions): InputEmbed<BlockPart<InputChild>>;
+  (options: InputBlockTextConfig): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -776,7 +776,7 @@ export declare const blockDescription: {
 
 | Category   | Name       | Type / signature                                              | Description |
 | ---------- | ---------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options?` | `BlockRegionOptions<TChild>`                                  | —           |
+| Parameters | `options?` | `InputBlockRegionConfig<TChild>`                              | —           |
 | Returns    | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -787,7 +787,7 @@ export declare const blockDescription: {
 
 ```ts
 export declare const blockContent: {
-  (options?: BlockRegionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockRegionConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -805,7 +805,7 @@ export declare const blockContent: {
 
 | Category   | Name       | Type / signature                                              | Description |
 | ---------- | ---------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options?` | `BlockSectionOptions<TChild>`                                 | —           |
+| Parameters | `options?` | `InputBlockSectionConfig<TChild>`                             | —           |
 | Returns    | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -816,7 +816,7 @@ export declare const blockContent: {
 
 ```ts
 export declare const blockSection: {
-  (options?: BlockSectionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockSectionConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -834,7 +834,7 @@ export declare const blockSection: {
 
 | Category   | Name      | Type / signature                                              | Description |
 | ---------- | --------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options` | `BlockFieldOptions`                                           | —           |
+| Parameters | `options` | `InputBlockFieldConfig`                                       | —           |
 | Returns    | —         | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -845,7 +845,7 @@ export declare const blockSection: {
 
 ```ts
 export declare const blockField: {
-  (options: BlockFieldOptions): InputEmbed<BlockPart<InputChild>>;
+  (options: InputBlockFieldConfig): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -863,7 +863,7 @@ export declare const blockField: {
 
 | Category   | Name       | Type / signature                                              | Description |
 | ---------- | ---------- | ------------------------------------------------------------- | ----------- |
-| Parameters | `options?` | `BlockRegionOptions<TChild>`                                  | —           |
+| Parameters | `options?` | `InputBlockRegionConfig<TChild>`                              | —           |
 | Returns    | —          | `import("@retikz/vanilla").InputEmbed<BlockPart<InputChild>>` | —           |
 
 </ApiTable>
@@ -874,7 +874,7 @@ export declare const blockField: {
 
 ```ts
 export declare const blockFooter: {
-  (options?: BlockRegionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+  (options?: InputBlockRegionConfig<InputChild>): InputEmbed<BlockPart<InputChild>>;
 };
 ```
 
@@ -890,10 +890,10 @@ export declare const blockFooter: {
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                               | Description                                                                                        |
-| ---------- | ------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Parameters | `props` | `CodeEntityOptions<'objectBlock'>`             | Options for the object block. An explicit `id` identifies both the embed and the compiled node.    |
-| Returns    | —       | `InputEmbed<CodeEntityOptions<'objectBlock'>>` | Embed bound to `objectBlockInputEmbedAdapter`. Scene normalization expands it to `objectBlock` IR. |
+| Category   | Name      | Type / signature                                   | Description                                                                                        |
+| ---------- | --------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `InputCodeEntityConfig<'objectBlock'>`             | Options for the object block. An explicit `id` identifies both the embed and the compiled node.    |
+| Returns    | —         | `InputEmbed<InputCodeEntityConfig<'objectBlock'>>` | Embed bound to `objectBlockInputEmbedAdapter`. Scene normalization expands it to `objectBlock` IR. |
 
 </ApiTable>
 
@@ -903,15 +903,15 @@ export declare const blockFooter: {
 
 ```ts
 export declare const objectBlock: (
-  props: CodeEntityOptions<'objectBlock'>,
-) => InputEmbed<CodeEntityOptions<'objectBlock'>>;
+  options: InputCodeEntityConfig<'objectBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'objectBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={203}>typeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={205}>typeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -919,10 +919,10 @@ export declare const objectBlock: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                             | Description                                                                                    |
-| ---------- | ------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Parameters | `props` | `CodeEntityOptions<'typeBlock'>`             | Options for the type block. An explicit `id` identifies both the embed and the compiled node.  |
-| Returns    | —       | `InputEmbed<CodeEntityOptions<'typeBlock'>>` | Embed bound to `typeBlockInputEmbedAdapter`. Scene normalization expands it to `typeBlock` IR. |
+| Category   | Name      | Type / signature                                 | Description                                                                                    |
+| ---------- | --------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `InputCodeEntityConfig<'typeBlock'>`             | Options for the type block. An explicit `id` identifies both the embed and the compiled node.  |
+| Returns    | —         | `InputEmbed<InputCodeEntityConfig<'typeBlock'>>` | Embed bound to `typeBlockInputEmbedAdapter`. Scene normalization expands it to `typeBlock` IR. |
 
 </ApiTable>
 
@@ -931,14 +931,16 @@ export declare const objectBlock: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => InputEmbed<CodeEntityOptions<'typeBlock'>>;
+export declare const typeBlock: (
+  options: InputCodeEntityConfig<'typeBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'typeBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={211}>classBlock</ApiSourceLink>
+#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={215}>classBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -946,10 +948,10 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                              | Description                                                                                      |
-| ---------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Parameters | `props` | `CodeEntityOptions<'classBlock'>`             | Options for the class block. An explicit `id` identifies both the embed and the compiled node.   |
-| Returns    | —       | `InputEmbed<CodeEntityOptions<'classBlock'>>` | Embed bound to `classBlockInputEmbedAdapter`. Scene normalization expands it to `classBlock` IR. |
+| Category   | Name      | Type / signature                                  | Description                                                                                      |
+| ---------- | --------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Parameters | `options` | `InputCodeEntityConfig<'classBlock'>`             | Options for the class block. An explicit `id` identifies both the embed and the compiled node.   |
+| Returns    | —         | `InputEmbed<InputCodeEntityConfig<'classBlock'>>` | Embed bound to `classBlockInputEmbedAdapter`. Scene normalization expands it to `classBlock` IR. |
 
 </ApiTable>
 
@@ -959,15 +961,15 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 ```ts
 export declare const classBlock: (
-  props: CodeEntityOptions<'classBlock'>,
-) => InputEmbed<CodeEntityOptions<'classBlock'>>;
+  options: InputCodeEntityConfig<'classBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'classBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={219}>instanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={225}>instanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -975,10 +977,10 @@ export declare const classBlock: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                                 | Description                                                                                            |
-| ---------- | ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Parameters | `props` | `CodeEntityOptions<'instanceBlock'>`             | Options for the instance block. An explicit `id` identifies both the embed and the compiled node.      |
-| Returns    | —       | `InputEmbed<CodeEntityOptions<'instanceBlock'>>` | Embed bound to `instanceBlockInputEmbedAdapter`. Scene normalization expands it to `instanceBlock` IR. |
+| Category   | Name      | Type / signature                                     | Description                                                                                            |
+| ---------- | --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Parameters | `options` | `InputCodeEntityConfig<'instanceBlock'>`             | Options for the instance block. An explicit `id` identifies both the embed and the compiled node.      |
+| Returns    | —         | `InputEmbed<InputCodeEntityConfig<'instanceBlock'>>` | Embed bound to `instanceBlockInputEmbedAdapter`. Scene normalization expands it to `instanceBlock` IR. |
 
 </ApiTable>
 
@@ -988,15 +990,15 @@ export declare const classBlock: (
 
 ```ts
 export declare const instanceBlock: (
-  props: CodeEntityOptions<'instanceBlock'>,
-) => InputEmbed<CodeEntityOptions<'instanceBlock'>>;
+  options: InputCodeEntityConfig<'instanceBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'instanceBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={229}>functionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={235}>functionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1004,10 +1006,10 @@ export declare const instanceBlock: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                   | Description                                                                                                                                                     |
-| ---------- | ------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `props` | `FunctionBlockOptions`             | Options for the function block. `body` can mix text, structured fields, and Vanilla drawings. An explicit `id` identifies both the embed and the compiled node. |
-| Returns    | —       | `InputEmbed<FunctionBlockOptions>` | Embed bound to `functionBlockInputEmbedAdapter`. Scene normalization expands it to `functionBlock` IR and normalizes drawings in the body.                      |
+| Category   | Name      | Type / signature                   | Description                                                                                                                                                     |
+| ---------- | --------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `FunctionBlockOptions`             | Options for the function block. `body` can mix text, structured fields, and Vanilla drawings. An explicit `id` identifies both the embed and the compiled node. |
+| Returns    | —         | `InputEmbed<FunctionBlockOptions>` | Embed bound to `functionBlockInputEmbedAdapter`. Scene normalization expands it to `functionBlock` IR and normalizes drawings in the body.                      |
 
 </ApiTable>
 
@@ -1016,14 +1018,14 @@ export declare const instanceBlock: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<FunctionBlockOptions>;
+export declare const functionBlock: (options: FunctionBlockOptions) => InputEmbed<FunctionBlockOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"logicBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={237}>logicBlock</ApiSourceLink>
+#### <ApiSourceLink label={"logicBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={243}>logicBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1031,10 +1033,10 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                | Description                                                                                                                                                  |
-| ---------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Parameters | `props` | `LogicBlockOptions`             | Options for the logic block. `body` can mix text, structured fields, and Vanilla drawings. An explicit `id` identifies both the embed and the compiled node. |
-| Returns    | —       | `InputEmbed<LogicBlockOptions>` | Embed bound to `logicBlockInputEmbedAdapter`. Scene normalization expands it to `logicBlock` IR and normalizes drawings in the body.                         |
+| Category   | Name      | Type / signature                | Description                                                                                                                                                  |
+| ---------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Parameters | `options` | `LogicBlockOptions`             | Options for the logic block. `body` can mix text, structured fields, and Vanilla drawings. An explicit `id` identifies both the embed and the compiled node. |
+| Returns    | —         | `InputEmbed<LogicBlockOptions>` | Embed bound to `logicBlockInputEmbedAdapter`. Scene normalization expands it to `logicBlock` IR and normalizes drawings in the body.                         |
 
 </ApiTable>
 
@@ -1043,14 +1045,14 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const logicBlock: (props: LogicBlockOptions) => InputEmbed<LogicBlockOptions>;
+export declare const logicBlock: (options: LogicBlockOptions) => InputEmbed<LogicBlockOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={245}>packageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={251}>packageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1058,10 +1060,10 @@ export declare const logicBlock: (props: LogicBlockOptions) => InputEmbed<LogicB
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                                | Description                                                                                          |
-| ---------- | ------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Parameters | `props` | `CodeEntityOptions<'packageBlock'>`             | Options for the package block. An explicit `id` identifies both the embed and the compiled node.     |
-| Returns    | —       | `InputEmbed<CodeEntityOptions<'packageBlock'>>` | Embed bound to `packageBlockInputEmbedAdapter`. Scene normalization expands it to `packageBlock` IR. |
+| Category   | Name      | Type / signature                                    | Description                                                                                          |
+| ---------- | --------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `InputCodeEntityConfig<'packageBlock'>`             | Options for the package block. An explicit `id` identifies both the embed and the compiled node.     |
+| Returns    | —         | `InputEmbed<InputCodeEntityConfig<'packageBlock'>>` | Embed bound to `packageBlockInputEmbedAdapter`. Scene normalization expands it to `packageBlock` IR. |
 
 </ApiTable>
 
@@ -1071,15 +1073,15 @@ export declare const logicBlock: (props: LogicBlockOptions) => InputEmbed<LogicB
 
 ```ts
 export declare const packageBlock: (
-  props: CodeEntityOptions<'packageBlock'>,
-) => InputEmbed<CodeEntityOptions<'packageBlock'>>;
+  options: InputCodeEntityConfig<'packageBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'packageBlock'>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={253}>moduleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={261}>moduleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1087,10 +1089,10 @@ export declare const packageBlock: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                               | Description                                                                                        |
-| ---------- | ------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Parameters | `props` | `CodeEntityOptions<'moduleBlock'>`             | Options for the module block. An explicit `id` identifies both the embed and the compiled node.    |
-| Returns    | —       | `InputEmbed<CodeEntityOptions<'moduleBlock'>>` | Embed bound to `moduleBlockInputEmbedAdapter`. Scene normalization expands it to `moduleBlock` IR. |
+| Category   | Name      | Type / signature                                   | Description                                                                                        |
+| ---------- | --------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Parameters | `options` | `InputCodeEntityConfig<'moduleBlock'>`             | Options for the module block. An explicit `id` identifies both the embed and the compiled node.    |
+| Returns    | —         | `InputEmbed<InputCodeEntityConfig<'moduleBlock'>>` | Embed bound to `moduleBlockInputEmbedAdapter`. Scene normalization expands it to `moduleBlock` IR. |
 
 </ApiTable>
 
@@ -1100,8 +1102,8 @@ export declare const packageBlock: (
 
 ```ts
 export declare const moduleBlock: (
-  props: CodeEntityOptions<'moduleBlock'>,
-) => InputEmbed<CodeEntityOptions<'moduleBlock'>>;
+  options: InputCodeEntityConfig<'moduleBlock'>,
+) => InputEmbed<InputCodeEntityConfig<'moduleBlock'>>;
 ```
 
 </DocTab>
@@ -1118,7 +1120,7 @@ export type IRBlock = {
 } & BlockPart<IRChild>;
 ```
 
-#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={183}>BlockOptions</ApiSourceLink>
+#### <ApiSourceLink label={"InputBlockConfig"} path={"packages/library/standard/src/block/schema.ts"} startLine={183}>InputBlockConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1137,7 +1139,7 @@ export type IRBlock = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+export type InputBlockConfig<TChild = IRChild> = InputBlockRegionConfig<TChild> &
   Pick<ZodInput<typeof BlockSchema>, 'color' | 'note'>;
 ```
 
@@ -1538,7 +1540,7 @@ export type IRCodeBlock = IRCodeBlockFields & {
 
 | Category   | Name      | Type / signature                                                                       | Description                                                  |
 | ---------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.ObjectBlock>`                              | The object name, properties, methods, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.ObjectBlock>`                          | The object name, properties, methods, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.ObjectBlock;`<br />`}>` | Complete `objectBlock` IR node                               |
 
 </ApiTable>
@@ -1548,7 +1550,9 @@ export type IRCodeBlock = IRCodeBlockFields & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createObjectBlock: (options: CodeEntityOptions<typeof StandardBlockType.ObjectBlock>) => Extract<
+export declare const createObjectBlock: (
+  options: InputCodeEntityConfig<typeof StandardBlockType.ObjectBlock>,
+) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.ObjectBlock;
@@ -1570,7 +1574,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 
 | Category   | Name      | Type / signature                                                                     | Description                                                                  |
 | ---------- | --------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.TypeBlock>`                              | The type name, type expression or structural members, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.TypeBlock>`                          | The type name, type expression or structural members, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.TypeBlock;`<br />`}>` | Complete `typeBlock` IR node                                                 |
 
 </ApiTable>
@@ -1580,7 +1584,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createTypeBlock: (options: CodeEntityOptions<typeof StandardBlockType.TypeBlock>) => Extract<
+export declare const createTypeBlock: (options: InputCodeEntityConfig<typeof StandardBlockType.TypeBlock>) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.TypeBlock;
@@ -1602,7 +1606,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 
 | Category   | Name      | Type / signature                                                                      | Description                                                                       |
 | ---------- | --------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.ClassBlock>`                              | The class name, instance and static members, constructors, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.ClassBlock>`                          | The class name, instance and static members, constructors, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.ClassBlock;`<br />`}>` | Complete `classBlock` IR node                                                     |
 
 </ApiTable>
@@ -1612,7 +1616,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createClassBlock: (options: CodeEntityOptions<typeof StandardBlockType.ClassBlock>) => Extract<
+export declare const createClassBlock: (options: InputCodeEntityConfig<typeof StandardBlockType.ClassBlock>) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.ClassBlock;
@@ -1634,7 +1638,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 | Category   | Name      | Type / signature                                                                         | Description                                                                  |
 | ---------- | --------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.InstanceBlock>`                              | The instance name, class, state, constructor details, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.InstanceBlock>`                          | The instance name, class, state, constructor details, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.InstanceBlock;`<br />`}>` | Complete `instanceBlock` IR node                                             |
 
 </ApiTable>
@@ -1645,7 +1649,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 ```ts
 export declare const createInstanceBlock: (
-  options: CodeEntityOptions<typeof StandardBlockType.InstanceBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.InstanceBlock>,
 ) => Extract<
   IRCodeEntity,
   {
@@ -1668,7 +1672,7 @@ export declare const createInstanceBlock: (
 
 | Category   | Name      | Type / signature                                                                         | Description                                                                          |
 | ---------- | --------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.FunctionBlock>`                              | The function name, generics, parameters, body, return values, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.FunctionBlock>`                          | The function name, generics, parameters, body, return values, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.FunctionBlock;`<br />`}>` | Complete `functionBlock` IR node                                                     |
 
 </ApiTable>
@@ -1679,7 +1683,7 @@ export declare const createInstanceBlock: (
 
 ```ts
 export declare const createFunctionBlock: (
-  options: CodeEntityOptions<typeof StandardBlockType.FunctionBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.FunctionBlock>,
 ) => Extract<
   IRCodeEntity,
   {
@@ -1702,7 +1706,7 @@ export declare const createFunctionBlock: (
 
 | Category   | Name      | Type / signature                                                                      | Description                                        |
 | ---------- | --------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.LogicBlock>`                              | The logic name, logic body, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.LogicBlock>`                          | The logic name, logic body, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.LogicBlock;`<br />`}>` | Complete `logicBlock` IR node                      |
 
 </ApiTable>
@@ -1712,7 +1716,7 @@ export declare const createFunctionBlock: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createLogicBlock: (options: CodeEntityOptions<typeof StandardBlockType.LogicBlock>) => Extract<
+export declare const createLogicBlock: (options: InputCodeEntityConfig<typeof StandardBlockType.LogicBlock>) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.LogicBlock;
@@ -1734,7 +1738,7 @@ export declare const createLogicBlock: (options: CodeEntityOptions<typeof Standa
 
 | Category   | Name      | Type / signature                                                                        | Description                                                                          |
 | ---------- | --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.PackageBlock>`                              | The package name, dependencies, entries, submodules, exports, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.PackageBlock>`                          | The package name, dependencies, entries, submodules, exports, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.PackageBlock;`<br />`}>` | Complete `packageBlock` IR node                                                      |
 
 </ApiTable>
@@ -1744,7 +1748,9 @@ export declare const createLogicBlock: (options: CodeEntityOptions<typeof Standa
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createPackageBlock: (options: CodeEntityOptions<typeof StandardBlockType.PackageBlock>) => Extract<
+export declare const createPackageBlock: (
+  options: InputCodeEntityConfig<typeof StandardBlockType.PackageBlock>,
+) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.PackageBlock;
@@ -1766,7 +1772,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 
 | Category   | Name      | Type / signature                                                                       | Description                                                                             |
 | ---------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Parameters | `options` | `CodeEntityOptions<typeof StandardBlockType.ModuleBlock>`                              | The module name, imports, submodules, exports, internal members, and section appearance |
+| Parameters | `options` | `InputCodeEntityConfig<typeof StandardBlockType.ModuleBlock>`                          | The module name, imports, submodules, exports, internal members, and section appearance |
 | Returns    | —         | `Extract<IRCodeEntity, {`<br />`type: typeof StandardBlockType.ModuleBlock;`<br />`}>` | Complete `moduleBlock` IR node                                                          |
 
 </ApiTable>
@@ -1776,7 +1782,9 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createModuleBlock: (options: CodeEntityOptions<typeof StandardBlockType.ModuleBlock>) => Extract<
+export declare const createModuleBlock: (
+  options: InputCodeEntityConfig<typeof StandardBlockType.ModuleBlock>,
+) => Extract<
   IRCodeEntity,
   {
     type: typeof StandardBlockType.ModuleBlock;

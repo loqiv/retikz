@@ -15,7 +15,7 @@ import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
 import { PositionScaleContinuity } from '../../contract';
-import type { ColorScale, PositionScale, PositionScalePolicy } from '../../contract';
+import type { ColorScale, PositionScale, PositionScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
 import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
@@ -125,7 +125,7 @@ export const parseScaleScalar = (value: unknown): IRDataScalarValue =>
 export const createPositionScale = (
   initial: ScaleResolution,
   type: string,
-  policy: PositionScalePolicy,
+  descriptor: PositionScaleDescriptor,
   reverse?: boolean,
 ): PositionScale => {
   const [rangeStart, rangeEnd] = initial.range;
@@ -138,10 +138,10 @@ export const createPositionScale = (
   }
   const bandwidth = initial.bandwidth ?? 0;
   const step = initial.step ?? 0;
-  const continuity = policy.continuity;
+  const continuity = descriptor.continuity;
   const tickKind =
-    policy.tickKind ??
-    (policy.continuity === PositionScaleContinuity.Discrete
+    descriptor.tickKind ??
+    (descriptor.continuity === PositionScaleContinuity.Discrete
       ? FieldMeasurementType.Categorical
       : FieldMeasurementType.Continuous);
 
@@ -160,13 +160,13 @@ export const createPositionScale = (
     continuity,
     tickKind,
     ticks: count => {
-      if (policy.continuity === PositionScaleContinuity.Discrete)
+      if (descriptor.continuity === PositionScaleContinuity.Discrete)
         return { values: [...initial.domain], labels: initial.domain.map(String) };
       if (initial.ticks === undefined) throw new RetikzPlotError(`scale "${type}" does not provide ticks`);
       const values = [...initial.ticks(count)];
       const [low, high] = initial.domain.map(Number);
       const timeFormatter =
-        policy.tickKind === FieldMeasurementType.Temporal
+        descriptor.tickKind === FieldMeasurementType.Temporal
           ? d3ScaleUtc().domain([low, high]).tickFormat(count)
           : undefined;
       const format =
@@ -178,7 +178,7 @@ export const createPositionScale = (
   };
 
   return registerPositionScaleRebuilder(scale, nextRange =>
-    createPositionScale(rebuild({ range: orientNumericRange(nextRange, reverse) }), type, policy, reverse),
+    createPositionScale(rebuild({ range: orientNumericRange(nextRange, reverse) }), type, descriptor, reverse),
   );
 };
 
@@ -220,13 +220,13 @@ export const resolvePositionMapping = (
 export const createDomainPaddingScale = (
   mapping: ScaleResolution,
   name: string,
-  policy: PositionScalePolicy,
+  descriptor: PositionScaleDescriptor,
   options?: { reverse?: boolean; scaleType?: string },
 ): DomainPaddingScale => {
   const rebuild = mapping.rebuild;
   if (rebuild === undefined) throw new RetikzPlotError(`scale "${name}" does not support mark domainPadding`);
   const normalized = rebuild({ range: [0, 1], clamp: false });
-  const discrete = policy.continuity === PositionScaleContinuity.Discrete;
+  const discrete = descriptor.continuity === PositionScaleContinuity.Discrete;
   const radial = options?.scaleType === BuiltinDataScale.Radial;
   const square = (value: number): number => Math.sign(value) * value * value;
   const normalize = (value: unknown): number => {
@@ -271,7 +271,7 @@ export const createDomainPaddingScale = (
         const padded = rebuild({ domain: discrete ? undefined : domain, range: nextRange });
         return { ...padded, range: [...next], rebuild: changes => build(changes.range ?? next) };
       };
-      return createPositionScale(build(effectiveRange), name, policy, options?.reverse);
+      return createPositionScale(build(effectiveRange), name, descriptor, options?.reverse);
     },
   };
 };

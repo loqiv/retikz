@@ -81,11 +81,14 @@ export const buildSvgDocumentPlan = (
   const trackedCssNodes = collectPlanMetadata && hasLiveAnimations ? new WeakSet<SvgNode>() : undefined;
   const transformWrapperCounts = wrapperCounts ?? EMPTY_WRAPPER_COUNTS;
   const cssAnimatedNodes = trackedCssNodes ?? EMPTY_CSS_ANIMATED_NODES;
+  const { onWarn } = options;
+  const onPaintWarn =
+    onWarn !== undefined ? (message: string) => onWarn({ backend: 'svg', feature: 'paint', message }) : undefined;
   const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene), {
     isStatic,
     isolateAnimatedPatterns: !isStatic && snapshotAt === undefined && options.animate !== false,
+    onPaintWarn,
   });
-  const { onWarn } = options;
   const onAnimationWarn =
     onWarn !== undefined ? (message: string) => onWarn({ backend: 'svg', feature: 'animation', message }) : undefined;
   const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: onAnimationWarn, wrapperCounts } : undefined;
@@ -210,7 +213,7 @@ export const buildSvgDocumentPlan = (
  * 将场景构建为完整的 `<svg>` 描述树（含 `viewBox`、`<defs>` 与全部图元）
  * @description 返回的根节点不包含 `width`、`height` 或类名等宿主属性，由上层渲染器或序列化器按需补充
  * @param scene 待渲染的场景对象
- * @param options ID 前缀、输出模式、字体、动画与性能追踪等构建配置
+ * @param options ID 前缀、输出模式、动画与性能追踪等构建配置
  * @returns 根 `<svg>` 描述节点
  */
 export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode =>

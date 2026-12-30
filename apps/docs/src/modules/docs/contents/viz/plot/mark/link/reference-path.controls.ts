@@ -23,13 +23,13 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
             referenceCategoryControl(lang, 'category', 'C'),
             {
               kind: 'select',
-              id: 'connection',
+              id: 'projection',
               visibleWhen: { controlId: 'coordinate', oneOf: ['polar-continuous', 'polar-discrete'] },
-              label: text.connection,
+              label: text.projection,
               defaultValue: 'coordinate',
               options: [
-                { value: 'coordinate', label: text.connection0 },
-                { value: 'straight', label: text.connection1 },
+                { value: 'coordinate', label: text.projection0 },
+                { value: 'screen', label: text.projection1 },
               ],
             },
             {
@@ -61,14 +61,14 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
     canonicalValues: {
       coordinate: 'cartesian',
       category: 'C',
-      connection: 'coordinate',
+      projection: 'coordinate',
       end: 70,
       showLabel: true,
       labelPosition: 0.5,
       sloped: true,
       distance: 10,
     },
-    relatedApis: ['LinkMark.encodings.to', 'LinkMark.properties.connection', 'LinkMark.properties.label'],
+    relatedApis: ['LinkMark.encodings.to', 'LinkMark.properties.projection', 'LinkMark.properties.label'],
   } satisfies PreviewControlContract;
 };
 /** 默认控件契约 */

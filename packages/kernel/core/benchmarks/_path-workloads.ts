@@ -363,7 +363,7 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
     }
   }
   const positionContext = createPositionEvaluateContext({
-    nodeDistance: 24,
+    positionDistance: 24,
     boundaryStore,
     transformChain: scopeChain,
     composedTransform,

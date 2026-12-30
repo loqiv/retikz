@@ -28,7 +28,7 @@ import { buildManualStructure } from '../../src/components/build-manual-structur
 import { DetailColumn } from '../../src/components/DetailColumn';
 import { Cell } from '../../src/components/manual-markers';
 import { Row } from '../../src/components/manual-markers';
-import { ReactTableRuntimeKind, buildReactTableRuntime } from '../../src/table-runtime';
+import { ReactTableEntryKind, buildReactTableViewInput } from '../../src/table-runtime';
 import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const content: IRChild = { type: 'node', position: [0, 0], text: 'Badge' };
@@ -60,7 +60,7 @@ describe('Table React 组成编写收集器', () => {
   it('通用 Table 不为手工表 IR 注入根数据执行选项', () => {
     const spec = manualTable({ rows: [[0]] });
     expect(() =>
-      buildReactTableRuntime(ReactTableRuntimeKind.Table, {
+      buildReactTableViewInput(ReactTableEntryKind.Table, {
         spec,
         dataExecution: { mode: 'builtin' },
       }),
@@ -333,14 +333,14 @@ describe('Table React 组成根集成', () => {
     const presentationDefinitions = [
       defineCellPresentation({
         name: 'root-props-presentation',
-        optionsSchema: strictObject({}),
+        paramsSchema: strictObject({}),
         present: () => content,
       }),
     ];
     const formatterDefinitions = [
       defineCellFormatter({
         name: 'root-props-formatter',
-        optionsSchema: strictObject({}),
+        paramsSchema: strictObject({}),
         format: input => input.value,
       }),
     ];
@@ -402,7 +402,7 @@ describe('Table React 组成根集成', () => {
         legend: false,
       },
     ];
-    const runtime = buildReactTableRuntime(ReactTableRuntimeKind.Detail, {
+    const viewInput = buildReactTableViewInput(ReactTableEntryKind.Detail, {
       id: 'detail-root-props',
       dataReference: 'people',
       rows: [{ name: 'Ada' }],
@@ -436,7 +436,7 @@ describe('Table React 组成根集成', () => {
       idPrefix: 'table-test',
     });
 
-    expect(runtime.table).toMatchObject({
+    expect(viewInput.table).toMatchObject({
       kind: 'detail',
       input: {
         id: 'detail-root-props',
@@ -454,19 +454,19 @@ describe('Table React 组成根集成', () => {
         },
       },
     });
-    expect(runtime.table).not.toHaveProperty('namespace');
-    expect(runtime.table).not.toHaveProperty('type');
-    expect(runtime.datasets).toMatchObject({ people: [{ name: 'Ada' }] });
-    expect(runtime.lowerOptions).toEqual({
+    expect(viewInput.table).not.toHaveProperty('namespace');
+    expect(viewInput.table).not.toHaveProperty('type');
+    expect(viewInput.datasets).toMatchObject({ people: [{ name: 'Ada' }] });
+    expect(viewInput.lowerOptions).toEqual({
       structureDefinitions,
       formatterDefinitions,
       presentationDefinitions,
       tableThemeDefinitions,
       visualScaleDefinitions: undefined,
     });
-    expect(runtime.composites).toBe(composites);
-    expect(runtime.onManifest).toBe(onManifest);
-    expect(runtime.display).toEqual({
+    expect(viewInput.composites).toBe(composites);
+    expect(viewInput.onManifest).toBe(onManifest);
+    expect(viewInput.display).toEqual({
       width: 640,
       height: 320,
       theme: { name: 'academic', mode: 'dark' },
@@ -538,11 +538,11 @@ describe('Table React 组成根集成', () => {
         defaultCellLayout: { body: { padding: 0 } },
       },
     };
-    const propsRuntime = buildReactTableRuntime(ReactTableRuntimeKind.Manual, {
+    const propsInput = buildReactTableViewInput(ReactTableEntryKind.Manual, {
       ...root,
       rows: [[{ value: 98, formatter: { name: 'number' } }]],
     });
-    const markerRuntime = buildReactTableRuntime(ReactTableRuntimeKind.Manual, {
+    const markerInput = buildReactTableViewInput(ReactTableEntryKind.Manual, {
       ...root,
       children: (
         <Row>
@@ -551,8 +551,8 @@ describe('Table React 组成根集成', () => {
       ),
     });
 
-    expect(markerRuntime.table).toEqual(propsRuntime.table);
-    expect(markerRuntime.table).toMatchObject({
+    expect(markerInput.table).toEqual(propsInput.table);
+    expect(markerInput.table).toMatchObject({
       kind: 'manual',
       input: {
         ...root,
@@ -564,7 +564,7 @@ describe('Table React 组成根集成', () => {
   it('在独立渲染中使用规则选择的自定义格式化程序定义', () => {
     const formatter = defineCellFormatter({
       name: 'rule-prefix',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       format: input => `#${String(input.value)}`,
     });
     const output = renderMountedSvg(

@@ -199,7 +199,7 @@ describe('独立注释', () => {
     }
     source.marks[0] = MarkSchema.parse({
       ...source.marks[0],
-      properties: { ...source.marks[0].properties, connection: 'straight' },
+      properties: { ...source.marks[0].properties, projection: 'screen' },
     });
     expect(paths(lowerPlotCandidate(PlotSchema.parse(source), { data: [] }, lowerOpts).child)[0].children).toHaveLength(
       2,

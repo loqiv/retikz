@@ -1,10 +1,10 @@
 import { BendOutAngleSchema, BendInAngleSchema, BendLoosenessSchema, SmoothTensionSchema } from '@retikz/core';
 
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
   CanonicalFlowPlacement,
   FlowLayoutDefaults,
-  FlowLayoutRouting,
+  CanonicalFlowRouting,
 } from '../../contract';
 import type { IRFlowLayout, IRFlowLayoutIntent, IRFlowRouting } from '../../schemas';
 
@@ -49,11 +49,11 @@ export const resolveFlowPlacement = (
         ...(source.excludeFromBounds === undefined ? {} : { excludeFromBounds: source.excludeFromBounds }),
       };
 
-const resolveFlowLayoutRouting = (
+const resolveFlowRouting = (
   defaultRouting: FlowLayoutDefaults['routing'],
   intent: IRFlowRouting | undefined,
-  inheritedRouting: FlowLayoutRouting | undefined,
-): FlowLayoutRouting => {
+  inheritedRouting: CanonicalFlowRouting | undefined,
+): CanonicalFlowRouting => {
   const routing = intent ?? inheritedRouting ?? defaultRouting;
   if (routing.kind === 'smooth') return { ...routing, tension: routing.tension ?? DEFAULT_SMOOTH_TENSION };
   if (routing.kind === 'curve' || routing.kind === 'cubic') return routing;
@@ -113,11 +113,11 @@ const resolveFlowLayoutRouting = (
 export const resolveFlowLayout = (
   defaults: FlowLayoutDefaults,
   intent: IRFlowLayoutIntent,
-  inheritedLayout?: CanonicalFlowLayoutOptions,
+  inheritedLayout?: CanonicalFlowLayoutConfig,
   routing?: IRFlowRouting,
-): CanonicalFlowLayoutOptions => ({
+): CanonicalFlowLayoutConfig => ({
   direction: intent.direction ?? inheritedLayout?.direction ?? defaults.direction,
   nodeGap: intent.nodeGap ?? inheritedLayout?.nodeGap ?? defaults.nodeGap,
   rankGap: intent.rankGap ?? inheritedLayout?.rankGap ?? defaults.rankGap,
-  routing: resolveFlowLayoutRouting(defaults.routing, routing, inheritedLayout?.routing),
+  routing: resolveFlowRouting(defaults.routing, routing, inheritedLayout?.routing),
 });

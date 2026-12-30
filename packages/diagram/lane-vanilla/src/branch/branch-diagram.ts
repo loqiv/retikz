@@ -34,12 +34,12 @@ export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOpti
 
 /**
  * 创建 Branch 分支图嵌入节点，用于嵌入 Vanilla 场景中
- * @param input 分支图节点、分支路径、展示外框及可选扩展定义
+ * @param options 分支图节点、分支路径、展示外框及可选扩展定义
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */
-export const branchDiagram = (input: BranchDiagramOptions): InputEmbed<BranchDiagramOptions> =>
+export const branchDiagram = (options: BranchDiagramOptions): InputEmbed<BranchDiagramOptions> =>
   embed({
     adapter: branchDiagramInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

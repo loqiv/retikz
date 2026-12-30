@@ -1,7 +1,7 @@
 import type { ThemeMode } from '@retikz/core';
 import { renderToSvgString, SvgOutputMode } from '@retikz/render/svg';
 
-import type { Diagnostic } from './error.js';
+import type { CliDiagnostic } from './error.js';
 import { prepareDiagram } from './prepare.js';
 import type { PrepareDiagramOptions, PreparedDiagram } from './prepare.js';
 
@@ -12,12 +12,12 @@ export interface RenderedSvg {
   /** 完整 SVG 文本 */
   content: string;
   /** 渲染阶段收集的降级告警 */
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
 }
 
 /** 渲染已准备的 Scene，不重新编译，也不决定输出路径 */
 export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
-  const warnings: Array<Diagnostic> = [];
+  const warnings: Array<CliDiagnostic> = [];
   const content = renderToSvgString(scene, {
     idPrefix: 'retikz',
     mode: SvgOutputMode.Static,

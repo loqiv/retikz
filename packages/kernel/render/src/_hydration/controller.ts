@@ -9,7 +9,7 @@ import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from
 import { EVENT_DOM_TYPE, RetikzEvent } from './events';
 
 /** `HydrationController.update` 接受的增量更新输入 */
-export type HydrationUpdateInput = Readonly<{
+export type HydrationUpdateOptions = Readonly<{
   /** 新的事件回调注册表；省略时保留当前回调表 */
   handlers?: HydrationHandlers;
   /** 新的命中定位函数；省略时保留当前定位函数 */
@@ -85,7 +85,7 @@ export class HydrationController {
    * @description 仅按实际增删的事件类型同步根级 DOM 监听；事件类型集合不变时不触碰 DOM 且保留悬停态。
    *   新增监听失败时回滚本次新增项并保留原始异常；已释放的控制器拒绝更新
    */
-  readonly update: (next: HydrationUpdateInput) => void;
+  readonly update: (next: HydrationUpdateOptions) => void;
   /** 解绑全部已注册的根级事件监听器；失败的清理项会保留供后续重试 */
   readonly dispose: () => void;
 
@@ -121,7 +121,7 @@ export class HydrationController {
     this.attachInitialListeners(direct, needsHover);
   }
 
-  #applyUpdate(next: HydrationUpdateInput): void {
+  #applyUpdate(next: HydrationUpdateOptions): void {
     if (this.isDisposed) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Hydration controller is disposed');
     }

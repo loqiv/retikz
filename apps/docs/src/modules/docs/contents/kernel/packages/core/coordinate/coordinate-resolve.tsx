@@ -44,7 +44,7 @@ const CoordinateResolve: FC<CoordinateResolveProps> = props => {
                 description={t.ctxDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'nodeDistance?', type: 'number' },
+                  { name: 'positionDistance?', type: 'number' },
                   { name: 'theme?', type: 'CanonicalTheme' },
                   { name: 'fieldPath?', type: 'PropertyPath' },
                 ]}

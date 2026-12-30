@@ -8,12 +8,8 @@ import type { IRPlotCoordinateOperation } from '../../schemas';
 import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
 import type { MappedRoleValue, PositionScale, RoleRangeExtents, TickSet } from '../scale';
-import type {
-  CoordinateAxisLayout,
-  CoordinateAxisLayoutContext,
-  CoordinateGridProjectionContext,
-  InputAxisLayout,
-} from './guide';
+import type { AxisGeometry, CoordinateAxisProjectionContext, CoordinateAxisDescriptor } from './axis';
+import type { CoordinateGridProjectionContext } from './guide';
 import type { CoordinateFrame, CoordinateRoles, CoordinateRoleTuple } from './types';
 
 const ROLES_1D: CoordinateRoleTuple = [DimensionRole.X];
@@ -54,8 +50,8 @@ export type CoordinateLayoutContext = Readonly<{
   plotAreaOverride?: BoundsRect;
   /** 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略） */
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  /** 按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`） */
-  axes: ReadonlyArray<InputAxisLayout>;
+  /** 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`） */
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   /** Core 无槽位文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
 }>;
@@ -64,8 +60,8 @@ export type CoordinateLayoutContext = Readonly<{
 export type CoordinateFrameContext = Readonly<{
   /** 应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺 */
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  /** 按最终不可变比例尺刷新后的逐轴候选与可见刻度输入 */
-  axes: ReadonlyArray<InputAxisLayout>;
+  /** 按最终不可变比例尺刷新后的逐轴候选与可见刻度描述符 */
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   /** 由图元领域收集的按角色自定义刻度（如区间边界居中刻度） */
   collectedAxisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>>;
 }>;
@@ -79,13 +75,13 @@ export type CoordinateGuideDefinition<
   TOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
   TLayout extends CoordinateLayout = CoordinateLayout,
 > = Readonly<{
-  /** 按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组 */
-  layoutAxes?: (
+  /** 按当前布局与坐标帧投影单根轴，省略时使用通用曲轴投影，返回 null 跳过整根轴 */
+  projectAxis?: (
     operation: TOperation,
     frame: CoordinateFrame,
     layout: TLayout,
-    context: CoordinateAxisLayoutContext,
-  ) => Array<CoordinateAxisLayout | null>;
+    context: CoordinateAxisProjectionContext,
+  ) => AxisGeometry | null;
   /** 将单条网格线投影为 Core `PathCommand`；设为 `null` 表示该坐标系显式不绘制网格 */
   projectGridLine?:
     | ((
@@ -124,11 +120,11 @@ export type CoordinateDomainPaddingCapability = {
   measure?: (context: CoordinateDomainPaddingMeasureContext) => RoleRangeExtents | null;
 };
 
-/** 坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约 */
+/** 坐标系对图元 `properties.projectionOptions` 与伴生单元投影通道的声明契约 */
 export type CoordinateProjectionDefinition = Readonly<{
-  /** 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection` */
+  /** 校验 `projectCell` 类图元（如 `interval`）的 `properties.projectionOptions` */
   cell?: ZodType<JsonObject>;
-  /** 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` */
+  /** 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projectionOptions` */
   segment?: ZodType<JsonObject>;
   /** `projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用） */
   cellChannels?: Readonly<Record<string, AnyChannelDefinition>>;
@@ -160,7 +156,7 @@ export type CoordinateDefinition<
     operation: TCoordinateOperation,
     size: Readonly<{ width: number; height: number }>,
   ) => Readonly<Partial<Record<DimensionRole, NumericRange | null>>>;
-  /** 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约） */
+  /** 该坐标系接受的图元 `properties.projectionOptions` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约） */
   projection?: CoordinateProjectionDefinition;
   /** 第一段纯几何布局：根据预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义布局状态 */
   layout: (operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout;

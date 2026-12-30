@@ -447,21 +447,21 @@ describe('mountSceneView 会话生命周期', () => {
     expect(view.diagnostics()).toEqual([]);
   });
 
-  it('session updateStrategy 区分 auto 增量与 full 策略轨迹，replace 仍发布完整快照', () => {
+  it('session updatePolicy 区分 auto 增量与 full 策略轨迹，replace 仍发布完整快照', () => {
     const fullTraces: Array<string> = [];
     const autoTraces: Array<string> = [];
     const fullPatches: Array<unknown> = [];
     const fullRuntime = new SceneRuntime(source('#ef4444'), {
       reconciler: {
         mode: 'incremental',
-        updateStrategy: 'full',
+        updatePolicy: 'full',
         trace: event => fullTraces.push(`${event.phase}:${event.outcome}`),
       },
     });
     const autoRuntime = new SceneRuntime(source('#ef4444'), {
       reconciler: {
         mode: 'incremental',
-        updateStrategy: 'auto',
+        updatePolicy: 'auto',
         trace: event => autoTraces.push(`${event.phase}:${event.outcome}`),
       },
     });
@@ -489,7 +489,7 @@ describe('mountSceneView 会话生命周期', () => {
 
     useMemoryRenderTarget(false, undefined, patch => fullPatches.push(patch));
     const fullView = mountSceneView(document.createElement('div'), source('#ef4444'), {
-      reconciler: { mode: 'incremental', updateStrategy: 'full' },
+      reconciler: { mode: 'incremental', updatePolicy: 'full' },
     });
     fullPatches.length = 0;
     fullView.replace(source('#22c55e'));

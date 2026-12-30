@@ -23,7 +23,7 @@ export const createReferenceWorkload = () => {
   const chain = createSharedTransformWorkload(3).chain;
   const composedTransform = composeScopeTransform(chain);
   const context = createPositionEvaluateContext({
-    nodeDistance: 24,
+    positionDistance: 24,
     lookupReference: id => references.get(id),
     boundaryStore,
     transformChain: chain,

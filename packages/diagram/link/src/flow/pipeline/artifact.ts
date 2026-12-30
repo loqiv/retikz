@@ -1,19 +1,18 @@
 import type { BoundsRect, Position } from '@retikz/math';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
-import type { FlowLayoutOutput } from '../contract';
-import type { CanonicalFlowEdge, CanonicalFlowElement } from '../resolve';
+import type { FlowLayoutEdgeOutput, FlowLayoutOutput } from '../contract';
+import type { CanonicalFlowElement } from '../resolve';
 import type { FlowDiagramArtifact, FlowEdgeArtifact, FlowElementArtifact, FlowRouteArtifact } from '../schemas';
 
-/** 组装渲染器无关 `FlowDiagramArtifact` 所需的几何、元素、边与布局输出 */
-type FlowDiagramArtifactOptions = Readonly<{
+/** 组装渲染器无关 `FlowDiagramArtifact` 所需的外框几何、元素与布局输出 */
+type InputFlowDiagramArtifact = Readonly<{
   definitionName: string;
   frameAllocationBounds: Readonly<BoundsRect>;
   frameVisualBounds: Readonly<BoundsRect>;
   regions: FlowDiagramArtifact['regions'];
   drawingOffset: Readonly<Position>;
   elements: ReadonlyArray<CanonicalFlowElement>;
-  edges: ReadonlyArray<CanonicalFlowEdge>;
   output: FlowLayoutOutput;
 }>;
 
@@ -57,7 +56,7 @@ const artifactElements = (
   });
 
 const artifactEdges = (
-  edgeOutputs: FlowLayoutOutput['edges'],
+  edgeOutputs: ReadonlyArray<FlowLayoutEdgeOutput>,
   drawingOffset: Readonly<Position>,
 ): Array<FlowEdgeArtifact> =>
   edgeOutputs.map(geometry => {
@@ -98,16 +97,16 @@ const artifactEdges = (
   });
 
 /** 将外框装配几何与平移后的元素、边布局结果组装为渲染器无关的 `FlowDiagramArtifact` */
-export const createFlowDiagramArtifact = (options: FlowDiagramArtifactOptions): FlowDiagramArtifact => {
-  const boundsById = new Map(options.output.elements.map(element => [element.id, element.bounds]));
+export const createFlowDiagramArtifact = (input: InputFlowDiagramArtifact): FlowDiagramArtifact => {
+  const boundsById = new Map(input.output.elements.map(element => [element.id, element.bounds]));
   return {
-    layout: { definition: options.definitionName },
+    layout: { definition: input.definitionName },
     frame: {
-      allocationBounds: translateBounds(options.frameAllocationBounds, [0, 0]),
-      visualBounds: translateBounds(options.frameVisualBounds, [0, 0]),
+      allocationBounds: translateBounds(input.frameAllocationBounds, [0, 0]),
+      visualBounds: translateBounds(input.frameVisualBounds, [0, 0]),
     },
-    regions: options.regions,
-    elements: artifactElements(options.elements, boundsById, options.drawingOffset),
-    edges: artifactEdges(options.output.edges, options.drawingOffset),
+    regions: input.regions,
+    elements: artifactElements(input.elements, boundsById, input.drawingOffset),
+    edges: artifactEdges(input.output.edges, input.drawingOffset),
   };
 };

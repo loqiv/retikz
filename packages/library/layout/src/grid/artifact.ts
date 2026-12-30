@@ -9,7 +9,7 @@ import type { GridGroup } from './resolve';
 import type { GridLayoutArtifact } from './schema';
 
 /** 组装网格布局只读编译产物所需的最终布局数据 */
-type GridLayoutArtifactParams = Readonly<{
+type InputGridLayoutArtifact = Readonly<{
   /** 按作者顺序排列的已定位网格子项 */
   placedBySource: ReadonlyArray<PlacedGridItem<SelectedItem & { visualBounds: BoundsRect }>>;
   /** 网格容器的完整分配区域 */
@@ -35,7 +35,7 @@ export const createGridLayoutArtifact = ({
   measured,
   positionedRows,
   positionedColumns,
-}: GridLayoutArtifactParams): GridLayoutArtifact => {
+}: InputGridLayoutArtifact): GridLayoutArtifact => {
   const items = placedBySource.map((placed, sourceIndex) => ({
     ...createLayoutArtifactItem({
       key: measured[sourceIndex].authored.key,

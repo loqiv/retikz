@@ -2,14 +2,15 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOutputPatch } from '@retikz/reconciler';
 
+import type { HydrationTarget } from '../../../_hydration';
 import type { PreparedSceneFrame, SceneIdentityMap } from '../../../_runtime';
 import { isPaintResourceRef } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import { buildPrimitiveNode } from '../../emit';
+import { buildPrimitiveNode, hasVisibleShadow } from '../../emit';
 import type { SvgNode } from '../../emit';
 import type { MutationJournal } from '../dom';
 import { createSvgElement, isSvgElement } from '../dom';
-import type { SvgDomRegistry, SvgElementMeta } from '../state';
+import type { SvgDomRegistry } from '../state';
 
 /** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
 const simpleScenes = new WeakMap<Scene, boolean>();
@@ -30,7 +31,7 @@ type PreparedEntityPatch =
       element: SVGElement;
       parent: Node;
       before: Node | null;
-      insertedTargets: ReadonlyArray<readonly [Element, SvgElementMeta]>;
+      insertedTargets: ReadonlyArray<readonly [Element, HydrationTarget]>;
     }>
   | Readonly<{
       kind: 'update';
@@ -38,7 +39,7 @@ type PreparedEntityPatch =
       element: SVGElement;
       existing: SVGElement;
       isGroup: boolean;
-      targetMeta: SvgElementMeta;
+      target: HydrationTarget;
     }>;
 
 /** 实体级补丁预解析计划 */
@@ -63,14 +64,14 @@ const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boolean =>
       return (
         isPaintResourceRef(primitive.fill) ||
         isPaintResourceRef(primitive.stroke) ||
-        primitive.shadow !== undefined ||
+        hasVisibleShadow(primitive.shadow) ||
         primitive.arrowStart !== undefined ||
         primitive.arrowEnd !== undefined
       );
     case 'rect':
     case 'ellipse':
       return (
-        isPaintResourceRef(primitive.fill) || isPaintResourceRef(primitive.stroke) || primitive.shadow !== undefined
+        isPaintResourceRef(primitive.fill) || isPaintResourceRef(primitive.stroke) || hasVisibleShadow(primitive.shadow)
       );
     case 'text':
       return false;
@@ -141,7 +142,7 @@ class StagedSvgElementIndex {
   }
 }
 
-/** 将本次插入的无动画子树按 DFS 同步写入候选索引，并返回对应的水合目标元数据列表 */
+/** 将本次插入的无动画子树按 DFS 同步写入候选索引，并返回对应的水合目标列表 */
 const indexInsertedSubtree = (
   root: SVGElement,
   subtree: Readonly<{
@@ -149,9 +150,9 @@ const indexInsertedSubtree = (
     identities: ReadonlyArray<Pick<SceneBinding, 'identity' | 'semanticOwner'>>;
   }>,
   target: StagedSvgElementIndex,
-): Array<readonly [Element, SvgElementMeta]> => {
+): Array<readonly [Element, HydrationTarget]> => {
   const { primitive, identities } = subtree;
-  const targetEntries: Array<readonly [Element, SvgElementMeta]> = [];
+  const targetEntries: Array<readonly [Element, HydrationTarget]> = [];
   let cursor = 0;
 
   const visit = (node: ScenePrimitive, element: SVGElement): void => {
@@ -276,7 +277,7 @@ export const prepareEntityPatchPlan = (input: {
           existing,
           descriptor: subtreeDescriptor,
           isGroup: outputPatch.primitive.type === 'group',
-          targetMeta: Object.freeze({
+          target: Object.freeze({
             identity: outputPatch.identity,
             semanticOwner: outputPatch.semanticOwner,
             ...(outputPatch.primitive.id === undefined ? {} : { publicId: outputPatch.primitive.id }),
@@ -363,7 +364,7 @@ export const applyEntityPatchPlan = (
           journal.reconcileElement(existing, prepared.descriptor, { reconcileChildren: !prepared.isGroup });
         }
         registry.syncUpdatedElement(
-          { previousElement: existing, previousId, nextElement: element, nextMeta: prepared.targetMeta },
+          { previousElement: existing, previousId, nextElement: element, nextTarget: prepared.target },
           journal,
         );
         break;

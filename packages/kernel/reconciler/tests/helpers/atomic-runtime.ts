@@ -123,7 +123,7 @@ export const runWeaveCompilation = <TCompiled>(
   const composedTransform = composeScopeTransform(transforms);
   let pending: RetikzReconcilerError | undefined;
   const positionContext = createPositionEvaluateContext({
-    nodeDistance: 24,
+    positionDistance: 24,
     transformChain: transforms,
     composedTransform,
     boundaryStore: workspace.boundaryStore,

@@ -13,7 +13,7 @@ import {
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
-import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
+import { pointPositionSlotDescriptorsOf, resolvePointScaleDefaults } from '../_shared';
 import { PointChartType } from '../constants';
 import { regressionMarkDefinition, resolveRegressionMarkGroup } from './mark';
 import type { IRRegressionChart } from './schema';
@@ -28,8 +28,8 @@ const regressionPropertySlots = [...regressionMarkPropertySlots, 'domainPadding'
 
 const seriesScaleName = chartRecipeId(PointChartType.Regression, 'scale.series');
 
-const regressionFieldConsumers = [
-  ...pointPositionFieldConsumersOf(PointChartType.Regression),
+const regressionSlotDescriptors = [
+  ...pointPositionSlotDescriptorsOf(PointChartType.Regression),
   {
     slot: 'series',
     scale: {
@@ -57,7 +57,7 @@ export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart>
     },
   ],
   resolveEncodings: context => {
-    const resolution = resolveChartEncodingMappings(context, regressionChartEncodingSlots, regressionFieldConsumers);
+    const resolution = resolveChartEncodingMappings(context, regressionChartEncodingSlots, regressionSlotDescriptors);
     const spatial = chartSpatialResolutionOf(PointChartType.Regression, context.encodings);
 
     return spatial === undefined ? resolution : { ...resolution, spatial };

@@ -43,7 +43,7 @@ export const blockApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
     entry: 'index.ts',
     symbols: [
       'IRBlock',
-      'BlockOptions',
+      'InputBlockConfig',
       'BlockPartSchema',
       ...parts.map(name => name + 'Schema'),
       ...cards.map(name => 'create' + name),

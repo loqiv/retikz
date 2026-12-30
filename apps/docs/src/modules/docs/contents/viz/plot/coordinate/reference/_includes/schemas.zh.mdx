@@ -34,11 +34,11 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   }}
 />
 
-## Polar2DCellProjectionSchema
+## Polar2DCellProjectionOptionsSchema
 
 <ZodSchema
-  name="Polar2DCellProjectionSchema"
-  description="polar2D 坐标系在 IntervalMark 的 properties.projection 中接受的单元投影覆盖选项（interpolation、padAngle、pull）；动态外拉经伴生通道 encodings.channels['polar.pull'] 绑定。"
+  name="Polar2DCellProjectionOptionsSchema"
+  description="polar2D 坐标系在 IntervalMark 的 properties.projectionOptions 中接受的单元投影覆写选项（interpolation、padAngle、pull）；动态外拉经伴生通道 encodings.channels['polar.pull'] 绑定。"
   descriptions={{
     interpolation: '覆盖当前区间单元的边界插值空间；省略时继承坐标系配置。',
     padAngle: '扇区角向缝隙（度）；在投影前从两侧各内缩一半角度。',
@@ -46,28 +46,28 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   }}
 />
 
-## Polar2DSegmentProjectionSchema
+## Polar2DSegmentProjectionOptionsSchema
 
 <ZodSchema
-  name="Polar2DSegmentProjectionSchema"
-  description="polar2D 坐标系在 PathMark 与 LinkMark 的 properties.projection 中接受的线段/轨迹投影覆盖选项。"
+  name="Polar2DSegmentProjectionOptionsSchema"
+  description="polar2D 坐标系在 PathMark 与 LinkMark 的 properties.projectionOptions 中接受的线段/轨迹投影覆写选项。"
   descriptions={{
     interpolation: '覆盖当前路径或连接的插值空间；省略时继承坐标系配置。',
   }}
 />
 
-## PlotCellProjectionSchema
+## PlotCellProjectionOptionsSchema
 
 <ZodSchema
-  name="PlotCellProjectionSchema"
-  description="单元投影覆盖的开放联合：内置坐标系单元投影选项（如 Polar2DCellProjectionSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
+  name="PlotCellProjectionOptionsSchema"
+  description="单元投影覆写选项的开放联合：内置坐标系单元投影选项（如 Polar2DCellProjectionOptionsSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
 />
 
-## PlotSegmentProjectionSchema
+## PlotSegmentProjectionOptionsSchema
 
 <ZodSchema
-  name="PlotSegmentProjectionSchema"
-  description="线段与轨迹投影覆盖的开放联合：内置坐标系线段投影选项（如 Polar2DSegmentProjectionSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
+  name="PlotSegmentProjectionOptionsSchema"
+  description="线段与轨迹投影覆写选项的开放联合：内置坐标系线段投影选项（如 Polar2DSegmentProjectionOptionsSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
 />
 
 ## Cartesian1DSchema

@@ -75,11 +75,11 @@ describe('renderTable', () => {
   it('通过 SSR 中的共享下沉选项传递格式化程序定义', () => {
     const prefix = defineCellFormatter({
       name: 'prefix',
-      optionsSchema: strictObject({ prefix: string() }),
-      format: ({ value }, options) => `${options.prefix}${String(value)}`,
+      paramsSchema: strictObject({ prefix: string() }),
+      format: ({ value }, params) => `${params.prefix}${String(value)}`,
     });
     const spec = manualTable({
-      rows: [[{ value: 7, formatter: { name: 'prefix', options: { prefix: '#' } } }]],
+      rows: [[{ value: 7, formatter: { name: 'prefix', params: { prefix: '#' } } }]],
     });
 
     expect(renderTable(spec, { lowerOptions: { formatterDefinitions: [prefix] } })).toContain('#7');
@@ -88,8 +88,8 @@ describe('renderTable', () => {
   it('在 Vanilla SSR 产物中保留 Core 主题、Table 默认值、编码和自定义视觉比例', () => {
     const visualScale = defineCellVisualScale({
       name: 'vanilla-palette',
-      optionsSchema: strictObject({}),
-      resolve: (_options, _values, context) => ({
+      paramsSchema: strictObject({}),
+      resolve: (_params, _values, context) => ({
         of: () => context.categoricalColors?.[0] ?? '#000000',
         legendForm: 'swatch',
         domain: [1],
@@ -168,7 +168,7 @@ describe('renderTable', () => {
   it('通过 Vanilla SSR 呈现无效的自定义 Legend 解析结果诊断', () => {
     const invalid = defineCellVisualScale({
       name: 'vanilla-invalid-legend',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       resolve: () => ({
         of: () => 'red',
         legendForm: 'ramp',
@@ -199,7 +199,7 @@ describe('renderTable', () => {
     const observed: Array<InputCellPresentation> = [];
     const inspect = defineCellPresentation({
       name: 'inspect-appearance',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: input => {
         observed.push(input);
         return {
@@ -252,7 +252,7 @@ describe('renderTable', () => {
     const observed: Array<InputCellPresentation> = [];
     const inspect = defineCellPresentation({
       name: 'rule-inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: input => {
         observed.push(input);
         return { type: 'node', position: [0, 0], text: String(input.value) };
@@ -263,7 +263,7 @@ describe('renderTable', () => {
       rules: [
         {
           selector: { cellIds: ['ruled'], value: { kind: 'compare', operator: 'gt', value: 1 } },
-          formatter: { name: 'number', options: { specifier: '.1f' } },
+          formatter: { name: 'number', params: { specifier: '.1f' } },
           presentation: { name: 'rule-inspect' },
           style: {
             background: { fill: '#f3f4f6' },

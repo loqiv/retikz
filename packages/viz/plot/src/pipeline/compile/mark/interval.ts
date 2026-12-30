@@ -60,13 +60,13 @@ const mergeRowCellProjection = (
 };
 
 const buildCellProjectionOptions = (
-  connection: CellProjectionOptions['connection'],
+  mode: CellProjectionOptions['mode'],
   params: JsonObject | undefined,
   cornerRadius: number | undefined,
 ): CellProjectionOptions | undefined => {
-  if (connection === undefined && params === undefined && cornerRadius === undefined) return undefined;
+  if (mode === undefined && params === undefined && cornerRadius === undefined) return undefined;
   const options: CellProjectionOptions = {};
-  if (connection !== undefined) options.connection = connection;
+  if (mode !== undefined) options.mode = mode;
   if (params !== undefined) options.params = params;
   if (cornerRadius !== undefined) options.cornerRadius = cornerRadius;
   return options;
@@ -85,8 +85,8 @@ export const compileIntervalMark = (
   }
 
   const coordinateProjection = ctx?.coordinateProjection;
-  const staticProjection = parseCoordinateProjection(
-    mark.properties?.projection,
+  const staticProjectionOptions = parseCoordinateProjection(
+    mark.properties?.projectionOptions,
     coordinateProjection,
     frame.type,
     'cell',
@@ -98,9 +98,9 @@ export const compileIntervalMark = (
     coordinateProjection?.cellProjectionChannels,
     channels,
   );
-  const connection = mark.properties?.connection;
+  const projectionMode = mark.properties?.projection;
   const authoredCornerRadius = mark.properties?.cornerRadius;
-  const staticCellOptions = buildCellProjectionOptions(connection, staticProjection, authoredCornerRadius);
+  const staticCellOptions = buildCellProjectionOptions(projectionMode, staticProjectionOptions, authoredCornerRadius);
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
   const seriesField = mark.encodings?.series;
@@ -130,8 +130,8 @@ export const compileIntervalMark = (
       continue;
     }
 
-    const rowProjection = mergeRowCellProjection(
-      staticProjection,
+    const rowProjectionOptions = mergeRowCellProjection(
+      staticProjectionOptions,
       projectionEvaluators,
       row,
       diagnostics !== undefined && row !== undefined && projectionEvaluators.length > 0
@@ -151,9 +151,9 @@ export const compileIntervalMark = (
     const geometry = projectCoordinateCell(
       frame,
       cell,
-      rowProjection === staticProjection
+      rowProjectionOptions === staticProjectionOptions
         ? staticCellOptions
-        : buildCellProjectionOptions(connection, rowProjection, authoredCornerRadius),
+        : buildCellProjectionOptions(projectionMode, rowProjectionOptions, authoredCornerRadius),
     );
     if (geometry === null) {
       reportSkippedDatum();

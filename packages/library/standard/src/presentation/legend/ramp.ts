@@ -43,25 +43,25 @@ type MeasuredLegendRampTick = Readonly<{
 }>;
 
 /** 连续图例单个刻度的局部标签槽位 */
-type LegendRampTickStructure = Readonly<{
+type LegendRampTickSlot = Readonly<{
   /** 刻度在原始刻度数组中的零基索引 */
   sourceIndex: number;
   /** 刻度标签的布局槽位，未声明标签时为 `null` */
   labelSlot: BoundsRect | null;
 }>;
 
-/** 连续图例正文在局部坐标系中的样本与刻度布局结构 */
-type LegendRampStructure = Readonly<{
+/** 连续图例正文在局部坐标系中的样本与刻度槽位几何 */
+type LegendRampGeometry = Readonly<{
   /** 连续样本与所有刻度标签共同构成的整体包围矩形 */
   bounds: BoundsRect;
   /** 连续样本的布局槽位 */
   sampleSlot: BoundsRect;
-  /** 按原始声明顺序排列的刻度布局结构 */
-  ticks: ReadonlyArray<LegendRampTickStructure>;
+  /** 按原始声明顺序排列的刻度槽位 */
+  ticks: ReadonlyArray<LegendRampTickSlot>;
 }>;
 
 /** 连续色带布局阶段所需的容器结构句柄 */
-export type LegendRampInput = Readonly<{
+export type InputLegendRampLayout = Readonly<{
   node: CanonicalLegend;
   title: CompositeChildHandle | undefined;
   sample: CompositeChildHandle;
@@ -70,7 +70,7 @@ export type LegendRampInput = Readonly<{
 }>;
 
 /** 连续色带布局求解返回：尺寸贡献或已放置子项列表 */
-export type LegendRampLayoutSolved =
+export type LegendRampLayoutResult =
   | Readonly<{
       kind: 'contribution';
       contribution:
@@ -94,17 +94,17 @@ const positionedSlot = (x: number, y: number, width: number, height: number): Bo
     size: { width, height },
   });
 
-/** 按指定偏移平移连续图例局部布局结构（整体边界、样本槽位及各刻度标签槽位）并返回冻结副本 */
-const translateLegendRampStructure = (
-  structure: LegendRampStructure,
+/** 按指定偏移平移连续图例局部布局几何（整体边界、样本槽位及各刻度标签槽位）并返回冻结副本 */
+const translateLegendRampGeometry = (
+  geometry: LegendRampGeometry,
   origin: Readonly<{ x: number; y: number }>,
-): LegendRampStructure => {
+): LegendRampGeometry => {
   const translateRect = (rect: BoundsRect): BoundsRect => Object.freeze(translateBounds(rect, origin));
   return Object.freeze({
-    bounds: translateRect(structure.bounds),
-    sampleSlot: translateRect(structure.sampleSlot),
+    bounds: translateRect(geometry.bounds),
+    sampleSlot: translateRect(geometry.sampleSlot),
     ticks: Object.freeze(
-      structure.ticks.map(tick =>
+      geometry.ticks.map(tick =>
         Object.freeze({
           sourceIndex: tick.sourceIndex,
           labelSlot: tick.labelSlot === null ? null : translateRect(tick.labelSlot),
@@ -114,12 +114,12 @@ const translateLegendRampStructure = (
   });
 };
 
-/** 根据连续样本与刻度标签测量结果构建图例正文局部布局结构，并平移使整体包围矩形左上角对齐原点 */
-const createLegendRampStructure = (
+/** 根据连续样本与刻度标签测量结果构建图例正文局部布局几何，并平移使整体包围矩形左上角对齐原点 */
+const createLegendRampGeometry = (
   content: CanonicalLegendRampContent,
   sample: MeasuredSlotSize,
   ticks: ReadonlyArray<MeasuredLegendRampTick>,
-): LegendRampStructure => {
+): LegendRampGeometry => {
   const sampleWidth = sample.width;
   const sampleHeight = sample.height;
   const mainSize = content.direction === LegendDirection.Horizontal ? sampleWidth : sampleHeight;
@@ -132,7 +132,7 @@ const createLegendRampStructure = (
   }
 
   const provisionalSample = positionedSlot(0, 0, sampleWidth, sampleHeight);
-  const provisionalTicks = ticks.map((tick): LegendRampTickStructure => {
+  const provisionalTicks = ticks.map((tick): LegendRampTickSlot => {
     const labelSlot =
       tick.label === undefined
         ? null
@@ -157,7 +157,7 @@ const createLegendRampStructure = (
     mergeBoundsRects(provisionalSample, ...provisionalTicks.map(tick => tick.labelSlot ?? undefined)) ??
     provisionalSample;
 
-  return translateLegendRampStructure(
+  return translateLegendRampGeometry(
     { bounds: provisionalUnion, sampleSlot: provisionalSample, ticks: provisionalTicks },
     { x: -provisionalUnion.x, y: -provisionalUnion.y },
   );
@@ -233,10 +233,10 @@ const selectChild = (context: CompositeLayoutContext, child: CompositeChildHandl
 
 /** 求解连续色带图例的尺寸贡献与标题、样本及刻度标签的最终放置 */
 export const layoutLegendRamp = (
-  input: LegendRampInput,
+  input: InputLegendRampLayout,
   request: CompositeLayoutRequest,
   context: CompositeLayoutContext,
-): LegendRampLayoutSolved => {
+): LegendRampLayoutResult => {
   const { node, title: titleHandle, ramp, sample: sampleHandle, labels } = input;
   const measureNatural = (child: CompositeChildHandle): MeasuredSlotSize => {
     const probe = context.tryMeasureChild(child, naturalLayoutProposal, 'both');
@@ -257,7 +257,7 @@ export const layoutLegendRamp = (
       ...(labelHandle === undefined ? {} : { label: measureNatural(labelHandle) }),
     };
   });
-  const localStructure = createLegendRampStructure(ramp, sampleNatural, measuredTicks);
+  const localGeometry = createLegendRampGeometry(ramp, sampleNatural, measuredTicks);
 
   const padding = node.padding;
   const paddingX = paddingAxisSize(padding, 'x');
@@ -269,7 +269,7 @@ export const layoutLegendRamp = (
   const titleX = needsTitleWidth
     ? { minimum: measureWidth(titleHandle, 'minimum'), natural: measureWidth(titleHandle, 'natural') }
     : { minimum: 0, natural: 0 };
-  const bodyX = { minimum: localStructure.bounds.width, natural: localStructure.bounds.width };
+  const bodyX = { minimum: localGeometry.bounds.width, natural: localGeometry.bounds.width };
   const allocationWidth = calculateLegendAxisSize(
     node.size.x,
     request,
@@ -286,7 +286,7 @@ export const layoutLegendRamp = (
     : undefined;
   const titleHeight = titleResult?.slotSize.height ?? 0;
   const appliedTitleGap = titleResult === undefined ? 0 : node.titleGap;
-  const bodyY = { minimum: localStructure.bounds.height, natural: localStructure.bounds.height };
+  const bodyY = { minimum: localGeometry.bounds.height, natural: localGeometry.bounds.height };
   const allocationHeight = calculateLegendAxisSize(
     node.size.y,
     request,
@@ -305,8 +305,8 @@ export const layoutLegendRamp = (
 
   const allocationBounds = Object.freeze({ x: 0, y: 0, width: allocationWidth, height: allocationHeight });
   const contentBounds = contentRectOf(allocationBounds, padding);
-  const structure = translateLegendRampStructure(localStructure, {
-    x: alignedContentX(contentBounds, localStructure.bounds.width, node.contentAlign),
+  const geometry = translateLegendRampGeometry(localGeometry, {
+    x: alignedContentX(contentBounds, localGeometry.bounds.width, node.contentAlign),
     y: contentBounds.y + titleHeight + appliedTitleGap,
   });
   const position = (result: ReturnType<typeof selectChild>, slotBounds: BoundsRect) => ({
@@ -326,8 +326,8 @@ export const layoutLegendRamp = (
       }),
     );
   }
-  placed.push(place(sampleHandle, structure.sampleSlot));
-  for (const { sourceIndex, labelSlot } of structure.ticks) {
+  placed.push(place(sampleHandle, geometry.sampleSlot));
+  for (const { sourceIndex, labelSlot } of geometry.ticks) {
     const handle = labels[sourceIndex];
     if (labelSlot && handle) placed.push(place(handle, labelSlot));
   }

@@ -205,18 +205,18 @@ type ExecutionCompileContext = {
 
 ### theme: Origin, Data Structure & Injection Flow
 
-The global read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={33}>`CanonicalTheme`</ApiSourceLink> holds the optional external theme name, color mode, all 7 resolved abstract Token domains, and the merged scene-wide defaults:
+The global read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={35}>`CanonicalTheme`</ApiSourceLink> holds the optional external theme name, color mode, all 7 resolved abstract Token domains, and the merged scene-wide defaults:
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
   name?: string;
   mode: 'light' | 'dark';
-  tokens: ResolvedThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
+  tokens: CanonicalThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
   defaults: MergedStyleDefaults; // builtin < external < inline
 }>;
 ```
 
-- **Root entry resolution**: `createCompileRuntime` resolves `ir.theme` (`name` / `mode` / `tokens` / `dark` / `defaults`) against `themeRegistry` via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> and freezes the global `ExecutionCompileContext.theme` (reusing <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> when omitted).
+- **Root entry resolution**: `createCompileRuntime` resolves `ir.theme` (`name` / `mode` / `tokens` / `dark` / `defaults`) against `themeRegistry` via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={190}>`resolveTheme`</ApiSourceLink> and freezes the global `ExecutionCompileContext.theme` (reusing <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={47}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> when omitted).
 - **Scene-wide sharing & local defaults**: `IRScope` no longer carries a local `theme`; the entire scene tree shares the single frozen `runtime.context.theme`. Leaves, paths, animation tracks, and composites read this global theme directly to materialize `$token` references and palettes, while local visual overrides belong to `Scope.defaults`.
 
 <ComponentPreview files="theme-injection" mode="simple" type="flow" />
@@ -262,7 +262,7 @@ The latter two members are straightforward: when entering a node, Scope, or defe
 
 ### namespaceStack: Lexical Shadowing and Phase Guards
 
-The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={154}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
+The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={49}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
 
 <ComponentPreview files="namespace-stack" mode="simple" type="code" />
 
@@ -349,7 +349,7 @@ type BoundaryStore = {
 
 ## Composite State: Session State Shared Across Probes
 
-The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={166}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={176}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

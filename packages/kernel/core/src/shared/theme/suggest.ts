@@ -1,3 +1,11 @@
+/** 构造 Token 诊断消息时的附加定位与补充提示 */
+export type FormatInvalidTokenOptions = Readonly<{
+  /** 诊断关联的字段路径字符串 */
+  location?: string;
+  /** 附在候选列表之后的补充指引 */
+  extraHint?: string;
+}>;
+
 /** 计算两段短字符串的 Levenshtein 编辑距离，用于 Token 拼写自愈建议 */
 const calculateEditDistance = (source: string, target: string): number => {
   if (source === target) return 0;
@@ -25,7 +33,7 @@ const calculateEditDistance = (source: string, target: string): number => {
   return previousRow[targetLength];
 };
 
-/** 从候选列表中查找编辑距离最近的建议项，无足够相近项时返回 `undefined` */
+/** 从候选列表中查找编辑距离最近的建议项，跳过与原输入完全相同的候选项，无足够相近项时返回 `undefined` */
 export const findClosestTokenCandidate = (
   input: string,
   candidates: ReadonlyArray<string>,
@@ -37,7 +45,7 @@ export const findClosestTokenCandidate = (
 
   for (const candidate of candidates) {
     const distance = calculateEditDistance(normalized, candidate);
-    if (distance < bestDistance) {
+    if (distance > 0 && distance < bestDistance) {
       bestDistance = distance;
       best = candidate;
     }
@@ -58,14 +66,6 @@ export const parsePaletteTokenRef = (
   if (name.length === 0 || !/^(?:0|[1-9]\d*)$/.test(indexText)) return null;
   return { name, index: Number(indexText), indexText };
 };
-
-/** 构造 Token 诊断消息时的附加定位与补充提示 */
-export type FormatInvalidTokenOptions = Readonly<{
-  /** 诊断关联的字段路径字符串 */
-  location?: string;
-  /** 附在候选列表之后的补充指引 */
-  extraHint?: string;
-}>;
 
 /** 构造包含原始非法引用、拼写建议与可用候选表的自愈诊断消息 */
 export const formatInvalidTokenMessage = (

@@ -24,7 +24,7 @@ export const IntervalSectorPreview = (values: IntervalSectorPreviewValues) => {
           ...(values.showLabels ? { label: { text: 'source' } } : {}),
         }}
         properties={{
-          projection: { padAngle: values.padAngle },
+          projectionOptions: { padAngle: values.padAngle },
           stroke: '#ffffff',
           strokeWidth: 1.5,
           label: values.showLabels ? { position: 'right', distance: 8, font: { size: 10, weight: 'bold' } } : undefined,

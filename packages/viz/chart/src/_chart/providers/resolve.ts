@@ -41,6 +41,6 @@ export const resolveChartFromProvider = (
     theme: context.theme,
     recipe,
     chartThemeDefinitions: resolveChartThemeDefinitions(context.theme, registry.themes),
-    runtime: registry.runtime,
+    registries: registry.registries,
   });
 };

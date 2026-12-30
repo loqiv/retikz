@@ -1,159 +1,5 @@
+import { CSS_NAMED_COLOR_HEX } from './color-names';
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
-
-/** CSS Color 关键字对应的 24-bit sRGB 值 */
-const CSS_NAMED_COLOR_HEX = {
-  aliceblue: 0xf0f8ff,
-  antiquewhite: 0xfaebd7,
-  aqua: 0x00ffff,
-  aquamarine: 0x7fffd4,
-  azure: 0xf0ffff,
-  beige: 0xf5f5dc,
-  bisque: 0xffe4c4,
-  black: 0x000000,
-  blanchedalmond: 0xffebcd,
-  blue: 0x0000ff,
-  blueviolet: 0x8a2be2,
-  brown: 0xa52a2a,
-  burlywood: 0xdeb887,
-  cadetblue: 0x5f9ea0,
-  chartreuse: 0x7fff00,
-  chocolate: 0xd2691e,
-  coral: 0xff7f50,
-  cornflowerblue: 0x6495ed,
-  cornsilk: 0xfff8dc,
-  crimson: 0xdc143c,
-  cyan: 0x00ffff,
-  darkblue: 0x00008b,
-  darkcyan: 0x008b8b,
-  darkgoldenrod: 0xb8860b,
-  darkgray: 0xa9a9a9,
-  darkgreen: 0x006400,
-  darkgrey: 0xa9a9a9,
-  darkkhaki: 0xbdb76b,
-  darkmagenta: 0x8b008b,
-  darkolivegreen: 0x556b2f,
-  darkorange: 0xff8c00,
-  darkorchid: 0x9932cc,
-  darkred: 0x8b0000,
-  darksalmon: 0xe9967a,
-  darkseagreen: 0x8fbc8f,
-  darkslateblue: 0x483d8b,
-  darkslategray: 0x2f4f4f,
-  darkslategrey: 0x2f4f4f,
-  darkturquoise: 0x00ced1,
-  darkviolet: 0x9400d3,
-  deeppink: 0xff1493,
-  deepskyblue: 0x00bfff,
-  dimgray: 0x696969,
-  dimgrey: 0x696969,
-  dodgerblue: 0x1e90ff,
-  firebrick: 0xb22222,
-  floralwhite: 0xfffaf0,
-  forestgreen: 0x228b22,
-  fuchsia: 0xff00ff,
-  gainsboro: 0xdcdcdc,
-  ghostwhite: 0xf8f8ff,
-  gold: 0xffd700,
-  goldenrod: 0xdaa520,
-  gray: 0x808080,
-  green: 0x008000,
-  greenyellow: 0xadff2f,
-  grey: 0x808080,
-  honeydew: 0xf0fff0,
-  hotpink: 0xff69b4,
-  indianred: 0xcd5c5c,
-  indigo: 0x4b0082,
-  ivory: 0xfffff0,
-  khaki: 0xf0e68c,
-  lavender: 0xe6e6fa,
-  lavenderblush: 0xfff0f5,
-  lawngreen: 0x7cfc00,
-  lemonchiffon: 0xfffacd,
-  lightblue: 0xadd8e6,
-  lightcoral: 0xf08080,
-  lightcyan: 0xe0ffff,
-  lightgoldenrodyellow: 0xfafad2,
-  lightgray: 0xd3d3d3,
-  lightgreen: 0x90ee90,
-  lightgrey: 0xd3d3d3,
-  lightpink: 0xffb6c1,
-  lightsalmon: 0xffa07a,
-  lightseagreen: 0x20b2aa,
-  lightskyblue: 0x87cefa,
-  lightslategray: 0x778899,
-  lightslategrey: 0x778899,
-  lightsteelblue: 0xb0c4de,
-  lightyellow: 0xffffe0,
-  lime: 0x00ff00,
-  limegreen: 0x32cd32,
-  linen: 0xfaf0e6,
-  magenta: 0xff00ff,
-  maroon: 0x800000,
-  mediumaquamarine: 0x66cdaa,
-  mediumblue: 0x0000cd,
-  mediumorchid: 0xba55d3,
-  mediumpurple: 0x9370db,
-  mediumseagreen: 0x3cb371,
-  mediumslateblue: 0x7b68ee,
-  mediumspringgreen: 0x00fa9a,
-  mediumturquoise: 0x48d1cc,
-  mediumvioletred: 0xc71585,
-  midnightblue: 0x191970,
-  mintcream: 0xf5fffa,
-  mistyrose: 0xffe4e1,
-  moccasin: 0xffe4b5,
-  navajowhite: 0xffdead,
-  navy: 0x000080,
-  oldlace: 0xfdf5e6,
-  olive: 0x808000,
-  olivedrab: 0x6b8e23,
-  orange: 0xffa500,
-  orangered: 0xff4500,
-  orchid: 0xda70d6,
-  palegoldenrod: 0xeee8aa,
-  palegreen: 0x98fb98,
-  paleturquoise: 0xafeeee,
-  palevioletred: 0xdb7093,
-  papayawhip: 0xffefd5,
-  peachpuff: 0xffdab9,
-  peru: 0xcd853f,
-  pink: 0xffc0cb,
-  plum: 0xdda0dd,
-  powderblue: 0xb0e0e6,
-  purple: 0x800080,
-  rebeccapurple: 0x663399,
-  red: 0xff0000,
-  rosybrown: 0xbc8f8f,
-  royalblue: 0x4169e1,
-  saddlebrown: 0x8b4513,
-  salmon: 0xfa8072,
-  sandybrown: 0xf4a460,
-  seagreen: 0x2e8b57,
-  seashell: 0xfff5ee,
-  sienna: 0xa0522d,
-  silver: 0xc0c0c0,
-  skyblue: 0x87ceeb,
-  slateblue: 0x6a5acd,
-  slategray: 0x708090,
-  slategrey: 0x708090,
-  snow: 0xfffafa,
-  springgreen: 0x00ff7f,
-  steelblue: 0x4682b4,
-  tan: 0xd2b48c,
-  teal: 0x008080,
-  thistle: 0xd8bfd8,
-  tomato: 0xff6347,
-  turquoise: 0x40e0d0,
-  violet: 0xee82ee,
-  wheat: 0xf5deb3,
-  white: 0xffffff,
-  whitesmoke: 0xf5f5f5,
-  yellow: 0xffff00,
-  yellowgreen: 0x9acd32,
-} as const satisfies Readonly<Record<string, number>>;
-
-/** 标准 CSS Color 4 命名颜色关键字联合 */
-export type CssNamedColor = keyof typeof CSS_NAMED_COLOR_HEX;
 
 const NUMBER_SOURCE = String.raw`[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?`;
 
@@ -175,6 +21,11 @@ const HEX_COLOR_PATTERN = /^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/;
 
 const COLOR_FUNCTION_PATTERN = /^([a-z]+)\(([\s\S]*)\)$/;
 
+const OKLCH_CHROMA_PERCENT_SCALE = 0.4;
+
+/** 标准 CSS Color 4 命名颜色关键字联合 */
+export type CssNamedColor = keyof typeof CSS_NAMED_COLOR_HEX;
+
 /** 归一化的 sRGB 颜色与不透明度 */
 export type ParsedCssColor = {
   /** 红色通道，范围 `[0, 1]` */
@@ -187,6 +38,8 @@ export type ParsedCssColor = {
   a: number;
 };
 
+type ColorFunctionKind = 'rgb' | 'hsl' | 'oklch';
+
 /** 仅按 ASCII 范围折叠大写字母，避免 Unicode 大小写映射误接受非 ASCII 字符 */
 const toAsciiLowerCase = (value: string): string =>
   value.replace(ASCII_UPPER_PATTERN, char => String.fromCharCode(char.charCodeAt(0) + 32));
@@ -197,6 +50,13 @@ const trimAsciiWhitespace = (value: string): string =>
 
 /** 把数值限制到闭区间 */
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
+/** 将线性 sRGB 分量转为 gamma 编码的 sRGB 分量 */
+const linearToSrgb = (channel: number): number => {
+  if (channel <= 0) return 0;
+  if (channel >= 1) return 1;
+  return channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055;
+};
 
 /** 解析有限 CSS number */
 const parseNumber = (token: string): number | null => {
@@ -216,7 +76,9 @@ const parsePercentage = (token: string): number | null => {
 };
 
 /** 解析并归一化 alpha */
-const parseAlpha = (token: string): number | null => {
+const parseAlpha = (token: string, allowNone: boolean): number | null => {
+  if (allowNone && token === 'none') return 0;
+
   const percentage = parsePercentage(token);
   if (percentage !== null) return clamp(percentage / 100, 0, 1);
 
@@ -225,29 +87,54 @@ const parseAlpha = (token: string): number | null => {
   return number === null ? null : clamp(number, 0, 1);
 };
 
-/** 解析 RGB 通道，三通道必须统一使用 number 或 percentage */
-const parseRgbChannels = (tokens: ReadonlyArray<string>): [number, number, number] | null => {
+/** 解析 RGB 通道；旧逗号语法要求三通道同为数值或同为百分比，现代空格语法允许混用数值、百分比与 `none` */
+const parseRgbChannels = (tokens: ReadonlyArray<string>, allowModern: boolean): [number, number, number] | null => {
   if (tokens.length !== 3) return null;
 
-  const p0 = parsePercentage(tokens[0]);
-  const p1 = parsePercentage(tokens[1]);
-  const p2 = parsePercentage(tokens[2]);
-  if (p0 !== null && p1 !== null && p2 !== null) {
-    return [clamp(p0 / 100, 0, 1), clamp(p1 / 100, 0, 1), clamp(p2 / 100, 0, 1)];
+  if (!allowModern) {
+    const p0 = parsePercentage(tokens[0]);
+    const p1 = parsePercentage(tokens[1]);
+    const p2 = parsePercentage(tokens[2]);
+    if (p0 !== null && p1 !== null && p2 !== null) {
+      return [clamp(p0 / 100, 0, 1), clamp(p1 / 100, 0, 1), clamp(p2 / 100, 0, 1)];
+    }
+
+    const n0 = parseNumber(tokens[0]);
+    const n1 = parseNumber(tokens[1]);
+    const n2 = parseNumber(tokens[2]);
+    if (n0 !== null && n1 !== null && n2 !== null) {
+      return [clamp(n0 / 255, 0, 1), clamp(n1 / 255, 0, 1), clamp(n2 / 255, 0, 1)];
+    }
+
+    return null;
   }
 
-  const n0 = parseNumber(tokens[0]);
-  const n1 = parseNumber(tokens[1]);
-  const n2 = parseNumber(tokens[2]);
-  if (n0 !== null && n1 !== null && n2 !== null) {
-    return [clamp(n0 / 255, 0, 1), clamp(n1 / 255, 0, 1), clamp(n2 / 255, 0, 1)];
+  const parsed: Array<number> = [];
+  for (const token of tokens) {
+    if (token === 'none') {
+      parsed.push(0);
+      continue;
+    }
+    const percentage = parsePercentage(token);
+    if (percentage !== null) {
+      parsed.push(clamp(percentage / 100, 0, 1));
+      continue;
+    }
+    const number = parseNumber(token);
+    if (number !== null) {
+      parsed.push(clamp(number / 255, 0, 1));
+      continue;
+    }
+    return null;
   }
 
-  return null;
+  return [parsed[0], parsed[1], parsed[2]];
 };
 
 /** 解析 hue 并归一化到 0~360 度 */
-const parseHue = (token: string): number | null => {
+const parseHue = (token: string, allowNone: boolean): number | null => {
+  if (allowNone && token === 'none') return 0;
+
   const match = ANGLE_PATTERN.exec(token);
   if (!match) return null;
 
@@ -292,47 +179,129 @@ const hslToRgb = (hue: number, saturation: number, lightness: number): [number, 
   return [clamp(channels[0] + offset, 0, 1), clamp(channels[1] + offset, 0, 1), clamp(channels[2] + offset, 0, 1)];
 };
 
-/** 解析 HSL 三通道 */
-const parseHslChannels = (tokens: ReadonlyArray<string>): [number, number, number] | null => {
-  if (tokens.length !== 3) return null;
+/** 解析 HSL 的饱和度或亮度通道；现代空格语法额外支持无单位数值（`0..100`）与 `none` */
+const parseHslComponent = (token: string, allowModern: boolean): number | null => {
+  if (allowModern && token === 'none') return 0;
 
-  const hue = parseHue(tokens[0]);
-  const saturation = parsePercentage(tokens[1]);
-  const lightness = parsePercentage(tokens[2]);
-  if (hue === null || saturation === null || lightness === null) return null;
+  const percentage = parsePercentage(token);
+  if (percentage !== null) return clamp(percentage / 100, 0, 1);
 
-  return hslToRgb(hue, clamp(saturation / 100, 0, 1), clamp(lightness / 100, 0, 1));
+  if (allowModern) {
+    const number = parseNumber(token);
+    if (number !== null) return clamp(number / 100, 0, 1);
+  }
+
+  return null;
 };
 
-/** 解析 legacy 逗号函数 */
-const parseLegacyFunction = (isRgb: boolean, body: string): ParsedCssColor | null => {
+/** 解析 HSL 三通道 */
+const parseHslChannels = (tokens: ReadonlyArray<string>, allowModern: boolean): [number, number, number] | null => {
+  if (tokens.length !== 3) return null;
+
+  const hue = parseHue(tokens[0], allowModern);
+  const saturation = parseHslComponent(tokens[1], allowModern);
+  const lightness = parseHslComponent(tokens[2], allowModern);
+  if (hue === null || saturation === null || lightness === null) return null;
+
+  return hslToRgb(hue, saturation, lightness);
+};
+
+/** 按 CSS Color 4 将 OKLCH 转换为归一化 sRGB，超出色域的线性分量夹紧到 `[0, 1]` */
+const oklchToSrgb = (lightness: number, chroma: number, hueDeg: number): [number, number, number] => {
+  if (chroma === 0) {
+    const channel = linearToSrgb(lightness ** 3);
+    return [channel, channel, channel];
+  }
+  const rad = (hueDeg * Math.PI) / 180;
+  const a = chroma * Math.cos(rad);
+  const b = chroma * Math.sin(rad);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const linearR = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const linearG = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const linearB = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+
+  return [linearToSrgb(linearR), linearToSrgb(linearG), linearToSrgb(linearB)];
+};
+
+/** 解析 CSS Color 4 `oklch(L C H)` 三通道（支持 `none`、百分比与角度单位） */
+const parseOklchChannels = (tokens: ReadonlyArray<string>): [number, number, number] | null => {
+  if (tokens.length !== 3) return null;
+
+  let lightness: number | null;
+  if (tokens[0] === 'none') {
+    lightness = 0;
+  } else {
+    const percentage = parsePercentage(tokens[0]);
+    if (percentage !== null) {
+      lightness = clamp(percentage / 100, 0, 1);
+    } else {
+      const number = parseNumber(tokens[0]);
+      lightness = number === null ? null : clamp(number, 0, 1);
+    }
+  }
+
+  let chroma: number | null;
+  if (tokens[1] === 'none') {
+    chroma = 0;
+  } else {
+    const percentage = parsePercentage(tokens[1]);
+    if (percentage !== null) {
+      chroma = Math.max(0, (percentage / 100) * OKLCH_CHROMA_PERCENT_SCALE);
+    } else {
+      const number = parseNumber(tokens[1]);
+      chroma = number === null ? null : Math.max(0, number);
+    }
+  }
+
+  const hue = parseHue(tokens[2], true);
+  if (lightness === null || chroma === null || hue === null) return null;
+
+  return oklchToSrgb(lightness, chroma, hue);
+};
+
+/** 解析 legacy 逗号函数（仅支持 `rgb`/`rgba`/`hsl`/`hsla`） */
+const parseLegacyFunction = (kind: Exclude<ColorFunctionKind, 'oklch'>, body: string): ParsedCssColor | null => {
   if (body.includes('/')) return null;
 
   const tokens = body.split(',').map(trimAsciiWhitespace);
   if ((tokens.length !== 3 && tokens.length !== 4) || tokens.some(token => token.length === 0)) return null;
 
-  const channels = isRgb ? parseRgbChannels(tokens.slice(0, 3)) : parseHslChannels(tokens.slice(0, 3));
+  const channels =
+    kind === 'rgb' ? parseRgbChannels(tokens.slice(0, 3), false) : parseHslChannels(tokens.slice(0, 3), false);
   if (!channels) return null;
 
-  const alpha = tokens.length === 4 ? parseAlpha(tokens[3]) : 1;
+  const alpha = tokens.length === 4 ? parseAlpha(tokens[3], false) : 1;
 
   return alpha === null ? null : { r: channels[0], g: channels[1], b: channels[2], a: alpha };
 };
 
-/** 解析现代空格分隔函数 */
-const parseModernFunction = (isRgb: boolean, body: string): ParsedCssColor | null => {
+/** 解析现代空格分隔函数（支持 `rgb`/`rgba`/`hsl`/`hsla`/`oklch`） */
+const parseModernFunction = (kind: ColorFunctionKind, body: string): ParsedCssColor | null => {
   const slashParts = body.split('/');
   if (slashParts.length > 2) return null;
 
   const channelText = trimAsciiWhitespace(slashParts[0]);
   const tokens = channelText.length === 0 ? [] : channelText.split(ASCII_WHITESPACE_PATTERN);
-  const channels = isRgb ? parseRgbChannels(tokens) : parseHslChannels(tokens);
+  let channels: [number, number, number] | null;
+  switch (kind) {
+    case 'rgb':
+      channels = parseRgbChannels(tokens, true);
+      break;
+    case 'hsl':
+      channels = parseHslChannels(tokens, true);
+      break;
+    case 'oklch':
+      channels = parseOklchChannels(tokens);
+      break;
+  }
   if (!channels) return null;
 
   const alphaToken = slashParts.length === 2 ? trimAsciiWhitespace(slashParts[1]) : undefined;
   if (alphaToken !== undefined && alphaToken.length === 0) return null;
 
-  const alpha = alphaToken === undefined ? 1 : parseAlpha(alphaToken);
+  const alpha = alphaToken === undefined ? 1 : parseAlpha(alphaToken, true);
 
   return alpha === null ? null : { r: channels[0], g: channels[1], b: channels[2], a: alpha };
 };
@@ -355,7 +324,7 @@ const parseHexColor = (value: string): ParsedCssColor | null => {
 
 /**
  * 解析不依赖宿主环境的静态 CSS 颜色字符串
- * @description 支持命名颜色、`transparent`、十六进制，以及逗号或空格分隔的 `rgb`/`rgba`/`hsl`/`hsla`（按 CSS Color 4 互为别名）；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式
+ * @description 支持命名颜色、`transparent`、十六进制，逗号或空格分隔的 `rgb`/`rgba`/`hsl`/`hsla`（现代空格语法支持混合单位与 `none`），以及 CSS Color 4 的 `oklch(...)`（超 sRGB 色域分量按 `[0, 1]` 夹紧）；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式
  * @param input 静态 CSS 颜色字符串
  * @returns 归一化的 sRGB 通道与不透明度；无效或不支持时返回 `null`
  */
@@ -379,11 +348,16 @@ export const parseStaticCssColor = (input: string): ParsedCssColor | null => {
 
   const name = functionMatch[1];
   const body = functionMatch[2];
-  const isRgb = name === 'rgb' || name === 'rgba';
-  const isHsl = name === 'hsl' || name === 'hsla';
-  if (!isRgb && !isHsl) return null;
+  let kind: ColorFunctionKind;
+  if (name === 'rgb' || name === 'rgba') kind = 'rgb';
+  else if (name === 'hsl' || name === 'hsla') kind = 'hsl';
+  else if (name === 'oklch') kind = 'oklch';
+  else return null;
 
-  return body.includes(',') ? parseLegacyFunction(isRgb, body) : parseModernFunction(isRgb, body);
+  if (body.includes(',')) {
+    return kind === 'oklch' ? null : parseLegacyFunction(kind, body);
+  }
+  return parseModernFunction(kind, body);
 };
 
 /**

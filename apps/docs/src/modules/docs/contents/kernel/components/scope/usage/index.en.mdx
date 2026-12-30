@@ -166,7 +166,8 @@ Call `view.dispose()` before removing the container to release mounted resources
 |                 | `id` + `boundingShape`        | Make the group referenceable externally; path routes stay out of bounds     |
 | Subtree context | `transforms`                  | Transform the whole subfigure; does not place raw children                  |
 |                 | `localNamespace`              | Isolate reusable child ids; `scope.id` stays in the parent                  |
-|                 | `defaults`                    | Share defaults; explicit element values win                                 |
+|                 | `defaults`                    | Share defaults and reset barriers; explicit element values win              |
+|                 | `className` / `class`         | Reuse `theme.classes` styles for descendants and tag the group itself       |
 |                 | `clip`                        | Limit the subtree's visible area; no renderer-specific semantics            |
 |                 | `zIndex`                      | Move the group among parent-level content; child order stays unchanged      |
 |                 | `paintOnly` / `pointerEvents` | Draw as a guide layer (no names or viewport impact) or disable pointer hits |
@@ -252,9 +253,9 @@ All clips use `{ kind, params }`: `kind` selects the clip definition, and the re
   defaultSourceFile="scope-z-index.preview.tsx"
 />
 
-### Style defaults
+### Style defaults and named classes
 
-Theme configuration lives globally at the scene root (`IRScene.theme` / `<Layout theme>`, see [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration)); `Scope` no longer carries a local `theme`. Local visual reuse and overrides belong to `Scope.defaults`, which can directly reference global `$token` values (`$color.*`, `$spacing.*`, `$shadow.*`, etc.).
+Theme configuration lives globally at the scene root (`IRScene.theme` / `<Layout theme>`, see [Layout: Theme configuration](/kernel/components/layout/usage#theme-configuration)); `Scope` does not carry a local `theme`. Local visual reuse and overrides belong to `Scope.defaults` and `Scope.class` (`className` in React), and can directly reference global `$token` values (`$color.*`, `$spacing.*`, `$shadow.*`, etc.).
 
 **Style defaults.** Scope shares the same default channels as `theme.defaults`: `defaults.style.color`, shared visual properties in `defaults.style` (including `lineCap`, `lineJoin`, `shadow`, and `blendMode`, where shadows and blend modes apply to each descendant's primary geometry rather than compositing the Scope as a single layer), and `defaults.node` / `defaults.path` (where `defaults.path.arrow` targets endpoint arrows only, while `defaults.path.mark` separately configures along-path `path.marks`). Values cascade per field, explicit element values win, and `defaults.reset` clears only accumulated enclosing Scope overrides, falling back to `theme.defaults`.
 
@@ -276,9 +277,21 @@ Configure node and path labels separately through `defaults.node` and `defaults.
 </Scope>
 ```
 
-Font fields inherit independently across nested Scopes and instances: changing size retains the family and weight. `reset: ['node']` clears accumulated enclosing Scope overrides for nodes and node labels, falling back to `theme.defaults.node`; `reset: ['path']` clears enclosing Scope path, label, arrow, and mark overrides, falling back to `theme.defaults.path`. `true` resets all enclosing Scope channels back to `theme.defaults`; declarations on the current Scope still apply.
+Font fields inherit independently across nested Scopes and instances: changing size retains the family and weight. `reset` clears accumulated overrides from both outer `Scope.defaults` and outer `Scope.class` for the chosen channels and falls back to `theme.defaults`: `reset: ['position']` clears directional positioning distance; `reset: ['node']` clears outer node and node-label overrides; `reset: ['path']` clears outer path, label, arrow, and mark overrides; the array also accepts `"namespace:type"` keys to cut off specific composite default channels; `true` resets all enclosing Scope overrides while keeping the current Scope's `class` and `defaults`.
 
 Shared stroke fields include `stroke`, `strokeWidth`, `dashPattern`, and `dashOffset`. For example, `defaults: { style: { dashPattern: [6, 2], dashOffset: -2 } }` affects both descendant Node borders and Paths. Current-scope channel defaults override shared defaults, and explicit element styles override channel defaults. Dash arrays replace the entire inherited array; `dashOffset: 0` overrides an inherited phase. Omitted fields inherit. Use `defaults: { reset: ['node'] }` to cut off inherited Node dashes while retaining Path defaults; empty dash arrays are invalid.
+
+**Named classes on Scope.** Passing `className` on `<Scope>` (`class` in IR and Vanilla, accepting a single class name or an ordered array `string | Array<string>`) merges matched `theme.classes` styles in `reset → Scope.class → Scope.defaults` order and cascades them to descendants. Deduplicated class names stay strictly on that Scope's emitted group primitive (`GroupPrimitive.classes`) as semantic tags—never copied onto child primitives and never emitted to SVG DOM `class` (even an empty tagged Scope retains its group):
+
+```tsx
+<Layout theme={{ classes: { muted: { style: { opacity: 0.65 } } } }}>
+  <Scope className="muted" defaults={{ node: { style: { strokeWidth: 2 } } }}>
+    <Node id="a" position={[0, 0]}>
+      A
+    </Node>
+  </Scope>
+</Layout>
+```
 
 <ComponentAlert
   type="tip"
@@ -369,11 +382,18 @@ The following are the props most relevant to this page. See the [API reference](
         'Adjust the Scope as a whole among sibling stacking order without changing the relative order of its children.',
     },
     {
+      name: 'className',
+      kind: 'property',
+      type: 'IRClassValue',
+      description:
+        'Retikz class name(s) for this Scope (`string | Array<string>`, `class` in IR); matched `theme.classes` styles cascade to descendants while semantic tags remain on this Scope only.',
+    },
+    {
       name: 'defaults',
       kind: 'property',
       type: 'IRScopeDefaults',
       description:
-        'Configure shared subtree styles (`style`), host defaults (`node` / `path`), and inheritance barriers (`reset`).',
+        'Configure shared subtree styles (`style`), host defaults (`position` / `node` / `path`), opt-in `namespace:type` composite defaults, and inheritance barriers (`reset`).',
     },
     {
       name: 'paintOnly',

@@ -1,4 +1,7 @@
+import type { JsonObject } from '@retikz/foundation';
+
 import type {
+  CompositeDefaultKey,
   IRArrowDetail,
   IRNodeDefault,
   IRNodeLabelDefault,
@@ -13,6 +16,8 @@ import type {
 
 /** 已合并内置、主题与作用域覆写的规范化默认样式通道，子元素与复合组件读取时不得修改这份共享数据 */
 export type MergedStyleDefaults = {
+  /** 由组件自行合并的覆写层，按优先级从低到高排列 */
+  composites?: Readonly<Record<CompositeDefaultKey, ReadonlyArray<Readonly<JsonObject>>>>;
   /** 定位默认配置（如方向定位缺省距离，未解析 `$spacing.*` 前保留原始值，在元素解析期按当前主题展开） */
   position?: IRPositionDefault;
   /** 节点默认配置，已合入各层共同样式，Token 与上下文色在元素解析时确定 */

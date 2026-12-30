@@ -15,7 +15,7 @@ import type {
 import type { TABLE_NAMESPACE, TableType } from '../schemas';
 
 /** 表格编译与下沉阶段的运行时扩展选项 */
-export type TablesLoweringOptions = TableDataOptions &
+export type TableLowerOptions = TableDataOptions &
   Readonly<{
     /** 自定义表格结构定义列表 */
     structureDefinitions?: ReadonlyArray<AnyTableStructureDefinition>;
@@ -44,7 +44,7 @@ export type CompileTableOptions<TComposite extends AnyCompositeDefinition = neve
   /** 可选的 Core 根主题配置 */
   theme?: IRScene['theme'];
   /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
-  lower?: TablesLoweringOptions;
+  lower?: TableLowerOptions;
   /** 其余 Core 编译选项及额外组合定义 */
   compile?: CompileOptions<TComposite>;
 }>;

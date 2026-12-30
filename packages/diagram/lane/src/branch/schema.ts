@@ -104,6 +104,9 @@ export const BranchDiagramArtifactSchema = strictObject({
 
 export type IRBranchNode = input<typeof BranchNodeSchema>;
 
+/** 分支沿时间或流程推进的主方向 */
+export type BranchDirection = output<typeof BranchLayoutIntentSchema.shape.direction>;
+
 export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 /** 可 JSON 序列化的分支图输入，保留可省略的节点默认值与布局缺省项 */

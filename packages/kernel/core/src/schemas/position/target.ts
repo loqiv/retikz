@@ -1,6 +1,6 @@
 import { NormalizedFractionSchema, createOpenStringSchema, NonBlankStringSchema } from '@retikz/foundation';
 import { enum as zodEnum, lazy, literal, number, strictObject, tuple, union } from 'zod';
-import type { ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { Anchor, CenterAnchor, Side } from '../../shared';
 import { BoundarySchema } from '../node/boundary';
@@ -63,13 +63,13 @@ export const BetweenPositionSchema = strictObject({
 export type IRAnchorRef = ZodInfer<typeof AnchorRefSchema>;
 
 /** Node / Coordinate / 已解析 Scope 引用对象：`{ id, anchor?, offset?, boundary? }` */
-export type IRNodeTarget = ZodInfer<typeof NodeTargetSchema>;
+export type IRNodeTarget = ZodInput<typeof NodeTargetSchema>;
 
 /**
  * Node 锚点对锚点定位
  * @description 当前 Node 完成自身布局后，整体平移，使 `selfAnchor` 与 `target` 解析出的全局点重合
  */
-export type IRAnchorPosition = ZodInfer<typeof AnchorPositionSchema>;
+export type IRAnchorPosition = ZodInput<typeof AnchorPositionSchema>;
 
 /** 不依赖上一段路径游标的目标位置，支持坐标、引用和嵌套定位 */
 export type IRAbsoluteTarget = IRPosition | IRPolarPosition | IRNodeTarget | IROffsetPosition | IRBetweenPosition;

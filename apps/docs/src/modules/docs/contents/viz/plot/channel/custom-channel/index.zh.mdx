@@ -214,9 +214,9 @@ definition 始终留在运行时，不进入 Plot IR。
 
 ## 自定义位置消费
 
-自定义数学映射通过 `definitions.positionScalePolicies` 按比例尺类型名声明位置策略。`continuity` 指定连续或离散位置，可选的 `allowsBaseline` 控制零基线许可（默认允许，非线性比例尺可显式设为 `false`）；省略策略的自定义映射不能用于坐标角色。声明后的策略跨所有位置角色通用；数学定义与位置策略分别通过 `definitions.scales` 和 `definitions.positionScalePolicies` 注入。
+自定义数学映射通过 `definitions.positionScaleDescriptors` 按比例尺类型名声明位置描述符。`continuity` 指定连续或离散位置，可选的 `allowsBaseline` 控制零基线许可（默认允许，非线性比例尺可显式设为 `false`）；省略描述符的自定义映射不能用于坐标角色。声明后的描述符跨所有位置角色通用；数学定义与位置描述符分别通过 `definitions.scales` 和 `definitions.positionScaleDescriptors` 注入。
 
-下面的 ease-position 数学映射用指数调整位置；`easePositionScalePolicies` 显式允许它作为连续位置映射。品牌色数学映射由已有颜色通道消费，不需要额外通道定义。调整指数可以观察位置变化。
+下面的 ease-position 数学映射用指数调整位置；`easePositionScaleDescriptors` 显式允许它作为连续位置映射。品牌色数学映射由已有颜色通道消费，不需要额外通道定义。调整指数可以观察位置变化。
 
 <ComponentPreview
   files={['scale-custom', 'scale-custom.preview.tsx', 'scale-custom.definition.ts', 'scale-custom.data.ts']}
@@ -293,11 +293,11 @@ definition 始终留在运行时，不进入 Plot IR。
       description: '以注册的自定义通道名为键绑定 IRPlotChannel；字符串值表示 Source 中的字段名。',
     },
     {
-      name: 'definitions.positionScalePolicies',
+      name: 'definitions.positionScaleDescriptors',
       kind: 'property',
-      type: 'Readonly<Record<string, PositionScalePolicy>>',
+      type: 'Readonly<Record<string, PositionScaleDescriptor>>',
       description:
-        '为通过 definitions.scales 注册的自定义数学映射声明位置坐标轴策略（continuity、allowsBaseline 等），跨所有位置角色通用。',
+        '为通过 definitions.scales 注册的自定义数学映射声明位置坐标轴描述符（continuity、allowsBaseline 等），跨所有位置角色通用。',
     },
   ]}
 />

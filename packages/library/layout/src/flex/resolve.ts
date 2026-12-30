@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalLayoutContainerBox } from '../_layout';
@@ -42,7 +42,7 @@ export type FlexGroup = CanonicalLayoutContainerBox &
 export const resolveFlexGroup = (
   source: FlexBox,
   items: ReadonlyArray<Omit<IRFlexLayoutItem, 'child'>>,
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): FlexGroup => {
   const gap = source.gap ?? DEFAULT_FLEX_GAP;
   return {

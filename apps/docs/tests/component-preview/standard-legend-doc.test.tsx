@@ -123,7 +123,7 @@ describe('Standard Legend 文档', () => {
   it('记录两种语言的所有编写条目和可执行预览源', async () => {
     for (const lang of ['zh', 'en'] as const) {
       const source = await expandMdxIncludes(readPage(lang), lang);
-      for (const api of ['legendInputEmbedAdapter', 'legendDefinition', 'InputLegend', 'IRLegend']) {
+      for (const api of ['legendInputEmbedAdapter', 'legendDefinition', 'LegendOptions', 'IRLegend']) {
         expect(source).toContain(api);
       }
 

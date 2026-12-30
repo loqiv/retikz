@@ -219,6 +219,8 @@ export type CanonicalNodeStyle = {
 export type CanonicalNode = {
   /** 可选的声明名称 */
   id?: string;
+  /** 当前节点自身的去重语义标签 */
+  classes?: ReadonlyArray<string>;
   /** 同一节点的其他声明名称 */
   aliasIds: Array<string>;
   /** 用户元数据 */

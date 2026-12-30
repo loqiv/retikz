@@ -10,7 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import type { TableProviderParams, TablesLoweringOptions, TableStructureOutput } from '../../../src';
+import type { TableProviderParams, TableLowerOptions, TableStructureDescriptor } from '../../../src';
 import {
   createTableProviderContribution,
   defineCellFormatter,
@@ -24,7 +24,7 @@ import {
 } from '../../../src';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
-const outputOf = (kind: string): TableStructureOutput => ({
+const descriptorOf = (kind: string): TableStructureDescriptor => ({
   rows: [{ id: 'row.0', kind: TableRowKind.Body }],
   columns: [{ id: 'column.0' }],
   cells: [
@@ -44,27 +44,27 @@ const structureOf = (kind: string) =>
   defineTableStructure({
     kind,
     schema: strictObject({ kind: literal(kind) }),
-    build: () => outputOf(kind),
+    build: () => descriptorOf(kind),
   });
 
 const mergeChartPresentation = (name: string) =>
   defineCellPresentation({
     name,
-    optionsSchema: strictObject({}),
+    paramsSchema: strictObject({}),
     present: input => ({ type: 'node', position: [0, 0], text: String(input.value) }),
   });
 
 const formatterOf = (name: string) =>
   defineCellFormatter({
     name,
-    optionsSchema: strictObject({}),
+    paramsSchema: strictObject({}),
     format: input => input.value,
   });
 
 const visualScaleOf = (name: string) =>
   defineCellVisualScale({
     name,
-    optionsSchema: strictObject({}),
+    paramsSchema: strictObject({}),
     resolve: () => ({ of: () => '#2563eb', legendForm: 'swatch', domain: [1], range: ['#2563eb'] }),
   });
 
@@ -291,7 +291,7 @@ describe('Table 运行时贡献', () => {
 
   it('需要未来的非定义下沉选项来共享相同的对象标识', () => {
     const shared = {};
-    const optionsOf = (futureMode: object) => ({ futureMode }) as TablesLoweringOptions & { futureMode: object };
+    const optionsOf = (futureMode: object) => ({ futureMode }) as TableLowerOptions & { futureMode: object };
     const first = createTableProviderContribution({ lowerOptions: optionsOf(shared) });
     const second = createTableProviderContribution({ lowerOptions: optionsOf(shared) });
     const conflict = createTableProviderContribution({ lowerOptions: optionsOf({}) });

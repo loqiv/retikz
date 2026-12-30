@@ -4,7 +4,7 @@ import type { Position } from '@retikz/math';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type {
   FlowEndpointOrigin,
-  FlowLayoutEndpoint,
+  CanonicalFlowEndpoint,
   FlowLayoutExecutionContext,
   FlowLayoutElementOutput,
   InputFlowLayoutEdge,
@@ -55,7 +55,7 @@ export const resolveFlowEndpointPosition = (
 };
 
 type EndpointRecord = {
-  input: FlowLayoutEndpoint;
+  input: CanonicalFlowEndpoint;
   edgeIndex: number;
   end: 'source' | 'target';
   side: Side;

@@ -214,9 +214,9 @@ The intensity example uses `ctx.mapping.attribute` for linear mapping and clampi
 
 ## Custom position consumption
 
-Custom mathematical mappings declare positional policies by scale type name through `definitions.positionScalePolicies`. `continuity` specifies continuous or discrete positions, while optional `allowsBaseline` controls zero-baseline permission (allowed by default; nonlinear scales may explicitly set `false`). A custom mapping without a policy cannot drive a coordinate role. Once declared, the policy applies across all position roles. Register the mathematical definition through `definitions.scales` and its positional policy through `definitions.positionScalePolicies`.
+Custom mathematical mappings declare positional descriptors by scale type name through `definitions.positionScaleDescriptors`. `continuity` specifies continuous or discrete positions, while optional `allowsBaseline` controls zero-baseline permission (allowed by default; nonlinear scales may explicitly set `false`). A custom mapping without a descriptor cannot drive a coordinate role. Once declared, the descriptor applies across all position roles. Register the mathematical definition through `definitions.scales` and its positional descriptor through `definitions.positionScaleDescriptors`.
 
-The ease-position mapping adjusts positions with an exponent. `easePositionScalePolicies` explicitly accepts it as a continuous position mapping. The existing color channel consumes the brand-color mapping without an additional channel definition. Change the exponent to observe the position mapping.
+The ease-position mapping adjusts positions with an exponent. `easePositionScaleDescriptors` explicitly accepts it as a continuous position mapping. The existing color channel consumes the brand-color mapping without an additional channel definition. Change the exponent to observe the position mapping.
 
 <ComponentPreview
   files={['scale-custom', 'scale-custom.preview.tsx', 'scale-custom.definition.ts', 'scale-custom.data.ts']}
@@ -295,11 +295,11 @@ These are the entries used across the examples on this page. See the [API Refere
         'Maps registered custom channel names to IRPlotChannel bindings. A string value names a field in Source.',
     },
     {
-      name: 'definitions.positionScalePolicies',
+      name: 'definitions.positionScaleDescriptors',
       kind: 'property',
-      type: 'Readonly<Record<string, PositionScalePolicy>>',
+      type: 'Readonly<Record<string, PositionScaleDescriptor>>',
       description:
-        'Declares positional axis policies (continuity, allowsBaseline, etc.) for custom mathematical scale types registered via definitions.scales, shared across all position roles.',
+        'Declares positional axis descriptors (continuity, allowsBaseline, etc.) for custom mathematical scale types registered via definitions.scales, shared across all position roles.',
     },
   ]}
 />

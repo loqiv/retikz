@@ -1,7 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
-import type { ResolvedThemeTokens } from '../../shared';
+import type { CanonicalThemeTokens } from '../../shared';
 import { resolveGraphicOpacity, resolveDropShadow, resolveDashPattern } from '../style';
 import { resolveColorToken, resolveStrokeToken } from '../theme-tokens';
 import type { PatternLineResolution, InputPaintResolution } from './types';
@@ -12,7 +12,7 @@ type BindStroke = (
   channel?: 'fill' | 'stroke',
 ) => InputPaintResolution | undefined;
 
-const hasOwn = (value: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(value, key);
+const hasOwn = Object.hasOwn;
 
 /** 提取图案顶层的线型覆盖，保留字段省略语义 */
 const lineStyleInputOf = (spec: IRPatternPaint): IRPatternLineStyle => ({
@@ -35,7 +35,7 @@ export const resolvePatternLineStyle = (
   base: PatternLineResolution,
   override: IRPatternLineStyle,
   bindStroke: BindStroke,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   fieldPath: PropertyPath,
 ): PatternLineResolution => {
   const resolved: PatternLineResolution = {
@@ -70,7 +70,7 @@ export const resolvePatternBaseStyle = (
   spec: IRPatternPaint,
   defaultColor: string,
   bindStroke: BindStroke,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   fieldPath: PropertyPath,
 ): PatternLineResolution =>
   resolvePatternLineStyle(

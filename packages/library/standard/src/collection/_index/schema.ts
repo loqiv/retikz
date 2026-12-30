@@ -22,7 +22,7 @@ const CollectionIndexBaseSchema = strictObject({
 });
 
 /** 集合外侧索引条配置 */
-export const CollectionIndexOptionsSchema = union([
+export const CollectionIndexConfigSchema = union([
   CollectionIndexBaseSchema.extend({
     start: NonNegativeIntegerSchema.default(0).describe('First displayed index; not cell identity.'),
     labels: never().optional().describe('Not accepted in this input branch.'),

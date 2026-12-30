@@ -37,7 +37,7 @@ const layoutOf = (
     boundary: resolution.boundary,
     ...layoutNode(resolution, {
       measureText,
-      positionContext: createPositionEvaluateContext({ lookupReference: () => undefined, nodeDistance: 24 }),
+      positionContext: createPositionEvaluateContext({ lookupReference: () => undefined, positionDistance: 24 }),
       ...context,
     }).overall,
   };
@@ -82,7 +82,7 @@ describe('CompiledNodeLayout 边界/形状', () => {
         warn,
         irPath: ['children', 0],
         positionContext: createPositionEvaluateContext({
-          nodeDistance: 24,
+          positionDistance: 24,
           lookupReference: () => ({ state: 'resolved', geometry: { position: [100, 0] } }),
         }),
       },

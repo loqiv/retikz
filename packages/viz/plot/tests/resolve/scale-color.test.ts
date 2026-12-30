@@ -1,25 +1,25 @@
 import type { IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const cartOpts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions = {},
+  options: PlotLowerOptions = {},
 ): IRScope =>
   lowerPlotCandidate(spec, datasets, { textMeasurer: measureLabel, ...cartOpts, ...options }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions = {},
+  options: PlotLowerOptions = {},
 ): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
 
 const nodeFills = (layer: IRScope): Array<string | undefined> => {

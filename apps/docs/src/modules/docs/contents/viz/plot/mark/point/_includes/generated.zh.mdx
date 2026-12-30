@@ -16,6 +16,7 @@
 | `defaultColorIndex?`  | `number`                                                                                                                            | —      | —                                                                 |
 | `encodings`           | `InputPlotPointMark['encodings']`                                                                                                   | —      | —                                                                 |
 | `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
+| `lower?`              | `string \| { name: string; params?: Record<string, JsonValue> \| undefined; }`                                                      | —      | —                                                                 |
 | `properties?`         | `InputPlotPointMark['properties']`                                                                                                  | —      | —                                                                 |
 | `resolveLabel?`       | `LabelResolver`                                                                                                                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
 | `transforms?`         | `InputPlotPointMark['transforms']`                                                                                                  | —      | —                                                                 |
@@ -117,7 +118,7 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={156}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={139}>PointMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={145}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={128}>PointMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -152,7 +153,7 @@ export type IRPlotPointMark = ZodInput<typeof PointMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={83}>MarkNodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={99}>MarkNodeLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkNodeLabelSchema"

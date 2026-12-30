@@ -19,19 +19,19 @@ const runCustom = (definition: AnyCellVisualScaleDefinition, values: ReadonlyArr
   });
 
 describe('Cell 视觉秤运行时防护', () => {
-  it('传递分离的递归冻结选项并信任确切的 schema 转换输出', () => {
+  it('传递分离的递归冻结参数并信任确切的 schema 转换输出', () => {
     const input = { nested: { colors: ['red'] } };
     let observed: unknown;
     const inspect = defineCellVisualScale({
-      name: 'inspect-options',
-      optionsSchema: strictObject({ nested: strictObject({ colors: array(string()) }) }),
-      resolve: options => {
-        observed = options;
-        return { of: () => options.nested.colors[0], legendForm: 'swatch', domain: [1], range: ['red'] };
+      name: 'inspect-params',
+      paramsSchema: strictObject({ nested: strictObject({ colors: array(string()) }) }),
+      resolve: params => {
+        observed = params;
+        return { of: () => params.nested.colors[0], legendForm: 'swatch', domain: [1], range: ['red'] };
       },
     });
     const scale = resolveCellVisualScale({
-      scaleReference: { name: inspect.name, options: input },
+      scaleReference: { name: inspect.name, params: input },
       values: [1],
       context,
       registry: resolveCellVisualScaleRegistry([inspect]),
@@ -40,18 +40,18 @@ describe('Cell 视觉秤运行时防护', () => {
     expect(scale?.of(1)).toBe('red');
     expect(observed).toEqual(input);
 
-    let transformedOptions: unknown;
+    let transformedParams: unknown;
     const transformed = defineCellVisualScale<JsonObject>({
-      name: 'non-json-options',
-      optionsSchema: strictObject({}).transform(() => ({ run: () => 'x' })) as unknown as ZodType<JsonObject>,
-      resolve: options => {
-        transformedOptions = options;
+      name: 'non-json-params',
+      paramsSchema: strictObject({}).transform(() => ({ run: () => 'x' })) as unknown as ZodType<JsonObject>,
+      resolve: params => {
+        transformedParams = params;
         return undefined;
       },
     });
 
     expect(runCustom(transformed)).toBeUndefined();
-    expect((transformedOptions as { run: () => string }).run()).toBe('x');
+    expect((transformedParams as { run: () => string }).run()).toBe('x');
   });
 
   it('保留解析结果数组而不探测求值器', () => {
@@ -60,7 +60,7 @@ describe('Cell 视觉秤运行时防护', () => {
     const range = ['red', 'blue'];
     const definition = defineCellVisualScale({
       name: 'lifecycle',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       resolve: () => ({
         of: value => {
           calls += 1;
@@ -87,7 +87,7 @@ describe('Cell 视觉秤运行时防护', () => {
     let evaluatorReads = 0;
     const definition = defineCellVisualScale({
       name: 'captured-evaluator',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       resolve: () => ({
         get of() {
           evaluatorReads += 1;
@@ -113,7 +113,7 @@ describe('Cell 视觉秤运行时防护', () => {
   ] as const)('拒绝格式错误的解析结果 %j', (partial, message) => {
     const invalid = defineCellVisualScale({
       name: `invalid-${String(partial.legendForm)}-${partial.range.length}-${partial.domain.length}`,
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       resolve: () => ({ of: () => 'red', ...partial }),
     });
 
@@ -124,7 +124,7 @@ describe('Cell 视觉秤运行时防护', () => {
     let calls = 0;
     const definition = defineCellVisualScale({
       name: 'output-guard',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       resolve: () => ({
         of: () => (++calls === 1 ? 'not-a-color' : 'blue'),
         legendForm: 'swatch',

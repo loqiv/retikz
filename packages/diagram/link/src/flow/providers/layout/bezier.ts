@@ -4,14 +4,14 @@ import { curve, DEFAULT_EPSILON } from '@retikz/math';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
   FlowBezierRoute,
   FlowBezierRouting,
   FlowLayoutElementOutput,
   FlowLayoutExecutionContext,
   InputFlowLayoutEdge,
   FlowLayoutEdgeOutput,
-  FlowLayoutRouting,
+  CanonicalFlowRouting,
 } from '../../contract';
 import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals } from '../../shared';
 import type { FlowEdgeEndpoints } from './endpoints';
@@ -19,7 +19,7 @@ import type { flowEdgeObstacles } from './geometry';
 import { createFlowBezierCurve, flowRouteLabelBounds } from './geometry';
 
 /** 判断一条路由配置是否需要由布局进行自动候选择优（如未指定折点的正交路由、自动贝塞尔或自动弯曲） */
-export const isFlowAutomaticRouting = (routing: FlowLayoutRouting): boolean =>
+export const isFlowAutomaticRouting = (routing: CanonicalFlowRouting): boolean =>
   routing.kind === 'orthogonal'
     ? routing.turnPosition === undefined
     : routing.kind === 'curve'
@@ -172,7 +172,7 @@ export const evaluateFlowBezierConflicts = (
 export const selectFlowBezierRoute = (
   initial: FlowBezierRoute,
   relation: InputFlowLayoutEdge,
-  layout: CanonicalFlowLayoutOptions,
+  layout: CanonicalFlowLayoutConfig,
   obstacles: ReturnType<typeof flowEdgeObstacles>,
   labels: ReturnType<typeof flowPriorLabelReservations>,
 ): Omit<FlowLayoutEdgeOutput, 'source' | 'target'> => {

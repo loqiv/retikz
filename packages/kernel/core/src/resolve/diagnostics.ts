@@ -1,4 +1,5 @@
 import type { PropertyPath } from '@retikz/foundation';
+import type { core as zodCore } from 'zod';
 
 import type { CompileOccurrenceLocator } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
@@ -123,6 +124,77 @@ const readOrdinaryError = (thrown: unknown): { ordinary: boolean; message?: stri
 export const safeErrorMessage = (thrown: unknown, fallback: string): string => {
   const inspected = readOrdinaryError(thrown);
   return inspected.message ?? fallback;
+};
+
+/** 递归解包嵌套 `invalid_key` / `invalid_union` 后的精准诊断条目 */
+export type UnwrappedZodIssue = Readonly<{
+  issue: zodCore.$ZodIssue;
+  path: ReadonlyArray<PropertyKey>;
+}>;
+
+const isDiscriminatorField = (key: PropertyKey): boolean => key === 'type' || key === 'kind';
+
+const isRootTypeMismatch = (issue: zodCore.$ZodIssue): boolean => {
+  if (issue.path.length === 0 && issue.code === 'invalid_type') return true;
+  if (
+    issue.path.length === 1 &&
+    isDiscriminatorField(issue.path[0]) &&
+    (issue.code === 'invalid_value' || issue.code === 'invalid_type' || issue.code === 'custom')
+  ) {
+    return true;
+  }
+  if (issue.code === 'invalid_union') {
+    return (
+      issue.errors.length > 0 && issue.errors.every(branch => branch.length > 0 && branch.every(isRootTypeMismatch))
+    );
+  }
+  return false;
+};
+
+/** 递归解包嵌套 `invalid_key` / `invalid_union` 错误并累积完整路径，保留内置自愈 Token 拼写建议与精确子路径 */
+export const unwrapZodIssue = (
+  issue: zodCore.$ZodIssue,
+  prefix: ReadonlyArray<PropertyKey> = [],
+): UnwrappedZodIssue => {
+  const currentPath = issue.path.length > 0 ? [...prefix, ...issue.path] : prefix;
+  if (issue.code === 'invalid_key' && issue.issues.length > 0) {
+    return unwrapZodIssue(issue.issues[0], currentPath);
+  }
+  if (issue.code === 'unrecognized_keys' && issue.keys.length > 0) {
+    return { issue, path: [...currentPath, issue.keys[0]] };
+  }
+  if (issue.code !== 'invalid_union') {
+    return { issue, path: currentPath };
+  }
+
+  const candidates: Array<UnwrappedZodIssue> = [];
+  for (const branch of issue.errors) {
+    if (branch.length === 0 || branch.every(isRootTypeMismatch)) continue;
+    candidates.push(unwrapZodIssue(branch[0], currentPath));
+  }
+
+  if (candidates.length === 0) return { issue, path: currentPath };
+  if (candidates.length === 1) return candidates[0];
+
+  let best = candidates[0];
+  for (let index = 1; index < candidates.length; index += 1) {
+    const next = candidates[index];
+    if (next.path.length > best.path.length) {
+      best = next;
+      continue;
+    }
+    if (next.path.length === best.path.length) {
+      const nextConcrete = next.issue.code !== 'invalid_union';
+      const bestConcrete = best.issue.code !== 'invalid_union';
+      if (
+        (nextConcrete && !bestConcrete) ||
+        (nextConcrete && bestConcrete && next.issue.message.includes('Did you mean'))
+      ) {
+        best = next;
+      }
+    }
+  }
+  return best;
 };
 
 /** 将抛出的值转成诊断文字；无法安全读取的对象使用 fallback，避免诊断过程再次抛错 */

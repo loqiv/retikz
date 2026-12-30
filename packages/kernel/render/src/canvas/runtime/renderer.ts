@@ -35,9 +35,11 @@ import {
   collectCanvasImageHrefs,
   createBitmap,
   getDevicePixelRatio,
+  observeHostThemeAncestors,
   paintBitmap,
   paintBitmapRegion,
   readCanvasHostStyle,
+  sceneUsesCssVars,
 } from './surface';
 
 type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
@@ -91,13 +93,23 @@ class CanvasRenderer {
       devicePixelRatio: getDevicePixelRatio(options.devicePixelRatio),
     };
     const onRedraw = () => this.redraw();
+    const onThemeMutation = (records: ReadonlyArray<MutationRecord>) => {
+      const committed = this.committed.snapshot;
+      if (committed === undefined) return;
+      const docRoot = this.host.ownerDocument.documentElement;
+      const isExplicitThemeSignal = records.some(
+        record => record.target === docRoot || record.attributeName === 'data-theme',
+      );
+      if (!isExplicitThemeSignal && !sceneUsesCssVars(committed.scene)) {
+        const nextStyle = readCanvasHostStyle(this.host);
+        if (isJsonStructurallyEqual(this.committed.hostStyle, nextStyle)) return;
+      }
+      this.redraw();
+    };
     this.imageLoader = new CanvasImageLoader(onRedraw);
     this.getImage = href => this.imageLoader.ensureImage(href);
-    this.themeObserver = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(onRedraw);
-    this.themeObserver?.observe(host.ownerDocument.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme', 'style'],
-    });
+    this.themeObserver = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(onThemeMutation);
+    if (this.themeObserver !== undefined) observeHostThemeAncestors(this.themeObserver, host);
   }
 
   /** 准备一次提交事务，按变更复杂度选择空补丁短路、纯水合更新、脏区增量或全量提交 */

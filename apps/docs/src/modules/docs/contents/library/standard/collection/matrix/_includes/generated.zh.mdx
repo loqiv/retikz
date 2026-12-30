@@ -230,7 +230,7 @@ export type MatrixCellProps = CellMarkerProps;
 
 **直接调用**
 
-#### <ApiSourceLink label={"matrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={90}>matrix</ApiSourceLink> / <ApiSourceLink label={"InputMatrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={15}>InputMatrix</ApiSourceLink>
+#### <ApiSourceLink label={"matrix"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={90}>matrix</ApiSourceLink> / <ApiSourceLink label={"MatrixOptions"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={15}>MatrixOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -308,9 +308,9 @@ export type MatrixCellProps = CellMarkerProps;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const matrix: (input: InputMatrix) => InputEmbed<InputMatrix>;
+export declare const matrix: (options: MatrixOptions) => InputEmbed<MatrixOptions>;
 
-export type InputMatrix = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand'> &
+export type MatrixOptions = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand'> &
   (
     | {
         items: Array<Array<string | InputCell>>;
@@ -340,7 +340,7 @@ export type InputMatrix = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
 #### <ApiSourceLink label={"matrixInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/matrix.ts"} startLine={51}>matrixInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix>;
+export declare const matrixInputEmbedAdapter: InputEmbedAdapter<MatrixOptions>;
 ```
 
 **持久化配置**
@@ -502,7 +502,7 @@ export type IRMatrix = Omit<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;
+export type IRMatrixAxisIndex = input<typeof CollectionIndexConfigSchema>;
 ```
 
 </DocTab>

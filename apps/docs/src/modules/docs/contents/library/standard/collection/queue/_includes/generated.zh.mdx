@@ -205,7 +205,7 @@ export type QueueItemProps = CellMarkerProps<IRCell['layout']>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={88}>queue</ApiSourceLink> / <ApiSourceLink label={"InputQueue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={15}>InputQueue</ApiSourceLink>
+#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={88}>queue</ApiSourceLink> / <ApiSourceLink label={"QueueOptions"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={15}>QueueOptions</ApiSourceLink>
 
 items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRQueue，namespace 与 type 由 adapter 补齐
 
@@ -231,8 +231,8 @@ items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余�
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
 | `transforms?`     | `IRQueue['transforms']`                                                                                                                                                                                            | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
-| `input` (参数)    | `InputQueue`                                                                                                                                                                                                       | —       | 使用显式单元格、JSON 数组或示意骨架的 Queue 输入                                     |
-| 返回值            | `InputEmbed<InputQueue>`                                                                                                                                                                                           | —       | 持有原始 input 引用的 embed；内容归一与校验在后续 adapter 和编译阶段执行             |
+| `input` (参数)    | `QueueOptions`                                                                                                                                                                                                     | —       | 使用显式单元格、JSON 数组或示意骨架的 Queue 输入                                     |
+| 返回值            | `InputEmbed<QueueOptions>`                                                                                                                                                                                         | —       | 持有原始 input 引用的 embed；内容归一与校验在后续 adapter 和编译阶段执行             |
 
 </ApiTable>
 
@@ -288,9 +288,9 @@ items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余�
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const queue: (input: InputQueue) => InputEmbed<InputQueue>;
+export declare const queue: (options: QueueOptions) => InputEmbed<QueueOptions>;
 
-export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
+export type QueueOptions = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         items: Array<string | InputCell<IRCell>>;
@@ -320,7 +320,7 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
 #### <ApiSourceLink label={"queueInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={50}>queueInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
+export declare const queueInputEmbedAdapter: InputEmbedAdapter<QueueOptions>;
 ```
 
 **持久化配置**

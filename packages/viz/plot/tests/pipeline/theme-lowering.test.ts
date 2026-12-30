@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
 import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
@@ -16,7 +16,7 @@ const ROWS = [
   { x: 2, y: 3, city: 'C', value: 100 },
 ];
 
-const expandOf = (spec: IRPlot, extra: PlotsLoweringOptions = {}): IRScope =>
+const expandOf = (spec: IRPlot, extra: PlotLowerOptions = {}): IRScope =>
   lowerPlotCandidate(spec, { d: ROWS }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, ...extra })
     .child as IRScope;
 

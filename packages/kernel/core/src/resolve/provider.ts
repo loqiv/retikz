@@ -3,13 +3,14 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { core, ZodType } from 'zod';
 import { ZodError } from 'zod';
 
-import type { IRElementParticipation } from '../schemas';
+import type { IRClassValue, IRElementParticipation } from '../schemas';
 import {
   createLayoutProbeRecoverableError,
   safeThrownDetail,
   createContractViolationError,
   isFatalProbeError,
   isLayoutProbeRecoverableError,
+  unwrapZodIssue,
 } from './diagnostics';
 
 /** 扩展定义的输入数据与校验、诊断配置 */
@@ -44,16 +45,15 @@ export const parseProviderPayload = <TOutput>({
     return schema.parse(value, parseContext);
   } catch (error) {
     if (isFatalProbeError(error) || isLayoutProbeRecoverableError(error)) throw error;
-    const message = safeThrownDetail(error);
+    const issue = error instanceof ZodError ? error.issues[0] : undefined;
+    const unwrapped = issue !== undefined ? unwrapZodIssue(issue) : undefined;
+    const detail = unwrapped !== undefined ? unwrapped.issue.message : safeThrownDetail(error);
     const locator: PropertyPath =
-      error instanceof ZodError
-        ? [
-            ...irPath,
-            ...(error.issues[0]?.path ?? []).map(segment => (typeof segment === 'symbol' ? String(segment) : segment)),
-          ]
+      unwrapped !== undefined
+        ? [...irPath, ...unwrapped.path.map(segment => (typeof segment === 'symbol' ? String(segment) : segment))]
         : irPath;
     throw createLayoutProbeRecoverableError(
-      `${capability} '${providerName}' failed ${payloadName} validation at ${formatPropertyPath(locator)}: ${message}`,
+      `${capability} '${providerName}' failed ${payloadName} validation at ${formatPropertyPath(locator)}: ${detail}`,
       { cause: error, providerKey: providerName, irPath },
     );
   }
@@ -77,8 +77,10 @@ export const guardProviderOutput = <T>(owner: string, validate: () => T): T => {
 };
 
 /** 外层策略由编译器消费，不进入第三方严格的领域 schema */
-export const extractProviderElementPayload = <TElement extends IRElementParticipation>(source: TElement) => {
-  if (!('paintOnly' in source) && !('pointerEvents' in source)) return source;
-  const { paintOnly: _paintOnly, pointerEvents: _pointerEvents, ...payload } = source;
+export const extractProviderElementPayload = <TElement extends IRElementParticipation & { class?: IRClassValue }>(
+  source: TElement,
+) => {
+  if (!('paintOnly' in source) && !('pointerEvents' in source) && !('class' in source)) return source;
+  const { class: _class, paintOnly: _paintOnly, pointerEvents: _pointerEvents, ...payload } = source;
   return payload;
 };

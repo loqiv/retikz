@@ -17,17 +17,25 @@ import type { IRStyleDefaults, IRThemeTokens } from '../../schemas';
 import type { PlainCssColorValue } from '../../shared';
 import { ThemeMode } from '../../shared';
 
+/** 前八项优先保证类别区分，后八项补充剩余色相空间 */
+const categoricalHues = [210, 30, 150, 330, 190, 10, 50, 270, 100, 240, 300, 350, 75, 125, 170, 225] as const;
+
 type CategoricalTone = Readonly<{
   saturation: number;
   lightness: number;
 }>;
 
-/** 前八项优先保证类别区分，后八项补充剩余色相空间 */
-const categoricalHues = [210, 30, 150, 330, 190, 10, 50, 270, 100, 240, 300, 350, 75, 125, 170, 225] as const;
-
 const buildCategoricalTones = (
   values: ReadonlyArray<readonly [saturation: number, lightness: number]>,
 ): ReadonlyArray<CategoricalTone> => values.map(([saturation, lightness]) => ({ saturation, lightness }));
+
+const deepFreezeOwned = <TValue>(value: TValue): TValue => {
+  if (value === null || typeof value !== 'object') return value;
+  for (const entry of Object.values(value as Record<string, unknown>)) {
+    deepFreezeOwned(entry);
+  }
+  return Object.freeze(value);
+};
 
 /** 默认 baseline 按公共 Hue 索引维护独立色调，并为明暗模式分别适配 */
 const categoricalTones: Readonly<Record<ThemeMode, ReadonlyArray<CategoricalTone>>> = {
@@ -176,7 +184,7 @@ export const BUILTIN_DARK_TOKENS: IRThemeTokens = {
 };
 
 /** Core 内置图元默认样式基线（直接引用抽象 Token，随 `mode` 自动响应明暗主题） */
-export const BUILTIN_DEFAULTS: IRStyleDefaults = {
+export const BUILTIN_DEFAULTS: IRStyleDefaults = deepFreezeOwned({
   style: {
     opacity: 1,
     lineCap: PathLineCap.Butt,
@@ -235,4 +243,4 @@ export const BUILTIN_DEFAULTS: IRStyleDefaults = {
       positionMode: PathPositionMode.Length,
     },
   },
-};
+});

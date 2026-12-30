@@ -27,7 +27,7 @@ const compileTestNode = (
     registerPaint: createPaintRegistry(shared.layout.round).register,
     measureText: shared.host.measureText,
     positionContext: createPositionEvaluateContext({
-      nodeDistance: 24,
+      positionDistance: 24,
       lookupReference: () => undefined,
     }),
   };

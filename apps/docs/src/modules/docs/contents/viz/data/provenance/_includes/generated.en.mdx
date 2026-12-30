@@ -331,41 +331,7 @@ export type DataSourceIdentity = {
 
 #### <ApiSourceLink label={"DataLineageEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={153}>DataLineageEvent</ApiSourceLink>
 
-<DocTabs defaultValue="source">
-
-<DocTab value="source" label="Members · Source">
-
-<ApiTable>
-
-| Member            | Type                 | Default | Description                        |
-| ----------------- | -------------------- | ------- | ---------------------------------- |
-| `kind`            | `'source'`           | —       | Event kind discriminator           |
-| `rowCount`        | `number`             | —       | Number of input rows               |
-| `sourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of input rows |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="transformStep" label="Members · Transform step">
-
-<ApiTable>
-
-| Member                  | Type                 | Default | Description                                                        |
-| ----------------------- | -------------------- | ------- | ------------------------------------------------------------------ |
-| `inputFields`           | `Array<string>`      | —       | Input fields declared as read by the transform                     |
-| `inputRowCount`         | `number`             | —       | Row count before the transform                                     |
-| `inputSourceIdentity?`  | `DataSourceIdentity` | —       | Source index summary of input rows                                 |
-| `kind`                  | `'transformStep'`    | —       | Event kind discriminator                                           |
-| `operationIndex`        | `number`             | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`         | `string`             | —       | Transform operation kind name                                      |
-| `outputFields`          | `Array<string>`      | —       | Output fields declared as produced by the transform                |
-| `outputRowCount`        | `number`             | —       | Row count after the transform                                      |
-| `outputSourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of output rows                                |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="fieldFlow">
 
 <DocTab value="fieldFlow" label="Members · Field flow">
 
@@ -402,6 +368,22 @@ export type DataSourceIdentity = {
 
 </DocTab>
 
+<DocTab value="rowSample" label="Members · Row sample">
+
+<ApiTable>
+
+| Member           | Type                  | Default | Description                                                        |
+| ---------------- | --------------------- | ------- | ------------------------------------------------------------------ |
+| `kind`           | `'rowSample'`         | —       | Event kind discriminator                                           |
+| `operationIndex` | `number`              | —       | Zero-based index of the current transform in the declaration array |
+| `operationKind`  | `string`              | —       | Transform operation kind name                                      |
+| `phase`          | `'input' \| 'output'` | —       | Sampling timing: before transform input or after transform output  |
+| `rows`           | `Array<DataRecord>`   | —       | Sample rows trimmed to the allowlisted fields and row limit        |
+
+</ApiTable>
+
+</DocTab>
+
 <DocTab value="selectorOperation" label="Members · Selector operation">
 
 <ApiTable>
@@ -421,17 +403,35 @@ export type DataSourceIdentity = {
 
 </DocTab>
 
-<DocTab value="rowSample" label="Members · Row sample">
+<DocTab value="source" label="Members · Source">
 
 <ApiTable>
 
-| Member           | Type                  | Default | Description                                                        |
-| ---------------- | --------------------- | ------- | ------------------------------------------------------------------ |
-| `kind`           | `'rowSample'`         | —       | Event kind discriminator                                           |
-| `operationIndex` | `number`              | —       | Zero-based index of the current transform in the declaration array |
-| `operationKind`  | `string`              | —       | Transform operation kind name                                      |
-| `phase`          | `'input' \| 'output'` | —       | Sampling timing: before transform input or after transform output  |
-| `rows`           | `Array<DataRecord>`   | —       | Sample rows trimmed to the allowlisted fields and row limit        |
+| Member            | Type                 | Default | Description                        |
+| ----------------- | -------------------- | ------- | ---------------------------------- |
+| `kind`            | `'source'`           | —       | Event kind discriminator           |
+| `rowCount`        | `number`             | —       | Number of input rows               |
+| `sourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of input rows |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="transformStep" label="Members · Transform step">
+
+<ApiTable>
+
+| Member                  | Type                 | Default | Description                                                        |
+| ----------------------- | -------------------- | ------- | ------------------------------------------------------------------ |
+| `inputFields`           | `Array<string>`      | —       | Input fields declared as read by the transform                     |
+| `inputRowCount`         | `number`             | —       | Row count before the transform                                     |
+| `inputSourceIdentity?`  | `DataSourceIdentity` | —       | Source index summary of input rows                                 |
+| `kind`                  | `'transformStep'`    | —       | Event kind discriminator                                           |
+| `operationIndex`        | `number`             | —       | Zero-based index of the current transform in the declaration array |
+| `operationKind`         | `string`             | —       | Transform operation kind name                                      |
+| `outputFields`          | `Array<string>`      | —       | Output fields declared as produced by the transform                |
+| `outputRowCount`        | `number`             | —       | Row count after the transform                                      |
+| `outputSourceIdentity?` | `DataSourceIdentity` | —       | Source index summary of output rows                                |
 
 </ApiTable>
 
@@ -697,7 +697,7 @@ A synchronous throw interrupts execution. The recorder rethrows `RetikzDataError
 
 | Category   | Name    | Type / signature   | Description                                                     |
 | ---------- | ------- | ------------------ | --------------------------------------------------------------- |
-| Parameters | `event` | `DataLineageEvent` | Data lineage event emitted for this step                        |
+| Parameters | `event` | `DataLineageEvent` | —                                                               |
 | Returns    | —       | `void`             | The recorder ignores return values and does not await promises. |
 
 </ApiTable>

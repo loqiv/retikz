@@ -14,21 +14,21 @@ Source 保留字符串或对象配置以及稀疏覆盖，factory 不填默认�
 
 | 成员                 | 类型                                                                                                                                          | 默认值 | 说明                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `animations?`        | `InputTree['animations']`                                                                                                                     | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `animations?`        | `TreeOptions['animations']`                                                                                                                   | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
 | `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
 | `children?`          | `never`                                                                                                                                       | —      | —                                                                                    |
 | `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                      |
-| `defaultConnection?` | `InputTree['defaultConnection']`                                                                                                              | —      | 父子连接配置；false 隐藏，默认无箭头直线                                             |
-| `defaultNode?`       | `InputTree['defaultNode']`                                                                                                                    | —      | 所有节点的稀疏形状、外观与布局覆盖                                                   |
-| `defaults?`          | `InputTree['defaults']`                                                                                                                       | —      | 后代默认值通道及继承屏障                                                             |
+| `defaultConnection?` | `TreeOptions['defaultConnection']`                                                                                                            | —      | 父子连接配置；false 隐藏，默认无箭头直线                                             |
+| `defaultNode?`       | `TreeOptions['defaultNode']`                                                                                                                  | —      | 所有节点的稀疏形状、外观与布局覆盖                                                   |
+| `defaults?`          | `TreeOptions['defaults']`                                                                                                                     | —      | 后代默认值通道及继承屏障                                                             |
 | `id?`                | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                  |
-| `label?`             | `InputTree['label']`                                                                                                                          | —      | 容器附属标签，通过 position 与 distance 定位                                         |
+| `label?`             | `TreeOptions['label']`                                                                                                                        | —      | 容器附属标签，通过 position 与 distance 定位                                         |
 | `layout?`            | `{ direction?: "right" \| "left" \| "down" \| "up" \| undefined; levelGap?: number \| undefined; siblingGap?: number \| undefined; }`         | —      | 四向排列及层间、子树间净距                                                           |
 | `localNamespace?`    | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
 | `meta?`              | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
 | `position?`          | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
-| `root`               | `InputTree['root']`                                                                                                                           | —      | 文字叶节点、对象配置或 null 空树                                                     |
-| `transforms?`        | `InputTree['transforms']`                                                                                                                     | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `root`               | `TreeOptions['root']`                                                                                                                         | —      | 文字叶节点、对象配置或 null 空树                                                     |
+| `transforms?`        | `TreeOptions['transforms']`                                                                                                                   | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
 | `zIndex?`            | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
 
 </ApiTable>
@@ -42,7 +42,7 @@ export declare const Tree: {
   (props: TreeProps, context?: any): React.ReactNode;
 };
 
-export type TreeProps = InputTree & {
+export type TreeProps = TreeOptions & {
   children?: never;
 };
 ```
@@ -53,18 +53,18 @@ export type TreeProps = InputTree & {
 
 **直接调用**
 
-#### <ApiSourceLink label={"tree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={26}>tree</ApiSourceLink> / <ApiSourceLink label={"InputTree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={9}>InputTree</ApiSourceLink>
+#### <ApiSourceLink label={"tree"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={26}>tree</ApiSourceLink> / <ApiSourceLink label={"TreeOptions"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={9}>TreeOptions</ApiSourceLink>
 
 ```ts
-export declare const tree: (input: InputTree) => InputEmbed<InputTree>;
+export declare const tree: (options: TreeOptions) => InputEmbed<TreeOptions>;
 
-export type InputTree = Omit<IRTree, 'namespace' | 'type'>;
+export type TreeOptions = Omit<IRTree, 'namespace' | 'type'>;
 ```
 
 #### <ApiSourceLink label={"treeInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/tree.ts"} startLine={12}>treeInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const treeInputEmbedAdapter: InputEmbedAdapter<InputTree>;
+export declare const treeInputEmbedAdapter: InputEmbedAdapter<TreeOptions>;
 ```
 
 **持久化配置**

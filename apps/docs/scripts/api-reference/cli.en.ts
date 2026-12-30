@@ -1,7 +1,7 @@
 /** @retikz/cli 中文 JSDoc 的审阅后英文投影 */
 const translations: Readonly<Record<string, string>> = {
-  '机器诊断；path 缺省表示没有可靠的 IR 位置，空串指根':
-    'Machine diagnostic; an omitted path means no reliable IR location, while an empty string points to the root',
+  'CLI 输出的结构化诊断，path 缺省表示没有可靠的 IR 位置，空串指根':
+    'Structured diagnostic emitted by the CLI; an omitted path means no reliable IR location, while an empty string points to the root',
   稳定诊断码: 'Stable diagnostic code',
   面向调用方的诊断消息: 'Diagnostic message for the caller',
   '指向原始 IR 位置的 JSON Pointer；缺省表示无可靠位置，空串指根':

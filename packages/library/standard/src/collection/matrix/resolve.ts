@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 
 import { createDataCell, DEFAULT_DATA_EXPAND } from '../_cell/data';
 import { resolveCell } from '../_cell/resolve';
@@ -40,7 +40,7 @@ export type CanonicalMatrix = Omit<
 };
 
 /** 将矩阵声明解析为规范化模型，展开显式单元格、JSON 数据或骨架输入，补齐默认行列间距与索引配置，并按 `cellIdMode` 处理单元格标识与别名 */
-export const resolveMatrix = (source: IRMatrix, spacing?: ResolvedSpacingScale): CanonicalMatrix => {
+export const resolveMatrix = (source: IRMatrix, spacing?: CanonicalSpacingScale): CanonicalMatrix => {
   const {
     items,
     data,

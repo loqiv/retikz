@@ -136,14 +136,14 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
 
 <ZodSchema
   name="TablePresentationReferenceSchema"
-  description="通过注册名选择 Cell presentation provider，并携带由该 provider 校验的 JSON options。"
+  description="通过注册名选择 Cell presentation provider，并携带由该 provider 校验的 JSON params。"
   descriptions={{
     name: '精确的已注册 Cell presentation provider 名称；首尾空白不会自动移除。',
-    options: '交给所选 presentation provider 精确 schema 校验的 JSON options。',
+    params: '交给所选 presentation provider 精确 schema 校验的 JSON params。',
   }}
 />
 
-`presentation.name` 必须命中 runtime 注入的 definition；未注册名称或不符合该 provider `optionsSchema` 的 options 会 fail-loud。
+`presentation.name` 必须命中 runtime 注入的 definition；未注册名称或不符合该 provider `paramsSchema` 的 params 会 fail-loud。
 
 ## Formatter、规则与视觉编码
 
@@ -151,10 +151,10 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
 
 <ZodSchema
   name="TableFormatterReferenceSchema"
-  description="通过注册名选择 Cell formatter provider，并携带由该 provider 校验的 JSON options。"
+  description="通过注册名选择 Cell formatter provider，并携带由该 provider 校验的 JSON params。"
   descriptions={{
     name: '精确的已注册 Cell formatter provider 名称；首尾空白不会自动移除。',
-    options: '交给所选 formatter provider 精确 schema 校验的 JSON options。',
+    params: '交给所选 formatter provider 精确 schema 校验的 JSON params。',
   }}
 />
 
@@ -220,7 +220,7 @@ Cell 的 `style.content.defaults.style` 设置内容级联颜色与透明度；`
     channel: '由该 encoding 独占的 Cell backgroundFill 或 contentColor 通道。',
     scale: '已注册 visual scale definition 的引用。',
     'scale.name': '已注册 Table Cell visual scale definition 名称。',
-    'scale.options': '由所选 visual scale definition 校验的 JSON-safe options。',
+    'scale.params': '由所选 visual scale definition 校验的 JSON-safe params。',
     legend: '显式 Legend descriptor opt-in；省略或 false 都不产生 descriptor。',
   }}
 />

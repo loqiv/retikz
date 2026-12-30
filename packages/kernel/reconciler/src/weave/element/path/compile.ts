@@ -1,4 +1,4 @@
-import { bindPathTargets, compilePath, resolvePath } from '@retikz/core';
+import { bindPathTargets, compilePath, hasClassPathChannelColor, resolvePath } from '@retikz/core';
 import type {
   PathResolution,
   PathTargetResolver,
@@ -85,6 +85,7 @@ export const preparePathCompilation = (
     targetsEqual &&
     isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includePaint: false }) &&
     isJsonStructurallyEqual(old.definitionPath, current.definitionPath) &&
+    isJsonStructurallyEqual(old.labelDefaults, current.labelDefaults) &&
     isStrokeBindingsEqual(old.stroke, current.stroke)
   ) {
     prepared.layout = previous.compiled.layout;
@@ -202,12 +203,18 @@ export const executeWeavePath = (
     priorResolve?.context.theme === resolveContext.theme ||
     isJsonStructurallyEqual(priorResolve?.context.theme, resolveContext.theme);
 
+  const samePathDefaults =
+    priorResolve !== undefined &&
+    hasClassPathChannelColor(priorResolve.context.pathDefaults) ===
+      hasClassPathChannelColor(resolveContext.pathDefaults) &&
+    isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveContext.pathDefaults);
+
   // 1. 未命中解析阶段时才创建资源与诊断收集器
   if (
     priorResolve?.value == null ||
     previousCompile?.diagnostics.length !== 0 ||
     !sameTheme ||
-    !isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveContext.pathDefaults) ||
+    !samePathDefaults ||
     !isJsonStructurallyEqual(priorResolve.input, pending.path)
   ) {
     observation = createWeaveObservation(runtime, 'output');
@@ -227,11 +234,7 @@ export const executeWeavePath = (
     sameTheme &&
     isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain);
   // 派生 Path 与手工标签可独立读取宿主默认值，外层显式颜色相同不能证明这些部件仍有效
-  const canRetain =
-    canPrepare &&
-    (canon.stroke !== undefined ||
-      (priorResolve !== undefined &&
-        isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveContext.pathDefaults)));
+  const canRetain = canPrepare && (canon.stroke !== undefined || samePathDefaults);
   // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
   let placed: CompiledPath | undefined;
   if (

@@ -34,7 +34,7 @@ export const ExtensionRegressionPreview: FC<ExtensionRegressionPreviewProps> = p
           id: field,
           field,
           header: field,
-          formatter: { name: 'number', options: { specifier: '.2~f' } },
+          formatter: { name: 'number', params: { specifier: '.2~f' } },
         })),
         caption: i18n.result,
         columnWidth: 78,

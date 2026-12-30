@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { StandardShapeType } from '../_shared';
-import type { ShapeProperties } from '../_shared';
+import type { InputShapeConfig } from '../_shared';
 import { lowerPolygon } from './pipeline';
 import { PolygonSchema } from './schema';
 import type { IRPolygon } from './schema';
@@ -24,7 +24,7 @@ export const polygonDefinition = defineComposite({
  * @param input 省略 `namespace` 与 `type` 的正多边形几何与路径属性
  * @returns 可直接用于 Core 编译的 `IRPolygon` 对象
  */
-export const createPolygon = (input: ShapeProperties<IRPolygon>): IRPolygon => ({
+export const createPolygon = (input: InputShapeConfig<IRPolygon>): IRPolygon => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
   type: StandardShapeType.Polygon,

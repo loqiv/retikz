@@ -1,4 +1,4 @@
-export type { AnchorOwner, AnchorRegistry, MarkAnchorIdentity, MarkTargetResolution } from './anchors';
+export type { AnchorOwner, AnchorRegistry, MarkAnchorIdentity, MarkTargetRegistry } from './anchors';
 export { createAnchorRegistry, createMarkTargetRegistry } from './anchors';
 export { createPlotCompositeDefinitions } from './composite';
 export type { CoordinateAxisEmitOptions, CoordinateGridEmitContext, CoordinateGridEmitOptions } from './guide';
@@ -30,10 +30,10 @@ export type {
 export {
   BUILTIN_MARK_LOWERS,
   buildCellGeometryNode,
-  buildMarkLowerRegistry,
   compiledPathCurveToSteps,
   defineMarkLower,
   lowerCompiledMark,
+  resolveMarkLowerRegistry,
 } from './mark';
 export type { PathCommandsToStepsOptions } from './path-commands';
 export { appendReturnPathSteps, pathCommandsToSteps } from './path-commands';
@@ -50,7 +50,7 @@ export type {
   PlotLayoutOptions,
   PlotLocationCollector,
   PlotLoweredFacts,
-  PlotsLoweringOptions,
+  PlotLowerOptions,
   RenderedDatumFact,
   RenderedPathScopeFact,
   SeriesFallbackScopeFact,

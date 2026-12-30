@@ -40,7 +40,7 @@ import {
   FlexLayoutDirection,
   FlexLayoutWrap,
   GridAutoFlow,
-  GridOverlap,
+  GridOverlapPolicy,
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
   LayoutDistribution,
@@ -67,8 +67,8 @@ import {
 import {
   TableBorderKind,
   TableBorderMode,
-  TableCellFit,
-  TableCellOverflow,
+  TableCellFitPolicy,
+  TableCellOverflowPolicy,
   TableHorizontalAlignment,
   TableStructureKind,
   TableTrackSizeKind,
@@ -173,8 +173,8 @@ export const API_VALUE_REGISTRY = {
   GridAutoFlow: {
     values: Object.values(GridAutoFlow),
   },
-  GridOverlap: {
-    values: Object.values(GridOverlap),
+  GridOverlapPolicy: {
+    values: Object.values(GridOverlapPolicy),
   },
   JitterAxis: {
     values: Object.values(JitterAxis),
@@ -263,11 +263,11 @@ export const API_VALUE_REGISTRY = {
   TableBorderMode: {
     values: Object.values(TableBorderMode),
   },
-  TableCellFit: {
-    values: Object.values(TableCellFit),
+  TableCellFitPolicy: {
+    values: Object.values(TableCellFitPolicy),
   },
-  TableCellOverflow: {
-    values: Object.values(TableCellOverflow),
+  TableCellOverflowPolicy: {
+    values: Object.values(TableCellOverflowPolicy),
   },
   TableHorizontalAlignment: {
     values: Object.values(TableHorizontalAlignment),

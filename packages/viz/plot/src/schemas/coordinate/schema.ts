@@ -6,9 +6,9 @@ import { BuiltinPlotCoordinate } from './constants';
 import { Cartesian1DSchema, Polar1DSchema } from './coordinate-1d';
 import {
   Cartesian2DSchema,
-  Polar2DCellProjectionSchema,
+  Polar2DCellProjectionOptionsSchema,
   Polar2DSchema,
-  Polar2DSegmentProjectionSchema,
+  Polar2DSegmentProjectionOptionsSchema,
 } from './coordinate-2d';
 
 const BUILTIN_COORDINATE_TYPE_SET: ReadonlySet<string> = new Set(Object.values(BuiltinPlotCoordinate));
@@ -39,13 +39,16 @@ export const PlotCoordinateOperationSchema = union([PlotCoordinateSchema, Custom
   'Coordinate operation union: built-in coordinate configs plus custom type open config operations validated by a runtime CoordinateDefinition',
 );
 
-/** 单元投影覆盖配置 */
-export const PlotCellProjectionSchema = union([Polar2DCellProjectionSchema, JsonObjectSchema]).describe(
+/** 单元投影覆写选项 */
+export const PlotCellProjectionOptionsSchema = union([Polar2DCellProjectionOptionsSchema, JsonObjectSchema]).describe(
   'Coordinate cell projection overrides: built-in coordinate cell options or open JSON object validated by the active CoordinateDefinition',
 );
 
-/** 线段与轨迹投影覆盖配置 */
-export const PlotSegmentProjectionSchema = union([Polar2DSegmentProjectionSchema, JsonObjectSchema]).describe(
+/** 线段与轨迹投影覆写选项 */
+export const PlotSegmentProjectionOptionsSchema = union([
+  Polar2DSegmentProjectionOptionsSchema,
+  JsonObjectSchema,
+]).describe(
   'Coordinate segment/polyline projection overrides: built-in coordinate segment options or open JSON object validated by the active CoordinateDefinition',
 );
 
@@ -58,8 +61,8 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 /** 坐标系配置，包含内置坐标系或自定义坐标系 */
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
 
-/** 单元投影覆盖配置：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象 */
-export type IRPlotCellProjection = ZodInput<typeof PlotCellProjectionSchema>;
+/** 单元投影覆写选项：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象 */
+export type IRPlotCellProjectionOptions = ZodInput<typeof PlotCellProjectionOptionsSchema>;
 
-/** 线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象 */
-export type IRPlotSegmentProjection = ZodInput<typeof PlotSegmentProjectionSchema>;
+/** 线段与轨迹投影覆写选项：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象 */
+export type IRPlotSegmentProjectionOptions = ZodInput<typeof PlotSegmentProjectionOptionsSchema>;

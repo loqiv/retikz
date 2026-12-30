@@ -54,7 +54,7 @@ describe('Table 简单编写', () => {
   });
 
   it('保留详细格式化程序、规则、编码和 Source 默认值', () => {
-    const formatter = { name: 'number', options: { maximumFractionDigits: 1 } };
+    const formatter = { name: 'number', params: { maximumFractionDigits: 1 } };
     const rules: NonNullable<DetailTableOptions['rules']> = [
       {
         selector: { fields: ['score'] },
@@ -123,7 +123,7 @@ describe('Table 简单编写', () => {
 
   it('保留手动格式化程序、规则、编码和 Source 默认值', () => {
     const rows: ManualTableOptions['rows'] = [
-      [{ value: 98, formatter: { name: 'number', options: { maximumFractionDigits: 0 } } }],
+      [{ value: 98, formatter: { name: 'number', params: { maximumFractionDigits: 0 } } }],
     ];
     const rules: NonNullable<ManualTableOptions['rules']> = [
       { selector: { cellIds: ['cell.r0.c0'] }, style: { background: { fill: '#fef2f2' } } },
