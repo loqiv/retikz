@@ -4,8 +4,6 @@ import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/founda
 import { isInheritanceEqual, isReferenceGeometryEqual } from '../../../execute';
 import type { WeaveScopeCompileContext } from '../../shared';
 
-export { isInheritanceEqual };
-
 /** 变换内可能含嵌套目标表达式；域内值比较用于消除显式默认值与省略值的差异 */
 const isTransformEqual = (previous: CanonicalScopeTransform, current: CanonicalScopeTransform): boolean =>
   isObjectPropertiesEqual(previous, current) ||

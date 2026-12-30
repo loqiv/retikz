@@ -10,11 +10,10 @@ import type { PropertyPath } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
-import { doReferencesMatch } from '../../../execute';
+import { doReferencesMatch, isInheritanceEqual } from '../../../execute';
 import { createWeaveObservation, restoreWeaveResources } from '../../shared';
 import type { WeaveExecutionResult, WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {
-  isInheritanceEqual,
   isScopeClipEqual,
   isScopeCompileInputsEqual,
   isScopeCompilePropertiesEqual,

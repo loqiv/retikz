@@ -11,6 +11,7 @@ import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/founda
 import { isPaintResolutionEqual } from '../../shared';
 
 const PATH_PAINT_KEYS: ReadonlySet<string> = new Set([
+  'classes',
   'opacity',
   'color',
   'strokeOpacity',

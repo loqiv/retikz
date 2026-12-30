@@ -1,25 +1,24 @@
 import type { AnyCompositeDefinition, IRChild } from '@retikz/core';
 import { createContractViolationError, projectPublishedReference } from '@retikz/core';
-import { createIdAllocator, isJsonStructurallyEqual } from '@retikz/foundation';
+import { createIdAllocator } from '@retikz/foundation';
 
 import {
+  CompileElementExecutor,
   assembleCompileSubtree,
   assembleCoordinate,
   assembleNode,
   assemblePaths,
-  CompileElementExecutor,
   createExecutionInvariantError,
   doReferencesMatch,
   finalizeSceneCompilation,
-  isInheritanceEqual,
   queuePathChild,
   slicePostTransforms,
   withRuntimeOccurrence,
 } from '../../execute';
-import type { CompositeMemoSlot, CompileNamespaceKey } from '../../execute';
+import type { CompileNamespaceKey } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
-import type { WeaveCompositeEntry, WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
+import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import {
   doesContextMatch,
   getOrCreateNamespace,
@@ -27,14 +26,14 @@ import {
   lookupWeaveReference,
   scopeFacts,
 } from './binding';
+import { executeWeaveComposite } from './composite';
 import {
-  prepareWeaveDependencies,
-  prepareWeaveEntry,
   notifyWeaveConsumers,
   notifyWeaveEntry,
+  prepareWeaveDependencies,
+  prepareWeaveEntry,
   prepareWeaveProjection,
 } from './dependency';
-import { createCompositeElementDispatcher, createWeaveCompositeStage } from './dispatcher';
 import {
   appendExecutionOutput,
   appendWeaveOutput,
@@ -47,141 +46,10 @@ import { collectWeaveRootBlocks } from './root-output';
 import { prepareScheduledScope, projectScheduledScope, publishScheduledScope } from './scope';
 import { outputTaskAddress, prepareTaskAddress } from './task';
 import type { WeaveTaskAddress } from './task';
-import type {
-  WeaveElementExecution,
-  WeaveExecutionContext,
-  WeaveExecutionRuntime,
-  WeaveExecutionSelection,
-} from './types';
+import type { WeaveExecutionContext, WeaveExecutionRuntime, WeaveExecutionSelection } from './types';
 
 const consumeEntry = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
   run.selection.pending.delete(entry);
-};
-
-/** 计算作者 Composite，并将本次读取事实留在候选工作区 */
-const executeComposite = (
-  run: WeaveExecutionRuntime,
-  entry: WeaveCompositeEntry,
-  execution: WeaveElementExecution,
-): void => {
-  const {
-    context: { runtime, transaction, paths, shouldCaptureProvenance },
-    selection: { canReuse },
-    rootExecutor,
-    addressed,
-  } = run;
-  const state = transaction.readState(entry);
-  const path = paths.get(entry)!;
-  const previous = entry.current;
-  const compatible =
-    canReuse(entry) &&
-    previous?.origin.own.namespace === state.origin.own.namespace &&
-    previous.origin.own.type === state.origin.own.type;
-  const candidate = transaction.editState(entry);
-  candidate.memo = compatible ? previous.memo : undefined;
-  candidate.declarations = compatible ? previous.declarations : undefined;
-  // 作者仍可对旧声明打补丁。即使新旧类都是纯标签，已编译的子树也不能越过实例类的变化复用
-  const current =
-    compatible && isJsonStructurallyEqual(previous.origin.own.class, state.origin.own.class)
-      ? previous.stage
-      : undefined;
-  const next = createWeaveCompositeStage();
-  candidate.stage = next;
-  execution.executor.output.compositeDispatcher = createCompositeElementDispatcher(
-    current,
-    next,
-    state.parent.type === 'root' ? 'root' : 'nested',
-  );
-  const reads: Array<WeaveReferenceRead> = [];
-  execution.reads = reads;
-  execution.retained = undefined;
-  const namespace = execution.runtime.state.execution.namespaceStack;
-  const rootContext = () => {
-    const frame = execution.frame.context;
-    return [
-      frame.transformChains,
-      frame.layout,
-      frame.pathPrefix,
-      frame.skipGeometries === true,
-      frame.paintOnly || state.origin.own.paintOnly,
-      frame.pointerEvents ?? state.origin.own.pointerEvents,
-      frame.collectPaintGeometry,
-      slot.layoutSummary,
-    ];
-  };
-  const warningCount = runtime.state.workspace.diagnosticCollector.warnings.length;
-  execution.sharedOutput = undefined;
-  const slot: CompositeMemoSlot = {
-    reuseChildren: (tree, artifact) => {
-      const prior = previous?.contribution;
-      if (
-        !current?.closedContext ||
-        !prior ||
-        tree !== previous.declarations ||
-        state.parent.type !== 'root' ||
-        shouldCaptureProvenance ||
-        reads.length ||
-        previous.referenceReads.length ||
-        next.roots.size ||
-        next.pages.size ||
-        prior.diagnostics.length ||
-        runtime.state.workspace.diagnosticCollector.warnings.length !== warningCount ||
-        !isInheritanceEqual(slot.entryInheritance, current.closedContext.entryInheritance) ||
-        !isJsonStructurallyEqual(rootContext(), current.closedContext.inputs) ||
-        prior.bindings.some(binding => namespace.hasLocalName(binding.id))
-      )
-        return false;
-      // ⚡闭合页组成的根输出不再逐页登记；作者回调、memo 和本轮 artifact 仍独立提交
-      const publication =
-        artifact === undefined && prior.output.artifacts.length === 0
-          ? prior
-          : {
-              ...prior,
-              output: { ...prior.output, artifacts: artifact === undefined ? [] : [artifact] },
-            };
-      materializeWeaveContribution(execution.runtime, rootExecutor.output, publication);
-      candidate.stage = current;
-      execution.sharedOutput = publication;
-      return true;
-    },
-    history: compatible ? previous.layoutHistory : undefined,
-    memo: candidate.memo,
-    declarations: candidate.declarations,
-    checkOutputOwner: (id: string) => {
-      let ids = addressed.get(entry);
-      if (!ids) addressed.set(entry, (ids = new Set()));
-      ids.add(id);
-    },
-  };
-  execution.bindings = namespace.captureFrameChanges(() =>
-    namespace.observeReferences(
-      (name, referenceEntry, kind) => reads.push({ name, entry: referenceEntry, kind, readiness: 'prepare' }),
-      () =>
-        namespace.withProducer(entry, () => {
-          execution.semanticOwner = execution.executor.compileChild(
-            state.origin.own,
-            path.at(-1) as number,
-            execution.frame,
-            {
-              isRoot: state.parent.type === 'root',
-              authoredInput: { source: state.origin.own, sourcePath: path, bindings: state.bindings ?? [] },
-              memoSlot: slot,
-            },
-          );
-        }),
-    ),
-  );
-  if (
-    slot.closedChildren &&
-    slot.entryInheritance &&
-    state.parent.type === 'root' &&
-    !shouldCaptureProvenance &&
-    !reads.length
-  )
-    next.closedContext = { entryInheritance: slot.entryInheritance, inputs: rootContext() };
-  candidate.layoutHistory = slot.history;
-  candidate.memo = slot.memo;
-  candidate.declarations = slot.declarations;
 };
 
 /** 执行条目输出阶段，完成延迟路径回填与贡献落盘 */
@@ -229,7 +97,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
           ),
         );
       } else {
-        executeComposite(run, entry, execution);
+        executeWeaveComposite(run, entry, execution);
       }
     }
     const parent = transaction.readState(entry).parent;
@@ -276,11 +144,9 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
     const reads = execution.reads;
     execution.runtime.state.execution.namespaceStack.observeReferences(
       (name, referenceEntry, kind) => reads.push({ name, entry: referenceEntry, kind, readiness: 'output' }),
-      // ⚡调度器直接消费局部状态，只完成图元，不构造随即被丢弃的子树布局快照
       () => execution.executor.finishPrimitives(execution.frame.state),
     );
   } else if (entry.type !== 'node' || execution.frame.state.primitives.length > 1) {
-    // ⚡Node 不排队延迟路径；至多一个图元无需排序，贡献捕获直接使用已组装的状态
     execution.executor.finishPrimitives(execution.frame.state);
   }
 
@@ -373,7 +239,6 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
       execution.bindingsReady = true;
       if (entry.type === 'composite') {
         execution.retained = contribution;
-        // 包络只消费准备阶段的局部几何，未核对的旧绘制不进入最终输出
         for (const geometry of contribution.output.geometries) frame.state.geometries.push(geometry);
         for (const publication of contribution.output.publications) frame.state.publications.push(publication);
         for (const primitive of contribution.output.primitives) frame.state.primitives.push(primitive);
@@ -393,7 +258,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
   }
 
   if (entry.type === 'composite') {
-    executeComposite(run, entry, execution);
+    executeWeaveComposite(run, entry, execution);
   } else {
     const occurrence = { sourcePath: path, expansionPath: [] };
     execution.semanticOwner =
@@ -495,7 +360,6 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     pending.size === 1 && !executionContext.indexesChanged && !executionContext.shouldCaptureProvenance
       ? pending.keys().next().value
       : undefined;
-  // ⚡直接变化的子项已在本批请求中，查询父级就绪时无需遍历兄弟寻找它
   const initialEntry = pending.size === 1 ? pending.keys().next().value : undefined;
   const initialParent = initialEntry?.current?.parent;
   const layoutParent =
@@ -509,7 +373,6 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   namespaces.set(root, runtime.state.execution.namespaceStack.identity);
   const rootExecutor = new CompileElementExecutor(source.children, runtime, {
     compileSubtree: assembleCompileSubtree,
-    // ⚡Scene 根输出不消费父布局占位，跳过逐层传播；独立 Composite 测量仍按需开启
     shouldSkipAllocation: true,
     skipRootGeometries: true,
   });
@@ -545,12 +408,10 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     queue.request(outputTaskAddress(entry));
   }
   queue.flush();
-  // 首屏已为每个作者请求输出；只有局部更新可能为依赖临时准备未请求输出的条目
   if (root.current !== null) {
     for (const entry of run.executions.keys()) queue.executeTask(outputTaskAddress(entry));
     queue.flush();
   }
-  // 校验时所有作者的候选输出都已就绪，不让任务执行顺序决定同名遮蔽
   for (const [entry, ids] of run.addressed)
     for (const id of ids) {
       if (names.shadowsOutput(entry, id))
