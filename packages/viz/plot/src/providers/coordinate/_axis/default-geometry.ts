@@ -123,6 +123,36 @@ export const buildDefaultAxisGeometry = (
   const epsilon = span === 0 ? 1 : span * 1e-3;
   const mappedPoint = (value: number) => frame.projectPoint(mappedValuesAt(value));
 
+  const baselineUsesEffectiveSpan = hasMappedRange && canProjectSegment(frame);
+
+  const isEffectiveClosedLoop = (baselineCommands: AxisGeometry['baseline']): boolean => {
+    if (roleCapability.cyclic !== true || !hasMappedRange || Math.abs(mappedSpan) <= 1e-12) return false;
+    const startPoint = mappedPoint(rangeStart);
+    const endPoint = mappedPoint(rangeEnd);
+    if (startPoint === null || endPoint === null) return false;
+    if (Math.hypot(endPoint[0] - startPoint[0], endPoint[1] - startPoint[1]) > 1e-6) return false;
+    const differsFromStart = (candidate: Position | null): boolean =>
+      candidate !== null && Math.hypot(candidate[0] - startPoint[0], candidate[1] - startPoint[1]) > 1e-6;
+    const spanMin = Math.min(rangeStart, rangeEnd) - 1e-9;
+    const spanMax = Math.max(rangeStart, rangeEnd) + 1e-9;
+    for (const [mapped, entry] of entries) {
+      if (mapped >= spanMin && mapped <= spanMax && differsFromStart(points[entry.index])) return true;
+    }
+    if (baselineUsesEffectiveSpan && baselineCommands !== null) {
+      for (const command of baselineCommands) {
+        if ('to' in command && differsFromStart(command.to)) return true;
+        if ('control' in command && differsFromStart(command.control)) return true;
+        if ('control1' in command && differsFromStart(command.control1)) return true;
+        if ('control2' in command && differsFromStart(command.control2)) return true;
+      }
+    }
+    // 含无理数黄金分割比探点，避免任意整数圈周期曲线（如 4/16 圈）全部对齐起点产生假阴性
+    for (const ratio of [0.25, 0.5, 0.75, 1 / 3, (Math.sqrt(5) - 1) / 2]) {
+      if (differsFromStart(mappedPoint(rangeStart + mappedSpan * ratio))) return true;
+    }
+    return false;
+  };
+
   // 保留 mapRoles 的空投影语义，只用有效邻点计算离散弦向量
   const points: Array<Position> = [];
   const entries = new Map<MappedRoleValue, ProjectedTick>();
@@ -169,13 +199,15 @@ export const buildDefaultAxisGeometry = (
     return pointFrame(point, tick ? chordAt(tick.index, point) : [1, 0]);
   };
 
-  return {
-    baseline: baseline(),
-    sampleAt: value => {
+  const baselineCommands = baseline();
+  const closed = isEffectiveClosedLoop(baselineCommands);
+  const commonGeometry = {
+    baseline: baselineCommands,
+    sampleAt: (value: MappedRoleValue) => {
       const entry = entries.get(value);
       return entry ? sample(value, entry.raw, entry) : null;
     },
-    sampleAtRatio: ratio => {
+    sampleAtRatio: (ratio: number) => {
       const raw = lo + span * ratio;
       if (hasMappedRange) {
         const result = sample(rangeStart + mappedSpan * ratio, raw);
@@ -195,4 +227,6 @@ export const buildDefaultAxisGeometry = (
       return pointFrame(point, chordAt(index, point));
     },
   };
+
+  return closed ? { ...commonGeometry, closed: true } : commonGeometry;
 };

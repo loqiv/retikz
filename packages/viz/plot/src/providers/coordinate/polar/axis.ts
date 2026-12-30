@@ -1,12 +1,13 @@
 import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
-import type { AxisGeometry, AxisPointFrame } from '../../../contract';
+import type { AxisGeometry, AxisPointFrame, AxisTickLabelPlacementContext } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { calculateRightHandNormal, createStraightAxisGeometry, snapTrigZero } from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisPlacementKind } from '../../../schemas';
 import { assertNoCartesianOnlyAxisLineGeometry } from '../_axis';
+import { isClosedPolarSweep } from './chord';
 import { buildPolarFixedRadiusCurve } from './frame';
 import { layoutPolarAngularLabel } from './layout';
 import type { PolarCoordinateFrame } from './types';
@@ -49,12 +50,16 @@ const buildAngularAxisGeometry = (guide: IRPlotAxisGuide, frame: PolarCoordinate
     };
   };
 
-  return {
+  const closed = isClosedPolarSweep(angleStart, angleEnd);
+  const common = {
     baseline: buildPolarFixedRadiusCurve(frame, outer),
     sampleAt,
-    sampleAtRatio: ratio => sampleAt(angleStart + (angleEnd - angleStart) * ratio),
-    placeTickLabel: context => layoutPolarAngularLabel(frame.center, outer, radialSign, context),
+    sampleAtRatio: (ratio: number) => sampleAt(angleStart + (angleEnd - angleStart) * ratio),
+    placeTickLabel: (context: AxisTickLabelPlacementContext) =>
+      layoutPolarAngularLabel(frame.center, outer, radialSign, context),
   };
+
+  return closed ? { ...common, closed: true } : common;
 };
 
 /** 径向轴沿当前扇区的原生边投影，与图元共用弦插值 */

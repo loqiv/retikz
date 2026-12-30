@@ -74,46 +74,94 @@
   description="刻度标签格式、位置、文本样式与自适应布局。"
   descriptions={{
     format: '数值 d3-format 或 UTC d3-time-format 格式字符串。',
-    gap: '刻度末端到标签中心的距离。',
+    gap: '刻度末端到标签近轴边缘的法向间距。',
     orientation:
-      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许自适应旋转。',
-    rotate: '标签绕中心的显式旋转角，优先级高于 orientation。',
-    layout: '自动旋转、重叠隐藏与轴范围边界处理。',
+      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许避让链中的 rotate 策略试探旋转，显式设置时固定方向并跳过 rotate 避让。',
+    rotate: '标签绕中心的显式旋转角，优先级高于 orientation 并跳过自动旋转避让。',
+    layout: '刻度标签自适应避让策略链与轴端越界处理。',
     font: '刻度标签字体。',
     textColor: '刻度标签颜色。',
     opacity: '刻度标签不透明度。',
     textAlign: '多行刻度标签对齐。',
     lineHeight: '刻度标签行高。',
     textWrap: '是否自动换行；nowrap 仍保留硬换行。',
-    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数。',
+    textOverflow: '超宽行裁剪、按字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '刻度标签换行前的最大行宽。',
   }}
 />
 
 ## AxisTickLabelLayoutSchema
 
-<ZodSchema name="AxisTickLabelLayoutSchema" description="关闭自适应处理，或声明旋转、隐藏、边界与采样策略。" />
+<ZodSchema
+  name="AxisTickLabelLayoutSchema"
+  description="设为 false 关闭全部自适应布局，设为 auto 重置为几何默认，或分别配置 avoid 避让策略链与 bounds 轴端越界处理。"
+/>
 
-## AxisTickLabelAutoRotateSchema
+## AxisTickLabelAvoidStrategySchema
 
 <ZodSchema
-  name="AxisTickLabelAutoRotateSchema"
-  description="从候选角度中选择减少重叠的旋转角。"
+  name="AxisTickLabelAvoidStrategySchema"
+  description="单步刻度标签重叠避让策略判别联合（rotate / stagger / ellipsis / wrap / hide）。"
+/>
+
+## AxisTickLabelRotateStrategySchema
+
+<ZodSchema
+  name="AxisTickLabelRotateStrategySchema"
+  description="按顺序尝试候选旋转角并选用首个无重叠角度；全部候选角均重叠时默认保留旋转前的原始角度（recoverWhenFailed 为 false 时提交最后一个候选角）。"
   descriptions={{
-    angles: '按顺序尝试的标签旋转角。',
-    recoverWhenFailed: '所有候选都重叠时是否回退到原始角度，默认 true。',
+    kind: '自动旋转避让策略判别值。',
+    angles: '按顺序尝试的非空候选旋转角列表（单位为度），省略时为 [0, -30, -45, -60, -90]。',
+    recoverWhenFailed: '所有候选角仍重叠时是否保留旋转前的原始角度（默认 true；false 则提交最后一个候选角）。',
+    sampleSize: '用于选角的均匀抽样标签数（>= 2）；省略时检测全部标签。',
   }}
 />
 
-## AxisTickLabelAutoHideSchema
+## AxisTickLabelStaggerStrategySchema
 
 <ZodSchema
-  name="AxisTickLabelAutoHideSchema"
-  description="根据标签包围盒重叠隐藏部分刻度标签。"
+  name="AxisTickLabelStaggerStrategySchema"
+  description="将重叠刻度标签沿轴外法向错开到多行轨道。"
   descriptions={{
-    strategy: '重叠隐藏策略，默认 greedy。',
-    preserveEnds: '在可能时是否保留首尾标签，默认 true。',
-    separation: '标签包围盒的最小间距。',
+    kind: '法向错行避让策略判别值。',
+    rows: '最大错行轨道数（>= 2），默认 2。',
+    gap: '相邻错行轨道之间的法向间距，默认复用生效的 tickLabels.gap。',
+  }}
+/>
+
+## AxisTickLabelEllipsisStrategySchema
+
+<ZodSchema
+  name="AxisTickLabelEllipsisStrategySchema"
+  description="按相邻刻度间可用宽度（槽宽）限制标签宽度并以省略号截断。"
+  descriptions={{
+    kind: '槽宽省略避让策略判别值。',
+    maxLines: '最大排版行数（>= 1），默认 1（1 启用 nowrap 省略，>= 2 启用折行省略）。',
+    separation: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
+  }}
+/>
+
+## AxisTickLabelWrapStrategySchema
+
+<ZodSchema
+  name="AxisTickLabelWrapStrategySchema"
+  description="按相邻刻度间可用宽度（槽宽）自动折行且不加省略号。"
+  descriptions={{
+    kind: '槽宽折行避让策略判别值。',
+    separation: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
+  }}
+/>
+
+## AxisTickLabelHideStrategySchema
+
+<ZodSchema
+  name="AxisTickLabelHideStrategySchema"
+  description="基于二维旋转包围盒（OBB）重叠判定确定性隐藏部分刻度标签。"
+  descriptions={{
+    kind: '重叠隐藏避让策略判别值。',
+    strategy: '重叠隐藏策略（greedy 顺序贪心 / parity 均匀隔项隐藏），默认 greedy。',
+    preserveEnds: '开放轴尽量保留首尾标签、闭合轴优先保留首项标签，默认 true。',
+    separation: '相邻标签包围盒之间判定为不重叠所需的最小间距（用户坐标单位），默认 0。',
   }}
 />
 
@@ -121,8 +169,11 @@
 
 <ZodSchema
   name="AxisTickLabelBoundsSchema"
-  description="刻度标签超出轴范围时的处理。"
-  descriptions={{ overflow: '超出轴跨度的标签处理方式，默认 flush。', tolerance: '边界容差，默认 1 个用户单位。' }}
+  description="开放直线轴上刻度标签超出轴跨度时的处理。"
+  descriptions={{
+    overflow: '超出轴跨度的标签处理方式（flush 推回轴内 / hide 隐藏 / allow 允许），默认 flush。',
+    tolerance: 'overflow 为 hide 时的边界容差，默认 1 个用户单位。',
+  }}
 />
 
 ## AxisTitleSchema
@@ -146,7 +197,7 @@
     textAlign: '多行轴标题对齐。',
     lineHeight: '轴标题行高。',
     textWrap: '是否自动换行；nowrap 仍保留硬换行。',
-    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数。',
+    textOverflow: '超宽行裁剪、按字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '轴标题换行前的最大行宽。',
   }}
 />

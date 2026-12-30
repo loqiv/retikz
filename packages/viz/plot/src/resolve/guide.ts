@@ -6,6 +6,7 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
+import { sampleTicksByDensity } from '../geometry';
 import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit, isValidCssColor } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
 import { createScalarFormatter } from '../shared';
@@ -71,8 +72,6 @@ export const resolveOpacityLegendColor = (
 };
 
 const MAX_INTERVAL_TICKS = 10_000;
-
-type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
 
 const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
   if (scale.tickKind === FieldMeasurementType.Categorical) return value;
@@ -367,25 +366,9 @@ export const resolveGuideTicks = (
   };
 };
 
-const pickSampleIndices = (indices: ReadonlyArray<number>, maxCount: number, preserveEnds: boolean): Array<number> => {
-  if (indices.length <= maxCount) return [...indices];
-  if (maxCount === 1) return [indices[0]];
-  if (!preserveEnds) {
-    const step = Math.ceil(indices.length / maxCount);
-    return indices.filter((_, index) => index % step === 0).slice(0, maxCount);
-  }
+type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
 
-  const picked = new Set<number>([indices[0], indices[indices.length - 1]]);
-  const slots = maxCount - 1;
-
-  for (let slot = 1; slot < slots; slot += 1) {
-    picked.add(indices[Math.round((slot * (indices.length - 1)) / slots)]);
-  }
-
-  return [...picked].sort((a, b) => a - b).slice(0, maxCount);
-};
-
-/** 按 density 把候选 tick set 抽样成 visible tick set */
+/** 按 `ticks.density` Source IR 配置解析默认后调用纯数值刻度抽样 */
 export const sampleVisibleGuideTicks = (
   ticks: TickSet,
   source: GuideTickVisibilitySource | undefined,
@@ -393,35 +376,13 @@ export const sampleVisibleGuideTicks = (
 ): TickSet => {
   const density = source?.density;
   if (density === undefined || density.kind === AxisTickDensityKind.All || ticks.values.length <= 1) return ticks;
-
-  const preserveEnds = density.preserveEnds ?? true;
-  let indices = ticks.values.map((_, index) => index);
-  if (density.minGap !== undefined) {
-    const kept: Array<number> = [];
-
-    for (const index of indices) {
-      if (kept.length === 0) {
-        kept.push(index);
-        continue;
-      }
-
-      const previous = coordinate(ticks.values[kept[kept.length - 1]]);
-      const current = coordinate(ticks.values[index]);
-      if (!Number.isFinite(previous) || !Number.isFinite(current) || Math.abs(current - previous) >= density.minGap) {
-        kept.push(index);
-      }
-    }
-
-    if (preserveEnds && kept[kept.length - 1] !== indices[indices.length - 1]) kept.push(indices[indices.length - 1]);
-    indices = kept;
-  }
-
-  if (density.maxCount !== undefined) {
-    indices = pickSampleIndices(indices, density.maxCount, preserveEnds);
-  }
-
-  return {
-    values: indices.map(index => ticks.values[index]),
-    labels: indices.map(index => ticks.labels[index]),
-  };
+  return sampleTicksByDensity(
+    ticks,
+    {
+      maxCount: density.maxCount,
+      minGap: density.minGap,
+      preserveEnds: density.preserveEnds ?? true,
+    },
+    coordinate,
+  );
 };

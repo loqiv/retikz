@@ -17,7 +17,6 @@ import type {
   AxisGeometry,
   AxisPointFrame,
   AxisTextLayout,
-  AxisTickLabelLayoutDescriptor,
   AxisTickLabelPlacement,
   AxisTickLabelPlacementContext,
   AxisTickShapePlacement,
@@ -864,15 +863,24 @@ describe('@retikz/plot 公开接口', () => {
     const textLayout: AxisTextLayout = { text: '0', position: [0, 10], size: { width: 8, height: 11 } };
     const axisLayout: CoordinateAxisLayout = { baseline, tickShapes: [tickShape], tickLabels: [textLayout] };
     const sample = (x: number): AxisPointFrame => ({ point: [x, 0], tangent: [1, 0], normal: [0, 1] });
-    const descriptor: AxisTickLabelLayoutDescriptor = { mode: 'generic', axis: 'both' };
     const geometry: AxisGeometry = {
       baseline: commands,
+      straight: true,
+      endpoints: [
+        [0, 0],
+        [10, 0],
+      ],
       sampleAt: sample,
       sampleAtRatio: ratio => sample(ratio * 10),
-      tickLabelDescriptor: descriptor,
       placeTickLabel: (context: AxisTickLabelPlacementContext): AxisTickLabelPlacement => ({
         position: context.frame.point,
       }),
+    };
+    const closedGeometry: AxisGeometry = {
+      closed: true,
+      baseline: commands,
+      sampleAt: sample,
+      sampleAtRatio: ratio => sample(ratio * 10),
     };
     const capability: CoordinateGuideCapability = {
       projectAxis: (_ctx: CoordinateAxisProjectionContext) => geometry,
@@ -886,7 +894,7 @@ describe('@retikz/plot 公开接口', () => {
       true;
     const labelPlacementKeys: AssertEqual<
       keyof AxisTickLabelPlacementContext,
-      'frame' | 'size' | 'tickLength' | 'tickLabelGap'
+      'frame' | 'size' | 'rotate' | 'tickLength' | 'tickLabelGap'
     > = true;
     const guideKeys: AssertEqual<keyof CoordinateGuideDefinition, 'projectAxis' | 'projectGridLine'> = true;
     const capabilityKeys: AssertEqual<keyof CoordinateGuideCapability, keyof CoordinateGuideDefinition> = true;
@@ -896,6 +904,11 @@ describe('@retikz/plot 公开接口', () => {
       visibleTicks: { values: [], labels: [] },
     };
     expect([projectionKeys, labelPlacementKeys, guideKeys, capabilityKeys]).toEqual([true, true, true, true]);
+    expect(closedGeometry.closed).toBe(true);
+    expect('AxisTickLabelAutoRotateSchema' in plot).toBe(false);
+    expect('AxisTickLabelAutoHideSchema' in plot).toBe(false);
+    expect(plot.AxisTickLabelAvoidKind.Stagger).toBe('stagger');
+    expect(plot.AxisTickLabelAvoidStrategySchema).toBeDefined();
     expect(capability.projectAxis?.({ axis, logicalRanges: { x: [0, 10] } })?.baseline).toEqual(
       axisLayout.baseline?.commands,
     );

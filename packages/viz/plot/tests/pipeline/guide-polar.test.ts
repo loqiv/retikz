@@ -1,14 +1,22 @@
 import type { IRChild, IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
+import type { Position } from '@retikz/math';
 import { pointAtArcAngle } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateAxisLayoutContext, CoordinateFrame, PositionScale, TickSet } from '../../src/contract';
+import { RetikzPlotError } from '../../src/error';
 import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
 import type { PolarCoordinateFrame } from '../../src/providers';
-import { assembleAxisLayout, buildPolarFixedRadiusCurve } from '../../src/providers';
+import {
+  assembleAxisLayout,
+  buildPolarFixedRadiusCurve,
+  resolveCoordinateRegistry,
+  resolvePlotScaleRegistry,
+} from '../../src/providers';
 import { buildPolarAxisGeometry } from '../../src/providers/coordinate/polar/axis';
+import { resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -499,7 +507,17 @@ describe('离散角向的径向轴投影与原生 edge/offset 放置', () => {
       expect(tick[0][1]).toBeCloseTo(expected[1], 6);
       expect(along(tick[1])).toBeCloseTo(along(tick[0]), 6);
       const label = nodesOf(axis).find(node => String(node.text) === String((index + 1) * 5))!;
-      expect(along(label.position as [number, number])).toBeCloseTo(along(expected), 6);
+      const labelPos = label.position as [number, number];
+      // 近轴端点对齐：近轴水平端（start 取左端、end 取右端、middle 取中心）落于刻度法向延长线上
+      const labelFontSize = typeof label.style?.font?.size === 'number' ? label.style.font.size : 12;
+      const measured = measureLabel({ text: String(label.text), font: { size: labelFontSize } });
+      const nearEndX =
+        label.layout?.textAlign === 'start'
+          ? labelPos[0] - measured.width / 2
+          : label.layout?.textAlign === 'end'
+            ? labelPos[0] + measured.width / 2
+            : labelPos[0];
+      expect(along([nearEndX, labelPos[1]])).toBeCloseTo(along(expected), 6);
       if (index === 1) {
         expect(segments[0][1][0]).toBeCloseTo(expected[0], 6);
         expect(segments[0][1][1]).toBeCloseTo(expected[1], 6);
@@ -845,5 +863,352 @@ describe('lowerGuide 极坐标单元测试', () => {
         createPolarGuideContext({ startAngle: 0, endAngle: 360 }),
       ),
     ).toThrow(/axis line/);
+  });
+
+  it('T03/T05/T07/T09/T10/T11: 极坐标闭合/开弧/多圈拓扑、径向轴默认旋转与 bounds、内侧错行截断与 polar1D radius:0.5 试算', () => {
+    // 1. 0°→360° 闭合角轴：preserveEnds 仅锚定首项并拦截末项环回冲突；parity 不强锁末项
+    const closedContext = createPolarGuideContext({
+      startAngle: 0,
+      endAngle: 360,
+      outerRadius: 50,
+      angularScale: fakeScale(v => v, [0, 360], [0, 360]),
+      angularTicks: { values: [0, 180, 355], labels: ['StartLabel', 'MidLabel', 'EndLabel'] },
+    });
+    const closedGreedy = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }] } },
+      },
+      closedContext,
+    ).axisLayer;
+    expect(nodesOf(closedGreedy).map(node => node.text)).toEqual(['StartLabel', 'MidLabel']);
+
+    const closedParity = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'parity', preserveEnds: true }] } },
+      },
+      closedContext,
+    ).axisLayer;
+    expect(nodesOf(closedParity).map(node => node.text)).toEqual(['StartLabel', 'MidLabel']);
+
+    // 2. 0°→450° 多圈开弧按开放轴处理，跨圈冲突交 hide 兜底
+    const multiTurnContext = createPolarGuideContext({
+      startAngle: 0,
+      endAngle: 450,
+      outerRadius: 50,
+      angularScale: fakeScale(v => v, [0, 450], [0, 450]),
+      angularTicks: { values: [0, 180, 360, 450], labels: ['A0', 'A180', 'A360', 'A450'] },
+    });
+    const multiTurn = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'wrap', separation: 4 }, { kind: 'hide' }] } },
+      },
+      multiTurnContext,
+    ).axisLayer;
+    const multiTexts = nodesOf(multiTurn).map(node => node.text);
+    expect(multiTexts).toContain('A0');
+    expect(multiTexts).not.toContain('A360');
+    expect(multiTexts).toContain('A450');
+
+    // 3. 近水平径向轴（startAngle=0）自动获得默认 [rotate, hide] 与 bounds: flush，且 -90° 无穿轴
+    const radialContext = createPolarGuideContext({
+      startAngle: 0,
+      endAngle: 360,
+      outerRadius: 80,
+      radialScale: fakeScale(v => v, [0, 80], [0, 80]),
+      radialTicks: { values: [0, 20, 40, 60, 80], labels: ['10000', '20000', '30000', '40000', '50000'] },
+    });
+    const radialAuto = lowerGuide({ type: 'axis', dimension: 'y' }, radialContext).axisLayer;
+    const radialNodes = nodesOf(radialAuto);
+    expect(radialNodes.length).toBeGreaterThan(0);
+    expect(radialNodes.some(node => (node.rotate ?? 0) !== 0)).toBe(true);
+
+    // 4. 内侧角轴在 stagger 错行时截断至圆心 r >= 0 且不消耗外半径
+    const innerStaggerContext = createPolarGuideContext({
+      startAngle: 0,
+      endAngle: 360,
+      innerRadius: 15,
+      outerRadius: 80,
+      angularScale: fakeScale(v => v, [0, 360], [0, 360]),
+      angularTicks: { values: [0, 10, 20], labels: ['InnerA', 'InnerB', 'InnerC'] },
+    });
+    const innerStagger = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        placement: { kind: 'edge', edge: 'inner' },
+        tickLabels: { layout: { avoid: [{ kind: 'stagger', rows: 3, gap: 20 }] } },
+      },
+      innerStaggerContext,
+    ).axisLayer;
+    for (const node of nodesOf(innerStagger)) {
+      const [nx, ny] = node.position as [number, number];
+      // 内侧标签不能越过圆心到反方向（角度 0..20° 均位于 x >= centerX, y >= centerY）
+      expect(nx).toBeGreaterThanOrEqual(innerStaggerContext.frame.center[0] - 1e-6);
+      expect(ny).toBeGreaterThanOrEqual(innerStaggerContext.frame.center[1] - 1e-6);
+    }
+
+    // 5. T11 (PG-9): polar1D radius: 0.5 首轮外侧标签四角已全落入 plotArea 时外半径不缩小
+    const polar1DHalf = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 200,
+      height: 200,
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 }],
+      coordinate: { type: 'polar1D', x: 'a', radius: 0.5, startAngle: 0, endAngle: 360 },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'a' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 90, 180, 270] } }],
+    });
+    const halfPlan = lowerPlotCandidate(
+      polar1DHalf,
+      { d: [{ a: 0 }, { a: 90 }] },
+      { layout: { width: 200, height: 200 }, textMeasurer: () => ({ width: 20, height: 10 }) },
+    ).plan;
+    // plotArea 200×200 → 初始 outerRadius=100，polar1D 实际半径 50；点位距圆心应仍精确等于 50（外半径保持 100 未误缩）
+    const halfFrame = halfPlan.mode.kind === 'root' ? halfPlan.mode.root.scopedFrames[0]?.frame : undefined;
+    const projectedAt0 = halfFrame?.projectPoint([0]) as [number, number];
+    expect(projectedAt0[0] - 100).toBeCloseTo(50, 6);
+
+    // 6. T11: plotAreaOverride 保持外半径不变，外半径耗尽抛 RetikzPlotError
+    const polar2DExhaust = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 60,
+      height: 60,
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 180] } }],
+    });
+    expect(() =>
+      lowerPlotCandidate(
+        polar2DExhaust,
+        { d: [{ a: 0, r: 10 }] },
+        { layout: { width: 60, height: 60 }, textMeasurer: () => ({ width: 80, height: 12 }) },
+      ),
+    ).toThrow(/polar label reserve|no radius/i);
+
+    // 7. T11: roleRanges 裁弧前后闭合 vs 开放拓扑切换（0°→360° 闭合拦截首尾 vs roleRanges: { x: [0, 180] } 开放保留首尾）
+    const croppedSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 240,
+      height: 240,
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 2], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360 },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+        },
+      ],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [0, 1, 2] },
+          tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }] } },
+        },
+      ],
+    });
+    const fullCircleRes = resolveCoordinateFrame(croppedSpec, {
+      rows: [
+        { a: 0, r: 5 },
+        { a: 2, r: 10 },
+      ],
+      model: [
+        { name: 'a', type: 'continuous' },
+        { name: 'r', type: 'continuous' },
+      ],
+      width: 240,
+      height: 240,
+      fontSize: 12,
+      textMeasurer: () => ({ width: 24, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    const croppedArcRes = resolveCoordinateFrame(croppedSpec, {
+      rows: [
+        { a: 0, r: 5 },
+        { a: 2, r: 10 },
+      ],
+      model: [
+        { name: 'a', type: 'continuous' },
+        { name: 'r', type: 'continuous' },
+      ],
+      width: 240,
+      height: 240,
+      fontSize: 12,
+      roleRangeOverrides: { x: [0, 180] },
+      guideRoleRanges: { x: [0, 180] },
+      textMeasurer: () => ({ width: 24, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    // 0°→360° 闭合时 tick 0(0°) 与 tick 2(360°) 重合，仅保留 ['0', '1']；裁弧 [0, 180] 为开放轴，0°/90°/180° 均保留
+    expect(fullCircleRes.axisLayouts[0]?.tickLabels.map(item => item.text)).toEqual(['0', '1']);
+    expect(croppedArcRes.axisLayouts[0]?.tickLabels.map(item => item.text)).toEqual(['0', '1', '2']);
+
+    // 8. R1 B1/W2/T10/T11 回归：固定径向 range [0, 5] 不被画布大半径试算误杀、极坐标偏移标题不报错、plotAreaOverride 保半径与 RetikzPlotError 类型
+    const fixedRadiusSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 100,
+      height: 100,
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], range: [0, 5], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360 },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 20] } }],
+    });
+    const fixedRadiusResult = lowerPlotCandidate(
+      fixedRadiusSpec,
+      {
+        d: [
+          { a: 0, r: 0 },
+          { a: 20, r: 10 },
+        ],
+      },
+      {
+        layout: { width: 100, height: 100 },
+        provenance: true,
+        textMeasurer: input => (input.text === '0' ? { width: 8, height: 25 } : { width: 80, height: 25 }),
+      },
+    );
+    const fixedAxisScope = (fixedRadiusResult.child as IRScope).children.find(
+      (child): child is IRScope => isScope(child) && child.meta?.layer === 'axis',
+    )!;
+    const fixedLabels = nodesOf(fixedAxisScope);
+    expect(fixedLabels.map(node => node.text)).toEqual(['0']);
+    const [fixedX] = fixedLabels[0].position as Position;
+    expect(fixedX).toBeGreaterThanOrEqual(65);
+    expect(fixedX).toBeLessThanOrEqual(73);
+
+    // 偏移极坐标标题不触发外半径耗尽报错
+    const shiftedPolarTitle = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 100,
+      height: 100,
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360 },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+        },
+      ],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [0], mark: false },
+          tickLabels: false,
+          title: { text: 'Angle', placement: 0, shift: { tangent: 70 } },
+        },
+      ],
+    });
+    expect(() =>
+      lowerPlotCandidate(
+        shiftedPolarTitle,
+        { d: [{ a: 0, r: 5 }] },
+        { layout: { width: 100, height: 100 }, textMeasurer: measureLabel },
+      ),
+    ).not.toThrow();
+
+    // plotAreaOverride 保持外半径不变；外半径耗尽抛出 RetikzPlotError 实例
+    const overrideRes = resolveCoordinateFrame(polar2DExhaust, {
+      rows: [{ a: 0, r: 10 }],
+      model: [
+        { name: 'a', type: 'continuous' },
+        { name: 'r', type: 'continuous' },
+      ],
+      width: 60,
+      height: 60,
+      fontSize: 12,
+      plotAreaOverride: { x: 0, y: 0, width: 60, height: 60 },
+      textMeasurer: () => ({ width: 80, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    expect(overrideRes.plotArea).toEqual({ x: 0, y: 0, width: 60, height: 60 });
+    expect((overrideRes.frame as PolarCoordinateFrame).outerRadius).toBe(30);
+    expect(() =>
+      lowerPlotCandidate(
+        polar2DExhaust,
+        { d: [{ a: 0, r: 10 }] },
+        { layout: { width: 60, height: 60 }, textMeasurer: () => ({ width: 80, height: 12 }) },
+      ),
+    ).toThrow(RetikzPlotError);
+
+    // T10: 径向轴 bounds: flush 相对 allow 收缩轴端越界标签，bounds: hide 按 tolerance 判定
+    const radialFlush = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'y',
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'flush' } } },
+      },
+      radialContext,
+    ).axisLayer;
+    const radialAllow = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'y',
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'allow' } } },
+      },
+      radialContext,
+    ).axisLayer;
+    expect((nodesOf(radialFlush)[0].position as Position)[0]).toBeGreaterThan(
+      (nodesOf(radialAllow)[0].position as Position)[0],
+    );
+    const radialHideTight = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'y',
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'hide', tolerance: 0 } } },
+      },
+      radialContext,
+    ).axisLayer;
+    const radialHideLoose = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'y',
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'hide', tolerance: 100 } } },
+      },
+      radialContext,
+    ).axisLayer;
+    expect(nodesOf(radialHideTight).length).toBeLessThan(nodesOf(radialHideLoose).length);
   });
 });

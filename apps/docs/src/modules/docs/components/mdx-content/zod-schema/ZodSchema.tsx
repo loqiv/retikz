@@ -101,12 +101,19 @@ const expandTypeRows = (type: TypeRepr, paths: PathVariants, depth: number): Arr
   if (type.kind === 'object') return flattenNestedFields(type.fields, paths, depth);
   if (type.kind === 'array') return expandTypeRows(type.element, appendPath(paths, { kind: 'array' }), depth);
   if (type.kind === 'tuple') {
-    return type.elements.flatMap((element, index) => {
+    const elementRows = type.elements.flatMap((element, index) => {
       const variants = appendPath(paths, { kind: 'tuple', index });
       const label = `tuple[${index}]`;
       const children = expandTypeRows(element, variants, depth + 1);
       return children.length === 0 ? [] : [syntheticRow(label, element, variants, depth), ...children];
     });
+    if (type.rest === undefined) return elementRows;
+
+    const restVariants = appendPath(paths, { kind: 'tuple-rest' });
+    const restChildren = expandTypeRows(type.rest, restVariants, depth + 1);
+    const restRows =
+      restChildren.length === 0 ? [] : [syntheticRow('tuple[...]', type.rest, restVariants, depth), ...restChildren];
+    return [...elementRows, ...restRows];
   }
 
   if (type.kind === 'union') {

@@ -85,25 +85,17 @@ const createControls = (lang: Lang) => {
         controls: [
           {
             kind: 'select',
-            id: 'rotation',
-            label: text.rotation,
+            id: 'avoidMode',
+            label: text.avoidStrategy,
             defaultValue: 'auto',
             options: [
-              { value: 'auto', label: text.automatic },
-              { value: '0', label: text.value0 },
-              { value: '-45', label: text.value45 },
-              { value: '-90', label: text.value90 },
-            ],
-          },
-          {
-            kind: 'select',
-            id: 'hideStrategy',
-            label: text.overlapHandling,
-            defaultValue: 'none',
-            options: [
-              { value: 'none', label: text.keepAll },
-              { value: 'greedy', label: text.greedyHiding },
-              { value: 'parity', label: text.parityHiding },
+              { value: 'auto', label: text.avoidAuto },
+              { value: 'stagger', label: text.avoidStagger },
+              { value: 'ellipsis', label: text.avoidEllipsis },
+              { value: 'wrap', label: text.avoidWrap },
+              { value: 'hide-greedy', label: text.greedyHiding },
+              { value: 'hide-parity', label: text.parityHiding },
+              { value: 'none', label: text.avoidNone },
             ],
           },
           {
@@ -175,8 +167,7 @@ export const createPreviewControlContract = (lang: Lang) =>
       gridStep: '10',
       includeDomain: false,
       showMinor: true,
-      rotation: 'auto',
-      hideStrategy: 'none',
+      avoidMode: 'auto',
       overflow: 'flush',
       crossingLabel: 'corner',
       corner: 'bottom-left',
@@ -187,7 +178,7 @@ export const createPreviewControlContract = (lang: Lang) =>
       {
         id: 'categoricalHorizontal',
         label: controlLabels[lang].categoricalHorizontal,
-        values: { scene: 'categorical', rotation: '0', hideStrategy: 'none', overflow: 'flush' },
+        values: { scene: 'categorical', avoidMode: 'none', overflow: 'flush' },
       },
     ],
     relatedApis: [

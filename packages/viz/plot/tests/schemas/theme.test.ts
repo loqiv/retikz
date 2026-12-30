@@ -7,7 +7,7 @@ describe('PlotAxisDefaultsSchema 视觉与语义边界', () => {
     expect(
       PlotAxisDefaultsSchema.safeParse({
         ticks: { mark: { kind: 'shape', shape: 'circle', size: 4 } },
-        tickLabels: { orientation: 'vertical', layout: { hide: { strategy: 'greedy' } } },
+        tickLabels: { orientation: 'vertical', layout: { avoid: [{ kind: 'hide', strategy: 'greedy' }] } },
         title: { orientation: 'horizontal' },
         grid: { stroke: '#ddd', lineCap: 'round', includeDomain: true },
       }).success,

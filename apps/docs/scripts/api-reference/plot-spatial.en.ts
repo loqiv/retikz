@@ -1248,10 +1248,38 @@ const translations: Partial<Record<string, string>> = {
   '仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；\n数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排':
     'Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`',
   位置比例尺的几何与刻度描述符: 'Geometry and tick descriptor for a position scale',
-  '刻度标签布局描述符，省略时按二维包围盒避让':
-    'Tick label layout descriptor; omits to fall back to 2D bounding-box collision avoidance',
-  '刻度标签旋转、避让与边界处理的布局描述符':
-    'Layout descriptor controlling tick label rotation, collision avoidance, and boundary handling',
+  '单轴投影结果（三态拓扑互斥联合），刻度、标签与标题由共享布局按采样帧生成':
+    'Single-axis projection result (3-way mutually exclusive topology union); ticks, labels, and titles are assembled from sampled frames',
+  '轴基线路径，`null` 仅省略基线': 'Axis baseline path; `null` omits only the baseline',
+  '无副作用幂等放置回调；在初始定位、候选角试算、重测与错行时均可重复调用，省略时按近轴端点公式放置':
+    'Pure, repeatable placement callback invoked during initial placement, candidate rotation, re-measurement, and staggering; omits to use near-axis endpoint alignment',
+  '按比例尺映射值采样，返回 `null` 跳过该刻度':
+    'Samples a frame by mapped scale value; returns `null` to skip that tick',
+  '按轴跨度比例（`0` 到 `1`）采样，返回 `null` 跳过标题':
+    'Samples a frame by normalized axis span ratio (`0` to `1`); returns `null` to skip the title',
+  '闭合轴（如完整极坐标角轴与周期性闭环自定义轴）；不可带端点，不执行直线 `bounds`':
+    'Closed loop axis (e.g. full polar angular axis or periodic custom loop); forbids endpoints and skips straight-axis `bounds`',
+  '开放直线轴；必须提供负端与正端，支持切向 `bounds` 与水平轴默认旋转':
+    'Open straight axis; requires negative and positive endpoints and enables tangent `bounds` plus default rotation on near-horizontal axes',
+  '开放曲线轴；可选端点仅用于箭头附近刻度避让，不触发直线 `bounds` 与默认旋转':
+    'Open curved axis; optional endpoints are used only for arrow-endpoint tick hiding and do not enable straight-axis `bounds` or default rotation',
+  '可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达；`textOverflow: null` 用于清除 Plot 层默认溢出策略）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承':
+    'Optional style override (excluding `textAlign`, which lives on the top-level field; `textOverflow: null` strips Plot-level default overflow); omits to inherit from the corresponding `IRPlotAxisGuide` slot during lowering',
+  "文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'middle'` 处理":
+    "Horizontal alignment within the text block (reusing Core `NodeTextAlign`); omits to default to `'middle'`",
+  单个刻度标签的位置与默认对齐: 'Position and default alignment for a single tick label',
+  '单个刻度标签在初始定位、候选旋转、重测与错行阶段的纯定位输入':
+    'Pure placement context for a single tick label during initial placement, candidate rotation, re-measurement, and staggering',
+  '本次放置/试算使用的顺时针旋转角（度），未旋转时为 `0`':
+    'Clockwise rotation angle in degrees for this placement or candidate pass (`0` when unrotated)',
+  '本次放置/试算使用的未旋转文本块逻辑尺寸（`ellipsis` / `wrap` 重测后更新）':
+    'Unrotated logical text-block metrics for this placement or candidate pass (updated after `ellipsis` / `wrap` re-measurement)',
+  '刻度末端到标签的法向间距（错行阶段包含当前层的额外法向偏移）':
+    'Normal gap from tick end to label (includes the extra lane offset during staggering)',
+  '声明了显式连续 `scale.range` 的固定范围角色列表；省略表示无固定范围角色，首段试算不重映射这些角色':
+    'Roles with an explicit continuous `scale.range`; omits when no roles are locked so pre-layout passes do not remap locked roles',
+  '当前有效 Guide 跨度范围覆盖；省略表示无覆盖，供首段试算对齐轴线投影跨度与闭合拓扑':
+    'Active guide visual span overrides; omits when absent so pre-layout passes align projected axis spans and closed-loop topology',
   '单条坐标轴经 `resolve` 层预解析后的候选与可见刻度描述符':
     'Pre-resolved descriptor of candidate and visible ticks for a single axis produced by the `resolve` layer',
   按最终不可变比例尺刷新后的逐轴候选与可见刻度描述符:

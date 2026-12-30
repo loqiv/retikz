@@ -732,4 +732,41 @@ describe('normalizePlot', () => {
     expect(extResult.fragment.coordinate).toEqual(rootResult.fragment.coordinate);
     expect(extResult.fragment.scales).toEqual(rootResult.fragment.scales);
   });
+
+  it('T14: 轴刻度标签避让策略链与 bounds 通过 normalizePlot 与 renderPlot 透明产出双轨错行 SVG', () => {
+    const layout = {
+      avoid: [{ kind: 'stagger' as const, rows: 2 }] as [{ kind: 'stagger'; rows: 2 }],
+      bounds: { overflow: 'flush' as const },
+    };
+    const spec = normalizePlot({
+      data: { reference: 'rows' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'cat' }, y: { field: 'v' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', tickLabels: { layout } }],
+    });
+
+    expect(() => PlotSchema.parse(spec)).not.toThrow();
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', dimension: 'x', tickLabels: { layout } });
+
+    const svg = renderPlot(
+      spec,
+      {
+        rows: [
+          { cat: 'AlphaLong', v: 2 },
+          { cat: 'BetaLong', v: 5 },
+          { cat: 'GammaLong', v: 8 },
+        ],
+      },
+      { layout: { width: 140, height: 140 } },
+    );
+    const labelYs = [
+      ...svg.matchAll(/<text[^>]*\by="([\d.-]+)"[^>]*>(?:<tspan[^>]*>)?(AlphaLong|BetaLong|GammaLong)/g),
+    ].map(match => Number(match[1]));
+    expect(labelYs).toHaveLength(3);
+    expect(new Set(labelYs.map(y => Math.round(y * 10))).size).toBe(2);
+  });
 });

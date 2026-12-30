@@ -190,7 +190,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
         textMeasurer: () => ({ width: 40, height: 6 }),
       },
     );
-    expect(nodeChildren(axisLayer).map(node => node.text)).toEqual(['Neighbor', 'Corner', 'Title']);
+    expect(nodeChildren(axisLayer).map(node => node.text)).toEqual(['Corner', 'Neighbor', 'Title']);
     // 轴线 260 + 角标中心偏移 12 + 角标半高 3 + 间距 2 + 标题半高 3
     expect((nodeByText(axisLayer, 'Title').position as [number, number])[1]).toBeCloseTo(280);
   });
@@ -679,7 +679,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
           type: 'axis',
           dimension: 'x',
           ticks: { values: [0, 1, 2] },
-          tickLabels: { layout: { rotate: { angles: [0, -90] }, hide: false } },
+          tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -90] }] } },
         },
         { ...ctx, xTicks: { values: [0, 1, 2], labels: threeLabels } },
       ).axisLayer,
@@ -693,7 +693,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
           type: 'axis',
           dimension: 'x',
           ticks: { values: [0, 1, 2] },
-          tickLabels: { rotate: 0, layout: { rotate: { angles: [-90] }, hide: false } },
+          tickLabels: { rotate: 0, layout: { avoid: [{ kind: 'rotate', angles: [-90] }] } },
         },
         { ...ctx, xTicks: { values: [0, 1, 2], labels: threeLabels } },
       ).axisLayer,
@@ -706,7 +706,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
         type: 'axis',
         dimension: 'x',
         ticks: { values: [0, 1, 2, 3, 4] },
-        tickLabels: { layout: { rotate: false, hide: { strategy: 'greedy', preserveEnds: true } } },
+        tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }] } },
         grid: true,
       },
       {
@@ -733,14 +733,18 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
     const alignedCases: Array<[Parameters<typeof lowerGuide>[0]['tickLabels'], Array<number>, Array<string>]> = [
       [{ rotate: -90, layout: false }, [0, 1], longLabels.slice(0, 2)],
       [{ rotate: -90, layout: false }, [0], longLabels.slice(0, 1)],
-      [{ layout: { rotate: { angles: [-90] }, hide: false } }, [0, 1, 2], longLabels],
+      [{ layout: { avoid: [{ kind: 'rotate', angles: [-90] }] } }, [0, 1, 2], longLabels],
     ];
     for (const [tickLabels, values, labels] of alignedCases) {
       const aligned = nodeChildren(
         lowerGuide({ type: 'axis', dimension: 'x', tickLabels }, { ...ctx, xTicks: { values, labels } }).axisLayer,
       ).filter(node => labels.includes(String(node.text)));
       expect(aligned.every(label => label.rotate === -90)).toBe(true);
-      expect(aligned.every(label => (label.position as [number, number])[1] > 310)).toBe(true);
+      for (const label of aligned) {
+        const measured = measureLabel({ text: String(label.text), font: { size: ctx.fontSize } });
+        // 近轴端点对齐：底轴 y=260 + 默认刻度长 6 + 默认间距 4 + 标签旋转后半宽（无双算）
+        expect((label.position as [number, number])[1]).toBeCloseTo(260 + 6 + 4 + measured.width / 2, 6);
+      }
     }
 
     const flushed = lowerGuide(
@@ -748,7 +752,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
         type: 'axis',
         dimension: 'x',
         ticks: { values: [0, 10] },
-        tickLabels: { layout: { rotate: false, hide: false, bounds: { overflow: 'flush' } } },
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'flush' } } },
       },
       { ...ctx, xTicks: { values: [0, 10], labels: ['VeryLongStartLabel', 'VeryLongEndLabel'] } },
     ).axisLayer;
@@ -923,7 +927,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
           ticks: { values: [0, 1] },
           tickLabels: {
             format: '.6f',
-            layout: { rotate: false, hide: { strategy: 'greedy', preserveEnds: false } },
+            layout: { avoid: [{ kind: 'hide', strategy: 'greedy', preserveEnds: false }] },
           },
         },
       ],
@@ -1210,8 +1214,8 @@ describe('管线导轨编排与自定义坐标轴', () => {
       layout: { width: 320, height: 220 },
       textMeasurer: countingMeasurer,
     });
-    // 初始边距、溢出收敛、最终组装分别测量 4 个标签，溢出检测本身不重复测量
-    expect(measureCalls).toBe(12);
+    // 试算首轮测量 4 个标签（后续收敛轮复用基线缓存不再重测），最终组装再测 4 个标签，合计 8 次
+    expect(measureCalls).toBe(8);
   });
 
   const collectTextPrimitives = (
@@ -1333,5 +1337,715 @@ describe('管线导轨编排与自定义坐标轴', () => {
     );
     expect(labelTexts).toEqual(['0', '5', '10']);
     expect(labelTexts).not.toContain('Bin A');
+  });
+});
+
+describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', () => {
+  const fixedSizeMeasurer = (width: number, height: number) => () => ({ width, height });
+
+  it('2D 底部 X 轴 -90° 旋转保持精确法向净距 tickLength + gap（无双算）且 -45° 近轴端点对准刻度', () => {
+    const plotArea: BoundsRect = { x: 40, y: 20, width: 200, height: 120 };
+    const projectX = fakeTickScale(v => 40 + v * 100, [0, 1, 2]);
+    const projectY = fakeTickScale(v => 140 - v * 120, [0, 1]);
+    const tickLength = 6;
+    const gap = 4;
+    const width = 40;
+    const height = 12;
+
+    const layout90 = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: tickLength },
+        tickLabels: { gap, rotate: -90, layout: false },
+      },
+      { values: [1], labels: ['Label'] },
+      projectX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(width, height) },
+    );
+    expect(layout90?.tickLabels).toHaveLength(1);
+    const label90 = layout90!.tickLabels[0];
+    // 轴在 y=140，n=(0,1)，a=(140, 150)，e_x=(0,-1)，s=-1 -> c = a - (W/2)e_x = (140, 170)
+    expect(label90.position[0]).toBeCloseTo(140, 6);
+    expect(label90.position[1]).toBeCloseTo(140 + tickLength + gap + width / 2, 6);
+    expect(label90.textAlign).toBe('end');
+
+    const layout45 = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: tickLength },
+        tickLabels: { gap, rotate: -45, layout: false },
+      },
+      { values: [1], labels: ['Label'] },
+      projectX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(width, height) },
+    );
+    const label45 = layout45!.tickLabels[0];
+    const cos45 = Math.SQRT1_2;
+    expect(label45.position[0]).toBeCloseTo(140 - (width / 2) * cos45, 6);
+    expect(label45.position[1]).toBeCloseTo(140 + tickLength + gap + (width / 2) * cos45 + (height / 2) * cos45, 6);
+    expect(label45.textAlign).toBe('end');
+  });
+
+  it('stagger 策略在重叠时沿法向分层错行', () => {
+    const plotArea: BoundsRect = { x: 0, y: 0, width: 120, height: 100 };
+    const projectX = fakeTickScale(v => v * 30, [0, 1, 2, 3]);
+    const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
+    const layout = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: 6 },
+        tickLabels: { gap: 4, layout: { avoid: [{ kind: 'stagger', rows: 2, gap: 6 }], bounds: false } },
+      },
+      { values: [0, 1, 2, 3], labels: ['LongA', 'LongB', 'LongC', 'LongD'] },
+      projectX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(50, 12) },
+    );
+    const ys = layout!.tickLabels.map(item => item.position[1]);
+    expect(ys[0]).toBeCloseTo(ys[2], 6);
+    expect(ys[1]).toBeCloseTo(ys[3], 6);
+    expect(ys[1] - ys[0]).toBeCloseTo(12 + 6, 6);
+  });
+
+  it('ellipsis(4) → wrap(20) 自基线重算槽宽并清除 Plot 层 textOverflow', () => {
+    const plotArea: BoundsRect = { x: 0, y: 0, width: 120, height: 100 };
+    const projectX = fakeTickScale(v => v * 40, [0, 1, 2]);
+    const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
+    const layout = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: 6 },
+        tickLabels: {
+          gap: 4,
+          textOverflow: { mode: 'ellipsis', maxLines: 1 },
+          layout: {
+            avoid: [
+              { kind: 'ellipsis', maxLines: 1, separation: 4 },
+              { kind: 'wrap', separation: 20 },
+            ],
+            bounds: false,
+          },
+        },
+      },
+      { values: [0, 1, 2], labels: ['VeryLongLabelA', 'VeryLongLabelB', 'VeryLongLabelC'] },
+      projectX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY),
+      {
+        fontSize: 12,
+        textMeasurer: input => {
+          const maxW = input.maxTextWidth ?? 80;
+          const lines = input.textWrap === 'wrap' ? Math.max(1, Math.ceil(80 / maxW)) : 1;
+          return { width: Math.min(80, maxW), height: lines * 12 };
+        },
+      },
+    );
+    expect(layout!.tickLabels).toHaveLength(3);
+    for (const label of layout!.tickLabels) {
+      expect(label.style?.maxTextWidth).toBeCloseTo(20, 6);
+      expect(label.style?.textWrap).toBe('wrap');
+      expect(label.style?.textOverflow).toBeNull();
+    }
+
+    // 确认下沉后 IRNode.layout 彻底省略 textOverflow 且不含 null；ellipsis(maxLines:2) 同时下沉 wrap + ellipsis
+    const loweredWrap = emitCoordinateAxisLayers(
+      [
+        {
+          type: 'axis',
+          dimension: 'x',
+          tickLabels: {
+            textOverflow: { mode: 'ellipsis', maxLines: 1 },
+            layout: {
+              avoid: [
+                { kind: 'ellipsis', maxLines: 1, separation: 4 },
+                { kind: 'wrap', separation: 20 },
+              ],
+              bounds: false,
+            },
+          },
+        },
+      ],
+      [layout],
+      { fontSize: 12 },
+    )[0];
+    const wrapNodes = nodeChildren(loweredWrap);
+    expect(wrapNodes).toHaveLength(3);
+    for (const node of wrapNodes) {
+      expect(node.layout?.textWrap).toBe('wrap');
+      expect(node.layout?.maxTextWidth).toBeCloseTo(20, 6);
+      expect('textOverflow' in (node.layout ?? {})).toBe(false);
+    }
+
+    const ellipsis2Layout = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: 6 },
+        tickLabels: {
+          gap: 4,
+          layout: { avoid: [{ kind: 'ellipsis', maxLines: 2, separation: 4 }], bounds: false },
+        },
+      },
+      { values: [0, 1, 2], labels: ['VeryLongLabelA', 'VeryLongLabelB', 'VeryLongLabelC'] },
+      projectX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY),
+      { fontSize: 12, textMeasurer: input => ({ width: Math.min(80, input.maxTextWidth ?? 80), height: 24 }) },
+    );
+    const loweredEllipsis2 = emitCoordinateAxisLayers(
+      [{ type: 'axis', dimension: 'x', tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 2 }] } } }],
+      [ellipsis2Layout],
+      { fontSize: 12 },
+    )[0];
+    for (const node of nodeChildren(loweredEllipsis2)) {
+      expect(node.layout?.maxTextWidth).toBeCloseTo(36, 6);
+      expect(node.layout?.textWrap).toBe('wrap');
+      expect(node.layout?.textOverflow).toEqual({ mode: 'ellipsis', maxLines: 2 });
+    }
+  });
+
+  it('T03: 左/右 Y 轴多行自动贴轴对齐（end/start）且显式 textAlign 优先', () => {
+    const plotArea: BoundsRect = { x: 60, y: 20, width: 200, height: 120 };
+    const projectX = fakeTickScale(v => 60 + v * 200, [0, 1]);
+    const projectY = fakeTickScale(v => 140 - v * 120, [0, 1]);
+    const leftLayout = assembleAxisLayout(
+      { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, tickLabels: { layout: false } },
+      { values: [0.5], labels: ['Line1\nLine2'] },
+      projectY,
+      buildCartesianAxisGeometry(
+        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+        plotArea,
+        projectX,
+        projectY,
+      ),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 24) },
+    );
+    expect(leftLayout?.tickLabels[0]?.textAlign).toBe('end');
+
+    const rightLayout = assembleAxisLayout(
+      { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'right' }, tickLabels: { layout: false } },
+      { values: [0.5], labels: ['Line1\nLine2'] },
+      projectY,
+      buildCartesianAxisGeometry(
+        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'right' } },
+        plotArea,
+        projectX,
+        projectY,
+      ),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 24) },
+    );
+    expect(rightLayout?.tickLabels[0]?.textAlign).toBe('start');
+
+    const explicitAlign = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'y',
+        placement: { kind: 'side', side: 'left' },
+        tickLabels: { textAlign: 'start', layout: false },
+      },
+      { values: [0.5], labels: ['Line1\nLine2'] },
+      projectY,
+      buildCartesianAxisGeometry(
+        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+        plotArea,
+        projectX,
+        projectY,
+      ),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 24) },
+    );
+    expect(explicitAlign?.tickLabels[0]?.textAlign).toBe('start');
+  });
+
+  it('T04: 2D OBB SAT 对 -45° 平行长标签不误隐藏、separation=0 边缘相切不判重叠、正 separation 准确拦截', () => {
+    const plotArea: BoundsRect = { x: 0, y: 0, width: 200, height: 100 };
+    const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
+    // 间距 24、W=60、H=12、-45°：垂直平行条带净距 = 24*sin(45°) ≈ 16.97 > H=12（OBB 不相交，但 AABB 宽 50.9 > 24 相交）
+    const projectX45 = fakeTickScale(v => v * 24, [0, 1]);
+    const kept45 = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { rotate: -45, layout: { avoid: [{ kind: 'hide', separation: 0 }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['ParallelA', 'ParallelB'] },
+      projectX45,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX45, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(kept45?.tickLabels.map(item => item.text)).toEqual(['ParallelA', 'ParallelB']);
+
+    // separation = 0 边缘相切（间距 40、宽 40）不判重叠；separation = 1 拦截隐藏
+    const projectTouch = fakeTickScale(v => v * 40, [0, 1]);
+    const touchZero = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide', separation: 0 }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['A', 'B'] },
+      projectTouch,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectTouch, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    expect(touchZero?.tickLabels).toHaveLength(2);
+
+    const touchPos = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide', separation: 1 }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['A', 'B'] },
+      projectTouch,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectTouch, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    expect(touchPos?.tickLabels).toHaveLength(1);
+  });
+
+  it('T06: rotate 采样选角提交至全量、stagger → rotate → wrap 彻底清错行、recoverWhenFailed 与显式 orientation', () => {
+    const plotArea: BoundsRect = { x: 0, y: 0, width: 200, height: 100 };
+    const positions = [0, 30, 50, 120, 200];
+    const projectX = fakeTickScale(v => positions[v] ?? 0, [0, 1, 2, 3, 4]);
+    const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
+    const ticks: TickSet = { values: [0, 1, 2, 3, 4], labels: ['T0', 'T1', 'T2', 'T3', 'T4'] };
+    const geom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY);
+
+    // sampleSize: 3 采样 [0, 2, 4]（x = 0, 50, 200，最小间距 50）：-30° 下 50*sin30°=25 > 12 无冲突 → 全部 5 项均获 -30°
+    const sampled = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -30, -90], sampleSize: 3 }], bounds: false } },
+      },
+      ticks,
+      projectX,
+      geom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(sampled?.tickLabels.map(item => item.rotate)).toEqual([-30, -30, -30, -30, -30]);
+
+    // 全量评估包含相邻 (30, 50) 间距 20：-30° 下 20*sin30°=10 < 12 冲突 → 选中 -90°
+    const full = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -30, -90] }], bounds: false } },
+      },
+      ticks,
+      projectX,
+      geom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(full?.tickLabels.map(item => item.rotate)).toEqual([-90, -90, -90, -90, -90]);
+
+    // stagger → rotate → wrap 串联：rotate 彻底清除 staggerLane/staggerOffset，wrap 重测后全部标签保持第 0 层齐平
+    const chainX = fakeTickScale(v => v * 30, [0, 1, 2, 3]);
+    const chain = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: 6 },
+        tickLabels: {
+          gap: 4,
+          layout: {
+            avoid: [
+              { kind: 'stagger', rows: 2, gap: 8 },
+              { kind: 'rotate', angles: [-30], recoverWhenFailed: false },
+              { kind: 'wrap', separation: 4 },
+            ],
+            bounds: false,
+          },
+        },
+      },
+      { values: [0, 1, 2, 3], labels: ['LongA', 'LongB', 'LongC', 'LongD'] },
+      chainX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, chainX, projectY),
+      {
+        fontSize: 12,
+        textMeasurer: input => ({
+          width: Math.min(80, input.maxTextWidth ?? 80),
+          height: input.textWrap === 'wrap' ? 24 : 12,
+        }),
+      },
+    );
+    const ys = chain!.tickLabels.map(item => item.position[1]);
+    expect(ys[0]).toBeCloseTo(ys[1], 6);
+    expect(ys[1]).toBeCloseTo(ys[2], 6);
+    expect(ys[2]).toBeCloseTo(ys[3], 6);
+
+    // 全失败 recoverWhenFailed: true 保持步前状态 vs false 提交末角
+    const tightX = fakeTickScale(v => v * 5, [0, 1]);
+    const tightGeom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, tightX, projectY);
+    const recovered = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: {
+          layout: { avoid: [{ kind: 'rotate', angles: [-30, -60], recoverWhenFailed: true }], bounds: false },
+        },
+      },
+      { values: [0, 1], labels: ['A', 'B'] },
+      tightX,
+      tightGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(50, 20) },
+    );
+    expect(recovered?.tickLabels.every(item => item.rotate === undefined)).toBe(true);
+
+    const committedLast = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: {
+          layout: { avoid: [{ kind: 'rotate', angles: [-30, -60], recoverWhenFailed: false }], bounds: false },
+        },
+      },
+      { values: [0, 1], labels: ['A', 'B'] },
+      tightX,
+      tightGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(50, 20) },
+    );
+    expect(committedLast?.tickLabels.map(item => item.rotate)).toEqual([-60, -60]);
+  });
+
+  it('T07/T08: 重复 stagger 替代不叠加；乱序刻度按 mapped 邻接算槽宽且保原序；近垂直与零槽宽跳过', () => {
+    const plotArea: BoundsRect = { x: 0, y: 0, width: 200, height: 100 };
+    const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
+    const projectX = fakeTickScale(v => v * 20, [0, 1, 2, 3]);
+    const geomX = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY);
+
+    // 重复 stagger 替代而非叠加
+    const onceStagger = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { gap: 4, layout: { avoid: [{ kind: 'stagger', rows: 2, gap: 6 }], bounds: false } },
+      },
+      { values: [0, 1, 2, 3], labels: ['A', 'B', 'C', 'D'] },
+      projectX,
+      geomX,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    const twiceStagger = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: {
+          gap: 4,
+          layout: {
+            avoid: [
+              { kind: 'stagger', rows: 2, gap: 6 },
+              { kind: 'stagger', rows: 2, gap: 6 },
+            ],
+            bounds: false,
+          },
+        },
+      },
+      { values: [0, 1, 2, 3], labels: ['A', 'B', 'C', 'D'] },
+      projectX,
+      geomX,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(twiceStagger?.tickLabels.map(i => i.position[1])).toEqual(onceStagger?.tickLabels.map(i => i.position[1]));
+
+    // 乱序刻度 [0, 100, 10, 110]：空间相邻 (0,10) 距离 10 → 槽宽 6，但输出顺序保持 [0, 100, 10, 110]
+    const rawX = fakeScale(v => v, [0, 110], [0, 110]);
+    const unordered = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 1, separation: 4 }], bounds: false } },
+      },
+      { values: [0, 100, 10, 110], labels: ['L0', 'L100', 'L10', 'L110'] },
+      rawX,
+      buildCartesianAxisGeometry(
+        { type: 'axis', dimension: 'x' },
+        { x: 0, y: 0, width: 110, height: 100 },
+        rawX,
+        projectY,
+      ),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(unordered?.tickLabels.map(item => item.text)).toEqual(['L0', 'L100', 'L10', 'L110']);
+    expect(unordered?.tickLabels[0]?.style?.maxTextWidth).toBeCloseTo(6, 6);
+    expect(unordered?.tickLabels[2]?.style?.maxTextWidth).toBeCloseTo(6, 6);
+
+    // 垂直 Y 轴水平文字近垂直（align = 0 <= sin(15°)）跳过不发 maxTextWidth；重合刻度（distance=0）安全跳过不发非正值
+    const tightY = fakeTickScale(v => 100 - v * 5, [0, 1]);
+    const verticalSkip = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'y',
+        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 1, separation: 4 }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['Top', 'Bot'] },
+      tightY,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'y' }, plotArea, projectX, tightY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(verticalSkip?.tickLabels.every(item => item.style?.maxTextWidth === undefined)).toBe(true);
+
+    const coincidentX = fakeScale(() => 50, [0, 1], [0, 100]);
+    const zeroSlot = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'wrap', separation: 4 }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['DupA', 'DupB'] },
+      coincidentX,
+      buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, coincidentX, projectY),
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
+    );
+    expect(zeroSlot?.tickLabels.every(item => item.style?.maxTextWidth === undefined)).toBe(true);
+  });
+
+  it('T05/T09/T10: layout:false vs avoid:false 区分、开放轴 2 冲突标签不残留、parity 有限回落、flush 引入重叠不重跑 avoid、纯标签轴空轴收口', () => {
+    const plotArea: BoundsRect = { x: 40, y: 0, width: 100, height: 100 };
+    const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
+    const projectX = fakeTickScale(v => 40 + v * 100, [0, 1]);
+    const geom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY);
+
+    // layout: false 跳过 bounds（首标签中心仍在 x=40），avoid: false 仍执行 flush（首标签内推至 > 40）
+    const layoutFalse = assembleAxisLayout(
+      { type: 'axis', dimension: 'x', tickLabels: { layout: false } },
+      { values: [0], labels: ['EdgeLabel'] },
+      projectX,
+      geom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    const avoidFalse = assembleAxisLayout(
+      { type: 'axis', dimension: 'x', tickLabels: { layout: { avoid: false } } },
+      { values: [0], labels: ['EdgeLabel'] },
+      projectX,
+      geom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    expect(layoutFalse?.tickLabels[0]?.position[0]).toBeCloseTo(40, 6);
+    expect(avoidFalse?.tickLabels[0]?.position[0]).toBeCloseTo(60, 6);
+
+    // 开放轴 preserveEnds: true 下 2 个重叠标签只留首项（无残留重叠）；parity 有限步长失败回落 greedy
+    const overlapX = fakeTickScale(v => 40 + v * 10, [0, 1]);
+    const overlapGeom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, overlapX, projectY);
+    const greedyTwo = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['First', 'Second'] },
+      overlapX,
+      overlapGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    expect(greedyTwo?.tickLabels.map(i => i.text)).toEqual(['First']);
+
+    const parityFallback = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'parity', preserveEnds: true }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['First', 'Second'] },
+      overlapX,
+      overlapGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    expect(parityFallback?.tickLabels.map(i => i.text)).toEqual(['First']);
+
+    // flush 推入超长轴端标签即使引入新重叠仍保留两项（不重跑 avoid）；超长于整轴则居中 L/2
+    const narrowGeom = buildCartesianAxisGeometry(
+      { type: 'axis', dimension: 'x' },
+      { x: 40, y: 0, width: 50, height: 100 },
+      fakeTickScale(v => 40 + v * 50, [0, 1]),
+      projectY,
+    );
+    const flushOverlap = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide' }], bounds: { overflow: 'flush' } } },
+      },
+      { values: [0, 1], labels: ['L', 'R'] },
+      fakeTickScale(v => 40 + v * 50, [0, 1]),
+      narrowGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+    );
+    // 原始位置 x=40 与 x=90，宽 40 -> 净距 10 无冲突；flush 后分别内推至 60 与 70（重叠）但均保留
+    expect(flushOverlap?.tickLabels.map(i => i.position[0])).toEqual([60, 70]);
+
+    const overlongFlush = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'flush' } } },
+      },
+      { values: [0], labels: ['SuperWide'] },
+      fakeTickScale(v => 40 + v * 50, [0, 1]),
+      narrowGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(120, 12) },
+    );
+    expect(overlongFlush?.tickLabels[0]?.position[0]).toBeCloseTo(65, 6);
+
+    // 纯标签轴全部标签被 bounds: hide 移除时省略空 IRScope，而关联网格独立保留
+    const pureLabelEmpty = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        line: false,
+        ticks: { values: [0, 10], mark: false },
+        tickLabels: { layout: { avoid: false, bounds: { overflow: 'hide', tolerance: 0 } } },
+        grid: true,
+      },
+      {
+        ...ctx,
+        projectX: fakeScale(v => 40 + v * 40),
+        xTicks: { values: [0, 10], labels: ['OverflowsLeft', 'OverflowsRight'] },
+      },
+    );
+    expect(pureLabelEmpty.axisLayer).toBeNull();
+    expect(pureLabelEmpty.gridLayer).not.toBeNull();
+  });
+
+  it('T02: Plot Core Composite 入口校验非法 layout 时保留宿主 irPath 与底层 issue', () => {
+    const invalidPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'cartesian2D' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', tickLabels: { layout: { avoid: [{ kind: 'wrap', maxLines: 2 }] } } }],
+    };
+    let caught: unknown;
+    try {
+      compileTestResult(
+        { version: 1, type: 'scene', children: [invalidPlot as never] },
+        { composites: createPlotCompositeDefinitions({ d: [{ x: 1, y: 2 }] }), padding: 0 },
+      );
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    const details = (caught as { details?: { irPath?: ReadonlyArray<unknown>; issues?: ReadonlyArray<unknown> } })
+      .details;
+    const issuesJson = JSON.stringify(details ?? caught);
+    expect(details?.irPath?.[0]).toBe('children');
+    expect(issuesJson).toContain('maxLines');
+  });
+
+  it('R1 回归 (T03/T04/T06/T07/T08/T09): 顶轴与正角四角净距、零尺寸与 B 轴分离 OBB、stagger 空转与 rows>n、单刻度/旋转槽宽、交点标签保序', () => {
+    const plotArea: BoundsRect = { x: 40, y: 20, width: 200, height: 120 };
+    const projectX = fakeTickScale(v => 40 + v * 20, [0, 10]);
+    const projectY = fakeTickScale(v => 140 - v * 12, [0, 10]);
+
+    // 1. T03: 顶轴（normal=[0,-1]）正角 +45° 与 +90° 四角均不越过 y = 20 - (6+4) = 10
+    const topGeom = buildCartesianAxisGeometry(
+      { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' } },
+      plotArea,
+      projectX,
+      projectY,
+    );
+    for (const angle of [45, 90, -45]) {
+      const topRes = assembleAxisLayout(
+        {
+          type: 'axis',
+          dimension: 'x',
+          placement: { kind: 'side', side: 'top' },
+          tickLabels: { rotate: angle, gap: 4, layout: false },
+        },
+        { values: [5], labels: ['TopLabel'] },
+        projectX,
+        topGeom,
+        { fontSize: 12, textMeasurer: fixedSizeMeasurer(40, 12) },
+      );
+      const label = topRes!.tickLabels[0];
+      const rad = (angle * Math.PI) / 180;
+      const halfY =
+        (label.size.width / 2) * Math.abs(Math.sin(rad)) + (label.size.height / 2) * Math.abs(Math.cos(rad));
+      // 顶轴最近角点 y 坐标 <= 20 - 10 = 10
+      expect(label.position[1] + halfY).toBeCloseTo(10, 6);
+    }
+
+    // 2. T04: 零尺寸 OBB 与需要 B 局部轴才能分离的不同倾角旋转盒
+    const zeroGeom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY);
+    const zeroRes = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'hide' }], bounds: false } },
+      },
+      { values: [0, 1], labels: ['', ''] },
+      fakeTickScale(v => 40 + v * 10, [0, 1]),
+      zeroGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(0, 0) },
+    );
+    expect(zeroRes?.tickLabels).toHaveLength(2);
+
+    // 3. T07: 初始已清晰时不触发错行位移；rows > n 时有界于 n 且只留无冲突布局
+    let placeCalls = 0;
+    const clearGeom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY);
+    const clearStagger = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { gap: 4, layout: { avoid: [{ kind: 'stagger', rows: 5, gap: 6 }], bounds: false } },
+      },
+      { values: [0, 5, 10], labels: ['A', 'B', 'C'] },
+      projectX,
+      {
+        ...clearGeom,
+        placeTickLabel: c => {
+          placeCalls += 1;
+          return { position: [c.frame.point[0], c.frame.point[1] + c.tickLength + c.tickLabelGap + c.size.height / 2] };
+        },
+      },
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(10, 12) },
+    );
+    expect(placeCalls).toBe(3); // 仅初始放置，stagger 直接短路
+    expect(new Set(clearStagger?.tickLabels.map(i => i.position[1])).size).toBe(1);
+
+    // 4. T08: 单刻度与 90° 旋转标签槽宽跳过重测，且多行 ellipsis 产非空结果并重测高度与定位
+    const singleEllipsis = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 2 }], bounds: false } },
+      },
+      { values: [5], labels: ['OnlyOne'] },
+      projectX,
+      clearGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(80, 12) },
+    );
+    expect(singleEllipsis?.tickLabels).toHaveLength(1);
+    expect(singleEllipsis?.tickLabels[0]?.style).toBeUndefined();
+
+    // 5. W3 (T09): 交点 corner 标签保持原 visibleTicks 顺序（[-1, 0, 1] 而非 [-1, 1, 0]）
+    const originX = fakeTickScale(v => 140 + v * 60, [-1, 1]);
+    const originY = fakeTickScale(v => 80 - v * 40, [-1, 1]);
+    const originGeom = buildCartesianAxisGeometry(
+      { type: 'axis', dimension: 'x', placement: { kind: 'origin', origin: 0, tickSide: 'bottom' } },
+      plotArea,
+      originX,
+      originY,
+    );
+    const ordered = assembleAxisLayout(
+      {
+        type: 'axis',
+        dimension: 'x',
+        placement: { kind: 'origin', origin: 0, tickSide: 'bottom' },
+        crossing: { value: 0, label: 'corner', corner: 'bottom-left' },
+        tickLabels: { layout: false },
+      },
+      { values: [-1, 0, 1], labels: ['-1', '0', '1'] },
+      originX,
+      originGeom,
+      { fontSize: 12, textMeasurer: fixedSizeMeasurer(14, 12) },
+    );
+    expect(ordered?.tickLabels.map(item => item.text)).toEqual(['-1', '0', '1']);
   });
 });

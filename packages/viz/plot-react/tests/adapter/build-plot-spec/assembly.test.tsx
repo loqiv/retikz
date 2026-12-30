@@ -414,4 +414,61 @@ describe('buildPlotIR 装配', () => {
       /does not support axis dimension "q"/,
     );
   });
+
+  it('T14: PlotAxis 透明传递轴刻度标签避让策略链并在编译结果中产出两层错行坐标', () => {
+    const layout = {
+      avoid: [{ kind: 'stagger' as const, rows: 2 }] as [{ kind: 'stagger'; rows: 2 }],
+      bounds: { overflow: 'flush' as const },
+    };
+    const spec = buildPlotIR(
+      <>
+        <PointMark encodings={{ position: { x: { field: 'cat' }, y: { field: 'v' } } }} />
+        <PlotAxis dimension="x" tickLabels={{ layout }} />
+      </>,
+      '__plot',
+    );
+    expect(() => PlotSchema.parse(spec)).not.toThrow();
+    expect(spec.guides).toEqual([{ type: 'axis', dimension: 'x', tickLabels: { layout } }]);
+
+    const compiled = compilePlot(
+      spec,
+      {
+        __plot: [
+          { cat: 'LongCategoryOne', v: 1 },
+          { cat: 'LongCategoryTwo', v: 2 },
+          { cat: 'LongCategoryThree', v: 3 },
+          { cat: 'LongCategoryFour', v: 4 },
+        ],
+      },
+      { layout: { width: 160, height: 140 } },
+    );
+    const collectTextPrimitives = (
+      primitives: ReadonlyArray<{
+        type: string;
+        y?: number;
+        lines?: ReadonlyArray<{ text: string }>;
+        children?: ReadonlyArray<unknown>;
+      }>,
+    ): Array<{ text: string; y: number }> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'group' && Array.isArray(primitive.children)
+          ? collectTextPrimitives(
+              primitive.children as ReadonlyArray<{
+                type: string;
+                y?: number;
+                lines?: ReadonlyArray<{ text: string }>;
+                children?: ReadonlyArray<unknown>;
+              }>,
+            )
+          : primitive.type === 'text' && typeof primitive.y === 'number' && primitive.lines?.[0]
+            ? [{ text: primitive.lines[0].text, y: primitive.y }]
+            : [],
+      );
+    const labels = collectTextPrimitives(compiled.scene.primitives).filter(item =>
+      item.text.startsWith('LongCategory'),
+    );
+    expect(labels).toHaveLength(4);
+    const distinctYs = new Set(labels.map(item => Math.round(item.y * 10)));
+    expect(distinctYs.size).toBe(2);
+  });
 });
