@@ -21,7 +21,7 @@ export const calculateAxisTextBounds = (item: AxisTextLayout): AxisAlignedBounds
 /** 按刻度标签显式方向策略与当前位置轴切向计算旋转角度（度） */
 export const calculateAxisTickLabelOrientationAngle = (
   orientation: AxisTickLabelOrientation,
-  axisTangent: Readonly<Vector2>,
+  tangent: Readonly<Vector2>,
 ): number => {
   switch (orientation) {
     case AxisTickLabelOrientation.Horizontal:
@@ -29,6 +29,6 @@ export const calculateAxisTickLabelOrientationAngle = (
     case AxisTickLabelOrientation.Vertical:
       return -90;
     case AxisTickLabelOrientation.Axis:
-      return vector2.toAngleDegrees(axisTangent);
+      return vector2.toAngleDegrees(tangent);
   }
 };

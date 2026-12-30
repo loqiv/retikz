@@ -1,7 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
-import type { ResolvedThemeTokens } from '../../shared';
+import type { CanonicalThemeTokens } from '../../shared';
 import { resolveGraphicOpacity, resolveDropShadow, resolveDashPattern } from '../style';
 import { resolveColorToken, resolveStrokeToken } from '../theme-tokens';
 import type { PatternLineResolution, InputPaintResolution } from './types';
@@ -35,7 +35,7 @@ export const resolvePatternLineStyle = (
   base: PatternLineResolution,
   override: IRPatternLineStyle,
   bindStroke: BindStroke,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   fieldPath: PropertyPath,
 ): PatternLineResolution => {
   const resolved: PatternLineResolution = {
@@ -70,7 +70,7 @@ export const resolvePatternBaseStyle = (
   spec: IRPatternPaint,
   defaultColor: string,
   bindStroke: BindStroke,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   fieldPath: PropertyPath,
 ): PatternLineResolution =>
   resolvePatternLineStyle(

@@ -49,25 +49,25 @@ describe('普通连接路径构造', () => {
     expect(plot.marks[0]).not.toHaveProperty('arrow');
   });
 
-  it('拒绝构造步骤上的 connection 与 projection 属性', () => {
+  it('拒绝构造步骤上的 projection 与 projectionOptions 属性', () => {
     expect(() =>
       normalizePlotLinkMark({
         way: [
           [0, 0],
           [1, 1],
         ],
-        properties: { connection: 'straight' },
-      }),
-    ).toThrow(/connection/);
-    expect(() =>
-      normalizePlotLinkMark({
-        way: [
-          [0, 0],
-          [1, 1],
-        ],
-        properties: { projection: { interpolation: 'chord' } },
+        properties: { projection: 'screen' },
       }),
     ).toThrow(/projection/);
+    expect(() =>
+      normalizePlotLinkMark({
+        way: [
+          [0, 0],
+          [1, 1],
+        ],
+        properties: { projectionOptions: { interpolation: 'chord' } },
+      }),
+    ).toThrow(/projectionOptions/);
   });
 
   it('保留相对简写和完整源步骤', () => {

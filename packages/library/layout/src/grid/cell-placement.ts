@@ -3,7 +3,7 @@ import { LAYOUT_MAX_TRACKS_PER_AXIS } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { MeasuredGridItem } from './layout';
 import type { CanonicalGridLayoutItem } from './resolve';
-import { GridAutoFlow, GridOverlap } from './schema';
+import { GridAutoFlow, GridOverlapPolicy } from './schema';
 
 /** 网格单元格放置求解器所需的子项位置摘要 */
 type GridPlacementItem = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key' | 'column' | 'row'> &
@@ -45,7 +45,7 @@ type GridPlacementOptions = Readonly<{
   /** 完全自动定位子项的填充方向 */
   autoFlow: GridAutoFlow;
   /** 行列均显式定位的子项发生区域重叠时的处理策略 */
-  overlap: GridOverlap;
+  overlap: GridOverlapPolicy;
 }>;
 
 /** 计算单轴放置区域的结束轨道索引（不含），超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `PlacementInvalid` 错误 */
@@ -153,7 +153,7 @@ export const assignGridCells = (
         rowStart,
         rowSpan,
       },
-      options.overlap === GridOverlap.Allow,
+      options.overlap === GridOverlapPolicy.Allow,
     );
   }
 

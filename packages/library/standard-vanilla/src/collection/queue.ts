@@ -12,7 +12,7 @@ import { createCellCollector, resolveDataCellDependencies } from './cell';
  * @description 单元格按队首到队尾顺序排列。内容入口需在显式单元格列表（`items`）、JSON 数组（`data`）与示意骨架（`skeleton`）中三选一；
  * 仅 `data` 分支可配置 `dataExpand`，`items` 分支允许在单元格内嵌入 Vanilla 绘制节点
  */
-export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
+export type QueueOptions = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         /** 按队首到队尾顺序声明的文本或单元格列表，与 `data`、`skeleton` 互斥 */
@@ -42,12 +42,12 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
   );
 
 /**
- * 将队列（`InputQueue`）输入下沉为 Standard `queue` 复合节点的 Vanilla 嵌入适配器
+ * 将队列（`QueueOptions`）输入下沉为 Standard `queue` 复合节点的 Vanilla 嵌入适配器
  * @description `skeleton` 分支装配队列与路径裁剪 provider 依赖；`data` 分支额外装配嵌套数据展开所需的数组与键值表 provider 依赖；
  * `items` 分支会委托 `context.normalizeChildren` 逐格归一化嵌入的 Vanilla 绘制节点，合并嵌套依赖并将运行时输入路径重映射到各单元格位置。
  * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
-export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
+export const queueInputEmbedAdapter: InputEmbedAdapter<QueueOptions> = {
   kind: STANDARD_QUEUE_EMBED_KIND,
   lower: (props, context) => {
     if (props.skeleton !== undefined)
@@ -81,13 +81,13 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
 
 /**
  * 创建队列（Queue）组件的 Vanilla 嵌入节点，按队首到队尾顺序展示带开放端边框的线性单元格
- * @description 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后队列节点的身份标识
- * @param input 使用显式单元格（`items`）、JSON 数组（`data`）或示意骨架（`skeleton`）的队列配置
- * @returns 绑定 `queueInputEmbedAdapter` 的嵌入节点，并保留对 `input` 的引用；单元格内容归一化与校验在场景归一化与编译阶段执行
+ * @description 若传入 `options.id`，该标识会同时用作外层嵌入节点与编译后队列节点的身份标识
+ * @param options 使用显式单元格（`items`）、JSON 数组（`data`）或示意骨架（`skeleton`）的队列配置
+ * @returns 绑定 `queueInputEmbedAdapter` 的嵌入节点，并保留对 `options` 的引用；单元格内容归一化与校验在场景归一化与编译阶段执行
  */
-export const queue = (input: InputQueue): InputEmbed<InputQueue> =>
+export const queue = (options: QueueOptions): InputEmbed<QueueOptions> =>
   embed({
     adapter: queueInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

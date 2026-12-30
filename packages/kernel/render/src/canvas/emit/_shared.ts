@@ -76,7 +76,7 @@ export type CanvasVirtualClockOptions = {
 export type InternalDrawOptions = DrawOptions & CanvasVirtualClockOptions;
 
 /** 单帧缓存的已解析渐变色标与角度线段，避免同资源重复解析颜色与三角函数 */
-export type ResolvedGradientMeta = Readonly<{
+export type PreparedCanvasGradient = Readonly<{
   /** 已解析 `currentColor`/`var()` 与 stop opacity 的色标串数组 */
   stops: ReadonlyArray<string>;
   /** 线性渐变对应的单位方框起点/终点坐标 */
@@ -120,7 +120,7 @@ export type CanvasDrawStore = {
   /** 本目标按纹理参数缓存的非均匀渐变描边 `CanvasPattern` 映射表 */
   readonly gradientPatternCache: Map<string, CanvasPattern>;
   /** 本目标按渐变资源 ID 缓存的已解析色标与角度线映射表 */
-  readonly gradientMetaCache: Map<string, ResolvedGradientMeta>;
+  readonly preparedGradientCache: Map<string, PreparedCanvasGradient>;
   /** 本次绘制内按资源 ID、配色与宿主共享的图案瓦片 `CanvasPattern` 映射表；不可用时记为 `undefined` */
   readonly tilePatternCache: Map<string, CanvasPattern | undefined>;
   /** 本目标单帧最近一次构造的文本字体缓存 */
@@ -212,7 +212,7 @@ export const createCanvasDrawRuntime = (
   },
   store: {
     gradientPatternCache: new Map(),
-    gradientMetaCache: new Map(),
+    preparedGradientCache: new Map(),
     tilePatternCache,
     fontCache: {},
   },

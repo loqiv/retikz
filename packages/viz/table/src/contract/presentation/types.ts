@@ -21,31 +21,31 @@ export type InputCellPresentation = Readonly<{
 
 /**
  * 单元格呈现器的扩展定义契约
- * @template TOptions 经 `optionsSchema` 校验后传入 `present` 的 JSON 选项类型，默认为 `JsonObject`
+ * @template TParams 经 `paramsSchema` 校验后传入 `present` 的 JSON 参数类型，默认为 `JsonObject`
  */
-export type CellPresentationDefinition<TOptions extends JsonObject = JsonObject> = {
+export type CellPresentationDefinition<TParams extends JsonObject = JsonObject> = {
   /** 呈现器在注册表中的唯一名称 */
   name: string;
-  /** 校验呈现器选项的运行时 schema */
-  optionsSchema: ZodType<TOptions>;
+  /** 校验呈现器参数的运行时 schema */
+  paramsSchema: ZodType<TParams>;
   /**
    * 将标量值转换为单元格局部坐标系下的 Core 子节点
    * @param input 标量值、单元格上下文与最终外观
-   * @param options 经 `optionsSchema` 校验后的呈现选项
+   * @param params 经 `paramsSchema` 校验后的呈现参数
    * @returns 在单元格局部坐标系中编写的 Core 子节点
    */
-  present: (input: InputCellPresentation, options: TOptions) => IRChild;
+  present: (input: InputCellPresentation, params: TParams) => IRChild;
 };
 
-/** 擦除选项泛型后的单元格呈现器定义，供注册表统一持有 */
-export type AnyCellPresentationDefinition = Omit<CellPresentationDefinition, 'optionsSchema' | 'present'> & {
-  /** 供异构注册表统一校验的选项 schema */
-  optionsSchema: ZodType;
+/** 擦除参数泛型后的单元格呈现器定义，供注册表统一持有 */
+export type AnyCellPresentationDefinition = Omit<CellPresentationDefinition, 'paramsSchema' | 'present'> & {
+  /** 供异构注册表统一校验的参数 schema */
+  paramsSchema: ZodType;
   /**
-   * 运行时呈现函数，由注册表在 `optionsSchema` 校验后调用
+   * 运行时呈现函数，由注册表在 `paramsSchema` 校验后调用
    * @param input 标量值、单元格上下文与最终外观
-   * @param options 经 `optionsSchema` 校验后的选项值
+   * @param params 经 `paramsSchema` 校验后的参数值
    * @returns 在单元格局部坐标系中编写的 Core 子节点
    */
-  present: (input: InputCellPresentation, options: never) => IRChild;
+  present: (input: InputCellPresentation, params: never) => IRChild;
 };

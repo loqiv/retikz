@@ -19,7 +19,7 @@ import { trackLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider, surfaceProvider } from '@retikz/standard/presentation';
 import { literal } from 'zod';
 
-import type { LaneDefinitionOptions } from '../src/_lane';
+import type { LaneDefinitionOptions, LaneDefinitionRegistries } from '../src/_lane';
 import {
   LaneDefaultsSchema,
   LaneFrameSchema,
@@ -46,7 +46,7 @@ const TestDiagramFoundationProviderKey: CompositeCoreProviderKey = Object.freeze
 });
 
 const createTestDiagramFoundationDefinition = (
-  options: ReturnType<typeof resolveLaneDefinitionOptions>,
+  registries: LaneDefinitionRegistries,
   proposal: LayoutProposal | undefined,
 ) =>
   defineComposite({
@@ -54,15 +54,15 @@ const createTestDiagramFoundationDefinition = (
     type: 'foundation',
     schema: TestDiagramFoundationSchema,
     prepare: (source, context) => {
-      const resolution = resolveLaneFoundation(
+      const foundation = resolveLaneFoundation(
         {
           ...(source.presentation === undefined ? {} : { presentation: source.presentation }),
           ...(source.frame === undefined ? {} : { frame: source.frame }),
           ...(source.defaultLane === undefined ? {} : { defaultLane: source.defaultLane }),
         },
-        { theme: context.theme, laneThemeDefinitions: options.laneThemeDefinitions },
+        { theme: context.theme, laneThemeDefinitions: registries.laneThemeDefinitions },
       );
-      const surface = lowerLaneFoundation(resolution, source.drawing);
+      const surface = lowerLaneFoundation(foundation, source.drawing);
       return context.getOrCreateChild('surface', () => surface);
     },
     layout: (handle, request, context) => {

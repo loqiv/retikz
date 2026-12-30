@@ -10,7 +10,7 @@ import { STANDARD_SURFACE_EMBED_KIND } from '../constants';
  * 在 Vanilla 场景中创建承托面板的输入配置
  * @description 定义面板的背景、边框、内边距与裁剪等表现属性以及所包裹的唯一子内容，可显式指定持久化到节点与底层作用域上的标识
  */
-export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
+export type SurfaceOptions = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   /** 可选的显式标识，既用作嵌入对象标识，也会持久化到生成的承托面板复合节点与底层作用域上 */
   id?: string;
   /** 承托面板包裹的唯一子内容，在场景归一化阶段展开并自动收集其编译依赖与运行时输入 */
@@ -18,7 +18,7 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 };
 
 /** 将已归一化的唯一子内容组装为承托面板嵌入下沉结果并重映射运行时输入路径；子节点数不为 `1` 时抛出 `AuthoringInvalid` 错误 */
-const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildrenNormalizationResult) => {
+const createSurfaceContribution = (props: SurfaceOptions, normalized: EmbedChildrenNormalizationResult) => {
   const { child, id, ...input } = props;
   void child;
   if (normalized.children.length !== 1)
@@ -50,7 +50,7 @@ const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildre
  * 承托面板在 Vanilla 场景中的嵌入适配器
  * @description 在 `normalizeScene` 阶段归一化唯一子内容，生成承托面板复合节点，并自动附带承托面板、路径裁剪及子内容所需的编译依赖提供器、重映射路径后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或子内容未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
  */
-export const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface> = {
+export const surfaceInputEmbedAdapter: InputEmbedAdapter<SurfaceOptions> = {
   kind: STANDARD_SURFACE_EMBED_KIND,
   lower: (props, context) => {
     const { child } = props;
@@ -71,13 +71,13 @@ export const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface> = {
 
 /**
  * 创建可嵌入 Vanilla 场景的承托面板图元
- * @description 返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
- * @param input 承托面板的外观、裁剪、内边距配置与唯一子内容
+ * @description 返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识
+ * @param options 承托面板的外观、裁剪、内边距配置与唯一子内容
  * @returns 可直接作为 Vanilla 场景子节点的承托面板嵌入对象
  */
-export const surface = (input: InputSurface): InputEmbed<InputSurface> =>
+export const surface = (options: SurfaceOptions): InputEmbed<SurfaceOptions> =>
   embed({
     adapter: surfaceInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

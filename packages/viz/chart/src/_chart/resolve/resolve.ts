@@ -33,7 +33,7 @@ const assertConsumedSlots = (
 /** 解析数据准备与正式编译共用的完整 Plot IR 与非致命告警；配方解析、图元绑定、槽位消费或 Plot 校验失败时抛错 */
 export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   source: TSource,
-  context: Pick<SelectedChartResolveContext<TSource>, 'recipe' | 'runtime'>,
+  context: Pick<SelectedChartResolveContext<TSource>, 'recipe' | 'registries'>,
   defaultPlot?: ChartThemeResolution['defaultPlot'],
 ): { plot: IRPlot; warnings: ChartResolution['warnings'] } => {
   const recipe = context.recipe;
@@ -54,7 +54,7 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
     recipe.resolveEncodings({
       source,
       encodings: source.recipe.encodings,
-      runtime: context.runtime,
+      registries: context.registries,
     }),
   );
   const recipeResolution = runRecipe('resolve', () =>
@@ -77,7 +77,7 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
     recipeResolution.scaffold,
     encodingResolution,
     semanticMarkResolution.marks,
-    context.runtime,
+    context.registries,
     defaultPlot,
   );
   return { plot, warnings: semanticMarkResolution.warnings };

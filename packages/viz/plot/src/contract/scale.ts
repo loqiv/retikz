@@ -35,8 +35,8 @@ export type TickSet = {
   labels: Array<string>;
 };
 
-/** 数学映射在位置坐标轴上被消费时的几何与刻度策略 */
-export type PositionScalePolicy = {
+/** 位置比例尺的几何与刻度描述符 */
+export type PositionScaleDescriptor = {
   /** 映射在位置空间中的连续性 */
   continuity: PositionScaleContinuity;
   /**

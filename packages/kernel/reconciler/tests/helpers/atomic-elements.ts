@@ -31,7 +31,7 @@ import type {
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { CompileBounds, CompiledBoundaryGeometry, InputScopeCompile } from '../../../core/src/compile';
+import type { CompileBounds, CompiledBoundaryGeometry, InputScopeCompilation } from '../../../core/src/compile';
 import type { WeaveElementRuntime } from './atomic-runtime';
 
 /** 测试夹具将原子绘制结果与当前测试工作区的资源和排序值放在一起 */
@@ -154,7 +154,10 @@ export type WeaveScopePreparation = ScopePlacementPreparation &
   }>;
 
 /** 在子元素计算前组合样式与放置准备 */
-export const prepareWeaveScope = (input: InputScopeCompile, runtime: WeaveElementRuntime): WeaveScopePreparation => {
+export const prepareWeaveScope = (
+  input: InputScopeCompilation,
+  runtime: WeaveElementRuntime,
+): WeaveScopePreparation => {
   const { options, workspace, positionContext } = runtime;
   return Object.freeze({
     scope: resolveScopeInheritance(input, options.style),
@@ -179,7 +182,7 @@ export type WeaveScopeCompilation = {
 
 /** 在子布局完成后组合 Scope 包络、变换与自身输出 */
 export const compileWeaveScope = (
-  input: InputScopeCompile,
+  input: InputScopeCompilation,
   preparation: ScopePlacementPreparation,
   layouts: ReadonlyArray<CompiledBoundaryGeometry>,
   runtime: WeaveElementRuntime,

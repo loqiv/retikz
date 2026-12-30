@@ -205,7 +205,7 @@ export type StackItemProps = CellMarkerProps<IRCell['layout']>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"stack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={88}>stack</ApiSourceLink> / <ApiSourceLink label={"InputStack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={15}>InputStack</ApiSourceLink>
+#### <ApiSourceLink label={"stack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={88}>stack</ApiSourceLink> / <ApiSourceLink label={"StackOptions"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={15}>StackOptions</ApiSourceLink>
 
 items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRStack，namespace 与 type 由 adapter 补齐
 
@@ -231,8 +231,8 @@ items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余�
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
 | `transforms?`     | `IRStack['transforms']`                                                                                                                                                                                            | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
-| `input` (参数)    | `InputStack`                                                                                                                                                                                                       | —       | 使用显式单元格、JSON 数组或示意骨架的 Stack 输入                                     |
-| 返回值            | `InputEmbed<InputStack>`                                                                                                                                                                                           | —       | 持有原始 input 引用的 embed；内容归一与校验在后续 adapter 和编译阶段执行             |
+| `input` (参数)    | `StackOptions`                                                                                                                                                                                                     | —       | 使用显式单元格、JSON 数组或示意骨架的 Stack 输入                                     |
+| 返回值            | `InputEmbed<StackOptions>`                                                                                                                                                                                         | —       | 持有原始 input 引用的 embed；内容归一与校验在后续 adapter 和编译阶段执行             |
 
 </ApiTable>
 
@@ -288,9 +288,9 @@ items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余�
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const stack: (input: InputStack) => InputEmbed<InputStack>;
+export declare const stack: (options: StackOptions) => InputEmbed<StackOptions>;
 
-export type InputStack = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
+export type StackOptions = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         items: Array<string | InputCell<IRCell>>;
@@ -320,7 +320,7 @@ export type InputStack = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' |
 #### <ApiSourceLink label={"stackInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={50}>stackInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const stackInputEmbedAdapter: InputEmbedAdapter<InputStack>;
+export declare const stackInputEmbedAdapter: InputEmbedAdapter<StackOptions>;
 ```
 
 **持久化配置**

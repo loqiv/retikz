@@ -287,7 +287,7 @@ export type MapValueProps = CellMarkerProps;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"map"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={97}>map</ApiSourceLink> / <ApiSourceLink label={"InputMap"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={16}>InputMap</ApiSourceLink>
+#### <ApiSourceLink label={"map"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={97}>map</ApiSourceLink> / <ApiSourceLink label={"MapOptions"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={16}>MapOptions</ApiSourceLink>
 
 **Common members**
 
@@ -363,9 +363,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const map: (input: InputMap) => InputEmbed<InputMap>;
+export declare const map: (options: MapOptions) => InputEmbed<MapOptions>;
 
-export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
+export type MapOptions = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         entries: Array<{
@@ -398,7 +398,7 @@ export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
 #### <ApiSourceLink label={"mapInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/map.ts"} startLine={57}>mapInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
+export declare const mapInputEmbedAdapter: InputEmbedAdapter<MapOptions>;
 ```
 
 **Persistent configuration**

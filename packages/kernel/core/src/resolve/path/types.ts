@@ -43,11 +43,11 @@ export type PathLabelColorSource = Omit<IRPathLabel, 'textColor' | 'text'> & {
 };
 
 /** 标签的几何配置，不含文本和视觉外观 */
-export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
+export type InputPathLabelPlacement = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
 
 /** 已补齐默认值的标签位置与断线配置 */
 export type CanonicalPathLabelPlacement = Omit<
-  PathLabelGeometryOptions,
+  InputPathLabelPlacement,
   'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'
 > & {
   /** 路径上的归一化位置 */

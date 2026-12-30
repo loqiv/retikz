@@ -9,7 +9,7 @@ import { GridSchema } from './schema';
 import type { IRGrid } from './schema';
 
 /** 创建网格复合图元时的作者输入类型，省略固定的 `namespace` 与 `type` 标识字段 */
-export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
+export type InputGridConfig = Omit<IRGrid, 'namespace' | 'type'>;
 
 /** 网格复合图元的核心能力定义，关联校验模式与下沉编译入口 */
 export const gridDefinition = defineComposite({
@@ -40,7 +40,7 @@ export const gridDefinition = defineComposite({
  * @param input 网格的边界、线条、可选外框及作用域配置
  * @returns 附带标准命名空间与 `'grid'` 类型标识的网格复合图元
  */
-export const createGrid = (input: InputGrid): IRGrid => ({
+export const createGrid = (input: InputGridConfig): IRGrid => ({
   namespace: STANDARD_NAMESPACE,
   type: StandardPresentationType.Grid,
   ...input,

@@ -8,8 +8,8 @@ import { resolveSpacingToken } from '../theme-tokens';
 import type {
   CanonicalPathLabel,
   CanonicalPathLabelPlacement,
+  InputPathLabelPlacement,
   PathLabelColorSource,
-  PathLabelGeometryOptions,
   PathResolveContext,
 } from './types';
 
@@ -47,7 +47,7 @@ export const pathLabelPositionRatioOf = (position?: PathLabelPosition | number):
   position === undefined ? 0.5 : typeof position === 'number' ? position : LABEL_POSITION[position];
 
 /** 一次复制补齐标签几何字段并物化间距 Token，同时保留调用方携带的文本与外观类型 */
-export const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
+export const canonicalizeLabelPlacement = <TLabel extends InputPathLabelPlacement>(
   label: TLabel,
   canAutomaticallyInterrupt: boolean,
   theme: CanonicalTheme,
@@ -84,7 +84,7 @@ export const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptio
  * @throws `distance` 或 `gap` 引用了非法 `$spacing.*` Token 时抛出 `RetikzCoreError`
  */
 export const resolvePathLabelPlacement = (
-  label: PathLabelGeometryOptions,
+  label: InputPathLabelPlacement,
   canAutomaticallyInterrupt: boolean,
   options?: PathLabelPlacementOptions,
 ): CanonicalPathLabelPlacement =>

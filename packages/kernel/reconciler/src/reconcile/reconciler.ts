@@ -18,7 +18,7 @@ import {
   ReconcilerMode,
   ReconcilerStatus,
   ReconcilerTraceUnit,
-  ReconcilerUpdateStrategy,
+  ReconcilerUpdatePolicy,
 } from './constants';
 import { DeferredPreparation } from './deferred';
 import type { ReconcilerDiagnostic, ReconcilerPreparedCommit, ReconcilerResult, SceneReconcilerOptions } from './types';
@@ -142,14 +142,14 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
     this.assertIdle();
     if (expected !== this.current) throw this.contractError('The update belongs to a stale session result');
     if (this.weave === undefined) throw this.contractError('Non-incremental sessions do not support Weave batches');
-    if (batch.patched.length === 0 && this.execution.updateStrategy !== ReconcilerUpdateStrategy.Full) return expected;
+    if (batch.patched.length === 0 && this.execution.updatePolicy !== ReconcilerUpdatePolicy.Full) return expected;
     this.status = ReconcilerStatus.Preparing;
     try {
       let prepared: WeavePreparedUpdate<TComposite>;
       try {
         prepared = this.weave.prepareUpdate(
           batch,
-          this.execution.updateStrategy === ReconcilerUpdateStrategy.Full,
+          this.execution.updatePolicy === ReconcilerUpdatePolicy.Full,
           this.execution.target ? this.nextRevision() : undefined,
         );
       } catch (cause) {
@@ -160,7 +160,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
       });
       this.reportTrace(
         ReconcilerLifecyclePhase.Update,
-        this.execution.updateStrategy === ReconcilerUpdateStrategy.Full ? 'full' : 'incremental',
+        this.execution.updatePolicy === ReconcilerUpdatePolicy.Full ? 'full' : 'incremental',
         ReconcilerTraceUnit.ElementCompile,
         prepared.visited,
       );

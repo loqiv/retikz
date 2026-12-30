@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputLegend } from '@retikz/standard-vanilla/presentation';
+import type { LegendOptions } from '@retikz/standard-vanilla/presentation';
 import { legendInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
 import type { InputLegendConfig, IRLegendItemsContent, IRLegendRampContent } from '@retikz/standard/presentation';
 import { LegendContentKind } from '@retikz/standard/presentation';
@@ -40,7 +40,7 @@ export type LegendRampFormProps = LegendSharedProps &
 /** 图例组件 `Legend` 的属性配置联合类型，按 `kind` 判别离散条目形态（`LegendItemsFormProps`）与连续色带形态（`LegendRampFormProps`） */
 export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
 
-/** 将离散条目形态的 `Legend` 属性与子标记组件转换为标准 `InputLegend` 输入 */
+/** 将离散条目形态的 `Legend` 属性与子标记组件转换为标准 `LegendOptions` 输入 */
 const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, wrap, gap, sampleGap, sampleAlign, ...legend } = mapReactItemKey(props);
   const converted = convertLegendItemsChildren(children, context.id);
@@ -57,10 +57,10 @@ const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbed
       ...(sampleGap === undefined ? {} : { sampleGap }),
       ...(sampleAlign === undefined ? {} : { sampleAlign }),
     },
-  } satisfies InputLegend;
+  } satisfies LegendOptions;
 };
 
-/** 将连续色带形态的 `Legend` 属性与子标记组件转换为标准 `InputLegend` 输入 */
+/** 将连续色带形态的 `Legend` 属性与子标记组件转换为标准 `LegendOptions` 输入 */
 const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, sampleGap, ...legend } = mapReactItemKey(props);
   const converted = convertLegendRampChildren(children, context.id);
@@ -75,7 +75,7 @@ const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedCo
       ...(direction === undefined ? {} : { direction }),
       ...(sampleGap === undefined ? {} : { sampleGap }),
     },
-  } satisfies InputLegend;
+  } satisfies LegendOptions;
 };
 
 const LegendComponent: FC<LegendProps> = () => null;

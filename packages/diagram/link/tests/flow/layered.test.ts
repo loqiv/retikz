@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
+  FlowDirection,
   InputFlowLayoutElement,
   InputFlowLayoutComputation,
   FlowLayoutPlacementOutput,
@@ -11,7 +12,7 @@ import type {
 import { layeredFlowLayoutDefinition } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
 
-const layout = (direction: CanonicalFlowLayoutOptions['direction'] = 'right'): CanonicalFlowLayoutOptions => ({
+const layout = (direction: FlowDirection = 'right'): CanonicalFlowLayoutConfig => ({
   direction,
   nodeGap: 20,
   rankGap: 40,

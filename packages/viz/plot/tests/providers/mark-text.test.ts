@@ -2,7 +2,7 @@ import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineChannel } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -17,7 +17,7 @@ const HEIGHT = 300;
 const expandOf = (
   spec: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions = { layout: { width: WIDTH, height: HEIGHT } },
+  options: PlotLowerOptions = { layout: { width: WIDTH, height: HEIGHT } },
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const nodesOf = (layer: IRScope): Array<IRNode> => {

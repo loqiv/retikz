@@ -3,14 +3,14 @@ import type { DataRecord, IRDataExecution } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type { LayoutProps, ReactEmbeddableComponent } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
-import type { IRTable, PreparedTableData, TableLayoutManifest, TablesLoweringOptions } from '@retikz/table';
+import type { IRTable, PreparedTableData, TableLayoutManifest, TableLowerOptions } from '@retikz/table';
 import type { InputTableEmbed, InputTableData } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { CSSProperties, FC } from 'react';
 
 import { TableDisplayName } from './display-name';
-import { createReactTableInput, ReactTableRuntimeKind, buildReactTableRuntime } from './table-runtime';
+import { createReactTableInput, ReactTableEntryKind, buildReactTableViewInput } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
 /** 独立渲染表格时透传给 `<Layout>` 的宿主展示与编译属性 */
@@ -43,7 +43,7 @@ export type TableLayoutHostProps = Pick<
 
 /** `<Table>`、`<DetailTable>` 与 `<ManualTable>` 共享的宿主与扩展属性 */
 export type TableCommonProps = TableLayoutHostProps &
-  TablesLoweringOptions & {
+  TableLowerOptions & {
     /** 单元格内嵌 Tier 2 内容所需的额外组合定义 */
     composites?: ReadonlyArray<AnyCompositeDefinition>;
     /**
@@ -74,7 +74,7 @@ export type TableProps = TableCommonProps &
   };
 
 const TableComponent: FC<TableProps> = props => (
-  <TableRuntimeView runtime={buildReactTableRuntime(ReactTableRuntimeKind.Table, props)} />
+  <TableRuntimeView input={buildReactTableViewInput(ReactTableEntryKind.Table, props)} />
 );
 
 /** 渲染任意合法顶层表格 IR 的通用 React 组件，既可独立使用也可嵌入 Core `<Layout>` */
@@ -88,4 +88,4 @@ export const Table = TableComponent as ReactEmbeddableComponent<
 Table.displayName = TableDisplayName.Table;
 Table.isTier2Embeddable = true;
 Table.inputEmbedAdapter = tableInputEmbedAdapter;
-Table.createInputEmbedProps = props => createReactTableInput(ReactTableRuntimeKind.Table, props as TableProps);
+Table.createInputEmbedProps = props => createReactTableInput(ReactTableEntryKind.Table, props as TableProps);

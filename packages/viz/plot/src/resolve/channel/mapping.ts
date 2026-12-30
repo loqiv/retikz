@@ -28,7 +28,7 @@ import { LegendForm } from '../../shared';
 import { isScaleOperationOf } from '../scale';
 import type { ChannelResolveContext } from './types';
 
-type MappingFactoryInput = Pick<
+type InputChannelMappingFactory = Pick<
   ChannelResolveContext,
   'resolveScaleMapping' | 'resolveChannelScale' | 'resolveCategoryDomain' | 'resolveColorScheme' | 'palette'
 > &
@@ -65,7 +65,7 @@ export const makeChannelMappingCapabilities = ({
   resolveCategoryDomain,
   resolveColorScheme,
   palette,
-}: MappingFactoryInput): ChannelMappingCapabilities => {
+}: InputChannelMappingFactory): ChannelMappingCapabilities => {
   const numeric = (options: NumericChannelOptions = {}): ChannelResolution<number> => {
     let effectiveFieldType = fieldType;
     if (scale === undefined && effectiveFieldType === undefined) {

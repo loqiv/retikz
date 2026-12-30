@@ -28,7 +28,7 @@ const ReconcilerApi: FC<ReconcilerApiProps> = props => {
             sectionFieldDirections={{ attributes: 'column' }}
             attributes={[
               { name: 'mode?', type: "'full' | 'incremental'" },
-              { name: 'updateStrategy?', type: "'auto' | 'full' (incremental)" },
+              { name: 'updatePolicy?', type: "'auto' | 'full' (incremental)" },
               { name: 'target?', type: 'ReconcilerCommitTarget' },
               { name: 'shouldCaptureArtifacts?', type: 'boolean' },
               { name: 'shouldCaptureProvenance?', type: 'boolean' },

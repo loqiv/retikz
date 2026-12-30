@@ -87,17 +87,17 @@ describe('坐标连接几何体', () => {
   it('将类别范围保留为一个区域，而显式直角可能会折叠', () => {
     const frame = polar();
     const cell = { x: [60, 240] as [number, number], y: [20, 80] as [number, number] };
-    const coordinate = frame.projectCell(cell, { connection: 'coordinate' });
-    const straight = frame.projectCell(cell, { connection: 'straight' });
+    const coordinate = frame.projectCell(cell, { mode: 'coordinate' });
+    const screen = frame.projectCell(cell, { mode: 'screen' });
     const coordShape = coordinate?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
-    const straightShape = straight?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
+    const screenShape = screen?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
     expect(coordShape?.type).toBe('contour');
-    expect(straightShape?.type).toBe('contour');
-    if (coordShape?.params?.points && straightShape?.params?.points) {
+    expect(screenShape?.type).toBe('contour');
+    if (coordShape?.params?.points && screenShape?.params?.points) {
       expect(coordShape.params.points).toHaveLength(8);
       expect(area(coordShape.params.points)).toBeGreaterThan(1000);
-      expect(straightShape.params.points).toHaveLength(4);
-      expect(area(straightShape.params.points)).toBeCloseTo(0);
+      expect(screenShape.params.points).toHaveLength(4);
+      expect(area(screenShape.params.points)).toBeCloseTo(0);
     }
     const full = frame.projectCell({ x: [0, 360], y: [20, 80] });
     const fullShape = full?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
@@ -117,9 +117,7 @@ describe('坐标连接几何体', () => {
     expect(spiralCommands.some(cmd => cmd.kind === 'cubic')).toBe(true);
     const cell = { x: [0, 120] as [number, number], y: [20, 80] as [number, number] };
     expect((frame.projectCell(cell)?.shape as { type?: string } | undefined)?.type).toBe('sector');
-    expect((frame.projectCell(cell, { connection: 'straight' })?.shape as { type?: string } | undefined)?.type).toBe(
-      'contour',
-    );
+    expect((frame.projectCell(cell, { mode: 'screen' })?.shape as { type?: string } | undefined)?.type).toBe('contour');
   });
 
   it('使用自定义坐标功能、默认采样兜底及 projectSegment: null 显式退出', () => {
@@ -140,7 +138,7 @@ describe('坐标连接几何体', () => {
             type: 'contour',
             params: {
               points:
-                options?.connection === 'straight'
+                options?.mode === 'screen'
                   ? [
                       [0, 0],
                       [100, 0],
@@ -172,11 +170,11 @@ describe('坐标连接几何体', () => {
     expect(lowerGeometry(link, defaultFallbackFrame, {})).toMatchObject({
       children: [{ children: [{ to: [0, 0] }, { to: [100, 0] }] }],
     });
-    // 显式 projectSegment: null 时禁止 coordinate 连线并 fail-loud，straight 仍可用
+    // 显式 projectSegment: null 时禁止 coordinate 投影并 fail-loud，screen 仍可用
     const disabledSegmentFrame: CoordinateFrame = { ...defaultFallbackFrame, projectSegment: null };
-    expect(() => lowerGeometry(link, disabledSegmentFrame, {})).toThrow(/does not support coordinate connection/);
+    expect(() => lowerGeometry(link, disabledSegmentFrame, {})).toThrow(/does not support coordinate projection/);
     expect(
-      lowerGeometry({ ...link, properties: { ...link.properties, connection: 'straight' } }, disabledSegmentFrame, {}),
+      lowerGeometry({ ...link, properties: { ...link.properties, projection: 'screen' } }, disabledSegmentFrame, {}),
     ).toMatchObject({
       children: [{ children: [{ to: [0, 0] }, { to: [100, 0] }] }],
     });
@@ -185,7 +183,7 @@ describe('坐标连接几何体', () => {
       encodings: {
         bounds: { x: { from: { value: 0 }, to: { value: 100 } }, y: { from: { value: 0 }, to: { value: 100 } } },
       },
-      properties: { connection: 'straight' },
+      properties: { projection: 'screen' },
       contributeToDomain: false,
     });
     expect(lowerGeometry(interval, frame, {})).toMatchObject({

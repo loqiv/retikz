@@ -10,7 +10,7 @@ export type {
   HydrationHandler,
   HydrationHandlers,
   HydrationTarget,
-  HydrationUpdateInput,
+  HydrationUpdateOptions,
   Locate,
 } from './_hydration';
 export { mergeRenderHandlers, RenderMode } from './_runtime';

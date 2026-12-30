@@ -15,13 +15,13 @@ export const BuiltinPlotCoordinate = {
 /** 内置坐标系类型取值 */
 export type BuiltinPlotCoordinate = ValueOf<typeof BuiltinPlotCoordinate>;
 
-/** 几何连线的连接模式常量 */
-export const CoordinateConnection = {
-  /** 沿当前坐标系几何插值并投影连接（数据坐标端点的默认方式） */
+/** 图元几何与坐标系的投影空间模式常量 */
+export const ProjectionMode = {
+  /** 沿当前坐标系几何插值并投影形变（数据坐标几何的默认方式） */
   Coordinate: 'coordinate',
-  /** 先投影端点或角点，再以屏幕空间直线直接连接（mark 锚点引用必须使用此方式） */
-  Straight: 'straight',
+  /** 仅投影锚点或顶点位置，再于屏幕空间直接连接绘制（mark 锚点引用及屏幕样条必须使用此方式） */
+  Screen: 'screen',
 } as const;
 
-/** 几何连线的连接模式取值：沿坐标空间插值或投影后直线连接 */
-export type CoordinateConnection = ValueOf<typeof CoordinateConnection>;
+/** 图元几何与坐标系的投影空间模式取值：坐标系形变或屏幕空间绘制 */
+export type ProjectionMode = ValueOf<typeof ProjectionMode>;

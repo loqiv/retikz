@@ -100,7 +100,7 @@ With `--json`, stdout emits one JSON line on both success and failure, and stder
 | `receiptVersion` | Fixed at `1`                                                                   |
 | `command`        | Parsed subcommand name (pre-scanned on argument errors; `'help'` for `--help`) |
 | `ok`             | `true` when `exitCode === 0`                                                   |
-| `errors`         | Structured `Diagnostic` entries on failure                                     |
+| `errors`         | Structured `CliDiagnostic` entries on failure                                  |
 | `warnings`       | Warnings collected during compilation and SVG rendering                        |
 | `artifacts`      | Written artifacts (`path`, `format`, `bytes`)                                  |
 | `data`           | Command-specific payload on success                                            |
@@ -118,7 +118,7 @@ Without `--json`:
 
 ### Diagnostics and JSON Pointers
 
-Each `Diagnostic` has `code`, `message`, and optional `path` and `hint`:
+Each `CliDiagnostic` has `code`, `message`, and optional `path` and `hint`:
 
 - `path` is an RFC 6901 JSON Pointer (such as `/children/0/position/1`) pointing into the original IR, escaping `~` as `~0` and `/` as `~1`.
 - An empty string `""` points to the root object; an omitted `path` means no reliable IR position exists and must not be treated as a root pointer.

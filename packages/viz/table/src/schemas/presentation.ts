@@ -20,8 +20,8 @@ export const TableCellPresentationNameSchema = createOpenStringSchema(BuiltinTab
 /** 单元格呈现器引用配置 */
 export const TablePresentationReferenceSchema = strictObject({
   name: TableCellPresentationNameSchema,
-  options: JsonObjectSchema.optional().describe('JSON options validated by the selected presentation provider.'),
-}).describe('Reference to a registered Cell presentation provider and its JSON options.');
+  params: JsonObjectSchema.optional().describe('JSON params validated by the selected presentation provider.'),
+}).describe('Reference to a registered Cell presentation provider and its JSON params.');
 
 /** 单元格呈现器引用 IR */
 export type IRTablePresentationReference = ZodInfer<typeof TablePresentationReferenceSchema>;

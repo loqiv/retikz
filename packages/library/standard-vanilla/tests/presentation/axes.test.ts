@@ -1,11 +1,11 @@
-import type { InputAxes } from '@retikz/standard/presentation';
+import type { InputAxesConfig } from '@retikz/standard/presentation';
 import { axesDefinition, axesProvider, createAxes } from '@retikz/standard/presentation';
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
 import { axes, axesInputEmbedAdapter, grid } from '../../src/presentation';
 
-const input: InputAxes = {
+const input: InputAxesConfig = {
   origin: { position: [100, 80], label: '0' },
   x: {
     extent: 40,

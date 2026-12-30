@@ -20,24 +20,19 @@ import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsRect, Position } from '@retikz/math';
 
-import type { LaneDefinitionRegistries, LaneFoundationOutput } from '../../_lane';
-import {
-  layoutLaneFoundation,
-  buildLaneFoundation,
-  resolveLaneDefinitionOptions,
-  resolveLaneFoundation,
-} from '../../_lane';
+import type { LaneDefinitionRegistries, LaneFoundationLayoutOutput } from '../../_lane';
+import { layoutLaneFoundation, buildLaneFoundation, resolveLaneFoundation } from '../../_lane';
 import { selectDiagramPart, visualOf } from '../../_lane/foundation/flex';
 import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
-import type { BranchDiagramDefinitionOptions, BranchLayoutDefinition, BranchLayoutOutput } from '../contract';
+import type {
+  BranchLayoutDefinition,
+  BranchLayoutOutput,
+  BranchLayoutNodeOutput,
+  BranchLayoutSegmentOutput,
+} from '../contract';
 import { resolveBranchDiagram } from '../resolve';
 import type { BranchDiagramArtifact, IRBranch, IRBranchDiagram } from '../schema';
 import { executeBranchLayout } from './layout';
-
-/** 预解析后的 Branch 编译期选项，避免在每次编译中重复构造 Lane 注册表 */
-export type BranchCompileDefinitionOptions = Readonly<{
-  laneOptions: LaneDefinitionRegistries;
-}>;
 
 const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Position>): BoundsRect => ({
   ...bounds,
@@ -83,9 +78,9 @@ const segmentIntersectsBounds = (
 
 const warnBranchSegmentOverlaps = (
   branches: ReadonlyArray<IRBranch>,
-  segments: BranchLayoutOutput['segments'],
+  segments: ReadonlyArray<BranchLayoutSegmentOutput>,
   measurements: ReadonlyArray<BranchNodeMeasurement>,
-  positions: ReadonlyMap<string, BranchLayoutOutput['nodes'][number]>,
+  positions: ReadonlyMap<string, BranchLayoutNodeOutput>,
   warn: (code: string, message: string, path?: ReadonlyArray<string | number>) => void,
 ): void => {
   const placedMarkers = measurements.map(node => ({
@@ -191,28 +186,23 @@ const resolveMergedSegmentAppearance = (
   };
 };
 
-/** 将原始 Branch 选项预解析为编译期复用的 Lane 选项 */
-export const resolveBranchCompileOptions = (
-  options: BranchDiagramDefinitionOptions,
-): BranchCompileDefinitionOptions => ({
-  laneOptions: resolveLaneDefinitionOptions(options),
-});
-
 type BranchNodeMeasurement = {
   id: string;
   markerBounds: Readonly<BoundsRect>;
   visualBounds: Readonly<BoundsRect>;
 };
 
-type BranchOutputData = {
+/** 绘图区布局结果与生成分支图诊断和产物所需的测量信息 */
+type BranchDrawingLayoutPayload = {
   bounds: Readonly<BoundsRect>;
   output: BranchLayoutOutput;
   measurements: Array<BranchNodeMeasurement>;
-  positions: Map<string, BranchLayoutOutput['nodes'][number]>;
+  positions: Map<string, BranchLayoutNodeOutput>;
   definitionName: string;
 };
 
-type BranchOutput = LaneFoundationOutput<BranchOutputData>;
+/** 分支图布局阶段传给组装阶段的外框面板与绘图区布局结果 */
+type BranchDiagramLayoutOutput = LaneFoundationLayoutOutput<BranchDrawingLayoutPayload>;
 
 /** 求解分支图布局：依次执行拓扑解析、节点测量、布局求解、路径物化与外框布局。测量、共享段样式冲突、布局违约或物化失败时抛出 `RetikzLaneError` */
 export const layoutBranchDiagram = (
@@ -220,10 +210,9 @@ export const layoutBranchDiagram = (
   request: CompositeLayoutRequest,
   context: CompositeLayoutContext,
   definition: BranchLayoutDefinition,
-  options: BranchDiagramDefinitionOptions | BranchCompileDefinitionOptions,
-): CompositeLayoutResult<BranchOutput> => {
+  registries: LaneDefinitionRegistries,
+): CompositeLayoutResult<BranchDiagramLayoutOutput> => {
   context = context.withScope(source);
-  const resolvedOptions = 'laneOptions' in options ? options : resolveBranchCompileOptions(options);
   const diagram = resolveBranchDiagram(source);
   const measurements = diagram.nodes.map(node => {
     try {
@@ -307,18 +296,18 @@ export const layoutBranchDiagram = (
   }
 
   const drawing: IRScope = { type: 'scope', children };
-  const resolution = resolveLaneFoundation(source, { ...resolvedOptions.laneOptions, theme: context.theme });
+  const foundation = resolveLaneFoundation(source, { ...registries, theme: context.theme });
 
   try {
     const selected = selectDiagramPart(context, 'drawing', drawing);
     const bounds = visualOf(context, selected);
     return layoutLaneFoundation({
-      resolution,
+      foundation,
       drawing,
       selected,
       context,
       request,
-      data: { bounds, output, measurements, positions, definitionName: definition.name },
+      payload: { bounds, output, measurements, positions, definitionName: definition.name },
       normalize: bounds,
     });
   } catch (cause) {
@@ -336,13 +325,13 @@ export const layoutBranchDiagram = (
 export const composeBranchDiagram: CompositeDefinition<
   IRBranchDiagram,
   IRBranchDiagram,
-  BranchOutput,
+  BranchDiagramLayoutOutput,
   string,
   string,
   BranchDiagramArtifact
 >['compose'] = (source, { outputInput }, context) => {
   try {
-    const { bounds, output, measurements, positions, definitionName } = outputInput.data;
+    const { bounds, output, measurements, positions, definitionName } = outputInput.payload;
     warnBranchSegmentOverlaps(source.branches, output.segments, measurements, positions, (code, message, path) =>
       context.warn(code, message, path),
     );

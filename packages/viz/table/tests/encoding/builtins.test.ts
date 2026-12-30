@@ -9,9 +9,9 @@ const context = {
   sequentialColors: ['#ffffff', '#000000'],
 } as const;
 
-const resolve = (name: string, options: JsonObject, values: ReadonlyArray<string | number | boolean>) =>
+const resolve = (name: string, params: JsonObject, values: ReadonlyArray<string | number | boolean>) =>
   resolveCellVisualScale({
-    scaleReference: { name, options },
+    scaleReference: { name, params },
     values,
     context,
     registry: resolveCellVisualScaleRegistry(),

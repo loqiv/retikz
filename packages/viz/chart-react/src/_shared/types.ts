@@ -1,6 +1,6 @@
 import type { ChartThemeDefinition } from '@retikz/chart';
 import type { DataRecord } from '@retikz/data';
-import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
+import type { PreparedPlotData, PlotLowerOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
 /**
@@ -17,7 +17,7 @@ export type ChartThemeDefinitionsProps = Readonly<{
   /** 当前图表可见的命名 Chart 主题定义列表 */
   chartThemeDefinitions?: ReadonlyArray<ChartThemeDefinition>;
   /** 透传给 Plot lowering 的运行时选项 */
-  lowerOptions?: PlotsLoweringOptions;
+  lowerOptions?: PlotLowerOptions;
 }>;
 
 /** Chart React 组件的运行时数据属性（`rows` 与 `preparedData` 二选一，也可通过 `<ChartData>` 提供） */

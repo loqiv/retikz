@@ -1,17 +1,17 @@
 import type { IRCoordinate, IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const opts: PlotsLoweringOptions = { layout: { width: 200, height: 100 } };
+const opts: PlotLowerOptions = { layout: { width: 200, height: 100 } };
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions = opts,
+  options: PlotLowerOptions = opts,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const markLayer = (root: IRScope, index: number): IRScope => root.children[index] as IRScope;

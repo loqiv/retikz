@@ -209,7 +209,7 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
 
 ```tsx
 <Layout><Node /></Layout>
-<Layout ir={sceneIR} reconciler={{ mode: 'incremental', updateStrategy: 'auto' }} />
+<Layout ir={sceneIR} reconciler={{ mode: 'incremental', updatePolicy: 'auto' }} />
 <Layout ir={sceneIR} onDiagnostic={diagnostic => console.warn(diagnostic.message)} />
 ```
 

@@ -35,13 +35,13 @@ const numberFormatterFor = (specifier: string): ((value: number) => string) => {
 /** 使用固定区域设置的内置数值单元格格式化器 */
 export const NUMBER_CELL_FORMATTER = defineCellFormatter({
   name: BuiltinTableCellFormatter.Number,
-  optionsSchema: strictObject({
+  paramsSchema: strictObject({
     specifier: string().optional(),
     nullText: string().optional(),
   }),
-  format: ({ value }, options) => {
-    if (value === null) return options.nullText ?? null;
+  format: ({ value }, params) => {
+    if (value === null) return params.nullText ?? null;
     if (typeof value !== 'number') throw new RetikzTableError('number formatter requires a number or null value');
-    return numberFormatterFor(options.specifier ?? '~g')(value);
+    return numberFormatterFor(params.specifier ?? '~g')(value);
   },
 });

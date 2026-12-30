@@ -2,7 +2,7 @@ import type { ChartThemeDefinition, IRChartSource } from '@retikz/chart';
 import type { IRScene, ThemeDefinition } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
+import type { PreparedPlotData, PlotLowerOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
 import type { InputChartCoordinate, InputChartPresentation } from '../_normalize';
@@ -43,7 +43,7 @@ export type InputChartCommon<TSource extends IRChartSource> = InputChartPresenta
     /** 当前编译边界可见的命名 Chart 主题定义 */
     chartThemeDefinitions?: ReadonlyArray<ChartThemeDefinition>;
     /** 透传给 Plot lowering 的运行时选项 */
-    lowerOptions?: PlotsLoweringOptions;
+    lowerOptions?: PlotLowerOptions;
     /** 包裹在图表外层的可选宿主 Scope 面板配置 */
     panel?: InputPlotPanel;
     /** 宿主 Scene 的 Core 主题定义列表 */

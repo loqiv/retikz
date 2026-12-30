@@ -37,7 +37,7 @@ export const GridAutoFlow = {
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 
 /** 行列起点均显式指定的子项发生区域重叠时的处理策略 */
-export const GridOverlap = {
+export const GridOverlapPolicy = {
   /** 禁止显式区域重叠，检测到冲突时报错 */
   Reject: 'reject',
   /** 允许显式定位的子项重叠在同一网格区域内 */
@@ -45,7 +45,7 @@ export const GridOverlap = {
 } as const;
 
 /** 网格布局显式区域重叠策略的可选值 */
-export type GridOverlap = ValueOf<typeof GridOverlap>;
+export type GridOverlapPolicy = ValueOf<typeof GridOverlapPolicy>;
 
 /** 网格单轴放置配置 */
 export const GridPlacementSchema = strictObject({
@@ -84,7 +84,9 @@ export const GridLayoutSchema = CompositeBaseSchema.extend({
     'Track definition for implicit rows.',
   ),
   autoFlow: zodEnum(GridAutoFlow).default(GridAutoFlow.Row).describe('Non-dense fully-auto placement flow.'),
-  overlap: zodEnum(GridOverlap).default(GridOverlap.Reject).describe('Policy for fully explicit authored overlap.'),
+  overlap: zodEnum(GridOverlapPolicy)
+    .default(GridOverlapPolicy.Reject)
+    .describe('Policy for fully explicit authored overlap.'),
   gap: LayoutRowColumnGapSchema.default(0).describe(
     'Physical row and column gaps between tracks; a number applies uniformly to both axes.',
   ),

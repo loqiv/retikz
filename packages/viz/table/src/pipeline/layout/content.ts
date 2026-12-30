@@ -1,12 +1,12 @@
 import type { BoundsRect } from '@retikz/math';
 
-import type { TableCellOverflow } from '../../schemas';
+import type { TableCellOverflowPolicy } from '../../schemas';
 import type { TableCellAlignment, TableCellTranslation } from './cell';
 import { calculateTableCellTranslation } from './cell';
-import type { TableCellFit, TableCellFitScale } from './fit';
+import type { TableCellFitPolicy, TableCellFitScale } from './fit';
 import { calculateTableCellFitScale, projectTableCellBounds } from './fit';
 
-export type { TableCellOverflow };
+export type { TableCellOverflowPolicy };
 
 /** 单元格内容缩放、对齐与溢出放置的几何输入 */
 type InputTableCellContentPlacement = Readonly<{
@@ -21,9 +21,9 @@ type InputTableCellContentPlacement = Readonly<{
   /** 纵向对齐方式 */
   verticalAlign: TableCellAlignment;
   /** 内容缩放适配策略 */
-  fit: TableCellFit;
+  fit: TableCellFitPolicy;
   /** 内容溢出策略 */
-  overflow: TableCellOverflow;
+  overflow: TableCellOverflowPolicy;
 }>;
 
 /** 单元格内容最终放置的纯数值几何结果 */

@@ -6,7 +6,7 @@
 
 支持单一数值半径（圆弧）或 `{ x, y }` 双半轴（椭圆弧），通过 `closed` 控制开放弧、弦闭合或扇形闭合，并支持附着路径标注与宿主交互事件
 
-合并 `@retikz/standard-vanilla/shape` 的 `InputArc` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
+合并 `@retikz/standard-vanilla/shape` 的 `ArcOptions` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
 
 **公共属性**
 
@@ -95,7 +95,7 @@ export declare const Arc: {
   (props: ArcProps, context?: any): React.ReactNode;
 };
 
-export type ArcProps = WithReactItemKey<InputArc> &
+export type ArcProps = WithReactItemKey<ArcOptions> &
   HydrationEventProps & {
     id?: string;
   };
@@ -109,7 +109,7 @@ export type ArcProps = WithReactItemKey<InputArc> &
 
 支持圆形与椭圆轮廓；省略 `innerRadius` 或取零值时绘制实心扇形，指定正值 `innerRadius` 时绘制环形扇区（此时 `center` 须为字面笛卡尔坐标），并支持附着路径标注与宿主交互事件
 
-合并 `@retikz/standard-vanilla/shape` 的 `InputSector` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
+合并 `@retikz/standard-vanilla/shape` 的 `SectorOptions` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
 
 <DocTabs defaultValue="members">
 
@@ -133,7 +133,7 @@ export declare const Sector: {
   (props: SectorProps, context?: any): React.ReactNode;
 };
 
-export type SectorProps = WithReactItemKey<InputSector> &
+export type SectorProps = WithReactItemKey<SectorOptions> &
   HydrationEventProps & {
     id?: string;
   };
@@ -155,10 +155,10 @@ export type SectorProps = WithReactItemKey<InputSector> &
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名            | 说明                                                     |
-| ------ | ------- | ---------------------- | -------------------------------------------------------- |
-| 参数   | `input` | `InputArc`             | 圆弧的中心目标、半径、角度、闭合方式、样式及可选标识配置 |
-| 返回值 | —       | `InputEmbed<InputArc>` | 可直接作为 Vanilla 场景子节点的圆弧嵌入对象              |
+| 类别   | 名称    | 类型 / 签名              | 说明                                                     |
+| ------ | ------- | ------------------------ | -------------------------------------------------------- |
+| 参数   | `input` | `ArcOptions`             | 圆弧的中心目标、半径、角度、闭合方式、样式及可选标识配置 |
+| 返回值 | —       | `InputEmbed<ArcOptions>` | 可直接作为 Vanilla 场景子节点的圆弧嵌入对象              |
 
 </ApiTable>
 
@@ -167,7 +167,7 @@ export type SectorProps = WithReactItemKey<InputSector> &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const arc: (input: InputArc) => InputEmbed<InputArc>;
+export declare const arc: (options: ArcOptions) => InputEmbed<ArcOptions>;
 ```
 
 </DocTab>
@@ -184,10 +184,10 @@ export declare const arc: (input: InputArc) => InputEmbed<InputArc>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名               | 说明                                           |
-| ------ | ------- | ------------------------- | ---------------------------------------------- |
-| 参数   | `input` | `InputSector`             | 扇形的中心、内外半径、角度、样式及可选标识配置 |
-| 返回值 | —       | `InputEmbed<InputSector>` | 可直接作为 Vanilla 场景子节点的扇形嵌入对象    |
+| 类别   | 名称    | 类型 / 签名                 | 说明                                           |
+| ------ | ------- | --------------------------- | ---------------------------------------------- |
+| 参数   | `input` | `SectorOptions`             | 扇形的中心、内外半径、角度、样式及可选标识配置 |
+| 返回值 | —       | `InputEmbed<SectorOptions>` | 可直接作为 Vanilla 场景子节点的扇形嵌入对象    |
 
 </ApiTable>
 
@@ -196,14 +196,14 @@ export declare const arc: (input: InputArc) => InputEmbed<InputArc>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const sector: (input: InputSector) => InputEmbed<InputSector>;
+export declare const sector: (options: SectorOptions) => InputEmbed<SectorOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputArc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={14}>InputArc</ApiSourceLink>
+#### <ApiSourceLink label={"ArcOptions"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={14}>ArcOptions</ApiSourceLink>
 
 基于 `IRArc` 省略固定的 `namespace` 与 `type` 字段，并为中心目标 `center` 与路径箭头 `arrow` 开放 Vanilla 简写，供 `arc` 与 `arcInputEmbedAdapter` 使用
 
@@ -213,22 +213,22 @@ export declare const sector: (input: InputSector) => InputEmbed<InputSector>;
 
 | 成员             | 类型                                  | 默认值   | 说明                                                           |
 | ---------------- | ------------------------------------- | -------- | -------------------------------------------------------------- |
-| `animations?`    | `InputArc["animations"]`              | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `animations?`    | `ArcOptions["animations"]`            | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
 | `arrow?`         | `InputPathArrow`                      | —        | 起末端箭头配置                                                 |
 | `center`         | `InputTarget`                         | —        | 形状中心，坐标形式由几何分支决定                               |
 | `closed?`        | `"chord" \| "open" \| "sector"`       | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                         |
 | `cornerRadius?`  | `number`                              | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
 | `id?`            | `string`                              | —        | 图形的可选引用身份                                             |
 | `key?`           | `string`                              | —        | 同级子项的协调身份                                             |
-| `label?`         | `InputArc["label"]`                   | —        | 附着于路径的标签                                               |
-| `marks?`         | `InputArc["marks"]`                   | —        | 沿路径按归一化位置放置的标记                                   |
+| `label?`         | `ArcOptions["label"]`                 | —        | 附着于路径的标签                                               |
+| `marks?`         | `ArcOptions["marks"]`                 | —        | 沿路径按归一化位置放置的标记                                   |
 | `meta?`          | `Record<string, JsonValue>`           | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
 | `paintOnly?`     | `true`                                | —        | 为 true 时仅参与绘制，不计入布局包围盒与空间索引               |
 | `pointerEvents?` | `"none"`                              | —        | 指针命中行为，可设为 auto 或 none                              |
 | `radius`         | `number \| { x: number; y: number; }` | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                   |
 | `rotate?`        | `number`                              | —        | 绕图形包络中心旋转的角度                                       |
 | `scale?`         | `number \| { x: number; y: number; }` | —        | 绕图形包络中心缩放                                             |
-| `style?`         | `InputArc["style"]`                   | —        | 路径的稀疏视觉覆盖                                             |
+| `style?`         | `ArcOptions["style"]`                 | —        | 路径的稀疏视觉覆盖                                             |
 | `zIndex?`        | `number`                              | —        | 同级图形的绘制层级，数值越大越靠上                             |
 
 </ApiTable>
@@ -279,19 +279,19 @@ export declare const sector: (input: InputSector) => InputEmbed<InputSector>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputArc = InputShape<IRArc>;
+export type ArcOptions = ShapeOptions<IRArc>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={14}>InputSector</ApiSourceLink>
+#### <ApiSourceLink label={"SectorOptions"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={14}>SectorOptions</ApiSourceLink>
 
 基于 `IRSector` 保留圆形、椭圆及实心与环形分支并省略固定的 `namespace` 与 `type` 字段，支持路径箭头 `arrow` 简写，并在实心扇形分支为 `center` 开放目标简写（环形分支保留字面坐标约束），供 `sector` 与 `sectorInputEmbedAdapter` 使用
 
 ```ts
-export type InputSector = InputShape<IRSector>;
+export type SectorOptions = ShapeOptions<IRSector>;
 ```
 
 #### <ApiSourceLink label={"arcInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={20}>arcInputEmbedAdapter</ApiSourceLink>
@@ -302,7 +302,7 @@ export type InputSector = InputShape<IRSector>;
 export declare const arcInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputArc & { id?: string },
+    props: ArcOptions & { id?: string },
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -316,7 +316,7 @@ export declare const arcInputEmbedAdapter: {
 export declare const sectorInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputSector & { id?: string },
+    props: SectorOptions & { id?: string },
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -479,10 +479,10 @@ export const sectorProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名              | 说明                                            |
-| ------ | ------- | ------------------------ | ----------------------------------------------- |
-| 参数   | `input` | `ShapeProperties<IRArc>` | 省略 `namespace` 与 `type` 的圆弧几何与路径属性 |
-| 返回值 | —       | `IRArc`                  | 可直接用于 Core 编译的 `IRArc` 对象             |
+| 类别   | 名称    | 类型 / 签名               | 说明                                            |
+| ------ | ------- | ------------------------- | ----------------------------------------------- |
+| 参数   | `input` | `InputShapeConfig<IRArc>` | 省略 `namespace` 与 `type` 的圆弧几何与路径属性 |
+| 返回值 | —       | `IRArc`                   | 可直接用于 Core 编译的 `IRArc` 对象             |
 
 </ApiTable>
 
@@ -491,7 +491,7 @@ export const sectorProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
+export declare const createArc: (input: InputShapeConfig<IRArc>) => IRArc;
 ```
 
 </DocTab>
@@ -506,10 +506,10 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                 | 说明                                            |
-| ------ | ------- | --------------------------- | ----------------------------------------------- |
-| 参数   | `input` | `ShapeProperties<IRSector>` | 省略 `namespace` 与 `type` 的扇形几何与路径属性 |
-| 返回值 | —       | `IRSector`                  | 可直接用于 Core 编译的 `IRSector` 对象          |
+| 类别   | 名称    | 类型 / 签名                  | 说明                                            |
+| ------ | ------- | ---------------------------- | ----------------------------------------------- |
+| 参数   | `input` | `InputShapeConfig<IRSector>` | 省略 `namespace` 与 `type` 的扇形几何与路径属性 |
+| 返回值 | —       | `IRSector`                   | 可直接用于 Core 编译的 `IRSector` 对象          |
 
 </ApiTable>
 
@@ -518,7 +518,7 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createSector: (input: ShapeProperties<IRSector>) => IRSector;
+export declare const createSector: (input: InputShapeConfig<IRSector>) => IRSector;
 ```
 
 </DocTab>

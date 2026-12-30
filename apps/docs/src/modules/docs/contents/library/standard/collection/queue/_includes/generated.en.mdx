@@ -205,7 +205,7 @@ export type QueueItemProps = CellMarkerProps<IRCell['layout']>;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={88}>queue</ApiSourceLink> / <ApiSourceLink label={"InputQueue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={15}>InputQueue</ApiSourceLink>
+#### <ApiSourceLink label={"queue"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={88}>queue</ApiSourceLink> / <ApiSourceLink label={"QueueOptions"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={15}>QueueOptions</ApiSourceLink>
 
 Choose items, data, or skeleton; dataExpand applies only to data. Other fields follow IRQueue, and the adapter supplies namespace and type
 
@@ -231,8 +231,8 @@ Choose items, data, or skeleton; dataExpand applies only to data. Other fields f
 | `position?`         | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
 | `transforms?`       | `IRQueue['transforms']`                                                                                                                                                                                            | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`           | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
-| `input` (Parameter) | `InputQueue`                                                                                                                                                                                                       | —       | Queue input using explicit cells, a JSON array, or a skeleton                                                                                   |
-| Returns             | `InputEmbed<InputQueue>`                                                                                                                                                                                           | —       | An embed retaining the original input reference; content normalization and validation occur during subsequent adaptation and compilation        |
+| `input` (Parameter) | `QueueOptions`                                                                                                                                                                                                     | —       | Queue input using explicit cells, a JSON array, or a skeleton                                                                                   |
+| Returns             | `InputEmbed<QueueOptions>`                                                                                                                                                                                         | —       | An embed retaining the original input reference; content normalization and validation occur during subsequent adaptation and compilation        |
 
 </ApiTable>
 
@@ -288,9 +288,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const queue: (input: InputQueue) => InputEmbed<InputQueue>;
+export declare const queue: (options: QueueOptions) => InputEmbed<QueueOptions>;
 
-export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
+export type QueueOptions = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         items: Array<string | InputCell<IRCell>>;
@@ -320,7 +320,7 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
 #### <ApiSourceLink label={"queueInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/queue.ts"} startLine={50}>queueInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
+export declare const queueInputEmbedAdapter: InputEmbedAdapter<QueueOptions>;
 ```
 
 **Persistent configuration**

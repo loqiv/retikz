@@ -36,15 +36,15 @@ span 不能超出行列范围、与其它 Cell 重叠或跨越不同 row kind。
   }}
 />
 
-横向对齐取值为 <ApiValues name="TableHorizontalAlignment" />，纵向对齐取值为 <ApiValues name="TableVerticalAlignment" />；fit 为 <ApiValues name="TableCellFit" />，overflow 为 <ApiValues name="TableCellOverflow" />。
+横向对齐取值为 <ApiValues name="TableHorizontalAlignment" />，纵向对齐取值为 <ApiValues name="TableVerticalAlignment" />；fit 为 <ApiValues name="TableCellFitPolicy" />，overflow 为 <ApiValues name="TableCellOverflowPolicy" />。
 
-### TableCellFitSchema
+### TableCellFitPolicySchema
 
-<ZodSchema name="TableCellFitSchema" description="Cell 内容在最终 content box 内的缩放策略。" />
+<ZodSchema name="TableCellFitPolicySchema" description="Cell 内容在最终 content box 内的缩放策略。" />
 
-### TableCellOverflowSchema
+### TableCellOverflowPolicySchema
 
-<ZodSchema name="TableCellOverflowSchema" description="Cell 内容保持可见或裁剪到 content box 的溢出策略。" />
+<ZodSchema name="TableCellOverflowPolicySchema" description="Cell 内容保持可见或裁剪到 content box 的溢出策略。" />
 
 ## Table 布局
 

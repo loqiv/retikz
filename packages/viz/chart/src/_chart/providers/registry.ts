@@ -11,7 +11,7 @@ import { union, ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { CHART_NAMESPACE } from '../constants';
-import type { AnyChartRecipeDefinition, ChartEncodingRuntime, ChartThemeDefinition } from '../contract';
+import type { AnyChartRecipeDefinition, ChartEncodingRegistries, ChartThemeDefinition } from '../contract';
 import { eraseChartRecipeDefinition } from '../contract';
 import type { IRChartSource } from '../schemas';
 import { parseChartThemeDefinition, assertChartThemeBases } from './theme';
@@ -185,7 +185,7 @@ const runtimeDefinitionKeys = [
   'dataRegressions',
   'dataSelectors',
   'scales',
-  'positionScalePolicies',
+  'positionScaleDescriptors',
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
 
 /** 校验同一 Chart provider 中的配方共享同一组 Plot lowering 运行期定义 */
@@ -210,32 +210,32 @@ const requireSharedRuntimeDefinitions = (
   return shared;
 };
 
-let defaultEncodingRuntime: ChartEncodingRuntime | undefined;
+let defaultEncodingRegistries: ChartEncodingRegistries | undefined;
 
-/** 复用 Data 与 Plot 注册表解析器建立 Chart 编码运行期定义映射 */
-const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): ChartEncodingRuntime => {
+/** 复用 Data 与 Plot 注册表解析器建立 Chart 编码所需的注册表 */
+const resolveEncodingRegistries = (definitions: ChartRuntimeDefinitionOptions): ChartEncodingRegistries => {
   const isDefault =
     definitions.dataTransforms === undefined &&
     definitions.dataRegressions === undefined &&
     definitions.dataReducers === undefined &&
     definitions.dataSelectors === undefined &&
     definitions.scales === undefined &&
-    definitions.positionScalePolicies === undefined &&
+    definitions.positionScaleDescriptors === undefined &&
     definitions.coordinates === undefined;
-  if (isDefault && defaultEncodingRuntime !== undefined) return defaultEncodingRuntime;
+  if (isDefault && defaultEncodingRegistries !== undefined) return defaultEncodingRegistries;
 
   try {
-    const runtime = Object.freeze({
+    const registries = Object.freeze({
       transforms: createReadonlyMap(resolveDataTransformRegistry(definitions.dataTransforms)),
       regressions: createReadonlyMap(resolveDataRegressionRegistry(definitions.dataRegressions)),
       reducers: createReadonlyMap(resolveDataReducerRegistry(definitions.dataReducers)),
       selectors: createReadonlyMap(resolveDataSelectorRegistry(definitions.dataSelectors)),
       scales: createReadonlyMap(resolvePlotScaleRegistry(definitions.scales)),
-      positionScalePolicies: definitions.positionScalePolicies,
+      positionScaleDescriptors: definitions.positionScaleDescriptors,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),
     });
-    if (isDefault) defaultEncodingRuntime = runtime;
-    return runtime;
+    if (isDefault) defaultEncodingRegistries = registries;
+    return registries;
   } catch (error) {
     throw invalidRegistry('Chart provider contains invalid runtime Definitions', ['runtimeDefinitions'], error);
   }
@@ -294,7 +294,7 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
 
   const recipeMap = createReadonlyMap(recipes);
 
-  const runtime = resolveEncodingRuntime(requireSharedRuntimeDefinitions([...seenContributions]));
+  const registries = resolveEncodingRegistries(requireSharedRuntimeDefinitions([...seenContributions]));
 
   const schemas = [...recipes.values()].map(recipe => recipe.schema);
   const schema: ZodType<IRChartSource> =
@@ -306,7 +306,7 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
     family,
     recipes: recipeMap,
     schema,
-    runtime,
+    registries,
   });
 };
 

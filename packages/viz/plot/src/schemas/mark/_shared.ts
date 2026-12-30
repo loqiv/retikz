@@ -41,7 +41,7 @@ export const AnchorIdSchema = union([
   }),
   strictObject({
     generator: NonBlankStringSchema.describe(
-      'Runtime generator key resolved from PlotsLoweringOptions.anchorIdGenerators; the function itself is not stored in the IRPlot',
+      'Runtime generator key resolved from PlotLowerOptions.anchorIdGenerators; the function itself is not stored in the IRPlot',
     ),
     prefix: NonBlankStringSchema.optional().describe(
       'Optional id namespace passed to the generator context; defaults to the mark id, or mark.<index> when the mark has no id',

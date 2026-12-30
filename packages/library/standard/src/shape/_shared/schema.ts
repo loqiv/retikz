@@ -90,7 +90,7 @@ export type RequiredShapeAngles =
  * @description 省略固定的 `namespace` 与 `type` 判别字段，并对联合类型做分发处理以保留各互斥几何分支
  * @template TShape 原始几何图形的 IR 类型
  */
-export type ShapeProperties<TShape> = TShape extends object ? Omit<TShape, 'namespace' | 'type'> : never;
+export type InputShapeConfig<TShape> = TShape extends object ? Omit<TShape, 'namespace' | 'type'> : never;
 
 const countShapeAngles = (shape: ShapeAngles): number =>
   Number(shape.startAngle !== undefined) +

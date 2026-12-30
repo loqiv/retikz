@@ -1,7 +1,7 @@
 import { createCompositeInputBindings, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
 import type { IRScene } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
-import { ReconcilerMode, ReconcilerUpdateStrategy } from '@retikz/reconciler';
+import { ReconcilerMode, ReconcilerUpdatePolicy } from '@retikz/reconciler';
 import type { ReconcilerDiagnostic } from '@retikz/reconciler';
 import type { LayerReconcilerOptions, ProcessOptions } from '@retikz/vanilla';
 
@@ -55,8 +55,8 @@ export const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions
     mode,
     shouldCaptureArtifacts: reconciler?.shouldCaptureArtifacts === true,
     shouldCaptureProvenance: reconciler?.shouldCaptureProvenance === true,
-    updateStrategy:
-      mode === ReconcilerMode.Incremental ? (reconciler?.updateStrategy ?? ReconcilerUpdateStrategy.Auto) : undefined,
+    updatePolicy:
+      mode === ReconcilerMode.Incremental ? (reconciler?.updatePolicy ?? ReconcilerUpdatePolicy.Auto) : undefined,
     trace: reconciler?.trace,
   };
 };

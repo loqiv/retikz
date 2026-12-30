@@ -11,7 +11,7 @@ import { pathClipProvider } from '@retikz/extension';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { FlexLayoutArtifactSchema } from '@retikz/layout';
-import type { PlotsLoweringOptions } from '@retikz/plot';
+import type { PlotLowerOptions } from '@retikz/plot';
 import {
   PointMarkSchema,
   RetikzPlotErrorCode,
@@ -90,7 +90,7 @@ const scenePrimitivesOfType = (
 
 const compileDefinitionsOf = (
   chartContributions: ReadonlyArray<CoreProviderContribution>,
-  lowerOptions: PlotsLoweringOptions = {},
+  lowerOptions: PlotLowerOptions = {},
 ) => {
   const plot = createPlotProviderContribution({ 'scatter.rows': rows }, lowerOptions);
   return resolveCoreProviderDependencies({
@@ -1018,7 +1018,7 @@ describe('Chart 提供者通过 Core 编译', () => {
       apply: (inputRows, operation) =>
         inputRows.map(row => ({ ...row, [operation.params.as]: row[operation.params.field] })),
     });
-    const lowerOptions: PlotsLoweringOptions = {
+    const lowerOptions: PlotLowerOptions = {
       definitions: { dataTransforms: [copyField] },
       implementations: { dataTransforms: [copyFieldImplementation] },
     };

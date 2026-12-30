@@ -9,9 +9,9 @@ import { resolveChartContent } from '../../src/_chart/resolve';
 import { lineChartDefinition } from '../../src/line/line/recipe';
 import { LineChartSchema } from '../../src/line/line/schema';
 
-const runtime = resolveChartProviderRegistry([
+const registries = resolveChartProviderRegistry([
   { family: 'line', recipe: lineChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
 const plotOf = (
   properties: Record<string, unknown> = {},
@@ -31,7 +31,7 @@ const plotOf = (
         guides: { axis: false, legend: false },
       },
     }),
-    { theme: DEFAULT_CANONICAL_THEME, recipe: lineChartDefinition, chartThemeDefinitions: [], runtime },
+    { theme: DEFAULT_CANONICAL_THEME, recipe: lineChartDefinition, chartThemeDefinitions: [], registries },
   ).plot;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
@@ -115,7 +115,7 @@ describe('Line 序列契约', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: lineChartDefinition,
       chartThemeDefinitions: [],
-      runtime,
+      registries,
     }).plot;
     expect(polar.coordinate?.type).toBe('polar2D');
     expect(
@@ -147,7 +147,7 @@ describe('Line 序列契约', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: lineChartDefinition,
       chartThemeDefinitions: [],
-      runtime,
+      registries,
     }).plot;
     expect(plot.defaultPlot?.palette?.categorical).toEqual(['#112233', '#445566']);
     expect(plot.guides?.find(guide => guide.type === 'legend')).toMatchObject({

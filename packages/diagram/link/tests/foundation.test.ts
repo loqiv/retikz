@@ -112,9 +112,9 @@ const primitivesOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePri
 
 describe('Diagram Foundation 解析', () => {
   it('解析完整 Frame 默认值且不生成 Presentation 或绘图状态', () => {
-    const resolution = resolveFoundation();
+    const foundation = resolveFoundation();
 
-    expect(resolution).toEqual({
+    expect(foundation).toEqual({
       frame: {
         legendPosition: 'right',
         legendAlign: 'start',
@@ -142,13 +142,13 @@ describe('Diagram Foundation 解析', () => {
         },
       },
     });
-    expect(resolution).not.toHaveProperty('drawing');
-    expect(resolution).not.toHaveProperty('id');
-    expect(resolution).not.toHaveProperty('artifact');
+    expect(foundation).not.toHaveProperty('drawing');
+    expect(foundation).not.toHaveProperty('id');
+    expect(foundation).not.toHaveProperty('artifact');
   });
 
   it('应用内联主题，然后保留每个合法的虚假框架覆盖', () => {
-    const resolution = resolveFoundation({
+    const foundation = resolveFoundation({
       presentation: LinkPresentationSchema.parse({ legend }),
       defaultLink: LinkDefaultsSchema.parse({
         frame: { padding: 20, cornerRadius: 8, background: { fill: '#ffffff' } },
@@ -167,7 +167,7 @@ describe('Diagram Foundation 解析', () => {
       }),
     });
 
-    expect(resolution.frame).toMatchObject({
+    expect(foundation.frame).toMatchObject({
       legendPosition: 'left',
       legendAlign: 'end',
       titleDescriptionGap: 0,
@@ -178,7 +178,7 @@ describe('Diagram Foundation 解析', () => {
       cornerRadius: 0,
       overflow: 'visible',
     });
-    expect(resolution.presentationAppearance.title).toMatchObject({
+    expect(foundation.presentationAppearance.title).toMatchObject({
       opacity: 0.7,
       font: { family: 'Inter' },
     });

@@ -4,7 +4,7 @@ import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
-import type { CellOutput } from '../_cell';
+import type { CellLayoutOutput } from '../_cell';
 import { StandardCollectionType } from '../constants';
 import { prepareArray, layoutArray } from './pipeline';
 import type { CanonicalArray } from './resolve';
@@ -22,7 +22,7 @@ export type InputArrayConfig = IRArray extends infer TItem
 export const arrayDefinition: CompositeDefinition<
   IRArray,
   CanonicalArray,
-  CellOutput,
+  CellLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardCollectionType.Array
 > = defineComposite({

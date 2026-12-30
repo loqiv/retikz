@@ -6,9 +6,9 @@ import type {
   IRTableCellStyle,
   IRTableCellBorders,
   IRTableCellPayload,
-  TableCellFit,
+  TableCellFitPolicy,
   TableCellLocation,
-  TableCellOverflow,
+  TableCellOverflowPolicy,
   TableCellRole,
   TableHorizontalAlignment,
   TableRowKind,
@@ -58,9 +58,9 @@ export type CanonicalTableCellLayout = Readonly<{
   /** 是否请求按内容区宽度约束重排 */
   wrap: boolean;
   /** 内容缩放适配策略 */
-  fit: TableCellFit;
+  fit: TableCellFitPolicy;
   /** 内容溢出处理策略 */
-  overflow: TableCellOverflow;
+  overflow: TableCellOverflowPolicy;
   /** 可选单元格四边边框候选 */
   borders?: DeepReadonly<IRTableCellBorders>;
 }>;

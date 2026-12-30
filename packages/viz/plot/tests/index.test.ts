@@ -14,19 +14,26 @@ import * as plot from '../src';
 import type {
   AnyCoordinateDefinition,
   AxisBaselineLayout,
+  AxisGeometry,
+  AxisPointFrame,
   AxisTextLayout,
+  AxisTickLabelLayoutDescriptor,
+  AxisTickLabelPlacement,
+  AxisTickLabelPlacementContext,
   AxisTickShapePlacement,
   ChannelBindingContext,
   ChannelBindingField,
   ChannelMappingCapabilities,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
+  CoordinateAxisProjectionContext,
   CoordinateDefinition,
   CoordinateFrame,
   CoordinateFrameContext,
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
+  CoordinateGuideDefinition,
   CoordinateLayoutContext,
   CoordinateProjectionDefinition,
   DensifyCellContourOptions,
@@ -250,7 +257,7 @@ const RESOLVE_REGISTRY_NAME_PATTERN = /^resolve[A-Z].*Registry$/;
 const hasExportModifier = (statement: ts.FunctionDeclaration | ts.VariableStatement): boolean =>
   statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
 
-/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数、函数表达式、变量、参数与递归解构绑定声明（仅在 `providers/.../registry.ts` 顶层导出放行 `resolve*Registry`） */
+/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数、函数表达式、变量、参数与递归解构绑定声明（仅在指定注册表文件顶层导出时放行 `resolve*Registry`） */
 const inspectResolveNamingViolations = (
   sourceText: string,
   fileName = 'module.ts',
@@ -447,6 +454,15 @@ describe('@retikz/plot 公开接口', () => {
     'isCartesian1DCoordinateFrame',
     'isPolarCoordinateFrame',
     'isPolar1DCoordinateFrame',
+    'assembleAxisLayout',
+    'buildCartesian1DAxisGeometry',
+    'buildCartesianAxisGeometry',
+    'buildDefaultAxisGeometry',
+    'buildPolarAxisGeometry',
+    'createStraightAxisGeometry',
+    'fixedAxisTickLabelRotationOf',
+    'layoutTickLabels',
+    'normalHalfExtentOf',
     'buildCellGeometryNode',
     'CoordinateCurve',
     'pointsToLineCommands',
@@ -477,7 +493,6 @@ describe('@retikz/plot 公开接口', () => {
     'DefinePositionAdjustment',
     'JitterSpanKind',
     'PlotRandomDistributionKind',
-    'MarkOrientationKind',
     'MarkOrientationAlign',
     'PointAutoPaddingKind',
     'LegendSymbolKind',
@@ -501,8 +516,10 @@ describe('@retikz/plot 公开接口', () => {
     expect(typeof plot.canProjectGridLine).toBe('function');
     expect(typeof plot.projectCoordinateGridLine).toBe('function');
     expect(plot.LegendForm.Swatch).toBe('swatch');
+    expect(plot.BUILTIN_POSITION_SCALE_DESCRIPTORS.linear?.continuity).toBe(plot.PositionScaleContinuity.Continuous);
+    expect(plot.resolvePositionScaleDescriptor('linear')).toBe(plot.BUILTIN_POSITION_SCALE_DESCRIPTORS.linear);
     expect(typeof plot.defineMarkLower).toBe('function');
-    expect(typeof plot.buildMarkLowerRegistry).toBe('function');
+    expect(typeof plot.resolveMarkLowerRegistry).toBe('function');
     expect(plot.BUILTIN_MARK_LOWERS.map(def => def.name)).toEqual(['point', 'interval', 'path', 'link']);
     expect(plot.PlotWarningCode.UnconsumedChannel).toBe('unconsumed-channel');
     expect(plot.DEFAULT_PLOT_WARNINGS).toContain(plot.PlotWarningCode.UnconsumedChannel);
@@ -846,14 +863,42 @@ describe('@retikz/plot 公开接口', () => {
     const tickShape: AxisTickShapePlacement = { point: [0, 0], normal: [0, 1], tangent: [1, 0] };
     const textLayout: AxisTextLayout = { text: '0', position: [0, 10], size: { width: 8, height: 11 } };
     const axisLayout: CoordinateAxisLayout = { baseline, tickShapes: [tickShape], tickLabels: [textLayout] };
+    const sample = (x: number): AxisPointFrame => ({ point: [x, 0], tangent: [1, 0], normal: [0, 1] });
+    const descriptor: AxisTickLabelLayoutDescriptor = { mode: 'generic', axis: 'both' };
+    const geometry: AxisGeometry = {
+      baseline: commands,
+      sampleAt: sample,
+      sampleAtRatio: ratio => sample(ratio * 10),
+      tickLabelDescriptor: descriptor,
+      placeTickLabel: (context: AxisTickLabelPlacementContext): AxisTickLabelPlacement => ({
+        position: context.frame.point,
+      }),
+    };
     const capability: CoordinateGuideCapability = {
-      layoutAxes: (_ctx: CoordinateAxisLayoutContext) => [axisLayout],
+      projectAxis: (_ctx: CoordinateAxisProjectionContext) => geometry,
       projectGridLine: (_ctx: CoordinateGridLineContext) => commands,
     };
     const noOpGridCapability: CoordinateGuideCapability = {
       projectGridLine: null,
     };
     const lineageResult: PlotLineageLowerResult | undefined = undefined;
+    const projectionKeys: AssertEqual<keyof CoordinateAxisProjectionContext, 'axis' | 'logicalRanges' | 'roleRanges'> =
+      true;
+    const labelPlacementKeys: AssertEqual<
+      keyof AxisTickLabelPlacementContext,
+      'frame' | 'size' | 'tickLength' | 'tickLabelGap'
+    > = true;
+    const guideKeys: AssertEqual<keyof CoordinateGuideDefinition, 'projectAxis' | 'projectGridLine'> = true;
+    const capabilityKeys: AssertEqual<keyof CoordinateGuideCapability, keyof CoordinateGuideDefinition> = true;
+    const axis: CoordinateAxisLayoutContext['axes'][number] = {
+      guide: { type: 'axis', dimension: 'x' },
+      candidateTicks: { values: [], labels: [] },
+      visibleTicks: { values: [], labels: [] },
+    };
+    expect([projectionKeys, labelPlacementKeys, guideKeys, capabilityKeys]).toEqual([true, true, true, true]);
+    expect(capability.projectAxis?.({ axis, logicalRanges: { x: [0, 10] } })?.baseline).toEqual(
+      axisLayout.baseline?.commands,
+    );
     expect(sampleOptions.samples).toBe(8);
     expect(densifyOptions.cornerRadius).toBe(4);
     expect(capability.projectGridLine?.({ role: 'x', mappedValue: 0 })).toEqual(commands);
@@ -909,7 +954,7 @@ describe('@retikz/plot 公开接口', () => {
     expect(disallowedMix.relativeSpecifiers).toEqual(['../contract', './side-effect', '../lower', '../lower']);
     expect(disallowedMix.runtimeRelativeSpecifiers).toEqual(['./side-effect', '../lower']);
 
-    // 合成源码反例：非 providers 层禁止 resolve*Registry、解构绑定、参数解构与命名函数表达式，放行重命名解构与对象属性键
+    // 合成源码反例：普通文件禁止 resolve*Registry、解构绑定、参数解构与命名函数表达式，放行重命名解构与对象属性键
     const nonProviderViolations = inspectResolveNamingViolations(`
       export type ResolveFoo = string;
       export interface ResolveBar { value: number }
@@ -1030,11 +1075,12 @@ describe('@retikz/plot 公开接口', () => {
         runtimeRelativeSpecifiers,
       } = inspectSourceDependencies(source, rel, api);
 
-      // 0. 全包（含包根与 pipeline/**）除 resolve/ 与 providers/**/registry.ts 顶层导出的 resolve*Registry 外，禁止声明或解构绑定 resolve[A-Z]
+      // 0. resolve/ 外仅允许 providers/**/registry.ts 与依赖 Core 场景树的 pipeline/lower/mark/registry.ts 顶层导出 resolve*Registry
       if (topLayer !== 'resolve') {
         const fileNamingViolations = inspectResolveNamingViolations(source, rel, {
           sharedApi: api,
-          allowRegistryException: rel.startsWith('providers/') && rel.endsWith('/registry.ts'),
+          allowRegistryException:
+            (rel.startsWith('providers/') && rel.endsWith('/registry.ts')) || rel === 'pipeline/lower/mark/registry.ts',
         });
         if (fileNamingViolations.length > 0) {
           resolveNamingViolations.push(`${rel}: ${fileNamingViolations.join(', ')}`);

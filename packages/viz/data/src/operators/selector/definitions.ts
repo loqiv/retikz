@@ -10,12 +10,12 @@ import {
 } from '../statistics';
 import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelection } from './contract';
 import { defineDataSelector, defineDataSelectorImplementation } from './contract';
-import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, DataSelectorTie } from './schema';
+import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, DataSelectorTiePolicy } from './schema';
 
 /** ⚡按数值字段排名截取前 N 行：小 N 场景用 O(n) 数值 Quickselect 找阈值再单遍收集，保留 `first`/`last`/`all` 稳定并列语义 */
 const selectTopBottomRows = (
   rows: Array<DataRecord>,
-  operation: { by: string; n: number; tie?: DataSelectorTie },
+  operation: { by: string; n: number; tie?: DataSelectorTiePolicy },
   direction: DataSortOrder,
 ): Array<RowSelection> => {
   const k = operation.n;
@@ -42,9 +42,9 @@ const selectTopBottomRows = (
       strictlyBetter.sort((a, b) => sign * (a.value - b.value));
       const needed = k - strictlyBetter.length;
       const selected: Array<DataRecord> = strictlyBetter.map(entry => entry.row);
-      if (operation.tie === DataSelectorTie.All) {
+      if (operation.tie === DataSelectorTiePolicy.All) {
         for (const row of atThreshold) selected.push(row);
-      } else if (operation.tie === DataSelectorTie.Last) {
+      } else if (operation.tie === DataSelectorTiePolicy.Last) {
         const start = Math.max(0, atThreshold.length - needed);
         for (let i = start; i < atThreshold.length; i++) selected.push(atThreshold[i]);
       } else {
@@ -62,13 +62,13 @@ const selectTopBottomRows = (
     const read = prepareFieldReader(operation.by);
     const threshold = read(selected[selected.length - 1]);
 
-    if (operation.tie === DataSelectorTie.All) {
+    if (operation.tie === DataSelectorTiePolicy.All) {
       for (let index = k; index < ranked.length; index++) {
         const row = ranked[index];
         if (read(row) !== threshold) break;
         selected.push(row);
       }
-    } else if (operation.tie === DataSelectorTie.Last) {
+    } else if (operation.tie === DataSelectorTiePolicy.Last) {
       let tieEnd = k;
       while (tieEnd < ranked.length && read(ranked[tieEnd]) === threshold) tieEnd++;
 
@@ -91,7 +91,7 @@ const selectTopBottomRows = (
 const selectNumericExtremum = (
   rows: Array<DataRecord>,
   by: string,
-  tie: DataSelectorTie | undefined,
+  tie: DataSelectorTiePolicy | undefined,
   findMax: boolean,
 ): Array<{ row: DataRecord; rank: number }> => {
   const read = prepareFieldReader(by);
@@ -106,15 +106,15 @@ const selectNumericExtremum = (
     if (bestRow === undefined || (findMax ? value > bestValue : value < bestValue)) {
       bestValue = value;
       bestRow = row;
-      if (tie === DataSelectorTie.All) allBest = [row];
+      if (tie === DataSelectorTiePolicy.All) allBest = [row];
     } else if (value === bestValue) {
-      if (tie === DataSelectorTie.All) allBest!.push(row);
-      else if (tie === DataSelectorTie.Last) bestRow = row;
+      if (tie === DataSelectorTiePolicy.All) allBest!.push(row);
+      else if (tie === DataSelectorTiePolicy.Last) bestRow = row;
     }
   }
 
   if (bestRow === undefined) return [];
-  if (tie === DataSelectorTie.All && allBest !== undefined) {
+  if (tie === DataSelectorTiePolicy.All && allBest !== undefined) {
     return allBest.map((row, index) => ({ row, rank: index + 1 }));
   }
   return [{ row: bestRow, rank: 1 }];

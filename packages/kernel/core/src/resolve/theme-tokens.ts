@@ -4,13 +4,13 @@ import { formatPropertyPath } from '@retikz/foundation';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import type {
   PlainCssColorValue,
-  ResolvedRadiusScale,
-  ResolvedSpacingScale,
-  ResolvedStrokeScale,
-  ResolvedThemeFontTokens,
-  ResolvedThemeShadow,
-  ResolvedThemeShadowTokens,
-  ResolvedThemeTokens,
+  CanonicalRadiusScale,
+  CanonicalSpacingScale,
+  CanonicalStrokeScale,
+  CanonicalThemeFontTokens,
+  CanonicalThemeShadow,
+  CanonicalThemeShadowTokens,
+  CanonicalThemeTokens,
   ThemeShadowTier,
 } from '../shared';
 import {
@@ -65,7 +65,7 @@ const resolveScaleTierToken = <TTier extends string>(
  */
 export const resolveColorToken = (
   value: string,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   fieldPath: PropertyPath,
 ): PlainCssColorValue => {
   if (isPlainNonTokenLiteral(value)) return value as PlainCssColorValue;
@@ -100,7 +100,7 @@ export const resolveColorToken = (
  */
 export const resolveSpacingToken = (
   value: number | string,
-  spacing: ResolvedSpacingScale,
+  spacing: CanonicalSpacingScale,
   fieldPath: PropertyPath,
 ): number => resolveScaleTierToken('spacing', value, spacing, SPACING_TOKEN_REFS, fieldPath);
 
@@ -114,7 +114,7 @@ export const resolveSpacingToken = (
  */
 export const resolveRadiusToken = (
   value: number | string,
-  radius: ResolvedRadiusScale,
+  radius: CanonicalRadiusScale,
   fieldPath: PropertyPath,
 ): number => resolveScaleTierToken('radius', value, radius, RADIUS_TOKEN_REFS, fieldPath);
 
@@ -128,7 +128,7 @@ export const resolveRadiusToken = (
  */
 export const resolveStrokeToken = (
   value: number | string,
-  stroke: ResolvedStrokeScale,
+  stroke: CanonicalStrokeScale,
   fieldPath: PropertyPath,
 ): number => resolveScaleTierToken('stroke', value, stroke, STROKE_TOKEN_REFS, fieldPath);
 
@@ -142,7 +142,7 @@ export const resolveStrokeToken = (
  */
 export const resolveFontFamilyToken = (
   value: string,
-  font: ResolvedThemeFontTokens,
+  font: CanonicalThemeFontTokens,
   fieldPath: PropertyPath,
 ): string => {
   if (isPlainNonTokenLiteral(value)) return value;
@@ -169,9 +169,9 @@ export const resolveFontFamilyToken = (
  */
 export const resolveShadowToken = (
   value: string,
-  shadow: ResolvedThemeShadowTokens,
+  shadow: CanonicalThemeShadowTokens,
   fieldPath: PropertyPath,
-): ResolvedThemeShadow | null => {
+): CanonicalThemeShadow | null => {
   const trimmed = value.trim();
   if (trimmed.startsWith('$shadow.')) {
     const key = trimmed.slice('$shadow.'.length) as ThemeShadowTier;

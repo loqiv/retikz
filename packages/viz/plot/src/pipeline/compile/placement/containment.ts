@@ -1,4 +1,4 @@
-import type { IRStrokeWidth, ResolvedThemeTokens } from '@retikz/core';
+import type { IRStrokeWidth, CanonicalThemeTokens } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
@@ -25,7 +25,7 @@ export const calculateMarkPlacementRangeOverrides = (
     dimensions,
     registry,
     themeTokens,
-  }: MarkPlacementContext & Readonly<{ themeTokens?: ResolvedThemeTokens }>,
+  }: MarkPlacementContext & Readonly<{ themeTokens?: CanonicalThemeTokens }>,
   {
     boundaryRanges,
     protectedRoles = [],

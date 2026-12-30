@@ -1,5 +1,5 @@
 import { LayoutIntrinsicMode } from '@retikz/core';
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, IRLayoutTrackSize } from '../_layout';
@@ -93,7 +93,7 @@ const resolveTrackLayoutSlot = (slot: IRTrackLayoutSlot): CanonicalTrackLayoutSl
 };
 
 /** 将稀疏的轨道源 IR 补全默认值并展开简写，生成可供测量与求解使用的规范化配置 */
-export const resolveTrackLayout = (source: IRTrackLayout, spacing?: ResolvedSpacingScale): CanonicalTrackLayout => {
+export const resolveTrackLayout = (source: IRTrackLayout, spacing?: CanonicalSpacingScale): CanonicalTrackLayout => {
   const gap = source.gap ?? DEFAULT_TRACK_GAP;
   return {
     ...source,

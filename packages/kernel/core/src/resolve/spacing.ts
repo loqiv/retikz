@@ -3,7 +3,7 @@ import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import type { IRBoxSpacing, IRSpacingScalar } from '../schemas';
-import type { ResolvedSpacingScale } from '../shared';
+import type { CanonicalSpacingScale } from '../shared';
 import { DEFAULT_CANONICAL_THEME } from './theme';
 import { resolveSpacingToken } from './theme-tokens';
 
@@ -22,7 +22,7 @@ const DEFAULT_SPACING_PATH: PropertyPath = Object.freeze(['spacing']);
 export const resolveBoxSpacing = (
   value: IRSpacingScalar | IRBoxSpacing | undefined,
   fallback: number,
-  spacing: ResolvedSpacingScale = DEFAULT_CANONICAL_THEME.tokens.spacing,
+  spacing: CanonicalSpacingScale = DEFAULT_CANONICAL_THEME.tokens.spacing,
   fieldPath: PropertyPath = DEFAULT_SPACING_PATH,
 ): BoundsInsets => {
   if (!Number.isFinite(fallback) || fallback < 0) {

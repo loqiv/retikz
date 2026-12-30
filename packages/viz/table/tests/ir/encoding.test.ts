@@ -16,7 +16,7 @@ describe('Table 视觉编码 schema', () => {
       id: 'score-fill',
       selector,
       channel: TableVisualChannel.BackgroundFill,
-      scale: { name: 'sequential-color', options: { domain: [0, 10] } },
+      scale: { name: 'sequential-color', params: { domain: [0, 10] } },
       legend: { title: 'Score' },
     });
 
@@ -38,16 +38,16 @@ describe('Table 视觉编码 schema', () => {
     ).toThrow(/payloadKinds/i);
   });
 
-  it('仅接受带有 JSON 对象选项的非空提供者名称', () => {
+  it('仅接受带有 JSON 对象参数的非空提供者名称', () => {
     expect(
-      TableVisualScaleReferenceSchema.parse({ name: 'company-scale', options: { nested: [1, true, null] } }),
+      TableVisualScaleReferenceSchema.parse({ name: 'company-scale', params: { nested: [1, true, null] } }),
     ).toEqual({
       name: 'company-scale',
-      options: { nested: [1, true, null] },
+      params: { nested: [1, true, null] },
     });
     expect(() => TableVisualScaleReferenceSchema.parse({ name: '' })).toThrow(/name/i);
-    expect(() => TableVisualScaleReferenceSchema.parse({ name: 'x', options: [] })).toThrow(/options/i);
-    expect(() => TableVisualScaleReferenceSchema.parse({ name: 'x', options: { callback: () => '#fff' } })).toThrow();
+    expect(() => TableVisualScaleReferenceSchema.parse({ name: 'x', params: [] })).toThrow(/params/i);
+    expect(() => TableVisualScaleReferenceSchema.parse({ name: 'x', params: { callback: () => '#fff' } })).toThrow();
   });
 
   it('保持编码顺序，同时拒绝重复的 id', () => {

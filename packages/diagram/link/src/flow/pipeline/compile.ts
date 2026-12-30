@@ -10,7 +10,7 @@ import { RetikzCoreError } from '@retikz/core';
 import { intrinsicLayoutProposal } from '@retikz/layout';
 import type { Position } from '@retikz/math';
 
-import type { LinkFoundationOutput } from '../../_link';
+import type { LinkFoundationLayoutOutput } from '../../_link';
 import { layoutLinkFoundation, buildLinkFoundation, resolveLinkFoundation } from '../../_link';
 import { selectDiagramPart } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
@@ -110,7 +110,7 @@ const drawingFailureContext = (
             if (edgeProbe.kind === 'failed') {
               return {
                 path: edge.path,
-                relatedIds: [edge.source.source.id, edge.source.target.id],
+                relatedIds: [edge.sourceEndpoint.id, edge.targetEndpoint.id],
               };
             }
           }
@@ -120,7 +120,7 @@ const drawingFailureContext = (
 
     return {
       path: diagram.edges.length === 1 ? diagram.edges[0].path : [],
-      relatedIds: [...new Set(diagram.edges.flatMap(edge => [edge.source.source.id, edge.source.target.id]))],
+      relatedIds: [...new Set(diagram.edges.flatMap(edge => [edge.sourceEndpoint.id, edge.targetEndpoint.id]))],
     };
   }
 
@@ -238,19 +238,26 @@ const layoutMeasuredFlow = (
   });
 };
 
-type FlowComposite = CompositeDefinition<IRFlowDiagram, IRFlowDiagram, FlowOutput, string, string, FlowDiagramArtifact>;
+type FlowComposite = CompositeDefinition<
+  IRFlowDiagram,
+  IRFlowDiagram,
+  FlowDiagramLayoutOutput,
+  string,
+  string,
+  FlowDiagramArtifact
+>;
 
 /**
  * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Core 物化、外框装配与产物生成
  */
 export const createLayoutFlowDiagram =
-  (options: FlowDiagramDefinitionRegistries): FlowComposite['layout'] =>
+  (registries: FlowDiagramDefinitionRegistries): FlowComposite['layout'] =>
   (source, request, context) => {
     context = context.withScope(source);
-    const definition = options.flowLayouts.defaultLayout;
+    const definition = registries.flowLayouts.defaultLayout;
     const diagram = resolveFlowDiagram(source, {
       theme: context.theme,
-      flowThemeDefinitions: options.flowThemeDefinitions,
+      flowThemeDefinitions: registries.flowThemeDefinitions,
     });
     assertFlowLayoutCapabilities(definition, diagram);
 
@@ -272,23 +279,23 @@ export const createLayoutFlowDiagram =
       );
     }
 
-    const foundationResolution = resolveLinkFoundation(
+    const foundation = resolveLinkFoundation(
       {
         ...(source.presentation === undefined ? {} : { presentation: source.presentation }),
         ...(source.frame === undefined ? {} : { frame: source.frame }),
         ...(source.defaultLink === undefined ? {} : { defaultLink: source.defaultLink }),
       },
-      { theme: context.theme, linkThemeDefinitions: options.linkThemeDefinitions },
+      { theme: context.theme, linkThemeDefinitions: registries.linkThemeDefinitions },
     );
 
     try {
       return layoutLinkFoundation({
-        resolution: foundationResolution,
+        foundation,
         drawing,
         selected: drawingProbe,
         context,
         request,
-        data: { measurement, diagram, output, definition },
+        payload: { measurement, diagram, output, definition },
       });
     } catch (cause) {
       return materializationFailure(definition.name, 'assemble', 'Link Foundation probe failed.', cause, {
@@ -298,7 +305,7 @@ export const createLayoutFlowDiagram =
   };
 
 /** Flow 流程图布局阶段透传给输出阶段的面板与求解结果 */
-export type FlowOutput = LinkFoundationOutput<{
+export type FlowDiagramLayoutOutput = LinkFoundationLayoutOutput<{
   measurement: FlowMeasurement;
   diagram: CanonicalFlowDiagram;
   output: FlowLayoutOutput;
@@ -307,7 +314,7 @@ export type FlowOutput = LinkFoundationOutput<{
 
 /** 按 Flow 流程图选定布局输出路由诊断、外框作用域及可选 `FlowDiagramArtifact` */
 export const composeFlowDiagram: FlowComposite['compose'] = (source, { outputInput }, context) => {
-  const { measurement, diagram, output, definition } = outputInput.data;
+  const { measurement, diagram, output, definition } = outputInput.payload;
   warnFlowRouteConflicts(measurement, output, (code, message, path) => context.warn(code, message, path));
   const foundation = buildLinkFoundation(outputInput.panel, context);
   let artifact: FlowDiagramArtifact | undefined;
@@ -333,7 +340,6 @@ export const composeFlowDiagram: FlowComposite['compose'] = (source, { outputInp
       regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
       drawingOffset,
       elements: diagram.elements,
-      edges: diagram.edges,
       output,
     });
   }

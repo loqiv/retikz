@@ -15,7 +15,7 @@ import { createExecutionInvariantError } from '../../shared';
 import type { SubtreeCompileFrame } from '../subtree';
 import { isCompositeOutputHandle } from './handle';
 import { commitCompositeReplay } from './replay';
-import type { CompositeOutputContext, CompositeOutputTarget, PreparedCompositeOutputs } from './types';
+import type { CompositeOutputMaterializeContext, CompositeOutputTarget, PreparedCompositeOutputs } from './types';
 
 /** 匹配仅由普通图元组成的闭合生成分组；含组件句柄或嵌套作用域时不整块缓存 */
 const describeOutputBlock = (
@@ -80,7 +80,7 @@ const createGeneratedSemanticOwner = (
 
 /** 按声明顺序分发组件输出子项：普通 IR 直接编译，句柄交给绑定子项、重放或生成作用域 */
 export const compileCompositeOutputChildren = (
-  context: CompositeOutputContext,
+  context: CompositeOutputMaterializeContext,
   outputs: ReadonlyArray<CompositeOutputChild>,
   target: CompositeOutputTarget,
   options: CompositeOutputChildrenOptions = {},

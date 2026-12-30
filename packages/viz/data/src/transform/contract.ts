@@ -19,7 +19,7 @@ import type { DataLineageRecorder } from '../provenance';
 import type { IRDataTransform } from './schema';
 
 /** 变换操作对当前字段模型的完整影响 */
-export type DataTransformOutputModel =
+export type DataTransformOutputModelDescriptor =
   | Readonly<{
       /** 保留当前字段模型，并新增或覆盖 `outputs` 列出的字段 */
       kind: 'preserve';
@@ -104,7 +104,7 @@ export type DataTransformDefinition<TTransform extends IRDataTransform = IRDataT
   /** 声明该变换读取的输入字段名，参与严格模型校验 */
   inputFields?: (operation: TTransform, context: DataTransformSemanticContext) => Array<string>;
   /** 声明该变换对字段模型的完整影响；无确定类型证据的输出可省略字段 `type` */
-  outputModel: (operation: TTransform, context: DataTransformSemanticContext) => DataTransformOutputModel;
+  outputModel: (operation: TTransform, context: DataTransformSemanticContext) => DataTransformOutputModelDescriptor;
   /** 校验字段模型与参数之间的领域约束，不满足时抛出 `RetikzDataError` */
   assert?: (operation: TTransform, context: DataTransformSemanticContext) => void;
   /** 声明当前操作使用的归约、行选择或回归算子 */
@@ -184,7 +184,7 @@ export type AnyDataTransformDefinition = {
   /** 声明读取的输入字段；调用前须用 `schema` 解析参数 */
   inputFields?: (operation: never, context: DataTransformSemanticContext) => Array<string>;
   /** 声明对字段模型的完整影响；调用前须用 `schema` 解析参数 */
-  outputModel: (operation: never, context: DataTransformSemanticContext) => DataTransformOutputModel;
+  outputModel: (operation: never, context: DataTransformSemanticContext) => DataTransformOutputModelDescriptor;
   /** 校验字段模型与参数的领域约束；调用前须用 `schema` 解析参数 */
   assert?: (operation: never, context: DataTransformSemanticContext) => void;
   /** 声明使用的子算子；调用前须用 `schema` 解析参数 */

@@ -3,7 +3,7 @@ import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import type { ExecuteOptions, SceneCompilationSnapshot } from '../execute';
 import type { SceneCommit } from '../weave';
-import type { ReconcilerMode, ReconcilerUpdateStrategy } from './constants';
+import type { ReconcilerMode, ReconcilerUpdatePolicy } from './constants';
 
 /**
  * 同一会话发布的完整编译结果
@@ -52,7 +52,7 @@ export type FullSceneReconcilerOptions = SceneReconcilerBaseOptions &
      */
     mode?: typeof ReconcilerMode.Full;
     /** 完整编译模式不接受批次更新策略 */
-    updateStrategy?: never;
+    updatePolicy?: never;
   }>;
 
 /** 保留 Weave 缓存并支持批次更新的增量编译模式 */
@@ -64,9 +64,9 @@ export type IncrementalSceneReconcilerOptions = SceneReconcilerBaseOptions &
     mode: typeof ReconcilerMode.Incremental;
     /**
      * 增量会话的批次计算策略，完整输入替换始终完整编译
-     * @default ReconcilerUpdateStrategy.Auto
+     * @default ReconcilerUpdatePolicy.Auto
      */
-    updateStrategy?: ReconcilerUpdateStrategy;
+    updatePolicy?: ReconcilerUpdatePolicy;
   }>;
 
 /** 编译会话的输出接线；仅增量模式允许配置批次更新策略 */

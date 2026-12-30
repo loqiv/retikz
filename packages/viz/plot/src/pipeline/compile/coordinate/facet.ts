@@ -15,7 +15,7 @@ import type {
   FacetPanel,
   GridTargetSelector,
   MarkDataView,
-  ViewLayout,
+  ViewSpacing,
   ViewPolicy,
 } from '../../../resolve';
 import {
@@ -28,13 +28,13 @@ import {
   facetHeaderLabelStyleOf,
   isAxisGuide,
   isFacetHeaderVisible,
-  mergeArrangementLayout,
+  mergeArrangementSpacing,
   mergeArrangementPolicy,
   mergeViewMargin,
   readParsedCoordinateScaleNames,
   resolveAxisGridApplyTo,
   resolveCoordinateAxes,
-  resolveCoordinateAxisInputs,
+  resolveCoordinateAxisDescriptors,
   resolveCoordinateFrame,
   resolveFacetHeaderLabelRotation,
   resolveFacetLabelText,
@@ -90,7 +90,7 @@ type FacetGridMetrics = Readonly<{
 }>;
 
 /** 单面板在多轮 padding 收敛间保持不变的预计算输入 */
-type PreparedFacetPanelInput = Readonly<{
+type InputPreparedFacetPanel = Readonly<{
   panel: FacetPanel;
   panelAxisGuides: Array<IRPlotGuide>;
   panelFrameGuides: Array<IRPlotGuide>;
@@ -100,7 +100,7 @@ type PreparedFacetPanelInput = Readonly<{
   panelNode: IRPlot;
 }>;
 
-type PreparedFacetPanel = PreparedFacetPanelInput &
+type PreparedFacetPanel = InputPreparedFacetPanel &
   Readonly<{
     frameResolution: CoordinateFrameResolution;
   }>;
@@ -174,13 +174,13 @@ const facetHeaderLevelCount = (facet: FacetGrid, dimension: FacetLabelDimension)
 const calculateFacetGridMetrics = (
   runtime: PlotCompileRuntime,
   facet: FacetGrid,
-  facetLayout: ViewLayout | undefined,
+  facetSpacing: ViewSpacing | undefined,
   panels: ReadonlyArray<FacetPanel>,
 ): FacetGridMetrics => {
   const { width, height, options, legendGuides } = runtime.env;
   const maxColumnIndex = panels.reduce((max, panel) => Math.max(max, panel.columnIndex), 0);
   const maxRowIndex = panels.reduce((max, panel) => Math.max(max, panel.rowIndex), 0);
-  const panelGap = facetLayout?.panelGap ?? 0;
+  const panelGap = facetSpacing?.panelGap ?? 0;
   const rowFacetLevelCount = facetHeaderLevelCount(facet, 'row');
   const columnFacetLevelCount = facetHeaderLevelCount(facet, 'column');
   const facetLabelsEnabled = rowFacetLevelCount > 0 || columnFacetLevelCount > 0;
@@ -188,7 +188,7 @@ const calculateFacetGridMetrics = (
   const facetLabelBandSize = facetLabelsEnabled
     ? Math.max((options.layout?.fontSize ?? DEFAULT_FONT_SIZE) + 10, 22)
     : 0;
-  const facetLabelGap = facetLabelsEnabled ? (facetLayout?.labelGap ?? facetLabelBandSize) : 0;
+  const facetLabelGap = facetLabelsEnabled ? (facetSpacing?.labelGap ?? facetLabelBandSize) : 0;
   const rowLabelWidth = rowFacetLevelCount > 0 ? rowFacetLevelCount * facetLabelBandSize + facetLabelGap : 0;
   const columnLabelHeight = columnFacetLevelCount > 0 ? columnFacetLevelCount * facetLabelBandSize + facetLabelGap : 0;
 
@@ -383,13 +383,13 @@ const doesAxisGridTargetFacetPanel = (
 
 const convergeFacetFrame = (
   runtime: PlotCompileRuntime,
-  panelInput: PreparedFacetPanelInput,
+  panelInput: InputPreparedFacetPanel,
   panelSize: { width: number; height: number },
   {
-    panelLayout,
+    panelSpacing,
     sharedFacetViews,
   }: Readonly<{
-    panelLayout: ViewLayout | undefined;
+    panelSpacing: ViewSpacing | undefined;
     sharedFacetViews: Array<MarkDataView>;
   }>,
 ): CoordinateFrameResolution => {
@@ -402,8 +402,8 @@ const convergeFacetFrame = (
       width: panelSize.width,
       height: panelSize.height,
       legendReserve: {},
-      margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin, themeTokens),
-      labelGap: panelLayout?.labelGap,
+      margin: mergeViewMargin(panelSpacing?.padding, options.layout?.margin, themeTokens),
+      labelGap: panelSpacing?.labelGap,
       markDataViews: sharedFacetViews,
       domainPaddingScope: panelId,
       paddingMarkDataViews: panelMarkDataViews,
@@ -464,13 +464,13 @@ const compileFacetPanel = (
   {
     metrics,
     effectivePolicy,
-    panelLayout,
+    panelSpacing,
     facetGuides,
     explicitFacetGuides,
   }: Readonly<{
     metrics: FacetGridMetrics;
     effectivePolicy: ViewPolicy | undefined;
-    panelLayout: ViewLayout | undefined;
+    panelSpacing: ViewSpacing | undefined;
     facetGuides: ReadonlyArray<IRPlotGuide>;
     explicitFacetGuides: WeakSet<IRPlotAxisGuide>;
   }>,
@@ -493,14 +493,14 @@ const compileFacetPanel = (
       ? undefined
       : new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
           resolveCoordinateAxes(frameResolution.frame, frameResolution.guides, {
-            axes: resolveCoordinateAxisInputs(
+            axes: resolveCoordinateAxisDescriptors(
               extractCoordinateRoleScales(frameResolution.frame.roles),
               missingAxisGuides,
               frameResolution.axisTicksByRole,
             ),
             logicalRanges: frameResolution.logicalRanges,
             fontSize: axisFontSize,
-            ...(panelLayout?.labelGap !== undefined ? { labelGap: panelLayout.labelGap } : {}),
+            ...(panelSpacing?.labelGap !== undefined ? { labelGap: panelSpacing.labelGap } : {}),
             textMeasurer: options.textMeasurer,
           }).map((layout, index) => [missingAxisGuides[index], layout] as const),
         );
@@ -558,7 +558,7 @@ export const compileFacetPlot = (
   const { env, state } = runtime;
   const { node, rootDataView, allGuides, viewResolution, explicitGridGuides, registries } = env;
   const { markPadding } = state;
-  const { facets, coordinateScopes, layout: viewLayout, policy: viewPolicy } = viewResolution;
+  const { facets, coordinateScopes, spacing: viewSpacing, policy: viewPolicy } = viewResolution;
   // `resolveView` 已保证分面视图至多包含 1 个 facet arrangement，且全部 mark 与 axis guide 归属该分面
   const facet = facets[0];
 
@@ -620,12 +620,12 @@ export const compileFacetPlot = (
         }));
 
   const effectivePolicy = mergeArrangementPolicy(viewPolicy, facet);
-  const facetLayout = mergeArrangementLayout(viewLayout, facet);
-  const metrics = calculateFacetGridMetrics(runtime, facet, facetLayout, panels);
+  const facetSpacing = mergeArrangementSpacing(viewSpacing, facet);
+  const metrics = calculateFacetGridMetrics(runtime, facet, facetSpacing, panels);
   const headers = compileFacetHeaders(facet, env.resolvedTheme.typography, panels, metrics);
   const { guides: facetGuides, explicitGridGuides: explicitFacetGuides } = withAxisGapPreservingExplicitGrid(
     allGuides.filter(isAxisGuide),
-    facetLayout?.axisGap,
+    facetSpacing?.axisGap,
     guide => explicitGridGuides.has(guide),
   );
 
@@ -640,7 +640,7 @@ export const compileFacetPlot = (
   );
 
   const panelSize = { width: metrics.panelWidth, height: metrics.panelHeight };
-  const preparedPanelInputs: Array<PreparedFacetPanelInput> = panels.map((panel, panelIndex) => {
+  const preparedPanelInputs: Array<InputPreparedFacetPanel> = panels.map((panel, panelIndex) => {
     const panelAxisGuides = facetGuides.filter(guide =>
       shouldKeepOuterSharedAxisForPanel(guide, panel, effectivePolicy, metrics.maxRowIndex),
     );
@@ -676,7 +676,7 @@ export const compileFacetPlot = (
     preparedPanelInputs.map(panelInput => ({
       ...panelInput,
       frameResolution: convergeFacetFrame(runtime, panelInput, panelSize, {
-        panelLayout: facetLayout,
+        panelSpacing: facetSpacing,
         sharedFacetViews: sharedFacetMarkDataViews,
       }),
     }));
@@ -701,7 +701,7 @@ export const compileFacetPlot = (
     compileFacetPanel(runtime, prepared, {
       metrics,
       effectivePolicy,
-      panelLayout: facetLayout,
+      panelSpacing: facetSpacing,
       facetGuides,
       explicitFacetGuides,
     }),

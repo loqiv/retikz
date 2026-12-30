@@ -50,9 +50,8 @@ export const PointNodeShapePreview = (values: PointNodeShapePreviewValues) => (
           rotate: values.rotate,
           orientation:
             values.orientation === 'screen'
-              ? { kind: 'screen' }
+              ? 'screen'
               : {
-                  kind: 'coordinate',
                   role: values.orientation.startsWith('x') ? 'x' : 'y',
                   align: values.orientation.endsWith('tangent') ? 'tangent' : 'normal',
                 },

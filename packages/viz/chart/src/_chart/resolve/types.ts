@@ -2,7 +2,7 @@ import type { CanonicalTheme } from '@retikz/core';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { IRSurface } from '@retikz/standard/presentation';
 
-import type { ChartEncodingRuntime, ChartRecipeDefinition, ChartThemeDefinition } from '../contract';
+import type { ChartEncodingRegistries, ChartRecipeDefinition, ChartThemeDefinition } from '../contract';
 import type { IRChartSource } from '../schemas';
 
 /** Chart 外部 border-box 的最终有效尺寸 */
@@ -50,7 +50,7 @@ export type SelectedChartResolveContext<TSource extends IRChartSource = IRChartS
   /** 当前编译边界可见的 Chart 主题定义 */
   chartThemeDefinitions: ReadonlyArray<ChartThemeDefinition>;
   /** 与当前 Plot lowering 共享的 Definition 注册表 */
-  runtime: ChartEncodingRuntime;
+  registries: ChartEncodingRegistries;
 }>;
 
 /** Mark slot 继承后的值；显式 mark payload 由 mark resolver 自己覆盖 */

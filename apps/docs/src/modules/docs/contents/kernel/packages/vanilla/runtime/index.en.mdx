@@ -105,7 +105,7 @@ try {
 
 - `layerFromInput({ name, scene: input, zIndex?, config? })` normalizes once at creation time and retains embed bindings; moving a scene across layers never alters anonymous embed identity paths.
 - `BuiltinLayerName` defines `'background'` (default `zIndex: 0`), `'main'` (`10`), and `'overlay'` (`100`); custom names default to `10`. Equal `zIndex` values preserve declaration order, and layer names must be unique within a stack. Layers are completely isolated and cannot reference or draw across layers.
-- Effective options merge in order: **stack defaults (defaulting to `'full'` mode) → `background` full-mode default → per-layer `layer.config`**; `updateStrategy` is preserved only in incremental mode.
+- Effective options merge in order: **stack defaults (defaulting to `'full'` mode) → `background` full-mode default → per-layer `layer.config`**; `updatePolicy` is preserved only in incremental mode.
 
 Use `compileLayers(layers, options?)` for one-shot compilation (it always returns a frozen z-ordered `NamedLayerResult<CompileResult>` array, even when empty or single-layer). Use `LayerStack` for stateful multi-layer sessions with `get()`, `replace()` (atomic full-stack swap), `replaceLayer()` (add or replace one layer), `setLayerOrder()`, `removeLayer()`, and `subscribe()` (listening to both structural changes and individual layer commits):
 

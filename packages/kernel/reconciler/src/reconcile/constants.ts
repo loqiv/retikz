@@ -11,14 +11,14 @@ export const ReconcilerMode = {
 export type ReconcilerMode = ValueOf<typeof ReconcilerMode>;
 
 /** 增量会话的批次计算策略 */
-export const ReconcilerUpdateStrategy = {
+export const ReconcilerUpdatePolicy = {
   /** 复用仍有效的编译结果，重算失效部分 */
   Auto: 'auto',
   /** 在同一执行链路中强制重新计算 */
   Full: 'full',
 } as const;
 
-export type ReconcilerUpdateStrategy = ValueOf<typeof ReconcilerUpdateStrategy>;
+export type ReconcilerUpdatePolicy = ValueOf<typeof ReconcilerUpdatePolicy>;
 
 /** 整个 Reconciler 会话的生命周期阶段，不表示内部计算步骤或单条内容操作 */
 export const ReconcilerLifecyclePhase = {

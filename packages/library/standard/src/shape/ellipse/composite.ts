@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { StandardShapeType } from '../_shared';
-import type { ShapeProperties } from '../_shared';
+import type { InputShapeConfig } from '../_shared';
 import { lowerEllipse } from './pipeline';
 import { EllipseSchema } from './schema';
 import type { IREllipse } from './schema';
@@ -24,7 +24,7 @@ export const ellipseDefinition = defineComposite({
  * @param input 省略 `namespace` 与 `type` 的椭圆几何与路径属性
  * @returns 可直接用于 Core 编译的 `IREllipse` 对象
  */
-export const createEllipse = (input: ShapeProperties<IREllipse>): IREllipse => ({
+export const createEllipse = (input: InputShapeConfig<IREllipse>): IREllipse => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
   type: StandardShapeType.Ellipse,

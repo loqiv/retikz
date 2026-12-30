@@ -1,9 +1,9 @@
 import type { CssColorValue } from '@retikz/core';
 import { Layout } from '@retikz/react';
 import { Axes } from '@retikz/standard-react/presentation';
-import type { InputAxes } from '@retikz/standard/presentation';
+import type { InputAxesConfig } from '@retikz/standard/presentation';
 
-type AxisInput = InputAxes['x'];
+type AxisInput = InputAxesConfig['x'];
 
 type AxisTicksInput = Exclude<AxisInput['ticks'], false | undefined>;
 
@@ -432,7 +432,7 @@ export const renderAxesPlaygroundPreview = (values: AxesPlaygroundPreviewValues)
     label: false,
   });
 
-  const axesInput: InputAxes = {
+  const axesInput: InputAxesConfig = {
     origin: {
       position: [values.originX, values.originY],
       label: values.originEnabled

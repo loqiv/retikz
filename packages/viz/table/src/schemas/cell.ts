@@ -69,7 +69,7 @@ export const TableVerticalAlignment = {
 export type TableVerticalAlignment = ValueOf<typeof TableVerticalAlignment>;
 
 /** 单元格内容尺寸适配策略枚举 */
-export const TableCellFit = {
+export const TableCellFitPolicy = {
   /** 保持内容原始尺寸 */
   None: 'none',
   /** 等比缩放以完整放入内容区 */
@@ -81,10 +81,10 @@ export const TableCellFit = {
 } as const;
 
 /** 单元格内容尺寸适配策略 */
-export type TableCellFit = ValueOf<typeof TableCellFit>;
+export type TableCellFitPolicy = ValueOf<typeof TableCellFitPolicy>;
 
 /** 单元格内容溢出策略枚举 */
-export const TableCellOverflow = {
+export const TableCellOverflowPolicy = {
   /** 超出内容区的部分保持可见 */
   Visible: 'visible',
   /** 超出内容区的部分按内容区边界裁剪 */
@@ -92,7 +92,7 @@ export const TableCellOverflow = {
 } as const;
 
 /** 单元格内容溢出策略 */
-export type TableCellOverflow = ValueOf<typeof TableCellOverflow>;
+export type TableCellOverflowPolicy = ValueOf<typeof TableCellOverflowPolicy>;
 
 /** 单元格所属语义区域 */
 export const TableCellLocationSchema = zodEnum(TableCellLocation).describe(
@@ -113,10 +113,12 @@ export const TableVerticalAlignmentSchema = zodEnum(TableVerticalAlignment).desc
 );
 
 /** 单元格内容尺寸适配策略 */
-export const TableCellFitSchema = zodEnum(TableCellFit).describe('Final content scaling policy inside a Table Cell.');
+export const TableCellFitPolicySchema = zodEnum(TableCellFitPolicy).describe(
+  'Final content scaling policy inside a Table Cell.',
+);
 
 /** 单元格内容溢出策略 */
-export const TableCellOverflowSchema = zodEnum(TableCellOverflow).describe(
+export const TableCellOverflowPolicySchema = zodEnum(TableCellOverflowPolicy).describe(
   'Visible or clipped overflow policy for Table Cell content.',
 );
 
@@ -136,8 +138,10 @@ export const TableCellLayoutSchema = strictObject({
     'Vertical content alignment. Omitted fields use center at runtime.',
   ),
   wrap: boolean().optional().describe('Whether to request width-constrained child layout. Omitted fields use false.'),
-  fit: TableCellFitSchema.optional().describe('Final content scaling policy. Omitted fields use none at runtime.'),
-  overflow: TableCellOverflowSchema.optional().describe(
+  fit: TableCellFitPolicySchema.optional().describe(
+    'Final content scaling policy. Omitted fields use none at runtime.',
+  ),
+  overflow: TableCellOverflowPolicySchema.optional().describe(
     'Content overflow policy. Omitted fields use visible at runtime.',
   ),
   borders: TableCellBordersSchema.optional().describe('Optional per-side Table Cell border candidates.'),

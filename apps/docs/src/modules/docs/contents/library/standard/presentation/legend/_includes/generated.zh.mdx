@@ -233,7 +233,7 @@ export type LegendTickProps = Readonly<{
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>InputLegend</ApiSourceLink>
+#### <ApiSourceLink label={"LegendOptions"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>LegendOptions</ApiSourceLink>
 
 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容（标题与标签亦支持纯文本简写），由场景归一化阶段统一展开为可序列化的子节点
 
@@ -257,7 +257,7 @@ export type LegendTickProps = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
+export type LegendOptions = Omit<InputLegendConfig, 'title' | 'content'> & {
   title?: string | InputChild;
   content: InputLegendItemsContent | InputLegendRampContent;
 };
@@ -275,7 +275,7 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
 export declare const legendInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputLegend,
+    props: LegendOptions,
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -285,7 +285,7 @@ export declare const legendInputEmbedAdapter: {
 
 #### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={256}>legend</ApiSourceLink>
 
-返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
+返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识
 
 <DocTabs defaultValue="members">
 
@@ -293,10 +293,10 @@ export declare const legendInputEmbedAdapter: {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名               | 说明                                             |
-| ------ | ------- | ------------------------- | ------------------------------------------------ |
-| 参数   | `input` | `InputLegend`             | 图例的布局、标题、离散项或连续色带内容及样式配置 |
-| 返回值 | —       | `InputEmbed<InputLegend>` | 可直接作为 Vanilla 场景子节点的图例嵌入对象      |
+| 类别   | 名称      | 类型 / 签名                 | 说明                                             |
+| ------ | --------- | --------------------------- | ------------------------------------------------ |
+| 参数   | `options` | `LegendOptions`             | 图例的布局、标题、离散项或连续色带内容及样式配置 |
+| 返回值 | —         | `InputEmbed<LegendOptions>` | 可直接作为 Vanilla 场景子节点的图例嵌入对象      |
 
 </ApiTable>
 
@@ -305,7 +305,7 @@ export declare const legendInputEmbedAdapter: {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const legend: (input: InputLegend) => InputEmbed<InputLegend>;
+export declare const legend: (options: LegendOptions) => InputEmbed<LegendOptions>;
 ```
 
 </DocTab>

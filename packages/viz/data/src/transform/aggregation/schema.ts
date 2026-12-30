@@ -3,7 +3,7 @@ import type { infer as ZodInfer } from 'zod';
 import { array, discriminatedUnion, literal, strictObject, union } from 'zod';
 
 import { ReducerMetricsSchema, reducerOutputFieldsOf } from '../../operators/reducer';
-import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, DataSelectorTie } from '../../operators/selector';
+import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, DataSelectorTiePolicy } from '../../operators/selector';
 import { BuiltinDataTransform } from '../constants';
 import { createTransformSchema } from '../contract';
 import { GroupBySchema, refineMetricGroupFields } from '../shared';
@@ -25,7 +25,7 @@ export const SummarizeTransformSchema = createTransformSchema(
 ).describe('SummarizeTransform operation');
 
 /** 标注单行选择平局策略 */
-const AnnotateSelectorTieSchema = union([literal(DataSelectorTie.First), literal(DataSelectorTie.Last)])
+const AnnotateSelectorTieSchema = union([literal(DataSelectorTiePolicy.First), literal(DataSelectorTiePolicy.Last)])
   .optional()
   .describe('Single-row tie-breaking strategy; default first');
 

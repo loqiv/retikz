@@ -49,19 +49,19 @@ const BlockRegionSchema = SurfaceSchema.omit({ child: true }).extend({
 const { type: _nodeType, ...nodeFields } = NodeSchema.shape;
 void _nodeType;
 
-const BlockTextOptionsShape = {
+const BlockTextConfigShape = {
   ...nodeFields,
   position: NodeSchema.shape.position.unwrap().optional(),
   text: TextBlockSchema,
 };
 
-const BlockTextShape = { ...BlockTextOptionsShape, ...BlockIdentityShape };
+const BlockTextShape = { ...BlockTextConfigShape, ...BlockIdentityShape };
 
 const BlockColumnRatioSchema = tuple([PositiveNumberSchema, PositiveNumberSchema]).optional();
 
 const BlockFieldDirectionSchema = zodEnum(BlockFieldDirection).optional();
 
-const BlockFieldTextSchema = union([string(), strictObject(BlockTextOptionsShape)]);
+const BlockFieldTextSchema = union([string(), strictObject(BlockTextConfigShape)]);
 
 /** 卡片块外壳配置 */
 export const BlockSchema = BlockRegionSchema.extend({
@@ -164,13 +164,13 @@ type SurfaceOptions = Omit<IRSurface, 'type' | 'namespace' | 'child'>;
 type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
 
 /** Block 主标题、辅助说明及字段单元格共用的文本节点配置，继承 Core `IRNode`（不含 `type`）并要求提供 `text` */
-export type BlockTextOptions = WithRequiredProperties<Omit<IRNode, 'type'>, 'text'>;
+export type InputBlockTextConfig = WithRequiredProperties<Omit<IRNode, 'type'>, 'text'>;
 
 /**
  * Block 各结构容器共用的表面外观、弹性布局与子项配置
  * @template TChild 容器内子节点类型，默认使用 Core `IRChild`
  */
-export type BlockRegionOptions<TChild = IRChild> = SurfaceOptions &
+export type InputBlockRegionConfig<TChild = IRChild> = SurfaceOptions &
   Pick<FlexOptions, 'size' | 'gap' | 'justifyContent' | 'alignItems'> & {
     /** 容器内按声明顺序排列的子节点列表 */
     children?: Array<TChild>;
@@ -180,14 +180,14 @@ export type BlockRegionOptions<TChild = IRChild> = SurfaceOptions &
  * 卡片外壳 `block` 的配置选项，在公共区域配置基础上支持指定头部主题色与标题旁附注
  * @template TChild 外壳内子节点类型，默认使用 Core `IRChild`
  */
-export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+export type InputBlockConfig<TChild = IRChild> = InputBlockRegionConfig<TChild> &
   Pick<ZodInput<typeof BlockSchema>, 'color' | 'note'>;
 
 /**
  * 卡片头部区域 `blockHeader` 的配置选项，支持前置与后置装饰及中间内容区行间距
  * @template TChild 头部槽位接受的子节点类型，默认使用 Core `IRChild`
  */
-export type BlockHeaderOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+export type InputBlockHeaderConfig<TChild = IRChild> = InputBlockRegionConfig<TChild> &
   Pick<ZodInput<typeof BlockHeaderSchema>, 'contentGap'> & {
     /** 头部起始端的可选装饰图形（如类型图标），会自动包裹主题色底衬 */
     prefix?: TChild;
@@ -199,19 +199,19 @@ export type BlockHeaderOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
  * 卡片内容分区 `blockSection` 的配置选项，支持标题、行内摘要、底部附注与字段默认排版
  * @template TChild 分区内容与摘要槽位接受的子节点类型，默认使用 Core `IRChild`
  */
-export type BlockSectionOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+export type InputBlockSectionConfig<TChild = IRChild> = InputBlockRegionConfig<TChild> &
   Pick<ZodInput<typeof BlockSectionSchema>, 'columnRatio' | 'fieldDirection' | 'title' | 'footnote' | 'hideTitle'> & {
     /** 显示在分区标题行末端的行内摘要，可传入纯文本或自定义子节点 */
     summary?: string | TChild;
   };
 
 /** 键值字段行 `blockField` 的配置选项，支持自定义列宽比例、排列方向与首行连线锚点外延距离 */
-export type BlockFieldOptions = Omit<BlockRegionOptions, 'children'> &
+export type InputBlockFieldConfig = Omit<InputBlockRegionConfig, 'children'> &
   Pick<ZodInput<typeof BlockFieldSchema>, 'columnRatio' | 'direction' | 'anchorOutset'> & {
     /** 可选字段标签（纯文本或完整文本节点配置）；省略时仅渲染单列值文本 */
-    label?: string | BlockTextOptions;
+    label?: string | InputBlockTextConfig;
     /** 必填字段值（纯文本或完整文本节点配置） */
-    value: string | BlockTextOptions;
+    value: string | InputBlockTextConfig;
   };
 
 /**
@@ -219,14 +219,14 @@ export type BlockFieldOptions = Omit<BlockRegionOptions, 'children'> &
  * @template TChild 容器槽位接受的子节点类型
  */
 export type BlockPart<TChild> =
-  | ({ type: typeof StandardBlockType.Block } & BlockOptions<TChild>)
-  | ({ type: typeof StandardBlockType.BlockHeader } & BlockHeaderOptions<TChild>)
+  | ({ type: typeof StandardBlockType.Block } & InputBlockConfig<TChild>)
+  | ({ type: typeof StandardBlockType.BlockHeader } & InputBlockHeaderConfig<TChild>)
   | ({
       type: typeof StandardBlockType.BlockContent | typeof StandardBlockType.BlockFooter;
-    } & BlockRegionOptions<TChild>)
-  | ({ type: typeof StandardBlockType.BlockSection } & BlockSectionOptions<TChild>)
-  | ({ type: typeof StandardBlockType.BlockField } & BlockFieldOptions)
-  | ({ type: typeof StandardBlockType.BlockTitle | typeof StandardBlockType.BlockDescription } & BlockTextOptions);
+    } & InputBlockRegionConfig<TChild>)
+  | ({ type: typeof StandardBlockType.BlockSection } & InputBlockSectionConfig<TChild>)
+  | ({ type: typeof StandardBlockType.BlockField } & InputBlockFieldConfig)
+  | ({ type: typeof StandardBlockType.BlockTitle | typeof StandardBlockType.BlockDescription } & InputBlockTextConfig);
 
 /** 带 `'standard'` 命名空间的全部 Standard Block 结构部件联合 IR 类型 */
 export type IRBlock = { namespace: typeof STANDARD_NAMESPACE } & BlockPart<IRChild>;

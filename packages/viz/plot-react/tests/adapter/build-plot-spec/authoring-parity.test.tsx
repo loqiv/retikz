@@ -65,7 +65,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     expect(compilePlot(react, datasets).scene).toEqual(compilePlot(plain, datasets).scene);
   });
   it('点方向与旋转偏移在 React 与 Vanilla 入口等价', () => {
-    const orientation = { kind: 'coordinate', role: 'x', align: 'normal' } as const;
+    const orientation = { role: 'x', align: 'normal' } as const;
     const react = buildPlotIR(
       <PointMark
         encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}

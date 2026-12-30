@@ -1,41 +1,31 @@
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import { resolvePositionScalePolicy } from '@retikz/plot';
+import { resolvePositionScaleDescriptor } from '@retikz/plot';
 import type { IRPlotScaleOperation } from '@retikz/plot';
 
 import type { ChartEncodingResolveContext, CanonicalChartFieldMapping } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { invalidEncoding, mappingPathOf, mappingScaleOf, objectValueOf } from './shared';
-import type { ChartEncodingFieldConsumer, CanonicalScaleSource } from './types';
+import type { ChartEncodingSlotDescriptor } from './types';
 
-type ScaleOperationResolution = Readonly<{
-  operation: IRPlotScaleOperation;
-  source: CanonicalScaleSource;
-}>;
-
-const resolveScaleSource = (
+const requireScaleOperation = (
   scales: ReadonlyMap<string, ScaleDefinition>,
   operation: IRPlotScaleOperation,
   path: ReadonlyArray<string | number>,
-): ScaleOperationResolution => {
+): IRPlotScaleOperation => {
   const definition = scales.get(operation.type);
   if (definition === undefined) {
     throw invalidEncoding(`Chart scale type "${operation.type}" is not registered`, path);
   }
 
-  return {
-    operation,
-    source: {
-      type: operation.type,
-    },
-  };
+  return operation;
 };
 
 /** exact encoding scale declaration、reference 与 recipe fallback 的连接结果 */
 type ChartEncodingScaleResolution = Readonly<{
   /** 字段映射显式产生的尺度操作 */
   scales: ReadonlyArray<IRPlotScaleOperation>;
-  /** 解析并补齐后的 Plot 扩展尺度 */
+  /** 参与引用解析的 Plot 扩展尺度 */
   extensionScales: ReadonlyArray<IRPlotScaleOperation>;
   /** 位置角色到实际采用尺度名称的映射 */
   positionScales: Readonly<Record<string, string>>;
@@ -49,31 +39,31 @@ export const resolveChartEncodingScales = <
   TEncodingSlot extends Extract<keyof TSource['recipe']['encodings'], string>,
 >(
   context: ChartEncodingResolveContext<TSource>,
-  consumers: ReadonlyArray<ChartEncodingFieldConsumer<TEncodingSlot>>,
+  descriptors: ReadonlyArray<ChartEncodingSlotDescriptor<TEncodingSlot>>,
   directEncodings: JsonObject,
 ): ChartEncodingScaleResolution => {
   const assertScaleCompatible = (
-    consumer: ChartEncodingFieldConsumer,
-    source: CanonicalScaleSource,
+    descriptor: ChartEncodingSlotDescriptor,
+    scaleType: string,
     path: ReadonlyArray<string | number>,
   ): void => {
-    const expected = consumer.scale;
+    const expected = descriptor.scale;
     if (expected === undefined)
-      throw invalidEncoding(`Chart encoding "${consumer.slot}" does not support named scales`, path);
-    if (expected.type !== undefined && source.type !== expected.type)
-      throw invalidEncoding(`Chart scale is incompatible with encoding "${consumer.slot}"`, path);
+      throw invalidEncoding(`Chart encoding "${descriptor.slot}" does not support named scales`, path);
+    if (expected.type !== undefined && scaleType !== expected.type)
+      throw invalidEncoding(`Chart scale is incompatible with encoding "${descriptor.slot}"`, path);
     if (
       expected.family === 'position' &&
-      resolvePositionScalePolicy(source.type, {
-        positionScalePolicies: context.runtime.positionScalePolicies,
+      resolvePositionScaleDescriptor(scaleType, {
+        positionScaleDescriptors: context.registries.positionScaleDescriptors,
       }) === undefined
     ) {
-      throw invalidEncoding(`Chart scale is incompatible with encoding "${consumer.slot}"`, path);
+      throw invalidEncoding(`Chart scale is incompatible with encoding "${descriptor.slot}"`, path);
     }
   };
 
-  const extensionScales = [...(context.source.plotExtension?.scales ?? [])];
-  const extensionScaleByName = new Map<string, Readonly<{ index: number; operation: IRPlotScaleOperation }>>();
+  const extensionScales = context.source.plotExtension?.scales ?? [];
+  const extensionScaleByName = new Map<string, IRPlotScaleOperation>();
 
   for (const [index, operation] of extensionScales.entries()) {
     if (extensionScaleByName.has(operation.name)) {
@@ -85,37 +75,33 @@ export const resolveChartEncodingScales = <
       ]);
     }
 
-    extensionScaleByName.set(operation.name, { index, operation });
+    extensionScaleByName.set(operation.name, operation);
   }
 
-  const fallbackByName = new Map<string, Readonly<{ slot: string; source: CanonicalScaleSource }>>();
+  const fallbackByName = new Map<string, Readonly<{ slot: string; scaleType: string }>>();
 
-  for (const consumer of consumers) {
-    const scale = consumer.scale;
+  for (const descriptor of descriptors) {
+    const scale = descriptor.scale;
     if (scale?.recipeFallback !== undefined) {
       const fallback = scale.recipeFallback;
       fallbackByName.set(fallback.name, {
-        slot: consumer.slot,
-        source: { type: fallback.type },
+        slot: descriptor.slot,
+        scaleType: fallback.type,
       });
     }
   }
 
-  const encodingScaleByName = new Map<string, Readonly<{ slot: string } & ScaleOperationResolution>>();
-  const encodingScaleBySlot = new Map<string, ScaleOperationResolution>();
+  const encodingScaleByName = new Map<string, Readonly<{ slot: string; scaleType: string }>>();
+  const encodingScaleBySlot = new Map<string, IRPlotScaleOperation>();
 
-  for (const consumer of consumers) {
-    const value = context.encodings[consumer.slot];
+  for (const descriptor of descriptors) {
+    const value = context.encodings[descriptor.slot];
     const scale = mappingScaleOf(value);
     const operation = scale === undefined ? undefined : objectValueOf(scale.operation);
     if (operation === undefined) continue;
 
-    const resolved = resolveScaleSource(context.runtime.scales, operation as IRPlotScaleOperation, [
-      ...mappingPathOf(consumer.slot),
-      'scale',
-    ]);
-    const scaleOperation = resolved.operation;
-    const path = [...mappingPathOf(consumer.slot), 'scale'];
+    const path = [...mappingPathOf(descriptor.slot), 'scale'];
+    const scaleOperation = requireScaleOperation(context.registries.scales, operation as IRPlotScaleOperation, path);
     const existing = encodingScaleByName.get(scaleOperation.name);
     if (existing !== undefined) {
       throw invalidEncoding(
@@ -129,78 +115,75 @@ export const resolveChartEncodingScales = <
     }
 
     const fallback = fallbackByName.get(scaleOperation.name);
-    if (fallback !== undefined && fallback.slot !== consumer.slot) {
+    if (fallback !== undefined && fallback.slot !== descriptor.slot) {
       throw invalidEncoding(`Chart scale "${scaleOperation.name}" conflicts with another recipe fallback`, path);
     }
 
-    assertScaleCompatible(consumer, resolved.source, path);
-    encodingScaleByName.set(scaleOperation.name, { slot: consumer.slot, ...resolved });
-    encodingScaleBySlot.set(consumer.slot, resolved);
+    assertScaleCompatible(descriptor, scaleOperation.type, path);
+    encodingScaleByName.set(scaleOperation.name, { slot: descriptor.slot, scaleType: scaleOperation.type });
+    encodingScaleBySlot.set(descriptor.slot, scaleOperation);
   }
 
   const positionScales: Record<string, string> = {};
   const removedRecipeScales = new Set<string>();
   const encodingScales: Array<IRPlotScaleOperation> = [];
 
-  for (const consumer of consumers) {
-    const mapping = directEncodings[consumer.slot] as CanonicalChartFieldMapping | undefined;
+  for (const descriptor of descriptors) {
+    const mapping = directEncodings[descriptor.slot] as CanonicalChartFieldMapping | undefined;
     if (mapping === undefined) continue;
 
-    const scale = mappingScaleOf(context.encodings[consumer.slot]);
+    const scale = mappingScaleOf(context.encodings[descriptor.slot]);
     if (scale === undefined) {
-      const scaleConsumer = consumer.scale;
-      if (scaleConsumer?.positionRole === undefined && scaleConsumer?.recipeFallback !== undefined) {
-        directEncodings[consumer.slot] = {
+      const scaleDescriptor = descriptor.scale;
+      if (scaleDescriptor?.positionRole === undefined && scaleDescriptor?.recipeFallback !== undefined) {
+        directEncodings[descriptor.slot] = {
           ...mapping,
-          scale: scaleConsumer.recipeFallback.name,
+          scale: scaleDescriptor.recipeFallback.name,
         } satisfies CanonicalChartFieldMapping;
       }
       continue;
     }
 
-    const path = [...mappingPathOf(consumer.slot), 'scale'];
+    const path = [...mappingPathOf(descriptor.slot), 'scale'];
     let name: string;
-    const declaredScale = encodingScaleBySlot.get(consumer.slot);
+    const declaredScale = encodingScaleBySlot.get(descriptor.slot);
     const declaresOperation = declaredScale !== undefined;
     if (declaredScale !== undefined) {
-      name = declaredScale.operation.name;
-      encodingScales.push(declaredScale.operation);
+      name = declaredScale.name;
+      encodingScales.push(declaredScale);
     } else {
       const reference = scale.reference;
       if (typeof reference !== 'string') throw invalidEncoding('Chart scale reference must be non-empty', path);
 
       name = reference;
-      const encodingSource = encodingScaleByName.get(reference)?.source;
+      const encodingScaleType = encodingScaleByName.get(reference)?.scaleType;
       const extensionEntry = extensionScaleByName.get(reference);
       const fallback = fallbackByName.get(reference);
-      if (fallback !== undefined && fallback.slot !== consumer.slot) {
+      if (fallback !== undefined && fallback.slot !== descriptor.slot) {
         throw invalidEncoding(
           `Chart recipe fallback scale "${reference}" belongs to encoding "${fallback.slot}"`,
           path,
         );
       }
 
-      let resolvedExtension: ScaleOperationResolution | undefined;
-      if (extensionEntry !== undefined) {
-        resolvedExtension = resolveScaleSource(context.runtime.scales, extensionEntry.operation, path);
-        extensionScales[extensionEntry.index] = resolvedExtension.operation;
-        name = resolvedExtension.operation.name;
-      }
+      const extensionScaleType =
+        extensionEntry === undefined
+          ? undefined
+          : requireScaleOperation(context.registries.scales, extensionEntry, path).type;
+      const scaleType = encodingScaleType ?? extensionScaleType ?? fallback?.scaleType;
+      if (scaleType === undefined) throw invalidEncoding(`Chart scale reference "${reference}" does not exist`, path);
 
-      const source = encodingSource ?? resolvedExtension?.source ?? fallback?.source;
-      if (source === undefined) throw invalidEncoding(`Chart scale reference "${reference}" does not exist`, path);
-
-      assertScaleCompatible(consumer, source, path);
+      assertScaleCompatible(descriptor, scaleType, path);
     }
 
-    const scaleConsumer = consumer.scale;
-    if (scaleConsumer?.positionRole !== undefined) {
-      positionScales[scaleConsumer.positionRole] = name;
+    const scaleDescriptor = descriptor.scale;
+    if (scaleDescriptor?.positionRole !== undefined) {
+      positionScales[scaleDescriptor.positionRole] = name;
     } else {
-      directEncodings[consumer.slot] = { ...mapping, scale: name } satisfies CanonicalChartFieldMapping;
+      directEncodings[descriptor.slot] = { ...mapping, scale: name } satisfies CanonicalChartFieldMapping;
     }
 
-    const recipeFallback = scaleConsumer?.recipeFallback;
+    const recipeFallback = scaleDescriptor?.recipeFallback;
     if (recipeFallback !== undefined && (declaresOperation || name !== recipeFallback.name)) {
       removedRecipeScales.add(recipeFallback.name);
     }

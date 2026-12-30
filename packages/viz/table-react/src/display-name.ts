@@ -13,9 +13,9 @@ export const TableDisplayName = {
   /** 手工表格单元格标记组件显示名 */
   Cell: 'RetikzTableCell',
   /** 通用表格组件显示名 */
-  Table: 'RetikzTableTable',
+  Table: 'RetikzTable',
   /** 内部表格嵌入桥接组件显示名 */
-  TableRuntimeEmbed: 'RetikzTableTableRuntimeEmbed',
+  TableRuntimeEmbed: 'RetikzTableRuntimeEmbed',
 } as const;
 
 /** Table React 组件显示名称取值 */

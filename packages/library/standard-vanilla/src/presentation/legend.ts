@@ -35,7 +35,7 @@ type InputLegendRampContent = Omit<Extract<InputLegendConfig['content'], { kind:
  * 在 Vanilla 场景中创建图例的输入配置
  * @description 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容（标题与标签亦支持纯文本简写），由场景归一化阶段统一展开为可序列化的子节点
  */
-export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
+export type LegendOptions = Omit<InputLegendConfig, 'title' | 'content'> & {
   /** 可选的图例标题，接受纯文本或任意可归一化为单个子节点的绘制内容 */
   title?: string | InputChild;
   /** 图例主体内容，按 `kind` 互斥选择离散图例项列表（`'items'`）或连续色带（`'ramp'`） */
@@ -56,7 +56,7 @@ const STATIC_LEGEND_PROVIDER_DEPENDENCIES = legendProviderContribution;
  * 图例在 Vanilla 场景中的嵌入适配器
  * @description 在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
  */
-export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
+export const legendInputEmbedAdapter: InputEmbedAdapter<LegendOptions> = {
   kind: STANDARD_LEGEND_EMBED_KIND,
   lower: (props, context) => {
     const { title: sourceTitle, content: sourceContent, ...sourceProps } = props;
@@ -249,13 +249,13 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
 
 /**
  * 创建可嵌入 Vanilla 场景的图例图元
- * @description 返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
- * @param input 图例的布局、标题、离散项或连续色带内容及样式配置
+ * @description 返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识
+ * @param options 图例的布局、标题、离散项或连续色带内容及样式配置
  * @returns 可直接作为 Vanilla 场景子节点的图例嵌入对象
  */
-export const legend = (input: InputLegend): InputEmbed<InputLegend> =>
+export const legend = (options: LegendOptions): InputEmbed<LegendOptions> =>
   embed({
     adapter: legendInputEmbedAdapter,
-    ...(input.id === undefined ? {} : { id: input.id }),
-    props: input,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    props: options,
   });

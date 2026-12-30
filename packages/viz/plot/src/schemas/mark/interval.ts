@@ -4,7 +4,7 @@ import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { NodeEncodingSchema, Position2DEncodingSchema, PositionBindingSchema } from '../channel';
-import { CoordinateConnection, PlotCellProjectionSchema } from '../coordinate';
+import { PlotCellProjectionOptionsSchema, ProjectionMode } from '../coordinate';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const { boundary, animations, rotate, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
@@ -22,10 +22,12 @@ const IntervalHostPropertiesSchema = strictObject({
   pointerEvents,
 });
 
-/** 区间图元特有的连接、投影、圆角与标签属性 */
+/** 区间图元特有的投影模式、投影选项、圆角与标签属性 */
 const IntervalPlotPropertiesSchema = strictObject({
-  connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate),
-  projection: PlotCellProjectionSchema.optional(),
+  projection: zodEnum(ProjectionMode)
+    .default(ProjectionMode.Coordinate)
+    .describe('Geometry projection mode: coordinate-space cell deformation (default) or screen-space straight corners'),
+  projectionOptions: PlotCellProjectionOptionsSchema.optional(),
   cornerRadius: NonNegativeNumberSchema.optional().describe(
     'Corner radius for interval bars, sectors, and projected cells in user units',
   ),
@@ -38,7 +40,7 @@ const IntervalPlotPropertiesSchema = strictObject({
 export const IntervalPropertiesSchema = strictObject({
   ...IntervalHostPropertiesSchema.shape,
   ...IntervalPlotPropertiesSchema.shape,
-}).describe('Fixed interval appearance, connection, coordinate projection overrides, and labels');
+}).describe('Fixed interval appearance, projection mode, coordinate projection options, and labels');
 
 /** 单个坐标角色的区间边界或分组子带编码 */
 export const IntervalBoundEncodingSchema = union([

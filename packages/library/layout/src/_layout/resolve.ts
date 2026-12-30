@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 import type { WithRequiredProperties } from '@retikz/foundation';
 import { resolveUniqueId } from '@retikz/foundation';
@@ -47,7 +47,7 @@ export const createKeyedLayoutItems = <TItem extends { key?: string }>(
 /** 按子项默认值补全外边距，部分指定时未覆盖的边取零 */
 export const resolveLayoutItemMargin = (
   margin: IRLayoutItemBase['margin'],
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): BoundsInsets => resolveBoxSpacing(margin ?? DEFAULT_LAYOUT_MARGIN, 0, spacing);
 
 /**
@@ -59,7 +59,7 @@ export const resolveLayoutItemMargin = (
  */
 export const resolveLayoutContainerBox = (
   source: IRLayoutContainerBox,
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): CanonicalLayoutContainerBox => ({
   size: {
     x: source.size?.x ?? DEFAULT_LAYOUT_BOX_SIZE.x,
