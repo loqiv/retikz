@@ -352,7 +352,7 @@ it('重测节点无法满足已分配宽度时保留 FlowConstraintUnsatisfiable
       const remeasurePositions = new Set<unknown>();
       const remeasureHandles = new Set<unknown>();
       const stubbed = new Proxy(ctx, {
-        get(target, property, receiver) {
+        get(target, property) {
           if (property === 'getOrCreateChild') {
             return (key: string, factory: Parameters<CompositeLayoutContext['getOrCreateChild']>[1]) => {
               const handle = target.getOrCreateChild(key, factory);
@@ -376,7 +376,7 @@ it('重测节点无法满足已分配宽度时保留 FlowConstraintUnsatisfiable
               return remeasureHandles.has(handle) ? { ...bounds, width: 40 } : bounds;
             };
           }
-          return Reflect.get(target, property, receiver);
+          return Reflect.get(target, property);
         },
       });
       try {
