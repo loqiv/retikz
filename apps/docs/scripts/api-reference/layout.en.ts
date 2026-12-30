@@ -134,6 +134,10 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   宿主内联样式: 'Host inline styles',
   '写入 Scene 根并由后代 Composite 继承的 Theme':
     'Theme written to the Scene root and inherited by descendant Composites',
+  '场景全局 Theme 配置，包含外部主题名、明暗模式、内联 Token 与全图默认样式覆盖':
+    'Scene-level global Theme configuration, including external theme name, mode, inline tokens, and scene-wide primitive defaults',
+  '写入 Scene 根并由后代图元与 Composite 继承的 Theme（含全局 Token 与全图默认样式 defaults）':
+    'Theme written to the Scene root and inherited by descendant primitives and Composites (including global tokens and scene-wide defaults)',
   'Core Theme definitions': 'Core Theme definitions',
   显式视框: 'Explicit viewport',
   'SVG 或 Canvas CSS 宽度；缺省取内容宽度，单轴数值尺寸按内容比例补齐另一轴':

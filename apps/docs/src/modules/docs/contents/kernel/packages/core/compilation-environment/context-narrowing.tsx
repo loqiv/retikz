@@ -16,7 +16,7 @@ export type ContextNarrowingProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示驱动层宽运行环境投影为 Core 窄上下文，并在 layout 与 emit 间按 Pick/Omit 拆分 */

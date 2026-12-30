@@ -2,7 +2,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Grid"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={21}>Grid</ApiSourceLink> / <ApiSourceLink label={"GridProps"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={13}>GridProps</ApiSourceLink>
+#### <ApiSourceLink label={"Grid"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={20}>Grid</ApiSourceLink> / <ApiSourceLink label={"GridProps"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={12}>GridProps</ApiSourceLink>
 
 Define a rectangle by two corners or by center and size. Set horizontal and vertical line spacing and styles separately.
 
@@ -14,25 +14,26 @@ Maps directly to the Grid input from @retikz/standard/presentation.
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                                                                   | Default | Description                                                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`       | `GridProps["animations"]`                                                                                                                                                                                                              | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
-| `border?`           | `GridProps["border"]`                                                                                                                                                                                                                  | —       | Optional padded border and its drawing order.                                                                                                  |
-| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                                              | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
-| `bounds`            | `{ start: [number, number]; end: [number, number]; } \| { position: [number, number] \| { angle: number; radius: number; origin?: string \| SharedPolarPosition \| [number, number] \| undefined; }; width: number; height: number; }` | —       | Unordered Cartesian corners or a center position with non-negative dimensions.                                                                 |
-| `clip?`             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                                          | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
-| `defaults?`         | `GridProps["defaults"]`                                                                                                                                                                                                                | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
-| `id?`               | `string`                                                                                                                                                                                                                               | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                                               | —       | Stable identity among siblings, mapped to the IR field `key`. React’s reserved `key` prop is not read.                                         |
-| `line?`             | `GridProps["line"]`                                                                                                                                                                                                                    | `true`  | Disabled, shared, or direction-specific grid-line configuration.                                                                               |
-| `localNamespace?`   | `false \| true`                                                                                                                                                                                                                        | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
-| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                                            | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
-| `paintOnly?`        | `true`                                                                                                                                                                                                                                 | —       | Draw without publishing names or layout contributions.                                                                                         |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                                               | —       | Disable pointer targeting without changing layout.                                                                                             |
-| `position?`         | `GridProps["position"]`                                                                                                                                                                                                                | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
-| `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                                               | —       | Sparse Theme override inherited by this Scope descendants.                                                                                     |
-| `transforms?`       | `GridProps["transforms"]`                                                                                                                                                                                                              | —       | Local transforms on all children; the last item acts first.                                                                                    |
-| `zIndex?`           | `number`                                                                                                                                                                                                                               | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+| Member                 | Type                                                                                                                                                                                                                                   | Default | Description                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`          | `GridProps["animations"]`                                                                                                                                                                                                              | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
+| `border?`              | `GridProps["border"]`                                                                                                                                                                                                                  | —       | Optional padded border and its drawing order.                                                                                                  |
+| `boundingShape?`       | `"circle" \| "rectangle"`                                                                                                                                                                                                              | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `bounds`               | `{ start: [number, number]; end: [number, number]; } \| { position: { origin?: string \| SharedPolarPosition \| [number, number] \| undefined; angle: number; radius: number; } \| [number, number]; width: number; height: number; }` | —       | Unordered Cartesian corners or a center position with non-negative dimensions.                                                                 |
+| `clip?`                | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                                          | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `defaults?`            | `GridProps["defaults"]`                                                                                                                                                                                                                | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
+| `id?`                  | `string`                                                                                                                                                                                                                               | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
+| `readonly itemKey?`    | `string`                                                                                                                                                                                                                               | —       | —                                                                                                                                              |
+| `line?`                | `GridProps["line"]`                                                                                                                                                                                                                    | `true`  | Disabled, shared, or direction-specific grid-line configuration.                                                                               |
+| `localNamespace?`      | `false \| true`                                                                                                                                                                                                                        | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                                            | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
+| `paintOnly?`           | `true`                                                                                                                                                                                                                                 | —       | Draw without publishing names or layout contributions.                                                                                         |
+| `pointerEvents?`       | `"none"`                                                                                                                                                                                                                               | —       | Disable pointer targeting without changing layout.                                                                                             |
+| `position?`            | `GridProps["position"]`                                                                                                                                                                                                                | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
+| `transforms?`          | `GridProps["transforms"]`                                                                                                                                                                                                              | —       | Local transforms on all children; the last item acts first.                                                                                    |
+| `zIndex?`              | `number`                                                                                                                                                                                                                               | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                                    | —       | —                                                                                                                                              |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                                                  | —       | —                                                                                                                                              |
 
 </ApiTable>
 
@@ -42,7 +43,7 @@ Maps directly to the Grid input from @retikz/standard/presentation.
 
 ```ts
 export declare const Grid: {
-  (props: Omit<InputGrid, 'key'> & Readonly<{ itemKey?: string }>, context?: any): React.ReactNode;
+  (props: Omit<InputGrid, 'key'> & { readonly itemKey?: string | undefined }, context?: any): React.ReactNode;
 };
 
 export type GridProps = WithReactItemKey<InputGrid>;
@@ -59,7 +60,13 @@ export type GridProps = WithReactItemKey<InputGrid>;
 Converts InputGrid into a composite and collects dependencies during normalization.
 
 ```ts
-export declare const gridInputEmbedAdapter: InputEmbedAdapter<InputGrid>;
+export declare const gridInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputGrid,
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 **Execution and supporting contracts**
@@ -93,13 +100,13 @@ export declare const grid: (input: InputGrid) => InputEmbed<InputGrid>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={11}>InputGrid</ApiSourceLink>
+#### <ApiSourceLink label={"InputGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={12}>InputGrid</ApiSourceLink>
 
 ```ts
 export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={159}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineDirectionSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={69}>GridLineDirectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={142}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineDirectionSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={59}>GridLineDirectionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -135,7 +142,7 @@ export type IRGridLine = ZodInput<typeof GridLineDirectionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={42}>createGrid</ApiSourceLink>
+#### <ApiSourceLink label={"createGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={43}>createGrid</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -164,7 +171,7 @@ export declare const createGrid: (input: InputGrid) => IRGrid;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={162}>IRGrid</ApiSourceLink>
+#### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={145}>IRGrid</ApiSourceLink>
 
 ```ts
 export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties | 'bounds'> &
@@ -172,13 +179,13 @@ export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties |
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;
 ```
 
-#### <ApiSourceLink label={"GridSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={102}>GridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={89}>GridSchema</ApiSourceLink>
 
 <ZodSchema name="GridSchema" />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"gridDefinition"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={14}>gridDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"gridDefinition"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={15}>gridDefinition</ApiSourceLink>
 
 ```ts
 export const gridDefinition = defineComposite({
@@ -205,7 +212,7 @@ export const gridDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"gridProvider"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={49}>gridProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridProvider"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={50}>gridProvider</ApiSourceLink>
 
 ```ts
 export const gridProvider: CoreDependencyProvider = Object.freeze({

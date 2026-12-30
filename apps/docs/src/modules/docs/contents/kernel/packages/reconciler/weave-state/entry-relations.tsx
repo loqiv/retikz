@@ -14,7 +14,7 @@ const EntryRelations: FC<EntryRelationsProps> = props => {
   const { lang = 'zh' } = props;
   const t = entryRelationsI18n[lang];
   const cell = { layout: { width: 164, height: 32 }, style: { font: { size: 14 } } };
-  const entry = { fill: 'dodgerblue', opacity: { fill: 0.16 } };
+  const entry = { fill: 'dodgerblue' as const, opacity: { fill: 0.16 } };
   return (
     <Layout style={{ maxWidth: '100%', height: 'auto' }}>
       <Matrix

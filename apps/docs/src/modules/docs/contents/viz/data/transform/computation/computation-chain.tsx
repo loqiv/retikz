@@ -12,7 +12,7 @@ export type ComputationChainProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 从左到右展示多个变换的整链校验与两种结果 */

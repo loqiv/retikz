@@ -37,7 +37,7 @@ const measureNode = (
   const child: IRNode = { ...node, position: [0, 0] };
   const selected = selectDiagramPart(context, JSON.stringify(['node', element.id, node.layout?.width]), child);
   const probe = { allocationBounds: context.getAllocationBounds(selected), visualBounds: visualOf(context, selected) };
-  const margin = resolveBoxSpacing(node.layout?.margin, 0);
+  const margin = resolveBoxSpacing(node.layout?.margin, 0, context.theme.tokens.spacing);
   state.elementMeasurements.set(element.id, { node, probe });
   state.nodeContexts.set(element.id, context);
 

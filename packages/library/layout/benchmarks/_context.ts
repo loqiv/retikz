@@ -98,7 +98,6 @@ export function containerContext(
     provideContext: unsupported,
     readContext: () => undefined,
     keyed: unsupported,
-    withTheme: unsupported,
     withScope: unsupported,
     warn: unsupported,
     raise: unsupported,

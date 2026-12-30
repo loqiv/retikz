@@ -4,7 +4,7 @@ Source retains the chosen input form. Factories do not expand skeletons or fill 
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Queue"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={41}>Queue</ApiSourceLink> / <ApiSourceLink label={"QueueProps"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={17}>QueueProps</ApiSourceLink>
+#### <ApiSourceLink label={"Queue"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={41}>Queue</ApiSourceLink> / <ApiSourceLink label={"QueueProps"} path={"packages/library/standard-react/src/collection/queue/Queue.tsx"} startLine={16}>QueueProps</ApiSourceLink>
 
 The data, items, skeleton, and QueueItem children inputs are mutually exclusive; omitting all inputs creates an empty queue. dataExpand applies only to data
 
@@ -28,7 +28,6 @@ The data, items, skeleton, and QueueItem children inputs are mutually exclusive;
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `8`     | Space around the cell envelope, independent of cell padding and border visibility.                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRQueue['transforms']`                                                                                                                                                                                            | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
@@ -230,7 +229,6 @@ Choose items, data, or skeleton; dataExpand applies only to data. Other fields f
 | `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `8`     | Space around the cell envelope, independent of cell padding and border visibility.                                                              |
 | `position?`         | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`       | `IRQueue['transforms']`                                                                                                                                                                                            | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`           | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 | `input` (Parameter) | `InputQueue`                                                                                                                                                                                                       | —       | Queue input using explicit cells, a JSON array, or a skeleton                                                                                   |
@@ -350,7 +348,6 @@ export declare const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue>;
 | `namespace`       | `"standard"`                                                                                                                                                                                                       | —       | Standard collection namespace.                                                                                                                  |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `8`     | Space around the cell envelope, independent of cell padding and border visibility.                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                                                                                                  | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `type`            | `"queue"`                                                                                                                                                                                                          | —       | Static queue discriminator.                                                                                                                     |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
@@ -440,13 +437,13 @@ export type IRQueue = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QueueSchema"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={71}>QueueSchema</ApiSourceLink>
+#### <ApiSourceLink label={"QueueSchema"} path={"packages/library/standard/src/collection/queue/schema.ts"} startLine={69}>QueueSchema</ApiSourceLink>
 
 <ZodSchema name="QueueSchema" description="Static queue from ordered cells, JSON data or a skeleton" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={19}>queueDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"queueDefinition"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={20}>queueDefinition</ApiSourceLink>
 
 ```ts
 export const queueDefinition = defineComposite({
@@ -459,13 +456,13 @@ export const queueDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"queueProvider"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={40}>queueProvider</ApiSourceLink>
+#### <ApiSourceLink label={"queueProvider"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={45}>queueProvider</ApiSourceLink>
 
 ```ts
 export declare const queueProvider: CoreDependencyProvider;
 ```
 
-#### <ApiSourceLink label={"queueProviderContribution"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={47}>queueProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"queueProviderContribution"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={52}>queueProviderContribution</ApiSourceLink>
 
 Complete provider contribution for Queue, bundling its provider and required transitive dependencies.
 
@@ -475,7 +472,7 @@ export declare const queueProviderContribution: CoreProviderContribution;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createQueue"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={33}>createQueue</ApiSourceLink>
+#### <ApiSourceLink label={"createQueue"} path={"packages/library/standard/src/collection/queue/composite.ts"} startLine={38}>createQueue</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

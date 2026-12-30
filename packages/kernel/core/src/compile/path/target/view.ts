@@ -55,6 +55,14 @@ export const targetKeyOf = (target: IRTarget): string => {
   return serializeResourceContent(target);
 };
 
+/** 将命名引用注册路径（如 `[..., 'id']` 或 `[..., 'aliasIds', i]`）归一化为所属元素路径 */
+const normalizeTargetElementIrPath = (irPath: PropertyPath | undefined): PropertyPath | undefined => {
+  if (irPath === undefined) return undefined;
+  if (irPath.at(-1) === 'id') return irPath.slice(0, -1);
+  if (irPath.length >= 2 && irPath.at(-2) === 'aliasIds') return irPath.slice(0, -2);
+  return irPath;
+};
+
 /** 从目标绑定结果构造只读查询视图，不再访问命名空间或定义注册表 */
 export const createPathTargetView = (
   targets: ReadonlyMap<string, TargetResolution>,
@@ -81,7 +89,15 @@ export const createPathTargetView = (
 
   const getOrCreateBoundaryState = (binding: TargetResolution, shape: CanonicalNodeShape) => {
     const state = boundaryStore.getOrCreateState(shape);
-    return binding.irPath === undefined ? state : { ...state, irPath: binding.irPath };
+    const elementIrPath = normalizeTargetElementIrPath(binding.irPath);
+    return elementIrPath === undefined ? state : { ...state, irPath: elementIrPath };
+  };
+
+  const warnForBinding = (binding: TargetResolution) => {
+    if (warn === undefined) return undefined;
+    const elementIrPath = normalizeTargetElementIrPath(binding.irPath);
+    const reference = elementIrPath === undefined ? undefined : { irPath: elementIrPath };
+    return (code: string, message: string) => warn(code, message, reference);
   };
 
   const pointOf = (target: IRTarget): IRPosition | null => {
@@ -109,7 +125,7 @@ export const createPathTargetView = (
         {
           boundary: target.boundary,
           canonicalBoundary: binding.canonicalBoundary,
-          warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
+          warn: warnForBinding(binding),
           state: getOrCreateBoundaryState(binding, node.shape),
         },
       );
@@ -133,15 +149,19 @@ export const createPathTargetView = (
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
       const towardGlobal = transform === undefined ? toward : applyScopeTransform(toward, transform);
       const state = getOrCreateBoundaryState(binding, node.shape);
+      const targetWarn = warnForBinding(binding);
       const base =
         target.anchor === undefined
           ? evaluateBoundaryPoint(node, towardGlobal, {
               boundary,
               canonicalBoundary: binding.canonicalBoundary,
-              warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
+              warn: targetWarn,
               state,
             })
-          : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, state);
+          : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, {
+              irPath: state.irPath,
+              ...(targetWarn === undefined ? {} : { warn: targetWarn }),
+            });
       const global: IRPosition = target.offset ? [base[0] + target.offset[0], base[1] + target.offset[1]] : base;
 
       return transform === undefined ? global : inverseScopeTransform(global, transform);

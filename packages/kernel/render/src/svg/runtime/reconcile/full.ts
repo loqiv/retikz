@@ -32,9 +32,9 @@ const createShallowSvgElement = (document: Document, node: SvgNode): SVGElement 
 const unwrapLeafContentElement = (
   outerElement: SVGElement,
   descriptor: SvgNode,
-  options: Readonly<{ publicId: string | undefined; wrapperCount: number }>,
+  input: Readonly<{ publicId: string | undefined; wrapperCount: number }>,
 ): SVGElement => {
-  const { publicId, wrapperCount } = options;
+  const { publicId, wrapperCount } = input;
   let currentDescriptor = descriptor;
   let currentElement = outerElement;
   for (let index = 0; index < wrapperCount; index += 1) {
@@ -99,7 +99,11 @@ export const mountDocumentPlan = (
       const wrapperCount = plan.transformWrapperCounts.get(descriptor) ?? 0;
 
       if (primitive.type !== 'group') {
-        const outerElement = createSvgElement(document, descriptor, visitor.occurrenceNodeVisitor(occurrence.identity));
+        const outerElement = createSvgElement(
+          document,
+          descriptor,
+          visitor.createOccurrenceNodeVisitor(occurrence.identity),
+        );
         const contentElement =
           wrapperCount === 0
             ? outerElement
@@ -245,7 +249,7 @@ export const reconcileDocumentPlan = (input: InputReconcileDocumentPlan): SvgDom
       const wrapperCount = plan.transformWrapperCounts.get(descriptor) ?? 0;
 
       if (primitive.type !== 'group') {
-        const onNode = visitor.occurrenceNodeVisitor(occurrence.identity);
+        const onNode = visitor.createOccurrenceNodeVisitor(occurrence.identity);
         const candidate = reused ?? createSvgElement(host.ownerDocument, descriptor, onNode);
         if (candidate !== current) {
           journal.moveNode(parentElement, candidate, current);

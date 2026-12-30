@@ -16,7 +16,7 @@ export type PathEmitDefinedProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 emitDefinedPath 的受控宿主派生、内置/自定义定义执行、资源白名单校验与快照输出 */

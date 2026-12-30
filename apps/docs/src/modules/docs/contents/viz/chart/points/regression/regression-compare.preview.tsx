@@ -1,4 +1,5 @@
 import { RegressionChart } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 
 import type { Lang } from '@/i18n';
 
@@ -11,10 +12,10 @@ export type RegressionComparePreviewValues = {
   size: number;
   opacity: number;
   curve: 'linear' | 'catmullRom';
-  linearColor: string;
+  linearColor: CssColorValue;
   strokeWidth: number;
   order: number;
-  polynomialColor: string;
+  polynomialColor: CssColorValue;
   dashed: boolean;
 };
 

@@ -7,7 +7,7 @@ description: How SceneReconciler coordinates two-phase atomic commits across Wea
 
 ## Two-Phase Atomic Publish Sequence
 
-Every publishing method—`mount`, `replace`, `update`, and `updateTarget`—first constructs a candidate result (`candidate`) and hands it to internal <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={273}>`publish`</ApiSourceLink> (solid edges trace normal commits while dashed edges trace dual rollback and `Broken` fallback):
+Every publishing method—`mount`, `replace`, `update`, and `updateTarget`—first constructs a candidate result (`candidate`) and hands it to internal <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={263}>`publish`</ApiSourceLink> (solid edges trace normal commits while dashed edges trace dual rollback and `Broken` fallback):
 
 <ComponentPreview files="commit-transaction-flow" mode="simple" type="flow" />
 
@@ -48,7 +48,7 @@ Not every callback exception should roll back an already-published frame. Note t
 | `'warn'`           | `RECONCILER_WARNING_FAILED` | `'warning'` | `options.onWarn` threw after commit; isolated so remaining compile warnings still dispatch                                                                                                                          |
 | `'trace'`          | `RECONCILER_TRACE_FAILED`   | `'warning'` | `reportTrace` caught an exception from the `trace` sink; published frame and unmount continue unaffected                                                                                                            |
 | `'release'`        | `RECONCILER_CLEANUP_FAILED` | `'warning'` | `releaseCommit` caught an error from `dispose()` on a prepared commit handle; committed output stays intact                                                                                                         |
-| `'dispose'`        | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={241}>`session.dispose()`</ApiSourceLink> caught an error from long-lived `target.dispose()` |
+| `'dispose'`        | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={231}>`session.dispose()`</ApiSourceLink> caught an error from long-lived `target.dispose()` |
 
 Target teardown supports **idempotent retry**: `session.dispose()` first enters `Disposed`, clears in-memory snapshots, and cancels deferred warmup before calling `target.dispose()`. If the target throws, `targetDisposed` stays `false` and the pending `Unmount` trace flag (`pendingUnmount`) is preserved—callers can inspect `diagnostics()` and call `session.dispose()` again to retry. Once cleanup succeeds, `targetDisposed` flips to `true`, the `Unmount` trace fires, and further `dispose()` calls become no-ops.
 

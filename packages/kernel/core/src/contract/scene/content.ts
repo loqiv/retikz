@@ -11,9 +11,6 @@ export type SceneContentVisitContext = Readonly<{
   scenePath: string;
 }>;
 
-const PAINT_FIELDS = ['fill', 'stroke'] as const;
-const ARROW_FIELDS = ['arrowStart', 'arrowEnd'] as const;
-
 /**
  * 遍历场景图元及其引用的资源内容，同时校验资源引用完整性与循环依赖
  * @param scene 包含 `primitives` 与 `resources` 的场景对象
@@ -27,7 +24,7 @@ export const visitSceneContent = (
 ): ReadonlyMap<string, SceneResource> => {
   // 本次遍历的资源索引 Map，键为资源 id，值为资源对象
   const resourceMap = new Map<string, SceneResource>();
-  // 当前递归链上的对象 Set，进入时加入、退出时移除，用于检测循环引用
+  // 当前递归链上的容器对象 Set（仅 group / pattern / arrow 可能形成环路），进入时加入、退出时移除
   const activeObjects = new Set<object>();
 
   // 抛出包含 Scene 内容位置的错误
@@ -35,18 +32,18 @@ export const visitSceneContent = (
     throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `Scene content ${scenePath}: ${reason}`);
   };
 
-  for (const resource of scene.resources.paints) {
+  const { paints, clips } = scene.resources;
+  for (const resource of paints) {
     if (resourceMap.has(resource.id)) throwSceneContentError(`resources.${resource.id}`, 'duplicate resource id');
     resourceMap.set(resource.id, resource);
   }
-  for (const resource of scene.resources.clips) {
+  for (const resource of clips) {
     if (resourceMap.has(resource.id)) throwSceneContentError(`resources.${resource.id}`, 'duplicate resource id');
     resourceMap.set(resource.id, resource);
   }
 
-  // ⚡仅校验模式不构造 context 对象与 scenePath 诊断串，只在失败时从栈片段格式化
+  // ⚡仅校验模式不构造 context 对象与 scenePath 诊断串，且仅对可能成环的容器对象（group/pattern/arrow）维护 Set，跳过普通叶图元 Set 读写
   if (visit === undefined) {
-    // 仅校验时记录已完成的对象，避免共享资源沿不同使用处重复展开
     const validatedObjects = new Set<object>();
     const pathSegments: Array<string | number> = [];
     const formatScenePath = (depth: number): string => {
@@ -81,132 +78,162 @@ export const visitSceneContent = (
         }
       }
     };
-    const assertPrimitive = (primitive: ScenePrimitive, depth: number): void => {
-      if (activeObjects.has(primitive))
-        throwSceneContentError(formatScenePath(depth), 'cyclic content or resource dependency');
-      if (validatedObjects.has(primitive)) return;
-      activeObjects.add(primitive);
+    const assertArrow = (
+      arrow: NonNullable<Extract<ScenePrimitive, { type: 'path' }>['arrowStart']>,
+      field: 'arrowStart' | 'arrowEnd',
+      depth: number,
+    ): void => {
+      pathSegments[depth] = field;
+      if (activeObjects.has(arrow))
+        throwSceneContentError(formatScenePath(depth + 1), 'cyclic content or resource dependency');
+      if (validatedObjects.has(arrow)) return;
+      activeObjects.add(arrow);
       try {
-        if (primitive.type === 'group') {
-          if (primitive.clipRef !== undefined) assertResourceReference(primitive.clipRef, 'clip', depth);
-          pathSegments[depth] = 'children';
-          for (let index = 0; index < primitive.children.length; index++) {
-            pathSegments[depth + 1] = index;
-            assertPrimitive(primitive.children[index], depth + 2);
-          }
-        } else if (primitive.type !== 'text') {
-          for (const field of PAINT_FIELDS) {
-            const paint = primitive[field];
-            if (typeof paint === 'object' && paint.kind === 'resourceRef') {
-              pathSegments[depth] = field;
-              assertResourceReference(paint.id, 'paint', depth + 1);
-            }
-          }
-          if (primitive.type === 'path') {
-            for (const field of ARROW_FIELDS) {
-              const arrow = primitive[field];
-              if (arrow === undefined) continue;
-              pathSegments[depth] = field;
-              if (activeObjects.has(arrow))
-                throwSceneContentError(formatScenePath(depth + 1), 'cyclic content or resource dependency');
-              if (!validatedObjects.has(arrow)) {
-                activeObjects.add(arrow);
-                try {
-                  pathSegments[depth + 1] = 'marker';
-                  for (let index = 0; index < arrow.marker.length; index++) {
-                    pathSegments[depth + 2] = index;
-                    assertPrimitive(arrow.marker[index], depth + 3);
-                  }
-                  validatedObjects.add(arrow);
-                } finally {
-                  activeObjects.delete(arrow);
-                }
-              }
-            }
-          }
+        pathSegments[depth + 1] = 'marker';
+        const marker = arrow.marker;
+        for (let index = 0; index < marker.length; index++) {
+          pathSegments[depth + 2] = index;
+          assertPrimitive(marker[index], depth + 3);
         }
-        validatedObjects.add(primitive);
+        validatedObjects.add(arrow);
       } finally {
-        activeObjects.delete(primitive);
+        activeObjects.delete(arrow);
       }
     };
-    for (let index = 0; index < scene.primitives.length; index++) {
+    const assertPrimitive = (primitive: ScenePrimitive, depth: number): void => {
+      if (primitive.type === 'text') return;
+      if (primitive.type === 'group') {
+        if (activeObjects.has(primitive))
+          throwSceneContentError(formatScenePath(depth), 'cyclic content or resource dependency');
+        if (validatedObjects.has(primitive)) return;
+        activeObjects.add(primitive);
+        try {
+          if (primitive.clipRef !== undefined) assertResourceReference(primitive.clipRef, 'clip', depth);
+          pathSegments[depth] = 'children';
+          const children = primitive.children;
+          for (let index = 0; index < children.length; index++) {
+            pathSegments[depth + 1] = index;
+            assertPrimitive(children[index], depth + 2);
+          }
+          validatedObjects.add(primitive);
+        } finally {
+          activeObjects.delete(primitive);
+        }
+        return;
+      }
+
+      const { fill, stroke } = primitive;
+      if (typeof fill === 'object' && fill.kind === 'resourceRef') {
+        pathSegments[depth] = 'fill';
+        assertResourceReference(fill.id, 'paint', depth + 1);
+      }
+      if (typeof stroke === 'object' && stroke.kind === 'resourceRef') {
+        pathSegments[depth] = 'stroke';
+        assertResourceReference(stroke.id, 'paint', depth + 1);
+      }
+      if (primitive.type === 'path') {
+        if (primitive.arrowStart !== undefined) assertArrow(primitive.arrowStart, 'arrowStart', depth);
+        if (primitive.arrowEnd !== undefined) assertArrow(primitive.arrowEnd, 'arrowEnd', depth);
+      }
+    };
+    const topPrimitives = scene.primitives;
+    for (let index = 0; index < topPrimitives.length; index++) {
       pathSegments[0] = index;
-      assertPrimitive(scene.primitives[index], 1);
+      assertPrimitive(topPrimitives[index], 1);
     }
     return resourceMap;
   }
 
-  // 在对象的递归访问作用域内执行操作，正常返回或抛错后均移除活动标记
-  const withActiveObject = (contentObject: object, scenePath: string, action: () => void): void => {
-    if (activeObjects.has(contentObject)) throwSceneContentError(scenePath, 'cyclic content or resource dependency');
-    activeObjects.add(contentObject);
-    try {
-      action();
-    } finally {
-      activeObjects.delete(contentObject);
-    }
-  };
-  // 查找引用的资源，并沿使用处的宿主上下文访问资源内容
-  const visitResourceReference = (id: string, kind: SceneResource['kind'], context: SceneContentVisitContext): void => {
+  // ⚡带回调遍历消除 withActiveObject 闭包、forEach 与双层对象展开，仅对容器对象做环路跟踪，按组复用路径前缀
+  const visitResourceReference = (
+    id: string,
+    kind: SceneResource['kind'],
+    hostId: string | undefined,
+    scenePath: string,
+  ): void => {
     const resource = resourceMap.get(id);
     if (resource === undefined || resource.kind !== kind) {
-      throwSceneContentError(context.scenePath, `expected ${kind} resource '${id}'`);
+      throwSceneContentError(scenePath, `expected ${kind} resource '${id}'`);
       return;
     }
     if (resource.kind === 'paint' && 'tile' in resource) {
-      const tile = resource.tile;
-      withActiveObject(resource, context.scenePath, () =>
-        tile.motif.forEach((child, index) =>
-          visitPrimitive(child, {
-            ...context,
-            isResourceContent: true,
-            scenePath: `${context.scenePath}.resource(${id}).motif[${index}]`,
-          }),
-        ),
-      );
+      if (activeObjects.has(resource)) throwSceneContentError(scenePath, 'cyclic content or resource dependency');
+      activeObjects.add(resource);
+      try {
+        const motif = resource.tile.motif;
+        const motifPrefix = `${scenePath}.resource(${id}).motif[`;
+        for (let index = 0; index < motif.length; index++) {
+          visitPrimitive(motif[index], hostId, true, `${motifPrefix}${index}]`);
+        }
+      } finally {
+        activeObjects.delete(resource);
+      }
     }
   };
-  // 访问当前图元及其引用内容，递归传递宿主身份与 Scene 路径
-  const visitPrimitive = (primitive: ScenePrimitive, inheritedContext: SceneContentVisitContext): void => {
-    const context = {
-      ...inheritedContext,
-      hostId: inheritedContext.isResourceContent ? inheritedContext.hostId : (primitive.id ?? inheritedContext.hostId),
-    };
-    withActiveObject(primitive, context.scenePath, () => {
-      visit(primitive, context);
-      if (primitive.type === 'group') {
-        if (primitive.clipRef !== undefined) visitResourceReference(primitive.clipRef, 'clip', context);
-        primitive.children.forEach((child, index) =>
-          visitPrimitive(child, { ...context, scenePath: `${context.scenePath}.children[${index}]` }),
-        );
-        return;
+
+  const visitArrow = (
+    arrow: NonNullable<Extract<ScenePrimitive, { type: 'path' }>['arrowStart']>,
+    field: 'arrowStart' | 'arrowEnd',
+    hostId: string | undefined,
+    scenePath: string,
+  ): void => {
+    const arrowPath = `${scenePath}.${field}`;
+    if (activeObjects.has(arrow)) throwSceneContentError(arrowPath, 'cyclic content or resource dependency');
+    activeObjects.add(arrow);
+    try {
+      const marker = arrow.marker;
+      const markerPrefix = `${arrowPath}.marker[`;
+      for (let index = 0; index < marker.length; index++) {
+        visitPrimitive(marker[index], hostId, true, `${markerPrefix}${index}]`);
       }
-      if (primitive.type === 'text') return;
-      for (const field of PAINT_FIELDS) {
-        const paint = primitive[field];
-        if (typeof paint === 'object' && paint.kind === 'resourceRef')
-          visitResourceReference(paint.id, 'paint', { ...context, scenePath: `${context.scenePath}.${field}` });
-      }
-      if (primitive.type === 'path') {
-        for (const field of ARROW_FIELDS) {
-          const arrow = primitive[field];
-          if (arrow === undefined) continue;
-          withActiveObject(arrow, `${context.scenePath}.${field}`, () =>
-            arrow.marker.forEach((child, index) =>
-              visitPrimitive(child, {
-                ...context,
-                isResourceContent: true,
-                scenePath: `${context.scenePath}.${field}.marker[${index}]`,
-              }),
-            ),
-          );
-        }
-      }
-    });
+    } finally {
+      activeObjects.delete(arrow);
+    }
   };
-  scene.primitives.forEach((primitive, index) =>
-    visitPrimitive(primitive, { hostId: undefined, isResourceContent: false, scenePath: `primitives[${index}]` }),
-  );
+
+  const visitPrimitive = (
+    primitive: ScenePrimitive,
+    inheritedHostId: string | undefined,
+    isResourceContent: boolean,
+    scenePath: string,
+  ): void => {
+    const hostId = isResourceContent ? inheritedHostId : (primitive.id ?? inheritedHostId);
+    if (primitive.type === 'group') {
+      if (activeObjects.has(primitive)) throwSceneContentError(scenePath, 'cyclic content or resource dependency');
+      activeObjects.add(primitive);
+      try {
+        visit(primitive, { hostId, isResourceContent, scenePath });
+        if (primitive.clipRef !== undefined) visitResourceReference(primitive.clipRef, 'clip', hostId, scenePath);
+        const children = primitive.children;
+        const childPrefix = `${scenePath}.children[`;
+        for (let index = 0; index < children.length; index++) {
+          visitPrimitive(children[index], hostId, isResourceContent, `${childPrefix}${index}]`);
+        }
+      } finally {
+        activeObjects.delete(primitive);
+      }
+      return;
+    }
+
+    visit(primitive, { hostId, isResourceContent, scenePath });
+    if (primitive.type === 'text') return;
+
+    const { fill, stroke } = primitive;
+    if (typeof fill === 'object' && fill.kind === 'resourceRef') {
+      visitResourceReference(fill.id, 'paint', hostId, `${scenePath}.fill`);
+    }
+    if (typeof stroke === 'object' && stroke.kind === 'resourceRef') {
+      visitResourceReference(stroke.id, 'paint', hostId, `${scenePath}.stroke`);
+    }
+    if (primitive.type === 'path') {
+      if (primitive.arrowStart !== undefined) visitArrow(primitive.arrowStart, 'arrowStart', hostId, scenePath);
+      if (primitive.arrowEnd !== undefined) visitArrow(primitive.arrowEnd, 'arrowEnd', hostId, scenePath);
+    }
+  };
+
+  const topPrimitives = scene.primitives;
+  for (let index = 0; index < topPrimitives.length; index++) {
+    visitPrimitive(topPrimitives[index], undefined, false, `primitives[${index}]`);
+  }
   return resourceMap;
 };

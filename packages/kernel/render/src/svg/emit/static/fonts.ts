@@ -1,6 +1,6 @@
 import type { SvgNode } from '../_shared';
 
-/** 静态模式文档级主字体收集器：在未显式指定 `defaultFontFamily` 时统计全图文本字体并在严格等价前提下提升最高频字体 */
+/** 静态模式文档级主字体收集器：统计全图文本字体并在严格等价前提下提升最高频字体 */
 export class SvgStaticFontCollector {
   /** 按字体族分组的最终 `<text>` 节点映射表（按首次出现顺序保序，用于平票确定性决胜） */
   private readonly textNodesByFontFamilyMap = new Map<string, Array<SvgNode>>();

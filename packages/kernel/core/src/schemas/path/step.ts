@@ -1,5 +1,5 @@
 import type { ValueOf } from '@retikz/foundation';
-import { NonNegativeNumberSchema, NormalizedFractionSchema, PositiveNumberSchema } from '@retikz/foundation';
+import { NormalizedFractionSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { ZodType, infer as ZodInfer } from 'zod';
 import { array, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 
@@ -11,6 +11,7 @@ import {
 } from '../../shared/geometry';
 import { PositionSchema } from '../position/position';
 import { NodeTargetSchema } from '../position/target';
+import { CornerRadiusSchema } from '../style/primitives';
 import { PathLabelSchema } from './label';
 import { TargetSchema } from './target';
 
@@ -314,8 +315,8 @@ export const RectangleStepSchema = strictObject({
   kind: literal('rectangle'),
   from: TargetSchema,
   to: TargetSchema.describe('Opposite corner; either corner may come first.'),
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Single corner radius applied to all four corners; omitted = sharp corners. Clamped to half the smaller side at compile time.',
+  cornerRadius: CornerRadiusSchema.optional().describe(
+    'Single corner radius in user units or theme radius token ($radius.none..full) applied to all four corners; omitted = sharp corners. Clamped to half the smaller side at compile time.',
   ),
 }).describe('Draw an axis-aligned rectangle between from and to, independent of the cursor.');
 

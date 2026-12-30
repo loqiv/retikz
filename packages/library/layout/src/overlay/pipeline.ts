@@ -490,7 +490,7 @@ type OverlayComposite = CompositeDefinition<
 
 /** 规范化 Overlay 容器配置并声明稳定的直接子项句柄 */
 export const prepareOverlay: OverlayComposite['prepare'] = (source, context) => ({
-  node: resolveOverlayLayout(source),
+  node: resolveOverlayLayout(source, context.theme.tokens.spacing),
   children: declareItems(source.children ?? [], context),
 });
 

@@ -1,16 +1,10 @@
 import { getPathStepSlots } from '@retikz/core';
 
-import type { PlotFieldCollector } from '../../contract';
-import {
-  collectLabelEncodingBindings,
-  expandLabelEntries,
-  getChannelField,
-  getIntervalExtentBound,
-  getMarkChannelEncoding,
-  isPlotChannel,
-} from '../../contract';
+import { getChannelField } from '../../contract';
+import { getIntervalExtentBound } from '../../providers';
 import type {
   IRPlotAnchorId,
+  IRPlotChannel,
   IRPlotIntervalMark,
   IRPlotLabelEncoding,
   IRPlotMark,
@@ -18,9 +12,21 @@ import type {
 } from '../../schemas';
 import { PlotMark } from '../../schemas';
 import { DimensionRole } from '../../shared';
+import { collectLabelEncodingBindings, expandLabelEntries } from './label';
 import { forEachLinkMarkTarget } from './link';
+import { getMarkChannelEncoding, isPlotChannel } from './properties';
 
 const INTERVAL_ROLES = [DimensionRole.X, DimensionRole.Y] as const;
+
+/** 字段收集器：把 mark 声明中引用外部数据源的字段加入集合 */
+export type PlotFieldCollector = {
+  /** 加入一个字段名；undefined 表示该位置没有字段引用 */
+  addField: (field?: string) => void;
+  /** 批量加入多个字段名；其中的 `undefined` 会被自动忽略 */
+  addFields: (...fields: Array<string | undefined>) => void;
+  /** 加入编码引用的字段路径，固定属性不经过字段收集器 */
+  addChannel: (channel?: IRPlotChannel) => void;
+};
 
 /** 图元标签字段编码来源类型 */
 export type MarkLabelFieldSource =

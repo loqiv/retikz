@@ -2,7 +2,8 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import type { IRBoundary } from '../../schemas';
 import { parseProviderPayload } from '../provider';
-import { resolveNodeShapePreset } from './shape';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { materializeShapeCornerRadius, resolveNodeShapePreset } from './shape';
 import type { CanonicalNodeBoundary, NodeBoundaryResolveContext } from './types';
 
 /**
@@ -25,17 +26,17 @@ export const resolveNodeBoundary = (
   const type = typeof boundary === 'string' ? boundary : boundary.type;
   const rawParams = typeof boundary === 'string' ? {} : (boundary.params ?? {});
   const paramsPath = [...(context.irPath ?? []), 'boundary', 'params'];
-  const boundaryDef = context.boundaryRegistry.get(type);
-  if (boundaryDef !== undefined) {
+  const boundaryDefinition = context.boundaryRegistry.get(type);
+  if (boundaryDefinition !== undefined) {
     return {
       name: type,
-      definition: boundaryDef,
+      definition: boundaryDefinition,
       params: parseProviderPayload({
         capability: 'boundary',
         providerName: type,
         irPath: paramsPath,
         payloadName: 'params',
-        schema: boundaryDef.paramsSchema,
+        schema: boundaryDefinition.paramsSchema,
         value: rawParams,
       }),
       isShape: false,
@@ -43,18 +44,25 @@ export const resolveNodeBoundary = (
   }
 
   const resolvedShape = resolveNodeShapePreset(boundary);
-  const shapeDef = context.shapeRegistry.get(resolvedShape.type);
-  if (shapeDef !== undefined) {
+  const shapeDefinition = context.shapeRegistry.get(resolvedShape.type);
+  if (shapeDefinition !== undefined) {
+    const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+    const materializedParams = materializeShapeCornerRadius(
+      resolvedShape.type,
+      resolvedShape.params,
+      theme,
+      paramsPath,
+    );
     return {
       name: resolvedShape.type,
-      definition: shapeDef,
+      definition: shapeDefinition,
       params: parseProviderPayload({
         capability: 'shape',
         providerName: resolvedShape.type,
         irPath: paramsPath,
         payloadName: 'params',
-        schema: shapeDef.paramsSchema,
-        value: resolvedShape.params,
+        schema: shapeDefinition.paramsSchema,
+        value: materializedParams,
       }),
       isShape: true,
     };

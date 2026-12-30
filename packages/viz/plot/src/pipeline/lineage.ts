@@ -34,11 +34,16 @@ import {
   resolveView,
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
-import { CoordinateArrangementKind, PlotMark } from '../schemas';
-import { formatFacetViewId, isDimensionRole } from '../shared';
+import { CoordinateArrangementKind, formatFacetViewId, PlotMark } from '../schemas';
+import { isDimensionRole } from '../shared';
 import type { CompiledPlotPlan } from './compile';
 import { assertPreparedPlotDataMatchesScopes } from './compile';
-import { createPlotLocatorFromCandidate, encodeFacetAddressValue, getPlotLocatorAvailability } from './locator';
+import {
+  buildProvenanceLocatorOptions,
+  createPlotLocatorFromCandidate,
+  encodeFacetAddressValue,
+  getPlotLocatorAvailability,
+} from './locator';
 import type { PlotStandaloneOptions } from './lower';
 import { lowerStandalonePlot } from './lower';
 
@@ -155,10 +160,17 @@ const operationKindsOf = (operations: Array<IRDataTransformDeclaration> | undefi
 /** 生成 view lineage 摘要 */
 const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
   const viewRegistry = 'view' in spec ? spec.view : undefined;
-  const coordinateViews = viewRegistry?.views?.map(view => view.id);
-  const facets: NonNullable<PlotViewLineage['facets']> = [];
-  const tracks: NonNullable<PlotViewLineage['tracks']> = [];
-  for (const arrangement of viewRegistry?.arrangements ?? []) {
+  if (viewRegistry === undefined) {
+    return {
+      kind: 'single',
+      ...(spec.coordinate?.type === undefined ? {} : { coordinateType: spec.coordinate.type }),
+    };
+  }
+
+  const coordinateViews = viewRegistry.views?.map(view => view.id);
+  const facets: NonNullable<Extract<PlotViewLineage, { kind: 'view' }>['facets']> = [];
+  const tracks: NonNullable<Extract<PlotViewLineage, { kind: 'view' }>['tracks']> = [];
+  for (const arrangement of viewRegistry.arrangements ?? []) {
     if (arrangement.kind === CoordinateArrangementKind.Facet) {
       facets.push({ id: arrangement.id, view: formatFacetViewId(arrangement) });
     } else {
@@ -167,8 +179,7 @@ const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
   }
 
   return {
-    coordinateType: spec.coordinate?.type,
-    hasView: viewRegistry !== undefined,
+    kind: 'view',
     ...(coordinateViews !== undefined && coordinateViews.length > 0 ? { coordinateViews } : {}),
     ...(facets.length > 0 ? { facets } : {}),
     ...(tracks.length > 0 ? { tracks } : {}),
@@ -265,6 +276,7 @@ const buildPlotLineage = (
 
   const spec = source;
   const rootKinds = operationKindsOf(spec.transform);
+  const markDataViewByIndex = new Map(plan.markDataViews.map(view => [view.markIndex, view] as const));
   const markData: Array<PlotMarkDataLineage> = [];
   const marks: Array<PlotMarkLineage> = [];
 
@@ -292,9 +304,7 @@ const buildPlotLineage = (
 
     if (lineageOptions.rowValues !== false) {
       const { maxRows, fields } = lineageOptions.rowValues;
-      const markRows =
-        plan.markDataViews.find(markDataView => markDataView.markIndex === markIndex)?.dataView.rows ??
-        plan.rootDataView.rows;
+      const markRows = markDataViewByIndex.get(markIndex)?.dataView.rows ?? plan.rootDataView.rows;
       markLineage.rowValues = markRows.slice(0, maxRows).map(row => {
         const out: DataRecord = {};
         for (const field of fields) out[field] = readFieldPath(row, field);
@@ -394,7 +404,10 @@ export const lowerPlotWithLineage = (
   preparedData?: PreparedPlotData,
 ): PlotLineageLowerResult => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
-  const lowered = lowerStandalonePlot(spec, datasets, options, lineageOptions.data, preparedData);
+  const lowered = lowerStandalonePlot(spec, datasets, options, {
+    lineageOptions: lineageOptions.data,
+    preparedData,
+  });
   return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.plan) };
 };
 
@@ -423,16 +436,14 @@ export const createPlotLineageLocator = (
     };
   }
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
-  const lowered = lowerStandalonePlot(
-    spec,
-    datasets,
-    { ...options, layout: { ...options.layout, width, height }, provenance: true, datumProvenance: true },
-    lineageOptions.data,
+  const lowered = lowerStandalonePlot(spec, datasets, buildProvenanceLocatorOptions(options, width, height), {
+    lineageOptions: lineageOptions.data,
     preparedData,
-    { collectFacts: true },
-  );
+    collectFacts: true,
+  });
   const locator = createPlotLocatorFromCandidate(spec, lowered.loweredFacts);
   const lineage = buildPlotLineage(spec, options, lowered.plan);
+  const markLineageByIndex = new Map(lineage.marks.map(mark => [mark.markIndex, mark] as const));
 
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(
     value: T,
@@ -455,7 +466,7 @@ export const createPlotLineageLocator = (
       markIndex: meta.markIndex,
       transformedIndex: meta.transformedIndex,
       sourceIdentity: sourceIdentityOfMeta(meta),
-      mark: lineage.marks.find(mark => mark.markIndex === meta.markIndex),
+      mark: markLineageByIndex.get(meta.markIndex),
     };
 
     return { anchor, lineage: withLocatorAnchor(datumLineage, address, anchor) };
@@ -471,9 +482,7 @@ export const createPlotLineageLocator = (
     const markIndex = anchor.meta.markIndex;
     const seriesLineage: PlotSeriesLineage = {
       queryKind: 'series',
-      ...(typeof markIndex === 'number'
-        ? { markIndex, mark: lineage.marks.find(mark => mark.markIndex === markIndex) }
-        : {}),
+      ...(typeof markIndex === 'number' ? { markIndex, mark: markLineageByIndex.get(markIndex) } : {}),
       seriesValue,
     };
 

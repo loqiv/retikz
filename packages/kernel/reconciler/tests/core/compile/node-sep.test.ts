@@ -158,8 +158,8 @@ describe('Node 间距（类似 CSS 的 padding/margin）', () => {
     } as unknown as IRScene;
     const linePath = compileTestResult(ir).scene.primitives.find(p => p.type === 'path');
     if (linePath?.type === 'path') {
-      // margin.x=10 → 横向端点 = 默认 padding 8 + 10 = 18
-      expect(linePath.commands).toEqual([move([18, 0]), line([100, 0])]);
+      // margin.x=10 → 横向端点 = 默认 padding.x 12 + 10 = 22
+      expect(linePath.commands).toEqual([move([22, 0]), line([100, 0])]);
     }
   });
 
@@ -185,18 +185,18 @@ describe('Node 间距（类似 CSS 的 padding/margin）', () => {
     } as IRScene;
     const linePath = compileTestResult(ir).scene.primitives.find(p => p.type === 'path');
     if (linePath?.type === 'path') {
-      // right 方向取 margin.right=10，端点 = 默认 padding 8 + 10 = 18
-      expect(linePath.commands).toEqual([move([18, 0]), line([100, 0])]);
+      // right 方向取 margin.right=10，端点 = 默认 padding.x 12 + 10 = 22
+      expect(linePath.commands).toEqual([move([22, 0]), line([100, 0])]);
     }
   });
 
-  it('未设任何 padding / margin → 走默认 (padding 默认 8，margin 默认 0)', () => {
+  it('未设任何 padding / margin → 走默认 (padding 默认 x=12/y=8，margin 默认 0)', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
       children: [{ type: 'node', id: 'A', position: [0, 0] }],
     };
 
-    expect(rectSize(ir)).toEqual({ w: 16, h: 16 });
+    expect(rectSize(ir)).toEqual({ w: 24, h: 16 });
   });
 });

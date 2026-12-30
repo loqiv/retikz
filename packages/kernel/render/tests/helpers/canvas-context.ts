@@ -53,6 +53,7 @@ export type SpyCanvasContext = Pick<
   | 'rotate'
   | 'scale'
   | 'stroke'
+  | 'strokeRect'
   | 'transform'
   | 'translate'
 > & {
@@ -106,7 +107,16 @@ export const createSpyCanvasContext = (width = 300, height = 150): SpyCanvasCont
   const stack: Array<
     Pick<
       SpyCanvasContext,
-      'fillStyle' | 'font' | 'globalAlpha' | 'lineCap' | 'lineDashOffset' | 'lineJoin' | 'lineWidth' | 'strokeStyle'
+      | 'fillStyle'
+      | 'font'
+      | 'globalAlpha'
+      | 'lineCap'
+      | 'lineDashOffset'
+      | 'lineJoin'
+      | 'lineWidth'
+      | 'strokeStyle'
+      | 'textAlign'
+      | 'textBaseline'
     > & { matrix: MatrixValues }
   > = [];
   const context = {
@@ -137,6 +147,8 @@ export const createSpyCanvasContext = (width = 300, height = 150): SpyCanvasCont
           lineWidth: context.lineWidth,
           matrix: { ...matrix },
           strokeStyle: context.strokeStyle,
+          textAlign: context.textAlign,
+          textBaseline: context.textBaseline,
         });
       }
 
@@ -231,6 +243,7 @@ export const createSpyCanvasContext = (width = 300, height = 150): SpyCanvasCont
       }
     },
     stroke: record('stroke'),
+    strokeRect: record('strokeRect'),
     transform: (a: number, b: number, c: number, d: number, e: number, f: number) => {
       record('transform')(a, b, c, d, e, f);
       matrix = multiplyMatrix(matrix, { a, b, c, d, e, f });

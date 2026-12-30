@@ -20,17 +20,17 @@
 
 ## 3. 环境、实例与领域默认
 
-| 入口                            | 职责                                                             |
-| ------------------------------- | ---------------------------------------------------------------- |
-| Core `theme: { style?, mode? }` | Scene / Scope 视觉人格与明暗环境选择，按字段继承                 |
-| 实例 `style`                    | 当前对象的直接视觉覆盖；Scope 只接受其既有可级联字段             |
-| 实例 `layout`                   | 当前对象的尺寸、间距与内容排布                                   |
-| 容器 `defaults`                 | 后代具名默认通道与既有继承屏障                                   |
-| owner-local `defaultXxx`        | 作者直接为领域目标指定稀疏默认，不执行具名 Theme 选择            |
-| 领域 rules                      | 按真实语义选择目标后应用受限的 Source 覆盖                       |
-| 已确定的 appearance             | resolve、manifest、inspection 等消费结果，不是作者输入的平行结构 |
+| 入口                     | 职责                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| Core `IRScene.theme`     | 场景根级全局视觉环境（`name?`, `mode?`, `tokens?`, `dark?`），不再在 Scope 局部配置 |
+| 实例 `style`             | 当前对象的直接视觉覆盖；Scope 只接受其既有可级联字段                                |
+| 实例 `layout`            | 当前对象的尺寸、间距与内容排布                                                      |
+| 容器 `defaults`          | 后代具名默认通道与既有继承屏障                                                      |
+| owner-local `defaultXxx` | 作者直接为领域目标指定稀疏默认，不执行具名 Theme 选择                               |
+| 领域 rules               | 按真实语义选择目标后应用受限的 Source 覆盖                                          |
+| 已确定的 appearance      | resolve、manifest、inspection 等消费结果，不是作者输入的平行结构                    |
 
-Core 只持久化 style / mode selector，通过现有 style definition registry 产生 shared colors 并向 Composite 传递有效环境。领域 definition 接收环境并产生本地默认片段。Core 不静态引用领域 Theme 类型，不把领域配置放入 Scene / Scope 的环境对象。
+Core 在场景根级持久化全局 `IRScene.theme`（`name?`、`mode?`、`tokens?`、`dark?`），经 `ThemeDefinition` 注册表与内联覆写解析为 7 大图元无关的抽象 Token 域（`color`、`palette`、`spacing`、`radius`、`stroke`、`font`、`shadow`）并向 `Composite` 传递只读 `CanonicalTheme`；Scope 局部视觉覆写统一归 `IRScope.defaults`，不再维护 `IRScope.theme`。领域 definition 接收环境并产生本地默认片段。Core 不静态引用领域 Theme 类型，不把领域配置放入 Scene 的主题对象。
 
 领域入口使用 default 前缀： `defaultGraph`、`defaultDiagram`、`defaultFlow`、`defaultPlot`、`defaultChart`、`defaultTable`，按 owner 实际能力提供，不为无消费者的包预建入口。条件规则单独承载，例如 `graphRules`；不把规则数组塞入无条件 defaults。现有 Core `defaults` 仍负责 style、node、path 等继承通道，标签与箭头配置归所属通道，不新增 `defaults.graph` 或全仓领域 bag。`xxxDefault`、`xxxDefaultStyle`、同义 `xxxTheme` 和 flat tokens 不与新入口并存。
 
@@ -83,7 +83,7 @@ Theme、rules、defaults、实例之间同一字段也遵循同一覆盖粒度�
 
 ### 5.3 级联
 
-Core 先按 Scene、外到内 Scope 确定环境与 shared colors。领域用共享值建立 baseline，并经同名 style definition 生成主题默认，再应用作者 `defaultXxx`，最后应用实例显式字段。shared categorical 没有领域显式覆盖时来自 Core；definition palette 高于共享 baseline，作者 defaults palette 再覆盖它，实例显式 range / scheme 最终胜出。
+Core 先在场景根级确定全局 `CanonicalTheme`（含 7 大抽象 Token 域与 `tokens.palette.categorical`）。领域用共享值建立 baseline，并经同名 style definition 生成主题默认，再应用作者 `defaultXxx`，最后应用实例显式字段。shared categorical 没有领域显式覆盖时来自 Core `tokens.palette.categorical`；definition palette 高于共享 baseline，作者 defaults palette 再覆盖它，实例显式 range / scheme 最终胜出。
 
 这条顺序只确定 Theme 生成值、作者领域默认、实例值三种来源的关系；不声称涵盖所有 Scope 通道。具名主题切换不能被当作清空作者 defaults 的操作，条件规则与嵌套 defaults 的具体作用域由 owner 明确冻结。`defaultXxx` 仍是已有对象的受限表现默认，不因为名称不带 Theme 就开放内容、结构、provider 或 routing 策略。
 
@@ -120,18 +120,18 @@ Core 先按 Scene、外到内 Scope 确定环境与 shared colors。领域用共
 
 ## 8. Owner 与共享边界
 
-| Owner          | 拥有                                                                       | 不拥有                                     |
-| -------------- | -------------------------------------------------------------------------- | ------------------------------------------ |
-| Core           | 环境、style registry、shared colors、通用绘图片段与默认通道                | 领域 Theme 字段和领域规则                  |
-| Standard       | 去除领域词汇后的 presentation / drawing 能力及自身消费                     | Chart recipe、Table model、Plot scale 语义 |
-| Graph          | Entity / Relation / Group / Block 默认片段与语义规则                       | Flow 布局与自动路由                        |
-| Diagram / Flow | 外围 presentation、frame、Flow 受限片段与布局编排                          | 放宽 Graph 角色约束、复制 Graph resolver   |
-| Plot           | Guide、Plot area、palette 等正式配置与主题解析                             | Chart shell 或 Table Cell 语义             |
-| Chart          | shell / presentation 与精确 recipe 允许的视觉默认；转发 Plot 公开 defaults | Plot defaults 的平行词汇、复制 Plot merge  |
-| Table          | Cell / table 默认、既有 Cell rules 与颜色默认                              | 将最终 manifest appearance 当作者 IR       |
-| adapters       | 等价 authoring、definition 注入与生命周期                                  | 平行 Theme schema、级联与视觉默认          |
-| renderer       | 执行统一 Scene                                                             | preset 选择、Theme 合并                    |
-| host / docs    | CSS、产品 UI、公开 definitions 组成的参考风格                              | 改写领域 Source 或静默 fallback            |
+| Owner          | 拥有                                                                           | 不拥有                                     |
+| -------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
+| Core           | 场景根级全局主题、7 大抽象 Token 域、`$token` 引用解析、通用绘图片段与默认通道 | 领域 Theme 字段和领域规则                  |
+| Standard       | 去除领域词汇后的 presentation / drawing 能力及自身消费                         | Chart recipe、Table model、Plot scale 语义 |
+| Graph          | Entity / Relation / Group / Block 默认片段与语义规则                           | Flow 布局与自动路由                        |
+| Diagram / Flow | 外围 presentation、frame、Flow 受限片段与布局编排                              | 放宽 Graph 角色约束、复制 Graph resolver   |
+| Plot           | Guide、Plot area、palette 等正式配置与主题解析                                 | Chart shell 或 Table Cell 语义             |
+| Chart          | shell / presentation 与精确 recipe 允许的视觉默认；转发 Plot 公开 defaults     | Plot defaults 的平行词汇、复制 Plot merge  |
+| Table          | Cell / table 默认、既有 Cell rules 与颜色默认                                  | 将最终 manifest appearance 当作者 IR       |
+| adapters       | 等价 authoring、definition 注入与生命周期                                      | 平行 Theme schema、级联与视觉默认          |
+| renderer       | 执行统一 Scene                                                                 | preset 选择、Theme 合并                    |
+| host / docs    | CSS、产品 UI、公开 definitions 组成的参考风格                                  | 改写领域 Source 或静默 fallback            |
 
 无视觉职责的 Foundation、Math、Reconciler、Data 不建立领域 Theme。Inspect 只消费有效 Core 颜色与已有 inspection 上下文，不复制 palette。
 

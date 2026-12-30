@@ -21,12 +21,13 @@ import {
   selectCompositeInputScope,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { isJsonStructurallyEqual, encodePropertyPath, readPropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 
-import type { LayoutInstance, ProvidedInputs } from '../../runtime';
+import type { ContextEnvironment, LayoutDependencyRecorder, LayoutInstance, ProvidedInputs } from '../../runtime';
 import { readBinding } from '../../runtime';
+import { isInheritanceEqual } from '../../shared';
 import { attachCompileWarningPublishHook } from '../../shared';
-import type { SubtreeCompileRuntime } from '../subtree';
+import type { SubtreeCompileFrame } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
 import { createCompositeBoundChild, createCompositeScopeChild, readCompositeChild } from './handle';
 import { createChildQueries } from './measurement';
@@ -103,17 +104,19 @@ export type CompositeCallbackContextOptions = {
   phase: 'structure' | 'layout' | 'output';
   selection?: CompositeLayout<unknown>;
   canPatch?: boolean;
+  /** `layout` 阶段独占的依赖录制器，脱离共享 `LayoutInstance` */
+  recorder?: LayoutDependencyRecorder;
 };
 
 /** 装配一次 Composite 作者回调的环境，派生作用域共享句柄与探测序号 */
 export const createCompositeCallbackContext = (
   child: IRComposite,
-  frame: Pick<SubtreeCompileRuntime, 'context'>,
+  frame: Pick<SubtreeCompileFrame, 'context'>,
   probeContext: CompositeProbeContext,
   instance: LayoutInstance,
   options: CompositeCallbackContextOptions,
 ) => {
-  const { irPath: compositeIrPath, phase, selection, canPatch = false } = options;
+  const { irPath: compositeIrPath, phase, selection, canPatch = false, recorder } = options;
   const { runtime } = probeContext;
   // 每次作者回调都有独立凭据，各轮只共享声明地址，不能把旧放置权带进预检
   const owner: typeof probeContext.owner =
@@ -129,9 +132,18 @@ export const createCompositeCallbackContext = (
     return token;
   };
   const sourceInputs = frame.context.compositeInput ?? { source: child, bindings: [] };
-  const environment = { ...frame.context.subtreeContext };
-  type DeclarationFrame = { key: string; parent?: DeclarationFrame };
-  let declaring: DeclarationFrame | undefined;
+  const parentObserve = frame.context.subtreeContext?.observe;
+  const environment: ContextEnvironment =
+    phase === 'layout' && recorder !== undefined
+      ? {
+          bindings: frame.context.subtreeContext?.bindings,
+          observe: (bindingKey, binding) => {
+            parentObserve?.(bindingKey, binding);
+            recorder.observeContextRead(bindingKey, binding);
+          },
+        }
+      : { ...frame.context.subtreeContext };
+  let declaringKeys: Set<string> | undefined;
   let authoredChildren: Map<string, CompositeBoundChild> | undefined;
   const sameChildKind = (original: unknown, generated: unknown): boolean => {
     const authored = readCompositeChild(owner.label, original, 'transfer source');
@@ -200,24 +212,22 @@ export const createCompositeCallbackContext = (
           assertActive: check,
           getOrCreatePlacementRight,
           selection,
+          recorder,
         });
   type View = CompositeLayoutContext | CompositeStructureContext | CompositeOutputContext;
   const createLayoutContext = (
     inheritance = frame.context.inheritance,
-    scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>> = [],
+    scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>> = [],
   ): View => {
-    const withScope = ({ theme, defaults }: Pick<IRScopeProperties, 'theme' | 'defaults'>): View => {
+    const withScope = ({ defaults }: Pick<IRScopeProperties, 'defaults'>): View => {
       check();
-      if (theme === undefined && defaults === undefined) return view;
-      const override = { theme, defaults };
-      return createLayoutContext(
-        resolveScopeInheritance(override, runtime.context.registries.themeRegistry, inheritance, compositeIrPath),
-        [...scopes, override],
-      );
+      if (defaults === undefined) return view;
+      const override = { defaults };
+      return createLayoutContext(resolveScopeInheritance(override, inheritance), [...scopes, override]);
     };
     const common: Omit<
       CompositeStructureContext,
-      'getOrCreateChild' | 'theme' | 'defaults' | 'runtimeInput' | 'withTheme' | 'withScope'
+      'getOrCreateChild' | 'theme' | 'defaults' | 'runtimeInput' | 'withScope'
     > = {
       selectSourceChild: runtimeInputContext.selectSourceChild,
       transferChild: runtimeInputContext.transferChild,
@@ -226,7 +236,7 @@ export const createCompositeCallbackContext = (
         check();
         assertCompositeContextKey(key);
         if (phase === 'structure') readStructureContext = true;
-        if (phase === 'layout') instance.recordLayoutContextRead(environment, key);
+        if (phase === 'layout') recorder?.recordLayoutContextRead(environment, key);
         return readBinding(environment, key) as TValue | undefined;
       },
       provideContext: (nextChild, key, value) => {
@@ -271,21 +281,20 @@ export const createCompositeCallbackContext = (
     const getOrCreateChild: CompositeStructureContext['getOrCreateChild'] = (key, create) => {
       check();
       if (typeof key !== 'string' || !key) throw createContractViolationError('Expected a nonempty child key.');
-      instance.markTransient();
+      recorder?.markTransient();
       const known = instance.slotsByKey.get(key);
       if (known) {
-        if (!isJsonStructurallyEqual(known.inheritance, inheritance))
+        if (!isInheritanceEqual(known.inheritance, inheritance))
           throw createContractViolationError('Child already declared under a different entry environment: ' + key);
         return known.handle;
       }
-      for (let pending = declaring; pending; pending = pending.parent)
-        if (pending.key === key) throw createContractViolationError('Recursive child declaration: ' + key);
-      declaring = { key, parent: declaring };
+      if (declaringKeys?.has(key)) throw createContractViolationError('Recursive child declaration: ' + key);
+      (declaringKeys ??= new Set()).add(key);
       let source: ReturnType<typeof create>;
       try {
         source = create();
       } finally {
-        declaring = declaring.parent;
+        declaringKeys.delete(key);
       }
       const bound = runtime.state.composite.outputChildren.get(source);
       if (bound && (bound.owner !== owner || bound.used || bound.child.kind !== 'bound'))
@@ -318,8 +327,6 @@ export const createCompositeCallbackContext = (
       view = Object.assign(properties(), common, {
         getOrCreateChild,
         withScope: withScope as CompositeStructureContext['withScope'],
-        withTheme: (theme: Parameters<CompositeStructureContext['withTheme']>[0]) =>
-          withScope({ theme }) as CompositeStructureContext,
       });
     else if (phase === 'output') {
       const outputView: Omit<CompositeOutputContext, keyof OutputProperties | SharedKeys> = {
@@ -327,12 +334,8 @@ export const createCompositeCallbackContext = (
           check();
           return queries!.output.placeChild(handle);
         },
-        measureVisualBounds: handle => {
-          check();
-          return queries!.output.measureVisualBounds(handle);
-        },
+        measureVisualBounds: queries!.output.measureVisualBounds,
         withScope: withScope as CompositeOutputContext['withScope'],
-        withTheme: theme => withScope({ theme }) as CompositeOutputContext,
 
         keyed: (key, output) => {
           check();
@@ -362,29 +365,22 @@ export const createCompositeCallbackContext = (
       const layout: Omit<CompositeLayoutContext, keyof CallbackProperties | SharedKeys> = {
         getOrCreateChild,
         tryMeasureChild: queries!.layout.tryMeasureChild,
-        tryLayoutChild: (target, proposal, env) => {
-          check();
-          return queries!.layout.tryLayoutChild(target, proposal, env);
-        },
-        tryMeasureVisualBounds: handle => {
-          check();
-          return queries!.layout.tryMeasureVisualBounds(handle);
-        },
+        tryLayoutChild: queries!.layout.tryLayoutChild,
+        tryMeasureVisualBounds: queries!.layout.tryMeasureVisualBounds,
         measureTextBlock: textInput => {
           check();
           return measureTextBlock(textInput, {
-            measureText: runtime.context.host.measureText,
-            lowerTex: runtime.context.host.lowerTex,
-            rootFontSize: runtime.context.layout.rootFontSize,
+            measureText: runtime.env.host.measureText,
+            lowerTex: runtime.env.host.lowerTex,
+            theme: inheritance.theme,
             scopeDefaults: inheritance.defaults,
           });
         },
         withScope: withScope as CompositeLayoutContext['withScope'],
-        withTheme: theme => withScope({ theme }) as CompositeLayoutContext,
         createLayoutProjection: (key, value) => {
           check();
           assertCompositeContextKey(key);
-          instance.markTransient();
+          recorder?.markTransient();
           const result = Object.freeze({}) as CompositeLayoutProjection;
           (instance.projections ??= new WeakMap()).set(result, { key, value });
           return result;
@@ -393,7 +389,12 @@ export const createCompositeCallbackContext = (
           check();
           return instance.getOrCreateFact(
             { key, inputs, create },
-            { inheritance, evidence: queries!.getEvidence(), warn: probeContext.checkWarning },
+            {
+              inheritance,
+              evidence: queries!.getOrCreateLayoutEvidence(),
+              recorder: recorder!,
+              warn: probeContext.checkWarning,
+            },
           );
         },
         raise: failure => {

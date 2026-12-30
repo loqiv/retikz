@@ -1,6 +1,10 @@
 import type { AnyCoordinateDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { CARTESIAN_COORDINATES, POLAR_COORDINATES } from './features';
+import { DimensionRole } from '../../shared';
+import { CARTESIAN_COORDINATES } from './cartesian';
+import { POLAR_COORDINATES } from './polar';
+
+const CANONICAL_ROLE_ORDER = [DimensionRole.X, DimensionRole.Y, DimensionRole.Z] as const;
 
 /**
  * 内置坐标系的 registry 元数据
@@ -19,12 +23,12 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
  *   operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧
  * @param custom 自定义坐标定义；省略时仅注册内置坐标系
  * @returns 按坐标类型索引的完整定义表
- * @throws {RetikzPlotError} 位置角色重复、`maxAxisReservePasses` 非正整数或注册类型冲突
+ * @throws {RetikzPlotError} 位置角色重复、非规范 `[x, y, z]` 前缀或注册类型冲突
  */
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
-): Map<string, AnyCoordinateDefinition> => {
-  // 校验坐标系定位角色可作为稳定、无歧义的 encoding key
+): ReadonlyMap<string, AnyCoordinateDefinition> => {
+  // 校验坐标系定位角色必须为连续规范前缀 ['x'] / ['x', 'y'] / ['x', 'y', 'z']
   const assertCoordinateRoles = (type: string, roles: ReadonlyArray<string>): void => {
     const seen = new Set<string>();
 
@@ -38,16 +42,19 @@ export const resolveCoordinateRegistry = (
 
       seen.add(role);
     }
-  };
 
-  const assertMaxAxisReservePasses = (type: string, maxPasses: number | undefined): void => {
-    if (maxPasses === undefined) return;
-    if (!Number.isInteger(maxPasses) || maxPasses < 1) {
+    let isCanonicalPrefix = roles.length >= 1 && roles.length <= CANONICAL_ROLE_ORDER.length;
+    for (let index = 0; isCanonicalPrefix && index < roles.length; index += 1) {
+      if (!Object.hasOwn(roles, index) || roles[index] !== CANONICAL_ROLE_ORDER[index]) {
+        isCanonicalPrefix = false;
+      }
+    }
+    if (!isCanonicalPrefix) {
       throw new RetikzPlotError(
-        `plot: coordinate "${type}" maxAxisReservePasses must be a positive integer (got ${String(maxPasses)})`,
+        `plot: coordinate "${type}" roles [${roles.join(', ')}] must be a canonical prefix of [x, y, z]`,
         {
           code: RetikzPlotErrorCode.LayoutInvalid,
-          details: { providerKey: type, received: maxPasses, expected: 'positive integer' },
+          details: { providerKey: type, expected: 'canonical prefix of [x, y, z]', received: [...roles] },
         },
       );
     }
@@ -58,14 +65,12 @@ export const resolveCoordinateRegistry = (
   for (const def of BUILTIN_COORDINATES) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
-    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     registry.set(type, def);
   }
 
   for (const def of custom ?? []) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
-    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     if (registry.has(type)) {
       throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`, {
         code: RetikzPlotErrorCode.ProviderDuplicate,

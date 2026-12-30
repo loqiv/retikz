@@ -2,6 +2,8 @@ import type { TextFont } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { WebFontSizePreset, IRFont } from '../../schemas';
 import { webFontSizeRatio } from '../../schemas';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveFontFamilyToken } from '../theme-tokens';
 import type { FontResolveContext, FontSizeResolveContext } from './types';
 
 /** 文本默认行高系数 */
@@ -46,17 +48,29 @@ export const resolveFontSize = (size: IRFont['size'] | undefined, context: FontS
 export const resolveFontWeight = (weight: IRFont['weight']): number | undefined =>
   weight === 'normal' ? 400 : weight === 'bold' ? 700 : weight;
 
-/** 用继承字体补齐缺省字段，并将字号与字重换算为数值 */
-export const resolveFont = (source: IRFont | undefined, context: FontResolveContext): TextFont => ({
-  size: resolveFontSize(source?.size, {
-    rootFontSize: context.rootFontSize,
-    inheritedFontSize: context.inheritedFont.size,
-  }),
-  family: source?.family ?? context.inheritedFont.family,
-  weight: resolveFontWeight(source?.weight) ?? context.inheritedFont.weight,
-  style: source?.style ?? context.inheritedFont.style,
-});
+/** 用继承字体补齐缺省字段，解析 `$font.*` 字体族 Token，并将字号与字重换算为数值 */
+export const resolveFont = (source: IRFont | undefined, context: FontResolveContext): TextFont => {
+  const fontTokens = context.fontTokens ?? DEFAULT_CANONICAL_THEME.tokens.font;
+  const rawFamily = source?.family;
+  const family =
+    rawFamily === undefined
+      ? context.inheritedFont.family
+      : resolveFontFamilyToken(rawFamily, fontTokens, [...(context.fieldPath ?? []), 'font', 'family']);
 
-/** 返回显式行高，缺省时使用继承字号的 1.2 倍 */
-export const resolveTextLineHeight = (source: number | undefined, inheritedFontSize: number): number =>
-  source ?? inheritedFontSize * DEFAULT_TEXT_LINE_HEIGHT_FACTOR;
+  return {
+    size: resolveFontSize(source?.size, {
+      rootFontSize: context.rootFontSize,
+      inheritedFontSize: context.inheritedFont.size,
+    }),
+    family,
+    weight: resolveFontWeight(source?.weight) ?? context.inheritedFont.weight,
+    style: source?.style ?? context.inheritedFont.style,
+  };
+};
+
+/** 返回显式行高，缺省时使用继承字号乘以有效行高倍率（默认 `1.2`） */
+export const resolveTextLineHeight = (
+  source: number | undefined,
+  inheritedFontSize: number,
+  lineHeightFactor = DEFAULT_TEXT_LINE_HEIGHT_FACTOR,
+): number => source ?? inheritedFontSize * lineHeightFactor;

@@ -1,8 +1,7 @@
-import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { drawScene } from '../../src/canvas';
-import { drawSceneWithClock } from '../../src/canvas/emit';
+import { drawScene } from '../../src/canvas/emit';
 
 /**
  * Canvas 动画播放：drawScene({time}) 逐帧应用 opacity/transform/pathDraw/自定义；无 time = 静态帧；
@@ -53,7 +52,9 @@ const createCtx = (): SpyCtx => {
     'arc',
     'ellipse',
     'fill',
+    'fillRect',
     'stroke',
+    'strokeRect',
     'setLineDash',
     'translate',
     'scale',
@@ -69,7 +70,7 @@ const createCtx = (): SpyCtx => {
 
 const layout = { x: 0, y: 0, width: 100, height: 100 };
 
-const scene = (primitives: Array<ScenePrimitive>, animations?: Array<IRAnimationTrack>): Scene => ({
+const scene = (primitives: Array<ScenePrimitive>, animations?: Array<CanonicalAnimationTrack>): Scene => ({
   resources: { paints: [], clips: [] },
   primitives,
   layout,
@@ -91,7 +92,7 @@ const argsOf = (ctx: SpyCtx, name: string): Array<Array<unknown>> =>
 
 describe('Happy：drawScene({time}) 应用通道', () => {
   it('分别应用填充透明度、描边透明度与虚线偏移', () => {
-    const animations: Array<IRAnimationTrack> = [
+    const animations: Array<CanonicalAnimationTrack> = [
       {
         property: 'fillOpacity',
         keyframes: [
@@ -119,13 +120,15 @@ describe('Happy：drawScene({time}) 应用通道', () => {
     ];
     const ctx = createCtx();
     drawScene(ctx, scene([rect({ opacity: 0.5, stroke: '#000', dashPattern: [4, 2], animations })]), { time: 200 });
-    expect(ctx.calls.find(call => call.name === 'fill')?.globalAlpha).toBeCloseTo(0.25);
-    expect(ctx.calls.find(call => call.name === 'stroke')?.globalAlpha).toBeCloseTo(0.125);
-    expect(ctx.calls.find(call => call.name === 'stroke')?.lineDashOffset).toBe(0);
+    expect(ctx.calls.find(call => call.name === 'fill' || call.name === 'fillRect')?.globalAlpha).toBeCloseTo(0.25);
+    expect(ctx.calls.find(call => call.name === 'stroke' || call.name === 'strokeRect')?.globalAlpha).toBeCloseTo(
+      0.125,
+    );
+    expect(ctx.calls.find(call => call.name === 'stroke' || call.name === 'strokeRect')?.lineDashOffset).toBe(0);
   });
 
   it.each([false, true])('pathDraw 优先于 dashOffset，与声明顺序无关：%s', reverse => {
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -133,7 +136,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       ],
       duration: 400,
     };
-    const dash: IRAnimationTrack = {
+    const dash: CanonicalAnimationTrack = {
       property: 'dashOffset',
       keyframes: [
         { at: 0, value: 100 },
@@ -147,13 +150,13 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       time: 200,
       onWarn: warn,
     });
-    expect(ctx.calls.find(call => call.name === 'stroke')?.lineDashOffset).toBe(20);
+    expect(ctx.calls.find(call => call.name === 'stroke' || call.name === 'strokeRect')?.lineDashOffset).toBe(20);
     expect(warn).toHaveBeenCalledWith(
       expect.objectContaining({ message: expect.stringContaining('dashOffset conflicts with pathDraw') }),
     );
   });
   it('translateX track 在中点 → ctx.translate(50, 0)', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'translateX',
       keyframes: [
         { at: 0, value: 0 },
@@ -168,7 +171,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
   });
 
   it('scaleY + origin bottom 在中点 → 绕支点 ctx.scale(1, 0.5)', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'scaleY',
       keyframes: [
         { at: 0, value: 0 },
@@ -193,7 +196,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       ],
       stroke: '#000',
     };
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -211,7 +214,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
   });
 
   it('pathDraw 中间帧：超整圈弧按规范化扫角绘制并与弧长一致，二次贝塞尔使用曲线弧长而非弦长', () => {
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -269,7 +272,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       ],
       stroke: '#000',
     };
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -285,7 +288,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
   });
 
   it('组不透明轨道包裹 ctx.globalAlpha 中的子绘图', () => {
-    const fade: IRAnimationTrack = {
+    const fade: CanonicalAnimationTrack = {
       property: 'opacity',
       keyframes: [
         { at: 0, value: 0 },
@@ -305,7 +308,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
       ]),
       { time: 200 },
     );
-    const fillCall = ctx.calls.find(c => c.name === 'fill');
+    const fillCall = ctx.calls.find(c => c.name === 'fill' || c.name === 'fillRect');
 
     expect(fillCall?.globalAlpha).toBeCloseTo(0.5);
     expect(ctx.globalAlpha).toBe(1);
@@ -314,7 +317,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
 
 describe('边界', () => {
   it('无 time → 不应用动画（无 translate 调用，与现状一致）', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'translateX',
       keyframes: [
         { at: 0, value: 0 },
@@ -329,7 +332,7 @@ describe('边界', () => {
   });
 
   it('fill forwards：time 超时长 → 停末帧（scale 1）', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'scaleX',
       keyframes: [
         { at: 0, value: 0 },
@@ -346,7 +349,7 @@ describe('边界', () => {
 
 describe('trigger 过滤（auto 时钟只施加 load/缺省 track）', () => {
   it('混合 load + manual：load translateX 应用、manual translateY 不应用', () => {
-    const load: IRAnimationTrack = {
+    const load: CanonicalAnimationTrack = {
       property: 'translateX',
       keyframes: [
         { at: 0, value: 0 },
@@ -354,7 +357,7 @@ describe('trigger 过滤（auto 时钟只施加 load/缺省 track）', () => {
       ],
       duration: 400,
     };
-    const manual: IRAnimationTrack = {
+    const manual: CanonicalAnimationTrack = {
       property: 'translateY',
       keyframes: [
         { at: 0, value: 0 },
@@ -371,7 +374,7 @@ describe('trigger 过滤（auto 时钟只施加 load/缺省 track）', () => {
   });
 
   it('onEvent / visible track 同样不被 auto 时钟施加', () => {
-    const onEvent: IRAnimationTrack = {
+    const onEvent: CanonicalAnimationTrack = {
       property: 'translateX',
       keyframes: [
         { at: 0, value: 0 },
@@ -380,7 +383,7 @@ describe('trigger 过滤（auto 时钟只施加 load/缺省 track）', () => {
       duration: 400,
       trigger: { onEvent: 'click' },
     };
-    const visible: IRAnimationTrack = {
+    const visible: CanonicalAnimationTrack = {
       property: 'translateY',
       keyframes: [
         { at: 0, value: 0 },
@@ -399,7 +402,7 @@ describe('trigger 过滤（auto 时钟只施加 load/缺省 track）', () => {
 describe('降级', () => {
   it('pathDraw 挂无描边元素 → warn + skip', () => {
     const warn = vi.fn();
-    const draw: IRAnimationTrack = {
+    const draw: CanonicalAnimationTrack = {
       property: 'pathDraw',
       keyframes: [
         { at: 0, value: 0 },
@@ -414,7 +417,7 @@ describe('降级', () => {
 
   it('组填充/描边/strokeWidth/pathDraw 轨道警告并跳过不支持的通道', () => {
     const warn = vi.fn();
-    const tracks: Array<IRAnimationTrack> = [
+    const tracks: Array<CanonicalAnimationTrack> = [
       {
         property: 'fill',
         keyframes: [
@@ -467,7 +470,7 @@ describe('降级', () => {
 
 describe('交互', () => {
   it('camera viewBox → 绘制前叠 ctx.translate + scale', () => {
-    const camera: IRAnimationTrack = {
+    const camera: CanonicalAnimationTrack = {
       property: 'viewBox',
       keyframes: [
         { at: 0, value: [0, 0, 100, 100] },
@@ -485,7 +488,7 @@ describe('交互', () => {
   });
 
   it('camera：非自动播（manual）镜头不随共享时钟自动播（与 SVG 一致，按 trigger 过滤）', () => {
-    const camera: IRAnimationTrack = {
+    const camera: CanonicalAnimationTrack = {
       property: 'viewBox',
       trigger: 'manual',
       keyframes: [
@@ -501,7 +504,7 @@ describe('交互', () => {
   });
 
   it('camera：多条自动播 viewBox track 逐层叠加（非只取首个）', () => {
-    const camA: IRAnimationTrack = {
+    const camA: CanonicalAnimationTrack = {
       property: 'viewBox',
       keyframes: [
         { at: 0, value: [0, 0, 100, 100] },
@@ -509,7 +512,7 @@ describe('交互', () => {
       ],
       duration: 400,
     };
-    const camB: IRAnimationTrack = {
+    const camB: CanonicalAnimationTrack = {
       property: 'viewBox',
       keyframes: [
         { at: 0, value: [0, 0, 100, 100] },
@@ -528,7 +531,7 @@ describe('交互', () => {
 
 describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => {
   it('resolvePrimitiveAnimation skip → 跳过全部 track（渲染 base，无 translate）', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'translateX',
       keyframes: [
         { at: 0, value: 0 },
@@ -537,7 +540,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
       duration: 400,
     };
     const ctx = createCtx();
-    drawSceneWithClock(ctx, scene([rect({ id: 'a', animations: [t] })]), {
+    drawScene(ctx, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'skip' }),
     });
@@ -546,7 +549,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
   });
 
   it('manual track：includeNonAutoplay=false 不施加；=true 施加', () => {
-    const t: IRAnimationTrack = {
+    const t: CanonicalAnimationTrack = {
       property: 'translateX',
       keyframes: [
         { at: 0, value: 0 },
@@ -556,7 +559,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
       trigger: 'manual',
     };
     const off = createCtx();
-    drawSceneWithClock(off, scene([rect({ id: 'a', animations: [t] })]), {
+    drawScene(off, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: false }),
     });
@@ -564,7 +567,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => 
     expect(argsOf(off, 'translate')).not.toContainEqual([50, 0]);
 
     const on = createCtx();
-    drawSceneWithClock(on, scene([rect({ id: 'a', animations: [t] })]), {
+    drawScene(on, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
       resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: true }),
     });
@@ -601,7 +604,7 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
     time: id === 'A' ? 25 : 75,
     includeNonAutoplay: true,
   }));
-  drawSceneWithClock(
+  drawScene(
     ctx,
     scene(
       ['A', 'B'].map(id => ({
@@ -620,12 +623,14 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
     { resolvePrimitiveAnimation: resolve },
   );
   expect(resolve.mock.calls.map(call => call[0])).toEqual(['A', 'B']);
-  expect(ctx.calls.filter(call => call.name === 'fill').map(call => call.globalAlpha)).toEqual([0.25, 0.75]);
+  expect(
+    ctx.calls.filter(call => call.name === 'fill' || call.name === 'fillRect').map(call => call.globalAlpha),
+  ).toEqual([0.25, 0.75]);
 });
 
 it('pathDraw 完成态（v >= 1）清空原始 dashPattern，与 SVG 实线完成态对齐', () => {
   const ctx = createCtx();
-  const track: IRAnimationTrack = {
+  const track: CanonicalAnimationTrack = {
     property: 'pathDraw',
     duration: 400,
     keyframes: [
@@ -657,7 +662,7 @@ it('pathDraw 完成态（v >= 1）清空原始 dashPattern，与 SVG 实线完�
 });
 
 it('camera viewBox 通过 resolveCameraTriggerTime 响应 visible 与 onEvent 触发器', () => {
-  const camera: IRAnimationTrack = {
+  const camera: CanonicalAnimationTrack = {
     property: 'viewBox',
     trigger: 'visible',
     keyframes: [
@@ -667,14 +672,14 @@ it('camera viewBox 通过 resolveCameraTriggerTime 响应 visible 与 onEvent �
     duration: 400,
   };
   const idleCtx = createCtx();
-  drawSceneWithClock(idleCtx, scene([rect()], [camera]), {
+  drawScene(idleCtx, scene([rect()], [camera]), {
     time: 400,
     resolveCameraTriggerTime: () => undefined,
   });
   expect(argsOf(idleCtx, 'scale')).not.toContainEqual([2, 2]);
 
   const activeCtx = createCtx();
-  drawSceneWithClock(activeCtx, scene([rect()], [camera]), {
+  drawScene(activeCtx, scene([rect()], [camera]), {
     time: 400,
     resolveCameraTriggerTime: key => (key === 'visible' ? 400 : undefined),
   });

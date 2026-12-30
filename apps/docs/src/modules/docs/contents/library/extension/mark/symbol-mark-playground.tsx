@@ -15,7 +15,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   const baseMark: Omit<IRPathMark, 'position'> = {
     shape,
     scale: Number(values.scale),
-    color: String(values.color),
+    color: values.color,
   };
 
   let mark: Omit<IRPathMark, 'position'> = baseMark;

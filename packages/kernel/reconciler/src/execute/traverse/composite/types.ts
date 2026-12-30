@@ -19,7 +19,7 @@ import type {
 } from '../../runtime';
 import type { PreparedChildContext, TreeOutputState } from '../_shared';
 import type { ScopeExecutionOptions } from '../scope';
-import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
+import type { SubtreeCompileFrame, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
 import type { CompositeOutputList } from './output-list';
 
 /** 完成预检的重放事务及外层裁剪 */
@@ -52,14 +52,14 @@ export type CompositeCompileHost = SubtreeCompileHost & {
   /** 将普通生成 Scope 的子项遍历绑定到本轮声明页 */
   registerScopeChildren: (scope: IRScope, compile: NonNullable<ScopeExecutionOptions['compileNested']>) => void;
   /** 接受已选择的子树贡献，输出容器由宿主维护 */
-  acceptContribution: (frame: SubtreeCompileRuntime, contribution: SubtreeOutputContribution) => void;
+  acceptContribution: (frame: SubtreeCompileFrame, contribution: SubtreeOutputContribution) => void;
   /** 编译一个已绑定输入或生成的子项 */
-  compilePreparedChild: (child: IRChild, frame: SubtreeCompileRuntime, site: PreparedChildContext) => void;
+  compilePreparedChild: (child: IRChild, frame: SubtreeCompileFrame, site: PreparedChildContext) => void;
   /** 编译生成的 Scope，允许其内容使用已预检的输出句柄 */
   compileScopeChild: (
     child: IRScope,
     index: number,
-    frame: SubtreeCompileRuntime,
+    frame: SubtreeCompileFrame,
     options?: ScopeExecutionOptions,
   ) => void;
 };
@@ -69,7 +69,7 @@ export type CompositeExecutionContext = {
   /** 大型已提交 Scope 延迟到实际执行该 Scope 时按页提交 */
   scopes?: WeakMap<
     CompositeRuntimeOutputChild,
-    (frame: SubtreeCompileRuntime, owner?: CompileOwnerKey, transforms?: ReadonlyArray<Transform>) => void
+    (frame: SubtreeCompileFrame, owner?: CompileOwnerKey, transforms?: ReadonlyArray<Transform>) => void
   >;
   /** 当前编译的工作区与名称环境 */
   runtime: CompileRuntime;
@@ -92,7 +92,7 @@ export type CompositeOutputContext = {
 /** 单层组件输出提交的目标容器、展开位置与来源归属 */
 export type CompositeOutputTarget = {
   /** 接收输出的子树帧 */
-  frame: SubtreeCompileRuntime;
+  frame: SubtreeCompileFrame;
   /** 当前层的父出现位置 */
   parentOccurrence: CompileOccurrenceLocator;
   /** 当前层追加的展开段类型 */

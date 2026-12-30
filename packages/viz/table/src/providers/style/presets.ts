@@ -14,7 +14,7 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
           defaults: {
             style: { color: '#18181b' },
             node: {
-              style: { font: { family: 'sans-serif', weight: 400 } },
+              style: { font: { family: 'sans-serif', weight: 400 }, textColor: '#18181b' },
               label: { font: { family: 'sans-serif', weight: 400 } },
             },
             path: { label: { font: { family: 'sans-serif', weight: 400 } } },
@@ -27,7 +27,7 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
           defaults: {
             style: { color: '#71717a' },
             node: {
-              style: { font: { family: 'sans-serif', weight: 500 } },
+              style: { font: { family: 'sans-serif', weight: 500 }, textColor: '#71717a' },
               label: { font: { family: 'sans-serif', weight: 500 } },
             },
             path: { label: { font: { family: 'sans-serif', weight: 500 } } },
@@ -47,7 +47,7 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
           defaults: {
             style: { color: '#fafafa' },
             node: {
-              style: { font: { family: 'sans-serif', weight: 400 } },
+              style: { font: { family: 'sans-serif', weight: 400 }, textColor: '#fafafa' },
               label: { font: { family: 'sans-serif', weight: 400 } },
             },
             path: { label: { font: { family: 'sans-serif', weight: 400 } } },
@@ -60,7 +60,7 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
           defaults: {
             style: { color: '#a1a1aa' },
             node: {
-              style: { font: { family: 'sans-serif', weight: 500 } },
+              style: { font: { family: 'sans-serif', weight: 500 }, textColor: '#a1a1aa' },
               label: { font: { family: 'sans-serif', weight: 500 } },
             },
             path: { label: { font: { family: 'sans-serif', weight: 500 } } },

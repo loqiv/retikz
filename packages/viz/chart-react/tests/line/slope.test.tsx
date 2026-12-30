@@ -11,29 +11,32 @@ const rows = [
 ];
 
 describe('Slope React 声明', () => {
-  it.each([false, true, {}, { size: 4, fill: '#123456' }])('root 与 JSX 声明保留 point %j 并产生相同 Source', point => {
-    const root = SlopeChart.createInputEmbedProps({
-      rows,
-      recipe: {
-        encodings: { entity: 's', start: 'x', end: 'y' },
-        properties: { point },
-        marks: [{ kind: 'slope', override: true, properties: { path: { strokeWidth: 4 } } }],
-      },
-    });
-    const declarations = SlopeChart.createInputEmbedProps({
-      children: (
-        <>
-          <ChartData rows={rows} />
-          <SlopeEncodings entity="s" start="x" end="y" />
-          <SlopeProperties point={point} />
-          <SlopeMark override properties={{ path: { strokeWidth: 4 } }} />
-        </>
-      ),
-    });
-    expect(declarations).toEqual(root);
-    const normalize = (input: typeof root) => normalizeScene(scene({ children: [slopeChart(input)] })).ir;
-    expect(normalize(declarations)).toEqual(normalize(root));
-  });
+  it.each([false, true, {}, { size: 4, fill: '#123456' as const }])(
+    'root 与 JSX 声明保留 point %j 并产生相同 Source',
+    point => {
+      const root = SlopeChart.createInputEmbedProps({
+        rows,
+        recipe: {
+          encodings: { entity: 's', start: 'x', end: 'y' },
+          properties: { point },
+          marks: [{ kind: 'slope', override: true, properties: { path: { strokeWidth: 4 } } }],
+        },
+      });
+      const declarations = SlopeChart.createInputEmbedProps({
+        children: (
+          <>
+            <ChartData rows={rows} />
+            <SlopeEncodings entity="s" start="x" end="y" />
+            <SlopeProperties point={point} />
+            <SlopeMark override properties={{ path: { strokeWidth: 4 } }} />
+          </>
+        ),
+      });
+      expect(declarations).toEqual(root);
+      const normalize = (input: typeof root) => normalizeScene(scene({ children: [slopeChart(input)] })).ir;
+      expect(normalize(declarations)).toEqual(normalize(root));
+    },
+  );
 
   it('同一个 slot 不接受 root 与 declaration 两个来源', () => {
     expect(() =>

@@ -12,7 +12,7 @@ export type SyncPipelineFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 横向展示 applyDataTransforms 的输入准备、实现预检、逐阶段执行与终态入库主链 */

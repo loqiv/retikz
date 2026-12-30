@@ -1,12 +1,20 @@
 import type { PropertyPath, ParsedCssColor } from '@retikz/foundation';
 import { parseStaticCssColor } from '@retikz/foundation';
 
+import type { CanonicalTheme } from '../../contract';
 import type { IRNode, IRNodeLabel, IRNodeLabelDefault } from '../../schemas';
 import { NodeLabelPlacement, NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
-import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
+import {
+  mergeNodeLabelDefaults,
+  resolveContextualColor,
+  resolveContextualPaintValue,
+  resolveDropShadow,
+  resolveGraphicOpacity,
+} from '../style';
 import type { TextLineColorSource } from '../text';
 import { DEFAULT_BOUNDARY_LABEL, resolveTextLineColors } from '../text';
+import { resolveColorToken, resolveSpacingToken, resolveStrokeToken } from '../theme-tokens';
 import type {
   NodePrimaryColorSource,
   NodeColorSource,
@@ -36,7 +44,10 @@ const bodyInheritsNodeTextColor = (text: IRNode['text']): boolean => {
 };
 
 /** 判断正文、标签或引线中是否仍有内容需要节点文字色 */
-const hasNodeTextColorConsumer = (node: IRNode, defaultLabelTextColor: IRNodeLabelDefault['textColor']): boolean => {
+const hasNodeTextColorConsumer = (
+  node: NodePrimaryColorSource,
+  defaultLabelTextColor: IRNodeLabelDefault['textColor'],
+): boolean => {
   if (bodyInheritsNodeTextColor(node.text)) return true;
   if (node.label === undefined) return false;
 
@@ -56,9 +67,8 @@ const hasNodeTextColorConsumer = (node: IRNode, defaultLabelTextColor: IRNodeLab
   });
 };
 
-/** 报告自动对比色无法计算的原因，并返回 currentColor */
-const fallbackTextColor = (reason: string, warn: (code: string, message: string) => void): string => {
-  const fallback = 'currentColor';
+/** 报告自动对比色无法计算的原因，并返回主题主前景色 */
+const fallbackTextColor = (reason: string, fallback: string, warn: (code: string, message: string) => void): string => {
   warn(
     'TEXT_AUTO_CONTRAST_UNRESOLVED',
     `Cannot resolve Node auto-contrast text color: ${reason}; using fallback '${fallback}'`,
@@ -79,11 +89,12 @@ const contrastingBlackOrWhite = (color: ParsedCssColor): '#000000' | '#ffffff' =
   return blackContrast >= whiteContrast ? '#000000' : '#ffffff';
 };
 
-/** 将节点的 auto-contrast 文字色解析为高对比度黑或白；仅对不透明纯色填充生效，其余警告回退 `currentColor`，无消费者时移除该配置 */
+/** 将节点的 auto-contrast 文字色解析为高对比度黑或白；仅对不透明纯色填充生效，其余警告回退主题主前景色，无消费者时移除该配置 */
 export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   node: TNode,
   defaultLabelTextColor: IRNodeLabelDefault['textColor'],
   warn: (code: string, message: string) => void,
+  fallbackColor: string,
 ): TNode => {
   if (node.style?.textColor !== NodeTextColor.Contrast) return node;
 
@@ -99,14 +110,20 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   if (fill === undefined) {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor('fill is missing, so the background is unknown', warn) },
+      style: {
+        ...node.style,
+        textColor: fallbackTextColor('fill is missing, so the background is unknown', fallbackColor, warn),
+      },
     };
   }
 
   if (typeof fill !== 'string') {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor(`unsupported fill paint kind '${fill.kind}'`, warn) },
+      style: {
+        ...node.style,
+        textColor: fallbackTextColor(`unsupported fill paint kind '${fill.kind}'`, fallbackColor, warn),
+      },
     };
   }
 
@@ -114,7 +131,7 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   if (!parsedFill) {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor(`unsupported fill '${fill}'`, warn) },
+      style: { ...node.style, textColor: fallbackTextColor(`unsupported fill '${fill}'`, fallbackColor, warn) },
     };
   }
 
@@ -122,7 +139,10 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   if (effectiveAlpha !== 1) {
     return {
       ...node,
-      style: { ...node.style, textColor: fallbackTextColor(`effective fill '${fill}' is not opaque`, warn) },
+      style: {
+        ...node.style,
+        textColor: fallbackTextColor(`effective fill '${fill}' is not opaque`, fallbackColor, warn),
+      },
     };
   }
 
@@ -136,13 +156,18 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
 export const expandNodeText = (text: NodeColorSource['text']): Array<TextLineColorSource> | undefined =>
   text === undefined ? undefined : typeof text === 'string' ? [text] : text;
 
-/** 用标签默认配置补齐单个标签，内部放置时忽略引线配置 */
+/** 用标签默认配置补齐单个标签并物化距离 Token，内部放置时忽略引线配置 */
 const expandNodeLabel = (
   label: IRNodeLabel,
   labelDefault: IRNodeLabelDefault,
-  labelDistance: number,
+  theme: CanonicalTheme,
+  labelPath: PropertyPath,
 ): NodeLabelPlacementSource => {
   const { color, ...configuration } = mergeNodeLabelDefaults(labelDefault, label);
+  const distance =
+    configuration.distance === undefined
+      ? theme.tokens.spacing.lg
+      : resolveSpacingToken(configuration.distance, theme.tokens.spacing, [...labelPath, 'distance']);
   const normalized: NodeLabelPlacementSource = {
     ...configuration,
     text: label.text,
@@ -154,7 +179,7 @@ const expandNodeLabel = (
           ? { ...configuration.position, fraction: configuration.position.fraction ?? 0.5 }
           : configuration.position,
     placement: configuration.placement ?? DEFAULT_BOUNDARY_LABEL.placement,
-    distance: configuration.distance ?? labelDistance,
+    distance,
   };
   if (normalized.textColor === undefined && color !== undefined) normalized.textColor = color;
   if (normalized.placement === NodeLabelPlacement.Inside) normalized.pin = undefined;
@@ -166,52 +191,68 @@ const expandNodeLabel = (
 export const expandNodeLabels = (
   label: IRNode['label'],
   labelDefault: IRNodeLabelDefault,
-  labelDistance: number,
+  theme: CanonicalTheme,
+  irPath: PropertyPath,
 ): Array<NodeLabelPlacementSource> | undefined =>
   label === undefined
     ? undefined
     : Array.isArray(label)
-      ? label.map(item => expandNodeLabel(item, labelDefault, labelDistance))
-      : [expandNodeLabel(label, labelDefault, labelDistance)];
+      ? label.map((item, index) => expandNodeLabel(item, labelDefault, theme, [...irPath, 'label', index]))
+      : [expandNodeLabel(label, labelDefault, theme, [...irPath, 'label'])];
+
+type NodeDependentColorContext = Pick<NodeResolveContext, 'patternRegistry' | 'round' | 'irPath'> &
+  Readonly<{ theme: CanonicalTheme }>;
+
+type NodeLabelColorContext = Readonly<{
+  rawDefaultLabelColor: IRNodeLabelDefault['color'];
+  nodeMasterColor: string | undefined;
+  inheritedTextColor: string | undefined;
+  resolveContext: NodeDependentColorContext;
+}>;
 
 /** 解析节点标签的文字主色、行内片段颜色与引线绘制配置 */
 const resolveNodeLabelColors = (
   label: NodeLabelPlacementSource,
-  labelMasterColor: string | undefined,
-  inheritedTextColor: string | undefined,
-  context: NodeResolveContext,
+  colorContext: NodeLabelColorContext,
   fieldPath: PropertyPath,
 ): NodeLabelColorSource => {
+  const { rawDefaultLabelColor, nodeMasterColor, inheritedTextColor, resolveContext: context } = colorContext;
+  const { theme } = context;
   const { textColor, text, pin, ...source } = label;
+  const labelMasterColor =
+    typeof textColor === 'number' && rawDefaultLabelColor !== undefined
+      ? resolveColorToken(rawDefaultLabelColor, theme.tokens, [...fieldPath, 'textColor'])
+      : nodeMasterColor;
   const resolvedTextColor =
     textColor === undefined
       ? inheritedTextColor
       : resolveContextualColor(textColor, {
           masterColor: labelMasterColor,
-          mode: context.mode,
+          theme,
           fieldPath: [...fieldPath, 'textColor'],
         });
   const textMaster = resolvedTextColor ?? inheritedTextColor;
   let resolvedPin: boolean | CanonicalNodeLabelPin | undefined;
   if (typeof pin === 'object') {
-    const { stroke, shadow, ...pinSource } = pin;
+    const { stroke, strokeWidth, shadow, ...pinSource } = pin;
     resolvedPin = {
       ...pinSource,
-      shadow: resolveDropShadow(shadow),
+      ...(strokeWidth === undefined
+        ? {}
+        : { strokeWidth: resolveStrokeToken(strokeWidth, theme.tokens.stroke, [...fieldPath, 'pin', 'strokeWidth']) }),
+      shadow: resolveDropShadow(shadow, theme.tokens, [...fieldPath, 'pin', 'shadow']),
       ...(stroke === undefined
         ? {}
         : {
             stroke: resolvePaint(
-              typeof stroke === 'object'
-                ? stroke
-                : resolveContextualColor(stroke, {
-                    masterColor: textMaster,
-                    mode: context.mode,
-                    fieldPath: [...fieldPath, 'pin', 'stroke'],
-                  }),
+              resolveContextualPaintValue(stroke, {
+                masterColor: textMaster,
+                theme,
+                fieldPath: [...fieldPath, 'pin', 'stroke'],
+              }),
               {
                 patternRegistry: context.patternRegistry,
-                mode: context.mode,
+                theme,
                 round: context.round,
                 irPath: [...fieldPath, 'pin', 'stroke'],
               },
@@ -228,9 +269,7 @@ const resolveNodeLabelColors = (
     text:
       typeof text === 'string'
         ? text
-        : text.map((line, index) =>
-            resolveTextLineColors(line, textMaster, context.mode, [...fieldPath, 'text', index]),
-          ),
+        : text.map((line, index) => resolveTextLineColors(line, textMaster, theme, [...fieldPath, 'text', index])),
     ...(resolvedPin === undefined ? {} : { pin: resolvedPin }),
   };
 };
@@ -239,9 +278,10 @@ const resolveNodeLabelColors = (
 export const resolveNodeDependentColors = (
   node: NodeLabelPrimaryColorSource,
   defaultLabelColor: IRNodeLabelDefault['color'],
-  context: NodeResolveContext,
+  context: NodeDependentColorContext,
   labelWasArray: boolean,
 ): NodeColorSource => {
+  const { theme } = context;
   const { text, label, ...source } = node;
   const { style } = source;
   const textMaster = style?.textColor;
@@ -255,7 +295,7 @@ export const resolveNodeDependentColors = (
             typeof text === 'string'
               ? text
               : text.map((line, index) =>
-                  resolveTextLineColors(line, textMaster, context.mode, [...context.irPath, 'text', index]),
+                  resolveTextLineColors(line, textMaster, theme, [...context.irPath, 'text', index]),
                 ),
         }),
     ...(label === undefined
@@ -264,9 +304,12 @@ export const resolveNodeDependentColors = (
           label: label.map((item, index) =>
             resolveNodeLabelColors(
               item,
-              defaultLabelColor ?? style?.color,
-              textMaster,
-              context,
+              {
+                rawDefaultLabelColor: defaultLabelColor,
+                nodeMasterColor: style?.color,
+                inheritedTextColor: textMaster,
+                resolveContext: context,
+              },
               labelWasArray ? [...context.irPath, 'label', index] : [...context.irPath, 'label'],
             ),
           ),

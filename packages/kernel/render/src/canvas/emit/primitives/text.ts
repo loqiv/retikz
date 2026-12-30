@@ -1,34 +1,51 @@
 import type { TextPrimitive } from '@retikz/core';
 
-import { firstLineDy } from '../../../_shared';
-import type { DrawOptions } from '../_shared';
+import { calculateFirstLineDy } from '../../../_shared';
+import type { CanvasDrawRuntime, CanvasDrawStore } from '../_shared';
 import { resolveColor } from '../paint';
 
-type CanvasFontSpec = {
-  fontSize: number;
-  fontFamily?: string;
-  fontWeight?: string | number;
-  fontStyle?: string;
-};
+/** ⚡直接按字段拼接字体串并复用单目标最近一次结果，避免每文本构造数组与 filter/join */
+const resolveFont = (
+  cache: CanvasDrawStore['fontCache'],
+  fontStyle: string | undefined,
+  fontWeight: string | number | undefined,
+  fontSize: number,
+  fontFamily: string | undefined,
+): string => {
+  if (
+    cache.value !== undefined &&
+    cache.size === fontSize &&
+    cache.family === fontFamily &&
+    cache.weight === fontWeight &&
+    cache.style === fontStyle
+  ) {
+    return cache.value;
+  }
 
-const buildFont = (spec: CanvasFontSpec, defaultFontFamily: string | undefined): string => {
-  const resolvedFontFamily =
-    typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0
-      ? spec.fontFamily
-      : typeof defaultFontFamily === 'string' && defaultFontFamily.trim().length > 0
-        ? defaultFontFamily
-        : 'sans-serif';
+  const resolvedFontFamily = typeof fontFamily === 'string' && fontFamily.trim().length > 0 ? fontFamily : 'sans-serif';
+  let font = '';
+  if (fontStyle !== undefined && fontStyle !== '') font += `${fontStyle} `;
+  if (fontWeight !== undefined && fontWeight !== '') font += `${fontWeight} `;
+  font += `${fontSize}px ${resolvedFontFamily}`;
 
-  return [spec.fontStyle, spec.fontWeight, `${spec.fontSize}px`, resolvedFontFamily]
-    .filter(part => part !== undefined && part !== '')
-    .join(' ');
+  cache.style = fontStyle;
+  cache.weight = fontWeight;
+  cache.size = fontSize;
+  cache.family = fontFamily;
+  cache.value = font;
+  return font;
 };
 
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
-export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPrimitive, options: DrawOptions): void => {
-  context2d.font = buildFont(primitive, options.defaultFontFamily);
-  context2d.textAlign = primitive.align === 'middle' ? 'center' : primitive.align;
-  context2d.textBaseline = primitive.baseline;
+export const drawText = (runtime: CanvasDrawRuntime, primitive: TextPrimitive): void => {
+  const { context2d, tracker } = runtime.state;
+  const { options } = runtime.env;
+  const { fontCache } = runtime.store;
+  tracker.setFont(
+    resolveFont(fontCache, primitive.fontStyle, primitive.fontWeight, primitive.fontSize, primitive.fontFamily),
+  );
+  tracker.setTextAlign(primitive.align === 'middle' ? 'center' : primitive.align);
+  tracker.setTextBaseline(primitive.baseline);
 
   // 确定 fill 基线：缺省 #000（与 SVG 文本省略 fill 时的默认黑一致），避免继承上一个图元残留的脏 fillStyle
   let baseFill: string | undefined = '#000000';
@@ -40,64 +57,54 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
       baseFill = resolved === undefined || resolved === 'none' ? undefined : resolved;
     }
   }
-  if (baseFill !== undefined) context2d.fillStyle = baseFill;
+  if (baseFill !== undefined) tracker.setFillStyle(baseFill);
 
-  const offset = firstLineDy(primitive);
-  primitive.lines.forEach((line, index) => {
-    const shouldRestore =
-      line.opacity !== undefined ||
+  const offset = calculateFirstLineDy(primitive);
+  const { lines, x, y, lineHeight } = primitive;
+  // ⚡以普通索引循环替代 forEach 与无覆盖行的内层闭包，跳过恒等 line.opacity=1 作用域
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const hasOpacity = line.opacity !== undefined && line.opacity !== 1;
+    const hasFontOverride =
       line.fontSize !== undefined ||
       line.fontFamily !== undefined ||
       line.fontWeight !== undefined ||
-      line.fontStyle !== undefined ||
-      line.fill !== undefined;
-    const drawLine = (): void => {
-      if (line.opacity !== undefined) context2d.globalAlpha *= line.opacity;
-      if (
-        line.fontSize !== undefined ||
-        line.fontFamily !== undefined ||
-        line.fontWeight !== undefined ||
-        line.fontStyle !== undefined
-      ) {
-        context2d.font = buildFont(
-          {
-            fontSize: line.fontSize ?? primitive.fontSize,
-            fontFamily: line.fontFamily ?? primitive.fontFamily,
-            fontWeight: line.fontWeight ?? primitive.fontWeight,
-            fontStyle: line.fontStyle ?? primitive.fontStyle,
-          },
-          options.defaultFontFamily,
+      line.fontStyle !== undefined;
+    const hasFillOverride = line.fill !== undefined;
+    const lineY = y + (index === 0 ? offset : offset + index * lineHeight);
+
+    if (!hasOpacity && !hasFontOverride && !hasFillOverride) {
+      if (baseFill !== undefined) context2d.fillText(line.text, x, lineY);
+      continue;
+    }
+
+    tracker.withScope(() => {
+      if (hasOpacity) context2d.globalAlpha *= line.opacity!;
+      if (hasFontOverride) {
+        tracker.setFont(
+          resolveFont(
+            fontCache,
+            line.fontStyle ?? primitive.fontStyle,
+            line.fontWeight ?? primitive.fontWeight,
+            line.fontSize ?? primitive.fontSize,
+            line.fontFamily ?? primitive.fontFamily,
+          ),
         );
       }
 
       let effectiveFill = baseFill;
-      if (line.fill !== undefined) {
+      if (hasFillOverride) {
         if (line.fill === 'none') {
           effectiveFill = undefined;
         } else {
           const resolved = resolveColor(line.fill, options);
           effectiveFill = resolved === undefined || resolved === 'none' ? undefined : resolved;
         }
-        if (effectiveFill !== undefined) context2d.fillStyle = effectiveFill;
+        if (effectiveFill !== undefined) tracker.setFillStyle(effectiveFill);
       }
       if (effectiveFill !== undefined) {
-        context2d.fillText(
-          line.text,
-          primitive.x,
-          primitive.y + (index === 0 ? offset : offset + index * primitive.lineHeight),
-        );
+        context2d.fillText(line.text, x, lineY);
       }
-    };
-
-    if (shouldRestore) {
-      context2d.save();
-      try {
-        drawLine();
-      } finally {
-        context2d.restore();
-      }
-    } else {
-      drawLine();
-    }
-  });
+    });
+  }
 };

@@ -2,14 +2,8 @@ import type { PathCommand } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
-import type {
-  CellGeometry,
-  CoordinateFrame,
-  MarkInstance,
-  MarkPositionResolution,
-  PlotWarningReporter,
-} from '../../../contract';
-import type { CoordinateProjectionBinding } from '../../../resolve';
+import type { CellGeometry, CoordinateFrame, MarkInstance } from '../../../contract';
+import type { CoordinateProjectionBinding, MarkPositionResolution, PlotWarningReporter } from '../../../resolve';
 import type {
   IRPlotIntervalMark,
   IRPlotLinkMark,
@@ -62,13 +56,13 @@ export type MarkCompileContext = Readonly<{
   coordinateProjection?: CoordinateProjectionBinding;
 }>;
 
-/** 编译后的单个点图元实例（含一次性 `(dx, dy)` 偏移与供下沉期惰性求切向的 `mappedRoles`） */
+/** 编译后的单个点图元实例（含一次性 `(dx, dy)` 偏移与供下沉期惰性求切向的 `mappedValues`） */
 export type CompiledPointItem = Readonly<{
   instance: MarkInstance;
   key: string;
   occurrenceIndex?: number;
   position: Position;
-  mappedRoles?: ReadonlyArray<number> | null;
+  mappedValues?: ReadonlyArray<number> | null;
 }>;
 
 /** 点图元编译产物 */
@@ -99,9 +93,11 @@ export type CompiledIntervalMark = Readonly<{
   items: ReadonlyArray<CompiledIntervalItem>;
 }>;
 
-/** 编译后的单条路径分段（含代表行索引与跨缺值桥段标记） */
+/** 编译后的单条路径分段（含面板局部顶点行索引、展平代表行索引与跨缺值桥段标记） */
 export type CompiledPathSegment = Readonly<{
   rows: Array<DataRecord>;
+  /** 分段各顶点在当前面板数据源中的 0-based 局部行索引（与 `CompiledPathAnchorPoint.transformedIndex` 对齐） */
+  rowIndices: ReadonlyArray<number>;
   curve: CompiledPathCurve;
   bridgesNulls?: boolean;
   representativeRowIndex?: number;

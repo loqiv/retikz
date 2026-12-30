@@ -1,11 +1,11 @@
-import type { IRPaint } from '@retikz/core';
+import type { IRPaint, CssColorValue } from '@retikz/core';
 import { Layout, Path, Step } from '@retikz/react';
 
 /** 图形参数 */
 export type PathStrokePaintPreviewValues = {
-  startColor: string;
-  middleColor: string;
-  endColor: string;
+  startColor: CssColorValue;
+  middleColor: CssColorValue;
+  endColor: CssColorValue;
   gradientKind: 'linearGradient' | 'radialGradient' | 'conicGradient';
   linearAngle: number;
   center: [number, number];

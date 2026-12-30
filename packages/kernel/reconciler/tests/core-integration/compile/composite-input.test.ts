@@ -54,9 +54,9 @@ const container = defineComposite({
   prepare: source => source,
   layout: (_node, request, context) => {
     const child = context.selectSourceChild(['child']);
-    const dark = context.withTheme({ mode: 'dark' });
-    const first = probe(dark, child);
-    const second = probe(dark, child);
+    const scoped = context.withScope({ defaults: { node: { style: { strokeWidth: 3 } } } });
+    const first = probe(scoped, child);
+    const second = probe(scoped, child);
 
     expect(second).toBe(first);
     expect(context.getAllocationBounds(second)).toEqual(context.getAllocationBounds(first));
@@ -71,7 +71,11 @@ const container = defineComposite({
     };
   },
   compose: (_node, chosen, context) => ({
-    children: [context.createScope({ theme: { mode: 'dark' } }, [context.placeChild(chosen.placements![0].layout)])],
+    children: [
+      context.createScope({ defaults: { node: { style: { strokeWidth: 3 } } } }, [
+        context.placeChild(chosen.placements![0].layout),
+      ]),
+    ],
   }),
 });
 

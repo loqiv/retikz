@@ -1,15 +1,33 @@
-import type { IRAnimationTrack, Scene } from '@retikz/core';
+import type { CanonicalAnimationTrack } from '@retikz/core';
 
-import { animationTriggerKey, IdClockStore, isAutoplayTrigger, tracksDurationMs } from '../../../_animation';
+import {
+  calculateTracksDurationMs,
+  formatAnimationTriggerKey,
+  IdClockStore,
+  isAutoplayTrigger,
+} from '../../../_animation';
 import type { AnimationControls } from '../../../_animation';
 import type { HydrationAnimationControls } from '../../../_hydration';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../../../_runtime';
 import type { InternalHitTestOptions, PrimitiveAnimationResolution } from '../../emit';
-import { CanvasSceneIndex } from '../state';
+import { buildCanvasSceneIndex } from '../state';
+import type { CanvasSceneIndex } from '../state';
 import type { CanvasAnimationFrame } from '../surface';
 
 /** Canvas 场景根镜头非自动播放触发器使用的内部保留令牌 */
 export const SCENE_ROOT_CAMERA_TOKEN = '__retikz_scene_camera__';
+
+/** Canvas 动画控制器在已提交帧与候选帧之间流转的时间线状态集合 */
+export type CanvasTimelineState = {
+  sceneIndex: CanvasSceneIndex;
+  clockStore: IdClockStore;
+  timelineEndByToken: Map<string, number | null>;
+  consumedVisibleTokens: Set<string>;
+  rootTimelineStart: number;
+};
+
+/** 供命中测试与单帧绘制共享的 Canvas 虚拟时钟选项片段 */
+export type CanvasTimelineClockOptions = Omit<InternalHitTestOptions, 'context2d' | 'strokeTolerance'>;
 
 /** Canvas 动画候选帧在位图准备与提交之间共享的状态 */
 export type CanvasAnimationCandidate = CanvasAnimationFrame & {
@@ -28,7 +46,7 @@ export type CanvasAnimationState = {
   /** 按触发器键仅激活目标公开 ID 对应的单类非自动播放轨道（如 `'event:click'`） */
   readonly triggerPublicId: (publicId: string, triggerKey: string) => void;
   /** 构造当前动画帧对应的 Canvas 命中测试时间与解析器选项 */
-  readonly resolveHitTestOptions: () => Omit<InternalHitTestOptions, 'context2d' | 'strokeTolerance'>;
+  readonly resolveHitTestOptions: () => CanvasTimelineClockOptions;
   /** 构造不触碰已提交状态的候选场景索引与时钟存储 */
   readonly stage: (
     snapshot: SceneRuntimeSnapshot,
@@ -45,82 +63,49 @@ export type CanvasAnimationState = {
   readonly dispose: () => void;
 };
 
-type InputEntryTimelineEnd = {
-  tracks: ReadonlyArray<IRAnimationTrack>;
-  token: string;
-  clockStore: IdClockStore;
-  currentTime: number;
-  includeManual?: boolean;
-};
-
-type InputResolveCameraTrigger = {
-  clockStore: IdClockStore;
-  rootTimelineStart: number;
-  triggerKey: string;
-  time: number;
-  includeManual?: boolean;
-};
-
-type InputAnimationEnvelopeEnd = {
-  scene: Scene;
-  rootTimelineStart: number;
-  timelineEndByToken: ReadonlyMap<string, number | null>;
-  clockStore: IdClockStore;
-  currentTime: number;
-  includeManualCamera?: boolean;
-};
-
 type InputCandidateOccurrenceState = {
   nextSnapshot: SceneRuntimeSnapshot;
   diff: AnimationDiff;
-  committedIndex: CanvasSceneIndex;
-  committedClockStore: IdClockStore;
-  committedTimelineEnds: ReadonlyMap<string, number | null>;
-  committedConsumedVisibleTokens: ReadonlySet<string>;
-  committedRootStart: number;
+  committed: CanvasTimelineState;
   candidateTime: number;
   includeManual: boolean;
   allocateToken: () => string;
 };
 
 type PreparedCandidateOccurrenceState = {
-  sceneIndex: CanvasSceneIndex;
-  clockStore: IdClockStore;
-  timelineEndByToken: Map<string, number | null>;
-  consumedVisibleTokens: Set<string>;
-  rootTimelineStart: number;
+  state: CanvasTimelineState;
   restartedAutoplay: boolean;
 };
 
-type InputRefreshTimelineEnds = {
-  sceneIndex: CanvasSceneIndex;
+type InputTracksMaxEnd = {
+  tracks: ReadonlyArray<CanonicalAnimationTrack>;
+  token: string;
   clockStore: IdClockStore;
-  timelineEndByToken: Map<string, number | null>;
   currentTime: number;
+  fallbackTime: number;
   includeManual: boolean;
+  onlyViewBox?: boolean;
 };
 
-/** 计算单个带轨道图元在当前虚拟时钟状态下的全局时间线终点（按触发器粒度聚合） */
-const calculateEntryTimelineEnd = (input: InputEntryTimelineEnd): number | null => {
-  const { tracks, token, clockStore, currentTime, includeManual = false } = input;
-  if (clockStore.isStopped(token) || clockStore.isPaused(token)) return 0;
-  if (tracks.length === 0) return 0;
-
+/** 按触发器激活状态计算一组轨道在当前全局时刻下的最大结束时刻；任一无限循环返回 `null` */
+const calculateTracksMaxEnd = (input: InputTracksMaxEnd): number | null => {
+  const { tracks, token, clockStore, currentTime, fallbackTime, includeManual, onlyViewBox = false } = input;
   let max = 0;
   for (const track of tracks) {
-    const triggerKey = animationTriggerKey(track.trigger);
+    if (onlyViewBox && track.property !== 'viewBox') continue;
+    const triggerKey = formatAnimationTriggerKey(track.trigger);
     let effectiveTime: number;
     if (triggerKey === undefined) {
-      effectiveTime = clockStore.timeFor(token, currentTime);
+      effectiveTime = fallbackTime;
     } else if (clockStore.isTriggerActive(token, triggerKey)) {
       effectiveTime = clockStore.timeForTrigger(token, triggerKey, currentTime);
     } else if (includeManual && triggerKey === 'manual') {
-      effectiveTime = clockStore.timeFor(token, currentTime);
+      effectiveTime = fallbackTime;
     } else {
       continue;
     }
 
-    const duration = tracksDurationMs([track], false);
+    const duration = calculateTracksDurationMs([track], false);
     if (duration === null) return null;
     if (duration <= 0) continue;
 
@@ -131,8 +116,27 @@ const calculateEntryTimelineEnd = (input: InputEntryTimelineEnd): number | null 
   return max;
 };
 
+/** 计算单个带轨道图元在当前虚拟时钟状态下的全局时间线终点（按触发器粒度聚合） */
+const calculateEntryTimelineEnd = (
+  tracks: ReadonlyArray<CanonicalAnimationTrack>,
+  token: string,
+  clockStore: IdClockStore,
+  currentTime: number,
+  includeManual: boolean,
+): number | null => {
+  if (tracks.length === 0 || clockStore.isStopped(token) || clockStore.isPaused(token)) return 0;
+  return calculateTracksMaxEnd({
+    tracks,
+    token,
+    clockStore,
+    currentTime,
+    fallbackTime: clockStore.timeFor(token, currentTime),
+    includeManual,
+  });
+};
+
 /** 按图元虚拟时钟存储解析指定令牌在当前帧的动画求值模式与时刻（逐图元绘制热路径，保留 4 参避免每图元分配入参对象） */
-export const resolveWithClockStore = (
+const resolveWithClockStore = (
   clockStore: IdClockStore,
   id: string | undefined,
   time: number,
@@ -151,51 +155,55 @@ export const resolveWithClockStore = (
         },
       };
 
-/** 按场景根镜头触发器键从虚拟时钟存储解析有效采样时刻 */
-export const resolveCameraTriggerWithClockStore = (input: InputResolveCameraTrigger): number | undefined => {
-  const { clockStore, rootTimelineStart, triggerKey, time, includeManual = false } = input;
-  if (clockStore.isTriggerActive(SCENE_ROOT_CAMERA_TOKEN, triggerKey)) {
-    return clockStore.timeForTrigger(SCENE_ROOT_CAMERA_TOKEN, triggerKey, time);
-  }
-  if (includeManual && triggerKey === 'manual') return Math.max(0, time - rootTimelineStart);
-  return undefined;
+/** 根据指定时间线状态与时刻构建单帧绘制 / 命中测试共用的虚拟时钟选项 */
+export const buildTimelineClockOptions = (
+  state: Pick<CanvasTimelineState, 'clockStore' | 'rootTimelineStart'>,
+  time: number,
+  includeManual: boolean,
+): CanvasTimelineClockOptions => {
+  const { clockStore, rootTimelineStart } = state;
+  const rootAnimationTime = Math.max(0, time - rootTimelineStart);
+  return {
+    time,
+    rootAnimationTime,
+    includeManualCamera: includeManual,
+    resolveCameraTriggerTime: triggerKey => {
+      if (clockStore.isTriggerActive(SCENE_ROOT_CAMERA_TOKEN, triggerKey)) {
+        return clockStore.timeForTrigger(SCENE_ROOT_CAMERA_TOKEN, triggerKey, time);
+      }
+      return includeManual && triggerKey === 'manual' ? rootAnimationTime : undefined;
+    },
+    // 命中测试与绘制直接复用令牌化场景，selfId 即为图元私有 token，无需路径二次查表
+    resolvePrimitiveAnimation: token => resolveWithClockStore(clockStore, token, time, includeManual),
+  };
 };
 
 /** 根据首帧单趟收集到的 `animatedEntries` 构建初始自动播放时间线终点表（O(K)，零全树遍历） */
 export const buildInitialTimelineEnds = (sceneIndex: CanvasSceneIndex): Map<string, number | null> => {
   const timelineEndByToken = new Map<string, number | null>();
   for (const entry of sceneIndex.animatedEntries) {
-    timelineEndByToken.set(entry.token, tracksDurationMs(entry.tracks, true));
+    timelineEndByToken.set(entry.token, calculateTracksDurationMs(entry.tracks, true));
   }
   return timelineEndByToken;
 };
 
 /** 计算当前场景根镜头轨道与活跃图元时间线的全局包络终点 */
-export const calculateAnimationEnvelopeEnd = (input: InputAnimationEnvelopeEnd): number | null => {
-  const { scene, rootTimelineStart, timelineEndByToken, clockStore, currentTime, includeManualCamera = false } = input;
-  let max = 0;
-
-  for (const track of scene.animations) {
-    if (track.property !== 'viewBox') continue;
-    const triggerKey = animationTriggerKey(track.trigger);
-    let effectiveTime: number;
-    if (triggerKey === undefined) {
-      effectiveTime = Math.max(0, currentTime - rootTimelineStart);
-    } else if (clockStore.isTriggerActive(SCENE_ROOT_CAMERA_TOKEN, triggerKey)) {
-      effectiveTime = clockStore.timeForTrigger(SCENE_ROOT_CAMERA_TOKEN, triggerKey, currentTime);
-    } else if (includeManualCamera && triggerKey === 'manual') {
-      effectiveTime = Math.max(0, currentTime - rootTimelineStart);
-    } else {
-      continue;
-    }
-
-    const duration = tracksDurationMs([track], false);
-    if (duration === null) return null;
-    if (duration <= 0) continue;
-
-    const end = Math.max(0, currentTime + (duration - effectiveTime));
-    if (end > max) max = end;
-  }
+export const calculateAnimationEnvelopeEnd = (
+  state: Pick<CanvasTimelineState, 'sceneIndex' | 'clockStore' | 'timelineEndByToken' | 'rootTimelineStart'>,
+  currentTime: number,
+  includeManualCamera = false,
+): number | null => {
+  const { sceneIndex, clockStore, timelineEndByToken, rootTimelineStart } = state;
+  let max = calculateTracksMaxEnd({
+    tracks: sceneIndex.scene.animations,
+    token: SCENE_ROOT_CAMERA_TOKEN,
+    clockStore,
+    currentTime,
+    fallbackTime: Math.max(0, currentTime - rootTimelineStart),
+    includeManual: includeManualCamera,
+    onlyViewBox: true,
+  });
+  if (max === null) return null;
 
   for (const end of timelineEndByToken.values()) {
     if (end === null) return null;
@@ -209,33 +217,34 @@ export const calculateAnimationEnvelopeEnd = (input: InputAnimationEnvelopeEnd):
 export const prepareCandidateOccurrenceState = (
   input: InputCandidateOccurrenceState,
 ): PreparedCandidateOccurrenceState => {
-  const sceneIndex = CanvasSceneIndex.build({
-    snapshot: input.nextSnapshot,
-    previous: input.committedIndex,
-    allocateToken: input.allocateToken,
+  const { nextSnapshot, diff, committed, candidateTime, includeManual, allocateToken } = input;
+  const sceneIndex = buildCanvasSceneIndex({
+    snapshot: nextSnapshot,
+    previous: committed.sceneIndex,
+    allocateToken,
     trackAnimations: true,
   });
   const { liveTokens } = sceneIndex;
   const shouldKeepToken = (token: string): boolean =>
-    liveTokens.has(token) || (!input.diff.rootChanged && token === SCENE_ROOT_CAMERA_TOKEN);
+    liveTokens.has(token) || (!diff.rootChanged && token === SCENE_ROOT_CAMERA_TOKEN);
   const clockStore = new IdClockStore();
-  clockStore.restore(input.committedClockStore.capture().filter(([token]) => shouldKeepToken(token)));
+  clockStore.restore(committed.clockStore.capture().filter(([token]) => shouldKeepToken(token)));
 
   const timelineEndByToken = new Map<string, number | null>();
-  for (const [token, end] of input.committedTimelineEnds) {
+  for (const [token, end] of committed.timelineEndByToken) {
     if (liveTokens.has(token)) timelineEndByToken.set(token, end);
   }
 
   const consumedVisibleTokens = new Set<string>();
-  for (const token of input.committedConsumedVisibleTokens) {
+  for (const token of committed.consumedVisibleTokens) {
     if (shouldKeepToken(token)) consumedVisibleTokens.add(token);
   }
 
-  const rootTimelineStart = input.diff.rootChanged ? input.candidateTime : input.committedRootStart;
-  let restartedAutoplay = input.diff.rootChanged && input.nextSnapshot.scene.animations.some(isAutoplayTrigger);
+  const rootTimelineStart = diff.rootChanged ? candidateTime : committed.rootTimelineStart;
+  let restartedAutoplay = diff.rootChanged && nextSnapshot.scene.animations.some(isAutoplayTrigger);
 
-  for (const change of input.diff.changes) {
-    const currentToken = input.committedIndex.tokenByIdentity.get(change.identity);
+  for (const change of diff.changes) {
+    const currentToken = committed.sceneIndex.tokenByIdentity.get(change.identity);
     const nextToken = sceneIndex.tokenByIdentity.get(change.identity);
     if (change.removed) {
       if (currentToken !== undefined) {
@@ -249,18 +258,12 @@ export const prepareCandidateOccurrenceState = (
     if (nextToken === undefined) continue;
 
     consumedVisibleTokens.delete(nextToken);
-    clockStore.restartTimeline(nextToken, input.candidateTime);
+    clockStore.restartTimeline(nextToken, candidateTime);
     const animatedEntry = sceneIndex.animatedEntryByIdentity.get(change.identity);
     if (animatedEntry !== undefined) {
       timelineEndByToken.set(
         nextToken,
-        calculateEntryTimelineEnd({
-          tracks: animatedEntry.tracks,
-          token: nextToken,
-          clockStore,
-          currentTime: input.candidateTime,
-          includeManual: input.includeManual,
-        }),
+        calculateEntryTimelineEnd(animatedEntry.tracks, nextToken, clockStore, candidateTime, includeManual),
       );
       if (!restartedAutoplay && animatedEntry.tracks.some(isAutoplayTrigger)) {
         restartedAutoplay = true;
@@ -271,29 +274,29 @@ export const prepareCandidateOccurrenceState = (
   }
 
   return {
-    sceneIndex,
-    clockStore,
-    timelineEndByToken,
-    consumedVisibleTokens,
-    rootTimelineStart,
+    state: {
+      sceneIndex,
+      clockStore,
+      timelineEndByToken,
+      consumedVisibleTokens,
+      rootTimelineStart,
+    },
     restartedAutoplay,
   };
 };
 
 /** 按当前全局时钟与虚拟时钟状态仅刷新带轨道图元的有效结束时刻（O(K)，零全拓扑遍历与 `readPropertyPath`） */
-export const refreshOccurrenceTimelineEnds = (input: InputRefreshTimelineEnds): void => {
-  const { sceneIndex, clockStore, timelineEndByToken, currentTime, includeManual } = input;
+export const refreshOccurrenceTimelineEnds = (
+  state: Pick<CanvasTimelineState, 'sceneIndex' | 'clockStore' | 'timelineEndByToken'>,
+  currentTime: number,
+  includeManual: boolean,
+): void => {
+  const { sceneIndex, clockStore, timelineEndByToken } = state;
   timelineEndByToken.clear();
   for (const entry of sceneIndex.animatedEntries) {
     timelineEndByToken.set(
       entry.token,
-      calculateEntryTimelineEnd({
-        tracks: entry.tracks,
-        token: entry.token,
-        clockStore,
-        currentTime,
-        includeManual,
-      }),
+      calculateEntryTimelineEnd(entry.tracks, entry.token, clockStore, currentTime, includeManual),
     );
   }
 };

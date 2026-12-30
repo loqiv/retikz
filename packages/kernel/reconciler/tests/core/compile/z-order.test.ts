@@ -261,7 +261,7 @@ describe('compile transformed scope 保留 path 所有权', () => {
           },
         ],
         "fill": "none",
-        "stroke": "currentColor",
+        "stroke": "#09090b",
         "strokeWidth": 1,
         "type": "path",
       }

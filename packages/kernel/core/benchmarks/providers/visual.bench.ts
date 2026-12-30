@@ -61,7 +61,7 @@ for (const [family, definitions] of [
 
 const benchResolveLineStyle: PatternEmitContext['resolveLineStyle'] = override => ({
   color: override.color ?? '#123456',
-  ...(override.strokeWidth === undefined ? {} : { strokeWidth: override.strokeWidth }),
+  ...(typeof override.strokeWidth === 'number' ? { strokeWidth: override.strokeWidth } : {}),
   ...(override.dashOffset === undefined ? {} : { dashOffset: override.dashOffset }),
   ...(override.lineCap === undefined ? {} : { lineCap: override.lineCap }),
   ...(override.lineJoin === undefined ? {} : { lineJoin: override.lineJoin }),

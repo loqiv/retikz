@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import type { IRScene } from '@retikz/core';
-import { CompositeBaseSchema, defineComposite } from '@retikz/core';
+import type { CssColorValue, IRScene } from '@retikz/core';
+import { CompositeBaseSchema, CssColorSchema, defineComposite } from '@retikz/core';
 import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
 import type * as RenderModule from '@retikz/render';
 import type { InputRenderRuntimeConfig, RenderTarget, RenderTargetOptions } from '@retikz/render';
 import { RetikzRenderError, RetikzRenderErrorCode } from '@retikz/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { literal, string, enum as zodEnum } from 'zod';
+import { literal, enum as zodEnum } from 'zod';
 
 import type { InputEmbedAdapter, InputScene } from '../../src';
 import { embed, SceneRuntime } from '../../src';
@@ -25,7 +25,7 @@ vi.mock('@retikz/render', async importOriginal => {
   };
 });
 
-const source = (fill: string): IRScene => ({
+const source = (fill: CssColorValue): IRScene => ({
   version: 1,
   type: 'scene',
   children: [
@@ -167,7 +167,7 @@ const makeDatasetDefinition = (contributions: ReadonlyArray<{ color: string }>) 
           id: 'dataset-box',
           position: [0, 0],
           shape: 'rectangle',
-          style: { fill: string().parse(contributions[0].color) },
+          style: { fill: CssColorSchema.parse(contributions[0].color) },
         },
       ],
     }),
@@ -213,8 +213,8 @@ describe('mountSceneView 会话生命周期', () => {
           type: 'node' as const,
           id: 'dataset-box',
           position: [0, 0] as [number, number],
-          shape: 'rectangle',
-          style: { fill: '#ef4444' },
+          shape: 'rectangle' as const,
+          style: { fill: '#ef4444' as const },
         },
       ],
     }));
@@ -224,8 +224,8 @@ describe('mountSceneView 会话生命周期', () => {
           type: 'node' as const,
           id: 'dataset-box',
           position: [0, 0] as [number, number],
-          shape: 'rectangle',
-          style: { fill: '#22c55e' },
+          shape: 'rectangle' as const,
+          style: { fill: '#22c55e' as const },
         },
       ],
     }));
@@ -359,7 +359,7 @@ describe('mountSceneView 会话生命周期', () => {
 
   it('重新挂载时使用新配置中的 Composite 定义', () => {
     const schema = CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('box') });
-    const definition = (fill: string) =>
+    const definition = (fill: CssColorValue) =>
       defineComposite({
         namespace: 'fixture',
         type: 'box',
@@ -370,7 +370,7 @@ describe('mountSceneView 会话生命周期', () => {
       });
     const input: IRScene = { version: 1, type: 'scene', children: [{ namespace: 'fixture', type: 'box' }] };
     const container = document.createElement('div');
-    for (const fill of ['#ef4444', '#22c55e']) {
+    for (const fill of ['#ef4444', '#22c55e'] as const) {
       const view = mountSceneView(container, input, { compile: { composites: [definition(fill)] } });
       try {
         expect(view.root.querySelector('rect')?.getAttribute('fill')).toBe(fill);
@@ -475,7 +475,7 @@ describe('mountSceneView 会话生命周期', () => {
             type: 'node' as const,
             id: 'changed',
             position: [120, 0] as [number, number],
-            style: { fill: '#22c55e' },
+            style: { fill: '#22c55e' as const },
           },
         },
       ],

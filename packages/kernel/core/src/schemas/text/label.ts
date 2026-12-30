@@ -7,8 +7,8 @@ import { OpacitySchema } from '../style/primitives';
 import { FontSchema } from './font';
 import { TextBlockSchema, TextAlignSchema, TextLayoutSchema } from './text';
 
-/** 创建标签共用的视觉字段校验器，并允许调用方覆盖字段的英文契约描述 */
-export const createLabelVisualStyleShape = (descriptions: LabelVisualStyleDescriptionOverrides = {}) => ({
+/** 构建标签共用的视觉字段校验器，并允许调用方覆盖字段的英文契约描述 */
+export const buildLabelVisualStyleShape = (descriptions: LabelVisualStyleDescriptionOverrides = {}) => ({
   ...TextLayoutSchema.shape,
   textColor: ContextualColorSchema.optional().describe(
     descriptions.textColor ?? 'Label text color override. Missing values inherit from host defaults.',
@@ -20,13 +20,13 @@ export const createLabelVisualStyleShape = (descriptions: LabelVisualStyleDescri
 });
 
 /** 标签通用视觉样式配置 */
-export const LabelVisualStyleSchema = strictObject(createLabelVisualStyleShape()).describe(
+export const LabelVisualStyleSchema = strictObject(buildLabelVisualStyleShape()).describe(
   'Shared visual style fields for node labels and geometry labels.',
 );
 
 /** 宿主边界共享标签配置 */
 export const BoundaryLabelSchema = strictObject({
-  ...createLabelVisualStyleShape(),
+  ...buildLabelVisualStyleShape(),
   text: TextBlockSchema,
   align: TextAlignSchema.default('middle').describe('Alignment along the attachment tangent.'),
   placement: zodEnum(['outside', 'inside']).default('outside').describe('Side of the boundary support line.'),

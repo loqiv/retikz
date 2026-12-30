@@ -47,7 +47,7 @@ describe('Weave 批次更新', () => {
     expect(rejected.compilation.result).toEqual(compileTestResult({ ...source, children: children.with(75, changed) }));
     rejected.commit();
     rejected.rollback();
-    const next = { ...children[0], style: { fill: '#ff0000' } };
+    const next = { ...children[0], style: { fill: '#ff0000' as const } };
     const accepted = update(0, next);
     expect(accepted.compilation.result).toEqual(compileTestResult({ ...source, children: children.with(0, next) }));
     accepted.commit();
@@ -65,6 +65,7 @@ describe('Weave 批次更新', () => {
     const input: IRScene = {
       type: 'scene',
       version: 1,
+      theme: { tokens: { font: { size: 20 } } },
       children: [
         {
           type: 'scope',
@@ -73,8 +74,7 @@ describe('Weave 批次更新', () => {
         },
       ],
     };
-    const options = { fontSize: 20 };
-    const session = new WeaveManager(input, options);
+    const session = new WeaveManager(input);
     const mounted = session.mount();
     const scope = readWeaveCurrent(session.root).children[0];
     if (scope.type !== 'scope') throw new Error('Expected scope');
@@ -88,10 +88,7 @@ describe('Weave 批次更新', () => {
         },
       ],
     });
-    const expected = compileTestResult(
-      { ...input, children: [{ type: 'scope', defaults, children: [child] }] },
-      options,
-    );
+    const expected = compileTestResult({ ...input, children: [{ type: 'scope', defaults, children: [child] }] });
     expect(prepared.compilation.result).toEqual(expected);
     expect(prepared.compilation.result).not.toEqual(mounted.compilation.result);
     prepared.rollback();

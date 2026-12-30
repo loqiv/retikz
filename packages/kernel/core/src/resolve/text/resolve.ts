@@ -1,6 +1,8 @@
 import type { TextInlineSegment, TextFont, TextContentLineStyle } from '../../contract';
 import { BoundaryLabelSchema } from '../../schemas';
 import { combineOpacity } from '../style';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveFontFamilyToken } from '../theme-tokens';
 import { resolveFont, resolveFontSize, resolveFontWeight, resolveTextLineHeight } from './font';
 import { isMathSegment, parseInlineSegments } from './inline';
 import type {
@@ -26,7 +28,13 @@ const resolveExplicitFont = (
 ): TextContentLineStyle['font'] => {
   if (sourceFont === undefined) return undefined;
   const font: NonNullable<TextContentLineStyle['font']> = {};
-  if (sourceFont.family !== undefined) font.family = sourceFont.family;
+  if (sourceFont.family !== undefined) {
+    font.family = resolveFontFamilyToken(sourceFont.family, context.fontTokens ?? DEFAULT_CANONICAL_THEME.tokens.font, [
+      ...(context.fieldPath ?? []),
+      'font',
+      'family',
+    ]);
+  }
   if (sourceFont.style !== undefined) font.style = sourceFont.style;
   const weight = resolveFontWeight(sourceFont.weight);
   if (weight !== undefined) font.weight = weight;
@@ -167,7 +175,10 @@ const resolveBlockWithFont = (
     lines,
     color: textColor,
     textAlign: textAlign ?? 'middle',
-    lineHeight: lineHeight === undefined ? resolveTextLineHeight(undefined, font.size) : lineHeight * scale.y,
+    lineHeight:
+      lineHeight === undefined
+        ? resolveTextLineHeight(undefined, font.size, context.lineHeightFactor ?? context.fontTokens?.lineHeight)
+        : lineHeight * scale.y,
     textWrap: source.textWrap ?? 'wrap',
     textOverflow: source.textOverflow,
     maxTextWidth: maxTextWidth === undefined ? undefined : maxTextWidth * scale.x,

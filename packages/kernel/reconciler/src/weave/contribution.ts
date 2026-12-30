@@ -45,7 +45,7 @@ const warningsForOccurrence = (warnings: ReadonlyArray<CompileWarning>, occurren
 
 /** 从已完成的局部输出捕获可复用贡献，不执行领域计算 */
 export const captureWeaveContribution = (
-  env: { runtime: CompileRuntime; output: TreeOutputState; state: SubtreeCompileState },
+  execution: { runtime: CompileRuntime; output: TreeOutputState; state: SubtreeCompileState },
   payload: {
     bindings: ReadonlyArray<NamespaceFrameChange>;
     resources: SceneResources;
@@ -54,11 +54,11 @@ export const captureWeaveContribution = (
     semanticOwner?: CompileOwnerKey;
   },
 ): WeaveContribution => {
-  const { runtime, output, state } = env;
+  const { runtime, output, state } = execution;
   const { bindings, resources, occurrence, isLeaf, semanticOwner } = payload;
   const primitives = state.primitives as Array<ScenePrimitive>;
   const workspace = runtime.state.workspace;
-  const shouldCaptureProvenance = () => {
+  const captureContributionProvenance = () => {
     const tracker = runtime.state.execution.provenanceTracker;
     const outputCapture = tracker?.[sceneOutputCapture];
     const capture = outputCapture?.capture;
@@ -90,7 +90,7 @@ export const captureWeaveContribution = (
     // ⚡基础元素只扫描已记录的局部资源，避免逐元素重建全局资源索引
     resources: collectContributionResources(primitives, resources),
     diagnostics: warningsForOccurrence(workspace.diagnosticCollector.warnings, occurrence),
-    provenance: shouldCaptureProvenance(),
+    provenance: captureContributionProvenance(),
   };
 };
 
@@ -107,18 +107,11 @@ export const materializeWeaveOutput = (
   importSceneResources(contribution.resources, paintRegistry, clipRegistry);
   // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源
   const outputCapture = provenanceTracker?.[sceneOutputCapture];
-  if (outputCapture?.capture && !contribution.provenance) {
-    if (contribution.zIndices.length > 0) {
-      for (const [i, primitive] of contribution.output.primitives.entries()) {
-        const z = contribution.zIndices[i];
-        if (z !== undefined) recordPrimitiveZIndex(output, primitive, z);
-      }
-    }
-    return contribution.output;
-  }
-  const primitives =
-    provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives;
-  if (semanticOwner !== undefined && contribution.provenance !== undefined)
+  const reuseOriginal = Boolean(outputCapture?.capture && !contribution.provenance);
+  const primitives = reuseOriginal
+    ? contribution.output.primitives
+    : (provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives);
+  if (!reuseOriginal && semanticOwner !== undefined && contribution.provenance !== undefined)
     provenanceTracker?.importProvenance(contribution.provenance, primitives, {
       parent: semanticOwner,
       index: 0,

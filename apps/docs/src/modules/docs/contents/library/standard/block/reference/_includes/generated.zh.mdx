@@ -2,7 +2,7 @@
 
 ## 组件
 
-#### <ApiSourceLink label={"Block"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={113}>Block</ApiSourceLink>
+#### <ApiSourceLink label={"Block"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={110}>Block</ApiSourceLink>
 
 按声明顺序纵向堆叠 `BlockHeader`、`BlockContent`、`BlockFooter` 或其他绘图子元素，并可通过 `color` 与 `note` 为直接头部提供主题强调色与标题旁附注
 
@@ -31,7 +31,7 @@ export declare const Block: (props: BlockProps) => import('react/jsx-runtime').J
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockHeader"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={119}>BlockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"BlockHeader"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={116}>BlockHeader</ApiSourceLink>
 
 横向排布可选的 `prefix` 前置装饰、中间纵向堆叠的标题与说明 `children`，以及可选的 `suffix` 后置装饰；`prefix` 与 `suffix` 插槽各须解析为单个绘图元素
 
@@ -60,7 +60,7 @@ export declare const BlockHeader: (props: BlockHeaderProps) => import('react/jsx
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockTitle"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={189}>BlockTitle</ApiSourceLink>
+#### <ApiSourceLink label={"BlockTitle"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={186}>BlockTitle</ApiSourceLink>
 
 默认采用加粗与单行省略样式；标题内容可通过 `text` 属性或字符串 `children` 提供，两者互斥
 
@@ -93,7 +93,7 @@ export declare const BlockTitle: ({
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockDescription"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={196}>BlockDescription</ApiSourceLink>
+#### <ApiSourceLink label={"BlockDescription"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={193}>BlockDescription</ApiSourceLink>
 
 默认采用淡化小字号并支持自动换行，通常紧随 `BlockTitle` 之后；说明内容可通过 `text` 属性或字符串 `children` 提供，两者互斥
 
@@ -126,7 +126,7 @@ export declare const BlockDescription: ({
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={125}>BlockContent</ApiSourceLink>
+#### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={122}>BlockContent</ApiSourceLink>
 
 按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置
 
@@ -157,7 +157,7 @@ export declare const BlockContent: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockSection"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={139}>BlockSection</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSection"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={136}>BlockSection</ApiSourceLink>
 
 用于将一组字段或绘图归类并可选展示标题、行内摘要 `summary` 与底部附注 `footnote`；设置 `id` 后可作为连接线的起止目标
 
@@ -186,7 +186,7 @@ export declare const BlockSection: (props: BlockSectionProps) => import('react/j
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockField"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={183}>BlockField</ApiSourceLink>
+#### <ApiSourceLink label={"BlockField"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={180}>BlockField</ApiSourceLink>
 
 按左右双列或上下堆叠方式展示可选 `label` 与必填 `value`；指定 `id` 时会在首行左右边界自动提供 `in` 与 `out` 连线锚点
 
@@ -215,7 +215,7 @@ export declare const BlockField: (props: BlockFieldProps) => import('react/jsx-r
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={132}>BlockFooter</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={129}>BlockFooter</ApiSourceLink>
 
 默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置
 
@@ -496,34 +496,33 @@ export declare const ModuleBlock: ReactEmbeddableComponent<CodeEntityReactProps<
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                               | 默认值                   | 说明                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `alignItems?`       | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —                        | —                                                                                          |
-| `animations?`       | `BlockProps["animations"]`                                                                                                                                                                                         | —                        | —                                                                                          |
-| `background?`       | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`                                                           | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
-| `border?`           | `BlockProps["border"]`                                                                                                                                                                                             | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
-| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                        | —                                                                                          |
-| `children?`         | `ReactNode`                                                                                                                                                                                                        | —                        | —                                                                                          |
-| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —                        | —                                                                                          |
-| `color?`            | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `cornerRadius?`     | `number`                                                                                                                                                                                                           | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
-| `defaults?`         | `BlockProps["defaults"]`                                                                                                                                                                                           | —                        | —                                                                                          |
-| `gap?`              | `number \| { row: number; column: number; }`                                                                                                                                                                       | —                        | —                                                                                          |
-| `id?`               | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                                                                              | —                        | —                                                                                          |
-| `localNamespace?`   | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
-| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                        | —                        | —                                                                                          |
-| `note?`             | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `overflow?`         | `"clip" \| "visible"`                                                                                                                                                                                              | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
-| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
-| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                        | —                                                                                          |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `position?`         | `BlockProps["position"]`                                                                                                                                                                                           | —                        | —                                                                                          |
-| `size?`             | `BlockProps["size"]`                                                                                                                                                                                               | —                        | —                                                                                          |
-| `theme?`            | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —                        | —                                                                                          |
-| `transforms?`       | `BlockProps["transforms"]`                                                                                                                                                                                         | —                        | —                                                                                          |
-| `zIndex?`           | `number`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| 成员                | 类型                                                                                                                                                     | 默认值                   | 说明                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `alignItems?`       | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                       | —                        | —                                                                                          |
+| `animations?`       | `BlockProps["animations"]`                                                                                                                               | —                        | —                                                                                          |
+| `background?`       | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }` | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
+| `border?`           | `BlockProps["border"]`                                                                                                                                   | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
+| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                | —                        | —                                                                                          |
+| `children?`         | `ReactNode`                                                                                                                                              | —                        | —                                                                                          |
+| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`            | —                        | —                                                                                          |
+| `color?`            | `BlockProps["color"]`                                                                                                                                    | —                        | —                                                                                          |
+| `cornerRadius?`     | `number`                                                                                                                                                 | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
+| `defaults?`         | `BlockProps["defaults"]`                                                                                                                                 | —                        | —                                                                                          |
+| `gap?`              | `number \| { row: number; column: number; }`                                                                                                             | —                        | —                                                                                          |
+| `id?`               | `string`                                                                                                                                                 | —                        | —                                                                                          |
+| `readonly itemKey?` | `string`                                                                                                                                                 | —                        | —                                                                                          |
+| `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                    | —                        | —                                                                                          |
+| `localNamespace?`   | `false \| true`                                                                                                                                          | —                        | —                                                                                          |
+| `meta?`             | `Record<string, JsonValue>`                                                                                                                              | —                        | —                                                                                          |
+| `note?`             | `string`                                                                                                                                                 | —                        | —                                                                                          |
+| `overflow?`         | `"clip" \| "visible"`                                                                                                                                    | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
+| `padding?`          | `BlockProps["padding"]`                                                                                                                                  | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
+| `paintOnly?`        | `true`                                                                                                                                                   | —                        | —                                                                                          |
+| `pointerEvents?`    | `"none"`                                                                                                                                                 | —                        | —                                                                                          |
+| `position?`         | `BlockProps["position"]`                                                                                                                                 | —                        | —                                                                                          |
+| `size?`             | `BlockProps["size"]`                                                                                                                                     | —                        | —                                                                                          |
+| `transforms?`       | `BlockProps["transforms"]`                                                                                                                               | —                        | —                                                                                          |
+| `zIndex?`           | `number`                                                                                                                                                 | —                        | —                                                                                          |
 
 </ApiTable>
 
@@ -549,38 +548,37 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                               | 默认值                   | 说明                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `alignItems?`       | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —                        | —                                                                                          |
-| `animations?`       | `BlockSectionProps["animations"]`                                                                                                                                                                                  | —                        | —                                                                                          |
-| `background?`       | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`                                                           | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
-| `border?`           | `BlockSectionProps["border"]`                                                                                                                                                                                      | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
-| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                        | —                                                                                          |
-| `children?`         | `ReactNode`                                                                                                                                                                                                        | —                        | —                                                                                          |
-| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —                        | —                                                                                          |
-| `columnRatio?`      | `[number, number]`                                                                                                                                                                                                 | —                        | —                                                                                          |
-| `cornerRadius?`     | `number`                                                                                                                                                                                                           | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
-| `defaults?`         | `BlockSectionProps["defaults"]`                                                                                                                                                                                    | —                        | —                                                                                          |
-| `fieldDirection?`   | `"column" \| "row"`                                                                                                                                                                                                | —                        | —                                                                                          |
-| `footnote?`         | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `gap?`              | `number \| { row: number; column: number; }`                                                                                                                                                                       | —                        | —                                                                                          |
-| `hideTitle?`        | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
-| `id?`               | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                                                                              | —                        | —                                                                                          |
-| `localNamespace?`   | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
-| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                        | —                        | —                                                                                          |
-| `overflow?`         | `"clip" \| "visible"`                                                                                                                                                                                              | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
-| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
-| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                        | —                                                                                          |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `position?`         | `BlockSectionProps["position"]`                                                                                                                                                                                    | —                        | —                                                                                          |
-| `size?`             | `BlockSectionProps["size"]`                                                                                                                                                                                        | —                        | —                                                                                          |
-| `summary?`          | `null \| string \| number \| false \| true \| Iterable<React.ReactNode> \| React.ReactElement<any, string \| React.JSXElementConstructor<any>> \| React.ReactPortal`                                               | —                        | 显示在分区标题行末端的行内摘要，可传入纯文本或自定义子节点                                 |
-| `theme?`            | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —                        | —                                                                                          |
-| `title?`            | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `transforms?`       | `BlockSectionProps["transforms"]`                                                                                                                                                                                  | —                        | —                                                                                          |
-| `zIndex?`           | `number`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| 成员                | 类型                                                                                                                                                                 | 默认值                   | 说明                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `alignItems?`       | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                   | —                        | —                                                                                          |
+| `animations?`       | `BlockSectionProps["animations"]`                                                                                                                                    | —                        | —                                                                                          |
+| `background?`       | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`             | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
+| `border?`           | `BlockSectionProps["border"]`                                                                                                                                        | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
+| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                            | —                        | —                                                                                          |
+| `children?`         | `ReactNode`                                                                                                                                                          | —                        | —                                                                                          |
+| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                        | —                        | —                                                                                          |
+| `columnRatio?`      | `[number, number]`                                                                                                                                                   | —                        | —                                                                                          |
+| `cornerRadius?`     | `number`                                                                                                                                                             | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
+| `defaults?`         | `BlockSectionProps["defaults"]`                                                                                                                                      | —                        | —                                                                                          |
+| `fieldDirection?`   | `"column" \| "row"`                                                                                                                                                  | —                        | —                                                                                          |
+| `footnote?`         | `string`                                                                                                                                                             | —                        | —                                                                                          |
+| `gap?`              | `number \| { row: number; column: number; }`                                                                                                                         | —                        | —                                                                                          |
+| `hideTitle?`        | `false \| true`                                                                                                                                                      | —                        | —                                                                                          |
+| `id?`               | `string`                                                                                                                                                             | —                        | —                                                                                          |
+| `readonly itemKey?` | `string`                                                                                                                                                             | —                        | —                                                                                          |
+| `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                                | —                        | —                                                                                          |
+| `localNamespace?`   | `false \| true`                                                                                                                                                      | —                        | —                                                                                          |
+| `meta?`             | `Record<string, JsonValue>`                                                                                                                                          | —                        | —                                                                                          |
+| `overflow?`         | `"clip" \| "visible"`                                                                                                                                                | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
+| `padding?`          | `BlockSectionProps["padding"]`                                                                                                                                       | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
+| `paintOnly?`        | `true`                                                                                                                                                               | —                        | —                                                                                          |
+| `pointerEvents?`    | `"none"`                                                                                                                                                             | —                        | —                                                                                          |
+| `position?`         | `BlockSectionProps["position"]`                                                                                                                                      | —                        | —                                                                                          |
+| `size?`             | `BlockSectionProps["size"]`                                                                                                                                          | —                        | —                                                                                          |
+| `summary?`          | `null \| string \| number \| false \| true \| Iterable<React.ReactNode> \| React.ReactElement<any, string \| React.JSXElementConstructor<any>> \| React.ReactPortal` | —                        | 显示在分区标题行末端的行内摘要，可传入纯文本或自定义子节点                                 |
+| `title?`            | `string`                                                                                                                                                             | —                        | —                                                                                          |
+| `transforms?`       | `BlockSectionProps["transforms"]`                                                                                                                                    | —                        | —                                                                                          |
+| `zIndex?`           | `number`                                                                                                                                                             | —                        | —                                                                                          |
 
 </ApiTable>
 
@@ -606,36 +604,35 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                               | 默认值                   | 说明                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `alignItems?`       | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —                        | —                                                                                          |
-| `anchorOutset?`     | `{ left: number; right: number; }`                                                                                                                                                                                 | —                        | —                                                                                          |
-| `animations?`       | `BlockFieldProps["animations"]`                                                                                                                                                                                    | —                        | —                                                                                          |
-| `background?`       | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`                                                           | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
-| `border?`           | `BlockFieldProps["border"]`                                                                                                                                                                                        | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
-| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                        | —                                                                                          |
-| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —                        | —                                                                                          |
-| `columnRatio?`      | `[number, number]`                                                                                                                                                                                                 | —                        | —                                                                                          |
-| `cornerRadius?`     | `number`                                                                                                                                                                                                           | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
-| `defaults?`         | `BlockFieldProps["defaults"]`                                                                                                                                                                                      | —                        | —                                                                                          |
-| `direction?`        | `"column" \| "row"`                                                                                                                                                                                                | —                        | —                                                                                          |
-| `gap?`              | `number \| { row: number; column: number; }`                                                                                                                                                                       | —                        | —                                                                                          |
-| `id?`               | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                                                                              | —                        | —                                                                                          |
-| `label?`            | `string \| BlockTextOptions`                                                                                                                                                                                       | —                        | 可选字段标签（纯文本或完整文本节点配置）；省略时仅渲染单列值文本                           |
-| `localNamespace?`   | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
-| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                        | —                        | —                                                                                          |
-| `overflow?`         | `"clip" \| "visible"`                                                                                                                                                                                              | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
-| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
-| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                        | —                                                                                          |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                        | —                                                                                          |
-| `position?`         | `BlockFieldProps["position"]`                                                                                                                                                                                      | —                        | —                                                                                          |
-| `size?`             | `BlockFieldProps["size"]`                                                                                                                                                                                          | —                        | —                                                                                          |
-| `theme?`            | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —                        | —                                                                                          |
-| `transforms?`       | `BlockFieldProps["transforms"]`                                                                                                                                                                                    | —                        | —                                                                                          |
-| `value`             | `string \| BlockTextOptions`                                                                                                                                                                                       | —                        | 必填字段值（纯文本或完整文本节点配置）                                                     |
-| `zIndex?`           | `number`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| 成员                | 类型                                                                                                                                                     | 默认值                   | 说明                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `alignItems?`       | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                       | —                        | —                                                                                          |
+| `anchorOutset?`     | `{ left: number; right: number; }`                                                                                                                       | —                        | —                                                                                          |
+| `animations?`       | `BlockFieldProps["animations"]`                                                                                                                          | —                        | —                                                                                          |
+| `background?`       | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }` | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
+| `border?`           | `BlockFieldProps["border"]`                                                                                                                              | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
+| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                | —                        | —                                                                                          |
+| `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`            | —                        | —                                                                                          |
+| `columnRatio?`      | `[number, number]`                                                                                                                                       | —                        | —                                                                                          |
+| `cornerRadius?`     | `number`                                                                                                                                                 | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
+| `defaults?`         | `BlockFieldProps["defaults"]`                                                                                                                            | —                        | —                                                                                          |
+| `direction?`        | `"column" \| "row"`                                                                                                                                      | —                        | —                                                                                          |
+| `gap?`              | `number \| { row: number; column: number; }`                                                                                                             | —                        | —                                                                                          |
+| `id?`               | `string`                                                                                                                                                 | —                        | —                                                                                          |
+| `readonly itemKey?` | `string`                                                                                                                                                 | —                        | —                                                                                          |
+| `justifyContent?`   | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                    | —                        | —                                                                                          |
+| `label?`            | `string \| BlockTextOptions`                                                                                                                             | —                        | 可选字段标签（纯文本或完整文本节点配置）；省略时仅渲染单列值文本                           |
+| `localNamespace?`   | `false \| true`                                                                                                                                          | —                        | —                                                                                          |
+| `meta?`             | `Record<string, JsonValue>`                                                                                                                              | —                        | —                                                                                          |
+| `overflow?`         | `"clip" \| "visible"`                                                                                                                                    | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
+| `padding?`          | `BlockFieldProps["padding"]`                                                                                                                             | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
+| `paintOnly?`        | `true`                                                                                                                                                   | —                        | —                                                                                          |
+| `pointerEvents?`    | `"none"`                                                                                                                                                 | —                        | —                                                                                          |
+| `position?`         | `BlockFieldProps["position"]`                                                                                                                            | —                        | —                                                                                          |
+| `size?`             | `BlockFieldProps["size"]`                                                                                                                                | —                        | —                                                                                          |
+| `transforms?`       | `BlockFieldProps["transforms"]`                                                                                                                          | —                        | —                                                                                          |
+| `value`             | `string \| BlockTextOptions`                                                                                                                             | —                        | 必填字段值（纯文本或完整文本节点配置）                                                     |
+| `zIndex?`           | `number`                                                                                                                                                 | —                        | —                                                                                          |
 
 </ApiTable>
 
@@ -1479,39 +1476,38 @@ export const CodeSignatureSchema = strictObject({
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                                                                                               | 默认值 | 说明                                   |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------- |
-| `alignItems?`     | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                                                                                 | —      | —                                      |
-| `animations?`     | `IRCodeBlockFields['animations']`                                                                                                                                                                                  | —      | —                                      |
-| `background?`     | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`                                                           | —      | 可选的背景填充配置，绘制在内容层之下   |
-| `border?`         | `IRCodeBlockFields['border']`                                                                                                                                                                                      | —      | 可选的边框描边配置，绘制在内容层之上   |
-| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                                                                                          | —      | —                                      |
-| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —      | —                                      |
-| `color?`          | `string`                                                                                                                                                                                                           | —      | —                                      |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | —      | —                                      |
-| `defaults?`       | `IRCodeBlockFields['defaults']`                                                                                                                                                                                    | —      | —                                      |
-| `description?`    | `string`                                                                                                                                                                                                           | —      | —                                      |
-| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —      | —                                      |
-| `icon?`           | `IRCodeBlockFields['icon']`                                                                                                                                                                                        | —      | —                                      |
-| `id?`             | `string`                                                                                                                                                                                                           | —      | —                                      |
-| `justifyContent?` | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                                                                              | —      | —                                      |
-| `key?`            | `string`                                                                                                                                                                                                           | —      | —                                      |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —      | —                                      |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | —                                      |
-| `name`            | `string`                                                                                                                                                                                                           | —      | —                                      |
-| `namespace`       | `string`                                                                                                                                                                                                           | —      | 自定义代码块注册时使用的命名空间       |
-| `note?`           | `string`                                                                                                                                                                                                           | —      | —                                      |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —      | —                                      |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | —                                      |
-| `paintOnly?`      | `true`                                                                                                                                                                                                             | —      | —                                      |
-| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —      | —                                      |
-| `position?`       | `IRCodeBlockFields['position']`                                                                                                                                                                                    | —      | —                                      |
-| `size?`           | `IRCodeBlockFields['size']`                                                                                                                                                                                        | —      | —                                      |
-| `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —      | —                                      |
-| `trail?`          | `IRCodeBlockFields['trail']`                                                                                                                                                                                       | —      | —                                      |
-| `transforms?`     | `IRCodeBlockFields['transforms']`                                                                                                                                                                                  | —      | —                                      |
-| `type`            | `string`                                                                                                                                                                                                           | —      | 命名空间内区分具体代码块的实体类型标识 |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —      | —                                      |
+| 成员              | 类型                                                                                                                                                     | 默认值 | 说明                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------- |
+| `alignItems?`     | `"center" \| "end" \| "first-baseline" \| "last-baseline" \| "start" \| "stretch"`                                                                       | —      | —                                      |
+| `animations?`     | `IRCodeBlockFields['animations']`                                                                                                                        | —      | —                                      |
+| `background?`     | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }` | —      | 可选的背景填充配置，绘制在内容层之下   |
+| `border?`         | `IRCodeBlockFields['border']`                                                                                                                            | —      | 可选的边框描边配置，绘制在内容层之上   |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                                | —      | —                                      |
+| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`            | —      | —                                      |
+| `color?`          | `IRCodeBlockFields['color']`                                                                                                                             | —      | —                                      |
+| `cornerRadius?`   | `number`                                                                                                                                                 | —      | —                                      |
+| `defaults?`       | `IRCodeBlockFields['defaults']`                                                                                                                          | —      | —                                      |
+| `description?`    | `string`                                                                                                                                                 | —      | —                                      |
+| `gap?`            | `number \| { row: number; column: number; }`                                                                                                             | —      | —                                      |
+| `icon?`           | `IRCodeBlockFields['icon']`                                                                                                                              | —      | —                                      |
+| `id?`             | `string`                                                                                                                                                 | —      | —                                      |
+| `justifyContent?` | `"center" \| "end" \| "space-around" \| "space-between" \| "space-evenly" \| "start"`                                                                    | —      | —                                      |
+| `key?`            | `string`                                                                                                                                                 | —      | —                                      |
+| `localNamespace?` | `false \| true`                                                                                                                                          | —      | —                                      |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                              | —      | —                                      |
+| `name`            | `string`                                                                                                                                                 | —      | —                                      |
+| `namespace`       | `string`                                                                                                                                                 | —      | 自定义代码块注册时使用的命名空间       |
+| `note?`           | `string`                                                                                                                                                 | —      | —                                      |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                    | —      | —                                      |
+| `padding?`        | `IRCodeBlockFields['padding']`                                                                                                                           | —      | —                                      |
+| `paintOnly?`      | `true`                                                                                                                                                   | —      | —                                      |
+| `pointerEvents?`  | `"none"`                                                                                                                                                 | —      | —                                      |
+| `position?`       | `IRCodeBlockFields['position']`                                                                                                                          | —      | —                                      |
+| `size?`           | `IRCodeBlockFields['size']`                                                                                                                              | —      | —                                      |
+| `trail?`          | `IRCodeBlockFields['trail']`                                                                                                                             | —      | —                                      |
+| `transforms?`     | `IRCodeBlockFields['transforms']`                                                                                                                        | —      | —                                      |
+| `type`            | `string`                                                                                                                                                 | —      | 命名空间内区分具体代码块的实体类型标识 |
+| `zIndex?`         | `number`                                                                                                                                                 | —      | —                                      |
 
 </ApiTable>
 
@@ -1532,7 +1528,7 @@ export type IRCodeBlock = IRCodeBlockFields & {
 
 ## 代码卡片
 
-#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={462}>createObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={465}>createObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1564,7 +1560,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={475}>createTypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={478}>createTypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1596,7 +1592,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={488}>createClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={491}>createClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1628,7 +1624,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={501}>createInstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={504}>createInstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1662,7 +1658,7 @@ export declare const createInstanceBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={514}>createFunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={517}>createFunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1696,7 +1692,7 @@ export declare const createFunctionBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createLogicBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={527}>createLogicBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createLogicBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={530}>createLogicBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1728,7 +1724,7 @@ export declare const createLogicBlock: (options: CodeEntityOptions<typeof Standa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={540}>createPackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={543}>createPackageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1760,7 +1756,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={553}>createModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={556}>createModuleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1792,7 +1788,7 @@ export declare const createModuleBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={446}>codeEntityProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={449}>codeEntityProviderContribution</ApiSourceLink>
 
 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
 以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
@@ -1890,13 +1886,13 @@ export type CodeBlockComposeResult =
 
 <ApiTable>
 
-| 成员                          | 类型                      | 默认值 | 说明                                                                                           |
-| ----------------------------- | ------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `readonly accentColor`        | `IRContextualColor`       | —      | 默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `colors.categorical[0]`                   |
-| `readonly codeFontFamily`     | `string`                  | —      | 签名与方法名称等代码片段使用的字体族；未自定义时回退为 `'monospace'`                           |
-| `readonly mutedTextColor`     | `IRContextualColor`       | —      | 辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `colors.semantic.guide` |
-| `readonly sectionBackground?` | `IRSurface['background']` | —      | 内容分区使用的背景样式；省略时沿用 `blockSection` 默认背景                                     |
-| `readonly textColor`          | `IRContextualColor`       | —      | 标题、成员名称与逻辑正文使用的文字颜色；未自定义时回退为 `'currentColor'`                      |
+| 成员                          | 类型                      | 默认值 | 说明                                                                                                   |
+| ----------------------------- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| `readonly accentColor`        | `IRContextualColor`       | —      | 默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `tokens.palette.categorical[0]`                   |
+| `readonly codeFontFamily`     | `string`                  | —      | 签名与方法名称等代码片段使用的字体族；未自定义时回退为 `'monospace'`                                   |
+| `readonly mutedTextColor`     | `IRContextualColor`       | —      | 辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `tokens.color.foreground.muted` |
+| `readonly sectionBackground?` | `IRSurface['background']` | —      | 内容分区使用的背景样式；省略时沿用 `blockSection` 默认背景                                             |
+| `readonly textColor`          | `IRContextualColor`       | —      | 标题、成员名称与逻辑正文使用的文字颜色；未自定义时回退为 `'currentColor'`                              |
 
 </ApiTable>
 

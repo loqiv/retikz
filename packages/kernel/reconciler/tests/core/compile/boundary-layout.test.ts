@@ -1,5 +1,5 @@
 import { createBoundaryStore } from '@retikz/core';
-import type { NodeCompileContext } from '@retikz/core';
+import type { BoundaryStore, NodeCompileContext } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { composeScopeTransform } from '../../../../core/src/compile/_shared';
@@ -22,18 +22,14 @@ const layoutOf = (
 ) => {
   const boundaries = resolveBoundaryRegistry();
   const resolution = resolveNode(source, {
-    nodeDistance: 24,
-    rootFontSize: 16,
     isInlineMathEnabled: false,
     scopeDefaults: {},
-    mode: 'light',
     shapeRegistry: shapes,
     boundaryRegistry: boundaries,
     patternRegistry: resolvePatternRegistry(),
     round: value => value,
     irPath: [],
     warn: () => {},
-    labelDistance: 12,
   });
 
   return {
@@ -215,5 +211,67 @@ describe('CompiledNodeLayout 边界/形状', () => {
 
     expect(clipped[0]).toBeGreaterThan(layout.geometry.rect.x + layout.geometry.rect.width / 2);
     expect(createBoundaryStore().getOrCreateAnchor(layout, 'right', undefined)).toEqual(clipped);
+  });
+
+  it('BoundaryStore 公开契约保持向后兼容，实现方与单参数 map 消费方均保持原语义', () => {
+    const delegate = createBoundaryStore();
+    const minimalStore: BoundaryStore = {
+      getOrCreateState: shape => delegate.getOrCreateState(shape),
+      getOrCreateAnchor: (geometry, anchor, boundary, canonicalBoundary, context) =>
+        delegate.getOrCreateAnchor(geometry, anchor, boundary, canonicalBoundary, context),
+    };
+    const layout = layoutOf({ type: 'node', id: 'a', position: [0, 0] });
+    expect(minimalStore.getOrCreateAnchor(layout, 'right')).toEqual(delegate.getOrCreateAnchor(layout, 'right'));
+
+    // 消费方通过 Array.prototype.map(store.getOrCreateState) 传入 (shape, index, array) 仍须返回共享状态引用
+    const shapes = new Map(resolveShapeRegistry());
+    shapes.set('rectangle', { ...shapes.get('rectangle')!, computeConnectionEnvelope: undefined });
+    const fallbackLayout = layoutOf({ type: 'node', position: [0, 0], boundary: 'circle' }, shapes);
+    const store = createBoundaryStore();
+    const warn = vi.fn();
+    const [state] = [fallbackLayout.shape].map(store.getOrCreateState);
+    expect(state).toBe(store.getOrCreateState(fallbackLayout.shape));
+    state.warn = warn;
+    store.getOrCreateAnchor(fallbackLayout, 'right');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('静默锚点或包络查询命中缓存后，后续正式诊断出口仍能补发，且清空手动缓存后无误报', () => {
+    const shapes = new Map(resolveShapeRegistry());
+    shapes.set('rectangle', { ...shapes.get('rectangle')!, computeConnectionEnvelope: undefined });
+    const layout = layoutOf({ type: 'node', position: [0, 0], boundary: 'circle' }, shapes);
+
+    // 1. 无 context 静默查询后，再以正式出口查询同一锚点
+    const sameAnchorStore = createBoundaryStore();
+    const sameAnchorWarn = vi.fn();
+    sameAnchorStore.getOrCreateAnchor(layout, 'right');
+    sameAnchorStore.getOrCreateAnchor(layout, 'right', undefined, undefined, { warn: sameAnchorWarn });
+    expect(sameAnchorWarn).toHaveBeenCalledTimes(1);
+
+    // 2. 无 context 静默查询后，再以正式出口查询不同方向锚点（命中 connectionEnvelopeCache）
+    const diffAnchorStore = createBoundaryStore();
+    const diffAnchorWarn = vi.fn();
+    diffAnchorStore.getOrCreateAnchor(layout, 'right');
+    diffAnchorStore.getOrCreateAnchor(layout, 'top', undefined, undefined, { warn: diffAnchorWarn });
+    expect(diffAnchorWarn).toHaveBeenCalledTimes(1);
+
+    // 3. 手动 connectionEnvelopeCache 清空后复用给具备包络能力的内置 rectangle，不产生误报
+    const sharedCache = new Map();
+    const warnAfterClear = vi.fn();
+    evaluateBoundaryPoint(layout, [100, 0], {
+      boundary: 'circle',
+      state: { connectionEnvelopeCache: sharedCache },
+    });
+    sharedCache.clear();
+    const builtinLayout = layoutOf({ type: 'node', position: [0, 0], boundary: 'circle' });
+    evaluateBoundaryPoint(builtinLayout, [100, 0], {
+      boundary: 'circle',
+      state: { connectionEnvelopeCache: sharedCache, warn: warnAfterClear },
+    });
+    evaluateBoundaryPoint(builtinLayout, [0, 100], {
+      boundary: 'circle',
+      state: { connectionEnvelopeCache: sharedCache, warn: warnAfterClear },
+    });
+    expect(warnAfterClear).not.toHaveBeenCalled();
   });
 });

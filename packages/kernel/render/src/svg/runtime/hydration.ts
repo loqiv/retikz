@@ -2,11 +2,11 @@ import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import type { SceneOccurrence } from '@retikz/reconciler';
 
-import { createContextBuilder, createLayoutPointProjector } from '../../_hydration';
+import { makeHydrationContextBuilder, makeLayoutPointProjector } from '../../_hydration';
 import type { HydrationAnimationControls, HydrationHandlers, HydrationTarget } from '../../_hydration';
 import {
-  createPublicIdPrimitivePathMap,
-  createSemanticOwnerPublicIdMap,
+  buildPublicIdPrimitivePathMap,
+  buildSemanticOwnerPublicIdMap,
   mergeRenderHandlers,
   SceneIdentityMap,
 } from '../../_runtime';
@@ -59,13 +59,13 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
 
     const scene = this.snapshot.scene;
     this.locate = event => this.locateTarget(event);
-    this.buildContext = createContextBuilder({
+    this.buildContext = makeHydrationContextBuilder({
       renderer: 'svg',
       root: this.host,
       scene,
       resolvePrimitivePaths: id => this.getOrCreatePrimitivePathsByPublicId().get(id),
       resolveElement: (event, id) => this.resolveElement(event, id),
-      resolvePoint: createLayoutPointProjector(this.host, scene.layout),
+      resolvePoint: makeLayoutPointProjector(this.host, scene.layout),
       makeAnimation: id => this.createAnimationControls(id),
     });
   }
@@ -141,11 +141,11 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
   }
 
   private getOrCreatePublicIdByOwner(): SceneIdentityMap<string> {
-    return (this.publicIdByOwnerCache ??= createSemanticOwnerPublicIdMap(this.snapshot.topology));
+    return (this.publicIdByOwnerCache ??= buildSemanticOwnerPublicIdMap(this.snapshot.topology));
   }
 
   private getOrCreatePrimitivePathsByPublicId(): ReadonlyMap<string, ReadonlyArray<PropertyPath>> {
-    return (this.primitivePathsByPublicIdCache ??= createPublicIdPrimitivePathMap(
+    return (this.primitivePathsByPublicIdCache ??= buildPublicIdPrimitivePathMap(
       this.snapshot.topology,
       this.getOrCreatePublicIdByOwner(),
     ));
@@ -220,7 +220,7 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
     };
   }
 
-  private animationsFor(id: string, includeStopped: boolean): Array<readonly [Element, Animation]> {
+  private collectAnimationsFor(id: string, includeStopped: boolean): Array<readonly [Element, Animation]> {
     this.buildPublicIdDerivedMaps();
     const elements = new Set<Element>(this.registry.idIndex.getAll(id));
     for (const owner of this.registry.animationOwnerIndex.get(id) ?? []) elements.add(owner);
@@ -262,7 +262,7 @@ export class SvgHydrationBinding implements RuntimeHydrationBinding {
     includeStopped: boolean,
     fn: (animation: Animation, element: Element) => void,
   ): void {
-    for (const [element, animation] of this.animationsFor(id, includeStopped)) {
+    for (const [element, animation] of this.collectAnimationsFor(id, includeStopped)) {
       try {
         fn(animation, element);
       } catch {

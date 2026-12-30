@@ -48,18 +48,23 @@ const isOwnKeysEqual = (
 export const isCanonicalPathEqual = (
   previous: CanonicalPath,
   current: CanonicalPath,
-  marks = true,
-  paint = true,
+  options: { includeMarks?: boolean; includePaint?: boolean } = {},
 ): boolean => {
+  const { includeMarks = true, includePaint = true } = options;
   if (previous === current) return true;
   // 先判定外观；纯换色不为整体命中再深比较整条路径
   if (
-    paint &&
+    includePaint &&
     (!isPaintResolutionEqual(previous.stroke, current.stroke) || !isPaintResolutionEqual(previous.fill, current.fill))
   )
     return false;
   return isOwnKeysEqual(previous, current, (key, left, right) => {
-    if ((!paint && PATH_PAINT_KEYS.has(key)) || (!marks && key === 'marks') || key === 'fill' || key === 'stroke')
+    if (
+      (!includePaint && PATH_PAINT_KEYS.has(key)) ||
+      (!includeMarks && key === 'marks') ||
+      key === 'fill' ||
+      key === 'stroke'
+    )
       return true;
     // schema parse 的几何、标签、标记和扩展 params 可深层重建；其余属性不递归
     if (PATH_DEEP_COMPARE_KEYS.has(key)) {

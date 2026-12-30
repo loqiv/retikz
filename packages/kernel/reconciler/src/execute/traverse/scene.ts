@@ -28,7 +28,7 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
   const { paintRegistry, clipRegistry, diagnosticCollector } = runtime.state.workspace;
   const primitives = subtree.primitives;
   const resources = { paints: paintRegistry.getResources(), clips: clipRegistry.getResources() };
-  const round = runtime.context.layout.round;
+  const round = runtime.env.layout.round;
   const { padding = DEFAULT_LAYOUT_PADDING } = runtime.context;
   if (!Number.isFinite(padding) || padding < 0) {
     throw new RetikzReconcilerError(

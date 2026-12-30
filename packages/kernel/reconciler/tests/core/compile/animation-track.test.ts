@@ -417,8 +417,8 @@ describe('交互', () => {
     const fillTrack = {
       property: 'fill' as const,
       keyframes: [
-        { at: 0, value: '#ff0000' },
-        { at: 1, value: '#0000ff' },
+        { at: 0, value: '#ff0000' as const },
+        { at: 1, value: '#0000ff' as const },
       ],
       duration: 300,
     };

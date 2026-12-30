@@ -168,7 +168,7 @@ describe('Chart Vanilla 编写', () => {
   it('在编写结果和 SSR 中保留 Core 宿主主题和主题定义', () => {
     const hostTheme = defineTheme({
       name: 'host-style',
-      resolve: () => ({ categorical: ['#123456'] }),
+      resolve: () => ({ tokens: { palette: { categorical: ['#123456'] } } }),
     });
     const result = scatterChart({
       rows,

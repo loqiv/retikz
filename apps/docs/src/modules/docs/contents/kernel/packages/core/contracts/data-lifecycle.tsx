@@ -16,7 +16,7 @@ export type DataLifecycleProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 InputXxx -> IRXxx -> CanonicalXxx -> CompiledXxx 的演进链路与包边界 */

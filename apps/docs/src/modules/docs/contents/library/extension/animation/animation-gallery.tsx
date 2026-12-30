@@ -1,4 +1,4 @@
-import type { IRElementAnimationTrack } from '@retikz/core';
+import type { IRElementAnimationTrack, CssColorValue } from '@retikz/core';
 import { blink, flash, grow, growUp, pulse, spin, wiggle } from '@retikz/extension';
 import { Layout, Node, Scope, Text } from '@retikz/react';
 import type { FC } from 'react';
@@ -6,8 +6,8 @@ import type { FC } from 'react';
 type AnimationSample = Readonly<{
   label: string;
   track: IRElementAnimationTrack;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   x: number;
   y: number;
 }>;

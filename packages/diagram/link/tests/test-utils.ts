@@ -4,6 +4,7 @@ import type {
   CoreDependencyProvider,
   IRChild,
   IRScope,
+  IRTheme,
   LayoutProposal,
   ThemeDefinition,
 } from '@retikz/core';
@@ -103,12 +104,14 @@ type TestFoundationSource = Readonly<{
   drawing: IRChild;
 }>;
 
-type TestFoundationHost = Pick<IRScope, 'theme' | 'defaults' | 'clip'>;
+type TestFoundationHost = Pick<IRScope, 'defaults' | 'clip'>;
 
 /** test-only Foundation compile 选项 */
 export type TestFoundationCompileOptions = Readonly<{
-  /** 测试宿主作用域的主题、默认值与裁剪输入 */
+  /** 测试宿主作用域的默认值与裁剪输入 */
   host?: TestFoundationHost;
+  /** 测试场景根级主题 */
+  theme?: IRTheme;
   /** 用于构造 Foundation provider 的定义选项 */
   diagram?: LinkDefinitionOptions;
   /** 测试编译使用的 Core 主题样式定义 */
@@ -146,7 +149,7 @@ export const compileTestDiagramFoundation = (
   const child: IRChild = options.host === undefined ? root : { type: 'scope', ...options.host, children: [root] };
 
   return compileTestResultWithArtifacts(
-    { version: 1, type: 'scene', children: [child] },
+    { version: 1, type: 'scene', ...(options.theme === undefined ? {} : { theme: options.theme }), children: [child] },
     {
       ...definitions,
       themeDefinitions: options.themeDefinitions,

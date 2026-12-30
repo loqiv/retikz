@@ -1,5 +1,5 @@
+import { mergeThemes } from '@retikz/core';
 import type { IRTheme, ThemeDefinition } from '@retikz/core';
-import { mergeDefinedProperties } from '@retikz/foundation';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext, useMemo } from 'react';
 
@@ -18,12 +18,6 @@ const ThemeContext: Context<IRTheme | undefined> = createContext<IRTheme | undef
 
 /** 子树 `<Layout>` 可继承的主题风格定义上下文 */
 const ThemeDefinitionsContext = createContext<ReadonlyArray<ThemeDefinition> | undefined>(undefined);
-
-/** 按字段合并嵌套的主题覆盖配置，未声明字段继续继承上层值 */
-export const mergeThemeOverlays = (...layers: ReadonlyArray<IRTheme | undefined>): IRTheme | undefined => {
-  const merged = mergeDefinedProperties<IRTheme>(layers);
-  return merged.name === undefined && merged.mode === undefined ? undefined : merged;
-};
 
 /**
  * 读取最近一层上下文提供的主题覆盖配置
@@ -56,7 +50,7 @@ export const ThemeProvider: FC<ThemeProviderProps> = props => {
   const { theme, themeDefinitions, children } = props;
   const parentTheme = useTheme();
   const parentThemeDefinitions = useThemeDefinitions();
-  const mergedTheme = useMemo(() => mergeThemeOverlays(parentTheme, theme), [parentTheme, theme]);
+  const mergedTheme = useMemo(() => mergeThemes(parentTheme, theme), [parentTheme, theme]);
   const mergedThemeDefinitions = useMemo(
     () => mergeThemeDefinitions(parentThemeDefinitions, themeDefinitions),
     [parentThemeDefinitions, themeDefinitions],

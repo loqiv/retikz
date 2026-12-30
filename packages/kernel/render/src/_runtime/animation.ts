@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive, SceneResources } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene, ScenePrimitive, SceneResources } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
@@ -37,7 +37,7 @@ export const diffCommitAnimations = (
   const changes: Array<AnimationChange> = [];
   const tracks = (primitive: ScenePrimitive | undefined, resources: SceneResources) => {
     if (!primitive || !doesPrimitiveUsePaintContent(primitive)) return primitive?.animations;
-    const result: Array<IRAnimationTrack> = [];
+    const result: Array<CanonicalAnimationTrack> = [];
     visitSceneContent({ primitives: [primitive], resources }, item => {
       if (item.animations) for (const track of item.animations) result.push(track);
     });

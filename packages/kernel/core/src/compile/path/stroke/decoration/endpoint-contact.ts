@@ -4,7 +4,7 @@ import { getPathArrowPlacement } from '../../../../contract';
 import type { CompiledArrowEnd, PathCommand } from '../../../../contract';
 import type { IRPosition } from '../../../../schemas';
 import type { StrokeCommandOccurrence } from '../geometry';
-import { createStrokePathGeometry, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
+import { buildStrokePathGeometry, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
 
 /** 路径首尾箭头 */
 export type EndpointArrowSpecs = {
@@ -160,7 +160,7 @@ export const shortenEndpointContacts = (
   if (shrinkStart === 0 && shrinkEnd === 0) {
     return {};
   }
-  const occurrences = createStrokePathGeometry(
+  const occurrences = buildStrokePathGeometry(
     commands,
     commands.map(() => 0),
   ).occurrences.filter(item => item.command.kind !== 'close' || item.logicalEnd > item.logicalStart);

@@ -16,7 +16,7 @@ export type PipelineOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示从作者输入经规范化、Reconciler 与 Core 编译到 Render 输出的跨包主链 */

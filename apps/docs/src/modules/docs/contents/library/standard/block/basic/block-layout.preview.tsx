@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 import {
   Block,
@@ -10,7 +11,7 @@ import {
 } from '@retikz/standard-react/block';
 
 export type BlockLayoutPreviewValues = {
-  color: string;
+  color: CssColorValue;
   showNote: boolean;
   fieldDirection: 'row' | 'column';
   columnRatio: '1:2' | '1:1' | '2:3';

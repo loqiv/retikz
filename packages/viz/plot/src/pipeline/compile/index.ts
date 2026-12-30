@@ -1,4 +1,10 @@
-export type { CompiledPlotPlan, CompiledRootMarkEntry, CompiledRootPlan } from './compile';
+export type {
+  CompiledPlotPlan,
+  CompiledRootMarkEntry,
+  CompiledRootPlan,
+  DeclaredCustomChannelSummary,
+  DeclaredMarkSummary,
+} from './compile';
 export { compilePlotCandidate } from './compile';
 export type {
   CompiledFacetHeader,
@@ -8,7 +14,7 @@ export type {
   CompiledScopedFrame,
 } from './coordinate';
 export { hasPlotArea, plotAreaGeometryOf } from './coordinate';
-export { applyMarkTransforms, getPlotDataExecution, preparePlotRegistries, prepareRows } from './data';
+export { getPlotDataExecution, preparePlotRegistries, prepareRows } from './data';
 export { assertPreparedPlotDataMatchesScopes, preparePlotDataScopes, preparePlotLineageData } from './data-scopes';
 export type {
   CompiledLegend,
@@ -52,10 +58,10 @@ export {
 export { calculateMarkPlacementRangeOverrides, executeMarkPlacement } from './placement';
 export { plotMarkTransformsOf, preparePlotData } from './preparation';
 export type {
-  PlotDefinitions,
+  PlotCompileDefinitions,
+  PlotCompileLayoutOptions,
+  PlotCompileOptions,
   PlotImplementations,
-  PlotLayoutOptions,
   PlotLayoutOverrides,
-  PlotsLoweringOptions,
   PreparedPlotRegistries,
 } from './types';

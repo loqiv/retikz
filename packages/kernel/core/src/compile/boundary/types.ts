@@ -67,7 +67,7 @@ export type BoundaryVisualResolution = {
 
 /** 编译调用持有的连接面状态查询能力，不进入布局结果 */
 export type BoundaryStore = {
-  /** 按共享的形状绑定获取或创建状态，布局前与布局投影后使用同一身份 */
+  /** 按共享的形状绑定获取或创建状态，同一编译内复用包络缓存与告警去重 */
   getOrCreateState: (shape: CanonicalNodeShape) => BoundaryState;
   /** 当前编译内缓存最终几何的锚点；诊断覆盖只作用于本次求值，不修改共享状态 */
   getOrCreateAnchor: (

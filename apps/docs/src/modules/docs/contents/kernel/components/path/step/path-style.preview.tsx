@@ -1,8 +1,9 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Path, Step } from '@retikz/react';
 
 /** 图形参数 */
 export type PathStylePreviewValues = {
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   dashed: boolean;
   dashOffset: number;

@@ -325,6 +325,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '持久化的单个 Grid 方向线条配置': 'Persistent line configuration for one Grid direction',
   产生该产物的最终编译位置定位符: 'Final compilation occurrence locator that produced this artifact',
   组件产出的领域数据: 'Domain payload emitted by the composite',
+  '从父提案扣除内边距，得到内容提案': 'Subtract padding from the parent proposal to obtain the content proposal',
+  '面板盒模型与装饰配置（仅读取内边距参与扣减）': 'Panel box model and decoration (only padding is read)',
+  '当精确提案或范围上限小于面板内边距时抛出 `RetikzStandardError`（错误码 `PipelineInvariant`）':
+    'Throws `RetikzStandardError` (`PipelineInvariant`) when an exact proposal or range upper bound is smaller than padding',
+  '仅控制内容提案、外框和装饰的面板配置，不含子项与作用域':
+    'Panel configuration controlling only content proposal, outer frame, and decoration, without child or scope fields',
 };
 
 /** Node 与 Path 的继承字段复用各自的人工译文 */

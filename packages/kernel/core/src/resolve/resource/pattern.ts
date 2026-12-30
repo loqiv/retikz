@@ -1,8 +1,16 @@
+import type { PropertyPath } from '@retikz/foundation';
+
 import type { IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
+import type { ResolvedThemeTokens } from '../../shared';
 import { resolveGraphicOpacity, resolveDropShadow, resolveDashPattern } from '../style';
+import { resolveColorToken, resolveStrokeToken } from '../theme-tokens';
 import type { PatternLineResolution, InputPaintResolution } from './types';
 
-type BindStroke = (paint: IRPaintValue | undefined, color: string) => InputPaintResolution | undefined;
+type BindStroke = (
+  paint: IRPaintValue | undefined,
+  color: string,
+  channel?: 'fill' | 'stroke',
+) => InputPaintResolution | undefined;
 
 const hasOwn = (value: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(value, key);
 
@@ -22,21 +30,29 @@ const lineStyleInputOf = (spec: IRPatternPaint): IRPatternLineStyle => ({
   ...(spec.lineJoin === undefined ? {} : { lineJoin: spec.lineJoin }),
 });
 
-/** 在基础线型上应用局部覆盖；显式提供虚线相关字段时重新解析虚线，解析为空则清除继承值 */
+/** 在基础线型上应用局部覆盖并物化其中的颜色、线宽与投影 Token */
 export const resolvePatternLineStyle = (
   base: PatternLineResolution,
   override: IRPatternLineStyle,
   bindStroke: BindStroke,
+  tokens: ResolvedThemeTokens,
+  fieldPath: PropertyPath,
 ): PatternLineResolution => {
   const resolved: PatternLineResolution = {
     ...base,
   };
-  if (override.stroke !== undefined) resolved.stroke = bindStroke(override.stroke, override.color ?? base.color);
+  const nextColor =
+    override.color === undefined ? base.color : resolveColorToken(override.color, tokens, [...fieldPath, 'color']);
+  if (override.color !== undefined) resolved.color = nextColor;
+  if (override.stroke !== undefined) resolved.stroke = bindStroke(override.stroke, nextColor);
   if (override.opacity !== undefined) resolved.opacity = override.opacity;
-  if (override.shadow !== undefined) resolved.shadow = resolveDropShadow(override.shadow);
+  if (override.shadow !== undefined) {
+    resolved.shadow = resolveDropShadow(override.shadow, tokens, [...fieldPath, 'shadow']);
+  }
   if (override.blendMode !== undefined) resolved.blendMode = override.blendMode;
-  if (override.color !== undefined) resolved.color = override.color;
-  if (override.strokeWidth !== undefined) resolved.strokeWidth = override.strokeWidth;
+  if (override.strokeWidth !== undefined) {
+    resolved.strokeWidth = resolveStrokeToken(override.strokeWidth, tokens.stroke, [...fieldPath, 'strokeWidth']);
+  }
   if (override.dashOffset !== undefined) resolved.dashOffset = override.dashOffset;
   if (override.lineCap !== undefined) resolved.lineCap = override.lineCap;
   if (override.lineJoin !== undefined) resolved.lineJoin = override.lineJoin;
@@ -54,9 +70,13 @@ export const resolvePatternBaseStyle = (
   spec: IRPatternPaint,
   defaultColor: string,
   bindStroke: BindStroke,
+  tokens: ResolvedThemeTokens,
+  fieldPath: PropertyPath,
 ): PatternLineResolution =>
   resolvePatternLineStyle(
     { color: defaultColor, strokeOpacity: resolveGraphicOpacity(spec.opacity).strokeOpacity },
     lineStyleInputOf(spec),
     bindStroke,
+    tokens,
+    fieldPath,
   );

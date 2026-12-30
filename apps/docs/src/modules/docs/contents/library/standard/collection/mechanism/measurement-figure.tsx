@@ -14,8 +14,8 @@ const MeasurementFigure: FC<MeasurementFigureProps> = props => {
   const { lang = 'zh' } = props;
   const t = measurementFigureI18n[lang];
   const samples = [
-    { name: 'A', width: 40, height: 24, color: 'dodgerblue' },
-    { name: 'Bbbb', width: 80, height: 36, color: 'darkorange' },
+    { name: 'A', width: 40, height: 24, color: 'dodgerblue' as const },
+    { name: 'Bbbb', width: 80, height: 36, color: 'darkorange' as const },
   ];
   return (
     <Layout style={{ maxWidth: '100%', height: 'auto' }}>

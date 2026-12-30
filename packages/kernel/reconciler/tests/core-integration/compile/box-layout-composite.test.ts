@@ -394,7 +394,7 @@ describe('盒子 Layout 综合契约', () => {
         layout: { allocationBounds: { x: 0, y: 0, width: 10, height: 10 }, outputInput: undefined },
       }),
       compose: (_source, _chosen, _ctx) => ({
-        children: [{ type: 'node', position: [100, 100], minimumSize: 10, padding: 0, margin: 0 }],
+        children: [{ type: 'node', position: [100, 100], layout: { minimumSize: 10, padding: 0, margin: 0 } }],
       }),
     });
     const parent = defineComposite({

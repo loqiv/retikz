@@ -100,7 +100,7 @@ class SvgAnimationGroup {
   get time(): number {
     if (!this.active || this.cleanupStarted) return 0;
     if (this.childControls.length > 0) return this.childControls[0].time;
-    return Number(this.cssAnimations().at(0)?.currentTime ?? 0);
+    return Number(this.collectCssAnimations().at(0)?.currentTime ?? 0);
   }
 
   get isRunning(): boolean {
@@ -108,7 +108,7 @@ class SvgAnimationGroup {
       this.active &&
       !this.cleanupStarted &&
       (this.childControls.some(control => control.isRunning) ||
-        this.cssAnimations().some(animation => animation.playState === 'running'))
+        this.collectCssAnimations().some(animation => animation.playState === 'running'))
     );
   }
 
@@ -147,19 +147,19 @@ class SvgAnimationGroup {
   play(): void {
     if (!this.active || this.cleanupStarted) return;
     this.childControls.forEach(control => control.play());
-    for (const animation of this.cssAnimations()) animation.play();
+    for (const animation of this.collectCssAnimations()) animation.play();
   }
 
   pause(): void {
     if (!this.active || this.cleanupStarted) return;
     this.childControls.forEach(control => control.pause());
-    for (const animation of this.cssAnimations()) animation.pause();
+    for (const animation of this.collectCssAnimations()) animation.pause();
   }
 
   seek(timeMs: number): void {
     if (!this.active || this.cleanupStarted) return;
     this.childControls.forEach(control => control.seek(timeMs));
-    for (const animation of this.cssAnimations()) animation.currentTime = timeMs;
+    for (const animation of this.collectCssAnimations()) animation.currentTime = timeMs;
   }
 
   dispose(): void {
@@ -173,7 +173,7 @@ class SvgAnimationGroup {
       runBestEffortCleanup([
         ...this.childControls.map(control => () => control.dispose()),
         () => {
-          runBestEffortCleanup(this.cssAnimations().map(animation => () => animation.cancel()));
+          runBestEffortCleanup(this.collectCssAnimations().map(animation => () => animation.cancel()));
         },
       ]);
       this.cleanupComplete = true;
@@ -182,7 +182,7 @@ class SvgAnimationGroup {
     }
   }
 
-  private cssAnimations(): Array<Animation> {
+  private collectCssAnimations(): Array<Animation> {
     return collectCssAnimations(this.cssAnimatedElements, this.waapiElements);
   }
 }

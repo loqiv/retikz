@@ -45,8 +45,13 @@ const ir: IRScene = {
 const academicTheme = defineTheme({
   name: 'academic',
   resolve: () => ({
-    semantic: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00', guide: '#666666' },
-    categorical: ['#112233'],
+    tokens: {
+      color: {
+        foreground: { muted: '#666666' },
+        status: { error: '#aa0000', success: '#00aa00', warning: '#aaaa00' },
+      },
+      palette: { categorical: ['#112233'] },
+    },
   }),
 });
 
@@ -61,6 +66,8 @@ describe('Tier 2 composite —— renderer 对照', () => {
     expect(scene).not.toHaveProperty('theme');
     expect(svg).toContain('<rect');
     expect(svg).toContain('fill="#123456"');
-    expect(ctx.calls).toContainEqual(expect.objectContaining({ name: 'fill', fillStyle: '#123456' }));
+    expect(
+      ctx.calls.some(call => (call.name === 'fill' || call.name === 'fillRect') && call.fillStyle === '#123456'),
+    ).toBe(true);
   });
 });

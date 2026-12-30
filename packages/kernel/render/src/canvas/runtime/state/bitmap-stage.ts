@@ -6,7 +6,6 @@ import type {
   CanvasRendererOptions,
   InputRenderRuntimeConfig,
   PreparedSceneFrame,
-  RenderAnimationConfig,
   SceneRuntimeSnapshot,
 } from '../../../_runtime';
 import type {
@@ -26,18 +25,22 @@ import {
 import type { CanvasDisplayItem } from './display-list';
 import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
 
+type CommittedBitmapView = Readonly<{
+  snapshot: SceneRuntimeSnapshot | undefined;
+  bitmap: HTMLCanvasElement | undefined;
+  config: InputRenderRuntimeConfig | undefined;
+  displayList: ReadonlyArray<CanvasDisplayItem> | undefined;
+  hostStyle: CanvasHostStyle | undefined;
+}>;
+
 type InputPrepareCanvasBitmapStage = {
   host: HTMLCanvasElement;
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
   options: CanvasRendererOptions;
-  currentSnapshot: SceneRuntimeSnapshot | undefined;
-  currentBitmap: HTMLCanvasElement | undefined;
-  currentPaintConfig: RenderAnimationConfig | undefined;
-  currentDisplayList: ReadonlyArray<CanvasDisplayItem> | undefined;
-  currentHostStyle: CanvasHostStyle | undefined;
-  candidateTime: number | undefined;
+  committed: CommittedBitmapView;
+  time: number | undefined;
   animationFrame: CanvasAnimationFrame | undefined;
   getImage: CanvasImageResolver;
   rootOf: PreparedSceneFrame['rootOf'];
@@ -54,24 +57,16 @@ export type PreparedCanvasBitmapStage = {
   rollbackBitmap: HTMLCanvasElement | undefined;
 };
 
-/** 判定复用、增量脏区或全量离屏绘制，并按需捕获回滚像素 */
+/** 判定复用、增量脏区或全量离屏绘制，并按需捕获回滚像素（仅同步读取 `committed`，不保留其可变引用） */
 export const prepareCanvasBitmapStage = (input: InputPrepareCanvasBitmapStage): PreparedCanvasBitmapStage => {
+  const { host, patch, snapshot, config, options, committed, time, animationFrame, getImage, rootOf } = input;
   const {
-    host,
-    patch,
-    snapshot,
-    config,
-    options,
-    currentSnapshot,
-    currentBitmap,
-    currentPaintConfig,
-    currentDisplayList,
-    currentHostStyle,
-    candidateTime,
-    animationFrame,
-    getImage,
-    rootOf,
-  } = input;
+    snapshot: currentSnapshot,
+    bitmap: currentBitmap,
+    config: currentConfig,
+    displayList: currentDisplayList,
+    hostStyle: currentHostStyle,
+  } = committed;
 
   const targetSize = calculateCanvasBitmapSize(snapshot.scene.layout, config, options.devicePixelRatio);
   const isBitmapSizeStable =
@@ -87,7 +82,7 @@ export const prepareCanvasBitmapStage = (input: InputPrepareCanvasBitmapStage): 
     currentBitmap !== undefined &&
     isBitmapSizeStable &&
     currentSnapshot?.scene === snapshot.scene &&
-    isJsonStructurallyEqual(currentPaintConfig, config.animation) &&
+    isJsonStructurallyEqual(currentConfig?.animation, config.animation) &&
     isHostStyleStable;
 
   const displayUpdate =
@@ -95,18 +90,15 @@ export const prepareCanvasBitmapStage = (input: InputPrepareCanvasBitmapStage): 
       ? undefined
       : prepareDisplayListUpdate(currentDisplayList, patch, rootOf);
 
+  const renderBase = { host, snapshot, config, hostStyle, time, getImage };
+
   // display list 会拒绝任意层级的 animation，dirty rollback 因而可安全读取 committed bitmap
   const incrementalBitmap =
     displayUpdate !== undefined && currentBitmap !== undefined
       ? createDirtyBitmap({
-          host,
+          ...renderBase,
           committedBitmap: currentBitmap,
-          snapshot,
-          config,
           devicePixelRatio: options.devicePixelRatio,
-          hostStyle,
-          time: candidateTime,
-          getImage,
           dirtyBounds: displayUpdate.dirty,
           selectPrimitives: repaintBounds => {
             const primitives = [];
@@ -124,16 +116,7 @@ export const prepareCanvasBitmapStage = (input: InputPrepareCanvasBitmapStage): 
       ? incrementalBitmap.bitmap
       : incrementalBitmap?.kind === 'offscreen'
         ? currentBitmap
-        : createBitmap({
-            host,
-            size: targetSize,
-            snapshot,
-            config,
-            hostStyle,
-            time: candidateTime,
-            animationFrame,
-            getImage,
-          });
+        : createBitmap({ ...renderBase, size: targetSize, animationFrame });
 
   const candidateDisplayList = shouldReuseBitmap
     ? currentDisplayList

@@ -118,28 +118,33 @@ export type PlotScaleLineage = {
 };
 
 /** 绘图坐标系与多视图组合的溯源摘要 */
-export type PlotViewLineage = {
-  /** 坐标系类型 */
-  coordinateType?: string;
-  /** 是否声明了多视图结构 */
-  hasView: boolean;
-  /** 组合结构中声明的坐标视图标识列表 */
-  coordinateViews?: Array<string>;
-  /** 组合结构中声明的分面排列摘要 */
-  facets?: Array<{
-    /** 分面排列标识 */
-    id: string;
-    /** 分面排列暴露的逻辑坐标视图标识 */
-    view: string;
-  }>;
-  /** 组合结构中声明的共享轨道排列摘要 */
-  tracks?: Array<{
-    /** 共享轨道排列标识 */
-    id: string;
-    /** 该排列包含的轨道数量 */
-    count: number;
-  }>;
-};
+export type PlotViewLineage =
+  | {
+      /** 视图结构种类：单坐标系简写 */
+      kind: 'single';
+      /** 坐标系类型 */
+      coordinateType?: string;
+    }
+  | {
+      /** 视图结构种类：显式多视图、分面或轨道组合 */
+      kind: 'view';
+      /** 组合结构中声明的坐标视图标识列表 */
+      coordinateViews?: Array<string>;
+      /** 组合结构中声明的分面排列摘要 */
+      facets?: Array<{
+        /** 分面排列标识 */
+        id: string;
+        /** 分面排列暴露的逻辑坐标视图标识 */
+        view: string;
+      }>;
+      /** 组合结构中声明的共享轨道排列摘要 */
+      tracks?: Array<{
+        /** 共享轨道排列标识 */
+        id: string;
+        /** 该排列包含的轨道数量 */
+        count: number;
+      }>;
+    };
 
 /** Plot 一次下沉执行产出的完整溯源记录 */
 export type PlotLineageRun = {

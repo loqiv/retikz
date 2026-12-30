@@ -16,7 +16,7 @@ export type CompositeEvalFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示复合组件绑定、回调、可选测量/隔离试算、原子预检与最终提交主链 */

@@ -3,7 +3,7 @@ import type { FC } from 'react';
 
 const Demo: FC = () => (
   <Layout>
-    <Node position={[0, 0]} layout={{ minimumSize: 80 }} style={{ fill: 'steelblue', shadow: 'md' }} />
+    <Node position={[0, 0]} layout={{ minimumSize: 80 }} style={{ fill: 'steelblue', shadow: '$shadow.md' }} />
   </Layout>
 );
 export default Demo;

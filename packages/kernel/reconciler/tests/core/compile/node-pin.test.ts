@@ -58,10 +58,10 @@ describe('pin 引线样式', () => {
     expect(paths[0].dashPattern).toEqual([2, 2]);
   });
 
-  it('pin:true 引线 stroke 缺省继承 currentColor', () => {
+  it('pin:true 引线 stroke 缺省继承节点文字默认色', () => {
     const paths = compileNode({ text: 'x', position: 'top', pin: true });
 
-    expect(paths[0].stroke).toBe('currentColor');
+    expect(paths[0].stroke).toBe('#09090b');
   });
 });
 

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import { Arc, Circle, Sector } from '@retikz/standard-react/shape';
 
@@ -20,8 +21,8 @@ export type ArcSectorPlaygroundPreviewValues = {
   startAngle: number;
   endAngle: number;
   arcClose: 'open' | 'chord' | 'sector';
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
 };
 
 /** 绘制示例图形 */

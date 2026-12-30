@@ -7,7 +7,7 @@ description: 纵贯 Path 在 Core 中的声明解析与编译流程：路径定�
 
 ## 数据结构与转换主链
 
-一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={145}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={341}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={181}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={161}>`CompiledPath`</ApiSourceLink>：
+一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={143}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={355}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={184}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={159}>`CompiledPath`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="作者声明的路径步骤、装饰与样式简写">
@@ -85,23 +85,23 @@ CompiledPath
 
 ## 声明解析：策略断言、定义绑定与按需装饰
 
-在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={474}>`resolvePath`</ApiSourceLink> 沿四步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再绑定 `PathDefinition` 决定是否因自定义 Schema 改写而补跑混色，最后规范步骤并仅对内置 `stroke` 立即绑定箭头与标记：
+在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={634}>`resolvePath`</ApiSourceLink> 沿四步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再绑定 `PathDefinition` 决定是否因自定义 Schema 改写而补跑混色，最后规范步骤并仅对内置 `stroke` 立即绑定箭头与标记：
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
-对应到输入结构、<ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={285}>`PathResolveContext`</ApiSourceLink> 与 <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={28}>`resolvePathDefinition`</ApiSourceLink> 查表逻辑如下：
+对应到输入结构、<ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={301}>`PathResolveContext`</ApiSourceLink> 与 <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={28}>`resolvePathDefinition`</ApiSourceLink> 查表逻辑如下：
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 
-| 确定化步骤             | 核心处理                                                                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **装饰色与特性检查**   | 同步解析路径主体、端点箭头、步骤/路径标签与沿线图形标记（`marks`）的上下文色，并确认仅无填充的内置 `stroke` 启用标签自动断线                                                           |
-| **定义绑定与快慢路径** | 按 `kind`（默认 `'stroke'`）查找路径定义；送入定义 Schema 前经 `providerElementPayload` 剥离外层 `paintOnly` / `pointerEvents`，内置描边沿用前一步色值，自定义路径若改写字段则补跑混色 |
-| **规范化与按需绑装饰** | 统一 `label` / `marks` 数组形态并解析填充/描边绘制样式；**只有内置 `stroke`** 立即绑定箭头与标记定义，自定义路径保持轻量                                                               |
+| 确定化步骤             | 核心处理                                                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **装饰色与特性检查**   | 同步解析路径主体、端点箭头、步骤/路径标签与沿线图形标记（`marks`）的上下文色，并确认仅无填充的内置 `stroke` 启用标签自动断线                                                                  |
+| **定义绑定与快慢路径** | 按 `kind`（默认 `'stroke'`）查找路径定义；送入定义 Schema 前经 `extractProviderElementPayload` 剥离外层 `paintOnly` / `pointerEvents`，内置描边沿用前一步色值，自定义路径若改写字段则补跑混色 |
+| **规范化与按需绑装饰** | 统一 `label` / `marks` 数组形态并解析填充/描边绘制样式；**只有内置 `stroke`** 立即绑定箭头与标记定义，自定义路径保持轻量                                                                      |
 
 ## 编译求值：目标绑定、宿主协议与切片跳过
 
-路径编译由同级入口 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={30}>`layoutPath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> 驱动：只求尺寸与占位时，调用方直接调 `layoutPath`（不接收 `registerPaint` / `registerClipPath`），由 <ApiSourceLink label="createPathLayoutContext" path="packages/kernel/core/src/compile/path/host/layout.ts" startLine={95}>`createPathLayoutContext`</ApiSourceLink> 提供纯几何与部件布局能力，计算并冻结宿主 `rotate`/`scale` 变换及 `boundsPoints`；正式绘制时，再把返回值作为 `prepared` 传给 `compilePath`，将同一份私有输入与部件选择交给 `definition.emit`。
+路径编译由同级入口 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={30}>`layoutPath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> 驱动：只求尺寸与占位时，调用方直接调 `layoutPath`（不接收 `registerPaint` / `registerClipPath`），由 <ApiSourceLink label="createPathLayoutContext" path="packages/kernel/core/src/compile/path/host/layout.ts" startLine={104}>`createPathLayoutContext`</ApiSourceLink> 提供纯几何与部件布局能力，计算并冻结宿主 `rotate`/`scale` 变换及 `boundsPoints`；正式绘制时，再把返回值作为 `prepared` 传给 `compilePath`，将同一份私有输入与部件选择交给 `definition.emit`。
 
 <ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
 
@@ -123,7 +123,7 @@ CompiledPath
 
 ### `bindPathTargets`：属性路径索引与游标延迟展开
 
-函数 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={173}>`bindPathTargets`</ApiSourceLink> 在引用就绪后消费 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> 的七类目标，产出 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={131}>`BoundPathResolution`</ApiSourceLink>：
+函数 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={156}>`bindPathTargets`</ApiSourceLink> 在引用就绪后消费 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> 的七类目标，产出 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={129}>`BoundPathResolution`</ApiSourceLink>：
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 
@@ -132,7 +132,7 @@ CompiledPath
 
 ### `emitDefinedPath`：受控宿主边界与输出快照
 
-函数 <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={45}>`emitDefinedPath`</ApiSourceLink> 为内置 `stroke` 与自定义路径 `kind` 提供统一的受控执行边界，并把产出整理为稳定输出：
+函数 <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={46}>`emitDefinedPath`</ApiSourceLink> 为内置 `stroke` 与自定义路径 `kind` 提供统一的受控执行边界，并把产出整理为稳定输出：
 
 <ComponentPreview files="path-emit-defined" mode="simple" type="flow" />
 宿主为内置与自定义图元统一应用整条路径的旋转、缩放与元数据。布局返回 `null`

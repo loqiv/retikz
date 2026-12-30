@@ -5,6 +5,9 @@ import { hasSceneAnimations } from '../../_animation';
 import type { HydrationController } from '../../_hydration';
 import {
   diffCommitAnimations,
+  hasSameHandlerContributions,
+  prepareHydrationOnlyCommit,
+  prepareSnapshotCommit,
   RendererExecutor,
   RenderMode,
   runBestEffortCleanup,
@@ -17,12 +20,12 @@ import type {
   RendererReceipt,
   SceneRuntimeSnapshot,
 } from '../../_runtime';
-import { prepareRuntimeSceneContent } from '../../_shared';
+import { prepareSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { CanvasAnimationCandidate, CanvasAnimationState } from './animation';
 import { createCanvasAnimation } from './animation';
-import type { CanvasHitCache } from './hydration';
-import { CanvasHydrationBinding } from './hydration';
+import type { CanvasHitCache, CanvasHydrationBinding } from './hydration';
+import { createCanvasHydrationBinding } from './hydration';
 import type { CanvasDisplayItem, PreparedCanvasBitmapStage } from './state';
 import { prepareCanvasBitmapStage } from './state';
 import type { CanvasHostStyle, CanvasImageResolver, CanvasImageStage } from './surface';
@@ -123,20 +126,7 @@ class CanvasRenderer {
           this.host.height === size.height &&
           isJsonStructurallyEqual(this.committed.hostStyle, readCanvasHostStyle(this.host))
         ) {
-          if (configUnchanged) {
-            const before = this.committed.snapshot;
-            let committed = false;
-            return {
-              commit: () => {
-                this.committed.snapshot = snapshot;
-                committed = true;
-              },
-              rollback: () => {
-                if (committed) this.committed.snapshot = before;
-              },
-              dispose: () => undefined,
-            };
-          }
+          if (configUnchanged) return prepareSnapshotCommit(this.committed, snapshot);
 
           // 1b. 仅水合/回调配置变更：零位图、零图片 stage、零动画时钟抖动
           return this.prepareHydrationOnlyCommit(snapshot, config);
@@ -155,7 +145,7 @@ class CanvasRenderer {
         config.animation?.enabled !== false &&
         config.animation?.snapshotAt === undefined &&
         isJsonStructurallyEqual(this.committed.config?.animation, config.animation) &&
-        hasSceneAnimations(prepareRuntimeSceneContent(snapshot.scene));
+        (prepareSceneContent(snapshot.scene), hasSceneAnimations(snapshot.scene));
       const canReuseHitCache = isEmptyPatch && this.committed.snapshot?.scene === snapshot.scene;
       const candidateTime = shouldReuseAnimation
         ? this.committed.animation?.controls.time
@@ -174,12 +164,8 @@ class CanvasRenderer {
         snapshot,
         config,
         options: this.options,
-        currentSnapshot: this.committed.snapshot,
-        currentBitmap: this.committed.bitmap,
-        currentPaintConfig: this.committed.config?.animation,
-        currentDisplayList: this.committed.displayList,
-        currentHostStyle: this.committed.hostStyle,
-        candidateTime,
+        committed: this.committed,
+        time: candidateTime,
         animationFrame: animationCandidate,
         getImage: imageStage.getImage,
         rootOf: frame.rootOf,
@@ -245,27 +231,21 @@ class CanvasRenderer {
     config: InputRenderRuntimeConfig,
   ): ReconcilerPreparedCommit {
     const previousSnapshot = this.committed.snapshot;
-    const previousHydration = this.committed.hydration;
     const previousBinding = this.committed.hydrationBinding;
     const previousHitCache = this.committed.hitCache;
-    const previousConfig = this.committed.config;
     const reusableUserHandlers =
-      previousBinding !== undefined &&
-      isObjectPropertiesEqual(previousConfig?.handlerContributions, config.handlerContributions, { depth: 4 })
+      previousBinding !== undefined && hasSameHandlerContributions(this.committed.config, config)
         ? previousBinding.userHandlers
         : undefined;
-    const hydrationTx = new RuntimeHydrationTransaction({
+
+    return prepareHydrationOnlyCommit({
       host: this.host,
       renderer: RenderMode.Canvas,
-      existing: previousHydration,
-      previousBinding,
-    });
-
-    let committed = false;
-
-    return {
-      commit: () => {
-        const prepared = CanvasHydrationBinding.create({
+      committed: this.committed,
+      snapshot,
+      config,
+      createBinding: () => {
+        const prepared = createCanvasHydrationBinding({
           host: this.host,
           snapshot,
           config,
@@ -274,30 +254,15 @@ class CanvasRenderer {
           canReuseHitCache: previousSnapshot?.scene === snapshot.scene,
           reusableUserHandlers,
         });
-        const hydration = hydrationTx.apply(prepared.binding);
-        this.committed.snapshot = snapshot;
-        this.committed.hydration = hydration;
-        this.committed.hydrationBinding = prepared.binding;
-        this.committed.hitCache = prepared.hitCache;
-        this.committed.config = config;
-        committed = true;
+        return { binding: prepared.binding, extra: prepared.hitCache };
       },
-      rollback: () => {
-        runBestEffortCleanup([
-          () => hydrationTx.disposeCandidate(),
-          () => {
-            if (!committed) return;
-            this.committed.snapshot = previousSnapshot;
-            this.committed.hydration = previousHydration;
-            this.committed.hydrationBinding = previousBinding;
-            this.committed.hitCache = previousHitCache;
-            this.committed.config = previousConfig;
-          },
-          () => hydrationTx.restorePrevious(),
-        ]);
+      applyExtra: hitCache => {
+        this.committed.hitCache = hitCache;
+        return () => {
+          this.committed.hitCache = previousHitCache;
+        };
       },
-      dispose: () => undefined,
-    };
+    });
   }
 
   private prepareFullOrIncrementalCommit(input: InputFullOrIncrementalCommit): ReconcilerPreparedCommit {
@@ -315,8 +280,7 @@ class CanvasRenderer {
     const previous: CommittedCanvasState = { ...this.committed };
     const previousHostSize = { width: this.host.width, height: this.host.height };
     const reusableUserHandlers =
-      previous.hydrationBinding !== undefined &&
-      isObjectPropertiesEqual(previous.config?.handlerContributions, config.handlerContributions, { depth: 4 })
+      previous.hydrationBinding !== undefined && hasSameHandlerContributions(previous.config, config)
         ? previous.hydrationBinding.userHandlers
         : undefined;
     const hydrationTx = new RuntimeHydrationTransaction({
@@ -392,7 +356,7 @@ class CanvasRenderer {
           previousAnimationRunning = previous.animation.suspend();
         }
 
-        const preparedHydration = CanvasHydrationBinding.create({
+        const preparedHydration = createCanvasHydrationBinding({
           host: this.host,
           snapshot,
           config,

@@ -1,4 +1,4 @@
-import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { calculateTransformOrigin } from '../../src/_animation/channels';
@@ -64,9 +64,12 @@ describe('变换动画支点', () => {
  */
 const num = (
   over: Partial<
-    Extract<IRAnimationTrack, { property: 'translateX' | 'translateY' | 'rotate' | 'scale' | 'scaleX' | 'scaleY' }>
+    Extract<
+      CanonicalAnimationTrack,
+      { property: 'translateX' | 'translateY' | 'rotate' | 'scale' | 'scaleX' | 'scaleY' }
+    >
   > = {},
-): IRAnimationTrack => ({
+): CanonicalAnimationTrack => ({
   property: 'translateX',
   keyframes: [
     { at: 0, value: 0 },
@@ -78,7 +81,7 @@ const num = (
 
 describe('数值线性 + easing', () => {
   it('同一时间的多帧取最后一帧作为该时刻的值', () => {
-    const repeated: IRAnimationTrack = {
+    const repeated: CanonicalAnimationTrack = {
       property: 'translateX',
       duration: 100,
       keyframes: [
@@ -93,7 +96,7 @@ describe('数值线性 + easing', () => {
     expect(evaluateTrack(repeated, 50)?.value).toBe(30);
   });
   it('受限数值会限幅，普通位移仍保留回弹，镜头宽高保持正数', () => {
-    const opacity: IRAnimationTrack = {
+    const opacity: CanonicalAnimationTrack = {
       property: 'opacity',
       duration: 400,
       easing: [0.34, 1.56, 0.64, 1],
@@ -102,7 +105,7 @@ describe('数值线性 + easing', () => {
         { at: 1, value: 1 },
       ],
     };
-    const width: IRAnimationTrack = {
+    const width: CanonicalAnimationTrack = {
       property: 'strokeWidth',
       duration: 400,
       easing: [0.34, 1.56, 0.64, 1],
@@ -111,7 +114,7 @@ describe('数值线性 + easing', () => {
         { at: 1, value: 0 },
       ],
     };
-    const camera: IRAnimationTrack = {
+    const camera: CanonicalAnimationTrack = {
       property: 'viewBox',
       duration: 400,
       easing: [0.34, 1.56, 0.64, 1],
@@ -143,7 +146,7 @@ describe('数值线性 + easing', () => {
 
 describe('颜色 oklch + viewBox 分量', () => {
   it('fill 颜色中点 = 合法 hex，且异于两端', () => {
-    const track: IRAnimationTrack = {
+    const track: CanonicalAnimationTrack = {
       property: 'fill',
       keyframes: [
         { at: 0, value: '#ff0000' },
@@ -159,7 +162,7 @@ describe('颜色 oklch + viewBox 分量', () => {
   });
 
   it('viewBox 4 元组分量线性', () => {
-    const track: IRAnimationTrack = {
+    const track: CanonicalAnimationTrack = {
       property: 'viewBox',
       keyframes: [
         { at: 0, value: [0, 0, 100, 100] },
@@ -174,7 +177,7 @@ describe('颜色 oklch + viewBox 分量', () => {
 
 describe('迭代/方向/填充', () => {
   it('iterations infinite + alternate 折返取值', () => {
-    const spin: IRAnimationTrack = {
+    const spin: CanonicalAnimationTrack = {
       property: 'rotate',
       keyframes: [
         { at: 0, value: 0 },

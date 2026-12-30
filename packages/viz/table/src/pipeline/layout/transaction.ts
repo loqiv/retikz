@@ -2,18 +2,21 @@ import type {
   CompositeCompileChild,
   CompositeDefinition,
   CompositeLayoutContext,
+  CssColorValue,
   IRChild,
   LayoutChildProbe,
   LayoutChildHandle,
   CompositeLayoutRequest,
   CompositeLayoutResult,
   CompositeOutputContext,
+  ResolvedStrokeScale,
 } from '@retikz/core';
 import {
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
   LayoutIntrinsicMode,
   naturalLayoutProposal,
+  resolveStrokeToken,
   safeThrownDetail,
 } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
@@ -271,7 +274,8 @@ const defaultsSourcePathOf = (
 /** 将边框 IR 候选转换为边框图消费的完整线条或隐藏候选 */
 const parseBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
-  masterColor: string,
+  masterColor: CssColorValue,
+  strokeScale: ResolvedStrokeScale,
 ): TableBorderCandidateResolution => {
   if (border.kind === TableBorderKind.None) return { kind: 'none', priority: border.priority ?? 0 };
 
@@ -281,7 +285,7 @@ const parseBorderCandidate = (
     line: {
       color: masterColor,
       stroke: border.stroke ?? 'currentColor',
-      width: border.width ?? 1,
+      width: resolveStrokeToken(border.width ?? 1, strokeScale, ['borders', 'width']),
       strokeOpacity: border.strokeOpacity ?? 1,
       ...(border.dashPattern === undefined ? {} : { dashPattern: [...border.dashPattern] }),
       dashOffset: border.dashOffset ?? 0,
@@ -294,17 +298,19 @@ const parseBorderCandidate = (
 /** 将默认样式层中的边框转换为携带溯源路径的低优先级边框候选 */
 const resolveDefaultBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
-  masterColor: string,
+  masterColor: CssColorValue,
+  strokeScale: ResolvedStrokeScale,
   sourcePath: string,
 ): TableBorderCandidateResolution => ({
-  ...parseBorderCandidate({ ...border, priority: -100 }, masterColor),
+  ...parseBorderCandidate({ ...border, priority: -100 }, masterColor, strokeScale),
   defaults: { path: sourcePath },
 });
 
 /** 按固定四边顺序解析单元格边框为边框图候选映射 */
 const resolveCellBorders = (
   borders: DeepReadonly<IRTableCellBorders>,
-  masterColor: string,
+  masterColor: CssColorValue,
+  strokeScale: ResolvedStrokeScale,
   trace?: TableCellAppearanceTrace,
 ): Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>> => ({
   ...Object.fromEntries(
@@ -312,13 +318,15 @@ const resolveCellBorders = (
       const border = borders[side];
       if (border === undefined) return [];
 
-      const resolved = parseBorderCandidate(border, masterColor);
+      const resolved = parseBorderCandidate(border, masterColor, strokeScale);
       const source = trace?.[`/borders/${side}`];
 
       return [
         [
           side,
-          source?.kind === 'defaults' ? resolveDefaultBorderCandidate(border, masterColor, source.path) : resolved,
+          source?.kind === 'defaults'
+            ? resolveDefaultBorderCandidate(border, masterColor, strokeScale, source.path)
+            : resolved,
         ],
       ];
     }),
@@ -457,14 +465,15 @@ const compilePresentedTableTransaction = (
   const semantic = presented.semantic;
   const resolved = resolveTableLayout(inputLayout);
 
-  const cellContentMasterColor = (index: number): string =>
+  const cellContentMasterColor = (index: number): CssColorValue =>
     presented.cells[index].appearance.content?.defaults?.style?.color ??
     (semantic.cells[index].location === TableCellLocation.ColumnHeader
       ? defaultTable.defaults.defaultCellStyle?.columnHeader?.content?.defaults?.style?.color
       : defaultTable.defaults.defaultCellStyle?.body?.content?.defaults?.style?.color) ??
     'currentColor';
-  const tableContentMasterColor =
+  const tableContentMasterColor: CssColorValue =
     defaultTable.defaults.defaultCellStyle?.body?.content?.defaults?.style?.color ?? 'currentColor';
+  const strokeScale = context.theme.tokens.stroke;
 
   const columnTracks = applyTableTrackOverrides(
     semantic.columns.map(() => resolved.columnSize),
@@ -627,8 +636,8 @@ const compilePresentedTableTransaction = (
   const resolveDefaultBorder = (border: DeepReadonly<IRTableBorder>, path: ReadonlyArray<string>) => {
     const sourcePath = defaultsSourcePathOf(defaultTable.layers, path);
     return sourcePath === undefined
-      ? parseBorderCandidate(border, tableContentMasterColor)
-      : resolveDefaultBorderCandidate(border, tableContentMasterColor, sourcePath);
+      ? parseBorderCandidate(border, tableContentMasterColor, strokeScale)
+      : resolveDefaultBorderCandidate(border, tableContentMasterColor, strokeScale, sourcePath);
   };
 
   const horizontalBorder =
@@ -636,13 +645,13 @@ const compilePresentedTableTransaction = (
       ? defaultHorizontalBorder === undefined
         ? undefined
         : resolveDefaultBorder(defaultHorizontalBorder, ['layout', 'borders', 'horizontal'])
-      : parseBorderCandidate(explicitHorizontalBorder, tableContentMasterColor);
+      : parseBorderCandidate(explicitHorizontalBorder, tableContentMasterColor, strokeScale);
   const verticalBorder =
     explicitVerticalBorder === undefined
       ? defaultVerticalBorder === undefined
         ? undefined
         : resolveDefaultBorder(defaultVerticalBorder, ['layout', 'borders', 'vertical'])
-      : parseBorderCandidate(explicitVerticalBorder, tableContentMasterColor);
+      : parseBorderCandidate(explicitVerticalBorder, tableContentMasterColor, strokeScale);
 
   const defaults = {
     outer: Object.fromEntries(
@@ -650,7 +659,8 @@ const compilePresentedTableTransaction = (
         const explicit = resolved.borders?.outer?.[side];
         const border = explicit ?? defaultBorders?.outer?.[side] ?? undefined;
         if (border === undefined) return [];
-        if (explicit !== undefined) return [[side, parseBorderCandidate(explicit, tableContentMasterColor)] as const];
+        if (explicit !== undefined)
+          return [[side, parseBorderCandidate(explicit, tableContentMasterColor, strokeScale)] as const];
 
         const path = defaultsSourcePathOf(defaultTable.layers, ['layout', 'borders', 'outer', side]);
 
@@ -658,8 +668,8 @@ const compilePresentedTableTransaction = (
           [
             side,
             path === undefined
-              ? parseBorderCandidate(border, tableContentMasterColor)
-              : resolveDefaultBorderCandidate(border, tableContentMasterColor, path),
+              ? parseBorderCandidate(border, tableContentMasterColor, strokeScale)
+              : resolveDefaultBorderCandidate(border, tableContentMasterColor, strokeScale, path),
           ],
         ];
       }),
@@ -683,6 +693,7 @@ const compilePresentedTableTransaction = (
             borders: resolveCellBorders(
               presented.cells[index].appearance.borders,
               cellContentMasterColor(index),
+              strokeScale,
               plan.cells[index].trace.appearance,
             ),
           }),
@@ -844,6 +855,7 @@ export const layoutTableTransaction = (
   const defaultTable = resolveTableDefaults(context.theme, spec, options.tableThemeDefinitions);
   const semantic = resolveTableStructure(spec.structure, {
     defaultCellLayout: defaultTable.defaults.defaultCellLayout,
+    spacing: context.theme.tokens.spacing,
     data: spec.data,
     datasets,
     preparedData: (context.runtimeInput as PreparedTableData | undefined) ?? resolveTableData(spec, datasets, options),

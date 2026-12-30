@@ -296,7 +296,7 @@ it('不缓存可恢复的故障或发布来自仅大小候选者的警告', () =
   expect(warnings).toEqual([]);
 });
 
-it('分隔主题环境并接受非 JSON 运行时绑定', () => {
+it('分隔作用域环境并接受非 JSON 运行时绑定', () => {
   const widths: Array<number> = [];
   const leaf = defineComposite({
     namespace: 'measurement-test',
@@ -304,7 +304,8 @@ it('分隔主题环境并接受非 JSON 运行时绑定', () => {
     schema: schema('environment-leaf'),
     prepare: source => source,
     layout: (_node, request, context) => {
-      const width = Number(context.runtimeInput) + (context.theme.mode === 'dark' ? 10 : 0);
+      const measured = context.measureTextBlock({ text: 'ab' });
+      const width = Number(context.runtimeInput) + (measured.height > 20 ? 10 : 0);
       return { kind: 'contribution', contribution: { axis: 'x', width } };
     },
     compose: () => ({ children: [] }),
@@ -316,13 +317,18 @@ it('分隔主题环境并接受非 JSON 运行时绑定', () => {
     prepare: source => source,
     layout: (_node, request, context) => {
       const bound = context.selectSourceChild(['child']);
-      for (const themed of [context, context.withTheme({ mode: 'dark' }), context]) {
-        const result = themed.tryMeasureChild(
-          themed.getOrCreateChild(themed.theme.mode, () => bound),
+      const tall = context.withScope({ defaults: { node: { layout: { lineHeight: 30 } } } });
+      for (const [key, scoped] of [
+        ['base', context],
+        ['tall', tall],
+        ['base-2', context],
+      ] as const) {
+        const result = scoped.tryMeasureChild(
+          scoped.getOrCreateChild(key, () => bound),
           naturalLayoutProposal,
           'x',
         );
-        if (result.kind === 'failed') return themed.raise(result.failure);
+        if (result.kind === 'failed') return scoped.raise(result.failure);
         widths.push(result.result.width);
       }
       return {

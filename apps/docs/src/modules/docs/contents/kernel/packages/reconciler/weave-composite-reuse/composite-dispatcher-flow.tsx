@@ -16,7 +16,7 @@ export type CompositeDispatcherFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 createCompositeElementDispatcher 基于 SlotCursor 的块/页级短路与单元素/试算槽复用 */

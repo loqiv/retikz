@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   compileNode,
   resolveNode,
+  resolveTheme,
+  DEFAULT_POSITION_DISTANCE,
   LayoutAxisProposalKind,
   compileScope,
   createPositionEvaluateContext,
@@ -12,20 +14,20 @@ import {
 } from '../../../../core/src';
 import type { ScopeCompileContext, IRScope } from '../../../../core/src';
 import { layoutNode } from '../../../../core/src/compile/node/layout';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 import { createCompileRuntime } from '../../../src/execute/runtime';
 import { flattenPrims } from '../../helpers/flatten';
 
 describe('原子编译阶段', () => {
   it('宽度反馈重排复用同次文字测量，新一轮编译重新测量', () => {
-    const shared = createSharedCompileContext({ fontSize: 10 });
+    const shared = buildSharedCompileEnv();
     const canon = resolveNode(
       { type: 'node', text: 'one two three four' },
       {
         ...shared.registries,
         ...shared.layout,
+        theme: resolveTheme({ tokens: { font: { size: 10 } } }),
         scopeDefaults: {},
-        mode: 'light',
         isInlineMathEnabled: false,
         irPath: [],
         warn: () => {},
@@ -44,7 +46,7 @@ describe('原子编译阶段', () => {
         },
       );
       return layoutNode(canon, {
-        measureText: runtime.context.host.measureText,
+        measureText: runtime.env.host.measureText,
         positionContext: createPositionEvaluateContext({ lookupReference: () => undefined, nodeDistance: 10 }),
         allocationWidthProposal: { kind: LayoutAxisProposalKind.Exact, value: 60 },
       }).overall;
@@ -58,19 +60,18 @@ describe('原子编译阶段', () => {
   });
 
   it('Scope 消费提前冻结的放置数据，与本次直接计算结果一致', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const input: IRScope = { type: 'scope', transforms: [{ kind: 'translate', x: 10, y: 20 }], children: [] };
     const canon = resolveScope(input, {
       ...shared.registries,
-      nodeDistance: shared.layout.nodeDistance,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({}),
       irPath: [],
     });
     const context: ScopeCompileContext = {
       layouts: [],
       positionContext: createPositionEvaluateContext({
         lookupReference: () => undefined,
-        nodeDistance: shared.layout.nodeDistance,
+        nodeDistance: DEFAULT_POSITION_DISTANCE,
       }),
       irPath: [],
       onWarn: () => {},
@@ -84,15 +85,15 @@ describe('原子编译阶段', () => {
   });
 
   it('同一解析结果可用于不同宽度布局，公式解析诊断不随布局重试重复', () => {
-    const shared = createSharedCompileContext({ fontSize: 20 });
+    const shared = buildSharedCompileEnv();
     const warnings: Array<string> = [];
     const resolution = resolveNode(
       { type: 'node', text: 'one two $unfinished', label: { text: 'label $unfinished' } },
       {
         ...shared.registries,
         ...shared.layout,
+        theme: resolveTheme({ tokens: { font: { size: 20 } } }),
         scopeDefaults: {},
-        mode: 'light',
         isInlineMathEnabled: true,
         irPath: [],
         warn: code => warnings.push(code),
@@ -120,7 +121,7 @@ describe('原子编译阶段', () => {
   });
 
   it('节点解析、布局和输出仅通过显式能力组合，不要求元素工作区', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const warnings: Array<string> = [];
     const resolution = resolveNode(
       { type: 'node', id: 'a', position: [12, 24], text: 'A', style: { fill: 'red' } },
@@ -129,7 +130,6 @@ describe('原子编译阶段', () => {
         ...shared.layout,
         isInlineMathEnabled: shared.host.lowerTex !== undefined,
         scopeDefaults: {},
-        mode: 'light',
         irPath: ['children', 0],
         warn: (_code, message) => warnings.push(message),
       },

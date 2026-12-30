@@ -6,7 +6,7 @@ import { createSvgElement, getDescriptorMatchKey, getElementMatchKey, isSvgEleme
 
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
 
-type InputReconcileElement = {
+type ReconcileElementOptions = {
   preserveExternalAttributes?: boolean;
   previouslyOwnedAttributes?: ReadonlySet<string>;
   previouslyOwnedStyles?: ReadonlySet<string>;
@@ -71,7 +71,7 @@ export class MutationJournal {
   }
 
   /** 将描述节点原地同步到既有 SVG 元素，并将全部变更记录到当前日志以便回滚 */
-  reconcileElement(element: SVGElement, node: SvgNode, options: InputReconcileElement = {}): void {
+  reconcileElement(element: SVGElement, node: SvgNode, options: ReconcileElementOptions = {}): void {
     const {
       preserveExternalAttributes = false,
       previouslyOwnedAttributes = EMPTY_STRING_SET,
@@ -88,7 +88,7 @@ export class MutationJournal {
     if (!reconcileChildren) return;
 
     const desiredChildren = node.children ?? [];
-    const childOptions: InputReconcileElement | undefined = onNode === undefined ? undefined : { onNode };
+    const childOptions: ReconcileElementOptions | undefined = onNode === undefined ? undefined : { onNode };
     let suffixByKey: Map<string, Array<SVGElement>> | undefined;
 
     for (let index = 0; index < desiredChildren.length; index += 1) {

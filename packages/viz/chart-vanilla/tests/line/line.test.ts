@@ -13,7 +13,7 @@ const rows = [
 ];
 
 describe('Line Vanilla 输入闭环', () => {
-  it.each([false, true, {}, { size: 4, fill: '#123456' }])('InputEmbed 与直接 Source 保留 point %j', point => {
+  it.each([false, true, {}, { size: 4, fill: '#123456' as const }])('InputEmbed 与直接 Source 保留 point %j', point => {
     const recipe = {
       encodings: { x: 'x', y: 'y', series: 's' },
       properties: { point },

@@ -1,3 +1,5 @@
+import type { CompositeContext } from '@retikz/core';
+
 import { layoutCells, measureCell } from '../_cell';
 import type { CellLayout, CellPlacement, CellRun } from '../_cell';
 import type { CanonicalMap } from './resolve';
@@ -5,7 +7,8 @@ import { resolveMap } from './resolve';
 import type { IRMap } from './schema';
 
 /** 规范化键值映射集合配置并生成稳定的布局结构输入 */
-export const prepareMap = (source: IRMap): CanonicalMap => resolveMap(source);
+export const prepareMap = (source: IRMap, context?: CompositeContext): CanonicalMap =>
+  resolveMap(source, context?.theme.tokens.spacing);
 
 /** 计算键值映射集合的尺寸贡献或双列键值单元格布局 */
 export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) => {

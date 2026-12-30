@@ -1,4 +1,4 @@
-import { JitterPositionAdjustmentSchema } from '@retikz/plot';
+import { JitterAdjustmentSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
@@ -14,7 +14,7 @@ import { PointChartType } from '../constants';
 import { StripChartEncodingsSchema } from './encoding-schema';
 
 /** 条带图确定性抖动配置 */
-export const StripChartJitterSchema = JitterPositionAdjustmentSchema.omit({ kind: true, role: true }).describe(
+export const StripChartJitterSchema = JitterAdjustmentSchema.omit({ kind: true, role: true }).describe(
   'Strip deterministic jitter shorthand without an authored coordinate role',
 );
 

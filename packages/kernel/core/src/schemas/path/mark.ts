@@ -69,7 +69,7 @@ export const MarkStyleSchema = strictObject({
     'Width across the path, in multiples of the host path stroke width. Nominal width = width × scale × path strokeWidth. Defaults to the shape definition value, or 8.',
   ),
   color: ContextualColorSchema.optional().describe(
-    'Mark master color when the path has no effective color. The effective path color overrides this field; explicit mark stroke and fill take precedence. Without either master color, marks inherit the path stroke.',
+    'Mark master color fallback when no explicit stroke or fill is set on the mark; falls back to the effective path color when omitted.',
   ),
   fill: PaintValueSchema.optional().describe('Explicit mark fill. A number derives from the effective mark color.'),
   params: JsonObjectSchema.optional().describe('JSON parameters passed to the shape definition.'),
@@ -77,9 +77,9 @@ export const MarkStyleSchema = strictObject({
 
 /** 沿路径放置的标记配置 */
 export const PathMarkPlacementSchema = MarkStyleSchema.extend({
-  positionMode: PathPositionModeSchema.default('length')
-    .optional()
-    .describe('Normalized position interpretation. Defaults to length.'),
+  positionMode: PathPositionModeSchema.optional().describe(
+    'Normalized position interpretation. Defaults to length after mark defaults are merged.',
+  ),
   positionGeometry: PathPositionGeometrySchema.optional().describe(
     'Geometry before or after corner rounding. Defaults to original for step and rounded for length.',
   ),

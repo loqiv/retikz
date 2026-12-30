@@ -2,7 +2,7 @@
 import { createCanvas } from '@napi-rs/canvas';
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
-import type { IRNode, IRPath, IRScene, IRScope } from '@retikz/core';
+import type { CssColorValue, IRNode, IRPath, IRScene, IRScope } from '@retikz/core';
 import { ReconcilerMode, SceneReconciler } from '@retikz/reconciler';
 import type { CompileOptions, WeaveBatch } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -136,7 +136,7 @@ const other: IRNode = { type: 'node', id: 'other', position: [80, 0] };
 describe.each([RenderMode.Svg, RenderMode.Canvas] as const)('跨后端增量补丁等价性（%s）', backend => {
   it('自动视窗下移动端点并修改路径描边，与独立布局和渲染输出一致', () => {
     const point = (x: number): IRNode => ({ type: 'node', id: 'a', position: [x, 0] });
-    const line = (stroke: string): IRPath => ({
+    const line = (stroke: CssColorValue): IRPath => ({
       type: 'path',
       id: 'edge',
       style: { stroke },
@@ -145,7 +145,7 @@ describe.each([RenderMode.Svg, RenderMode.Canvas] as const)('跨后端增量补�
         { type: 'step', kind: 'line', to: { id: 'other' } },
       ],
     });
-    const drawing = (x: number, stroke: string): IRScene => ({
+    const drawing = (x: number, stroke: CssColorValue): IRScene => ({
       type: 'scene',
       version: 1,
       children: [point(x), other, line(stroke)],
@@ -184,7 +184,7 @@ describe.each([RenderMode.Svg, RenderMode.Canvas] as const)('跨后端增量补�
     const props = (edited: boolean) => ({
       type: 'scope' as const,
       id: 'outer',
-      defaults: { node: { style: { fill: edited && kind === '继承样式' ? 'blue' : 'red' } } },
+      defaults: { node: { style: { fill: (edited && kind === '继承样式' ? 'blue' : 'red') as CssColorValue } } },
       transforms: [{ kind: 'translate' as const, x: edited && kind === '父组平移' ? 12 : 0, y: 0 }],
     });
     const drawing = (edited: boolean) =>
@@ -243,7 +243,7 @@ describe.each([RenderMode.Svg, RenderMode.Canvas] as const)('跨后端增量补�
 
   it('Composite 局部替换并重排的增量输出等价于完整声明的首帧', () => {
     const positions: Record<string, [number, number]> = { a: [0, 0], b: [6, 0], c: [12, 0] };
-    const cell = (key: string, color: string): IRNode => ({
+    const cell = (key: string, color: CssColorValue): IRNode => ({
       type: 'node',
       id: key,
       key,

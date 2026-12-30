@@ -96,10 +96,13 @@ const AxisTitlePlacementSchema = union([zodEnum(PathLabelPosition), NormalizedFr
 );
 
 const AxisTitleShiftSchema = strictObject({
-  along: number().optional().describe('Additional shift along the axis positive direction, in user units'),
+  tangent: number().optional().describe('Additional shift along the axis tangent (positive direction), in user units'),
   normal: number().optional().describe('Additional shift along the outward axis normal, in user units'),
 })
-  .refine(shift => shift.along !== undefined || shift.normal !== undefined, 'axis title shift requires along or normal')
+  .refine(
+    shift => shift.tangent !== undefined || shift.normal !== undefined,
+    'axis title shift requires tangent or normal',
+  )
   .describe('Axis title local offset in axis tangent/normal coordinates');
 
 /** 坐标轴标题配置 */
@@ -125,8 +128,7 @@ const axisCrossingCommonShape = {
     .describe('Whether to render the tick mark at the crossing value; omit = show'),
 } as const;
 
-const AxisCrossingSchema = union([
-  literal(false),
+const AxisCrossingPolicySchema = union([
   strictObject({
     ...axisCrossingCommonShape,
     label: zodEnum([AxisCrossingLabelPolicy.Show, AxisCrossingLabelPolicy.Hide])
@@ -138,7 +140,11 @@ const AxisCrossingSchema = union([
     label: literal(AxisCrossingLabelPolicy.Corner).describe('Place the tick label at an axis crossing corner'),
     corner: zodEnum(AxisCrossingCorner).optional().describe('Corner used for the crossing label; omit = bottom-left'),
   }).describe('Crossing policy placing the tick label in a corner around the crossing point'),
-]).describe('Axis crossing tick and label conflict policy');
+]);
+
+const AxisCrossingSchema = union([literal(false), AxisCrossingPolicySchema]).describe(
+  'Axis crossing tick and label conflict policy',
+);
 
 /** 坐标轴引导组件配置 */
 export const AxisGuideSchema = strictObject({
@@ -179,6 +185,18 @@ export const AxisGuideSchema = strictObject({
 }).describe(
   'Axis guide: a coordinate axis (ticks + tick labels, with optional aligned grid lines), derived from the bound dimension scale',
 );
+
+/** 启用状态下的坐标轴基线样式与端点箭头 IR */
+export type IRPlotAxisLine = ZodInfer<typeof AxisLineSchema>;
+
+/** 坐标轴标题切向 / 法向局部偏移 IR */
+export type IRPlotAxisTitleShift = ZodInfer<typeof AxisTitleShiftSchema>;
+
+/** 坐标轴标题对象配置 IR */
+export type IRPlotAxisTitle = ZodInfer<typeof AxisTitleSchema>;
+
+/** 启用状态下的坐标轴交叉点刻度与标签冲突策略 IR */
+export type IRPlotAxisCrossing = ZodInfer<typeof AxisCrossingPolicySchema>;
 
 /** 坐标轴引导组件 IR，包含轴线、刻度、标签与可选网格 */
 export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;

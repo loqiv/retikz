@@ -28,9 +28,10 @@ import type {
   CompositeReplayDeclaration,
   CompositeReplayWrapper,
   ContextEnvironment,
+  LayoutDependencyRecorder,
   LayoutEvidence,
 } from '../../runtime';
-import { enterContext, LayoutInstance, sameProposal } from '../../runtime';
+import { enterContext, LayoutInstance, isLayoutProposalEqual } from '../../runtime';
 import { doReferencesMatch, freezeOccurrence, wrapLayoutProbeError } from '../../shared';
 import { createTreePositionContext } from '../_shared';
 import { measureLocalNode, layoutLocalNode, findNodeMeasurement } from '../leaf';
@@ -52,7 +53,7 @@ const invalidEnvironment = (environment: unknown) =>
     ('scopes' in environment && environment.scopes !== undefined && !Array.isArray(environment.scopes)) ||
     ('transforms' in environment && environment.transforms !== undefined && !Array.isArray(environment.transforms)));
 
-const matchesEnvironment = (item: ChildVariant, environment?: InputLayoutChildEnvironment) =>
+const isChildEnvironmentEqual = (item: ChildVariant, environment?: InputLayoutChildEnvironment) =>
   item.environment === environment ||
   (item.environment !== undefined &&
     environment !== undefined &&
@@ -61,7 +62,7 @@ const matchesEnvironment = (item: ChildVariant, environment?: InputLayoutChildEn
 /** 按提案与环境查找已记录的直接子项变体 */
 const findVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: InputLayoutChildEnvironment) => {
   for (let item = slot.first; item; item = item.next)
-    if (sameProposal(item.proposal, proposal) && matchesEnvironment(item, environment)) return item;
+    if (isLayoutProposalEqual(item.proposal, proposal) && isChildEnvironmentEqual(item, environment)) return item;
 };
 
 const createVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: InputLayoutChildEnvironment) => {
@@ -69,7 +70,7 @@ const createVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: 
   if (environment !== undefined) {
     let matchingInputs: ChildSlot['inputs'] | undefined;
     for (let other = slot.first; other; other = other.next) {
-      if (matchesEnvironment(other, environment)) {
+      if (isChildEnvironmentEqual(other, environment)) {
         matchingInputs = other.inputs;
         break;
       }
@@ -88,6 +89,7 @@ export type ChildQueriesOptions = {
   assertActive: () => void;
   getOrCreatePlacementRight: (source: object) => { used: boolean };
   selection?: CompositeLayout<unknown>;
+  recorder?: LayoutDependencyRecorder;
 };
 
 /** 位置独立于提案；局部求值不创建绘制事务，仅选择或显式视觉、引用查询需要它 */
@@ -102,6 +104,7 @@ export const createChildQueries = (
     assertActive: check,
     getOrCreatePlacementRight: right,
     selection,
+    recorder,
   } = options;
   const { owner, runtime, key, occurrence } = context;
   const session = runtime.state.composite;
@@ -120,14 +123,14 @@ export const createChildQueries = (
   const throwLayoutContractViolation = (message: string): never => {
     throw createContractViolationError(owner.label + ' ' + message);
   };
-  const get = (handle: LayoutChildHandle) => {
+  const requireChildVariant = (handle: LayoutChildHandle) => {
     if (selection && !slotOf(handle)) return throwLayoutContractViolation('requires a selected direct child layout');
     return (
       instance.variantsByHandle.get(handle) ??
       throwLayoutContractViolation('received a forged layout result or a handle from another callback')
     );
   };
-  const validate = (layout: CompositeLayout<unknown>) => {
+  const assertValidLayout = (layout: CompositeLayout<unknown>) => {
     if (layout.projection && !instance.projections?.has(layout.projection))
       throwLayoutContractViolation('returned a foreign projection');
     const positions = layout.placements && layout.placements.length > 1 ? new Set<object>() : undefined;
@@ -161,7 +164,7 @@ export const createChildQueries = (
       const { preliminaryTransforms, positionTarget } = prepareScopePlacement(
         { type: 'scope', position: scope.position, transforms: scope.transforms && [...scope.transforms] },
         {
-          positionContext: createTreePositionContext(runtime, chain),
+          positionContext: createTreePositionContext(runtime, chain, undefined, inheritance),
           irPath: occurrence.sourcePath,
           onWarn: w => {
             throw createContractViolationError(owner.label + ' invalid layout environment: ' + w.message);
@@ -183,8 +186,7 @@ export const createChildQueries = (
     const environment = {
       scopeChain: chain,
       scopeChainApplied: item.environment !== undefined,
-      scopeDefaults: inheritance.defaults,
-      theme: inheritance.theme,
+      inheritance,
       inputs,
     };
     return { target, childContext, environment };
@@ -195,7 +197,7 @@ export const createChildQueries = (
     try {
       return Object.freeze({ kind: 'resolved' as const, result: run() });
     } catch (error) {
-      instance.markTransient();
+      recorder?.markTransient();
       if (isFatalProbeError(error)) throw error;
       const { child } = item.slot;
       return Object.freeze({
@@ -261,7 +263,7 @@ export const createChildQueries = (
     const result = observeWorld(item, () => layoutCompositeChild(childContext, target, environment, axis));
     return result.kind === 'layout' ? result.layout : result.contribution;
   };
-  const slotOfHandle = (handle: CompositeChildHandle) =>
+  const requireChildSlot = (handle: CompositeChildHandle) =>
     instance.slotsByHandle.get(handle) ??
     throwLayoutContractViolation('requires a direct child handle of this instance');
 
@@ -280,14 +282,14 @@ export const createChildQueries = (
     if (replayFailure && replayFailure.item === item && replayFailure.axis === axis) {
       const { probe } = replayFailure;
       replayFailure = undefined;
-      instance.markTransient();
+      recorder?.markTransient();
       return probe;
     }
     const known = item?.contributions?.[axis];
     if (known) {
       // 主动重证若因后续事件失效，正式回调重读仍需保留本轮真实测量的出处
       const executed = !replay && item !== undefined && (replayedMeasurements?.get(item)?.delete(axis) ?? false);
-      instance.recordMeasurement(position, proposal, environment, known, executed);
+      recorder?.recordMeasurement(position, proposal, environment, known, executed);
       return Object.freeze({ kind: 'resolved', result: known });
     }
     item ??= createVariant(position, proposal, environment);
@@ -307,7 +309,7 @@ export const createChildQueries = (
         }
         axes.add(axis);
       }
-      instance.recordMeasurement(position, proposal, environment, answer, true);
+      recorder?.recordMeasurement(position, proposal, environment, answer, true);
       return answer;
     });
     if (probe.kind === 'failed') {
@@ -327,7 +329,7 @@ export const createChildQueries = (
       return throwLayoutContractViolation('invalid measurement axis');
     if (invalidEnvironment(environment)) return throwLayoutContractViolation('invalid layout environment');
     return measure(
-      slotOfHandle(handle),
+      requireChildSlot(handle),
       cloneLayoutProposal(proposal, key, occurrence),
       axis,
       environment,
@@ -346,11 +348,11 @@ export const createChildQueries = (
     if (selectionFailure?.item === item) {
       const { probe } = selectionFailure;
       selectionFailure = undefined;
-      instance.markTransient();
+      recorder?.markTransient();
       return probe;
     }
     if (item.handle) {
-      instance.recordSelection(item);
+      recorder?.recordSelection(item);
       return Object.freeze({ kind: 'resolved' as const, result: item.handle });
     }
     const probe = attempt(item, () => {
@@ -361,18 +363,19 @@ export const createChildQueries = (
       const handle = Object.freeze({}) as LayoutChildHandle;
       instance.variantsByHandle.set(handle, item);
       item.handle = handle;
-      instance.recordSelection(item);
+      recorder?.recordSelection(item);
       return handle;
     });
     if (replay && probe.kind === 'failed') selectionFailure = { item, probe };
     return probe;
   };
   const tryLayoutChild: CompositeLayoutContext['tryLayoutChild'] = (handle, proposal, environment) => {
+    check();
     if (invalidEnvironment(environment)) return throwLayoutContractViolation('invalid layout environment');
-    return select(slotOfHandle(handle), cloneLayoutProposal(proposal, key, occurrence), environment);
+    return select(requireChildSlot(handle), cloneLayoutProposal(proposal, key, occurrence), environment);
   };
   const materialize = (handle: LayoutChildHandle, actual?: ReadonlyArray<Transform>, capture = false) => {
-    const item = get(handle);
+    const item = requireChildVariant(handle);
     // 查询态没有产物权，若曾发布名称，只有世界链相同时才可直接采用该事务
     if (
       item.visual &&
@@ -394,10 +397,20 @@ export const createChildQueries = (
     item.visual = result;
     return result;
   };
-  const measureVisualBounds = (handle: LayoutChildHandle) =>
-    instance.recordProjection(get(handle), 'visual', materialize(handle).visualBounds);
-  const tryMeasureVisualBounds: CompositeLayoutContext['tryMeasureVisualBounds'] = handle =>
-    attempt(get(handle), () => measureVisualBounds(handle));
+  const recordProjection = <T>(
+    item: ChildVariant,
+    projection: Parameters<LayoutDependencyRecorder['recordProjection']>[1],
+    value: T,
+  ): T => (recorder ? recorder.recordProjection(item, projection, value) : value);
+  const measureVisualBounds = (handle: LayoutChildHandle) => {
+    check();
+    const item = requireChildVariant(handle);
+    return recordProjection(item, 'visual', materialize(handle).visualBounds);
+  };
+  const tryMeasureVisualBounds: CompositeLayoutContext['tryMeasureVisualBounds'] = handle => {
+    check();
+    return attempt(requireChildVariant(handle), () => measureVisualBounds(handle));
+  };
   const privateProjection = (item: ChildVariant, projectionKey: object) => {
     const projection = item.layout!.projection;
     const entry = projection && session.layoutInstances.get(item.inputs)?.projections?.get(projection);
@@ -409,33 +422,33 @@ export const createChildQueries = (
   > = {
     getAllocationBounds: handle => {
       check();
-      const item = get(handle);
-      return instance.recordProjection(item, 'allocationBounds', item.layout!.allocationBounds);
+      const item = requireChildVariant(handle);
+      return recordProjection(item, 'allocationBounds', item.layout!.allocationBounds);
     },
     getAlignmentGuides: handle => {
       check();
-      const item = get(handle);
-      return instance.recordProjection(item, 'alignmentGuides', item.layout!.alignmentGuides ?? []);
+      const item = requireChildVariant(handle);
+      return recordProjection(item, 'alignmentGuides', item.layout!.alignmentGuides ?? []);
     },
     getSlotSize: handle => {
       check();
-      const item = get(handle);
-      return instance.recordProjection(item, 'slotSize', item.layout!.slotSize);
+      const item = requireChildVariant(handle);
+      return recordProjection(item, 'slotSize', item.layout!.slotSize);
     },
     getChildProjection: <T>(handle: LayoutChildHandle, projectionKey: CompositeContextKey<T>) => {
       check();
       assertCompositeContextKey(projectionKey);
-      const item = get(handle);
-      return instance.recordProjection(item, projectionKey, privateProjection(item, projectionKey) as T | undefined);
+      const item = requireChildVariant(handle);
+      return recordProjection(item, projectionKey, privateProjection(item, projectionKey) as T | undefined);
     },
     resolvePathTargets: (handle, query) => {
       check();
-      instance.markTransient();
+      recorder?.markTransient();
       return materialize(handle).resolvePathTargets(query);
     },
   };
   let evidence: LayoutEvidence | undefined;
-  const getEvidence = (): LayoutEvidence =>
+  const getOrCreateLayoutEvidence = (): LayoutEvidence =>
     (evidence ??= {
       environment: bindings,
       measurement: (position, dependency) => {
@@ -467,7 +480,7 @@ export const createChildQueries = (
       },
     });
   const placeChild = (handle: LayoutChildHandle): CompositeCompileChild => {
-    const item = get(handle);
+    const item = requireChildVariant(handle);
     const slot = slotOf(handle) ?? throwLayoutContractViolation('cannot place an unselected child');
     const { placement } = slot;
     if (slot.transaction) return throwLayoutContractViolation('placed the same child twice');
@@ -491,8 +504,7 @@ export const createChildQueries = (
         environment: placement.environment ?? item.environment,
       },
       nestedIds: opaqueDescendantIds(child),
-      defaults: inheritance.defaults,
-      theme: inheritance.theme,
+      inheritance,
       emit: (actual: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => {
         if (item.references) {
           const namespace = runtime.state.execution.namespaceStack;
@@ -522,7 +534,7 @@ export const createChildQueries = (
     if (placementsByChildKey === undefined) {
       placementsByChildKey = new Map();
       for (const placement of placements ?? []) {
-        const item = get(placement.layout);
+        const item = requireChildVariant(placement.layout);
         if (!placementsByChildKey.has(item.slot.key)) {
           placementsByChildKey.set(item.slot.key, placement);
         }
@@ -530,8 +542,8 @@ export const createChildQueries = (
     }
     const placement = placementsByChildKey.get(previous.childKey);
     if (placement === undefined) return throwLayoutContractViolation('missing retained placement');
-    const item = get(placement.layout);
-    if (!sameProposal(item.proposal, previous.proposal))
+    const item = requireChildVariant(placement.layout);
+    if (!isLayoutProposalEqual(item.proposal, previous.proposal))
       return throwLayoutContractViolation('retained placement requires matching proposal');
     if (
       !isJsonStructurallyEqual(previous.environment, placement.environment ?? item.environment) ||
@@ -549,11 +561,11 @@ export const createChildQueries = (
   };
   return {
     restore,
-    getEvidence,
+    getOrCreateLayoutEvidence,
     read,
     layout: { tryMeasureChild, tryLayoutChild, tryMeasureVisualBounds },
     output: { measureVisualBounds, placeChild },
-    validate,
+    assertValidLayout,
     verify,
   };
 };

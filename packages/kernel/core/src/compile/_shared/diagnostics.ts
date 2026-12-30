@@ -31,7 +31,7 @@ export const BuiltinCompileWarningCode = {
   TextTexParseError: 'TEXT_TEX_PARSE_ERROR',
   /** 形状未提供所需的连接面包络，回退到根据视觉边界计算的包络 */
   BoundaryTightFallback: 'BOUNDARY_TIGHT_FALLBACK',
-  /** 无法计算节点文字的自动对比色，回退为 currentColor */
+  /** 无法计算节点文字的自动对比色，回退为主题主前景色 */
   TextAutoContrastUnresolved: 'TEXT_AUTO_CONTRAST_UNRESOLVED',
 } as const;
 

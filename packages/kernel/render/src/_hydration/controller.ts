@@ -34,7 +34,7 @@ const collectUsedEvents = (handlers: HydrationHandlers): Set<RetikzEvent> => {
 const publicIdOf = (target: string | HydrationTarget | null): string | null =>
   typeof target === 'string' ? target : (target?.publicId ?? null);
 
-const hydrationTargetEquals = (
+const isHydrationTargetEqual = (
   left: string | HydrationTarget | null,
   right: string | HydrationTarget | null,
 ): boolean => {
@@ -135,10 +135,16 @@ export class HydrationController {
       needsHover: nextNeedsHover,
     } = classifyUsedEvents(collectUsedEvents(nextHandlers));
 
-    // 1. 增量挂载新增的直接事件与悬停监听（失败时尽力回滚本次新增项，完好保留既有绑定）
+    // 1. 增量挂载新增的直接事件与悬停监听（失败或同步重入 dispose 时尽力回滚本次新增项，完好保留既有绑定）
     const addedDirect: Array<RetikzEvent> = [];
     const addedHover: Array<'pointermove' | 'pointerleave' | 'pointerout'> = [];
     const addedTeardowns: Array<() => void> = [];
+    const revertAdded = (): void => {
+      for (const name of addedDirect) this.directListeners.delete(name);
+      for (const domType of addedHover) this.hoverListeners.delete(domType);
+      if (this.hoverListeners.size === 0) this.lastTarget = null;
+      rollbackAttached(addedTeardowns);
+    };
 
     try {
       for (const name of nextDirect) {
@@ -152,58 +158,20 @@ export class HydrationController {
         this.attachMissingHoverListeners(addedHover, addedTeardowns);
       }
     } catch (cause) {
-      for (const name of addedDirect) this.directListeners.delete(name);
-      for (const domType of addedHover) this.hoverListeners.delete(domType);
-      if (this.hoverListeners.size === 0) this.lastTarget = null;
-      rollbackAttached(addedTeardowns);
+      revertAdded();
       throw cause;
     }
 
     // 监听注册期间若发生同步 dispose，立即回收本次刚挂载的监听并中止提交
     if (this.hasBeenDisposed()) {
-      for (const name of addedDirect) this.directListeners.delete(name);
-      for (const domType of addedHover) this.hoverListeners.delete(domType);
-      if (this.hoverListeners.size === 0) this.lastTarget = null;
-      rollbackAttached(addedTeardowns);
+      revertAdded();
       return;
     }
 
     // 2. 移除不再需要的直接事件与悬停监听（卸载失败的项保留在表内，避免重复注册）
-    let removalFailed = false;
-    let firstRemovalError: unknown;
+    this.detachUnusedListeners(nextDirect, nextNeedsHover);
 
-    for (const [name, teardown] of [...this.directListeners]) {
-      if (nextDirect.has(name)) continue;
-      try {
-        teardown();
-        this.directListeners.delete(name);
-      } catch (cause) {
-        if (!removalFailed) {
-          removalFailed = true;
-          firstRemovalError = cause;
-        }
-      }
-    }
-
-    if (!nextNeedsHover && this.hoverListeners.size > 0) {
-      for (const [domType, teardown] of [...this.hoverListeners]) {
-        try {
-          teardown();
-          this.hoverListeners.delete(domType);
-        } catch (cause) {
-          if (!removalFailed) {
-            removalFailed = true;
-            firstRemovalError = cause;
-          }
-        }
-      }
-
-      if (this.hoverListeners.size === 0) this.lastTarget = null;
-    }
-
-    if (removalFailed) throw firstRemovalError;
-
-    // 4. 原子切换内存引用（同事件集路径零 DOM 操作，保留悬停态 lastTarget）
+    // 3. 原子切换内存引用（同事件集路径零 DOM 操作，保留悬停态 lastTarget）
     this.handlers = nextHandlers;
     this.locate = nextLocate;
     this.buildContext = nextBuildContext;
@@ -213,39 +181,37 @@ export class HydrationController {
   #disposeController(): void {
     this.isDisposed = true;
     this.lastTarget = null;
-
-    let failed = false;
-    let firstCause: unknown;
-
-    for (const [name, teardown] of [...this.directListeners]) {
-      try {
-        teardown();
-        this.directListeners.delete(name);
-      } catch (cause) {
-        if (!failed) {
-          failed = true;
-          firstCause = cause;
-        }
-      }
-    }
-
-    for (const [domType, teardown] of [...this.hoverListeners]) {
-      try {
-        teardown();
-        this.hoverListeners.delete(domType);
-      } catch (cause) {
-        if (!failed) {
-          failed = true;
-          firstCause = cause;
-        }
-      }
-    }
-
-    if (failed) throw firstCause;
+    this.detachUnusedListeners(undefined, false);
 
     this.handlers = {};
     this.locate = () => null;
     this.buildContext = undefined;
+  }
+
+  private detachUnusedListeners(keepDirect: ReadonlySet<RetikzEvent> | undefined, keepHover: boolean): void {
+    const failure: { hasError: boolean; cause: unknown } = { hasError: false, cause: undefined };
+    const detachMap = <TKey>(map: Map<TKey, () => void>, shouldKeep?: (key: TKey) => boolean): void => {
+      for (const [key, teardown] of [...map]) {
+        if (shouldKeep?.(key)) continue;
+        try {
+          teardown();
+          map.delete(key);
+        } catch (cause) {
+          if (!failure.hasError) {
+            failure.hasError = true;
+            failure.cause = cause;
+          }
+        }
+      }
+    };
+
+    detachMap(this.directListeners, keepDirect === undefined ? undefined : name => keepDirect.has(name));
+    if (!keepHover && this.hoverListeners.size > 0) {
+      detachMap(this.hoverListeners);
+      if (this.hoverListeners.size === 0) this.lastTarget = null;
+    }
+
+    if (failure.hasError) throw failure.cause;
   }
 
   // 外部 DOM 注册返回后重新读取 dispose 状态（防止同步重入被 TS 误判为常量 false）
@@ -304,7 +270,7 @@ export class HydrationController {
       const currentTarget = this.locate(event);
       const currentId = publicIdOf(currentTarget);
       if (this.hasMove) this.invoke(currentId, RetikzEvent.PointerMove, event);
-      if (hydrationTargetEquals(currentTarget, this.lastTarget)) return;
+      if (isHydrationTargetEqual(currentTarget, this.lastTarget)) return;
 
       const previousId = publicIdOf(this.lastTarget);
       this.lastTarget = currentTarget;

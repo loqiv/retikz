@@ -16,7 +16,7 @@ export type NodeEmitFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 emitNode 的三路按需绘制、外观解耦、条件分组包装与双通道边界输出 */

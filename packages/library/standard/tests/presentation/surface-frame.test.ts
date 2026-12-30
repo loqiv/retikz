@@ -20,7 +20,12 @@ describe('Surface 数值盒模型', () => {
   });
 
   it('外框装饰按同一分配区域生成，圆角半径钳制为短边一半', () => {
-    const decorated = { ...frame, background: { fill: 'red' }, border: { stroke: 'blue' }, overflow: 'clip' as const };
+    const decorated = {
+      ...frame,
+      background: { fill: 'red' as const },
+      border: { stroke: 'blue' as const },
+      overflow: 'clip' as const,
+    };
     const actual = layoutSurfaceFrame({ ...decorated, cornerRadius: 100 }, naturalLayoutProposal, content);
     expect(actual).toEqual(layoutSurfaceFrame({ ...decorated, cornerRadius: 9 }, naturalLayoutProposal, content));
     expect(actual.background?.zIndex).toBe(-1);

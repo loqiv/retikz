@@ -158,6 +158,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
 
   let label = 'label' in props ? props.label : undefined;
   if (label === undefined && 'children' in props) label = readStepLabel(props.children);
+  const labelField = label === undefined ? {} : { label };
 
   switch (props.kind) {
     case 'cycle':
@@ -166,14 +167,14 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
       return { type: 'step', kind: 'move', to: props.to };
     case undefined:
     case 'line':
-      return { type: 'step', kind: 'line', to: props.to, ...(label === undefined ? {} : { label }) };
+      return { type: 'step', kind: 'line', to: props.to, ...labelField };
     case 'axis-line':
       return {
         type: 'step',
         kind: 'axis-line',
         axis: props.axis,
         to: props.to,
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
     case 'fold':
       return {
@@ -182,7 +183,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         via: props.via,
         ...(props.via === '-|-' || props.via === '|-|' ? pickDefined(props, ['fraction']) : {}),
         to: props.to,
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
     case 'curve':
       return {
@@ -190,7 +191,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         kind: 'curve',
         control: props.control,
         to: props.to,
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
     case 'cubic':
       return {
@@ -199,7 +200,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         control1: props.control1,
         control2: props.control2,
         to: props.to,
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
     case 'bend':
       if (hasDefinedKey(props, 'outAngle')) {
@@ -209,7 +210,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
           to: props.to,
           outAngle: props.outAngle,
           ...pickDefined(props, ['inAngle', 'looseness']),
-          ...(label === undefined ? {} : { label }),
+          ...labelField,
         };
       }
       if (hasDefinedKey(props, 'inAngle')) {
@@ -219,7 +220,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
           to: props.to,
           inAngle: props.inAngle,
           ...pickDefined(props, ['looseness']),
-          ...(label === undefined ? {} : { label }),
+          ...labelField,
         };
       }
       return {
@@ -230,7 +231,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
           'bendDirection',
           'bendAngle',
         ]),
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
     case 'arc':
       return {
@@ -240,44 +241,27 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         endAngle: props.endAngle,
         radius: props.radius,
         ...pickDefined(props, ['center']),
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
     case 'circlePath':
-      return hasDefinedKey(props, 'startAngle')
-        ? {
-            type: 'step',
-            kind: 'circlePath',
-            radius: props.radius,
-            startAngle: props.startAngle,
-            endAngle: props.endAngle,
-            ...pickDefined(props, ['closed']),
-            ...(label === undefined ? {} : { label }),
-          }
-        : {
-            type: 'step',
-            kind: 'circlePath',
-            radius: props.radius,
-            ...pickDefined(props as { closed?: 'closed' }, ['closed']),
-            ...(label === undefined ? {} : { label }),
-          };
     case 'ellipsePath':
       return hasDefinedKey(props, 'startAngle')
-        ? {
+        ? ({
             type: 'step',
-            kind: 'ellipsePath',
+            kind: props.kind,
             radius: props.radius,
             startAngle: props.startAngle,
             endAngle: props.endAngle,
             ...pickDefined(props, ['closed']),
-            ...(label === undefined ? {} : { label }),
-          }
-        : {
+            ...labelField,
+          } as InputStep)
+        : ({
             type: 'step',
-            kind: 'ellipsePath',
+            kind: props.kind,
             radius: props.radius,
             ...pickDefined(props as { closed?: 'closed' }, ['closed']),
-            ...(label === undefined ? {} : { label }),
-          };
+            ...labelField,
+          } as InputStep);
     case 'rectangle':
       return {
         type: 'step',
@@ -292,7 +276,7 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         kind: 'smooth',
         points: props.points,
         ...pickDefined(props, ['tension']),
-        ...(label === undefined ? {} : { label }),
+        ...labelField,
       };
   }
 };

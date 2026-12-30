@@ -131,3 +131,17 @@ export const ViewTargetSelectorSchema = strictObject({
 
 /** 分面分区顺序与面板身份使用的有限 JSON 标量 */
 export type PlotPartitionScalar = ZodInfer<typeof PlotPartitionScalarSchema>;
+
+/** 返回分面排列暴露给图元与坐标轴绑定的稳定坐标视图标识 */
+export const formatFacetViewId = (arrangement: { id: string; view?: string }): string =>
+  arrangement.view ?? arrangement.id;
+
+/** 格式化共享轨道中单条轨道的稳定坐标视图标识 */
+export const formatTrackViewId = (
+  arrangement: { id: string; viewIdTemplate?: string },
+  track: { id: string; view?: string },
+): string =>
+  track.view ??
+  (arrangement.viewIdTemplate ?? '{arrangement}.track.{track}')
+    .replaceAll('{arrangement}', arrangement.id)
+    .replaceAll('{track}', track.id);

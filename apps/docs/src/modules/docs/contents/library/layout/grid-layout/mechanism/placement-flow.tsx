@@ -16,7 +16,7 @@ export type PlacementFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 GridLayout 从显式占位、自动搜索到补齐隐式轨道与生成连续槽位的流程 */

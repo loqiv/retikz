@@ -1,5 +1,6 @@
 import { ChartData } from '@retikz/chart-react';
 import { RegressionChart, RegressionEncodings, RegressionProperties } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 import type { IRDataRegressionMethod } from '@retikz/data';
 
 import { regressionTrendPropertiesOf } from './regression-basic-style';
@@ -19,7 +20,7 @@ export type RegressionBasicPreviewValues = {
   method: 'auto' | 'linear' | 'quadratic' | 'polynomial' | 'logarithmic' | 'exponential' | 'power';
   order: number;
   sampleCount: number;
-  trendStrokeColor: string;
+  trendStrokeColor: CssColorValue;
   trendLineStyle: 'solid' | 'dashed';
   trendStrokeWidth: number;
   trendStrokeOpacity: number;

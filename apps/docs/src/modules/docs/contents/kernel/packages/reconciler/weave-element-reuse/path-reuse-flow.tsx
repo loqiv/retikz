@@ -16,7 +16,7 @@ export type PathReuseFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 executeWeavePath 从 resolve 短路、compile 与折线快路径到四层 prepare 切片复用的主链 */

@@ -16,7 +16,7 @@ export type ReconcilerOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Reconciler 执行层、Weave 增量层与 SceneReconciler 会话如何协作 Core 与输出目标 */

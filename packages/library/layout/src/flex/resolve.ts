@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalLayoutContainerBox } from '../_layout';
@@ -38,10 +39,14 @@ export type FlexGroup = CanonicalLayoutContainerBox &
   };
 
 /** 只保留求解需要的配置，防止数值事实留住子项回调 */
-export const resolveFlexGroup = (source: FlexBox, items: ReadonlyArray<Omit<IRFlexLayoutItem, 'child'>>): FlexGroup => {
+export const resolveFlexGroup = (
+  source: FlexBox,
+  items: ReadonlyArray<Omit<IRFlexLayoutItem, 'child'>>,
+  spacing?: ResolvedSpacingScale,
+): FlexGroup => {
   const gap = source.gap ?? DEFAULT_FLEX_GAP;
   return {
-    ...resolveLayoutContainerBox(source),
+    ...resolveLayoutContainerBox(source, spacing),
     direction: source.direction ?? DEFAULT_FLEX_DIRECTION,
     wrap: source.wrap ?? DEFAULT_FLEX_WRAP,
     gap: typeof gap === 'number' ? { column: gap, row: gap } : gap,
@@ -54,7 +59,7 @@ export const resolveFlexGroup = (source: FlexBox, items: ReadonlyArray<Omit<IRFl
       alignSelf: item.alignSelf,
       min: item.min,
       max: item.max,
-      margin: resolveLayoutItemMargin(item.margin),
+      margin: resolveLayoutItemMargin(item.margin, spacing),
       basis: item.basis ?? DEFAULT_FLEX_ITEM_BASIS,
       grow: item.grow ?? DEFAULT_FLEX_ITEM_GROW,
       shrink: item.shrink ?? DEFAULT_FLEX_ITEM_SHRINK,

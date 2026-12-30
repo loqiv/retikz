@@ -86,21 +86,8 @@ export class IdClockStore {
   /** 开始或继续播放：清除暂停状态并激活全部非自动播轨道 */
   play(id: string, globalTime: number): void {
     const entry = this.getOrCreateClockEntry(id);
-    if (entry.pausedAt !== null) {
-      entry.offset = globalTime - entry.pausedAt;
-      entry.pausedAt = null;
-    }
-
-    if (entry.pausedTriggers !== undefined) {
-      entry.activeTriggers ??= new Map();
-      for (const [key, pausedTime] of entry.pausedTriggers) {
-        entry.activeTriggers.set(key, globalTime - pausedTime);
-      }
-      entry.pausedTriggers = undefined;
-    }
-
+    this.resumeEntry(entry, globalTime);
     entry.isActive = true;
-    entry.isStopped = false;
   }
 
   /** 暂停播放：定格在当前有效时刻；已处于停止态的 ID 保持静止态不解除停止 */
@@ -132,20 +119,8 @@ export class IdClockStore {
   /** 仅激活并重播指定触发器键对应的非自动播轨道，不连带激活同 ID 下的其他触发器轨道 */
   activateTrigger(id: string, triggerKey: string, globalTime: number): void {
     const entry = this.getOrCreateClockEntry(id);
-    if (entry.pausedAt !== null) {
-      entry.offset = globalTime - entry.pausedAt;
-      entry.pausedAt = null;
-    }
-    if (entry.pausedTriggers !== undefined) {
-      entry.activeTriggers ??= new Map();
-      for (const [key, pausedTime] of entry.pausedTriggers) {
-        entry.activeTriggers.set(key, globalTime - pausedTime);
-      }
-      entry.pausedTriggers = undefined;
-    }
-    entry.isStopped = false;
-    entry.activeTriggers ??= new Map();
-    entry.activeTriggers.set(triggerKey, globalTime);
+    this.resumeEntry(entry, globalTime);
+    (entry.activeTriggers ??= new Map()).set(triggerKey, globalTime);
   }
 
   /** 停止播放：恢复静态原貌 */
@@ -216,6 +191,21 @@ export class IdClockStore {
         isStopped: entry.isStopped,
       });
     }
+  }
+
+  private resumeEntry(entry: IdEntry, globalTime: number): void {
+    if (entry.pausedAt !== null) {
+      entry.offset = globalTime - entry.pausedAt;
+      entry.pausedAt = null;
+    }
+    if (entry.pausedTriggers !== undefined) {
+      entry.activeTriggers ??= new Map();
+      for (const [key, pausedTime] of entry.pausedTriggers) {
+        entry.activeTriggers.set(key, globalTime - pausedTime);
+      }
+      entry.pausedTriggers = undefined;
+    }
+    entry.isStopped = false;
   }
 
   private getOrCreateClockEntry(id: string): IdEntry {

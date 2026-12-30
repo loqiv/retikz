@@ -1,9 +1,10 @@
-import type { PaintResource, PathPrimitive, RectPrimitive } from '@retikz/core';
+import type { CssColorValue, PaintResource, PathPrimitive, RectPrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { SvgOutputMode } from '../../src/svg';
 import type { SvgNode } from '../../src/svg';
 import { buildPaintDefinition } from '../../src/svg/emit/defs/paint';
-import { buildPrimitive } from '../../src/svg/emit/primitives';
+import { buildPrimitiveNode } from '../../src/svg/emit/primitives';
 
 const rect = (fill: RectPrimitive['fill']): RectPrimitive => ({
   type: 'rect',
@@ -14,19 +15,24 @@ const rect = (fill: RectPrimitive['fill']): RectPrimitive => ({
   fill,
 });
 
-describe('buildPrimitive — PaintValue fill / stroke 分派', () => {
-  it('纯色、var()、resourceRef（自定义与缺省）及 contextStroke 正确分派到 attrs 或 style', () => {
-    expect(buildPrimitive(rect('red')).attrs.fill).toBe('red');
+describe('buildPrimitiveNode — PaintValue fill / stroke 分派', () => {
+  const customPaintRuntime = {
+    env: { mode: SvgOutputMode.Hydratable, animate: true },
+    store: { paintRefUrl: (id: string) => `url(#X-${id})` },
+  } as const;
 
-    const varFill = buildPrimitive(rect('var(--bg)'));
+  it('纯色、var()、resourceRef（自定义与缺省）及 contextStroke 正确分派到 attrs 或 style', () => {
+    expect(buildPrimitiveNode(rect('red')).attrs.fill).toBe('red');
+
+    const varFill = buildPrimitiveNode(rect('var(--bg)'));
     expect(varFill.attrs.fill).toBeUndefined();
     expect(varFill.style?.fill).toBe('var(--bg)');
 
-    expect(
-      buildPrimitive(rect({ kind: 'resourceRef', id: 'paint-1' }), { paintRefUrl: id => `url(#X-${id})` }).attrs.fill,
-    ).toBe('url(#X-paint-1)');
-    expect(buildPrimitive(rect({ kind: 'resourceRef', id: 'paint-2' })).attrs.fill).toBe('url(#paint-2)');
-    expect(buildPrimitive(rect({ kind: 'contextStroke' })).attrs.fill).toBe('context-stroke');
+    expect(buildPrimitiveNode(rect({ kind: 'resourceRef', id: 'paint-1' }), customPaintRuntime).attrs.fill).toBe(
+      'url(#X-paint-1)',
+    );
+    expect(buildPrimitiveNode(rect({ kind: 'resourceRef', id: 'paint-2' })).attrs.fill).toBe('url(#paint-2)');
+    expect(buildPrimitiveNode(rect({ kind: 'contextStroke' })).attrs.fill).toBe('context-stroke');
 
     const path: PathPrimitive = {
       type: 'path',
@@ -36,9 +42,9 @@ describe('buildPrimitive — PaintValue fill / stroke 分派', () => {
       ],
       stroke: { kind: 'resourceRef', id: 'paint-1' },
     };
-    expect(buildPrimitive(path, { paintRefUrl: id => `url(#X-${id})` }).attrs.stroke).toBe('url(#X-paint-1)');
+    expect(buildPrimitiveNode(path, customPaintRuntime).attrs.stroke).toBe('url(#X-paint-1)');
 
-    const varStroke = buildPrimitive({ ...path, stroke: 'var(--outline)' });
+    const varStroke = buildPrimitiveNode({ ...path, stroke: 'var(--outline)' });
     expect(varStroke.attrs.stroke).toBeUndefined();
     expect(varStroke.style?.stroke).toBe('var(--outline)');
   });
@@ -135,7 +141,7 @@ describe('buildPaintDefinition — 渐变、图案与图片物化', () => {
     expect(quarter[8]).toBeGreaterThan(0.5);
     expect(wedges[0].attrs.stroke).toBeUndefined();
 
-    const buildConic = (start: string, end: string) =>
+    const buildConic = (start: CssColorValue, end: CssColorValue) =>
       buildPaintDefinition(
         {
           kind: 'paint',

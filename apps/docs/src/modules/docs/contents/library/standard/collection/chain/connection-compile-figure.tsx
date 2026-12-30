@@ -24,7 +24,7 @@ const ConnectionCompileFigure: FC<ConnectionCompileFigureProps> = props => {
             text: text.split('\n').map((line, index) => ({
               text: line,
               font: { size: index === 0 ? 13 : 11 },
-              ...(index === 0 ? {} : { fill: 'gray' }),
+              ...(index === 0 ? {} : { fill: 'gray' as const }),
             })),
           }))}
         />

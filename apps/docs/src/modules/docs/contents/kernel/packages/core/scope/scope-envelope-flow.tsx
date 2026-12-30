@@ -16,7 +16,7 @@ export type ScopeEnvelopeFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Scope 子布局包络的跳过旁路、矩形/圆形聚合分支及具名/匿名向上汇报规则 */

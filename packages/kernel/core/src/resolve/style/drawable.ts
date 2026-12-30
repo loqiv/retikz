@@ -1,17 +1,11 @@
-import { mergeDefinedProperties } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
 
 import type { CanonicalDropShadow } from '../../contract';
-import type { IRDropShadow, ShadowPreset, StrokeDashPattern } from '../../schemas';
-
-/** 阴影预设档位到标准投影对象的映射表，`'none'` 映射为 `null`（不生成阴影） */
-export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
-  none: null,
-  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
-  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
-  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
-  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
-  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
-};
+import type { IRShadowValue, StrokeDashPattern } from '../../schemas';
+import { DEFAULT_SHADOW_COLOR } from '../../shared';
+import type { PlainCssColorValue, ResolvedThemeTokens } from '../../shared';
+import { DEFAULT_CANONICAL_THEME } from '../theme';
+import { resolveColorToken, resolveShadowToken } from '../theme-tokens';
 
 /** 虚线预设 */
 const DASHED_PATTERN: StrokeDashPattern = [4, 2];
@@ -19,35 +13,39 @@ const DASHED_PATTERN: StrokeDashPattern = [4, 2];
 /** 点线预设 */
 const DOTTED_PATTERN: StrokeDashPattern = [1, 2];
 
-/** 投影缺省颜色 */
-const DEFAULT_SHADOW_COLOR = 'rgba(0,0,0,0.5)';
+const DEFAULT_SHADOW_PATH: PropertyPath = Object.freeze(['shadow']);
 
-/** 合并阴影预设与显式配置；未提供阴影或合并后缺少任一偏移量时返回 undefined */
-export const resolveDropShadow = (shadow: ShadowPreset | IRDropShadow | undefined): CanonicalDropShadow | undefined => {
-  if (shadow === undefined) return undefined;
+/**
+ * 解析图形投影配置中的 `$shadow.*` 与 `$color.*` Token 引用
+ * @description `'none'` 或解析指向 `'none'`（`null`）时返回 `undefined`
+ * @param shadow 图形投影配置（`'none'`、`$shadow.*` 或显式双轴偏移投影对象）
+ * @param tokens 当前主题的解析态 Token 集；省略时使用默认浅色主题
+ * @param fieldPath 投影字段在 IR 中的路径，用于错误定位
+ * @returns 已物化的规范化投影配置；关闭或省略时返回 `undefined`
+ * @throws 投影档位或颜色 Token 非法时抛出 `RetikzCoreError`
+ */
+export const resolveDropShadow = (
+  shadow: IRShadowValue | undefined,
+  tokens: ResolvedThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
+  fieldPath: PropertyPath = DEFAULT_SHADOW_PATH,
+): CanonicalDropShadow | undefined => {
+  if (shadow === undefined || shadow === 'none') return undefined;
 
   if (typeof shadow === 'string') {
-    const preset = SHADOW_PRESETS[shadow];
-    return preset ? { ...preset } : undefined;
+    const resolved = resolveShadowToken(shadow, tokens.shadow, fieldPath);
+    return resolved === null ? undefined : { ...resolved };
   }
 
-  const base = 'preset' in shadow ? (SHADOW_PRESETS[shadow.preset] ?? undefined) : undefined;
-  const explicit: Partial<CanonicalDropShadow> =
-    'preset' in shadow
-      ? (({ preset: _preset, ...rest }) => {
-          void _preset;
-          return rest;
-        })(shadow)
-      : shadow;
-  const merged = mergeDefinedProperties<Partial<CanonicalDropShadow>>([base, explicit]);
-
-  if (merged.offsetX === undefined || merged.offsetY === undefined) return undefined;
+  const resolvedColor: PlainCssColorValue =
+    shadow.color === undefined
+      ? DEFAULT_SHADOW_COLOR
+      : shadow.color.charCodeAt(0) !== 36 && shadow.color.charCodeAt(0) > 32
+        ? (shadow.color as PlainCssColorValue)
+        : resolveColorToken(shadow.color, tokens, [...fieldPath, 'color']);
 
   return {
-    ...merged,
-    offsetX: merged.offsetX,
-    offsetY: merged.offsetY,
-    color: merged.color ?? DEFAULT_SHADOW_COLOR,
+    ...shadow,
+    color: resolvedColor,
   };
 };
 

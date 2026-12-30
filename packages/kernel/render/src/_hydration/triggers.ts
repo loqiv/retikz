@@ -1,4 +1,4 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { CanonicalAnimationTrack } from '@retikz/core';
 
 import type { HydrationContext } from './context';
 import type { ElementHandlers, HydrationHandlers, RetikzEvent } from './events';
@@ -14,7 +14,7 @@ type MergeAnimationEventOptions = {
 /** 从动画使用处合并帧驱动画布事件；同一宿主和事件只安装一次触发包装 */
 export const mergeAnimationEventHandlers = (
   handlers: HydrationHandlers | undefined,
-  visitTracks: (visit: (hostId: string | undefined, tracks: ReadonlyArray<IRAnimationTrack>) => void) => void,
+  visitTracks: (visit: (hostId: string | undefined, tracks: ReadonlyArray<CanonicalAnimationTrack>) => void) => void,
   options?: MergeAnimationEventOptions,
 ): HydrationHandlers => {
   const triggers = new Map<string, Set<RetikzEvent>>();

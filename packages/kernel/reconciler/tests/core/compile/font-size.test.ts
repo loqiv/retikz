@@ -99,10 +99,11 @@ describe('编译字体大小预设和相对单位', () => {
     expect(() => compileTestResult(ir).scene).toThrow(/unsupported font size '12px'/i);
   });
 
-  it('从 CompileOptions.fontSize 解析 rem', () => {
+  it('从 theme.tokens.font.size 解析 rem', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
+      theme: { tokens: { font: { size: 20 } } },
       children: [
         {
           type: 'node',
@@ -113,7 +114,7 @@ describe('编译字体大小预设和相对单位', () => {
       ],
     };
 
-    expect(findText(compileTestResult(ir, { fontSize: 20 }).scene, 'rem').fontSize).toBe(25);
+    expect(findText(compileTestResult(ir).scene, 'rem').fontSize).toBe(25);
   });
 
   it('解析路径标签预设', () => {
@@ -195,22 +196,5 @@ describe('编译字体大小预设和相对单位', () => {
     });
 
     expect(calls).toEqual([14]);
-  });
-
-  it('拒绝非正根字体大小', () => {
-    const ir: IRScene = {
-      version: 1,
-      type: 'scene',
-      children: [{ type: 'node', position: [0, 0], text: 'bad' }],
-    };
-
-    expect(() => compileTestResult(ir, { fontSize: 0 }).scene).toThrow(/fontSize/);
-  });
-});
-
-describe('根字号编译准入', () => {
-  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('空场景也拒绝非法根字号 %s', fontSize => {
-    const ir: IRScene = { version: 1, type: 'scene', children: [] };
-    expect(() => compileTestResult(ir, { fontSize })).toThrow(/CompileOptions.fontSize.*positive finite/);
   });
 });

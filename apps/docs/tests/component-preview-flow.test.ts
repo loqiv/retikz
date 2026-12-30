@@ -254,7 +254,7 @@ describe('Flow Diagram 的 ComponentPreview 预览', () => {
       formText: '前端\n表单',
       formSubtitle: '补充说明',
       formSubtitleSize: 'lg',
-      formSubtitleColor: 'darkorange',
+      formSubtitleColor: 'darkorange' as const,
       formTextAlign: 'start',
       formLineHeight: 24,
       formMaxTextWidth: 120,

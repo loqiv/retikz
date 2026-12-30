@@ -54,5 +54,5 @@ export const easePositionScale = defineScale({
 
 /** 声明自定义数学映射在位置坐标轴上的消费策略（跨所有位置角色生效） */
 export const easePositionScalePolicies: Readonly<Record<string, PositionScalePolicy>> = {
-  'ease-position': { continuity: 'continuous', allowsBaseline: true },
+  'ease-position': { continuity: 'continuous' },
 };

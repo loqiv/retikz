@@ -16,7 +16,7 @@ export type NodePreparedFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 compileWeaveNode 按主体布局是否仍有效分流测量切片与布局/发射切片的流程 */

@@ -1,5 +1,6 @@
 import { ChartData } from '@retikz/chart-react';
 import { BubbleChart, BubbleEncodings, BubbleProperties } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 
 import { gapminderBubbleData } from './bubble-basic.data';
 
@@ -10,7 +11,7 @@ export type BubbleBasicPreviewValues = {
   colorByContinent: boolean;
   pointStrokeWidth: number;
   pointStrokeEnabled: boolean;
-  pointStroke: string;
+  pointStroke: CssColorValue;
   pointFillOpacity: number;
   pointShape: 'circle' | 'rectangle' | 'diamond';
 };

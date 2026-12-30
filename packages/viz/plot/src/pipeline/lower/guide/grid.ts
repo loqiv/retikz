@@ -11,18 +11,9 @@ import {
   projectCoordinateGridLine,
   projectDefaultCoordinateGridLine,
 } from '../../../geometry';
-import type { AxisGridConfig } from '../../../providers';
-import {
-  appendMissingScaleRangeBoundaries,
-  axisGridStyleOf,
-  axisGridTokenOf,
-  axisMinorGridTokenOf,
-  calculateGridCoordinate,
-  filterOverlappingGridCoordinates,
-  guideLineStyleProps,
-} from '../../../providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks, validateCoordinateGuideBatch } from '../../../resolve';
-import type { IRPlotAxisGuide, IRPlotGuideLineStyle } from '../../../schemas';
+import { guideLineStyleProps } from '../../../providers';
+import { assertCoordinateGuideBatch, resolveGuideTicks, sampleVisibleGuideTicks } from '../../../resolve';
+import type { IRPlotAxisGrid, IRPlotAxisGuide, IRPlotAxisMinorGrid, IRPlotGuideLineStyle } from '../../../schemas';
 import { hasExplicitGuideTickSource } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { isDimensionRole } from '../../../shared';
@@ -30,7 +21,62 @@ import type { ProvenanceContext } from '../../provenance';
 import { pathCommandsToSteps } from '../path-commands';
 import { buildGuideScopeProps } from './axis';
 
-type AxisGridTickOptions = Pick<AxisGridConfig, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
+type AxisGridTickOptions = Pick<IRPlotAxisGrid, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
+
+const axisGridConfigOf = (guide: IRPlotAxisGuide): IRPlotAxisGrid | undefined =>
+  typeof guide.grid === 'object' ? guide.grid : undefined;
+
+const axisMinorGridConfigOf = (grid: IRPlotAxisGrid | undefined): IRPlotAxisMinorGrid | undefined =>
+  grid?.minor !== undefined && grid.minor !== false ? grid.minor : undefined;
+
+const axisGridStyleOf = (grid: IRPlotAxisGrid | IRPlotAxisMinorGrid | undefined): IRPlotGuideLineStyle | undefined =>
+  grid === undefined ? undefined : guideLineStyleProps(grid);
+
+const calculateGridCoordinate = (
+  scale: PositionScale,
+  value: IRDataScalarValue,
+  bandPosition: number | undefined,
+): number => {
+  const mappedValue = scale.map(value);
+  if (!Number.isFinite(mappedValue) || !Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0) return mappedValue;
+  return mappedValue + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
+};
+
+const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Array<number>): Array<number> => {
+  const range = scale.range;
+  const boundaries = range[0] === range[1] ? [range[0]] : [range[0], range[1]];
+  const result = [...coordinates];
+
+  boundaries.forEach(boundary => {
+    if (!Number.isFinite(boundary)) return;
+    if (result.some(existing => Math.abs(existing - boundary) <= 1e-6)) return;
+    result.push(boundary);
+  });
+
+  return result;
+};
+
+const filterOverlappingGridCoordinates = (
+  coordinates: Array<number>,
+  referenceCoordinates: ReadonlyArray<number>,
+): Array<number> => {
+  const sortedReferences = referenceCoordinates.filter(value => Number.isFinite(value)).sort((a, b) => a - b);
+  if (sortedReferences.length === 0) return coordinates;
+
+  return coordinates.filter(projected => {
+    if (!Number.isFinite(projected)) return true;
+    let low = 0;
+    let high = sortedReferences.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (sortedReferences[mid] < projected) low = mid + 1;
+      else high = mid;
+    }
+    const overlapLeft = low > 0 && Math.abs(sortedReferences[low - 1] - projected) <= 1e-6;
+    const overlapRight = low < sortedReferences.length && Math.abs(sortedReferences[low] - projected) <= 1e-6;
+    return !overlapLeft && !overlapRight;
+  });
+};
 
 /** 网格发射上下文 */
 export type CoordinateGridEmitContext = Readonly<{
@@ -46,7 +92,7 @@ export type CoordinateGridEmitContext = Readonly<{
 export type CoordinateGridEmitOptions = Readonly<{
   /** 溯源上下文 */
   provenance?: ProvenanceContext;
-  /** 判断在缺失 `projectGridLine` 或 `frame.roleScales[role]` 时是否应因作者显式启用 `guide.grid` 而报错 */
+  /** 判断在缺失 `projectGridLine` 或 `frame.roles[role].scale` 时是否应因作者显式启用 `guide.grid` 而报错 */
   shouldRejectGrid?: (guide: IRPlotAxisGuide) => boolean;
 }>;
 
@@ -79,7 +125,7 @@ export const emitCoordinateGridLayers = (
   options?: CoordinateGridEmitOptions,
 ): Array<IRScope> => {
   if (context.guides.length === 0) return [];
-  validateCoordinateGuideBatch(frame, guidesCapability, context.guides);
+  assertCoordinateGuideBatch(frame, context.guides);
 
   const shouldRejectGrid = options?.shouldRejectGrid ?? (guide => guide.grid !== undefined && guide.grid !== false);
   if (guidesCapability?.projectGridLine === null) return [];
@@ -106,11 +152,11 @@ export const emitCoordinateGridLayers = (
     if (!isDimensionRole(guide.dimension)) continue;
 
     const role = guide.dimension;
-    const scale = frame.roleScales?.[role];
+    const scale = frame.roles[role]?.scale;
     if (scale === undefined) {
       if (shouldRejectGrid(guide)) {
         throw new RetikzPlotError(
-          `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without frame.roleScales.${role}`,
+          `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without frame.roles.${role}.scale`,
           {
             code: RetikzPlotErrorCode.GuideInvalid,
             details: { providerKey: frame.type, role },
@@ -125,7 +171,7 @@ export const emitCoordinateGridLayers = (
       const spanResolution = defaultGridSpanOf(frame, role, context.roleRanges);
       if (spanResolution === null || spanResolution.otherRange === null) {
         if (shouldRejectGrid(guide)) {
-          const otherRole = spanResolution?.otherRole ?? (frame.roles[0] === role ? frame.roles[1] : frame.roles[0]);
+          const otherRole = spanResolution?.otherRole ?? (role === 'x' ? 'y' : 'x');
           throw new RetikzPlotError(
             `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without orthogonal span for role "${otherRole}"`,
             {
@@ -147,19 +193,19 @@ export const emitCoordinateGridLayers = (
           !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
             ? collectedTicks
             : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-        cachedVisibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+        cachedVisibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.map(value));
       }
       return cachedVisibleTicks;
     };
 
-    const grid = axisGridTokenOf(guide);
+    const grid = axisGridConfigOf(guide);
     const majorBandPosition = grid?.bandPosition;
     const majorCoordinates = calculateAxisGridCoordinates(scale, getVisibleAxisTicks, {
       options: grid,
       coordinate: value => calculateGridCoordinate(scale, value, majorBandPosition),
     });
 
-    const minorGrid = axisMinorGridTokenOf(grid);
+    const minorGrid = axisMinorGridConfigOf(grid);
     const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
     const minorCoordinates =
       minorGrid === undefined
@@ -181,20 +227,20 @@ export const emitCoordinateGridLayers = (
 
       const entries: Array<Array<IRStep>> = [];
       let allStraightSegments = true;
-      for (const coordinate of coordinates) {
-        if (!Number.isFinite(coordinate)) continue;
+      for (const mappedValue of coordinates) {
+        if (!Number.isFinite(mappedValue)) continue;
         const commands =
           defaultGridSpan !== undefined
             ? projectDefaultCoordinateGridLine(
                 frame,
                 role,
-                coordinate,
+                mappedValue,
                 defaultGridSpan.otherRole,
                 defaultGridSpan.otherRange,
               )
             : projectCoordinateGridLine(frame, guidesCapability, {
                 role,
-                coordinate,
+                mappedValue,
                 ...(context.roleRanges !== undefined ? { roleRanges: context.roleRanges } : {}),
               });
         if (commands === null) continue;

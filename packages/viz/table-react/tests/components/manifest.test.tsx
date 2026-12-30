@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strictObject } from 'zod';
 
 import { ManualTable, Table } from '../../src';
+import { renderMountedSvg } from '../helpers/mounted-svg';
 
 beforeEach(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -319,9 +320,9 @@ describe('Table React 明显观察', () => {
     container.remove();
   });
 
-  it('在 React SSR 中保留共享内容重写诊断', () => {
+  it('在 React 挂载时保留共享内容重写诊断', () => {
     expect(() =>
-      renderToStaticMarkup(
+      renderMountedSvg(
         <ManualTable
           rows={[[{ id: 'direct', content: { type: 'node', position: [0, 0], text: 'direct' } }]]}
           rules={[{ selector: { cellIds: ['direct'] }, formatter: { name: 'identity' } }]}

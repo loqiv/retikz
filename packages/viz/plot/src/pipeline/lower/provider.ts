@@ -8,8 +8,8 @@ import { legendProvider } from '@retikz/standard/presentation';
 import type { PlotWarningCode } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { PLOT_NAMESPACE, PlotType } from '../../schemas';
-import type { PlotsLoweringOptions } from '../compile';
 import { createPlotCompositeDefinitions } from './composite';
+import type { PlotsLoweringOptions } from './types';
 
 const LOCAL_LOWER_OPTION_KEYS = new Set([
   'layout',

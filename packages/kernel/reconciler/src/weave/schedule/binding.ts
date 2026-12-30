@@ -1,9 +1,4 @@
-import {
-  projectLayoutWithTransform,
-  projectPublishedReference,
-  registerFatalProbeError,
-  selectCompositeInputScope,
-} from '@retikz/core';
+import { projectLayoutWithTransform, projectPublishedReference, registerFatalProbeError } from '@retikz/core';
 import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
@@ -19,8 +14,12 @@ import {
   assembleCompileSubtree,
   CompileElementExecutor,
   createDuplicateWarning,
+  createSubtreeCompileState,
   NamespaceStack,
+  slicePostTransforms,
+  withCompileWarningOccurrence,
 } from '../../execute';
+import { isInheritanceEqual } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { ancestorsOf, prepareWeaveEntry, prepareWeaveProjection } from './dependency';
 import { prepareTaskAddress } from './task';
@@ -40,11 +39,7 @@ const projectBinding = (
     if (consumerAncestors.includes(scope) && !(closed && consumerAncestors[0] === scope)) continue;
     prepareWeaveProjection(run, scope);
     const steps = scopeFacts(run, scope);
-    const preliminary = steps.preparation.preliminaryTransforms;
-    const post =
-      preliminary === undefined
-        ? steps.transforms
-        : steps.transforms.slice(0, steps.transforms.length - preliminary.length);
+    const post = slicePostTransforms(steps.transforms, steps.preparation.preliminaryTransforms);
     geometry = projectPublishedReference(geometry, steps.context.transformChains, post);
   }
   return { ...entry, geometry };
@@ -61,6 +56,10 @@ const previousCandidate = (run: WeaveExecutionRuntime, index: number, entry: Wea
   previousCandidates.set(index, candidate);
   return candidate;
 };
+
+/** 统计条目外层启用独立命名空间的祖先 Scope 数量 */
+export const countOuterLocalNamespaces = (run: WeaveExecutionRuntime, entry: WeaveEntry): number =>
+  ancestorsOf(run, entry).filter(scope => run.context.transaction.readState(scope).origin.own.localNamespace).length;
 
 /** ⚡仅在真实读取点反查尚可能变化的上游，不预遍历消费者闭包 */
 export const getOrCreateNamespace = (run: WeaveExecutionRuntime, entry: WeaveEntry): CompileNamespaceKey => {
@@ -117,10 +116,6 @@ export const buildParentContext = (
     inheritance: state.resolve!.value.inheritance,
     pathPrefix: paths.get(parent)!,
     compileOwner: getOrCreateOwner(run, parent),
-    compositeInput:
-      outer.compositeInput === undefined
-        ? undefined
-        : selectCompositeInputScope(outer.compositeInput, ['children', paths.get(parent)!.at(-1) as number]),
     transformChains:
       transforms === undefined ? outer.transformChains : composer.append(outer.transformChains, transforms),
   };
@@ -142,15 +137,13 @@ export const scopeFacts = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry) =
 export const doesContextMatch = (
   run: WeaveExecutionRuntime,
   entry: WeaveEntry,
-  finalParent = false,
-  inheritance = true,
+  options: { checkFinalParent?: boolean; checkInheritance?: boolean } = {},
 ): boolean => {
+  const { checkFinalParent = false, checkInheritance = true } = options;
   const { transaction } = run.context;
   if (
-    inheritance &&
-    !isObjectPropertiesEqual(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance, {
-      depth: 2,
-    })
+    checkInheritance &&
+    !isInheritanceEqual(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance)
   )
     return false;
   const ancestors = ancestorsOf(run, entry);
@@ -171,7 +164,7 @@ export const doesContextMatch = (
       )
     )
       return false;
-    if (finalParent && index === 0) {
+    if (checkFinalParent && index === 0) {
       prepareWeaveProjection(run, ancestor);
       if (
         !isObjectPropertiesEqual(
@@ -259,9 +252,8 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
   const existing = run.executions.get(entry);
   if (existing !== undefined) return existing;
   const {
-    context: { runtime, transaction, names },
+    context: { runtime, transaction },
     selection: { pending },
-    namespaces,
     scopeIds,
     queue,
   } = run;
@@ -271,12 +263,7 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
   const parentContext = buildParentContext(run, parent);
   const state = transaction.editState(entry);
   state.origin = { ...state.origin, context: parentContext.inheritance };
-  const namespaceOwner = names.namespaceOf(entry);
-  let identity = namespaces.get(namespaceOwner);
-  if (identity === undefined) {
-    identity = {} as CompileNamespaceKey;
-    namespaces.set(namespaceOwner, identity);
-  }
+  const identity = getOrCreateNamespace(run, entry);
   const namespace: NamespaceStack = new NamespaceStack(
     {
       rootIdentity: identity,
@@ -284,10 +271,12 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
         lookupWeaveReference(run, entry, name, namespace.isResolving && namespace.scopeDepth === 0),
       onDuplicate: info => {
         if (info.frameDepth === 0) return;
-        const outerDepth = ancestorsOf(run, entry).filter(
-          scope => transaction.readState(scope).origin.own.localNamespace,
-        ).length;
-        runtime.state.workspace.diagnosticCollector.collect(createDuplicateWarning(info, outerDepth));
+        runtime.state.workspace.diagnosticCollector.collect(
+          withCompileWarningOccurrence(
+            createDuplicateWarning(info, countOuterLocalNamespaces(run, entry)),
+            info.occurrence,
+          ),
+        );
       },
     },
     scopeIds,
@@ -309,7 +298,7 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
       transformChains: chains,
       skipGeometries: entry.type === 'scope' && parentContext.skipGeometries,
     },
-    state: executor.createRootRuntime().state,
+    state: createSubtreeCompileState(),
   };
   const execution = { runtime: candidate, executor, frame, bindings: [] };
   run.executions.set(entry, execution);

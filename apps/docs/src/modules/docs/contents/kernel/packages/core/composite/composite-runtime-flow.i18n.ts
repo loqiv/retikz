@@ -21,7 +21,7 @@ export const compositeRuntimeFlowI18n: Record<Lang, CompositeRuntimeFlowCopy> = 
     select: ['selectSourceChild(path)', '选中作者子树原样转交'],
     transfer: ['transferChild(child, slots)', '按 { from, to } 重映射槽位'],
     bind: ['bindChild(child, bindings)', '为新生成子项附加绑定'],
-    derivedScope: ['withTheme / withScope 派生', '试算生效 · 输出须配 createScope'],
+    derivedScope: ['withScope 派生', '试算生效 · 输出须配 createScope'],
     output: ['子项试算与输出', '未映射槽位不隐式继承'],
   },
   en: {
@@ -32,7 +32,7 @@ export const compositeRuntimeFlowI18n: Record<Lang, CompositeRuntimeFlowCopy> = 
     select: ['selectSourceChild(path)', 'Forward authored subtree intact'],
     transfer: ['transferChild(child, slots)', 'Remap slots via { from, to }'],
     bind: ['bindChild(child, bindings)', 'Attach fresh bindings to child'],
-    derivedScope: ['withTheme / withScope', 'For probes · match with createScope'],
+    derivedScope: ['withScope', 'For probes · match with createScope'],
     output: ['Probed & emitted children', 'Unmapped slots do not inherit'],
   },
 };

@@ -32,7 +32,10 @@ const plotTheme = definePlotTheme({
 
 describe('Plot Vanilla 运行时样式选项', () => {
   it('SSR renderPlot 传递 Core 样式定义并保持 Plot 样式定义下沉', () => {
-    const theme = defineTheme({ name: 'brand', resolve: () => ({ categorical: ['#128456'] }) });
+    const theme = defineTheme({
+      name: 'brand',
+      resolve: () => ({ tokens: { palette: { categorical: ['#128456'] } } }),
+    });
     const svg = renderPlot(spec, data, {
       theme: { name: 'brand' },
       themeDefinitions: [theme],

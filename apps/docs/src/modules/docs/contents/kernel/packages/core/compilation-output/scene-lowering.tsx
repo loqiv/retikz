@@ -12,7 +12,7 @@ export type SceneLoweringProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Composite → Core 基础元素 → ScenePrimitive → 渲染后端的逐层转换关系 */

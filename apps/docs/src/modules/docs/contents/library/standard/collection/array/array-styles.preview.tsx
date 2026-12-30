@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout } from '@retikz/react';
 import { Array } from '@retikz/standard-react/collection';
 
@@ -8,7 +9,7 @@ export type ArrayStylesPreviewValues = {
   indexStart: number;
   indexFontSize: number;
   indexFontWeight: 'normal' | 'bold';
-  indexTextColor: string;
+  indexTextColor: CssColorValue;
   direction: 'row' | 'column';
   widthMode: 'auto' | 'content' | 'fixed';
   width: number;
@@ -16,8 +17,8 @@ export type ArrayStylesPreviewValues = {
   height: number;
   padding: number;
   gap: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
   cornerRadius: number;
   fontSize: number;

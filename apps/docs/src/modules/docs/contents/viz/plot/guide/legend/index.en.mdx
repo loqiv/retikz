@@ -250,7 +250,7 @@ Bind a data-driven channel before declaring its legend. When a channel has multi
   description="For everyday use, make sure the mark has a data-driven channel binding. This section explains how PlotLegend reuses descriptors already produced by the channel and scale."
 />
 
-PlotLegend resolves a channel descriptor and an optional named scale from `channel` and `scale`. Color forms come from the scale; other channel forms come from `ChannelDefinition.legend` in the same registry, so custom channels do not need a separate PlotLegend branch. `Plot.defaultPlot.legend` provides visual defaults, and one legend can override them locally with `style`.
+PlotLegend resolves a channel descriptor and an optional named scale from `channel` and `scale`. Color forms come from the color scale; other channel forms come from `ValueChannelScaleDescriptor.legendForm` returned by the channel's `bind`, so legends do not depend on the channel registry and custom channels reuse PlotLegend without a separate branch. `Plot.defaultPlot.legend` provides visual defaults, and an individual legend can override them locally with `style`.
 
 <ComponentPreview files="legend-lowering-flow" size="lg" hideCode type="flow" />
 

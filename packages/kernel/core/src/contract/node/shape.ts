@@ -71,7 +71,7 @@ export type CompiledShapeStyle = {
    * @default 1
    */
   opacity?: number;
-  /** 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影 */
+  /** 已解析的投影配置（主题投影 Token 已展开）；省略表示无投影 */
   shadow?: CanonicalDropShadow;
   /**
    * 混合模式；省略或 `'normal'` 等价于普通 source-over 混合

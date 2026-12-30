@@ -31,32 +31,19 @@ type BrowserTextMetrics = Pick<TextMetrics, 'width'> &
   Partial<Pick<TextMetrics, 'actualBoundingBoxAscent' | 'actualBoundingBoxDescent'>>;
 
 /** 构造共享的离屏 Canvas 文字测量器，通过回调按需提供或复用 2D 上下文 */
-const createCanvasTextMeasurer = (resolveContext: () => CanvasRenderingContext2D | null): TextMeasurer => {
-  let bodyFontFamily: string | undefined;
-  let hasResolvedBodyFont = false;
-  return (text, font) => {
+const createCanvasTextMeasurer =
+  (resolveContext: () => CanvasRenderingContext2D | null): TextMeasurer =>
+  (text, font) => {
     const context = resolveContext();
     if (context === null) return fallbackMeasurer(text, font);
 
-    let family = font.family;
-    if (family === undefined) {
-      if (!hasResolvedBodyFont) {
-        hasResolvedBodyFont = true;
-        const body = document.querySelector('body');
-        bodyFontFamily =
-          typeof getComputedStyle === 'undefined' || body === null
-            ? undefined
-            : getComputedStyle(body).fontFamily.trim() || undefined;
-      }
-      family = bodyFontFamily ?? 'sans-serif';
-    }
+    const family = font.family ?? 'sans-serif';
     context.font = `${font.style ?? 'normal'} ${font.weight ?? 'normal'} ${font.size}px ${family}`;
     const metrics: BrowserTextMetrics = context.measureText(text);
     const ascent = Math.max(0, metrics.actualBoundingBoxAscent ?? font.size * 0.8);
     const descent = Math.max(0, metrics.actualBoundingBoxDescent ?? font.size * 0.2);
     return { width: metrics.width, height: ascent + descent || font.size * 1.2, ascent, descent };
   };
-};
 
 /** 惰性获取浏览器离屏 Canvas 2D 测量上下文 */
 const resolveDefaultMeasureContext = (): CanvasRenderingContext2D | null => {

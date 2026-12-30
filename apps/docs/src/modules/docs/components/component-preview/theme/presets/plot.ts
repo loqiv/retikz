@@ -81,7 +81,7 @@ const styles = {
 } as const;
 
 const gridDefaultsOf = (mode: ThemeMode) => ({
-  stroke: mode === 'light' ? '#FFFFFF' : '#000000',
+  stroke: mode === 'light' ? ('#FFFFFF' as const) : ('#000000' as const),
   strokeWidth: 1,
   opacity: 1,
   includeDomain: false,

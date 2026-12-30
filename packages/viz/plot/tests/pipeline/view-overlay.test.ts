@@ -229,8 +229,8 @@ describe('同面板多轴叠加下沉', () => {
     });
     const { plan } = lowerPlotCandidate(spec, { weather: rows }, { textMeasurer: measureLabel });
     const [first, second] = framesOf(plan);
-    expect(first.roleScales!.y!.domain()).toEqual(second.roleScales!.y!.domain());
-    expect(first.roleScales!.x!.domain()).not.toEqual(second.roleScales!.x!.domain());
+    expect(first.roles.y!.scale!.domain).toEqual(second.roles.y!.scale!.domain);
+    expect(first.roles.x.scale!.domain).not.toEqual(second.roles.x.scale!.domain);
   });
 
   it('覆盖 zIndex 改变标记层排序顺序', () => {

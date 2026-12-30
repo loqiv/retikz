@@ -22,41 +22,63 @@ export type RenderToStringOptions = SvgDocumentOptions & {
   height?: number;
 };
 
+const ATTR_ESCAPE_RE = /[&<"]/;
+const TEXT_ESCAPE_RE = /[&<>]/;
+
 /** 转义 SVG 属性值中的 XML 特殊字符（先转 `&` 以避免二次转义） */
+// ⚡先做单次特殊字符存在性检测，绝大多数纯数值/色值/坐标属性零分配原样返回
 const escapeAttr = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  ATTR_ESCAPE_RE.test(value) ? value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;') : value;
 
-/** 将节点属性与内联样式序列化为带前导空格的 SVG 标签属性片段 */
-const serializeAttrs = (node: SvgNode): string => {
-  const parts: Array<string> = [];
+/** 转义 SVG 文本节点中的 XML 特殊字符 */
+const escapeText = (value: string): string =>
+  TEXT_ESCAPE_RE.test(value) ? value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : value;
 
-  for (const [k, v] of Object.entries(node.attrs)) {
-    if (v === undefined) continue;
-    parts.push(`${k}="${escapeAttr(String(v))}"`);
+/** ⚡将节点属性与内联样式直接追加到共享片段数组，消除 Object.entries 与多层临时数组分配 */
+const writeAttrs = (node: SvgNode, out: Array<string>): void => {
+  const { attrs, style } = node;
+  for (const key in attrs) {
+    const value = attrs[key as keyof typeof attrs];
+    if (value === undefined) continue;
+    if (typeof value === 'number') {
+      out.push(` ${key}="${value}"`);
+    } else {
+      out.push(` ${key}="${escapeAttr(value)}"`);
+    }
   }
 
-  if (node.style) {
-    const s = Object.entries(node.style)
-      .filter(([, v]) => v !== undefined)
-      .map(([k, v]) => `${k}:${String(v)}`)
-      .join(';');
-    if (s) parts.push(`style="${escapeAttr(s)}"`);
+  if (style !== undefined) {
+    let styleText = '';
+    for (const key in style) {
+      const value = style[key as keyof typeof style];
+      if (value === undefined) continue;
+      if (styleText.length > 0) styleText += ';';
+      styleText += `${key}:${String(value)}`;
+    }
+    if (styleText.length > 0) out.push(` style="${escapeAttr(styleText)}"`);
   }
-
-  return parts.length ? ` ${parts.join(' ')}` : '';
 };
 
-/** 将单个 `SvgNode` 或文本序列化为 SVG 字符串 */
-const serializeNode = (node: SvgNode | string): string => {
-  if (typeof node === 'string') return node.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** ⚡递归向共享输出缓冲区追加 SVG 片段，避免每层 children.map().join() 分配临时数组 */
+const writeNode = (node: SvgNode | string, out: Array<string>): void => {
+  if (typeof node === 'string') {
+    out.push(escapeText(node));
+    return;
+  }
 
-  const attrs = serializeAttrs(node);
-  const children = node.children ?? [];
-  if (children.length === 0) return `<${node.tag}${attrs} />`;
+  out.push(`<${node.tag}`);
+  writeAttrs(node, out);
+  const { children } = node;
+  if (children === undefined || children.length === 0) {
+    out.push(' />');
+    return;
+  }
 
-  const inner = children.map(serializeNode).join('');
-
-  return `<${node.tag}${attrs}>${inner}</${node.tag}>`;
+  out.push('>');
+  for (const child of children) {
+    writeNode(child, out);
+  }
+  out.push(`</${node.tag}>`);
 };
 
 /**
@@ -78,5 +100,7 @@ export const renderToSvgString = (scene: Scene, options: RenderToStringOptions):
       height: size.height,
     },
   };
-  return serializeNode(root);
+  const out: Array<string> = [];
+  writeNode(root, out);
+  return out.join('');
 };

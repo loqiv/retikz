@@ -16,7 +16,7 @@ export type OutputFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示双形态槽路径绑定、非空槽终测回放与只读 TrackLayoutArtifact 投影的流程 */

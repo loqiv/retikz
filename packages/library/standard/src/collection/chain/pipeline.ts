@@ -1,4 +1,4 @@
-import type { IRPath, IRStep } from '@retikz/core';
+import type { CompositeContext, IRPath, IRStep } from '@retikz/core';
 
 import { cellReferenceNode, layoutCells, measureCell } from '../_cell';
 import type { CellLayout, CellPlacement, CellRun } from '../_cell';
@@ -12,7 +12,10 @@ import type { MeasuredChainItem } from './types';
 export type ChainStructure = { source: IRChain; resolved: CanonicalChain };
 
 /** 规范化链式集合配置并保留原始作用域与连接定义 */
-export const prepareChain = (source: IRChain): ChainStructure => ({ source, resolved: resolveChain(source) });
+export const prepareChain = (source: IRChain, context?: CompositeContext): ChainStructure => ({
+  source,
+  resolved: resolveChain(source, context?.theme.tokens.spacing),
+});
 
 /** 计算链式集合的尺寸贡献或单元格排布与分支连线布局 */
 export const layoutChain: CellLayout<ChainStructure> = (structure, request, base) => {

@@ -14,8 +14,8 @@
     'defaults.style': '后代共享视觉默认值，逐字段继承与覆盖',
     defaults: '后代默认值通道及继承屏障',
     type: '判别字段，标记此子节点为 scope',
-    theme: '当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色',
-    'defaults.style.color': '作用域级主色；可向 node、path、label 与 arrow 的对应颜色字段级联',
+    'defaults.style.color':
+      '作用域级主色；用于 `[0, 1]` 数值混色锚点以及未显式设色时的路径描边、箭头、沿线标记与标签回退，不覆盖已设定的通道默认填充/描边/文字色',
     'defaults.style.fill': '作用域级默认填充；CSS color 字符串或 IRPaint',
     'defaults.style.opacity.fill': '作用域级默认填充不透明度 0..1',
     'defaults.style.stroke': '作用域级默认描边；CSS color 字符串或 IRPaint',
@@ -28,12 +28,15 @@
     localNamespace: '为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级',
     transforms: '依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析',
     position: '父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]',
+    'defaults.position': '定位默认配置（如方向定位默认中心距离，支持有限数值或 $spacing.* Token）',
     'defaults.node': '只作用于 node 的默认样式；不包含 id、position、text 等结构字段',
-    'defaults.path': '路径主体、标签与箭头的默认配置',
+    'defaults.path': '路径主体、标签、端点箭头与沿线标记的默认配置',
     'defaults.node.label': '已有节点标签的完整非内容默认配置，不创建标签',
     'defaults.path.label': '已有路径和步骤标签的完整非内容默认配置',
-    'defaults.path.arrow': '箭头默认外观，字段与 ArrowDetailSchema 相同',
-    'defaults.reset': '样式继承屏障：true 重置全部通道，或列出 node / path（包含各自装饰） 中需要重置的通道',
+    'defaults.path.arrow': '端点箭头（arrow.start / arrow.end）默认外观；不影响 path.marks，也不创建缺失箭头',
+    'defaults.path.mark': '沿线标记（path.marks）默认样式与摆放参数；不影响端点箭头，也不创建缺失标记',
+    'defaults.reset':
+      '外层 Scope 样式继承屏障：true 重置全部通道，或列出 position / node / path 中需要重置的通道并回落到 theme.defaults',
     zIndex: 'scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序',
     clip: '以 scope 局部坐标描述的裁剪区域',
     boundingShape: '给 scope id 生成的合成引用边界：rectangle 或 circle',
@@ -43,7 +46,7 @@
   }}
 />
 
-`Scope.theme` 只包含稀疏的 `name` / `mode` 环境选择器，逐字段继承。Core 解析共享颜色，后代 Composite 按自身契约消费该环境；`defaults.reset` 不重置 Theme。
+主题统一配置在场景根级 `IRScene.theme`，`Scope` 不再承载局部 `theme`；子树级样式复用与覆盖通过 `defaults` 与 `$token` 引用完成。
 
 ## ScopePositionSchema
 
@@ -76,12 +79,15 @@
   name="ScopeDefaultsSchema"
   description="后代默认值通道及其继承屏障。"
   descriptions={{
+    position: '定位默认配置（如方向定位默认中心距离，支持有限数值或 $spacing.* Token）',
     node: '节点默认样式，与其他通道独立',
-    path: '路径主体、已有标签与箭头的默认配置',
+    path: '路径主体、已有标签、端点箭头与沿线标记的默认配置',
     'node.label': '已有节点标签的完整非内容默认配置',
     'path.label': '已有路径与步骤标签的完整非内容默认配置',
-    'path.arrow': '已有箭头的默认配置，不创建箭头',
-    reset: '继承屏障：true 重置全部通道，或列出 node、path 中需要重置的通道',
+    'path.arrow': '已有端点箭头的默认配置；不影响 path.marks，不创建箭头',
+    'path.mark': '已有沿线标记（path.marks）的默认配置；不影响端点箭头，不创建标记',
+    reset:
+      '外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 中需要重置的通道并回落到 theme.defaults',
   }}
 />
 

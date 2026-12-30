@@ -39,19 +39,7 @@ TableRuntimeEmbed.inputEmbedAdapter = tableInputEmbedAdapter;
 export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({ runtime }) => {
   const { table, lowerOptions, composites, onManifest, display, datasetReference, datasetSource, preparedData } =
     runtime;
-  const {
-    nodeDistance,
-    fontSize,
-    lowerTex,
-    shapes,
-    boundaries,
-    clips,
-    arrows,
-    patterns,
-    paths,
-    themeDefinitions,
-    ...hostProps
-  } = display;
+  const { lowerTex, shapes, boundaries, clips, arrows, patterns, paths, themeDefinitions, ...hostProps } = display;
   const [tableSnapshot, setTableSnapshot] = useState<{
     source: InputTableEmbed['table'];
     stable: InputTableEmbed['table'];
@@ -182,8 +170,6 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
 
   const compile = useMemo(() => {
     if (
-      nodeDistance === undefined &&
-      fontSize === undefined &&
       lowerTex === undefined &&
       shapes === undefined &&
       boundaries === undefined &&
@@ -197,8 +183,6 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
     }
 
     return {
-      nodeDistance,
-      fontSize,
       lowerTex,
       shapes,
       boundaries,
@@ -208,7 +192,7 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
       paths,
       themeDefinitions,
     };
-  }, [arrows, boundaries, clips, fontSize, lowerTex, nodeDistance, paths, patterns, shapes, themeDefinitions]);
+  }, [arrows, boundaries, clips, lowerTex, paths, patterns, shapes, themeDefinitions]);
 
   return (
     <Layout

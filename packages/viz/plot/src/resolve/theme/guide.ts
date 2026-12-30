@@ -17,9 +17,9 @@ import {
 } from './mapping';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, LegendStyle } from './types';
 
-const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults('light');
+const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults();
 
-const NEUTRAL_LEGEND = getNeutralLegendDefaults('light');
+const NEUTRAL_LEGEND = getNeutralLegendDefaults();
 
 const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
   swatchSize: NEUTRAL_LEGEND.swatchSize ?? 14,
@@ -189,8 +189,6 @@ const mergeAxisGrid = (
   if (theme === undefined) return local;
   if (theme === false) return local ?? false;
   if (local === undefined || local === true) return { ...theme };
-  if ('select' in local) return { ...mergePathStyle(theme, local), ...local };
-
   return { ...mergePathStyle(theme, local), ...local };
 };
 

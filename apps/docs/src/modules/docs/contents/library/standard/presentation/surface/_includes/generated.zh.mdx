@@ -165,11 +165,35 @@ export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
 export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties> & IRScopeProperties;
 ```
 
-#### <ApiSourceLink label={"InputSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/resolve.ts"} startLine={12}>InputSurfaceFrame</ApiSourceLink>
+#### <ApiSourceLink label={"InputSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/resolve.ts"} startLine={13}>InputSurfaceFrame</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员            | 类型                                                                                                                                                     | 默认值      | 说明                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------- |
+| `background?`   | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }` | —           | 覆盖分配区域的可选填充                 |
+| `border?`       | `IRSurface['border']`                                                                                                                                    | —           | 分配边界上的可选描边                   |
+| `cornerRadius?` | `number`                                                                                                                                                 | `0`         | 背景、边框与内容裁剪共用的非负圆角半径 |
+| `overflow?`     | `"clip" \| "visible"`                                                                                                                                    | `"visible"` | 内容溢出保持可见或裁剪                 |
+| `padding?`      | `IRSurface['padding']`                                                                                                                                   | `0`         | Surface 边界与子图形之间的内边距       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
 
 ```ts
 export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'background' | 'border' | 'overflow'>;
 ```
+
+</DocTab>
+
+</DocTabs>
 
 #### <ApiSourceLink label={"calculateSurfaceContentProposal"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={79}>calculateSurfaceContentProposal</ApiSourceLink>
 
@@ -203,7 +227,7 @@ export declare const calculateSurfaceContentProposal: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={123}>layoutSurfaceFrame</ApiSourceLink>
+#### <ApiSourceLink label={"layoutSurfaceFrame"} path={"packages/library/standard/src/presentation/surface/frame.ts"} startLine={126}>layoutSurfaceFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

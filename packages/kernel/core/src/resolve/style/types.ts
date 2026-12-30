@@ -1,4 +1,4 @@
-export type { MergedScopeDefaults } from '../../contract';
+export type { MergedStyleDefaults } from '../../contract';
 
 /** 整体、填充和描边各自的不透明度，缺省字段保持省略 */
 export type GraphicOpacityResolution = {

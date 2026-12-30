@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node, Scope } from '@retikz/react';
 import { Surface } from '@retikz/standard-react/presentation';
 
@@ -6,7 +7,7 @@ export type SurfacePlaygroundValues = {
   cornerRadius: number;
   overflow: 'visible' | 'clip';
   showBackground: boolean;
-  borderColor: string;
+  borderColor: CssColorValue;
   borderWidth: number;
 };
 

@@ -150,25 +150,12 @@ export const alignmentGuidesOfNode = (
 
   const blockTop = layout.geometry.contentCenter[1] - layout.geometry.contentSize.height / 2;
   const firstBaseline = round(blockTop + offsets[0]);
-  if (
-    text.kind === 'inline' ||
-    !offsets.every((offset, index) => Math.abs(offset - offsets[0] - index * text.lineHeight) < 1e-8)
-  ) {
-    return [
-      {
-        name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: firstBaseline,
-      },
-      {
-        name: BuiltinLayoutAlignmentGuideName.LastBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: round(blockTop + offsets[offsets.length - 1]),
-      },
-    ];
-  }
-
-  const emittedLineHeight = round(text.lineHeight);
+  const isUniformPlainLines =
+    text.kind !== 'inline' &&
+    offsets.every((offset, index) => Math.abs(offset - offsets[0] - index * text.lineHeight) < 1e-8);
+  const lastBaseline = isUniformPlainLines
+    ? firstBaseline + (offsets.length - 1) * round(text.lineHeight)
+    : round(blockTop + offsets[offsets.length - 1]);
 
   return [
     {
@@ -179,7 +166,7 @@ export const alignmentGuidesOfNode = (
     {
       name: BuiltinLayoutAlignmentGuideName.LastBaseline,
       dimension: LayoutAlignmentGuideDimension.Y,
-      position: firstBaseline + (offsets.length - 1) * emittedLineHeight,
+      position: lastBaseline,
     },
   ];
 };

@@ -15,7 +15,6 @@ import {
   ChildSchema,
   CompositeBaseSchema,
   defineComposite,
-  defineTheme,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
   LayoutIntrinsicMode,
@@ -172,7 +171,6 @@ describe('布局感知复合', () => {
             position: [0, 0],
             shape: 'rectangle',
             layout: {
-              width: context.theme.name === 'compact' ? 40 : 80,
               padding: 0,
               margin: 0,
               minimumSize: { height: 20 },
@@ -199,14 +197,15 @@ describe('布局感知复合', () => {
       layout: (_source, request, context) => {
         const source = { namespace: 'test', type: 'themed-child' };
         const bound = context.bindChild(source, []);
-        const local = context.withTheme({ name: 'compact' });
+        const local = context.withScope({ defaults: { node: { layout: { width: 40 } } } });
+        const wide = context.withScope({ defaults: { node: { layout: { width: 80 } } } });
         const probe = local.tryLayoutChild(
           local.getOrCreateChild('child:0', () => bound),
           naturalLayoutProposal,
         );
         if (probe.kind === 'failed') return local.raise(probe.failure);
         expect(context.getAllocationBounds(probe.result).width).toBe(40);
-        expect(context.getAllocationBounds(resolvedResultOf(context, 'child:1', source)).width).toBe(80);
+        expect(context.getAllocationBounds(resolvedResultOf(wide, 'child:1', source)).width).toBe(80);
         expect(
           local.resolvePathTargets(probe.result, {
             source: { id: 'target', anchor: 'right' },
@@ -224,13 +223,14 @@ describe('布局感知复合', () => {
       },
       compose: (_source, chosen, context) => ({
         children: [
-          context.createScope({ theme: { name: 'compact' } }, [context.placeChild(chosen.placements![0].layout)]),
+          context.createScope({ defaults: { node: { layout: { width: 40 } } } }, [
+            context.placeChild(chosen.placements![0].layout),
+          ]),
         ],
       }),
     });
     const result = compileTestResult(sceneOf({ namespace: 'test', type: 'themed-parent' }), {
       composites: [parent, child],
-      themeDefinitions: [defineTheme({ name: 'compact', resolve: () => ({}) })],
     });
     const rectangles = (items: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'rect' }>> =>
       items.flatMap(item => (item.type === 'group' ? rectangles(item.children) : item.type === 'rect' ? [item] : []));

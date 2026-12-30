@@ -36,7 +36,7 @@ const StyleOverview: FC<StyleOverviewProps> = props => {
         position={[0, 14]}
         shape="rectangle"
         layout={{ minimumSize: { width: 104, height: 72 } }}
-        style={{ fill: '#14b8a6', stroke: 'none', shadow: 'md' }}
+        style={{ fill: '#14b8a6', stroke: 'none', shadow: '$shadow.md' }}
       />
 
       <Node position={[145, -48]} style={labelStyle}>

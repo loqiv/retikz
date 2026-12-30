@@ -45,7 +45,7 @@ describe('单次编译文字测量', () => {
   it('按文本和全部字体值区分缓存，绕过缓存不覆盖或填充记录', () => {
     let width = 10;
     const source = vi.fn<TextMeasurer>(() => ({ width, height: 10 }));
-    const measure = createCompileRuntime(emptyScene, { measureText: source }).context.host.measureText;
+    const measure = createCompileRuntime(emptyScene, { measureText: source }).env.host.measureText;
     const font: TextFont = { size: 10, family: 'serif', weight: 400, style: 'normal' };
     expect(measure('same', font).width).toBe(10);
     width = 20;
@@ -72,7 +72,7 @@ describe('单次编译文字测量', () => {
         throw failure;
       })
       .mockReturnValue(metrics);
-    const measure = createCompileRuntime(emptyScene, { measureText: source }).context.host.measureText;
+    const measure = createCompileRuntime(emptyScene, { measureText: source }).env.host.measureText;
     expect(() => measure('text', { size: 10 })).toThrow(failure);
     const measured = measure('text', { size: 10 });
     expect(measured.width).toBe(10);
@@ -83,6 +83,7 @@ describe('单次编译文字测量', () => {
   it('正文、节点标签和路径标签共享测量，每次全量编译重新建立缓存', () => {
     const source: IRScene = {
       ...emptyScene,
+      theme: { tokens: { font: { size: 10 } } },
       children: [
         { type: 'node', text: 'same', label: { text: 'same', font: { size: 10 } } },
         { type: 'node', text: 'same', position: [100, 0] },
@@ -90,13 +91,18 @@ describe('单次编译文字测量', () => {
           type: 'path',
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [100, 0], label: { text: 'same', font: { size: 10 } } },
+            {
+              type: 'step',
+              kind: 'line',
+              to: [100, 0],
+              label: { text: 'same', font: { size: 10 } },
+            },
           ],
         },
       ],
     };
     const measureText = vi.fn<TextMeasurer>(() => ({ width: 20, height: 10, ascent: 8, descent: 2 }));
-    const options = { measureText, fontSize: 10 };
+    const options = { measureText };
     const first = compileTestResult(source, options);
     expect(measureText).toHaveBeenCalledTimes(1);
     expect(compileTestResult(source, options)).toEqual(first);
