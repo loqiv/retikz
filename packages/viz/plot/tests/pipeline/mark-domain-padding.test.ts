@@ -340,7 +340,7 @@ describe('标记填充功能', () => {
       {
         definitions: {
           scales: [customScale],
-          positionScalePolicies: {
+          positionScaleDescriptors: {
             'custom-affine': { continuity: 'continuous', allowsBaseline: true },
           },
         },

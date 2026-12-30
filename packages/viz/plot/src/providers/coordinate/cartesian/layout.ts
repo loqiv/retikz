@@ -106,7 +106,7 @@ export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout =
     const tickLength = calculateAxisTickLength(axis.guide);
     const showLabels = axis.guide.tickLabels !== false;
     const band = showLabels
-      ? measureLabelBand(axis.ticks.labels, fontSize, measure, axis.guide.tickLabels || {})
+      ? measureLabelBand(axis.visibleTicks.labels, fontSize, measure, axis.guide.tickLabels || {})
       : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
     const horizontalGap = showLabels ? DEFAULT_AXIS_LABEL_GAP : 0;
 
@@ -308,7 +308,7 @@ export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): Coord
   for (let pass = 0; ; pass += 1) {
     const plotArea = layoutPlotArea({
       size: ctx.size,
-      axes: ctx.axes.map(axis => ({ guide: axis.guide, ticks: axis.visibleTicks })),
+      axes: ctx.axes,
       text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
       reserve: addMarginReserve(baseReserve, extraReserve),
       margin: ctx.margin,

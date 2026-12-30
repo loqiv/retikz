@@ -335,7 +335,7 @@ export const compilePlotCandidate = (
   }
 
   const viewResolution = resolveView(node);
-  const { coordinateScopes, layout: viewLayout, facets: viewFacets } = viewResolution;
+  const { coordinateScopes, spacing: viewSpacing, facets: viewFacets } = viewResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
     preparePlotDataScopes(node, datasets, options, {
       lineageOptions,
@@ -366,7 +366,7 @@ export const compilePlotCandidate = (
   });
   const { guides: allGuidesWithViewGap } = withAxisGapPreservingExplicitGrid(
     allGuides,
-    viewLayout?.axisGap,
+    viewSpacing?.axisGap,
     guide => explicitGridGuides.has(guide),
     explicitGridGuides,
   );

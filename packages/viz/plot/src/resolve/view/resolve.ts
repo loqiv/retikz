@@ -29,9 +29,9 @@ import type {
   GridTargetSelector,
   PlotFacetViewResolveContext,
   PlotView,
-  ResolvedViewAxisMode,
+  ViewAxisMode,
   SharedScaffold,
-  ViewLayout,
+  ViewSpacing,
   ViewPolicy,
   ViewPolicyContext,
   ViewResolution,
@@ -207,7 +207,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
 
   return {
     coordinateScopes,
-    ...(node.view?.spacing !== undefined ? { layout: node.view.spacing } : {}),
+    ...(node.view?.spacing !== undefined ? { spacing: node.view.spacing } : {}),
     ...(node.view?.policy !== undefined ? { policy: node.view.policy } : {}),
     arrangements,
     facets,
@@ -232,7 +232,7 @@ export const resolveViewAxisPolicy = (
   policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
   dimension: string,
-): ResolvedViewAxisMode => {
+): ViewAxisMode => {
   const mode = policy?.axis?.[dimension];
   switch (mode) {
     case 'none':
@@ -264,11 +264,11 @@ const mergeViewPolicyRecord = <T extends string>(
   return { ...base, ...override };
 };
 
-/** 合并根 view 与指定 arrangement 的 layout */
-export const mergeArrangementLayout = (
-  base: ViewLayout | undefined,
+/** 合并根 view 与指定 arrangement 的间距配置 */
+export const mergeArrangementSpacing = (
+  base: ViewSpacing | undefined,
   arrangement: CoordinateArrangement | undefined,
-): ViewLayout | undefined => {
+): ViewSpacing | undefined => {
   const override = arrangement?.spacing;
   if (override === undefined) return base;
   if (base === undefined) return { ...override };
@@ -381,7 +381,7 @@ const resolvePaddingScalar = (
   value === undefined ? undefined : resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding', side]);
 
 const resolvePartialBoxSpacing = (
-  value: NonNullable<ViewLayout['padding']>,
+  value: NonNullable<ViewSpacing['padding']>,
   tokens: ResolvedThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
 ): Partial<BoundsInsets> => {
   if (typeof value === 'number' || typeof value === 'string') {
@@ -404,7 +404,7 @@ const resolvePartialBoxSpacing = (
 
 /** 把 view padding 按 BoxSpacing 优先级展开为逐边默认 margin，并让 runtime margin 逐边覆盖 */
 export const mergeViewMargin = (
-  padding: ViewLayout['padding'] | undefined,
+  padding: ViewSpacing['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
   tokens?: ResolvedThemeTokens,
 ): Partial<BoundsInsets> | undefined => {

@@ -1247,6 +1247,17 @@ const translations: Partial<Record<string, string>> = {
     'Provisional read-only position scales by role (deferred roles where `initialRanges` returns `null` are omitted)',
   '仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；\n数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排':
     'Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`',
+  位置比例尺的几何与刻度描述符: 'Geometry and tick descriptor for a position scale',
+  '刻度标签布局描述符，省略时按二维包围盒避让':
+    'Tick label layout descriptor; omits to fall back to 2D bounding-box collision avoidance',
+  '刻度标签旋转、避让与边界处理的布局描述符':
+    'Layout descriptor controlling tick label rotation, collision avoidance, and boundary handling',
+  '单条坐标轴经 `resolve` 层预解析后的候选与可见刻度描述符':
+    'Pre-resolved descriptor of candidate and visible ticks for a single axis produced by the `resolve` layer',
+  按最终不可变比例尺刷新后的逐轴候选与可见刻度描述符:
+    'Per-axis candidate and visible tick descriptors refreshed against the final immutable scales',
+  '按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`）':
+    'Per-axis candidate and visible tick descriptors pre-resolved from provisional scales (empty array when there are no axes, without calling `ticks()`)',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

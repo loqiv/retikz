@@ -37,7 +37,7 @@ export const BuiltinSelectorOperationKind = {
 export type BuiltinSelectorOperationKind = ValueOf<typeof BuiltinSelectorOperationKind>;
 
 /** row selector 平局处理策略 */
-export const DataSelectorTie = {
+export const DataSelectorTiePolicy = {
   /** 平局时只保留第一行 */
   First: 'first',
   /** 平局时只保留最后一行 */
@@ -47,7 +47,7 @@ export const DataSelectorTie = {
 } as const;
 
 /** row selector 平局处理策略值 */
-export type DataSelectorTie = ValueOf<typeof DataSelectorTie>;
+export type DataSelectorTiePolicy = ValueOf<typeof DataSelectorTiePolicy>;
 
 /** 内置行选择器保留 `kind` 集合，用于拦截自定义选择器占用内置名称 */
 const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
@@ -57,7 +57,7 @@ const createMinMaxSelectorOperationSchema = <TKind extends string>(kind: TKind) 
   strictObject({
     kind: literal(kind).describe('Discriminator: min/max row selector'),
     by: NonBlankStringSchema.describe('Numeric ranking field'),
-    tie: zodEnum(DataSelectorTie).optional().describe('Tie-breaking strategy; default first'),
+    tie: zodEnum(DataSelectorTiePolicy).optional().describe('Tie-breaking strategy; default first'),
   }).describe('Min/max row selector operation');
 
 /** 生成按当前顺序或显式 `orderBy` 取首尾行（`first` / `last`）的参数校验 Schema */
@@ -73,7 +73,7 @@ const createTopBottomSelectorOperationSchema = <TKind extends string>(kind: TKin
     kind: literal(kind).describe('Discriminator: top/bottom row selector'),
     by: NonBlankStringSchema.describe('Numeric ranking field'),
     n: PositiveIntegerSchema.describe('Selected row count'),
-    tie: zodEnum(DataSelectorTie).optional().describe('Tie-breaking strategy; default first'),
+    tie: zodEnum(DataSelectorTiePolicy).optional().describe('Tie-breaking strategy; default first'),
   }).describe('Top/bottom row selector operation');
 
 /** 按序号选取行操作配置 */

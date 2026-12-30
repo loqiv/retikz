@@ -385,7 +385,7 @@ export type CoordinateLayout = Readonly<{
 
 | Member                       | Type                                                                | Default | Description                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly axes`              | `ReadonlyArray<InputAxisLayout>`                                    | —       | Pre-resolved candidate and visible tick inputs per axis from provisional scales (empty when there are no axes, avoiding unnecessary `ticks()` calls) |
+| `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —       | Per-axis candidate and visible tick descriptors pre-resolved from provisional scales (empty array when there are no axes, without calling `ticks()`) |
 | `readonly fontSize`          | `number`                                                            | —       | Base font size for guides and labels                                                                                                                 |
 | `readonly labelGap?`         | `number`                                                            | —       | Fixed spacing between axis titles and tick labels                                                                                                    |
 | `readonly margin?`           | `Partial<BoundsInsets>`                                             | —       | User-supplied margin overrides consumed according to the coordinate system’s own margin semantics                                                    |
@@ -413,7 +413,7 @@ export type CoordinateLayoutContext = Readonly<{
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   textMeasurer: TextBlockMeasurer;
 }>;
 ```
@@ -432,7 +432,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 | Member                              | Type                                                      | Default | Description                                                                                             |
 | ----------------------------------- | --------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `readonly axes`                     | `ReadonlyArray<InputAxisLayout>`                          | —       | Per-axis candidate and visible tick inputs refreshed against the final immutable scales                 |
+| `readonly axes`                     | `ReadonlyArray<CoordinateAxisDescriptor>`                 | —       | Per-axis candidate and visible tick descriptors refreshed against the final immutable scales            |
 | `readonly collectedAxisTicksByRole` | `Readonly<Partial<Record<DimensionRole, TickSet>>>`       | —       | Custom per-role ticks collected from marks (such as centered interval-bound ticks)                      |
 | `readonly scales`                   | `Readonly<Partial<Record<DimensionRole, PositionScale>>>` | —       | Final immutable read-only position scales after applying logical layout ranges and `roleRangeOverrides` |
 
@@ -445,7 +445,7 @@ export type CoordinateLayoutContext = Readonly<{
 ```ts
 export type CoordinateFrameContext = Readonly<{
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   collectedAxisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>>;
 }>;
 ```
@@ -1169,7 +1169,7 @@ export type CoordinateGuideCapability = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputAxisLayout"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={16}>InputAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisDescriptor"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={16}>CoordinateAxisDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1190,7 +1190,7 @@ export type CoordinateGuideCapability = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputAxisLayout = Readonly<{
+export type CoordinateAxisDescriptor = Readonly<{
   guide: IRPlotAxisGuide;
   candidateTicks: TickSet;
   visibleTicks: TickSet;
@@ -1211,7 +1211,7 @@ export type InputAxisLayout = Readonly<{
 
 | Member                   | Type                                                     | Default | Description                                                                                                                                                                                                                     |
 | ------------------------ | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly axis`          | `InputAxisLayout`                                        | —       | Active axis guide configuration, candidate ticks, and visible ticks                                                                                                                                                             |
+| `readonly axis`          | `CoordinateAxisDescriptor`                               | —       | Active axis guide configuration, candidate ticks, and visible ticks                                                                                                                                                             |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —       | Effective logical spans per role before applying `roleRangeOverrides` (including `reverse` orientation)                                                                                                                         |
 | `readonly roleRanges?`   | `Partial<Record<DimensionRole, NumericRange>>`           | —       | Optional visual span range overrides per role<br />Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to `logicalRanges`; tick positions still come from the active mapping scales |
 
@@ -1224,7 +1224,7 @@ export type InputAxisLayout = Readonly<{
 ```ts
 export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 'logicalRanges' | 'roleRanges'> &
   Readonly<{
-    axis: InputAxisLayout;
+    axis: CoordinateAxisDescriptor;
   }>;
 ```
 
@@ -1332,7 +1332,7 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutPolicy"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={134}>AxisTickLabelLayoutPolicy</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutDescriptor"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={134}>AxisTickLabelLayoutDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1355,7 +1355,7 @@ export type AxisTickLabelPlacement = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AxisTickLabelLayoutPolicy = Readonly<{
+export type AxisTickLabelLayoutDescriptor = Readonly<{
   mode: 'cartesian-x' | 'cartesian-y' | 'generic';
   axis: 'x' | 'y' | 'both';
   axisRange?: readonly [number, number];
@@ -1384,7 +1384,7 @@ export type AxisTickLabelLayoutPolicy = Readonly<{
 | `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement`       | —       | Overrides initial placement for a single tick label; defaults to outward normal placement when omitted |
 | `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`                 | —       | Samples a local frame at a mapped scale value; returns `null` to skip the tick                         |
 | `readonly sampleAtRatio`          | `(ratio: number) => AxisPointFrame \| null`                                | —       | Samples a local frame at a normalized axis ratio (0 to 1); returns `null` to skip the title            |
-| `readonly tickLabelLayout?`       | `AxisTickLabelLayoutPolicy`                                                | —       | Tick label layout policy; defaults to 2D bounding-box avoidance when omitted                           |
+| `readonly tickLabelDescriptor?`   | `AxisTickLabelLayoutDescriptor`                                            | —       | Tick label layout descriptor; omits to fall back to 2D bounding-box collision avoidance                |
 | `readonly titleFallbackRotation?` | `number`                                                                   | —       | Fallback title rotation in degrees when neither rotate nor orientation is specified                    |
 
 </ApiTable>
@@ -1400,7 +1400,7 @@ export type AxisGeometry = Readonly<{
   sampleAtRatio: (ratio: number) => AxisPointFrame | null;
   endpoints?: readonly [negative: Position, positive: Position];
   placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  tickLabelLayout?: AxisTickLabelLayoutPolicy;
+  tickLabelDescriptor?: AxisTickLabelLayoutDescriptor;
   allowCrossing?: boolean;
   titleFallbackRotation?: number;
 }>;
@@ -1420,7 +1420,7 @@ export type AxisGeometry = Readonly<{
 
 | Member                   | Type                                                     | Default | Description                                                                                                                                                                                                                     |
 | ------------------------ | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly axes`          | `ReadonlyArray<InputAxisLayout>`                         | —       | Axes to lay out with pre-resolved candidate and visible ticks                                                                                                                                                                   |
+| `readonly axes`          | `ReadonlyArray<CoordinateAxisDescriptor>`                | —       | Axes to lay out with pre-resolved candidate and visible ticks                                                                                                                                                                   |
 | `readonly fontSize`      | `number`                                                 | —       | Base font size used for guide labels and titles                                                                                                                                                                                 |
 | `readonly labelGap?`     | `number`                                                 | —       | Fixed spacing between axis titles and tick labels                                                                                                                                                                               |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —       | Effective logical spans per role before applying `roleRangeOverrides` (including `reverse` orientation)                                                                                                                         |
@@ -1435,7 +1435,7 @@ export type AxisGeometry = Readonly<{
 
 ```ts
 export type CoordinateAxisLayoutContext = Readonly<{
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   fontSize: number;
   labelGap?: number;

@@ -26,7 +26,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
-      members: ['MappedRoleValue', 'PositionScale', 'PositionScaleContinuity', 'PositionScalePolicy', 'TickSet'],
+      members: ['MappedRoleValue', 'PositionScale', 'PositionScaleContinuity', 'PositionScaleDescriptor', 'TickSet'],
     },
     {
       title: { zh: '连续位置比例尺', en: 'Continuous position scales' },
@@ -156,12 +156,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'CoordinateGuideDefinition',
         'CoordinateGuideCapability',
-        'InputAxisLayout',
+        'CoordinateAxisDescriptor',
         'CoordinateAxisProjectionContext',
         'AxisPointFrame',
         'AxisTickLabelPlacementContext',
         'AxisTickLabelPlacement',
-        'AxisTickLabelLayoutPolicy',
+        'AxisTickLabelLayoutDescriptor',
         'AxisGeometry',
         'CoordinateAxisLayoutContext',
         'CoordinateAxisLayout',
@@ -392,7 +392,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'defineMarkLower',
         'BUILTIN_MARK_LOWERS',
-        'buildMarkLowerRegistry',
+        'resolveMarkLowerRegistry',
         'MarkLowerDefinition',
         'ReplaceMarkLowerDefinition',
         'PatchMarkLowerDefinition',
@@ -1971,7 +1971,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FieldModel',
         'DataTransformInputDescriptor',
         'DataTransformOutputDescriptor',
-        'DataTransformOutputModel',
+        'DataTransformOutputModelDescriptor',
         'DataTransformOperator',
         'DataTransformStage',
         'DataTransformResolution',

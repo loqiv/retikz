@@ -5,7 +5,7 @@ import { literal, strictObject } from 'zod';
 import type { ScreenAdjustmentDefinition } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { createPlotLocator } from '../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlotPointMark } from '../../src/schemas';
@@ -22,7 +22,7 @@ const nodesOf = (child: IRChild): Array<IRNode> => {
 const render = (
   extra: Partial<IRPlotPointMark> = {},
   coordinate: Record<string, unknown> = { type: 'polar2D', x: 'x', y: 'y', startAngle: 0, endAngle: 360 },
-  options: PlotsLoweringOptions = {},
+  options: PlotLowerOptions = {},
   rows = [{ angle: 90, radius: 50, rotation: 15, text: 'A' }],
 ) => {
   const spec = PlotSchema.parse({

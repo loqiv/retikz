@@ -7,7 +7,7 @@ import { OrdinalScaleSchema, PlotGuide, PlotMark } from '@retikz/plot';
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
-import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
+import type { ChartEncodingSlotDescriptor } from '../../_chart/resolve';
 import {
   chartRecipeId,
   chartResolutionOf,
@@ -17,7 +17,7 @@ import {
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
+import { pointPositionSlotDescriptorsOf, resolvePointScaleDefaults } from '../_shared';
 import { PointChartType } from '../constants';
 import { getConnectedScatterColorMode, connectedScatterMarkDefinition, resolveConnectedScatterMarkGroup } from './mark';
 import type { IRConnectedScatterChart } from './schema';
@@ -49,8 +49,8 @@ const resolveMarkColorScaleNames = (
   return { pointScale, pathScale };
 };
 
-const consumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof connectedScatterChartEncodingSlots)[number]>> = [
-  ...pointPositionFieldConsumersOf(PointChartType.ConnectedScatter),
+const descriptors: ReadonlyArray<ChartEncodingSlotDescriptor<(typeof connectedScatterChartEncodingSlots)[number]>> = [
+  ...pointPositionSlotDescriptorsOf(PointChartType.ConnectedScatter),
   { slot: 'order' },
   {
     slot: 'series',
@@ -76,7 +76,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     },
   ],
   resolveEncodings: context => {
-    const resolution = resolveChartEncodingMappings(context, connectedScatterChartEncodingSlots, consumers);
+    const resolution = resolveChartEncodingMappings(context, connectedScatterChartEncodingSlots, descriptors);
     const spatial = chartSpatialResolutionOf(PointChartType.ConnectedScatter, context.encodings);
     let encodings = resolution.encodings;
 

@@ -228,7 +228,7 @@ export const buildCoordinateResolveContext = (
   const { env, state } = runtime;
   return {
     coordinate: 'coordinate' in source ? source.coordinate : undefined,
-    positionScalePolicies: env.options.definitions?.positionScalePolicies,
+    positionScaleDescriptors: env.options.definitions?.positionScaleDescriptors,
     markPadding: state.markPadding,
     rows: frameDataView.rows,
     model: frameDataView.model,

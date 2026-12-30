@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -27,11 +27,7 @@ const textNodesOf = (scope: IRScope): Array<IRNode> =>
     return [];
   });
 
-const expandOf = (
-  spec: IRPlot,
-  datasets: Record<string, Array<Record<string, unknown>>>,
-  options?: PlotsLoweringOptions,
-) =>
+const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>, options?: PlotLowerOptions) =>
   lowerPlotCandidate(spec, datasets, {
     layout: { width: 420, height: 320 },
     provenance: true,

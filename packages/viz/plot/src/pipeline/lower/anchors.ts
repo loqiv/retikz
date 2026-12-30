@@ -49,7 +49,7 @@ export type MarkAnchorIdentity = {
 };
 
 /** 单个视图内的 Mark 目标解析与发射实体登记能力 */
-export type MarkTargetResolution = {
+export type MarkTargetRegistry = {
   /** 登记实际生成的可寻址实体 */
   register: (identity: MarkAnchorIdentity, owner: AnchorOwner, kind: 'node' | 'coordinate') => void;
   /** 解析已经声明并生成的端点目标 */
@@ -190,7 +190,7 @@ export const createAnchorRegistry = (options: {
 };
 
 /** 创建实际发射实体登记与 Core 目标解析表（声明级引用顺序与合法性已于编译期校验完毕） */
-export const createMarkTargetRegistry = (): MarkTargetResolution => {
+export const createMarkTargetRegistry = (): MarkTargetRegistry => {
   const targets = new Map<string, Map<string, { id: string; kind: 'node' | 'coordinate' }>>();
   const formatOwnerContext = (owner: AnchorOwner): string =>
     `mark "${owner.markId ?? owner.markIndex}" endpoint ${owner.role ?? 'target'} row ${owner.kind === 'row' ? owner.transformedIndex : 'single'}`;

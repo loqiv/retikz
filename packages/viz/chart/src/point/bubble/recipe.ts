@@ -9,7 +9,7 @@ import {
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
 import {
-  pointFieldConsumersOf,
+  pointSlotDescriptorsOf,
   pointPropertySlotsWithoutSize,
   resolvePointScaleDefaults,
   buildSizeGuide,
@@ -47,7 +47,7 @@ export const bubbleChartDefinition: ChartRecipeDefinition<IRBubbleChart> = defin
     const resolution = resolveChartEncodingMappings(
       context,
       bubbleChartEncodingSlots,
-      pointFieldConsumersOf(PointChartType.Bubble),
+      pointSlotDescriptorsOf(PointChartType.Bubble),
     );
     const spatial = chartSpatialResolutionOf(PointChartType.Bubble, context.encodings);
 

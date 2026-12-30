@@ -4,7 +4,7 @@ import { literal, strictObject } from 'zod';
 
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { DEFAULT_CURVE_SAMPLES } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { pointsToCompiledPathCurve } from '../../src/pipeline/compile';
 import { compiledPathCurveToSteps, lowerPlotCandidate } from '../../src/pipeline/lower';
@@ -18,20 +18,20 @@ const pointsToCurveSteps = (points: ReadonlyArray<[number, number]>, closed: boo
   return compiled === null ? null : compiledPathCurveToSteps(compiled);
 };
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const cartOpts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
-const polarOpts: PlotsLoweringOptions = { layout: { width: 400, height: 400 } };
+const polarOpts: PlotLowerOptions = { layout: { width: 400, height: 400 } };
 
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
 
 const collectPaths = (layer: IRScope): Array<IRPath> => {
@@ -1320,7 +1320,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         );
       },
     });
-    const customOpts: PlotsLoweringOptions = {
+    const customOpts: PlotLowerOptions = {
       layout: { width: 200, height: 200 },
       definitions: { coordinates: [customCoordinate] },
     };

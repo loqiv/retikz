@@ -22,7 +22,7 @@ export const BUILTIN_MARK_LOWER_NAMES: ReadonlySet<string> = new Set(BUILTIN_MAR
  * @param custom 可选的外部自定义下沉定义列表
  * @returns 只读名称索引注册表
  */
-export const buildMarkLowerRegistry = (
+export const resolveMarkLowerRegistry = (
   custom?: ReadonlyArray<AnyMarkLowerDefinition>,
 ): ReadonlyMap<string, AnyMarkLowerDefinition> => {
   const registry = new Map<string, AnyMarkLowerDefinition>();

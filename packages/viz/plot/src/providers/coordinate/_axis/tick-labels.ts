@@ -1,7 +1,7 @@
 import { DEG_TO_RAD } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { AxisPointFrame, AxisTextLayout, AxisTickLabelLayoutPolicy } from '../../../contract';
+import type { AxisPointFrame, AxisTextLayout, AxisTickLabelLayoutDescriptor } from '../../../contract';
 import {
   calculateAxisTextBounds,
   calculateAxisTickLabelOrientationAngle,
@@ -12,7 +12,7 @@ import {
 import type { IRPlotAxisGuide, IRPlotAxisTickLabelLayout, IRPlotAxisTickLabels } from '../../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
 
-type TickLabelLayoutAxis = AxisTickLabelLayoutPolicy['axis'];
+type TickLabelLayoutAxis = AxisTickLabelLayoutDescriptor['axis'];
 
 /** 避让与边界平移期间保留原刻度帧，供标题留白使用 */
 export type AxisTickLabelItem = AxisTextLayout & Readonly<{ frame: AxisPointFrame }>;
@@ -25,9 +25,6 @@ type TickLabelBox = {
   y0: number;
   y1: number;
 };
-
-/** 坐标轴刻度标签布局与避让配置 */
-export type TickLabelLayoutOptions = AxisTickLabelLayoutPolicy;
 
 const axisTickLabelsConfigOf = (guide: IRPlotAxisGuide): IRPlotAxisTickLabels | undefined =>
   guide.tickLabels !== undefined && guide.tickLabels !== false ? guide.tickLabels : undefined;
@@ -92,12 +89,12 @@ const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize?: n
 const selectAutoTickLabelRotation = (
   labels: ReadonlyArray<AxisTickLabelItem>,
   layout: IRPlotAxisTickLabelLayout | undefined,
-  options: TickLabelLayoutOptions,
+  descriptor: AxisTickLabelLayoutDescriptor,
 ): number => {
   if (layout?.rotate === false) return 0;
 
   const rotate = layout?.rotate;
-  const angles = rotate?.angles ?? (options.mode === 'cartesian-x' ? [0, -30, -45, -60, -90] : [0]);
+  const angles = rotate?.angles ?? (descriptor.mode === 'cartesian-x' ? [0, -30, -45, -60, -90] : [0]);
   const recoverWhenFailed = rotate?.recoverWhenFailed ?? true;
   if (angles.length === 0) return 0;
   if (angles.length === 1 && (angles[0] === 0 || !recoverWhenFailed)) return angles[0];
@@ -125,7 +122,7 @@ const selectAutoTickLabelRotation = (
         y1: item.point[1] + halfHeight,
       };
     });
-    if (!hasTickLabelOverlap(boxes, options.axis)) return angle;
+    if (!hasTickLabelOverlap(boxes, descriptor.axis)) return angle;
   }
 
   return recoverWhenFailed ? 0 : (angles[angles.length - 1] ?? 0);
@@ -261,11 +258,11 @@ const alignAutoRotatedAlongNormal = (label: AxisTickLabelItem): AxisTickLabelIte
   return { ...label, position: [x + normal[0] * delta, y + normal[1] * delta] };
 };
 
-/** 按坐标轴刻度标签布局策略执行显式方向/自动旋转、重叠隐藏与边界收敛 */
+/** 按坐标轴刻度标签布局描述符执行显式方向/自动旋转、重叠隐藏与边界收敛 */
 export const layoutTickLabels = (
   guide: IRPlotAxisGuide,
   labels: ReadonlyArray<AxisTickLabelItem>,
-  options: TickLabelLayoutOptions,
+  descriptor: AxisTickLabelLayoutDescriptor,
 ): Array<AxisTickLabelItem> => {
   if (labels.length === 0) return [];
 
@@ -275,7 +272,7 @@ export const layoutTickLabels = (
     const fixed = fixedAxisTickLabelRotationOf(guide, label.frame.uprightTangent ?? label.frame.tangent);
     const shouldWriteRotate = fixed !== undefined && (config.rotate !== undefined || fixed !== 0);
     const next = shouldWriteRotate ? { ...label, rotate: fixed } : label;
-    return options.rotationAlign === 'endpoint' ? alignRotatedTickLabelEndpoint(next) : next;
+    return descriptor.rotationAlign === 'endpoint' ? alignRotatedTickLabelEndpoint(next) : next;
   };
 
   if (layout === false) {
@@ -286,19 +283,19 @@ export const layoutTickLabels = (
   if (config.rotate !== undefined || config.orientation !== undefined) {
     rotated = labels.map(applyFixedRotation);
   } else {
-    const autoRotate = selectAutoTickLabelRotation(labels, layout, options);
+    const autoRotate = selectAutoTickLabelRotation(labels, layout, descriptor);
     rotated = labels.map(label => {
       const withRotate = autoRotate !== 0 ? { ...label, rotate: autoRotate } : label;
-      if (options.rotationAlign === 'endpoint') return alignRotatedTickLabelEndpoint(withRotate);
-      if (options.rotationAlign === 'auto-support') return alignAutoRotatedAlongNormal(withRotate);
+      if (descriptor.rotationAlign === 'endpoint') return alignRotatedTickLabelEndpoint(withRotate);
+      if (descriptor.rotationAlign === 'auto-support') return alignAutoRotatedAlongNormal(withRotate);
       return withRotate;
     });
   }
   if (labels.length === 1) return rotated;
 
-  const visible = applyTickLabelHide(rotated, layout?.hide, options.axis);
+  const visible = applyTickLabelHide(rotated, layout?.hide, descriptor.axis);
   const bounds = layout?.bounds;
-  if (options.axisRange === undefined || options.axis === 'both' || bounds === false) {
+  if (descriptor.axisRange === undefined || descriptor.axis === 'both' || bounds === false) {
     return visible;
   }
   const boundsOverflow = bounds?.overflow ?? AxisTickLabelOverflow.Flush;
@@ -308,8 +305,8 @@ export const layoutTickLabels = (
 
   return applyTickLabelBounds(
     tickLabelBoxesOf(visible),
-    options.axis,
-    options.axisRange,
+    descriptor.axis,
+    descriptor.axisRange,
     boundsOverflow,
     bounds?.tolerance ?? 1,
   );

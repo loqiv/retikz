@@ -7,7 +7,7 @@ import type {
   CoordinateAxisLayout,
   CoordinateFrame,
   CoordinateGuideCapability,
-  PositionScalePolicy,
+  PositionScaleDescriptor,
   TickSet,
 } from '../../contract';
 import type { IRPlotCoordinateOperation } from '../../schemas';
@@ -28,8 +28,8 @@ export type CoordinateResolveRegistries = Readonly<{
 
 /** 坐标帧解析所需的窄运行时上下文，携带数据、registry 与布局输入 */
 export type CoordinateResolveContext = {
-  /** 自定义数学映射在位置坐标轴上的消费策略 */
-  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
+  /** 自定义位置比例尺描述符 */
+  positionScaleDescriptors?: Readonly<Record<string, PositionScaleDescriptor>>;
   /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
   /** 当前宿主主题的已解析设计令牌 */

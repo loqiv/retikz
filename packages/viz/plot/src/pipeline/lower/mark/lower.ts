@@ -33,12 +33,12 @@ import type {
   MarkLowerPathSegmentPatchContext,
   PatchMarkLowerDefinition,
   ReplaceMarkLowerDefinition,
-  ResolvedPatchHandlers,
+  MarkLowerPatchHandlers,
 } from './contract';
 import { bindMarkLowerPatchHandlers } from './contract';
-import type { InternalPathSegment, MarkLowerItemReaders, PreparedMarkLowerInput } from './prepare';
+import type { InternalPathSegment, MarkLowerItemReaders, InputPreparedMarkLower } from './prepare';
 import { makeMarkLowerReaders, prepareMarkLowerInput } from './prepare';
-import { buildMarkLowerRegistry } from './registry';
+import { resolveMarkLowerRegistry } from './registry';
 import {
   attachMarkAnchor,
   attachMarkLayer,
@@ -51,10 +51,10 @@ import {
 import type { NormalizedMarkLowerOutput } from './validate';
 import { finalizeMarkLowerOutput, forEachNormalizedEntry, lookupAndValidateMarkLower } from './validate';
 
-type DispatchReplaceInput = Readonly<{
+type InputDispatchReplace = Readonly<{
   definition: ReplaceMarkLowerDefinition<PlotMark>;
   compiled: CompiledMark;
-  prepared: PreparedMarkLowerInput;
+  prepared: InputPreparedMarkLower;
   markIndex: number;
   frame: CoordinateFrame;
   channels: MarkChannels;
@@ -62,10 +62,10 @@ type DispatchReplaceInput = Readonly<{
   params: Readonly<JsonObject> | undefined;
 }>;
 
-type PatchExecutionInput = Readonly<{
+type InputPatchExecution = Readonly<{
   definition: PatchMarkLowerDefinition;
   compiled: CompiledMark;
-  prepared: PreparedMarkLowerInput;
+  prepared: InputPreparedMarkLower;
   normalized: NormalizedMarkLowerOutput;
   markIndex: number;
   frame: CoordinateFrame;
@@ -73,7 +73,7 @@ type PatchExecutionInput = Readonly<{
   params: Readonly<JsonObject> | undefined;
 }>;
 
-type PathFinalizationInput = Readonly<{
+type InputPathFinalization = Readonly<{
   compiled: CompiledPathMark;
   internalSegments: ReadonlyArray<InternalPathSegment>;
   normalized: NormalizedMarkLowerOutput;
@@ -82,9 +82,9 @@ type PathFinalizationInput = Readonly<{
   markContext: CoreMarkLoweringContext | undefined;
 }>;
 
-type DatumFinalizationInput = Readonly<{
+type InputDatumFinalization = Readonly<{
   compiled: Exclude<CompiledMark, CompiledPathMark>;
-  prepared: Exclude<PreparedMarkLowerInput, { kind: 'path' }>;
+  prepared: Exclude<InputPreparedMarkLower, { kind: 'path' }>;
   normalized: NormalizedMarkLowerOutput;
   markIndex: number;
   isPatched: boolean;
@@ -133,7 +133,7 @@ const dispatchReplaceDefinition = ({
   channels,
   readers,
   params,
-}: DispatchReplaceInput): MarkLowerOutput => {
+}: InputDispatchReplace): MarkLowerOutput => {
   const shared = {
     markIndex,
     frame,
@@ -195,9 +195,9 @@ const applyPatchHandlers = ({
   frame,
   readers,
   params,
-}: PatchExecutionInput): void => {
+}: InputPatchExecution): void => {
   const { mark } = compiled;
-  let handlers: ResolvedPatchHandlers;
+  let handlers: MarkLowerPatchHandlers;
   try {
     handlers = bindMarkLowerPatchHandlers(definition, params);
   } catch (cause) {
@@ -370,7 +370,7 @@ const finalizePathOutput = ({
   outerDefaults,
   markLayerMeta,
   markContext,
-}: PathFinalizationInput): IRChild | null => {
+}: InputPathFinalization): IRChild | null => {
   const pathMark = compiled.mark;
   const locationCollector = markContext?.locationCollector;
   const offset = markContext?.offset ?? ZERO_OFFSET;
@@ -511,7 +511,7 @@ const finalizeDatumOutput = ({
   outerDefaults,
   markLayerMeta,
   markContext,
-}: DatumFinalizationInput): IRChild | null => {
+}: InputDatumFinalization): IRChild | null => {
   const { mark } = compiled;
   const locationCollector = markContext?.locationCollector;
   const offset = markContext?.offset ?? ZERO_OFFSET;
@@ -720,7 +720,7 @@ export const lowerCompiledMark = (
 ): IRChild | null => {
   const { mark } = compiled;
   const markIndex = markContext?.markIndex ?? ('markIndex' in compiled ? compiled.markIndex : 0);
-  const registry = markContext?.markLowerRegistry ?? buildMarkLowerRegistry();
+  const registry = markContext?.markLowerRegistry ?? resolveMarkLowerRegistry();
   const { definition, params } =
     markContext?.resolvedMarkLower ?? lookupAndValidateMarkLower(mark, markIndex, registry);
   const frame =

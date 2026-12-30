@@ -25,7 +25,7 @@ Suppose `amount` contains `[0, 25, 100]`, with no explicit scale. `size` uses do
 Plot splits channel mapping and Core primitive emission into two independent registries, both treating built-in and custom definitions as first-class citizens:
 
 1. **Pure channel registry (`resolveChannelRegistry`)**: uniquely indexes channels 1:1 by name, combining built-in color, size, shape, opacity, label, coordinate companion channels (such as `polar.pull`), and host-supplied `definitions.channels`. Each `ChannelDefinition` holds only `channel` and `bind`, with no Core node or path dependencies.
-2. **Mark lower registry (`buildMarkLowerRegistry`)**: combines `BUILTIN_MARK_LOWERS` (`'point'`, `'interval'`, `'path'`, `'link'`) with host-supplied `definitions.markLowers`. Every entry is constructed via `defineMarkLower` in either `'replace'` or `'patch'` mode.
+2. **Mark lower registry (`resolveMarkLowerRegistry`)**: combines `BUILTIN_MARK_LOWERS` (`'point'`, `'interval'`, `'path'`, `'link'`) with host-supplied `definitions.markLowers`. Every entry is constructed via `defineMarkLower` in either `'replace'` or `'patch'` mode.
 
 Because non-color descriptors (`ValueChannelScaleDescriptor`) carry `legendForm` directly (for example, `LegendForm.Size` for `size`, `LegendForm.Ramp` for `opacity`, and `LegendForm.Symbol` for `shape`), while color channels obtain their form from the color scale (`ColorChannelScaleDescriptor`), legend compilation consumes descriptors alone without depending on the channel registry.
 
@@ -108,7 +108,7 @@ The diagram connects the stages to searchable implementation names. Arrows indic
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-Start with `resolveChannelRegistry` to see pure channel definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels`, `labelEvaluators`, and `descriptors` are produced (legends, auto-padding, and position adjustments reuse cached `getOrCreateMarkChannelResolution` / `getMarkChannels` results on the compile plan). Next read `buildMarkLowerRegistry`, `validateDeclaredMarkLowersAndWarnings`, and `lowerCompiledMark` in `pipeline/lower/mark/{registry,index}.ts` together with the four first-class built-in definitions in `point.ts`, `interval.ts`, `path.ts`, and `link.ts`, followed by the legend branch in `collectChannelDescriptors`, `compileLegends`, and `emitCompiledLegendScope`. For positions, start separately at `resolveCoordinateFrame`.
+Start with `resolveChannelRegistry` to see pure channel definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels`, `labelEvaluators`, and `descriptors` are produced (legends, auto-padding, and position adjustments reuse cached `getOrCreateMarkChannelResolution` / `getMarkChannels` results on the compile plan). Next read `resolveMarkLowerRegistry`, `validateDeclaredMarkLowersAndWarnings`, and `lowerCompiledMark` in `pipeline/lower/mark/{registry,index}.ts` together with the four first-class built-in definitions in `point.ts`, `interval.ts`, `path.ts`, and `link.ts`, followed by the legend branch in `collectChannelDescriptors`, `compileLegends`, and `emitCompiledLegendScope`. For positions, start separately at `resolveCoordinateFrame`.
 
 ## Further reading
 

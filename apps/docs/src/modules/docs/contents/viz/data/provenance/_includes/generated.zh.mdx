@@ -331,41 +331,7 @@ export type DataSourceIdentity = {
 
 #### <ApiSourceLink label={"DataLineageEvent"} path={"packages/viz/data/src/provenance/contract.ts"} startLine={153}>DataLineageEvent</ApiSourceLink>
 
-<DocTabs defaultValue="source">
-
-<DocTab value="source" label="属性 · 输入来源">
-
-<ApiTable>
-
-| 成员              | 类型                 | 默认值 | 说明                 |
-| ----------------- | -------------------- | ------ | -------------------- |
-| `kind`            | `'source'`           | —      | 事件种类标识         |
-| `rowCount`        | `number`             | —      | 输入数据行数         |
-| `sourceIdentity?` | `DataSourceIdentity` | —      | 输入行的来源索引摘要 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="transformStep" label="属性 · 变换阶段">
-
-<ApiTable>
-
-| 成员                    | 类型                 | 默认值 | 说明                           |
-| ----------------------- | -------------------- | ------ | ------------------------------ |
-| `inputFields`           | `Array<string>`      | —      | 变换声明读取的输入字段列表     |
-| `inputRowCount`         | `number`             | —      | 变换前的行数                   |
-| `inputSourceIdentity?`  | `DataSourceIdentity` | —      | 输入行的来源索引摘要           |
-| `kind`                  | `'transformStep'`    | —      | 事件种类标识                   |
-| `operationIndex`        | `number`             | —      | 当前变换在声明数组中的零基下标 |
-| `operationKind`         | `string`             | —      | 变换操作类型名称               |
-| `outputFields`          | `Array<string>`      | —      | 变换声明产出的输出字段列表     |
-| `outputRowCount`        | `number`             | —      | 变换后的行数                   |
-| `outputSourceIdentity?` | `DataSourceIdentity` | —      | 输出行的来源索引摘要           |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="fieldFlow">
 
 <DocTab value="fieldFlow" label="属性 · 字段流">
 
@@ -402,6 +368,22 @@ export type DataSourceIdentity = {
 
 </DocTab>
 
+<DocTab value="rowSample" label="属性 · 行样本">
+
+<ApiTable>
+
+| 成员             | 类型                  | 默认值 | 说明                                 |
+| ---------------- | --------------------- | ------ | ------------------------------------ |
+| `kind`           | `'rowSample'`         | —      | 事件种类标识                         |
+| `operationIndex` | `number`              | —      | 当前变换在声明数组中的零基下标       |
+| `operationKind`  | `string`              | —      | 变换操作类型名称                     |
+| `phase`          | `'input' \| 'output'` | —      | 样本采集时机：变换输入前或输出后     |
+| `rows`           | `Array<DataRecord>`   | —      | 按白名单字段和行数上限裁剪后的样本行 |
+
+</ApiTable>
+
+</DocTab>
+
 <DocTab value="selectorOperation" label="属性 · 选择操作">
 
 <ApiTable>
@@ -421,17 +403,35 @@ export type DataSourceIdentity = {
 
 </DocTab>
 
-<DocTab value="rowSample" label="属性 · 行样本">
+<DocTab value="source" label="属性 · 输入来源">
 
 <ApiTable>
 
-| 成员             | 类型                  | 默认值 | 说明                                 |
-| ---------------- | --------------------- | ------ | ------------------------------------ |
-| `kind`           | `'rowSample'`         | —      | 事件种类标识                         |
-| `operationIndex` | `number`              | —      | 当前变换在声明数组中的零基下标       |
-| `operationKind`  | `string`              | —      | 变换操作类型名称                     |
-| `phase`          | `'input' \| 'output'` | —      | 样本采集时机：变换输入前或输出后     |
-| `rows`           | `Array<DataRecord>`   | —      | 按白名单字段和行数上限裁剪后的样本行 |
+| 成员              | 类型                 | 默认值 | 说明                 |
+| ----------------- | -------------------- | ------ | -------------------- |
+| `kind`            | `'source'`           | —      | 事件种类标识         |
+| `rowCount`        | `number`             | —      | 输入数据行数         |
+| `sourceIdentity?` | `DataSourceIdentity` | —      | 输入行的来源索引摘要 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="transformStep" label="属性 · 变换阶段">
+
+<ApiTable>
+
+| 成员                    | 类型                 | 默认值 | 说明                           |
+| ----------------------- | -------------------- | ------ | ------------------------------ |
+| `inputFields`           | `Array<string>`      | —      | 变换声明读取的输入字段列表     |
+| `inputRowCount`         | `number`             | —      | 变换前的行数                   |
+| `inputSourceIdentity?`  | `DataSourceIdentity` | —      | 输入行的来源索引摘要           |
+| `kind`                  | `'transformStep'`    | —      | 事件种类标识                   |
+| `operationIndex`        | `number`             | —      | 当前变换在声明数组中的零基下标 |
+| `operationKind`         | `string`             | —      | 变换操作类型名称               |
+| `outputFields`          | `Array<string>`      | —      | 变换声明产出的输出字段列表     |
+| `outputRowCount`        | `number`             | —      | 变换后的行数                   |
+| `outputSourceIdentity?` | `DataSourceIdentity` | —      | 输出行的来源索引摘要           |
 
 </ApiTable>
 
@@ -697,7 +697,7 @@ export type DataLineageSampleEvent = {
 
 | 类别   | 名称    | 类型 / 签名        | 说明                                   |
 | ------ | ------- | ------------------ | -------------------------------------- |
-| 参数   | `event` | `DataLineageEvent` | 本次产生的数据血缘事件                 |
+| 参数   | `event` | `DataLineageEvent` | —                                      |
 | 返回值 | —       | `void`             | 记录器忽略返回值，不等待返回的 Promise |
 
 </ApiTable>

@@ -7,7 +7,7 @@ import { literal, number, object, strictObject, string } from 'zod';
 import type { AnyCoordinateDefinition, AxisPointFrame } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { RetikzPlotError } from '../../src/error';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
 import { createMarkPaddingState, resolveCoordinateFrame } from '../../src/resolve';
@@ -20,10 +20,10 @@ import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
 const positionsOf = (layer: IRScope): Array<[number, number]> =>
@@ -36,7 +36,7 @@ const WIDTH = 480;
 
 const HEIGHT = 240;
 
-const opts = (coordinates: Array<AnyCoordinateDefinition>): PlotsLoweringOptions => ({
+const opts = (coordinates: Array<AnyCoordinateDefinition>): PlotLowerOptions => ({
   layout: { width: WIDTH, height: HEIGHT },
   definitions: { coordinates },
 });
@@ -2413,7 +2413,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         layout: { width: WIDTH, height: HEIGHT },
         definitions: {
           scales: [noTicksScale],
-          positionScalePolicies: { 'no-ticks-pos': { continuity: 'continuous', allowsBaseline: true } },
+          positionScaleDescriptors: { 'no-ticks-pos': { continuity: 'continuous', allowsBaseline: true } },
         },
       },
     );

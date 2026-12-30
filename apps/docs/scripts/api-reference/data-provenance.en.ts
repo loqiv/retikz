@@ -197,6 +197,7 @@ const translations: Partial<Record<string, string>> = {
     'Call when rebinding output rows as a fresh dataset to avoid carrying over source indices from an upstream source',
   原始数据行: 'Original data row',
   去除单行与组级来源标记后的新行对象: 'New row object with single-row and group-level provenance markers removed',
+  数据血缘事件流式消费回调: 'Streaming callback consuming data lineage events',
 };
 const missing = new Set<string>();
 

@@ -8,9 +8,9 @@ import { resolveChartContent } from '../../src/_chart/resolve';
 import { ConnectedScatterChartSchema } from '../../src/point/connected-scatter';
 import { connectedScatterChartDefinition } from '../../src/point/connected-scatter/recipe';
 
-const runtime = resolveChartProviderRegistry([
+const registries = resolveChartProviderRegistry([
   { family: 'point', recipe: connectedScatterChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
 const plotOf = (path: Record<string, unknown> = {}, marks: Array<Record<string, unknown>> = []) => {
   const source = ConnectedScatterChartSchema.parse({
@@ -32,7 +32,7 @@ const plotOf = (path: Record<string, unknown> = {}, marks: Array<Record<string, 
     theme: DEFAULT_CANONICAL_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],
-    runtime,
+    registries,
   }).plot;
 };
 

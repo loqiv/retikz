@@ -82,7 +82,7 @@ describe('Chart Definition 契约', () => {
         theme: DEFAULT_CANONICAL_THEME,
         recipe: guideRecipe,
         chartThemeDefinitions: [],
-        runtime: registry.runtime,
+        registries: registry.registries,
       }).plot.guides,
     ).toEqual([{ type: 'axis', dimension: 'x', grid: true }]);
   });

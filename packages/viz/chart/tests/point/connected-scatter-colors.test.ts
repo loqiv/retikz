@@ -9,9 +9,9 @@ import { resolveChartContent } from '../../src/_chart/resolve';
 import { connectedScatterChartDefinition } from '../../src/point/connected-scatter/recipe';
 import { ConnectedScatterChartSchema } from '../../src/point/connected-scatter/schema';
 
-const runtime = resolveChartProviderRegistry([
+const registries = resolveChartProviderRegistry([
   { family: 'point', recipe: connectedScatterChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
 const palette = ['#ff0000', '#00ff00', '#0000ff'] as const;
 
@@ -46,7 +46,7 @@ const chartOf = (properties: Record<string, unknown> = {}, series = true, extras
     theme: DEFAULT_CANONICAL_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],
-    runtime,
+    registries,
   }).plot;
 };
 
@@ -248,7 +248,7 @@ it('colorMode=mark 遇到外部同名比例尺时自动分配无冲突 scale 标
     theme: DEFAULT_CANONICAL_THEME,
     recipe: connectedScatterChartDefinition,
     chartThemeDefinitions: [],
-    runtime,
+    registries,
   }).plot;
 
   expect(plot.scales.map(scale => scale.name)).toEqual(
@@ -289,7 +289,7 @@ it('colorMode=mark 遇到非 ordinal 序列比例尺时返回带精确路径的�
       theme: DEFAULT_CANONICAL_THEME,
       recipe: connectedScatterChartDefinition,
       chartThemeDefinitions: [],
-      runtime,
+      registries,
     }),
   ).toThrowError(
     expect.objectContaining({

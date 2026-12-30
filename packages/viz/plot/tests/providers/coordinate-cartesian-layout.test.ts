@@ -22,8 +22,8 @@ describe('layoutPlotArea（契约）', () => {
     const { plotArea } = layoutPlotArea({
       size: { width: 480, height: 300 },
       axes: [
-        { guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0', '2'], labels: ['0', '2'] } },
-        { guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['9', '14'], labels: ['9', '14'] } },
+        { guide: { type: 'axis', dimension: 'x' }, visibleTicks: { values: ['0', '2'], labels: ['0', '2'] } },
+        { guide: { type: 'axis', dimension: 'y' }, visibleTicks: { values: ['9', '14'], labels: ['9', '14'] } },
       ],
       text: { measure: measureLabel, fontSize: 11 },
     });
@@ -37,12 +37,12 @@ describe('layoutPlotArea（契约）', () => {
   it('绘图区随 y 轴标签宽度调整', () => {
     const short = layoutPlotArea({
       size: { width: 480, height: 300 },
-      axes: [{ guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['1'], labels: ['1'] } }],
+      axes: [{ guide: { type: 'axis', dimension: 'y' }, visibleTicks: { values: ['1'], labels: ['1'] } }],
       text: { measure: measureLabel, fontSize: 11 },
     });
     const long = layoutPlotArea({
       size: { width: 480, height: 300 },
-      axes: [{ guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['100000'], labels: ['100000'] } }],
+      axes: [{ guide: { type: 'axis', dimension: 'y' }, visibleTicks: { values: ['100000'], labels: ['100000'] } }],
       text: { measure: measureLabel, fontSize: 11 },
     });
 
@@ -52,7 +52,7 @@ describe('layoutPlotArea（契约）', () => {
   it('绘图区仅包含 x 轴', () => {
     const { margins } = layoutPlotArea({
       size: { width: 480, height: 300 },
-      axes: [{ guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0', '2'], labels: ['0', '2'] } }],
+      axes: [{ guide: { type: 'axis', dimension: 'x' }, visibleTicks: { values: ['0', '2'], labels: ['0', '2'] } }],
       text: { measure: measureLabel, fontSize: 11 },
     });
 
@@ -63,12 +63,12 @@ describe('layoutPlotArea（契约）', () => {
   it('区域字体大小影响', () => {
     const small = layoutPlotArea({
       size: { width: 480, height: 300 },
-      axes: [{ guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0'], labels: ['0'] } }],
+      axes: [{ guide: { type: 'axis', dimension: 'x' }, visibleTicks: { values: ['0'], labels: ['0'] } }],
       text: { measure: measureLabel, fontSize: 11 },
     });
     const big = layoutPlotArea({
       size: { width: 480, height: 300 },
-      axes: [{ guide: { type: 'axis', dimension: 'x' }, ticks: { values: ['0'], labels: ['0'] } }],
+      axes: [{ guide: { type: 'axis', dimension: 'x' }, visibleTicks: { values: ['0'], labels: ['0'] } }],
       text: { measure: measureLabel, fontSize: 20 },
     });
 
@@ -78,7 +78,7 @@ describe('layoutPlotArea（契约）', () => {
   it('区域边距覆盖获胜', () => {
     const { margins } = layoutPlotArea({
       size: { width: 480, height: 300 },
-      axes: [{ guide: { type: 'axis', dimension: 'y' }, ticks: { values: ['1'], labels: ['1'] } }],
+      axes: [{ guide: { type: 'axis', dimension: 'y' }, visibleTicks: { values: ['1'], labels: ['1'] } }],
       text: { measure: measureLabel, fontSize: 11 },
       margin: { left: 80 },
     });
@@ -143,7 +143,7 @@ describe('layoutPlotArea（契约）', () => {
       axes: [
         {
           guide: { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' }, tickLabels: false },
-          ticks: { values: [0, 100], labels: ['0', '100'] },
+          visibleTicks: { values: [0, 100], labels: ['0', '100'] },
         },
       ],
       text: { fontSize: 12, measure: measureLabel },
@@ -162,7 +162,7 @@ describe('layoutPlotArea（契约）', () => {
             ticks: { mark: { kind: 'line', length: 12 } },
             tickLabels: false,
           },
-          ticks: { values: [0, 100], labels: ['0', '100'] },
+          visibleTicks: { values: [0, 100], labels: ['0', '100'] },
         },
       ],
       text: { fontSize: 12, measure: measureLabel },

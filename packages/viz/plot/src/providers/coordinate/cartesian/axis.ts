@@ -97,7 +97,7 @@ export const buildCartesianAxisGeometry = (
     normal,
     allowCrossing: true,
     titleFallbackRotation: isX ? undefined : side === 'right' ? -90 : 90,
-    tickLabelLayout: {
+    tickLabelDescriptor: {
       mode: isX ? 'cartesian-x' : 'cartesian-y',
       axis: isX ? 'x' : 'y',
       axisRange: [lo, hi],
@@ -128,7 +128,7 @@ export const buildCartesian1DAxisGeometry = (
     uprightTangent,
     tickShapeTangent: uprightTangent,
     normal,
-    tickLabelLayout: {
+    tickLabelDescriptor: {
       mode: 'generic',
       axis: 'both',
       rotationAlign: 'auto-support',

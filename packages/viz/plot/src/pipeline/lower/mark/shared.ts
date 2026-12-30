@@ -100,7 +100,7 @@ export const mergeDatumEffectiveMeta = (
 });
 
 /** 构造已下沉单条数据项正向定位事实的输入参数 */
-export type BuildRenderedDatumFactInput = Readonly<{
+export type InputRenderedDatumFact = Readonly<{
   basePosition: Position;
   entity: Pick<IRNode | IRPath | IRScope, 'meta' | 'id'>;
   transformedIndex: number | undefined;
@@ -117,7 +117,7 @@ export const buildRenderedDatumFact = ({
   markIndex,
   markLayerMeta,
   ctx,
-}: BuildRenderedDatumFactInput): RenderedDatumFact | undefined => {
+}: InputRenderedDatumFact): RenderedDatumFact | undefined => {
   if (
     ctx?.locationCollector === undefined ||
     markLayerMeta === undefined ||
@@ -226,7 +226,7 @@ export const buildConstantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNod
 };
 
 /** 装饰数据项节点、路径或复合作用域所需的单行来源上下文 */
-export type DatumDecorationInput = Readonly<{
+export type InputDatumDecoration = Readonly<{
   /** 当前数据行 */
   row: DataRecord;
   /** 当前行在变换结果中的下标 */
@@ -240,7 +240,7 @@ export type DatumDecorationInput = Readonly<{
 /** 在来源追踪开启时为数据项节点、路径或复合作用域附加逐数据项 `meta` 与稳定 `id` */
 export const decorateDatum = <T extends IRNode | IRPath | IRScope>(
   node: T,
-  datum: DatumDecorationInput,
+  datum: InputDatumDecoration,
   markProvenance?: MarkProvenance,
 ): T => {
   if (!markProvenance) return node;

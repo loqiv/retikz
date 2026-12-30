@@ -1,18 +1,10 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, CoordinateRoleCapability, TickSet } from '../../../contract';
-import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../schemas';
+import type { CoordinateAxisDescriptor, CoordinateFrame, CoordinateRoleCapability } from '../../../contract';
+import type { BuiltinPlotCoordinate } from '../../../schemas';
 
 type RequiredCartesianRoleCapability = Required<CoordinateRoleCapability>;
-
-/** 单根轴参与绘图区布局的上下文 */
-type PlotAxisLayoutContext = {
-  /** 轴的维度、位置与标签配置 */
-  guide: IRPlotAxisGuide;
-  /** 当前布局轮次使用的可见刻度 */
-  ticks: TickSet;
-};
 
 /** 绘图区布局所需的完整内部上下文 */
 export type PlotAreaLayoutContext = {
@@ -24,7 +16,7 @@ export type PlotAreaLayoutContext = {
     height: number;
   };
   /** 参与布局的轴，保留各自配置与刻度 */
-  axes: ReadonlyArray<PlotAxisLayoutContext>;
+  axes: ReadonlyArray<Pick<CoordinateAxisDescriptor, 'guide' | 'visibleTicks'>>;
   /** 图例、装饰与布局反馈合并后的四边额外预留 */
   reserve?: Partial<BoundsInsets>;
   /** 用户逐边覆盖自动计算的留白 */

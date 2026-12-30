@@ -121,7 +121,7 @@ export type {
 } from './operators/regression';
 export {
   BuiltinSelectorOperationKind,
-  DataSelectorTie,
+  DataSelectorTiePolicy,
   SelectorOperationSchema,
   defineDataSelector,
   defineDataSelectorImplementation,
@@ -235,7 +235,7 @@ export type {
   DataTransformDefinitionRegistries,
   DataTransformImplementation,
   DataTransformOperator,
-  DataTransformOutputModel,
+  DataTransformOutputModelDescriptor,
   DataTransformRegistries,
   DataTransformResolution,
   DataTransformResolveOptions,

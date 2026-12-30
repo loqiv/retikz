@@ -46,9 +46,9 @@ import {
   resolvePositionMapping,
   resolvePositionScale,
   resolvePositionScaleContinuity,
-  resolvePositionScalePolicy,
+  resolvePositionScaleDescriptor,
 } from '../scale';
-import { assertValidGuideDimensions, resolveCoordinateAxes, resolveCoordinateAxisInputs } from './axis';
+import { assertValidGuideDimensions, resolveCoordinateAxes, resolveCoordinateAxisDescriptors } from './axis';
 import { buildCoordinateProjectionBinding } from './projection';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
@@ -172,7 +172,7 @@ const resolveScaleForRole = (
       for (const type of types) {
         assertScaleFieldCompatible(role, found.type, type, scaleName, {
           registry: scaleRegistry,
-          positionScalePolicies: context.positionScalePolicies,
+          positionScaleDescriptors: context.positionScaleDescriptors,
         });
       }
     }
@@ -254,7 +254,7 @@ const resolveScaleWithPadding = (
       continuous:
         resolvePositionScaleContinuity(operation, {
           registry: scaleRegistry,
-          positionScalePolicies: runtime.context.positionScalePolicies,
+          positionScaleDescriptors: runtime.context.positionScaleDescriptors,
         }) === 'continuous',
     },
     runtime.context.markPadding?.maximumRadiusOf,
@@ -262,13 +262,15 @@ const resolveScaleWithPadding = (
   );
   runtime.automaticPadding.set(role, automatic);
 
-  const scalePolicy = resolvePositionScalePolicy(operation.type, {
-    positionScalePolicies: runtime.context.positionScalePolicies,
+  const scaleDescriptor = resolvePositionScaleDescriptor(operation.type, {
+    positionScaleDescriptors: runtime.context.positionScaleDescriptors,
   });
   const supportsMarkPadding = runtime.coordinateDefinition.domainPadding?.roles.includes(role) === true;
   if (
     automatic.points.length > 0 ||
-    ((automatic.minimum.lower > 0 || automatic.minimum.upper > 0) && supportsMarkPadding && scalePolicy !== undefined)
+    ((automatic.minimum.lower > 0 || automatic.minimum.upper > 0) &&
+      supportsMarkPadding &&
+      scaleDescriptor !== undefined)
   ) {
     return {
       ...operation,
@@ -322,10 +324,10 @@ const initializeDomainPaddingMappings = (
     const values = valuesByRole[role] ?? [];
     const operation = scaleOperationsByRole[role];
     if (operation === undefined) continue;
-    const positionPolicy = resolvePositionScalePolicy(operation.type, {
-      positionScalePolicies: context.positionScalePolicies,
+    const positionDescriptor = resolvePositionScaleDescriptor(operation.type, {
+      positionScaleDescriptors: context.positionScaleDescriptors,
     });
-    if (positionPolicy === undefined) {
+    if (positionDescriptor === undefined) {
       throw new RetikzPlotError(`scale "${operation.name}" does not support mark domainPadding`);
     }
 
@@ -338,7 +340,7 @@ const initializeDomainPaddingMappings = (
           return createDomainPaddingScale(
             resolvePositionMapping(effective, values, [0, 1], scaleRegistry),
             operation.name,
-            positionPolicy,
+            positionDescriptor,
             { reverse: operation.reverse, scaleType: operation.type },
           );
         }),
@@ -529,7 +531,7 @@ const buildPaddedPositionScale = (
   if (padding === undefined) {
     return resolvePositionScale(operation, values, range, {
       registry: context.registries.scales,
-      positionScalePolicies: context.positionScalePolicies,
+      positionScaleDescriptors: context.positionScaleDescriptors,
     });
   }
 
@@ -645,7 +647,7 @@ export const resolveCoordinateFrame = (
     return (
       resolvePositionScaleContinuity(found, {
         registry: scaleRegistry,
-        positionScalePolicies: context.positionScalePolicies,
+        positionScaleDescriptors: context.positionScaleDescriptors,
       }) === 'discrete'
     );
   };
@@ -683,12 +685,12 @@ export const resolveCoordinateFrame = (
     const scaleOp = resolveScaleWithPadding(runtime, role, coordinateScaleNames[role], values);
     const continuity = resolvePositionScaleContinuity(scaleOp, {
       registry: scaleRegistry,
-      positionScalePolicies: context.positionScalePolicies,
+      positionScaleDescriptors: context.positionScaleDescriptors,
     });
     if (includeBaseline) {
       assertBaselineScaleCompatible(scaleOp.type, source.marks, {
         registry: scaleRegistry,
-        positionScalePolicies: context.positionScalePolicies,
+        positionScaleDescriptors: context.positionScaleDescriptors,
       });
     }
     valuesByRole[role] = values;
@@ -744,7 +746,9 @@ export const resolveCoordinateFrame = (
   }
 
   const provisionalAxes =
-    axisGuides.length === 0 ? [] : resolveCoordinateAxisInputs(provisionalDisplayScales, axisGuides, axisTicksByRole);
+    axisGuides.length === 0
+      ? []
+      : resolveCoordinateAxisDescriptors(provisionalDisplayScales, axisGuides, axisTicksByRole);
 
   const layout = coordinateDefinition.layout(parsedCoordinateOperation as never, {
     size: { width, height },
@@ -789,7 +793,7 @@ export const resolveCoordinateFrame = (
   }
 
   const finalAxes =
-    axisGuides.length === 0 ? [] : resolveCoordinateAxisInputs(finalScales, axisGuides, axisTicksByRole);
+    axisGuides.length === 0 ? [] : resolveCoordinateAxisDescriptors(finalScales, axisGuides, axisTicksByRole);
 
   const frame = coordinateDefinition.createFrame(parsedCoordinateOperation as never, layout as never, {
     scales: finalScales,

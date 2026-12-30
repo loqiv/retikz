@@ -9,7 +9,7 @@ import {
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
 import {
-  pointFieldConsumersOf,
+  pointSlotDescriptorsOf,
   pointPropertySlots,
   resolvePointMark,
   resolvePointScaleDefaults,
@@ -48,7 +48,7 @@ export const scatterChartDefinition: ChartRecipeDefinition<IRScatterChart> = def
     const resolution = resolveChartEncodingMappings(
       context,
       scatterChartEncodingSlots,
-      pointFieldConsumersOf(PointChartType.Scatter),
+      pointSlotDescriptorsOf(PointChartType.Scatter),
     );
     const spatial = chartSpatialResolutionOf(PointChartType.Scatter, context.encodings);
 

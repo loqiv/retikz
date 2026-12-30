@@ -7,7 +7,7 @@ import type {
   AxisPointFrame,
   CoordinateAxisProjectionContext,
   CoordinateFrame,
-  InputAxisLayout,
+  CoordinateAxisDescriptor,
   MappedRoleValue,
 } from '../../../contract';
 import { coordinateRoleNames } from '../../../contract';
@@ -43,7 +43,7 @@ const difference = (before: Position, after: Position): Vector2 | null => {
 /** 缺省轴沿角色跨度投影，无法投影线段时按原值采样或连接有效的离散刻度 */
 export const buildDefaultAxisGeometry = (
   frame: CoordinateFrame,
-  axis: InputAxisLayout,
+  axis: CoordinateAxisDescriptor,
   { logicalRanges, roleRanges }: Omit<CoordinateAxisProjectionContext, 'axis'>,
 ): AxisGeometry | null => {
   const { guide, visibleTicks: ticks } = axis;

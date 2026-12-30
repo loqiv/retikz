@@ -2,7 +2,7 @@ import type { Position, Vector2 } from '@retikz/math';
 
 import type { AxisGeometry, AxisPointFrame } from '../../contract';
 
-type StraightAxisOptions = Pick<AxisGeometry, 'tickLabelLayout' | 'allowCrossing' | 'titleFallbackRotation'> &
+type StraightAxisOptions = Pick<AxisGeometry, 'tickLabelDescriptor' | 'allowCrossing' | 'titleFallbackRotation'> &
   Pick<AxisPointFrame, 'tangent' | 'normal' | 'uprightTangent' | 'tickShapeTangent'> &
   Readonly<{
     axisRange: readonly [number, number];

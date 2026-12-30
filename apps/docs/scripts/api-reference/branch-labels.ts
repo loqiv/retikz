@@ -274,7 +274,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'ready', field: 'kind', type: "'ready'", label: { zh: '准备完成', en: 'Ready' } },
     { value: 'unsupported', field: 'kind', type: "'unsupported'", label: { zh: '不支持', en: 'Unsupported' } },
   ],
-  '@retikz/data#DataTransformOutputModel': [
+  '@retikz/data#DataTransformOutputModelDescriptor': [
     { value: 'preserve', field: 'kind', type: "'preserve'", label: { zh: '保留并派生字段', en: 'Preserve fields' } },
     { value: 'replace', field: 'kind', type: "'replace'", label: { zh: '替换字段集合', en: 'Replace fields' } },
   ],

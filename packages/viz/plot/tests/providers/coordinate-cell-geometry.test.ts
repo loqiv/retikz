@@ -9,7 +9,7 @@ import { literal, number, object, strictObject } from 'zod';
 import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { canProjectCell, DEFAULT_CURVE_SAMPLES, densifyCellContour, projectCoordinateCell } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { CartesianCoordinateFrame } from '../../src/providers';
 import { createCartesianCoordinate, createPolarCoordinate, MARK_REGISTRY } from '../../src/providers';
@@ -46,10 +46,10 @@ const lowerMarkWithDatumFacts = (mark: IRPlotIntervalMark, rows: Array<DataRecor
   return { layer: layer as IRScope, facts: locationCollector.snapshot() };
 };
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const firstLayer = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options: PlotLowerOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
 const nodesOf = (layer: IRScope): Array<IRNode> => {
@@ -105,7 +105,7 @@ const WIDTH = 400;
 
 const HEIGHT = 400;
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: WIDTH, height: HEIGHT } };
+const cartOpts: PlotLowerOptions = { layout: { width: WIDTH, height: HEIGHT } };
 
 const cartesianBarSpec = (): IRPlot =>
   PlotSchema.parse({
@@ -744,7 +744,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
       coordinate: { type: 'noproj' },
       marks: [{ type: 'interval', encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } } }],
     });
-    const options: PlotsLoweringOptions = {
+    const options: PlotLowerOptions = {
       layout: { width: WIDTH, height: HEIGHT },
       definitions: {
         coordinates: [
@@ -820,7 +820,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
         );
       },
     });
-    const options: PlotsLoweringOptions = {
+    const options: PlotLowerOptions = {
       layout: { width: WIDTH, height: HEIGHT },
       definitions: { coordinates: [curvedCoord] },
     };
@@ -922,7 +922,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
       },
     });
 
-    const options: PlotsLoweringOptions = {
+    const options: PlotLowerOptions = {
       layout: { width: WIDTH, height: HEIGHT },
       definitions: { coordinates: [liftCoordinate] },
     };

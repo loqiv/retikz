@@ -2,20 +2,20 @@ import type { ChartEncodingResolution, ChartEncodingResolveContext } from '../..
 import type { IRChartSource } from '../../schemas';
 import { resolveChartEncodingScales } from './scale';
 import { resolveChartEncodingTransforms } from './transform';
-import type { ChartEncodingFieldConsumer } from './types';
+import type { ChartEncodingSlotDescriptor } from './types';
 
 /** 将配方的精确字段映射解析为直接字段绑定、派生聚合变换与比例尺连接 */
 export const resolveChartEncodingMappings = <
   TSource extends IRChartSource,
   TEncodingSlot extends Extract<keyof TSource['recipe']['encodings'], string>,
-  TConsumerSlot extends TEncodingSlot,
+  TDescriptorSlot extends TEncodingSlot,
 >(
   context: ChartEncodingResolveContext<TSource>,
   encodingSlots: ReadonlyArray<TEncodingSlot>,
-  consumers: ReadonlyArray<ChartEncodingFieldConsumer<TConsumerSlot>>,
+  descriptors: ReadonlyArray<ChartEncodingSlotDescriptor<TDescriptorSlot>>,
 ): ChartEncodingResolution => {
-  const transforms = resolveChartEncodingTransforms(context, encodingSlots, consumers);
-  const scales = resolveChartEncodingScales(context, consumers, transforms.encodings);
+  const transforms = resolveChartEncodingTransforms(context, encodingSlots, descriptors);
+  const scales = resolveChartEncodingScales(context, descriptors, transforms.encodings);
 
   return {
     encodings: transforms.encodings,

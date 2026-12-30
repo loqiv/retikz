@@ -8,7 +8,7 @@ import type { IRPlotCoordinateOperation } from '../../schemas';
 import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
 import type { MappedRoleValue, PositionScale, RoleRangeExtents, TickSet } from '../scale';
-import type { AxisGeometry, CoordinateAxisProjectionContext, InputAxisLayout } from './axis';
+import type { AxisGeometry, CoordinateAxisProjectionContext, CoordinateAxisDescriptor } from './axis';
 import type { CoordinateGridProjectionContext } from './guide';
 import type { CoordinateFrame, CoordinateRoles, CoordinateRoleTuple } from './types';
 
@@ -50,8 +50,8 @@ export type CoordinateLayoutContext = Readonly<{
   plotAreaOverride?: BoundsRect;
   /** 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略） */
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  /** 按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`） */
-  axes: ReadonlyArray<InputAxisLayout>;
+  /** 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`） */
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   /** Core 无槽位文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
 }>;
@@ -60,8 +60,8 @@ export type CoordinateLayoutContext = Readonly<{
 export type CoordinateFrameContext = Readonly<{
   /** 应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺 */
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  /** 按最终不可变比例尺刷新后的逐轴候选与可见刻度输入 */
-  axes: ReadonlyArray<InputAxisLayout>;
+  /** 按最终不可变比例尺刷新后的逐轴候选与可见刻度描述符 */
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   /** 由图元领域收集的按角色自定义刻度（如区间边界居中刻度） */
   collectedAxisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>>;
 }>;

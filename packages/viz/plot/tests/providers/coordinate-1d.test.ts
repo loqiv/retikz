@@ -5,20 +5,20 @@ import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD } from '@retikz/math
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
-import { resolveCoordinateAxisInputs, resolveCoordinateFrame } from '../../src/resolve';
+import { resolveCoordinateAxisDescriptors, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel, measureNodeText } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
 const positionsOf = (layer: IRScope): Array<[number, number]> =>
@@ -84,7 +84,7 @@ const assertAllAxisTextWithinCanvas = (scope: IRScope, width: number, height: nu
   }
 };
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const dist = (a: [number, number], b: [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -497,7 +497,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     const p10 = resolution.frame.projectPoint(resolution.frame.mapRoles([10])!)!;
     expect(p10[0] - p0[0]).toBeCloseTo(160, 5);
 
-    const axisInputs = resolveCoordinateAxisInputs(
+    const axisDescriptors = resolveCoordinateAxisDescriptors(
       { x: resolution.frame.roles.x.scale },
       [axisGuide],
       resolution.axisTicksByRole,
@@ -505,7 +505,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
 
     // 显式 roleRanges.x 覆盖轴线视觉跨度
     const explicitLayout = resolution.guides!.projectAxis!({
-      axis: axisInputs[0],
+      axis: axisDescriptors[0],
       logicalRanges: resolution.logicalRanges,
       roleRanges: { x: [10, 300] },
     })!;
@@ -518,11 +518,11 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
 
     // 省略 roleRanges 与传入 {} 等价，均沿用布局范围而非 containment 收窄后的 [40, 200]
     const omittedLayout = resolution.guides!.projectAxis!({
-      axis: axisInputs[0],
+      axis: axisDescriptors[0],
       logicalRanges: resolution.logicalRanges,
     })!;
     const emptyLayout = resolution.guides!.projectAxis!({
-      axis: axisInputs[0],
+      axis: axisDescriptors[0],
       logicalRanges: resolution.logicalRanges,
       roleRanges: {},
     })!;
@@ -797,7 +797,7 @@ describe('polar1D 圆周坐标系 (contract)', () => {
         layout: { width: 300, height: 300 },
         definitions: {
           scales: [customLinearScale],
-          positionScalePolicies: { 'custom-linear': { continuity: 'continuous', allowsBaseline: true } },
+          positionScaleDescriptors: { 'custom-linear': { continuity: 'continuous', allowsBaseline: true } },
         },
       },
     );

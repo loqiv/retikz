@@ -17,7 +17,7 @@ import type {
   AxisGeometry,
   AxisPointFrame,
   AxisTextLayout,
-  AxisTickLabelLayoutPolicy,
+  AxisTickLabelLayoutDescriptor,
   AxisTickLabelPlacement,
   AxisTickLabelPlacementContext,
   AxisTickShapePlacement,
@@ -257,7 +257,7 @@ const RESOLVE_REGISTRY_NAME_PATTERN = /^resolve[A-Z].*Registry$/;
 const hasExportModifier = (statement: ts.FunctionDeclaration | ts.VariableStatement): boolean =>
   statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
 
-/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数、函数表达式、变量、参数与递归解构绑定声明（仅在 `providers/.../registry.ts` 顶层导出放行 `resolve*Registry`） */
+/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数、函数表达式、变量、参数与递归解构绑定声明（仅在指定注册表文件顶层导出时放行 `resolve*Registry`） */
 const inspectResolveNamingViolations = (
   sourceText: string,
   fileName = 'module.ts',
@@ -516,8 +516,10 @@ describe('@retikz/plot 公开接口', () => {
     expect(typeof plot.canProjectGridLine).toBe('function');
     expect(typeof plot.projectCoordinateGridLine).toBe('function');
     expect(plot.LegendForm.Swatch).toBe('swatch');
+    expect(plot.BUILTIN_POSITION_SCALE_DESCRIPTORS.linear?.continuity).toBe(plot.PositionScaleContinuity.Continuous);
+    expect(plot.resolvePositionScaleDescriptor('linear')).toBe(plot.BUILTIN_POSITION_SCALE_DESCRIPTORS.linear);
     expect(typeof plot.defineMarkLower).toBe('function');
-    expect(typeof plot.buildMarkLowerRegistry).toBe('function');
+    expect(typeof plot.resolveMarkLowerRegistry).toBe('function');
     expect(plot.BUILTIN_MARK_LOWERS.map(def => def.name)).toEqual(['point', 'interval', 'path', 'link']);
     expect(plot.PlotWarningCode.UnconsumedChannel).toBe('unconsumed-channel');
     expect(plot.DEFAULT_PLOT_WARNINGS).toContain(plot.PlotWarningCode.UnconsumedChannel);
@@ -862,12 +864,12 @@ describe('@retikz/plot 公开接口', () => {
     const textLayout: AxisTextLayout = { text: '0', position: [0, 10], size: { width: 8, height: 11 } };
     const axisLayout: CoordinateAxisLayout = { baseline, tickShapes: [tickShape], tickLabels: [textLayout] };
     const sample = (x: number): AxisPointFrame => ({ point: [x, 0], tangent: [1, 0], normal: [0, 1] });
-    const policy: AxisTickLabelLayoutPolicy = { mode: 'generic', axis: 'both' };
+    const descriptor: AxisTickLabelLayoutDescriptor = { mode: 'generic', axis: 'both' };
     const geometry: AxisGeometry = {
       baseline: commands,
       sampleAt: sample,
       sampleAtRatio: ratio => sample(ratio * 10),
-      tickLabelLayout: policy,
+      tickLabelDescriptor: descriptor,
       placeTickLabel: (context: AxisTickLabelPlacementContext): AxisTickLabelPlacement => ({
         position: context.frame.point,
       }),
@@ -952,7 +954,7 @@ describe('@retikz/plot 公开接口', () => {
     expect(disallowedMix.relativeSpecifiers).toEqual(['../contract', './side-effect', '../lower', '../lower']);
     expect(disallowedMix.runtimeRelativeSpecifiers).toEqual(['./side-effect', '../lower']);
 
-    // 合成源码反例：非 providers 层禁止 resolve*Registry、解构绑定、参数解构与命名函数表达式，放行重命名解构与对象属性键
+    // 合成源码反例：普通文件禁止 resolve*Registry、解构绑定、参数解构与命名函数表达式，放行重命名解构与对象属性键
     const nonProviderViolations = inspectResolveNamingViolations(`
       export type ResolveFoo = string;
       export interface ResolveBar { value: number }
@@ -1073,11 +1075,12 @@ describe('@retikz/plot 公开接口', () => {
         runtimeRelativeSpecifiers,
       } = inspectSourceDependencies(source, rel, api);
 
-      // 0. 全包（含包根与 pipeline/**）除 resolve/ 与 providers/**/registry.ts 顶层导出的 resolve*Registry 外，禁止声明或解构绑定 resolve[A-Z]
+      // 0. resolve/ 外仅允许 providers/**/registry.ts 与依赖 Core 场景树的 pipeline/lower/mark/registry.ts 顶层导出 resolve*Registry
       if (topLayer !== 'resolve') {
         const fileNamingViolations = inspectResolveNamingViolations(source, rel, {
           sharedApi: api,
-          allowRegistryException: rel.startsWith('providers/') && rel.endsWith('/registry.ts'),
+          allowRegistryException:
+            (rel.startsWith('providers/') && rel.endsWith('/registry.ts')) || rel === 'pipeline/lower/mark/registry.ts',
         });
         if (fileNamingViolations.length > 0) {
           resolveNamingViolations.push(`${rel}: ${fileNamingViolations.join(', ')}`);

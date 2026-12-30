@@ -7,7 +7,7 @@ import { assertChartExtensionCollection, normalizeChartExtension } from './chart
 import type {
   PlotDeclarationNormalizationState,
   PlotAuthoringContext,
-  PlotAuthoringRuntime,
+  PlotAuthoringBindings,
   PlotDeclarationCollection,
   PlotMemberFragment,
 } from './contracts';
@@ -70,7 +70,7 @@ export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMar
 export const normalizePlotDeclarations = (
   collection: PlotDeclarationCollection,
   context: PlotAuthoringContext,
-): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
+): { fragment: PlotMemberFragment; runtime: PlotAuthoringBindings } => {
   const collected: PlotDeclarationNormalizationState = {
     marks: [],
     guides: [],

@@ -7,6 +7,7 @@ import type {
   AxisGeometry,
   AxisPointFrame,
   AxisTextLayout,
+  AxisTickLabelLayoutDescriptor,
   AxisTickShapePlacement,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
@@ -37,7 +38,7 @@ import {
   finalizeAxisLayout,
   hasAxisTickShape,
 } from './config';
-import type { AxisTickLabelItem, TickLabelLayoutOptions } from './tick-labels';
+import type { AxisTickLabelItem } from './tick-labels';
 import { fixedAxisTickLabelRotationOf, layoutTickLabels } from './tick-labels';
 
 const CROSSING_CORNER_VECTOR = {
@@ -159,7 +160,7 @@ export const assembleAxisLayout = (
   const endpointDistance =
     endpoint === false || endpoint?.hideWhenArrow === false ? undefined : (endpoint?.distance ?? tickLength + 6);
   const hideEndpointLabels = endpoint !== false && endpoint?.affect === AxisTickEndpointAffect.MarkAndLabel;
-  const policy: TickLabelLayoutOptions = geometry.tickLabelLayout ?? { mode: 'generic', axis: 'both' };
+  const descriptor: AxisTickLabelLayoutDescriptor = geometry.tickLabelDescriptor ?? { mode: 'generic', axis: 'both' };
   const tickLines: Array<Segment> = [];
   const tickShapes: Array<AxisTickShapePlacement> = [];
   const labels: Array<AxisTickLabelItem> = [];
@@ -200,7 +201,7 @@ export const assembleAxisLayout = (
         position = placement.position;
         textAlign ??= placement.textAlign;
       } else {
-        const box = policy.preRotateLabelSupport
+        const box = descriptor.preRotateLabelSupport
           ? calculateRotatedBoxSize(size, fixedAxisTickLabelRotationOf(guide, uprightTangent ?? tangent) ?? 0)
           : size;
         position = offsetPoint(frame, tickLength + tickLabelGap + normalHalfExtentOf(normal, box.width, box.height));
@@ -218,7 +219,7 @@ export const assembleAxisLayout = (
     }
   }
 
-  const visible = layoutTickLabels(guide, labels, policy).concat(cornerLabels);
+  const visible = layoutTickLabels(guide, labels, descriptor).concat(cornerLabels);
   const title = layoutAxisTitle(guide, geometry, visible, tickLength, context);
   return finalizeAxisLayout({
     ...(baseline !== undefined ? { baseline } : {}),

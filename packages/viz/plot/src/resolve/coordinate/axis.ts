@@ -4,7 +4,7 @@ import type {
   CoordinateAxisLayoutContext,
   CoordinateFrame,
   CoordinateGuideCapability,
-  InputAxisLayout,
+  CoordinateAxisDescriptor,
   PositionScale,
   TickSet,
 } from '../../contract';
@@ -48,12 +48,12 @@ export const assertCoordinateGuideBatch = (
   assertUniqueAxisPlacement(guides);
 };
 
-/** 为指定坐标轴配置按当轮比例尺按需预解析逐轴候选与可见刻度输入；缺失比例尺（如延迟角色）时返回空刻度而不报错 */
-export const resolveCoordinateAxisInputs = (
+/** 为指定坐标轴配置按当轮比例尺按需预解析逐轴候选与可见刻度描述符；缺失比例尺（如延迟角色）时返回空刻度而不报错 */
+export const resolveCoordinateAxisDescriptors = (
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>,
   guides: ReadonlyArray<IRPlotAxisGuide>,
   axisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>> | undefined,
-): Array<InputAxisLayout> => {
+): Array<CoordinateAxisDescriptor> => {
   if (guides.length === 0) return [];
 
   return guides.map(guide => {

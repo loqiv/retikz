@@ -12,8 +12,8 @@ import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MappedRoleValue, TickSet } from '../scale';
 
-/** 单条坐标轴经 `resolve` 层预解析后的候选与可见刻度输入 */
-export type InputAxisLayout = Readonly<{
+/** 单条坐标轴经 `resolve` 层预解析后的候选与可见刻度描述符 */
+export type CoordinateAxisDescriptor = Readonly<{
   /** 当前坐标轴引导配置 */
   guide: IRPlotAxisGuide;
   /** 经显式刻度、区间居中刻度或比例尺刻度解析得到的完整候选刻度集（未经 density 抽样） */
@@ -73,7 +73,7 @@ export type CoordinateAxisLayout = Readonly<{
 /** 坐标轴几何布局上下文（不含溯源等下沉期字段；逐轴刻度与逻辑跨度已由 `resolve` 层预解析） */
 export type CoordinateAxisLayoutContext = Readonly<{
   /** 已预解析候选与可见刻度的待布局坐标轴列表 */
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   /** 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   /** 引导标签与标题使用的基础字号 */
@@ -93,7 +93,7 @@ export type CoordinateAxisLayoutContext = Readonly<{
 export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 'logicalRanges' | 'roleRanges'> &
   Readonly<{
     /** 当前轴的配置、候选刻度与可见刻度 */
-    axis: InputAxisLayout;
+    axis: CoordinateAxisDescriptor;
   }>;
 
 /** 轴上采样点的屏幕位置与局部单位方向 */
@@ -130,8 +130,8 @@ export type AxisTickLabelPlacement = Readonly<{
   textAlign?: NodeTextAlign;
 }>;
 
-/** 刻度标签旋转、避让与边界处理策略 */
-export type AxisTickLabelLayoutPolicy = Readonly<{
+/** 刻度标签旋转、避让与边界处理的布局描述符 */
+export type AxisTickLabelLayoutDescriptor = Readonly<{
   /** 决定自动旋转的候选角度 */
   mode: 'cartesian-x' | 'cartesian-y' | 'generic';
   /** 检测标签重叠的屏幕方向 */
@@ -156,8 +156,8 @@ export type AxisGeometry = Readonly<{
   endpoints?: readonly [negative: Position, positive: Position];
   /** 覆写单个标签的初始定位，省略时按外法向放置 */
   placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  /** 标签布局策略，省略时按二维包围盒避让 */
-  tickLabelLayout?: AxisTickLabelLayoutPolicy;
+  /** 刻度标签布局描述符，省略时按二维包围盒避让 */
+  tickLabelDescriptor?: AxisTickLabelLayoutDescriptor;
   /** 是否应用引导配置中的轴交点刻度与标签策略 */
   allowCrossing?: boolean;
   /** 标题未指定旋转或方向时使用的角度（度） */

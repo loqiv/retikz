@@ -542,17 +542,17 @@ export type CoordinateLayout = Readonly<{
 
 <ApiTable>
 
-| 成员                         | 类型                                                                | 默认值 | 说明                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `readonly axes`              | `ReadonlyArray<InputAxisLayout>`                                    | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`） |
-| `readonly fontSize`          | `number`                                                            | —      | guide / label 使用的基础字号                                                             |
-| `readonly labelGap?`         | `number`                                                            | —      | 坐标轴标题与刻度标签之间的固定间距                                                       |
-| `readonly margin?`           | `Partial<BoundsInsets>`                                             | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                         |
-| `readonly plotAreaOverride?` | `BoundsRect`                                                        | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                        |
-| `readonly reserve`           | `BoundsInsets`                                                      | —      | 合并图例与布局装饰后的四边预留                                                           |
-| `readonly scales`            | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —      | 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略）           |
-| `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —      | 画布逻辑尺寸                                                                             |
-| `readonly textMeasurer`      | `TextBlockMeasurer`                                                 | —      | Core 无槽位文本块逻辑尺寸测量器                                                          |
+| 成员                         | 类型                                                                | 默认值 | 说明                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`） |
+| `readonly fontSize`          | `number`                                                            | —      | guide / label 使用的基础字号                                                               |
+| `readonly labelGap?`         | `number`                                                            | —      | 坐标轴标题与刻度标签之间的固定间距                                                         |
+| `readonly margin?`           | `Partial<BoundsInsets>`                                             | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                           |
+| `readonly plotAreaOverride?` | `BoundsRect`                                                        | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                          |
+| `readonly reserve`           | `BoundsInsets`                                                      | —      | 合并图例与布局装饰后的四边预留                                                             |
+| `readonly scales`            | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —      | 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略）             |
+| `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —      | 画布逻辑尺寸                                                                               |
+| `readonly textMeasurer`      | `TextBlockMeasurer`                                                 | —      | Core 无槽位文本块逻辑尺寸测量器                                                            |
 
 </ApiTable>
 
@@ -572,7 +572,7 @@ export type CoordinateLayoutContext = Readonly<{
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   textMeasurer: TextBlockMeasurer;
 }>;
 ```
@@ -591,7 +591,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 | 成员                                | 类型                                                      | 默认值 | 说明                                                                 |
 | ----------------------------------- | --------------------------------------------------------- | ------ | -------------------------------------------------------------------- |
-| `readonly axes`                     | `ReadonlyArray<InputAxisLayout>`                          | —      | 按最终不可变比例尺刷新后的逐轴候选与可见刻度输入                     |
+| `readonly axes`                     | `ReadonlyArray<CoordinateAxisDescriptor>`                 | —      | 按最终不可变比例尺刷新后的逐轴候选与可见刻度描述符                   |
 | `readonly collectedAxisTicksByRole` | `Readonly<Partial<Record<DimensionRole, TickSet>>>`       | —      | 由图元领域收集的按角色自定义刻度（如区间边界居中刻度）               |
 | `readonly scales`                   | `Readonly<Partial<Record<DimensionRole, PositionScale>>>` | —      | 应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺 |
 
@@ -604,7 +604,7 @@ export type CoordinateLayoutContext = Readonly<{
 ```ts
 export type CoordinateFrameContext = Readonly<{
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   collectedAxisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>>;
 }>;
 ```
@@ -1330,7 +1330,7 @@ export type CoordinateGuideCapability = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputAxisLayout"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={16}>InputAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisDescriptor"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={16}>CoordinateAxisDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1351,7 +1351,7 @@ export type CoordinateGuideCapability = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputAxisLayout = Readonly<{
+export type CoordinateAxisDescriptor = Readonly<{
   guide: IRPlotAxisGuide;
   candidateTicks: TickSet;
   visibleTicks: TickSet;
@@ -1372,7 +1372,7 @@ export type InputAxisLayout = Readonly<{
 
 | 成员                     | 类型                                                     | 默认值 | 说明                                                                                                                                             |
 | ------------------------ | -------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `readonly axis`          | `InputAxisLayout`                                        | —      | 当前轴的配置、候选刻度与可见刻度                                                                                                                 |
+| `readonly axis`          | `CoordinateAxisDescriptor`                               | —      | 当前轴的配置、候选刻度与可见刻度                                                                                                                 |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —      | 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）                                                                  |
 | `readonly roleRanges?`   | `Partial<Record<DimensionRole, NumericRange>>`           | —      | 可选的角色视觉跨度范围覆盖<br />显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用 `logicalRanges`；刻度位置仍由当前映射比例尺决定 |
 
@@ -1385,7 +1385,7 @@ export type InputAxisLayout = Readonly<{
 ```ts
 export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 'logicalRanges' | 'roleRanges'> &
   Readonly<{
-    axis: InputAxisLayout;
+    axis: CoordinateAxisDescriptor;
   }>;
 ```
 
@@ -1493,7 +1493,7 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutPolicy"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={134}>AxisTickLabelLayoutPolicy</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutDescriptor"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={134}>AxisTickLabelLayoutDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1516,7 +1516,7 @@ export type AxisTickLabelPlacement = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AxisTickLabelLayoutPolicy = Readonly<{
+export type AxisTickLabelLayoutDescriptor = Readonly<{
   mode: 'cartesian-x' | 'cartesian-y' | 'generic';
   axis: 'x' | 'y' | 'both';
   axisRange?: readonly [number, number];
@@ -1545,7 +1545,7 @@ export type AxisTickLabelLayoutPolicy = Readonly<{
 | `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement`       | —      | 覆写单个标签的初始定位，省略时按外法向放置     |
 | `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`                 | —      | 按比例尺映射值采样，返回 null 跳过该刻度       |
 | `readonly sampleAtRatio`          | `(ratio: number) => AxisPointFrame \| null`                                | —      | 按轴跨度比例（0 到 1）采样，返回 null 跳过标题 |
-| `readonly tickLabelLayout?`       | `AxisTickLabelLayoutPolicy`                                                | —      | 标签布局策略，省略时按二维包围盒避让           |
+| `readonly tickLabelDescriptor?`   | `AxisTickLabelLayoutDescriptor`                                            | —      | 刻度标签布局描述符，省略时按二维包围盒避让     |
 | `readonly titleFallbackRotation?` | `number`                                                                   | —      | 标题未指定旋转或方向时使用的角度（度）         |
 
 </ApiTable>
@@ -1561,7 +1561,7 @@ export type AxisGeometry = Readonly<{
   sampleAtRatio: (ratio: number) => AxisPointFrame | null;
   endpoints?: readonly [negative: Position, positive: Position];
   placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  tickLabelLayout?: AxisTickLabelLayoutPolicy;
+  tickLabelDescriptor?: AxisTickLabelLayoutDescriptor;
   allowCrossing?: boolean;
   titleFallbackRotation?: number;
 }>;
@@ -1581,7 +1581,7 @@ export type AxisGeometry = Readonly<{
 
 | 成员                     | 类型                                                     | 默认值 | 说明                                                                                                                                             |
 | ------------------------ | -------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `readonly axes`          | `ReadonlyArray<InputAxisLayout>`                         | —      | 已预解析候选与可见刻度的待布局坐标轴列表                                                                                                         |
+| `readonly axes`          | `ReadonlyArray<CoordinateAxisDescriptor>`                | —      | 已预解析候选与可见刻度的待布局坐标轴列表                                                                                                         |
 | `readonly fontSize`      | `number`                                                 | —      | 引导标签与标题使用的基础字号                                                                                                                     |
 | `readonly labelGap?`     | `number`                                                 | —      | 坐标轴标题与刻度标签之间的固定间距                                                                                                               |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —      | 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）                                                                  |
@@ -1596,7 +1596,7 @@ export type AxisGeometry = Readonly<{
 
 ```ts
 export type CoordinateAxisLayoutContext = Readonly<{
-  axes: ReadonlyArray<InputAxisLayout>;
+  axes: ReadonlyArray<CoordinateAxisDescriptor>;
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   fontSize: number;
   labelGap?: number;
