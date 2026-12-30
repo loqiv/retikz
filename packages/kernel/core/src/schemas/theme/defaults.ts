@@ -1,7 +1,7 @@
 import { JsonObjectSchema } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import { preprocess, strictObject } from 'zod';
-import type { RefinementCtx, ZodObject, ZodType, infer as ZodInfer } from 'zod';
+import type { RefinementCtx, ZodObject, ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { NodeLabelConfigSchema } from '../node/label';
 import { NodeSchema } from '../node/node';
@@ -106,23 +106,33 @@ export const styleDefaultsBaseShape = {
   ),
 };
 
+/** 预处理默认样式对象：拒绝 `__proto__` 并在 `.catchall(JsonObjectSchema)` 前拦截非法未知键以保留通道纠错提示 */
+export const preprocessDefaultsObject = <TValue>(
+  value: TValue,
+  context: RefinementCtx,
+  allowsReset: boolean,
+): unknown => {
+  const raw: unknown = value;
+  rejectPrototypeKey(raw, context);
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+
+  let stripped: Record<string, unknown> | undefined;
+  for (const key of Object.keys(raw)) {
+    if (isValidDefaultsKey(key, allowsReset)) continue;
+    context.addIssue(
+      key === 'reset' && !allowsReset
+        ? { code: 'unrecognized_keys', keys: ['reset'], message: describeInvalidDefaultsKey('reset', false) }
+        : { code: 'custom', path: [key], message: describeInvalidDefaultsKey(key, allowsReset) },
+    );
+    stripped ??= { ...(raw as Record<string, unknown>) };
+    Reflect.deleteProperty(stripped, key);
+  }
+  return stripped ?? raw;
+};
+
 /** 全局默认值和具名类共用的稀疏样式，不允许作用域屏障 */
 export const StyleDefaultsSchema: ZodType<IRStyleDefaults, IRStyleDefaults> = preprocess(
-  (value: IRStyleDefaults, context: RefinementCtx) => {
-    const raw: unknown = value;
-    rejectPrototypeKey(raw, context);
-    if (raw !== null && typeof raw === 'object' && Object.hasOwn(raw, 'reset')) {
-      context.addIssue({
-        code: 'unrecognized_keys',
-        keys: ['reset'],
-        message: describeInvalidDefaultsKey('reset', false),
-      });
-      const stripped = { ...raw };
-      Reflect.deleteProperty(stripped, 'reset');
-      return stripped;
-    }
-    return raw;
-  },
+  (value: IRStyleDefaults, context: RefinementCtx) => preprocessDefaultsObject(value, context, false),
   strictObject(styleDefaultsBaseShape)
     .catchall(JsonObjectSchema)
     .superRefine((value, context) => refineDefaultsKeys(value, context, false))
@@ -133,22 +143,22 @@ export const StyleDefaultsSchema: ZodType<IRStyleDefaults, IRStyleDefaults> = pr
 export type IRPositionDefault = ZodInfer<typeof PositionDefaultSchema>;
 
 /** 节点主体、布局与已有标签的默认配置 */
-export type IRNodeDefault = ZodInfer<typeof NodeDefaultSchema>;
+export type IRNodeDefault = ZodInput<typeof NodeDefaultSchema>;
 
 /** 路径主体、几何及已有标签、端点箭头和沿线标记的默认配置 */
-export type IRPathDefault = ZodInfer<typeof PathDefaultSchema>;
+export type IRPathDefault = ZodInput<typeof PathDefaultSchema>;
 
 /** 节点已有标签的默认配置 */
-export type IRNodeLabelDefault = ZodInfer<typeof NodeLabelDefaultSchema>;
+export type IRNodeLabelDefault = ZodInput<typeof NodeLabelDefaultSchema>;
 
 /** 路径与步骤已有标签的默认配置 */
-export type IRPathLabelDefault = ZodInfer<typeof PathLabelDefaultSchema>;
+export type IRPathLabelDefault = ZodInput<typeof PathLabelDefaultSchema>;
 
 /** 路径已有沿线标记的默认配置 */
-export type IRPathMarkDefault = ZodInfer<typeof PathMarkDefaultSchema>;
+export type IRPathMarkDefault = ZodInput<typeof PathMarkDefaultSchema>;
 
 /** 通用图元默认样式配置 */
-export type IRStyleDefaults = ZodInfer<ZodObject<typeof styleDefaultsBaseShape>> & {
+export type IRStyleDefaults = ZodInput<ZodObject<typeof styleDefaultsBaseShape>> & {
   /** 由目标组件校验和合并的稀疏视觉覆写 */
   [compositeKey: CompositeDefaultKey]: JsonObject;
 };

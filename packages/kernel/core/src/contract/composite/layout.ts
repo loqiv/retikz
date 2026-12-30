@@ -218,7 +218,7 @@ export type CompositeWarnOptions = Readonly<{
 export type CompositeContext<TDefaults extends JsonObject = JsonObject> = Readonly<{
   /** 当前作用域生效的规范化主题 */
   theme: CanonicalTheme;
-  /** 当前作用域合并后的只读默认配置快照（含全局 `theme.defaults` 与祖先、`withScope` 叠加后的 `node` / `path` 默认值） */
+  /** 当前作用域合并后的只读默认配置快照（含全局 `theme.defaults`、`Scope.class`、`Scope.defaults` 与 `withScope` 叠加后的 `position` / `node` / `path` / `composites` 默认值） */
   defaults: Readonly<MergedStyleDefaults>;
   /** 当前实例自身的去重类名。布局事实读取此字段时须显式列为 inputs */
   classes: ReadonlyArray<string>;
@@ -271,7 +271,10 @@ export type CompositeLayout<TOutputInput> = Readonly<{
   outputInput: TOutputInput;
 }>;
 
-/** 与请求种类、贡献轴相符的局部答案 */
+/**
+ * 与请求种类、贡献轴相符的局部答案
+ * @template TOutputInput 供 `compose` 消费的私有不可变载荷类型
+ */
 export type CompositeLayoutResult<TOutputInput> =
   | Readonly<{ kind: 'contribution'; contribution: LayoutContribution }>
   | Readonly<{ kind: 'layout'; layout: CompositeLayout<TOutputInput> }>;

@@ -1,12 +1,20 @@
 import { JsonObjectSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, preprocess, strictObject, string, enum as zodEnum, union } from 'zod';
-import type { ZodType, infer as ZodInfer } from 'zod';
+import type { RefinementCtx, ZodType, infer as ZodInfer } from 'zod';
 
-import { COMPOSITE_DEFAULT_KEY_PATTERN, rejectPrototypeKey } from '../theme/class';
+import { COMPOSITE_DEFAULT_KEY_PATTERN } from '../theme/class';
 import type { CompositeDefaultKey } from '../theme/class';
-import { defaultsKeyConstraints, refineDefaultsKeys, styleDefaultsBaseShape } from '../theme/defaults';
+import {
+  defaultsKeyConstraints,
+  preprocessDefaultsObject,
+  refineDefaultsKeys,
+  styleDefaultsBaseShape,
+} from '../theme/defaults';
 import type { IRStyleDefaults } from '../theme/defaults';
+
+const SCOPE_RESET_CHANNEL_ERROR =
+  'Expected a Core channel ("position", "node", "path") or composite default key ("namespace:type").';
 
 /** 样式继承通道标识，供作用域 `reset` 按通道切断外层 Scope 继承 */
 export const StyleChannel = {
@@ -20,9 +28,6 @@ export const StyleChannel = {
 
 /** 样式继承通道标识类型 */
 export type StyleChannel = ValueOf<typeof StyleChannel>;
-
-const SCOPE_RESET_CHANNEL_ERROR =
-  'Expected a Core channel ("position", "node", "path") or composite default key ("namespace:type").';
 
 const ScopeResetCompositeKeySchema = string()
   .regex(COMPOSITE_DEFAULT_KEY_PATTERN, { error: SCOPE_RESET_CHANNEL_ERROR })
@@ -39,7 +44,7 @@ export const ScopeResetSchema = union([boolean(), array(ScopeResetChannelSchema)
 
 /** 作用域后代默认样式与继承屏障 */
 export const ScopeDefaultsSchema: ZodType<IRScopeDefaults, IRScopeDefaults> = preprocess(
-  rejectPrototypeKey<IRScopeDefaults>,
+  (value: IRScopeDefaults, context: RefinementCtx) => preprocessDefaultsObject(value, context, true),
   strictObject({ ...styleDefaultsBaseShape, reset: ScopeResetSchema.optional() })
     .catchall(JsonObjectSchema)
     .superRefine((value, context) => refineDefaultsKeys(value, context, true))

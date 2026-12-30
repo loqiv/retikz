@@ -1,6 +1,6 @@
 import { NonBlankStringSchema, NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { array, literal, preprocess, record, strictObject, union, enum as zodEnum } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { ThemeMode } from '../../shared';
 import { DropShadowSchema } from '../style/effects';
@@ -8,14 +8,19 @@ import { CssColorSchema } from '../style/primitives';
 import {
   CUSTOM_TOKEN_KEY_PATTERN,
   CustomTokenKeySchema,
-  PlainCssColorSchema,
-  PlainFontFamilySchema,
+  StaticCssColorSchema,
+  StaticFontFamilySchema,
 } from '../style/tokens';
 import { ClassNameSchema, rejectPrototypeKey } from './class';
 import { StyleDefaultsSchema } from './defaults';
 
-const NonEmptyStaticPaletteSchema = array(PlainCssColorSchema).min(1);
-const MultiStopStaticPaletteSchema = array(PlainCssColorSchema).min(2);
+const NonEmptyStaticPaletteSchema = array(StaticCssColorSchema).min(1);
+const MultiStopStaticPaletteSchema = array(StaticCssColorSchema).min(2);
+const CustomColorsRecordSchema = record(CustomTokenKeySchema, CssColorSchema);
+const CustomColorTokensSchema = preprocess(
+  rejectPrototypeKey<ZodInfer<typeof CustomColorsRecordSchema>>,
+  CustomColorsRecordSchema,
+).describe('Custom semantic colors referenced via "$color.custom.<name>".');
 
 /** 前景色（墨色）：由强到弱 4 级对比度阶梯 */
 export const ThemeForegroundColorsSchema = strictObject({
@@ -52,13 +57,10 @@ export const ThemeColorTokensSchema = strictObject({
   background: ThemeBackgroundColorsSchema.optional(),
   emphasis: ThemeEmphasisColorsSchema.optional(),
   status: ThemeStatusColorsSchema.optional(),
-  custom: record(CustomTokenKeySchema, CssColorSchema)
-    .optional()
-    .describe('Custom semantic colors referenced via "$color.custom.<name>".'),
+  custom: CustomColorTokensSchema.optional(),
 }).describe('Semantic color tokens grouped by visual role.');
 
-/** 具名色板域：领域无关的有序静态颜色数组集合 */
-export const ThemePaletteTokensSchema = strictObject({
+const ThemePaletteObjectSchema = strictObject({
   categorical: NonEmptyStaticPaletteSchema.optional().describe('Non-empty categorical color palette.'),
   sequential: MultiStopStaticPaletteSchema.optional().describe('Sequential color ramp with at least 2 colors.'),
   diverging: MultiStopStaticPaletteSchema.optional().describe('Diverging color ramp with at least 2 colors.'),
@@ -67,24 +69,43 @@ export const ThemePaletteTokensSchema = strictObject({
   .superRefine((palette, context) => {
     for (const key of Object.keys(palette)) {
       if (key === 'categorical' || key === 'sequential' || key === 'diverging') continue;
-      if (!CUSTOM_TOKEN_KEY_PATTERN.test(key)) {
+      if (key === '__proto__' || !CUSTOM_TOKEN_KEY_PATTERN.test(key)) {
         context.addIssue({
           code: 'custom',
           path: [key],
-          message: `Invalid custom palette key '${key}': must be non-empty and cannot contain whitespace, ".", or "$".`,
+          message:
+            key === '__proto__'
+              ? 'The key "__proto__" is reserved.'
+              : `Invalid custom palette key '${key}': must be non-empty and cannot contain whitespace, ".", or "$".`,
         });
       }
     }
   })
-  .describe(
-    'Domain-agnostic color palettes referenced via "$palette.<name>.<index>". Custom palette keys must be non-empty without whitespace, ".", or "$".',
-  );
+  .meta({
+    additionalProperties: false,
+    propertyNames: { not: { const: '__proto__' } },
+    patternProperties: {
+      [CUSTOM_TOKEN_KEY_PATTERN.source]: {
+        type: 'array',
+        minItems: 1,
+        items: { type: 'string', pattern: '^\\s*[^$\\s]' },
+      },
+    },
+    description:
+      'Domain-agnostic color palettes referenced via "$palette.<name>.<index>". Custom palette keys must be non-empty without whitespace, ".", or "$"; "__proto__" is reserved.',
+  });
+
+/** 具名色板域：领域无关的有序静态颜色数组集合 */
+export const ThemePaletteTokensSchema = preprocess(
+  rejectPrototypeKey<ZodInfer<typeof ThemePaletteObjectSchema>>,
+  ThemePaletteObjectSchema,
+);
 
 /** 字体与基准排版标量域 */
 export const ThemeFontTokensSchema = strictObject({
-  sans: PlainFontFamilySchema.optional().describe('Sans-serif font family stack.'),
-  serif: PlainFontFamilySchema.optional().describe('Serif font family stack.'),
-  mono: PlainFontFamilySchema.optional().describe('Monospace font family stack.'),
+  sans: StaticFontFamilySchema.optional().describe('Sans-serif font family stack.'),
+  serif: StaticFontFamilySchema.optional().describe('Serif font family stack.'),
+  mono: StaticFontFamilySchema.optional().describe('Monospace font family stack.'),
   size: PositiveNumberSchema.optional().describe('Base font size seed in user units (> 0).'),
   lineHeight: PositiveNumberSchema.optional().describe('Default line-height multiplier (> 0).'),
 }).describe('Typography font stacks and base size/line-height seeds.');
@@ -150,5 +171,5 @@ export type IRThemePaletteTokens = ZodInfer<typeof ThemePaletteTokensSchema>;
 export type IRThemeFontTokens = ZodInfer<typeof ThemeFontTokensSchema>;
 export type IRThemeShadowTokens = ZodInfer<typeof ThemeShadowTokensSchema>;
 export type IRThemeTokens = ZodInfer<typeof ThemeTokensSchema>;
-export type IRThemeClasses = ZodInfer<typeof ClassesRecordSchema>;
-export type IRTheme = ZodInfer<typeof ThemeSchema>;
+export type IRThemeClasses = ZodInput<typeof ClassesRecordSchema>;
+export type IRTheme = ZodInput<typeof ThemeSchema>;

@@ -1,3 +1,5 @@
+import { createReadonlyMap } from '@retikz/foundation';
+
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 
 /** 按注册键索引的能力定义集合 */
@@ -48,7 +50,7 @@ export const buildProviderRegistry = <TDefinition>({
     registry.set(key, definition);
   }
 
-  return registry;
+  return createReadonlyMap(registry);
 };
 
 /** 按注册键查找能力定义，未找到时抛出 `RetikzCoreError` 并附带已注册名称 */

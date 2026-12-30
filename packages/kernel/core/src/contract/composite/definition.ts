@@ -66,7 +66,7 @@ type RegisteredDefinition<TArtifact extends JsonValue> = Omit<
   'schema' | 'prepare' | 'layout' | 'compose' | 'defaultsSchema'
 > & {
   schema: ZodType;
-  defaultsSchema?: ZodType;
+  defaultsSchema?: ZodType<JsonObject>;
   prepare: (source: never, context: CompositeStructureContext<never>, memo?: never) => unknown;
   layout: (
     structure: never,
@@ -121,6 +121,20 @@ export function defineComposite<
   > & { defaultsSchema: ZodType<TDefaults> } & TDefinition,
 ): CompositeDefinition<TComposite, TStructure, TOutputInput, TNamespace, TType, TArtifact, TMemo, TDefaults> &
   TDefinition;
+
+/**
+ * 声明并返回不接收复合视觉默认通道的复合组件定义，保留注册键、schema 与扩展字段
+ * @template TNamespace 组件注册命名空间字面量
+ * @template TType 组件注册类型名字面量
+ * @template TComposite 经 schema 解析后的复合组件 IR 类型
+ * @template TStructure `prepare` 产出的结构类型
+ * @template TOutputInput `layout` 传给 `compose` 的私有输出载荷类型
+ * @template TArtifact 可选领域产物 JSON 类型，默认 `never`
+ * @template TMemo 可选跨轮增量记忆对象类型，默认 `never`
+ * @template TDefinition 定义对象上附加的扩展字段类型
+ * @param definition 不声明 `defaultsSchema` 的复合组件定义配置；三阶段上下文中的 `compositeDefaults` 恒为空数组
+ * @returns 原样返回传入的复合组件定义对象
+ */
 export function defineComposite<
   const TNamespace extends string,
   const TType extends string,

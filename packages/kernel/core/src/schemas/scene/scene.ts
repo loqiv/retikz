@@ -1,5 +1,5 @@
 import { PositiveNumberSchema } from '@retikz/foundation';
-import type { ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 import { lazy, union, strictObject, number, literal, array } from 'zod';
 
 import { CoordinateSchema } from '../node/coordinate';
@@ -61,4 +61,4 @@ export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite
 export type IRViewBox = ZodInfer<typeof ViewBoxSchema>;
 
 /** retikz 顶层绘制 IR，可序列化 JSON 形式的绘制描述 */
-export type IRScene = ZodInfer<typeof SceneSchema>;
+export type IRScene = ZodInput<typeof SceneSchema>;

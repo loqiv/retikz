@@ -1,40 +1,19 @@
-import type { NonEmptyReadonlyArray, PropertyPath } from '@retikz/foundation';
-import { formatPropertyPath } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
 
 import type { ThemeOverrides } from '../../contract';
-import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRDropShadow, IRThemeTokens } from '../../schemas';
-import type {
-  PlainCssColorValue,
-  ResolvedRadiusScale,
-  ResolvedSpacingScale,
-  ResolvedStrokeScale,
-  ResolvedThemeColorTokens,
-  ResolvedThemeFontTokens,
-  ResolvedThemePaletteTokens,
-  ResolvedThemeShadow,
-  ResolvedThemeShadowTokens,
-  ResolvedThemeTokens,
-  ThemeBackgroundColorKey,
-  ThemeEmphasisColorKey,
-  ThemeForegroundColorKey,
-  ThemeShadowTier,
-  ThemeStatusColorKey,
-} from '../../shared';
+import type { IRThemeTokens } from '../../schemas';
+import type { ResolvedThemeFontTokens, ResolvedThemeTokens, ThemeShadowTier } from '../../shared';
+import { SHADOW_TOKEN_KEYS, ThemeMode } from '../../shared';
+import { BUILTIN_DARK_TOKENS, BUILTIN_LIGHT_TOKENS } from './builtin';
+import type { ScalarTokenKey, TokenOrigin } from './expand';
 import {
-  BACKGROUND_COLOR_KEYS,
-  DEFAULT_SHADOW_COLOR,
-  EMPHASIS_COLOR_KEYS,
-  FOREGROUND_COLOR_KEYS,
-  SHADOW_TOKEN_KEYS,
-  STATUS_COLOR_KEYS,
-  ThemeMode,
-  collectColorTokenCandidates,
-  formatInvalidTokenMessage,
-  lookupResolvedColorToken,
-  resolvePaletteTokenRef,
-} from '../../shared';
-import { BUILTIN_DARK_TOKENS, BUILTIN_LIGHT_TOKENS, FULL_CORNER_RADIUS } from './builtin';
+  deriveRadiusScale,
+  deriveSpacingScale,
+  deriveStrokeScale,
+  expandMergedColors,
+  freezePalettes,
+  resolveShadowTiers,
+} from './expand';
 
 const mergeDefinedRecord = <TRecord extends Record<string, unknown>>(
   base: TRecord | undefined,
@@ -53,6 +32,45 @@ const mergeDefinedRecord = <TRecord extends Record<string, unknown>>(
     if (value !== undefined) out[key] = value;
   }
   return out as TRecord;
+};
+
+const recordLayerOrigins = (
+  patch: IRThemeTokens | undefined,
+  origin: TokenOrigin,
+  colorOrigins: Map<string, TokenOrigin>,
+  paletteOrigins: Map<string, TokenOrigin>,
+  shadowOrigins: Map<ThemeShadowTier, TokenOrigin>,
+  scalarOrigins: Map<ScalarTokenKey, TokenOrigin>,
+): void => {
+  if (patch === undefined) return;
+  if (patch.color !== undefined) {
+    const groups: ReadonlyArray<readonly [string, Record<string, unknown> | undefined]> = [
+      ['$color.foreground.', patch.color.foreground],
+      ['$color.background.', patch.color.background],
+      ['$color.emphasis.', patch.color.emphasis],
+      ['$color.status.', patch.color.status],
+      ['$color.custom.', patch.color.custom],
+    ];
+    for (const [prefix, group] of groups) {
+      if (group === undefined) continue;
+      for (const [key, value] of Object.entries(group)) {
+        if (value !== undefined) colorOrigins.set(`${prefix}${key}`, origin);
+      }
+    }
+  }
+  if (patch.palette !== undefined) {
+    for (const [key, value] of Object.entries(patch.palette as Record<string, unknown>)) {
+      if (value !== undefined) paletteOrigins.set(key, origin);
+    }
+  }
+  if (patch.shadow !== undefined) {
+    for (const tier of SHADOW_TOKEN_KEYS) {
+      if (patch.shadow[tier] !== undefined) shadowOrigins.set(tier, origin);
+    }
+  }
+  if (patch.spacing !== undefined) scalarOrigins.set('spacing', origin);
+  if (patch.radius !== undefined) scalarOrigins.set('radius', origin);
+  if (patch.stroke !== undefined) scalarOrigins.set('stroke', origin);
 };
 
 /**
@@ -124,264 +142,6 @@ export const mergeThemeTokens = (
   };
 };
 
-const deriveSpacingScale = (base: number): ResolvedSpacingScale =>
-  Object.freeze({
-    base,
-    xs: base * 0.5,
-    sm: base,
-    md: base * 2,
-    lg: base * 3,
-    xl: base * 4,
-  });
-
-const deriveRadiusScale = (base: number): ResolvedRadiusScale =>
-  Object.freeze({
-    base,
-    none: 0,
-    sm: base * 0.5,
-    md: base,
-    lg: base * 1.5,
-    full: FULL_CORNER_RADIUS,
-  });
-
-const deriveStrokeScale = (base: number): ResolvedStrokeScale =>
-  Object.freeze({
-    base,
-    thin: base * 0.5,
-    normal: base,
-    thick: base * 1.5,
-  });
-
-type TokenLayerSegment = 'tokens' | 'dark';
-
-const freezePalettes = (
-  palette: NonNullable<IRThemeTokens['palette']>,
-  themePath: PropertyPath,
-  paletteOrigins: ReadonlyMap<string, TokenLayerSegment>,
-): ResolvedThemePaletteTokens => {
-  const out: Record<string, NonEmptyReadonlyArray<PlainCssColorValue>> = {};
-  for (const [key, colors] of Object.entries(palette)) {
-    if (colors.length === 0) {
-      const layer = paletteOrigins.get(key) ?? 'tokens';
-      throw new RetikzCoreError(RetikzCoreErrorCode.Provider, `Theme palette '${key}' must not be empty.`, {
-        details: { fieldPath: [...themePath, layer, 'palette', key] },
-      });
-    }
-    out[key] = Object.freeze([...colors]) as NonEmptyReadonlyArray<PlainCssColorValue>;
-  }
-  return Object.freeze(out) as ResolvedThemePaletteTokens;
-};
-
-const resolvePaletteRef = (ref: string, palettes: ResolvedThemePaletteTokens, fieldPath: PropertyPath): string =>
-  resolvePaletteTokenRef(ref, ref, palettes, fieldPath, RetikzCoreErrorCode.Resolve);
-
-/** 合并全部 light/dark/来源层后，一次性展开 color 域内的别名引用与循环依赖检测 */
-const expandMergedColors = (
-  mergedColor: NonNullable<IRThemeTokens['color']>,
-  palettes: ResolvedThemePaletteTokens,
-  themePath: PropertyPath,
-  colorOrigins: ReadonlyMap<string, TokenLayerSegment>,
-): ResolvedThemeColorTokens => {
-  const rawMap = new Map<string, string>();
-  const pathMap = new Map<string, PropertyPath>();
-
-  for (const key of FOREGROUND_COLOR_KEYS) {
-    const tokenKey = `$color.foreground.${key}`;
-    rawMap.set(tokenKey, mergedColor.foreground![key]!);
-    pathMap.set(tokenKey, [...themePath, colorOrigins.get(tokenKey) ?? 'tokens', 'color', 'foreground', key]);
-  }
-  for (const key of BACKGROUND_COLOR_KEYS) {
-    const tokenKey = `$color.background.${key}`;
-    rawMap.set(tokenKey, mergedColor.background![key]!);
-    pathMap.set(tokenKey, [...themePath, colorOrigins.get(tokenKey) ?? 'tokens', 'color', 'background', key]);
-  }
-  for (const key of EMPHASIS_COLOR_KEYS) {
-    const tokenKey = `$color.emphasis.${key}`;
-    rawMap.set(tokenKey, mergedColor.emphasis![key]!);
-    pathMap.set(tokenKey, [...themePath, colorOrigins.get(tokenKey) ?? 'tokens', 'color', 'emphasis', key]);
-  }
-  for (const key of STATUS_COLOR_KEYS) {
-    const tokenKey = `$color.status.${key}`;
-    rawMap.set(tokenKey, mergedColor.status![key]!);
-    pathMap.set(tokenKey, [...themePath, colorOrigins.get(tokenKey) ?? 'tokens', 'color', 'status', key]);
-  }
-  for (const [key, value] of Object.entries(mergedColor.custom ?? {})) {
-    const tokenKey = `$color.custom.${key}`;
-    rawMap.set(tokenKey, value);
-    pathMap.set(tokenKey, [...themePath, colorOrigins.get(tokenKey) ?? 'tokens', 'color', 'custom', key]);
-  }
-
-  const resolved = new Map<string, string>();
-  const visiting: Array<string> = [];
-
-  const expand = (tokenKey: string, originPath: PropertyPath): string => {
-    const cached = resolved.get(tokenKey);
-    if (cached !== undefined) return cached;
-
-    const cycleIndex = visiting.indexOf(tokenKey);
-    if (cycleIndex !== -1) {
-      const cycle = [...visiting.slice(cycleIndex), tokenKey].join(' -> ');
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Resolve,
-        `Cyclic theme color token alias detected at '${formatPropertyPath(originPath)}': ${cycle}.`,
-        { details: { fieldPath: originPath, cycle: [...visiting.slice(cycleIndex), tokenKey] } },
-      );
-    }
-
-    const raw = rawMap.get(tokenKey);
-    if (raw === undefined) {
-      const allColorCandidates = collectColorTokenCandidates(mergedColor.custom);
-      throw new RetikzCoreError(
-        RetikzCoreErrorCode.Resolve,
-        formatInvalidTokenMessage('color', tokenKey, allColorCandidates, { location: formatPropertyPath(originPath) }),
-        { details: { fieldPath: originPath, token: tokenKey, available: allColorCandidates } },
-      );
-    }
-
-    const trimmed = raw.trim();
-    if (!trimmed.startsWith('$')) {
-      resolved.set(tokenKey, raw);
-      return raw;
-    }
-
-    if (trimmed.startsWith('$palette.')) {
-      const value = resolvePaletteRef(trimmed, palettes, pathMap.get(tokenKey) ?? originPath);
-      resolved.set(tokenKey, value);
-      return value;
-    }
-
-    visiting.push(tokenKey);
-    try {
-      const targetPath = pathMap.get(tokenKey) ?? originPath;
-      const value = expand(trimmed, targetPath);
-      resolved.set(tokenKey, value);
-      return value;
-    } finally {
-      visiting.pop();
-    }
-  };
-
-  for (const [tokenKey, fieldPath] of pathMap.entries()) {
-    expand(tokenKey, fieldPath);
-  }
-
-  const foreground = {} as Record<ThemeForegroundColorKey, PlainCssColorValue>;
-  for (const key of FOREGROUND_COLOR_KEYS)
-    foreground[key] = resolved.get(`$color.foreground.${key}`)! as PlainCssColorValue;
-  const background = {} as Record<ThemeBackgroundColorKey, PlainCssColorValue>;
-  for (const key of BACKGROUND_COLOR_KEYS)
-    background[key] = resolved.get(`$color.background.${key}`)! as PlainCssColorValue;
-  const emphasis = {} as Record<ThemeEmphasisColorKey, PlainCssColorValue>;
-  for (const key of EMPHASIS_COLOR_KEYS) emphasis[key] = resolved.get(`$color.emphasis.${key}`)! as PlainCssColorValue;
-  const status = {} as Record<ThemeStatusColorKey, PlainCssColorValue>;
-  for (const key of STATUS_COLOR_KEYS) status[key] = resolved.get(`$color.status.${key}`)! as PlainCssColorValue;
-  const custom: Record<string, PlainCssColorValue> = {};
-  for (const key of Object.keys(mergedColor.custom ?? {})) {
-    custom[key] = resolved.get(`$color.custom.${key}`)! as PlainCssColorValue;
-  }
-
-  return Object.freeze({
-    foreground: Object.freeze(foreground),
-    background: Object.freeze(background),
-    emphasis: Object.freeze(emphasis),
-    status: Object.freeze(status),
-    custom: Object.freeze(custom),
-  });
-};
-
-const lookupExpandedColor = (
-  ref: string,
-  colors: ResolvedThemeColorTokens,
-  palettes: ResolvedThemePaletteTokens,
-  fieldPath: PropertyPath,
-): string => {
-  const trimmed = ref.trim();
-  if (!trimmed.startsWith('$')) return ref;
-  if (trimmed.startsWith('$palette.')) return resolvePaletteRef(trimmed, palettes, fieldPath);
-
-  const found = lookupResolvedColorToken(trimmed, colors);
-  if (found !== undefined) return found;
-
-  const candidates = collectColorTokenCandidates(colors.custom);
-  throw new RetikzCoreError(
-    RetikzCoreErrorCode.Resolve,
-    formatInvalidTokenMessage('color', ref, candidates, { location: formatPropertyPath(fieldPath) }),
-    { details: { fieldPath, token: ref, available: candidates } },
-  );
-};
-
-const resolveShadowTiers = (
-  mergedShadow: NonNullable<IRThemeTokens['shadow']>,
-  colors: ResolvedThemeColorTokens,
-  palettes: ResolvedThemePaletteTokens,
-  themePath: PropertyPath,
-  shadowOrigins: ReadonlyMap<ThemeShadowTier, TokenLayerSegment>,
-): ResolvedThemeShadowTokens => {
-  const out = {} as Record<ThemeShadowTier, ResolvedThemeShadow | null>;
-  for (const tier of SHADOW_TOKEN_KEYS) {
-    const entry = mergedShadow[tier];
-    if (entry === undefined || entry === 'none') {
-      out[tier] = null;
-      continue;
-    }
-    const spec: IRDropShadow = entry;
-    const layer = shadowOrigins.get(tier) ?? 'tokens';
-    const resolvedColor: PlainCssColorValue =
-      spec.color === undefined
-        ? DEFAULT_SHADOW_COLOR
-        : (lookupExpandedColor(spec.color, colors, palettes, [
-            ...themePath,
-            layer,
-            'shadow',
-            tier,
-            'color',
-          ]) as PlainCssColorValue);
-    out[tier] = Object.freeze({
-      offsetX: spec.offsetX,
-      offsetY: spec.offsetY,
-      ...(spec.blur === undefined ? {} : { blur: spec.blur }),
-      color: resolvedColor,
-      ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
-    });
-  }
-  return Object.freeze(out);
-};
-
-const recordLayerOrigins = (
-  patch: IRThemeTokens | undefined,
-  layer: TokenLayerSegment,
-  colorOrigins: Map<string, TokenLayerSegment>,
-  paletteOrigins: Map<string, TokenLayerSegment>,
-  shadowOrigins: Map<ThemeShadowTier, TokenLayerSegment>,
-): void => {
-  if (patch === undefined) return;
-  if (patch.color !== undefined) {
-    const groups: ReadonlyArray<readonly [string, Record<string, unknown> | undefined]> = [
-      ['$color.foreground.', patch.color.foreground],
-      ['$color.background.', patch.color.background],
-      ['$color.emphasis.', patch.color.emphasis],
-      ['$color.status.', patch.color.status],
-      ['$color.custom.', patch.color.custom],
-    ];
-    for (const [prefix, group] of groups) {
-      if (group === undefined) continue;
-      for (const [key, value] of Object.entries(group)) {
-        if (value !== undefined) colorOrigins.set(`${prefix}${key}`, layer);
-      }
-    }
-  }
-  if (patch.palette !== undefined) {
-    for (const [key, value] of Object.entries(patch.palette as Record<string, unknown>)) {
-      if (value !== undefined) paletteOrigins.set(key, layer);
-    }
-  }
-  if (patch.shadow !== undefined) {
-    for (const tier of SHADOW_TOKEN_KEYS) {
-      if (patch.shadow[tier] !== undefined) shadowOrigins.set(tier, layer);
-    }
-  }
-};
-
 /**
  * 按 CSS `:root` / `.dark` 同构顺序合并内置、外部与内联 Token，展开别名与标量档位
  * @description
@@ -393,28 +153,44 @@ export const resolveCoreThemeTokens = (
   external?: ThemeOverrides,
   inline?: ThemeOverrides,
   themePath: PropertyPath = ['theme'],
+  externalName?: string,
 ): ResolvedThemeTokens => {
-  const colorOrigins = new Map<string, TokenLayerSegment>();
-  const paletteOrigins = new Map<string, TokenLayerSegment>();
-  const shadowOrigins = new Map<ThemeShadowTier, TokenLayerSegment>();
+  const colorOrigins = new Map<string, TokenOrigin>();
+  const paletteOrigins = new Map<string, TokenOrigin>();
+  const shadowOrigins = new Map<ThemeShadowTier, TokenOrigin>();
+  const scalarOrigins = new Map<ScalarTokenKey, TokenOrigin>();
 
   let merged: IRThemeTokens = BUILTIN_LIGHT_TOKENS;
   if (mode === ThemeMode.Dark) merged = mergeThemeTokens(merged, BUILTIN_DARK_TOKENS)!;
   if (external?.tokens !== undefined) {
     merged = mergeThemeTokens(merged, external.tokens)!;
-    recordLayerOrigins(external.tokens, 'tokens', colorOrigins, paletteOrigins, shadowOrigins);
+    recordLayerOrigins(
+      external.tokens,
+      { layer: 'tokens', externalName },
+      colorOrigins,
+      paletteOrigins,
+      shadowOrigins,
+      scalarOrigins,
+    );
   }
   if (mode === ThemeMode.Dark && external?.dark !== undefined) {
     merged = mergeThemeTokens(merged, external.dark)!;
-    recordLayerOrigins(external.dark, 'dark', colorOrigins, paletteOrigins, shadowOrigins);
+    recordLayerOrigins(
+      external.dark,
+      { layer: 'dark', externalName },
+      colorOrigins,
+      paletteOrigins,
+      shadowOrigins,
+      scalarOrigins,
+    );
   }
   if (inline?.tokens !== undefined) {
     merged = mergeThemeTokens(merged, inline.tokens)!;
-    recordLayerOrigins(inline.tokens, 'tokens', colorOrigins, paletteOrigins, shadowOrigins);
+    recordLayerOrigins(inline.tokens, { layer: 'tokens' }, colorOrigins, paletteOrigins, shadowOrigins, scalarOrigins);
   }
   if (mode === ThemeMode.Dark && inline?.dark !== undefined) {
     merged = mergeThemeTokens(merged, inline.dark)!;
-    recordLayerOrigins(inline.dark, 'dark', colorOrigins, paletteOrigins, shadowOrigins);
+    recordLayerOrigins(inline.dark, { layer: 'dark' }, colorOrigins, paletteOrigins, shadowOrigins, scalarOrigins);
   }
 
   const palettes = freezePalettes(merged.palette!, themePath, paletteOrigins);
@@ -432,9 +208,9 @@ export const resolveCoreThemeTokens = (
     color: colors,
     palette: palettes,
     font,
-    spacing: deriveSpacingScale(merged.spacing!),
-    radius: deriveRadiusScale(merged.radius!),
-    stroke: deriveStrokeScale(merged.stroke!),
+    spacing: deriveSpacingScale(merged.spacing!, themePath, scalarOrigins.get('spacing')),
+    radius: deriveRadiusScale(merged.radius!, themePath, scalarOrigins.get('radius')),
+    stroke: deriveStrokeScale(merged.stroke!, themePath, scalarOrigins.get('stroke')),
     shadow,
   });
 };
