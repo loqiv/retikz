@@ -1,47 +1,16 @@
-import type { CanonicalDropShadow, CompiledPatternTile, IRPaint, PaintValue, ScenePrimitive } from '@retikz/core';
+import type { CompiledPatternTile, IRPaint, PaintValue, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD, isPositiveBoundsRect } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
 import { hasAnimatedPatternResource } from '../../../_shared';
 import { createCanvasDrawRuntime } from '../_shared';
 import type { CanvasDrawContext, CanvasDrawRuntime } from '../_shared';
-import { applyColorAlpha, resolveColor, resolveGradientStopColor, warnUnsupported } from './color';
+import { resolveColor, resolveGradientStopColor, warnUnsupported } from './color';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 
-type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
-
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
-
-/** 读取当前 CTM 将 user-unit 阴影参数校准为 Canvas `shadowOffset` / `shadowBlur`（与 SVG user-space filter 对齐）；无 `getTransform` 时按原值返回 */
-const calculateCanvasShadowStyle = (
-  context2d: CanvasRenderingContext2D,
-  shadow: CanonicalDropShadow,
-): CanvasShadowStyle => {
-  const { offsetX, offsetY } = shadow;
-  const blur = shadow.blur ?? 0;
-  const getTransform = (context2d as { getTransform?: () => DOMMatrix | undefined }).getTransform;
-  if (typeof getTransform !== 'function') {
-    return { offsetX, offsetY, blur };
-  }
-
-  const transform = getTransform.call(context2d);
-  if (transform === undefined) {
-    return { offsetX, offsetY, blur };
-  }
-
-  const scaleX = Math.hypot(transform.a, transform.b);
-  const scaleY = Math.hypot(transform.c, transform.d);
-  const blurScale = Math.sqrt(scaleX * scaleY);
-  const calibratedBlurScale = Number.isFinite(blurScale) && blurScale > 0 ? blurScale : 1;
-
-  return {
-    offsetX: transform.a * offsetX + transform.c * offsetY,
-    offsetY: transform.b * offsetX + transform.d * offsetY,
-    blur: blur * calibratedBlurScale,
-  };
-};
 
 /** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
 const buildPattern = (
@@ -283,53 +252,6 @@ const applyStrokeStyle = (
   tracker.setLineJoin(primitive.lineJoin ?? 'miter');
   tracker.setLineDash(primitive.dashPattern);
   tracker.setLineDashOffset(primitive.dashOffset ?? 0);
-};
-
-/** 在独立上下文作用域内叠加不透明度并执行绘制回调 */
-export const withOpacity = (runtime: CanvasDrawRuntime, opacity: number | undefined, draw: () => void): void => {
-  if (opacity === undefined || opacity === 1) {
-    draw();
-    return;
-  }
-
-  const { context2d, tracker } = runtime.state;
-  tracker.withScope(() => {
-    context2d.globalAlpha *= opacity;
-    draw();
-  });
-};
-
-/** 按混合模式、投影滤镜与整体不透明度的外到内顺序以单次按需作用域包裹图元绘制 */
-export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, draw: () => void): void => {
-  const { blendMode, shadow, opacity } = primitive;
-  const hasBlend = blendMode !== undefined && blendMode !== 'normal';
-  let shadowColor: string | undefined;
-  if (shadow !== undefined && shadow.opacity !== 0) {
-    const resolvedColor = resolveColor(shadow.color, runtime.env.options);
-    if (resolvedColor !== undefined && resolvedColor.trim().toLowerCase() !== 'none') {
-      shadowColor = applyColorAlpha(resolvedColor, shadow.opacity);
-    }
-  }
-  const hasOpacity = opacity !== undefined && opacity !== 1;
-
-  if (!hasBlend && shadowColor === undefined && !hasOpacity) {
-    draw();
-    return;
-  }
-
-  const { context2d, tracker } = runtime.state;
-  tracker.withScope(() => {
-    if (hasBlend) context2d.globalCompositeOperation = blendMode;
-    if (shadow !== undefined && shadowColor !== undefined) {
-      const canvasShadow = calculateCanvasShadowStyle(context2d, shadow);
-      context2d.shadowOffsetX = canvasShadow.offsetX;
-      context2d.shadowOffsetY = canvasShadow.offsetY;
-      context2d.shadowBlur = canvasShadow.blur;
-      context2d.shadowColor = shadowColor;
-    }
-    if (hasOpacity) context2d.globalAlpha *= opacity;
-    draw();
-  });
 };
 
 /** 按图元填充配置绘制当前上下文路径（支持纯色、渐变、图片与图案材质） */

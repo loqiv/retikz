@@ -81,11 +81,14 @@ export const buildSvgDocumentPlan = (
   const trackedCssNodes = collectPlanMetadata && hasLiveAnimations ? new WeakSet<SvgNode>() : undefined;
   const transformWrapperCounts = wrapperCounts ?? EMPTY_WRAPPER_COUNTS;
   const cssAnimatedNodes = trackedCssNodes ?? EMPTY_CSS_ANIMATED_NODES;
+  const { onWarn } = options;
+  const onPaintWarn =
+    onWarn !== undefined ? (message: string) => onWarn({ backend: 'svg', feature: 'paint', message }) : undefined;
   const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene), {
     isStatic,
     isolateAnimatedPatterns: !isStatic && snapshotAt === undefined && options.animate !== false,
+    onPaintWarn,
   });
-  const { onWarn } = options;
   const onAnimationWarn =
     onWarn !== undefined ? (message: string) => onWarn({ backend: 'svg', feature: 'animation', message }) : undefined;
   const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: onAnimationWarn, wrapperCounts } : undefined;

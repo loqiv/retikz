@@ -73,6 +73,48 @@ type InputPaintBitmapRegion = {
   sourceKind: 'full' | 'region';
 };
 
+const SCENE_CSS_VAR_CACHE = new WeakMap<Scene, boolean>();
+
+const valueHasCssVar = (value: unknown): boolean => {
+  if (typeof value === 'string') return value.includes('var(');
+  if (Array.isArray(value)) return value.some(valueHasCssVar);
+  if (value !== null && typeof value === 'object') return Object.values(value).some(valueHasCssVar);
+  return false;
+};
+
+/** 判断场景是否包含需要随宿主样式变更重绘的 CSS 自定义属性（按 Scene 引用缓存） */
+export const sceneUsesCssVars = (scene: Scene): boolean => {
+  const cached = SCENE_CSS_VAR_CACHE.get(scene);
+  if (cached !== undefined) return cached;
+  const uses =
+    valueHasCssVar(scene.resources.paints) || valueHasCssVar(scene.primitives) || valueHasCssVar(scene.animations);
+  SCENE_CSS_VAR_CACHE.set(scene, uses);
+  return uses;
+};
+
+/** 监听宿主元素、跨越 ShadowRoot 的局部祖先容器及文档根节点的主题属性变更 */
+export const observeHostThemeAncestors = (observer: MutationObserver, host: HTMLCanvasElement): void => {
+  const observed = new Set<Element>();
+  const observeElement = (element: Element | null | undefined) => {
+    if (element == null || observed.has(element)) return;
+    observed.add(element);
+    observer.observe(element, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+  };
+  for (let current: Element | null = host; current !== null;) {
+    observeElement(current);
+    if (current.parentElement !== null) {
+      current = current.parentElement;
+    } else {
+      const root: Node | null = typeof current.getRootNode === 'function' ? current.getRootNode() : null;
+      current = root !== null && 'host' in root ? (root.host as Element | null) : null;
+    }
+  }
+  observeElement(host.ownerDocument.documentElement);
+};
+
 /** 读取宿主当前的计算 `currentColor`，保持离屏位图与宿主绘制一致 */
 export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle => {
   const currentColor = createHostStyleReader(host).readCurrentColor();

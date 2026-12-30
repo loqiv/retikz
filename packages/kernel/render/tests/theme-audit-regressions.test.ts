@@ -1,7 +1,9 @@
+import { createCanvas } from '@napi-rs/canvas';
 import type { CssColorValue, Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { drawScene } from '../src/canvas';
+import { createCanvasRenderer } from '../src/canvas/runtime/renderer';
 import { renderToSvgString } from '../src/svg';
 
 const sceneOf = (
@@ -162,5 +164,96 @@ describe('render theme audit regressions', () => {
     expect(warnings.some(message => message.includes('not-a-color'))).toBe(true);
     expect(fillStyles).toContain('#123456');
     expect(shadowColors).toContain('rgba(0, 0, 0, 0.5)');
+  });
+
+  it('CanvasRenderer 的 themeObserver 同时监听宿主元素、局部祖先容器与文档根节点', () => {
+    const observed: Array<unknown> = [];
+    const disconnect = vi.fn();
+    const originalMutationObserver = globalThis.MutationObserver;
+    globalThis.MutationObserver = class MockMutationObserver {
+      observe(target: Node) {
+        observed.push(target);
+      }
+      disconnect() {
+        disconnect();
+      }
+      takeRecords() {
+        return [];
+      }
+    };
+
+    try {
+      const root = { parentElement: null };
+      const wrapper = { parentElement: root };
+      const host = {
+        parentElement: wrapper,
+        ownerDocument: { documentElement: root },
+        getContext: () => null,
+      } as unknown as HTMLCanvasElement;
+      const renderer = createCanvasRenderer(host, {});
+      expect(observed).toEqual([host, wrapper, root]);
+      renderer.dispose();
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.MutationObserver = originalMutationObserver;
+    }
+  });
+
+  it('Canvas 同时含填充与描边的半透明图元通过离屏合成消除边界二次叠暗（对齐 SVG 组透明度）', () => {
+    const canvas = createCanvas(60, 60);
+    const context = canvas.getContext('2d');
+    drawScene(
+      context as unknown as CanvasRenderingContext2D,
+      sceneOf([
+        {
+          type: 'rect',
+          x: 10,
+          y: 10,
+          width: 40,
+          height: 40,
+          fill: '#ff0000',
+          stroke: '#0000ff',
+          strokeWidth: 8,
+          opacity: 0.5,
+        },
+      ]),
+      {
+        createOffscreen: (w, h) => createCanvas(w, h).getContext('2d') as unknown as CanvasRenderingContext2D,
+      },
+    );
+
+    // 描边覆盖在填充边界上（x=12, y=30）：离屏合成后整体 alpha 应约 128 (0.5)，而非未离屏二次叠暗的 ~191 (0.75)
+    const overlapAlpha = context.getImageData(12, 30, 1, 1).data[3];
+    expect(Math.abs(overlapAlpha - 128)).toBeLessThanOrEqual(2);
+  });
+
+  it('SVG 锥形渐变含动态 CSS 变量色标时经 onWarn 上报 paint 降级告警', () => {
+    const warnings: Array<{ backend: string; feature: string; message: string }> = [];
+    renderToSvgString(
+      sceneOf([{ type: 'rect', x: 0, y: 0, width: 60, height: 60, fill: { kind: 'resourceRef', id: 'conic-var' } }], {
+        paints: [
+          {
+            id: 'conic-var',
+            kind: 'paint',
+            spec: {
+              kind: 'conicGradient',
+              stops: [
+                { offset: 0, color: 'var(--accent)' },
+                { offset: 1, color: '#ffffff' },
+              ],
+            },
+          },
+        ],
+        clips: [],
+      }),
+      {
+        idPrefix: 'cv',
+        onWarn: warning => warnings.push(warning),
+      },
+    );
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({ backend: 'svg', feature: 'paint' });
+    expect(warnings[0].message).toContain('var(--accent)');
   });
 });

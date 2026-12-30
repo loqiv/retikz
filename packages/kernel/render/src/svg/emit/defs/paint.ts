@@ -84,7 +84,11 @@ const interpolateParsedStops = (
   };
 };
 
-const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, id: string): SvgNode => {
+const buildConicGradient = (
+  spec: Extract<IRPaint, { kind: 'conicGradient' }>,
+  id: string,
+  onWarn?: (message: string) => void,
+): SvgNode => {
   const center: Position = spec.center ?? [0.5, 0.5];
   const [cx, cy] = center;
   const radius =
@@ -93,6 +97,12 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     ...stop,
     rgb: parseStaticCssColor(stop.color),
   }));
+  const dynamicStop = stops.find(stop => stop.rgb === null);
+  if (dynamicStop !== undefined) {
+    const message = `SVG conic gradient "${id}" contains dynamic or non-static stop color "${dynamicStop.color}"; falling back to stepped segments without interpolation.`;
+    if (onWarn !== undefined) onWarn(message);
+    else if (__DEV__) console.warn(`[retikz/svg] ${message}`);
+  }
   const startAngle = spec.angle ?? 0;
   const children: Array<SvgNode> = new Array<SvgNode>(CONIC_SEGMENTS);
   let stopIndex = 0;
@@ -157,6 +167,7 @@ export const buildPaintDefinition = (
   resource: PaintResource,
   id: string,
   emitPrimitive: (primitive: ScenePrimitive) => SvgNode = primitive => buildPrimitiveNode(primitive),
+  onWarn?: (message: string) => void,
 ): SvgNode => {
   if ('tile' in resource) return buildPatternTile(resource.tile, id, emitPrimitive);
   const spec = resource.spec;
@@ -185,7 +196,7 @@ export const buildPaintDefinition = (
       };
     }
     case 'conicGradient':
-      return buildConicGradient(spec, id);
+      return buildConicGradient(spec, id, onWarn);
     case 'image':
       return {
         tag: 'pattern',
