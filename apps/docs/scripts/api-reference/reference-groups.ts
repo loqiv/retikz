@@ -580,7 +580,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'RectangleStepProps',
         'SmoothStepProps',
         'CanonicalPathLabelPlacement',
-        'PathLabelGeometryOptions',
+        'InputPathLabelPlacement',
         'PathPositionMode',
         'PathPositionGeometry',
         'InputPathBoundaryLabel',

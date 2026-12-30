@@ -139,7 +139,7 @@ export type PlainFontFamilyValue = string & {};
 export type FontFamilyValue = FontFamilyTokenRef | PlainFontFamilyValue;
 
 /** 解析后的单档投影配置（与 `CanonicalDropShadow` 结构一致） */
-export type ResolvedThemeShadow = Readonly<{
+export type CanonicalThemeShadow = Readonly<{
   /** 水平偏移量（用户坐标单位） */
   offsetX: number;
   /** 垂直偏移量（用户坐标单位，向下为正） */
@@ -153,7 +153,7 @@ export type ResolvedThemeShadow = Readonly<{
 }>;
 
 /** 解析完备后的只读语义颜色集合 */
-export type ResolvedThemeColorTokens = Readonly<{
+export type CanonicalThemeColorTokens = Readonly<{
   /** 4 级对比度前景色（墨色） */
   foreground: Readonly<Record<ThemeForegroundColorKey, PlainCssColorValue>>;
   /** 3 级空间纵深背景色 */
@@ -167,7 +167,7 @@ export type ResolvedThemeColorTokens = Readonly<{
 }>;
 
 /** 解析完备后的只读具名色板集合 */
-export type ResolvedThemePaletteTokens = Readonly<
+export type CanonicalThemePaletteTokens = Readonly<
   {
     /** 分类离散色板 */
     categorical: NonEmptyReadonlyArray<PlainCssColorValue>;
@@ -179,7 +179,7 @@ export type ResolvedThemePaletteTokens = Readonly<
 >;
 
 /** 解析完备后的只读字体与排版基准集合 */
-export type ResolvedThemeFontTokens = Readonly<{
+export type CanonicalThemeFontTokens = Readonly<{
   /** 无衬线字体族栈 */
   sans: string;
   /** 衬线字体族栈 */
@@ -193,7 +193,7 @@ export type ResolvedThemeFontTokens = Readonly<{
 }>;
 
 /** 由单基准 `spacing` Seed 推导出的只读封装档位表 */
-export type ResolvedSpacingScale = Readonly<{
+export type CanonicalSpacingScale = Readonly<{
   /** 基准间距 Seed */
   base: number;
   /** 超小间距档位（`base × 0.5`） */
@@ -209,7 +209,7 @@ export type ResolvedSpacingScale = Readonly<{
 }>;
 
 /** 由单基准 `radius` Seed 推导出的只读封装档位表 */
-export type ResolvedRadiusScale = Readonly<{
+export type CanonicalRadiusScale = Readonly<{
   /** 基准圆角 Seed */
   base: number;
   /** 直角档位（固定为 `0`） */
@@ -225,7 +225,7 @@ export type ResolvedRadiusScale = Readonly<{
 }>;
 
 /** 由单基准 `stroke` Seed 推导出的只读封装档位表 */
-export type ResolvedStrokeScale = Readonly<{
+export type CanonicalStrokeScale = Readonly<{
   /** 基准描边线宽 Seed */
   base: number;
   /** 细描边档位（`base × 0.5`） */
@@ -237,22 +237,22 @@ export type ResolvedStrokeScale = Readonly<{
 }>;
 
 /** 解析完备后的只读投影档位集合（`null` 表示显式关闭该档投影） */
-export type ResolvedThemeShadowTokens = Readonly<Record<ThemeShadowTier, ResolvedThemeShadow | null>>;
+export type CanonicalThemeShadowTokens = Readonly<Record<ThemeShadowTier, CanonicalThemeShadow | null>>;
 
 /** 编译期全局唯一的完整只读解析态 Token 集 */
-export type ResolvedThemeTokens = Readonly<{
+export type CanonicalThemeTokens = Readonly<{
   /** 语义颜色域 */
-  color: ResolvedThemeColorTokens;
+  color: CanonicalThemeColorTokens;
   /** 具名色板域 */
-  palette: ResolvedThemePaletteTokens;
+  palette: CanonicalThemePaletteTokens;
   /** 字体与基准排版标量域 */
-  font: ResolvedThemeFontTokens;
+  font: CanonicalThemeFontTokens;
   /** 间距封装档位域 */
-  spacing: ResolvedSpacingScale;
+  spacing: CanonicalSpacingScale;
   /** 圆角封装档位域 */
-  radius: ResolvedRadiusScale;
+  radius: CanonicalRadiusScale;
   /** 描边线宽封装档位域 */
-  stroke: ResolvedStrokeScale;
+  stroke: CanonicalStrokeScale;
   /** 投影档位域 */
-  shadow: ResolvedThemeShadowTokens;
+  shadow: CanonicalThemeShadowTokens;
 }>;

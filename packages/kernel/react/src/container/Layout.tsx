@@ -1,7 +1,7 @@
 import { createCompositeInputBindings, mergeThemes, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
 import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { isJsonStructurallyEqual, isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
-import { ReconcilerMode, ReconcilerUpdateStrategy } from '@retikz/reconciler';
+import { ReconcilerMode, ReconcilerUpdatePolicy } from '@retikz/reconciler';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import { mergeRenderHandlers } from '@retikz/render';
 import type {
@@ -81,8 +81,8 @@ const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions | unde
     mode,
     shouldCaptureArtifacts: reconciler?.shouldCaptureArtifacts === true,
     shouldCaptureProvenance: reconciler?.shouldCaptureProvenance === true,
-    updateStrategy:
-      mode === ReconcilerMode.Incremental ? (reconciler?.updateStrategy ?? ReconcilerUpdateStrategy.Auto) : undefined,
+    updatePolicy:
+      mode === ReconcilerMode.Incremental ? (reconciler?.updatePolicy ?? ReconcilerUpdatePolicy.Auto) : undefined,
     trace: reconciler?.trace,
   };
 };

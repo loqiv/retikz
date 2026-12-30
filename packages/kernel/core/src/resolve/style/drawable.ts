@@ -3,7 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { CanonicalDropShadow } from '../../contract';
 import type { IRShadowValue, StrokeDashPattern } from '../../schemas';
 import { DEFAULT_SHADOW_COLOR } from '../../shared';
-import type { PlainCssColorValue, ResolvedThemeTokens } from '../../shared';
+import type { PlainCssColorValue, CanonicalThemeTokens } from '../../shared';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken, resolveShadowToken } from '../theme-tokens';
 
@@ -26,7 +26,7 @@ const DEFAULT_SHADOW_PATH: PropertyPath = Object.freeze(['shadow']);
  */
 export const resolveDropShadow = (
   shadow: IRShadowValue | undefined,
-  tokens: ResolvedThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
+  tokens: CanonicalThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
   fieldPath: PropertyPath = DEFAULT_SHADOW_PATH,
 ): CanonicalDropShadow | undefined => {
   if (shadow === undefined || shadow === 'none') return undefined;

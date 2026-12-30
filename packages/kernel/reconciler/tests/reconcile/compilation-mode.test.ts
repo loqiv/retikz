@@ -155,10 +155,10 @@ describe('统一编译模式', () => {
     });
     const source: IRScene = { ...input, children: [input.children[0], { namespace: 'mode-test', type: 'probe' }] };
     const options = { composites: [definition] };
-    for (const updateStrategy of ['auto', 'full'] as const) {
+    for (const updatePolicy of ['auto', 'full'] as const) {
       const session = new SceneReconciler(options, {
         mode: ReconcilerMode.Incremental,
-        updateStrategy,
+        updatePolicy,
         shouldCaptureProvenance: true,
       });
       const first = session.mount(source);

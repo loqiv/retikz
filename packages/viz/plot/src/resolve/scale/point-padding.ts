@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 
 import { getChannelScale } from '../../contract';
@@ -46,7 +46,7 @@ export const resolvePointPadding = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   { screenAxis, increasing, continuous }: { screenAxis?: 'x' | 'y'; increasing: boolean; continuous: boolean },
   maximumRadius?: (view: MarkDataView) => number,
-  spacingScale?: ResolvedSpacingScale,
+  spacingScale?: CanonicalSpacingScale,
 ): PointPaddingResolution => {
   const isCartesianAxis = screenAxis !== undefined;
   const result: PointPaddingResolution = { minimum: { lower: 0, upper: 0 }, points: [] };

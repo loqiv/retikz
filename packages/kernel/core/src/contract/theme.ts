@@ -1,5 +1,5 @@
 import type { IRStyleDefaults, IRThemeTokens } from '../schemas';
-import type { ResolvedThemeTokens, ThemeMode, ThemeName } from '../shared';
+import type { CanonicalThemeTokens, ThemeMode, ThemeName } from '../shared';
 import type { MergedStyleDefaults } from './scope';
 
 /** 主题解析函数接收的环境上下文 */
@@ -36,7 +36,7 @@ export type CanonicalTheme = Readonly<{
   /** 当前明暗模式 */
   mode: ThemeMode;
   /** 解析并展开档位后的完整只读 Token 集 */
-  tokens: ResolvedThemeTokens;
+  tokens: CanonicalThemeTokens;
   /** 已按 `builtin < external < inline` 合并并冻结的全局默认样式通道 */
   defaults: MergedStyleDefaults;
 }>;

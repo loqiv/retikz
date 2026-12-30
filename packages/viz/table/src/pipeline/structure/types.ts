@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import type { Datasets, IRDataReference } from '@retikz/data';
 
 import type { AnyTableStructureDefinition, PreparedTableData } from '../../contract';
@@ -11,7 +11,7 @@ export type TableStructureResolveOptions = Readonly<{
   /** 在单元格内边距补全前生效的按区域默认内边距 */
   defaultCellLayout?: IRTableCellLayoutDefaults | null;
   /** 当前宿主主题的已解析间距比例尺，供单元格 `$spacing.*` 令牌解析 */
-  spacing?: ResolvedSpacingScale;
+  spacing?: CanonicalSpacingScale;
   /** 宿主注入的外部行数据集 */
   datasets?: Datasets;
   /** 已完成预处理的数据结果 */

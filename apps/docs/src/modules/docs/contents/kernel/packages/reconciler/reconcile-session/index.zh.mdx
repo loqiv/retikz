@@ -33,13 +33,13 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 
 <ComponentPreview files="reconciler-api" mode="simple" type="code" />
 
-执行模式 <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={4}>`ReconcilerMode`</ApiSourceLink> 与 <ApiSourceLink label="ReconcilerUpdateStrategy" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={14}>`ReconcilerUpdateStrategy`</ApiSourceLink> 在类型层互斥组合：
+执行模式 <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={4}>`ReconcilerMode`</ApiSourceLink> 与 <ApiSourceLink label="ReconcilerUpdatePolicy" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={14}>`ReconcilerUpdatePolicy`</ApiSourceLink> 在类型层互斥组合：
 
-| 模式组合                                                 | 保留 `WeaveManager` 缓存？        | 支持 `update(batch)` / `getScopeId()`？                     | 适用场景                                                   |
-| -------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| `mode: 'full'`（默认）                                   | 否；`updateStrategy` 不可配置     | 否（调用会抛出契约错误）                                    | 一次性静态导出、服务端批量渲染或每次都整体替换 IR 的场景   |
-| `mode: 'incremental'` + `updateStrategy: 'auto'`（默认） | 是                                | 是；空批次直接返回当前结果（`expected`），不递增 `revision` | 交互编辑器、高频局部更新与实时动画宿主                     |
-| `mode: 'incremental'` + `updateStrategy: 'full'`         | 是（维持 `WeaveRoot` 地址与索引） | 是；在同一 Weave 链路内强制重算，空批次也走完整提交流程     | 调试 / 回归对照增量一致性，验证“同批增量结果 === 全量结果” |
+| 模式组合                                               | 保留 `WeaveManager` 缓存？        | 支持 `update(batch)` / `getScopeId()`？                     | 适用场景                                                   |
+| ------------------------------------------------------ | --------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| `mode: 'full'`（默认）                                 | 否；`updatePolicy` 不可配置       | 否（调用会抛出契约错误）                                    | 一次性静态导出、服务端批量渲染或每次都整体替换 IR 的场景   |
+| `mode: 'incremental'` + `updatePolicy: 'auto'`（默认） | 是                                | 是；空批次直接返回当前结果（`expected`），不递增 `revision` | 交互编辑器、高频局部更新与实时动画宿主                     |
+| `mode: 'incremental'` + `updatePolicy: 'full'`         | 是（维持 `WeaveRoot` 地址与索引） | 是；在同一 Weave 链路内强制重算，空批次也走完整提交流程     | 调试 / 回归对照增量一致性，验证“同批增量结果 === 全量结果” |
 
 需要特别留意：`mode: 'incremental'` 描述的是**会话跨次保留 Weave 缓存的能力**，并不意味着首次 `mount` 或整图 `replace` 只做局部计算——两者都会完整编译整棵场景，并从头建立新的 `WeaveManager`。
 

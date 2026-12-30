@@ -1,4 +1,4 @@
-import type { IRSpacingScalar, ResolvedThemeTokens } from '@retikz/core';
+import type { IRSpacingScalar, CanonicalThemeTokens } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME, resolveSpacingToken } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
@@ -375,14 +375,14 @@ export const withAxisGapOffsets = (
 
 const resolvePaddingScalar = (
   value: IRSpacingScalar | undefined,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   side: string,
 ): number | undefined =>
   value === undefined ? undefined : resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding', side]);
 
 const resolvePartialBoxSpacing = (
   value: NonNullable<ViewSpacing['padding']>,
-  tokens: ResolvedThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
+  tokens: CanonicalThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
 ): Partial<BoundsInsets> => {
   if (typeof value === 'number' || typeof value === 'string') {
     const resolved = resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding']);
@@ -406,7 +406,7 @@ const resolvePartialBoxSpacing = (
 export const mergeViewMargin = (
   padding: ViewSpacing['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
-  tokens?: ResolvedThemeTokens,
+  tokens?: CanonicalThemeTokens,
 ): Partial<BoundsInsets> | undefined => {
   if (padding === undefined) return margin;
   const resolvedPadding = resolvePartialBoxSpacing(padding, tokens);

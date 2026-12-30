@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing, safeThrownDetail } from '@retikz/core';
 
 import type { SemanticTableModel, TableStructureDescriptor } from '../../contract';
@@ -20,7 +20,7 @@ import type { TableStructureResolveOptions } from './types';
 const createSemanticTableModel = (
   descriptor: TableStructureDescriptor,
   defaultCellLayout: TableStructureResolveOptions['defaultCellLayout'],
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): SemanticTableModel => ({
   rows: descriptor.rows.map((row, index) => ({ ...row, index })),
   columns: descriptor.columns.map((column, index) => ({ ...column, index })),

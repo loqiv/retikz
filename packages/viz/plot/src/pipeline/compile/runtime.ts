@@ -1,4 +1,4 @@
-import type { CssColorValue, IRTextBlock, ResolvedThemeTokens } from '@retikz/core';
+import type { CssColorValue, IRTextBlock, CanonicalThemeTokens } from '@retikz/core';
 import type { DataRecord, DataView } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 import type { BoundsRect } from '@retikz/math';
@@ -64,7 +64,7 @@ export type PlotCompileEnv = Readonly<{
   coordinateRegistries: CoordinateResolveRegistries;
   channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   channelContext: ChannelResolveContext;
-  themeTokens: ResolvedThemeTokens;
+  themeTokens: CanonicalThemeTokens;
   resolvedTheme: CanonicalPlotGuideTheme;
   defaultColorPaletteIndices: ReadonlyArray<number>;
   allGuides: ReadonlyArray<IRPlotGuide>;

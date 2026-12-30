@@ -6,15 +6,15 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRDropShadow, IRThemeTokens } from '../../schemas';
 import type {
   PlainCssColorValue,
-  ResolvedRadiusScale,
-  ResolvedSpacingScale,
-  ResolvedStrokeScale,
-  ResolvedThemeColorTokens,
-  ResolvedThemeFontTokens,
-  ResolvedThemePaletteTokens,
-  ResolvedThemeShadow,
-  ResolvedThemeShadowTokens,
-  ResolvedThemeTokens,
+  CanonicalRadiusScale,
+  CanonicalSpacingScale,
+  CanonicalStrokeScale,
+  CanonicalThemeColorTokens,
+  CanonicalThemeFontTokens,
+  CanonicalThemePaletteTokens,
+  CanonicalThemeShadow,
+  CanonicalThemeShadowTokens,
+  CanonicalThemeTokens,
   ThemeBackgroundColorKey,
   ThemeEmphasisColorKey,
   ThemeForegroundColorKey,
@@ -124,7 +124,7 @@ export const mergeThemeTokens = (
   };
 };
 
-const deriveSpacingScale = (base: number): ResolvedSpacingScale =>
+const deriveSpacingScale = (base: number): CanonicalSpacingScale =>
   Object.freeze({
     base,
     xs: base * 0.5,
@@ -134,7 +134,7 @@ const deriveSpacingScale = (base: number): ResolvedSpacingScale =>
     xl: base * 4,
   });
 
-const deriveRadiusScale = (base: number): ResolvedRadiusScale =>
+const deriveRadiusScale = (base: number): CanonicalRadiusScale =>
   Object.freeze({
     base,
     none: 0,
@@ -144,7 +144,7 @@ const deriveRadiusScale = (base: number): ResolvedRadiusScale =>
     full: FULL_CORNER_RADIUS,
   });
 
-const deriveStrokeScale = (base: number): ResolvedStrokeScale =>
+const deriveStrokeScale = (base: number): CanonicalStrokeScale =>
   Object.freeze({
     base,
     thin: base * 0.5,
@@ -158,7 +158,7 @@ const freezePalettes = (
   palette: NonNullable<IRThemeTokens['palette']>,
   themePath: PropertyPath,
   paletteOrigins: ReadonlyMap<string, TokenLayerSegment>,
-): ResolvedThemePaletteTokens => {
+): CanonicalThemePaletteTokens => {
   const out: Record<string, NonEmptyReadonlyArray<PlainCssColorValue>> = {};
   for (const [key, colors] of Object.entries(palette)) {
     if (colors.length === 0) {
@@ -169,19 +169,19 @@ const freezePalettes = (
     }
     out[key] = Object.freeze([...colors]) as NonEmptyReadonlyArray<PlainCssColorValue>;
   }
-  return Object.freeze(out) as ResolvedThemePaletteTokens;
+  return Object.freeze(out) as CanonicalThemePaletteTokens;
 };
 
-const resolvePaletteRef = (ref: string, palettes: ResolvedThemePaletteTokens, fieldPath: PropertyPath): string =>
+const resolvePaletteRef = (ref: string, palettes: CanonicalThemePaletteTokens, fieldPath: PropertyPath): string =>
   resolvePaletteTokenRef(ref, ref, palettes, fieldPath, RetikzCoreErrorCode.Resolve);
 
 /** 合并全部 light/dark/来源层后，一次性展开 color 域内的别名引用与循环依赖检测 */
 const expandMergedColors = (
   mergedColor: NonNullable<IRThemeTokens['color']>,
-  palettes: ResolvedThemePaletteTokens,
+  palettes: CanonicalThemePaletteTokens,
   themePath: PropertyPath,
   colorOrigins: ReadonlyMap<string, TokenLayerSegment>,
-): ResolvedThemeColorTokens => {
+): CanonicalThemeColorTokens => {
   const rawMap = new Map<string, string>();
   const pathMap = new Map<string, PropertyPath>();
 
@@ -291,8 +291,8 @@ const expandMergedColors = (
 
 const lookupExpandedColor = (
   ref: string,
-  colors: ResolvedThemeColorTokens,
-  palettes: ResolvedThemePaletteTokens,
+  colors: CanonicalThemeColorTokens,
+  palettes: CanonicalThemePaletteTokens,
   fieldPath: PropertyPath,
 ): string => {
   const trimmed = ref.trim();
@@ -312,12 +312,12 @@ const lookupExpandedColor = (
 
 const resolveShadowTiers = (
   mergedShadow: NonNullable<IRThemeTokens['shadow']>,
-  colors: ResolvedThemeColorTokens,
-  palettes: ResolvedThemePaletteTokens,
+  colors: CanonicalThemeColorTokens,
+  palettes: CanonicalThemePaletteTokens,
   themePath: PropertyPath,
   shadowOrigins: ReadonlyMap<ThemeShadowTier, TokenLayerSegment>,
-): ResolvedThemeShadowTokens => {
-  const out = {} as Record<ThemeShadowTier, ResolvedThemeShadow | null>;
+): CanonicalThemeShadowTokens => {
+  const out = {} as Record<ThemeShadowTier, CanonicalThemeShadow | null>;
   for (const tier of SHADOW_TOKEN_KEYS) {
     const entry = mergedShadow[tier];
     if (entry === undefined || entry === 'none') {
@@ -393,7 +393,7 @@ export const resolveCoreThemeTokens = (
   external?: ThemeOverrides,
   inline?: ThemeOverrides,
   themePath: PropertyPath = ['theme'],
-): ResolvedThemeTokens => {
+): CanonicalThemeTokens => {
   const colorOrigins = new Map<string, TokenLayerSegment>();
   const paletteOrigins = new Map<string, TokenLayerSegment>();
   const shadowOrigins = new Map<ThemeShadowTier, TokenLayerSegment>();
@@ -419,7 +419,7 @@ export const resolveCoreThemeTokens = (
 
   const palettes = freezePalettes(merged.palette!, themePath, paletteOrigins);
   const colors = expandMergedColors(merged.color!, palettes, themePath, colorOrigins);
-  const font: ResolvedThemeFontTokens = Object.freeze({
+  const font: CanonicalThemeFontTokens = Object.freeze({
     sans: merged.font!.sans!,
     serif: merged.font!.serif!,
     mono: merged.font!.mono!,
@@ -439,7 +439,7 @@ export const resolveCoreThemeTokens = (
   });
 };
 
-const CORE_TOKEN_PRESETS: Readonly<Record<ThemeMode, ResolvedThemeTokens>> = Object.freeze({
+const CORE_TOKEN_PRESETS: Readonly<Record<ThemeMode, CanonicalThemeTokens>> = Object.freeze({
   [ThemeMode.Light]: resolveCoreThemeTokens(ThemeMode.Light),
   [ThemeMode.Dark]: resolveCoreThemeTokens(ThemeMode.Dark),
 });
@@ -449,4 +449,4 @@ const CORE_TOKEN_PRESETS: Readonly<Record<ThemeMode, ResolvedThemeTokens>> = Obj
  * @param mode 明暗模式（`'light'` 或 `'dark'`）
  * @returns 冻结的完整默认 Token 集
  */
-export const getDefaultCoreThemeTokens = (mode: ThemeMode): ResolvedThemeTokens => CORE_TOKEN_PRESETS[mode];
+export const getDefaultCoreThemeTokens = (mode: ThemeMode): CanonicalThemeTokens => CORE_TOKEN_PRESETS[mode];

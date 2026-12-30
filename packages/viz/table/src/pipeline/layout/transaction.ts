@@ -9,7 +9,7 @@ import type {
   CompositeLayoutRequest,
   CompositeLayoutResult,
   CompositeOutputContext,
-  ResolvedStrokeScale,
+  CanonicalStrokeScale,
 } from '@retikz/core';
 import {
   LayoutAxisProposalKind,
@@ -275,7 +275,7 @@ const defaultsSourcePathOf = (
 const parseBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
   masterColor: CssColorValue,
-  strokeScale: ResolvedStrokeScale,
+  strokeScale: CanonicalStrokeScale,
 ): TableBorderCandidateResolution => {
   if (border.kind === TableBorderKind.None) return { kind: 'none', priority: border.priority ?? 0 };
 
@@ -299,7 +299,7 @@ const parseBorderCandidate = (
 const resolveDefaultBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
   masterColor: CssColorValue,
-  strokeScale: ResolvedStrokeScale,
+  strokeScale: CanonicalStrokeScale,
   sourcePath: string,
 ): TableBorderCandidateResolution => ({
   ...parseBorderCandidate({ ...border, priority: -100 }, masterColor, strokeScale),
@@ -310,7 +310,7 @@ const resolveDefaultBorderCandidate = (
 const resolveCellBorders = (
   borders: DeepReadonly<IRTableCellBorders>,
   masterColor: CssColorValue,
-  strokeScale: ResolvedStrokeScale,
+  strokeScale: CanonicalStrokeScale,
   trace?: TableCellAppearanceTrace,
 ): Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>> => ({
   ...Object.fromEntries(

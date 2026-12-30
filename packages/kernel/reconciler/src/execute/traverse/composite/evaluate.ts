@@ -39,7 +39,7 @@ import { createCompositeDeclarations } from './declarations';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { reportOutputKeyWarnings } from './output-list';
 import type { CompositeProbeContext, CompositeProbeEnvironment, CompositeProbeTarget } from './probe';
-import type { CompositeMemoSlot } from './types';
+import type { CompositeCompileSnapshot, CompositeMemoSlot } from './types';
 
 const wrapCompositeCallbackError = (
   thrown: unknown,
@@ -69,7 +69,7 @@ const snapshotCompositeCompileResult = (
     paintOnly?: SubtreeCompileFrame['context']['paintOnly'];
   },
   memoSlot?: CompositeMemoSlot,
-) => {
+): CompositeCompileSnapshot => {
   const { callbackResult, selected, restore, verify } = output;
   const {
     definition,
@@ -147,9 +147,6 @@ const snapshotCompositeCompileResult = (
     };
   });
 };
-
-/** 组件三阶段求值完成后的输出快照 */
-export type CompositeCompileSnapshot = ReturnType<typeof snapshotCompositeCompileResult>;
 
 /** 查找并解析组件定义，未注册时告警跳过或终止当前隔离试算 */
 export const resolveCompositeCallable = (

@@ -168,10 +168,10 @@ export declare const scene: (input: ReadonlyArray<InputChild> | SceneOptions) =>
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature           | Description                                                 |
-| ---------- | -------- | -------------------------- | ----------------------------------------------------------- |
-| Parameters | `config` | `Omit<InputLayer, 'type'>` | Layer name, stacking order, processing options, and scene   |
-| Returns    | —        | `InputLayer`               | Input tagged as a layer; does not compile or copy the scene |
+| Category   | Name      | Type / signature           | Description                                                 |
+| ---------- | --------- | -------------------------- | ----------------------------------------------------------- |
+| Parameters | `options` | `Omit<InputLayer, 'type'>` | Layer name, stacking order, processing options, and scene   |
+| Returns    | —         | `InputLayer`               | Input tagged as a layer; does not compile or copy the scene |
 
 </ApiTable>
 
@@ -180,7 +180,7 @@ export declare const scene: (input: ReadonlyArray<InputChild> | SceneOptions) =>
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const layer: (config: Omit<InputLayer, 'type'>) => InputLayer;
+export declare const layer: (options: Omit<InputLayer, 'type'>) => InputLayer;
 ```
 
 </DocTab>

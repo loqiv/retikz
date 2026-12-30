@@ -40,11 +40,11 @@ Kernel 通过 Core 提供默认中性 Token 基线，支持 `light` 与 `dark` �
 
 主题分为两份不同用途的数据：`IRTheme` 保存在场景根级 `IRScene.theme`，`CanonicalTheme` 是编译期全局只读的解析结果。
 
-| 数据                  | 字段                                              | 含义                                             |
-| --------------------- | ------------------------------------------------- | ------------------------------------------------ |
-| `IRTheme`             | `name?`、`mode?`、`tokens?`、`dark?`、`defaults?` | 场景根级稀疏主题配置（可 100% JSON 序列化）      |
-| `CanonicalTheme`      | `name?`、`mode`、`tokens`、`defaults`             | 层叠外部定义与内联覆写、展开别名并冻结的只读结果 |
-| `ResolvedThemeTokens` | 7 个完整 Token 域                                 | 供 Core `$token` 物化与上层 Composite 消费       |
+| 数据                   | 字段                                              | 含义                                             |
+| ---------------------- | ------------------------------------------------- | ------------------------------------------------ |
+| `IRTheme`              | `name?`、`mode?`、`tokens?`、`dark?`、`defaults?` | 场景根级稀疏主题配置（可 100% JSON 序列化）      |
+| `CanonicalTheme`       | `name?`、`mode`、`tokens`、`defaults`             | 层叠外部定义与内联覆写、展开别名并冻结的只读结果 |
+| `CanonicalThemeTokens` | 7 个完整 Token 域                                 | 供 Core `$token` 物化与上层 Composite 消费       |
 
 ```text
 IRTheme
@@ -57,7 +57,7 @@ IRTheme
 CanonicalTheme
   name?: string
   mode: 'light' | 'dark'
-  tokens: ResolvedThemeTokens
+  tokens: CanonicalThemeTokens
   defaults: MergedStyleDefaults
 ```
 

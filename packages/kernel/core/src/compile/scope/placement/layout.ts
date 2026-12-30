@@ -3,7 +3,7 @@ import type { IRPosition, IRScope, IRScopeSelfPoint, IRTransform } from '../../.
 import { BuiltinCompileWarningCode, applyTransformChain, composeScopeTransform } from '../../_shared';
 import { projectLayoutWithTransform, evaluateAnchorReference } from '../../boundary';
 import type { CompiledBoundaryGeometry } from '../../boundary';
-import type { InputScopeCompile, ScopeCompileContext, ScopePlacementPreparation } from '../types';
+import type { InputScopeCompilation, ScopeCompileContext, ScopePlacementPreparation } from '../types';
 import { assertFiniteScopePoint, evaluateScopePositionTarget } from './position';
 import { lowerScopeTransforms } from './transform';
 
@@ -126,7 +126,7 @@ const lowerPreliminaryScopeTransforms = (
 
 /** 在子树执行前冻结 Scope 放置引用与不依赖包络的变换 */
 export const prepareScopePlacement = (
-  input: InputScopeCompile,
+  input: InputScopeCompilation,
   context: Pick<ScopeCompileContext, 'positionContext' | 'irPath' | 'onWarn'>,
 ): ScopePlacementPreparation => ({
   positionTarget: evaluateScopePositionTarget(input, context),

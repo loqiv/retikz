@@ -211,7 +211,7 @@ type ExecutionCompileContext = {
 type CanonicalTheme = Readonly<{
   name?: string;
   mode: 'light' | 'dark';
-  tokens: ResolvedThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
+  tokens: CanonicalThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
   defaults: MergedStyleDefaults; // builtin < external < inline
 }>;
 ```

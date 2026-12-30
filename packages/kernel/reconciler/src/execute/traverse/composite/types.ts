@@ -6,13 +6,19 @@ import type {
   IRScope,
   SceneClipPath,
   CompositeArtifact,
+  CompositeCompileChild,
+  CompositeOutputChild,
+  LayoutAlignmentGuide,
 } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type {
   CompileRuntime,
   CompositeCompileOwner,
   CompositeReplay,
+  CompositeReplayDeclaration,
+  CompositeReplayWrapper,
   CompositeRuntimeOutputChild,
   LayoutHistory,
   SelectedPlacement,
@@ -20,7 +26,33 @@ import type {
 import type { PreparedChildContext, TreeOutputState } from '../_shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { SubtreeCompileFrame, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
-import type { CompositeOutputList } from './output-list';
+import type { CompositeOutputList, Declaration } from './output-list';
+
+/** 组件三阶段求值完成后的输出快照 */
+export type CompositeCompileSnapshot = {
+  /** 从已提交的声明恢复本轮重放句柄 */
+  restore: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeCompileChild;
+  /** 输出完成后核验子项放置 */
+  verify: (() => void) | undefined;
+  /** 增量更新或身份检查所需的输出声明树 */
+  tree: CompositeOutputList | undefined;
+  /** 核验嵌套输出的标识归属 */
+  assertNestedOwnership: (item: Declaration, ids: ReadonlyMap<string, number>) => void;
+  /** 本轮声明对应的重放子项 */
+  freshReplays: WeakMap<Declaration, CompositeOutputChild>;
+  /** 当前布局是否选中了子项放置 */
+  hasPlacements: boolean;
+  /** 是否可直接使用回调返回的子项 */
+  canBorrowChildren: boolean;
+  /** 完整输出的子项，补丁模式下为空 */
+  children: ReadonlyArray<CompositeOutputChild>;
+  /** 选中布局的占位边界，仅绘制时为 undefined */
+  explicitAllocation: Readonly<BoundsRect> | undefined;
+  /** 选中布局的对齐参考线，仅绘制时为 undefined */
+  explicitAlignmentGuides: ReadonlyArray<LayoutAlignmentGuide> | undefined;
+  /** 启用产物捕获时收集的领域快照 */
+  compositeArtifact: CompositeArtifact | undefined;
+};
 
 /** 完成预检的重放事务及外层裁剪 */
 export type PreparedReplay = {
@@ -78,7 +110,7 @@ export type CompositeExecutionContext = {
 };
 
 /** 单次组件输出展开内不变的执行、归属与预检索引 */
-export type CompositeOutputContext = {
+export type CompositeOutputMaterializeContext = {
   /** 重放与输出提交的底层执行能力 */
   execution: CompositeExecutionContext;
   /** 所属组件回调身份 */

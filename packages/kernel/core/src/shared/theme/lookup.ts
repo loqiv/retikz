@@ -6,8 +6,8 @@ import type { RetikzCoreErrorCode } from '../../error';
 import { formatInvalidPaletteTokenMessage, parsePaletteTokenRef } from './suggest';
 import type {
   PlainCssColorValue,
-  ResolvedThemeColorTokens,
-  ResolvedThemePaletteTokens,
+  CanonicalThemeColorTokens,
+  CanonicalThemePaletteTokens,
   ThemeBackgroundColorKey,
   ThemeEmphasisColorKey,
   ThemeForegroundColorKey,
@@ -28,7 +28,7 @@ export const collectColorTokenCandidates = (
 /** 在已展开的主题颜色表中查找 `$color.*` 引用，未命中时返回 `undefined` */
 export const lookupResolvedColorToken = (
   trimmedRef: string,
-  colors: ResolvedThemeColorTokens,
+  colors: CanonicalThemeColorTokens,
 ): PlainCssColorValue | undefined => {
   if (trimmedRef.startsWith('$color.foreground.')) {
     const key = trimmedRef.slice('$color.foreground.'.length) as ThemeForegroundColorKey;
@@ -53,7 +53,7 @@ export const lookupResolvedColorToken = (
 export const resolvePaletteTokenRef = (
   rawRef: string,
   trimmedRef: string,
-  palettes: ResolvedThemePaletteTokens,
+  palettes: CanonicalThemePaletteTokens,
   fieldPath: PropertyPath,
   errorCode: RetikzCoreErrorCode,
 ): PlainCssColorValue => {

@@ -27,7 +27,7 @@ import type {
   MarkColorSource,
   PathColorSource,
   PathLabelColorSource,
-  PathLabelGeometryOptions,
+  InputPathLabelPlacement,
   PathResolution,
   PathResolveContext,
   StepColorSource,
@@ -119,7 +119,7 @@ const assertPathEndpointOverlapHost = (path: PathColorSource, irPath: PropertyPa
 };
 
 /** 一次复制补齐标签几何字段并物化间距 Token，同时保留调用方携带的文本与外观类型 */
-const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
+const canonicalizeLabelPlacement = <TLabel extends InputPathLabelPlacement>(
   label: TLabel,
   canAutomaticallyInterrupt: boolean,
   theme: CanonicalTheme,
@@ -164,7 +164,7 @@ export type PathLabelPlacementOptions = Readonly<{
  * @throws `distance` 或 `gap` 引用了非法 `$spacing.*` Token 时抛出 `RetikzCoreError`
  */
 export const resolvePathLabelPlacement = (
-  label: PathLabelGeometryOptions,
+  label: InputPathLabelPlacement,
   canAutomaticallyInterrupt: boolean,
   options?: PathLabelPlacementOptions,
 ): CanonicalPathLabelPlacement =>

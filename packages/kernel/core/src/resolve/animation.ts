@@ -6,7 +6,7 @@ import type {
   CanonicalSceneAnimationTrack,
 } from '../contract';
 import type { IRAnimationTrack } from '../schemas';
-import type { ResolvedThemeTokens } from '../shared';
+import type { CanonicalThemeTokens } from '../shared';
 import { DEFAULT_CANONICAL_THEME } from './theme';
 import { resolveColorToken, resolveStrokeToken } from './theme-tokens';
 
@@ -26,7 +26,7 @@ export type AnimationResolveContext<TTarget extends 'element' | 'root' = 'elemen
   /** 当前 IR locator */
   irPath: PropertyPath;
   /** 当前主题解析后的 Token 表（用于解析 `fill` / `stroke` / `strokeWidth` 关键帧 Token） */
-  tokens?: ResolvedThemeTokens;
+  tokens?: CanonicalThemeTokens;
 };
 
 type ResolvedAnimationTrack<TTarget extends 'element' | 'root'> = TTarget extends 'root'
@@ -37,7 +37,7 @@ type ResolvedAnimationTrack<TTarget extends 'element' | 'root'> = TTarget extend
 
 const resolveTrackKeyframeTokens = (
   track: IRAnimationTrack,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   trackPath: PropertyPath,
 ): CanonicalAnimationTrack => {
   if (track.property === 'fill' || track.property === 'stroke') {

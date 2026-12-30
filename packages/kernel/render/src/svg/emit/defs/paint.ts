@@ -1,4 +1,5 @@
 import type { CompiledPatternTile, IRPaint, PaintResource, ScenePrimitive } from '@retikz/core';
+import type { ParsedCssColor } from '@retikz/foundation';
 import { parseStaticCssColor } from '@retikz/foundation';
 import { clamp, DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
@@ -21,7 +22,7 @@ const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
 
 type GradientStop = { offset: number; color: string; opacity?: number };
 
-type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
+type ParsedGradientStop = GradientStop & { rgb: ParsedCssColor | null };
 /** 将渐变色标列表按 `offset` 升序排列并转换为 `<stop>` 节点数组；含 CSS 变量的颜色写入内联样式 */
 const buildStops = (stops: ReadonlyArray<GradientStop>): Array<SvgNode> =>
   [...stops]
