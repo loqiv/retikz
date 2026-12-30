@@ -1,5 +1,3 @@
-import type { ResolvedThemeTokens } from '@retikz/core';
-import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
@@ -9,28 +7,26 @@ import { RetikzPlotError } from '../../../error';
 import type {
   CoordinateArrangement,
   CoordinateFrameResolution,
-  CoordinateResolveContext,
   CoordinateScopeRegistryEntry,
   MarkDataView,
   ScaffoldTrack,
   SharedScaffold,
   ViewLayout,
   ViewPolicy,
-  ViewResolution,
 } from '../../../resolve';
 import {
-  resolveAxisGridApplyTo,
   axisGridSelectorOf,
   axisGuideScopeIdOf,
   coordinateScopeIdOf,
-  isAxisGuide,
   doesCoordinateScopeMatchSelector,
+  isAxisGuide,
   mergeArrangementLayout,
   mergeArrangementPolicy,
   mergeViewMargin,
   orientNumericRange,
   readParsedCoordinateScaleNames,
   requireCoordinateDefinition,
+  resolveAxisGridApplyTo,
   resolveCoordinateFrame,
   resolveViewAxisPolicy,
   withAxisGapOffsets,
@@ -46,7 +42,9 @@ import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackF
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_FONT_SIZE, isDimensionRole } from '../../../shared';
 import type { ProvenanceContext } from '../../provenance';
-import type { PlotCompileLayoutOptions } from '../types';
+import type { PlotCompileRuntime } from '../runtime';
+import { buildCoordinateResolveContext } from '../runtime';
+import type { ScopedPlacementRanges } from './view';
 import {
   assertSelectedGridHasTargets,
   collectDispatchedGridGuides,
@@ -54,45 +52,6 @@ import {
   isBoundRoleReversed,
   isCoordinateRoleReversed,
 } from './view';
-
-/** scoped/scaffold frame 编译所需的显式上下文 */
-export type ScopedFramesCompileContext = Readonly<{
-  /** 与根和分面共享的坐标解析依赖，按当前视图投影行与布局 */
-  buildCoordinateContext: (
-    source: IRPlot,
-    view: DataView,
-    guides: Array<IRPlotGuide>,
-    overrides?: Partial<CoordinateResolveContext>,
-  ) => CoordinateResolveContext;
-  /** 本次 Plot 使用的坐标定义 */
-  coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
-  /** 当前待编译的 Plot 源描述 */
-  node: IRPlot;
-  /** 根级变换后的数据行与字段模型 */
-  dataView: DataView;
-  /** 当前 Plot 的绘制宽度 */
-  width: number;
-  /** 当前 Plot 的绘制高度 */
-  height: number;
-  /** 当前编译使用的运行时能力与覆盖选项 */
-  options: PlotCompileLayoutOptions;
-  /** 当前宿主主题的已解析设计令牌 */
-  themeTokens: ResolvedThemeTokens;
-  /** 各 mark 局部变换后的有效数据视图 */
-  markDataViews: Array<MarkDataView>;
-  /** 视图解析结果（布局、策略、分面、轨道与作用域） */
-  viewResolution: ViewResolution;
-  /** 当前 Plot 的完整辅助图元声明 */
-  allGuides: Array<IRPlotGuide>;
-  /** 已应用多视图间距偏移的辅助图元声明 */
-  allGuidesWithViewGap: Array<IRPlotGuide>;
-  /** 当前 Plot 启用溯源时的上下文，供网格层下沉复用 */
-  provenance?: ProvenanceContext;
-  /** 判断自定义无网格坐标帧在遇到某条 axis guide 时是否应因显式启用 `grid` 而报错 */
-  shouldRejectGrid: (guide: IRPlotAxisGuide) => boolean;
-  /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
-  placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
-}>;
 
 /** 单个作用域稳定后待下沉坐标轴与网格的纯领域编译结果 */
 export type CompiledScopedFrame = CoordinateFrameResolution & {
@@ -116,17 +75,31 @@ export type ScopedFramesCompileResult = {
   plotArea: BoundsRect;
 };
 
-type ScopedFramesRuntime = {
-  readonly context: ScopedFramesCompileContext;
-  readonly scopeById: Map<string, CoordinateScopeRegistryEntry>;
-  readonly scaffoldById: Map<string, SharedScaffold>;
-  readonly trackScopesByScaffold: Map<string, Array<CoordinateScopeRegistryEntry>>;
-  readonly scaleByName: Map<string, IRPlotScaleOperation>;
-  readonly scaleNames: Map<CoordinateScopeRegistryEntry, Partial<Record<DimensionRole, string>>>;
-  readonly compiledFrames: Map<string, CompiledScopedFrame>;
-  readonly scaffoldFrames: Map<string, CoordinateFrameResolution>;
-  readonly compilingFrames: Set<string>;
-};
+/** 单次 scoped frame 编排的只读查询索引 */
+type ScopedFramesIndex = Readonly<{
+  markDataViews: ReadonlyArray<MarkDataView>;
+  placementRoleRangeOverridesByScope: ScopedPlacementRanges | undefined;
+  scopeById: Map<string, CoordinateScopeRegistryEntry>;
+  scaffoldById: Map<string, SharedScaffold>;
+  trackScopesByScaffold: Map<string, Array<CoordinateScopeRegistryEntry>>;
+  scaffoldMarkDataViewsById: Map<string, Array<MarkDataView>>;
+  scaffoldScaleNamesById: Map<string, Partial<Record<DimensionRole, string>>>;
+  scaleByName: Map<string, IRPlotScaleOperation>;
+  scaleNames: Map<CoordinateScopeRegistryEntry, Partial<Record<DimensionRole, string>>>;
+}>;
+
+/** 单次 scoped frame 编排的可变记忆化与环检测状态 */
+type ScopedFramesState = Readonly<{
+  compiledFrames: Map<string, CompiledScopedFrame>;
+  scaffoldFrames: Map<string, CoordinateFrameResolution>;
+  compilingFrames: Set<string>;
+}>;
+
+type ScopedFramesRuntime = Readonly<{
+  compileRuntime: PlotCompileRuntime;
+  index: ScopedFramesIndex;
+  state: ScopedFramesState;
+}>;
 
 type TrackScopeOverrides = Readonly<{
   effectiveScopeCoordinate: IRPlotCoordinateOperation;
@@ -202,22 +175,22 @@ const scopeArrangementOf = (
   runtime: ScopedFramesRuntime,
   scope: CoordinateScopeRegistryEntry,
 ): CoordinateArrangement | undefined =>
-  scope.placement?.kind === 'track' ? runtime.scaffoldById.get(scope.placement.scaffold) : undefined;
+  scope.placement?.kind === 'track' ? runtime.index.scaffoldById.get(scope.placement.scaffold) : undefined;
 
 const getScopePolicy = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewPolicy | undefined =>
-  mergeArrangementPolicy(runtime.context.viewResolution.policy, scopeArrangementOf(runtime, scope));
+  mergeArrangementPolicy(runtime.compileRuntime.env.viewResolution.policy, scopeArrangementOf(runtime, scope));
 
 const coordinateScaleNameOf = (
   runtime: ScopedFramesRuntime,
   scope: CoordinateScopeRegistryEntry,
   role: DimensionRole,
-): string | undefined => runtime.scaleNames.get(scope)?.[role];
+): string | undefined => runtime.index.scaleNames.get(scope)?.[role];
 
 const isScopeRoleReversed = (
   runtime: ScopedFramesRuntime,
   scope: CoordinateScopeRegistryEntry,
   role: DimensionRole,
-): boolean => isBoundRoleReversed(runtime.scaleNames.get(scope), role, runtime.scaleByName);
+): boolean => isBoundRoleReversed(runtime.index.scaleNames.get(scope), role, runtime.index.scaleByName);
 
 const doesScopeShareAxisRole = (
   runtime: ScopedFramesRuntime,
@@ -228,7 +201,7 @@ const doesScopeShareAxisRole = (
   if (source.id === target.id) return true;
   if (source.placement?.kind === 'track' && target.placement?.kind === 'track') {
     if (source.placement.scaffold === target.placement.scaffold) {
-      const scaffold = runtime.scaffoldById.get(source.placement.scaffold);
+      const scaffold = runtime.index.scaffoldById.get(source.placement.scaffold);
       if (scaffold?.sharedRoles.includes(dimension)) return true;
     }
   }
@@ -243,8 +216,8 @@ const doesAxisGridTargetScope = (
   guide: IRPlotAxisGuide,
   scope: CoordinateScopeRegistryEntry,
 ): boolean => {
-  const { coordinateScopes, policyContext } = runtime.context.viewResolution;
-  const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
+  const { coordinateScopes, policyContext } = runtime.compileRuntime.env.viewResolution;
+  const sourceScope = runtime.index.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
   if (sourceScope === undefined) return false;
 
   const applyTo = resolveAxisGridApplyTo(guide, getScopePolicy(runtime, sourceScope), policyContext);
@@ -263,13 +236,13 @@ const doesAxisGridTargetScope = (
 };
 
 const assertSelectedGridTargetsScopes = (runtime: ScopedFramesRuntime): void => {
-  const { allGuides, viewResolution } = runtime.context;
+  const { allGuides, viewResolution } = runtime.compileRuntime.env;
   const { coordinateScopes, policyContext } = viewResolution;
 
   assertSelectedGridHasTargets(
     allGuides,
     guide => {
-      const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
+      const sourceScope = runtime.index.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
       return (
         sourceScope !== undefined &&
         resolveAxisGridApplyTo(guide, getScopePolicy(runtime, sourceScope), policyContext) === AxisGridApplyTo.Selected
@@ -284,12 +257,13 @@ const getOrCreateScaffoldFrame = (
   runtime: ScopedFramesRuntime,
   scaffold: SharedScaffold,
 ): CoordinateFrameResolution => {
-  const cached = runtime.scaffoldFrames.get(scaffold.id);
+  const cached = runtime.state.scaffoldFrames.get(scaffold.id);
   if (cached !== undefined) return cached;
 
-  const { context } = runtime;
-  const { coordinateScopes, layout: viewLayout } = context.viewResolution;
-  const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, context.coordinateRegistry);
+  const { compileRuntime, index } = runtime;
+  const { env } = compileRuntime;
+  const { layout: viewLayout } = env.viewResolution;
+  const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, env.coordinateRegistry);
   for (const role of scaffold.sharedRoles) {
     assertSupportedRole(role, scaffoldRoles, `scaffold "${scaffold.id}" shared role`);
   }
@@ -297,12 +271,9 @@ const getOrCreateScaffoldFrame = (
     assertSupportedRole(track.band.role, scaffoldRoles, `coordinate view "${scaffold.id}" track band role`);
   }
 
-  const scaffoldScopeIds = new Set((runtime.trackScopesByScaffold.get(scaffold.id) ?? []).map(scope => scope.id));
-  const scaffoldMarkDataViews = context.markDataViews.filter(view =>
-    scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope)),
-  );
+  const scaffoldMarkDataViews = index.scaffoldMarkDataViewsById.get(scaffold.id) ?? [];
   const scaffoldNode: IRPlot = {
-    ...context.node,
+    ...env.node,
     coordinate: scaffold.coordinate,
     view: undefined,
     marks: scaffoldMarkDataViews.map(view => view.mark),
@@ -311,13 +282,13 @@ const getOrCreateScaffoldFrame = (
   const scaffoldLayout = mergeArrangementLayout(viewLayout, scaffold);
   const resolved = resolveCoordinateFrame(
     scaffoldNode,
-    context.buildCoordinateContext(scaffoldNode, context.dataView, [], {
-      margin: mergeViewMargin(scaffoldLayout?.padding, context.options.layout?.margin, context.themeTokens),
+    buildCoordinateResolveContext(compileRuntime, scaffoldNode, env.rootDataView, [], {
+      margin: mergeViewMargin(scaffoldLayout?.padding, env.options.layout?.margin, env.themeTokens),
       labelGap: scaffoldLayout?.labelGap,
       markDataViews: scaffoldMarkDataViews,
     }),
   );
-  runtime.scaffoldFrames.set(scaffold.id, resolved);
+  runtime.state.scaffoldFrames.set(scaffold.id, resolved);
 
   return resolved;
 };
@@ -388,9 +359,10 @@ const calculateTrackScopeOverrides = (
   track: ScaffoldTrack,
   scaffoldFrame: CoordinateFrame,
 ): TrackScopeOverrides => {
-  const { context, scaleByName } = runtime;
-  const { coordinateRegistry, markDataViews, viewResolution } = context;
-  const { coordinateScopes, layout: viewLayout } = viewResolution;
+  const { compileRuntime, index } = runtime;
+  const { coordinateRegistry, viewResolution } = compileRuntime.env;
+  const { layout: viewLayout } = viewResolution;
+  const { scaleByName } = index;
 
   const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
   const roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
@@ -399,12 +371,9 @@ const calculateTrackScopeOverrides = (
 
   const scopeRoles = requireCoordinateRoles(scope.coordinate, coordinateRegistry);
   const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, coordinateRegistry);
-  const scaffoldTrackScopes = runtime.trackScopesByScaffold.get(scaffold.id) ?? [];
-  const scaffoldScopeIds = new Set(scaffoldTrackScopes.map(entry => entry.id));
-  const scaffoldMarkDataViews = markDataViews.filter(view =>
-    scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope)),
-  );
-  const scaffoldScaleNames = readParsedCoordinateScaleNames(scaffold.coordinate, coordinateRegistry);
+  const scaffoldTrackScopes = index.trackScopesByScaffold.get(scaffold.id) ?? [];
+  const scaffoldMarkDataViews = index.scaffoldMarkDataViewsById.get(scaffold.id) ?? [];
+  const scaffoldScaleNames = index.scaffoldScaleNamesById.get(scaffold.id) ?? {};
 
   const effectiveTrackScalePolicy = getScopePolicy(runtime, scope)?.scale;
   for (const role of Object.keys(effectiveTrackScalePolicy ?? {})) {
@@ -427,18 +396,14 @@ const calculateTrackScopeOverrides = (
   const inheritedSharedScaleBindings: Partial<Record<DimensionRole, string>> = {};
   for (const role of sharedScaleRoles) {
     const scaffoldBound = scaffoldScaleNames[role];
-    const explicitBindings = new Set<string>();
     const effectiveBindings = new Set<string>();
     for (const trackScope of scaffoldTrackScopes) {
-      const trackBound = coordinateScaleNameOf(runtime, trackScope, role);
-      if (trackBound !== undefined) explicitBindings.add(trackBound);
-      const resolvedBinding = trackBound ?? scaffoldBound;
+      const resolvedBinding = coordinateScaleNameOf(runtime, trackScope, role) ?? scaffoldBound;
       if (resolvedBinding !== undefined) effectiveBindings.add(resolvedBinding);
     }
-    const conflictBindings = effectiveBindings.size > 1 ? effectiveBindings : explicitBindings;
-    if (conflictBindings.size > 1) {
+    if (effectiveBindings.size > 1) {
       throw new RetikzPlotError(
-        `plot: track arrangement "${scaffold.id}" shared role "${role}" has conflicting scale bindings: ${[...conflictBindings].join(', ')}`,
+        `plot: track arrangement "${scaffold.id}" shared role "${role}" has conflicting scale bindings: ${[...effectiveBindings].join(', ')}`,
       );
     }
     const [sharedBinding] = effectiveBindings;
@@ -502,7 +467,7 @@ const selectScopedAxisGuides = (
     scaffoldFrame: CoordinateFrameResolution;
   }>,
 ): Array<IRPlotGuide> => {
-  const { coordinateScopes, policyContext } = runtime.context.viewResolution;
+  const { coordinateScopes, policyContext, layout } = runtime.compileRuntime.env.viewResolution;
 
   return guideCandidates.filter(guide => {
     if (!isAxisGuide(guide)) return true;
@@ -512,12 +477,11 @@ const selectScopedAxisGuides = (
     if (trackContext !== undefined) {
       const { scaffold, track, scaffoldFrame } = trackContext;
       const sourceScopeId = axisGuideScopeIdOf(guide, coordinateScopes.defaultScope);
-      const sourceScope = runtime.scopeById.get(sourceScopeId);
+      const sourceScope = runtime.index.scopeById.get(sourceScopeId);
       const sourceInScaffold =
         sourceScope?.placement?.kind === 'track' && sourceScope.placement.scaffold === scaffold.id;
       if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension) && sourceInScaffold) {
-        if (!isOuterTrackForGuide(runtime.context.viewResolution.layout, scaffold, track, guide, scaffoldFrame.frame))
-          return false;
+        if (!isOuterTrackForGuide(layout, scaffold, track, guide, scaffoldFrame.frame)) return false;
         if (sourceScopeId === scope.id || guide.coordinateView === undefined) return true;
 
         const sourcePlacement = sourceScope.placement;
@@ -527,7 +491,7 @@ const selectScopedAxisGuides = (
             : undefined;
         if (
           sourceTrack === undefined ||
-          isOuterTrackForGuide(runtime.context.viewResolution.layout, scaffold, sourceTrack, guide, scaffoldFrame.frame)
+          isOuterTrackForGuide(layout, scaffold, sourceTrack, guide, scaffoldFrame.frame)
         ) {
           return false;
         }
@@ -551,36 +515,35 @@ const getOrCreateScopedFrame = (
   runtime: ScopedFramesRuntime,
   scope: CoordinateScopeRegistryEntry,
 ): CompiledScopedFrame => {
-  const cached = runtime.compiledFrames.get(scope.id);
+  const cached = runtime.state.compiledFrames.get(scope.id);
   if (cached !== undefined) return cached;
-  if (runtime.compilingFrames.has(scope.id)) {
+  if (runtime.state.compilingFrames.has(scope.id)) {
     throw new RetikzPlotError(`plot: overlay coordinate view cycle detected at "${scope.id}"`);
   }
 
-  const { context } = runtime;
+  const { compileRuntime, index, state } = runtime;
   const {
     node,
-    dataView,
+    rootDataView,
     options,
     themeTokens,
-    buildCoordinateContext,
     coordinateRegistry,
-    markDataViews,
     viewResolution,
     allGuides,
     allGuidesWithViewGap,
+    explicitGridGuides,
     provenance,
-    placementRoleRangeOverridesByScope,
-  } = context;
+  } = compileRuntime.env;
+  const { markDataViews, placementRoleRangeOverridesByScope } = index;
   const { coordinateScopes } = viewResolution;
 
-  runtime.compilingFrames.add(scope.id);
+  state.compilingFrames.add(scope.id);
   const targetPlotArea =
     scope.placement?.kind === CoordinateViewPlacementKind.Overlay
-      ? getOrCreateScopedFrame(runtime, runtime.scopeById.get(scope.placement.target) ?? scope).plotArea
+      ? getOrCreateScopedFrame(runtime, index.scopeById.get(scope.placement.target) ?? scope).plotArea
       : undefined;
   const trackPlacement = scope.placement?.kind === 'track' ? scope.placement : undefined;
-  const scaffold = trackPlacement !== undefined ? runtime.scaffoldById.get(trackPlacement.scaffold) : undefined;
+  const scaffold = trackPlacement !== undefined ? index.scaffoldById.get(trackPlacement.scaffold) : undefined;
   const track =
     scaffold !== undefined && trackPlacement !== undefined
       ? scaffold.tracks.find(candidate => candidate.id === trackPlacement.track)
@@ -618,7 +581,7 @@ const getOrCreateScopedFrame = (
       if (scaleName === undefined) continue;
 
       const sharedViews = markDataViews.filter(view => {
-        const viewScope = runtime.scopeById.get(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope));
+        const viewScope = index.scopeById.get(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope));
         return viewScope !== undefined && coordinateScaleNameOf(runtime, viewScope, role) === scaleName;
       });
       if (sharedViews.length > scopedMarkDataViews.length) roleMarkDataViews[role] = sharedViews;
@@ -648,7 +611,7 @@ const getOrCreateScopedFrame = (
         (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
       return needsScopeViewId ? scope.id : undefined;
     },
-    isExplicit: guide => runtime.context.shouldRejectGrid(guide),
+    isExplicit: guide => explicitGridGuides.has(guide),
   });
 
   const scopedNode: IRPlot = {
@@ -664,7 +627,7 @@ const getOrCreateScopedFrame = (
   const scopedAxisGuides = scopedAxisSourceGuides.filter(isAxisGuide);
   const rawResolution = resolveCoordinateFrame(
     scopedNode,
-    buildCoordinateContext(scopedNode, dataView, scopedAxisSourceGuides, {
+    buildCoordinateResolveContext(compileRuntime, scopedNode, rootDataView, scopedAxisSourceGuides, {
       margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin, themeTokens),
       labelGap: scopedLayout?.labelGap,
       ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
@@ -694,15 +657,19 @@ const getOrCreateScopedFrame = (
     ...(provenance !== undefined ? { provenance } : {}),
   };
 
-  runtime.compilingFrames.delete(scope.id);
-  runtime.compiledFrames.set(scope.id, compiled);
+  state.compilingFrames.delete(scope.id);
+  state.compiledFrames.set(scope.id, compiled);
 
   return compiled;
 };
 
 /** 编译多视图中 root、overlay、track 与 scaffold 的共享 frame（纯领域，零 Core IR） */
-export const compileScopedFrames = (context: ScopedFramesCompileContext): ScopedFramesCompileResult => {
-  const { node, width, height, coordinateRegistry, viewResolution } = context;
+export const compileScopedFrames = (
+  compileRuntime: PlotCompileRuntime,
+  markDataViews: ReadonlyArray<MarkDataView>,
+  placementRoleRangeOverridesByScope?: ScopedPlacementRanges,
+): ScopedFramesCompileResult => {
+  const { node, width, height, coordinateRegistry, viewResolution } = compileRuntime.env;
   const { facets: viewFacets, scaffolds: viewScaffolds, coordinateScopes } = viewResolution;
 
   const trackScopesByScaffold = new Map<string, Array<CoordinateScopeRegistryEntry>>();
@@ -713,20 +680,39 @@ export const compileScopedFrames = (context: ScopedFramesCompileContext): Scoped
     trackScopesByScaffold.set(scope.placement.scaffold, entries);
   }
 
+  const scaffoldMarkDataViewsById = new Map<string, Array<MarkDataView>>();
+  const scaffoldScaleNamesById = new Map<string, Partial<Record<DimensionRole, string>>>();
+  for (const scaffold of viewScaffolds) {
+    const scopeIds = new Set((trackScopesByScaffold.get(scaffold.id) ?? []).map(scope => scope.id));
+    scaffoldMarkDataViewsById.set(
+      scaffold.id,
+      markDataViews.filter(view => scopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope))),
+    );
+    scaffoldScaleNamesById.set(scaffold.id, readParsedCoordinateScaleNames(scaffold.coordinate, coordinateRegistry));
+  }
+
   const runtime: ScopedFramesRuntime = {
-    context,
-    scopeById: new Map(coordinateScopes.scopes.map(scope => [scope.id, scope] as const)),
-    scaffoldById: new Map(viewScaffolds.map(scaffold => [scaffold.id, scaffold] as const)),
-    trackScopesByScaffold,
-    scaleByName: new Map(node.scales.map(scale => [scale.name, scale] as const)),
-    scaleNames: new Map(
-      coordinateScopes.scopes.map(
-        scope => [scope, readParsedCoordinateScaleNames(scope.coordinate, coordinateRegistry)] as const,
+    compileRuntime,
+    index: {
+      markDataViews,
+      placementRoleRangeOverridesByScope,
+      scopeById: new Map(coordinateScopes.scopes.map(scope => [scope.id, scope] as const)),
+      scaffoldById: new Map(viewScaffolds.map(scaffold => [scaffold.id, scaffold] as const)),
+      trackScopesByScaffold,
+      scaffoldMarkDataViewsById,
+      scaffoldScaleNamesById,
+      scaleByName: new Map(node.scales.map(scale => [scale.name, scale] as const)),
+      scaleNames: new Map(
+        coordinateScopes.scopes.map(
+          scope => [scope, readParsedCoordinateScaleNames(scope.coordinate, coordinateRegistry)] as const,
+        ),
       ),
-    ),
-    compiledFrames: new Map(),
-    scaffoldFrames: new Map(),
-    compilingFrames: new Set(),
+    },
+    state: {
+      compiledFrames: new Map(),
+      scaffoldFrames: new Map(),
+      compilingFrames: new Set(),
+    },
   };
 
   if (viewFacets.length === 0) assertSelectedGridTargetsScopes(runtime);
@@ -735,7 +721,7 @@ export const compileScopedFrames = (context: ScopedFramesCompileContext): Scoped
   const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
 
   return {
-    scopeById: runtime.scopeById,
+    scopeById: runtime.index.scopeById,
     scopedFrames,
     plotArea,
   };

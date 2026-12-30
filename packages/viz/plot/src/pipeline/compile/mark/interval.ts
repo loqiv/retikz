@@ -3,18 +3,21 @@ import { readFieldPath } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 
 import type { CellProjectionOptions, CoordinateFrame, MarkChannels } from '../../../contract';
-import { PlotWarningCode } from '../../../contract';
+import { getChannelField, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectCell, projectCoordinateCell } from '../../../geometry';
 import type { InputMarkInstance } from '../../../providers';
 import { buildIntervalContext, buildMarkCell, expandMarkInstances } from '../../../providers';
-import { assertFixedRolesMapped, parseCoordinateProjection } from '../../../resolve';
+import { assertFixedRolesMapped, parseCoordinateProjection, reportChannelRowFailure } from '../../../resolve';
 import type { IRPlotIntervalMark } from '../../../schemas';
-import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import type { CompiledIntervalItem, CompiledIntervalMark, MarkCompileContext } from './types';
 import { formatUnsupportedMarkMessage } from './types';
 
-type CellProjectionEvaluatorEntry = readonly [string, (row: DataRecord) => JsonValue | undefined];
+type CellProjectionEvaluatorEntry = readonly [
+  channelName: string,
+  optionKey: string,
+  evaluate: (row: DataRecord) => JsonValue | undefined,
+];
 
 const collectCellProjectionEvaluators = (
   mark: IRPlotIntervalMark,
@@ -30,7 +33,7 @@ const collectCellProjectionEvaluators = (
   for (const channelName in cellProjectionChannels) {
     if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
     const evaluate = channels.values?.[channelName];
-    if (evaluate !== undefined) evaluators.push([cellProjectionChannels[channelName], evaluate]);
+    if (evaluate !== undefined) evaluators.push([channelName, cellProjectionChannels[channelName], evaluate]);
   }
   return evaluators;
 };
@@ -39,13 +42,17 @@ const mergeRowCellProjection = (
   staticProjection: JsonObject | undefined,
   projectionEvaluators: ReadonlyArray<CellProjectionEvaluatorEntry>,
   row: DataRecord | undefined,
+  onMissing?: (channelName: string) => void,
 ): JsonObject | undefined => {
   if (row === undefined || projectionEvaluators.length === 0) return staticProjection;
 
   let dynamic: JsonObject | undefined;
-  for (const [optionKey, evaluate] of projectionEvaluators) {
+  for (const [channelName, optionKey, evaluate] of projectionEvaluators) {
     const value = evaluate(row);
-    if (value === undefined) continue;
+    if (value === undefined) {
+      onMissing?.(channelName);
+      continue;
+    }
     if (dynamic === undefined) dynamic = staticProjection === undefined ? {} : { ...staticProjection };
     dynamic[optionKey] = value;
   }
@@ -97,6 +104,7 @@ export const compileIntervalMark = (
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
   const seriesField = mark.encodings?.series;
+  const customChannels = mark.encodings?.channels;
   const items: Array<CompiledIntervalItem> = [];
 
   for (const instance of expandMarkInstances(instances)) {
@@ -116,36 +124,49 @@ export const compileIntervalMark = (
       }
     };
 
-    const compileRow = (): void => {
-      const cell = buildMarkCell(mark, row, frame, intervalContext);
-      if (!cell) {
-        reportSkippedDatum();
-        return;
-      }
+    const cell = buildMarkCell(mark, row, frame, intervalContext);
+    if (!cell) {
+      reportSkippedDatum();
+      continue;
+    }
 
-      const rowProjection = mergeRowCellProjection(staticProjection, projectionEvaluators, row);
-      const geometry = projectCoordinateCell(
-        frame,
-        cell,
-        rowProjection === staticProjection
-          ? staticCellOptions
-          : buildCellProjectionOptions(connection, rowProjection, authoredCornerRadius),
-      );
-      if (geometry === null) {
-        reportSkippedDatum();
-        return;
-      }
+    const rowProjection = mergeRowCellProjection(
+      staticProjection,
+      projectionEvaluators,
+      row,
+      diagnostics !== undefined && row !== undefined && projectionEvaluators.length > 0
+        ? channelName => {
+            const binding = customChannels?.[channelName];
+            const field = binding === undefined ? undefined : getChannelField(binding);
+            reportChannelRowFailure(diagnostics, {
+              channel: channelName,
+              ...(field === undefined ? {} : { field }),
+              row,
+              ...(occurrenceIndex === undefined ? {} : { rowIndex: occurrenceIndex }),
+              raw: field === undefined ? undefined : readFieldPath(row, field),
+            });
+          }
+        : undefined,
+    );
+    const geometry = projectCoordinateCell(
+      frame,
+      cell,
+      rowProjection === staticProjection
+        ? staticCellOptions
+        : buildCellProjectionOptions(connection, rowProjection, authoredCornerRadius),
+    );
+    if (geometry === null) {
+      reportSkippedDatum();
+      continue;
+    }
 
-      const seriesValue = row !== undefined && seriesField !== undefined ? readFieldPath(row, seriesField) : undefined;
-      items.push({
-        instance,
-        ...(occurrenceIndex === undefined ? {} : { occurrenceIndex }),
-        geometry,
-        ...(seriesValue !== undefined ? { seriesValue } : {}),
-      });
-    };
-
-    runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, compileRow);
+    const seriesValue = row !== undefined && seriesField !== undefined ? readFieldPath(row, seriesField) : undefined;
+    items.push({
+      instance,
+      ...(occurrenceIndex === undefined ? {} : { occurrenceIndex }),
+      geometry,
+      ...(seriesValue !== undefined ? { seriesValue } : {}),
+    });
   }
 
   if (items.length === 0) return null;

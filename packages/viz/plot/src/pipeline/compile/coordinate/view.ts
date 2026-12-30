@@ -1,19 +1,10 @@
-import type { ResolvedThemeTokens } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type {
-  AnyAdjustmentDefinition,
-  AnyCoordinateDefinition,
-  CellGeometry,
-  CoordinateFrame,
-  MarkChannels,
-  PositionScalePolicy,
-} from '../../../contract';
+import type { AnyCoordinateDefinition, CellGeometry, CoordinateFrame, PositionScalePolicy } from '../../../contract';
 import { coordinateRoleNames, PositionScaleContinuity } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { AnyMarkDefinition } from '../../../providers';
-import type { MarkDataView, MarkPaddingContext } from '../../../resolve';
+import type { MarkDataView } from '../../../resolve';
 import {
   isAxisGuide,
   orientNumericRange,
@@ -28,11 +19,12 @@ import type {
   IRPlotCoordinateOperation,
   IRPlotGuide,
   IRPlotScaleOperation,
-  PlotMark,
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { isDimensionRole } from '../../../shared';
 import { calculateMarkPlacementRangeOverrides } from '../placement';
+import type { PlotCompileRuntime } from '../runtime';
+import { getOrCreateMarkChannels } from '../runtime';
 
 /** 各坐标作用域按角色聚合的 placement containment 范围映射 */
 export type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
@@ -126,28 +118,25 @@ export const collectDispatchedGridGuides = (
   return { gridGuides, explicitDispatchedGridGuides };
 };
 
+/** 单个作用域执行 placement containment 范围收集所需的局部上下文 */
+export type MarkPlacementRangeContext = Readonly<{
+  plot: IRPlot;
+  coordinate: IRPlotCoordinateOperation | undefined;
+  scopeId: string;
+  frame: CoordinateFrame;
+  dimensions: { width: number; height: number };
+  boundaryRanges: Partial<Record<DimensionRole, NumericRange>> | undefined;
+}>;
+
 /** 对单个图元执行 placement containment 范围收集、显式连续范围兼容性校验与同作用域交集归并 */
 export const collectMarkPlacementRangesInto = (
   targetRanges: Partial<Record<DimensionRole, NumericRange>>,
+  runtime: PlotCompileRuntime,
   view: MarkDataView,
-  context: Readonly<{
-    plot: IRPlot;
-    coordinate: IRPlotCoordinateOperation | undefined;
-    scopeId: string;
-    frame: CoordinateFrame;
-    dimensions: { width: number; height: number };
-    boundaryRanges: Partial<Record<DimensionRole, NumericRange>> | undefined;
-    markPadding: MarkPaddingContext | undefined;
-    markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
-    coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
-    scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-    adjustmentRegistry: ReadonlyMap<string, AnyAdjustmentDefinition>;
-    positionScalePolicies: Readonly<Record<string, PositionScalePolicy>> | undefined;
-    themeTokens?: ResolvedThemeTokens;
-    getChannels: (source: MarkDataView) => MarkChannels;
-  }>,
+  context: MarkPlacementRangeContext,
 ): boolean => {
-  const operationResolution = resolveMarkOperation(view.mark, { registry: context.markRegistry });
+  const { env, state } = runtime;
+  const operationResolution = resolveMarkOperation(view.mark, { registry: env.registries.marks });
   if (
     !operationResolution.operation.properties ||
     !('placement' in operationResolution.operation.properties) ||
@@ -156,7 +145,7 @@ export const collectMarkPlacementRangesInto = (
     return false;
   }
 
-  const markChannels = context.getChannels(view);
+  const markChannels = getOrCreateMarkChannels(runtime, view);
   const markRanges = calculateMarkPlacementRangeOverrides(
     operationResolution,
     view.dataView.rows,
@@ -164,16 +153,16 @@ export const collectMarkPlacementRangesInto = (
       frame: context.frame,
       channels: markChannels,
       dimensions: context.dimensions,
-      registry: context.adjustmentRegistry,
-      themeTokens: context.themeTokens,
+      registry: env.registries.adjustments,
+      themeTokens: env.themeTokens,
     },
     {
       boundaryRanges: context.boundaryRanges,
       protectedRoles:
-        context.markPadding === undefined
+        state.markPadding === undefined
           ? undefined
           : coordinateRoleNames(context.frame.roles).filter(role =>
-              context.markPadding!.protects(context.frame.roles[role]?.scale, view.mark),
+              state.markPadding!.protects(context.frame.roles[role]?.scale, view.mark),
             ),
     },
   );
@@ -188,9 +177,9 @@ export const collectMarkPlacementRangesInto = (
         role,
         { candidateRange, boundaryRange: context.boundaryRanges?.[role] },
         {
-          coordinateRegistry: context.coordinateRegistry,
-          scaleRegistry: context.scaleRegistry,
-          positionScalePolicies: context.positionScalePolicies,
+          coordinateRegistry: env.coordinateRegistry,
+          scaleRegistry: env.registries.scales,
+          positionScalePolicies: env.options.definitions?.positionScalePolicies,
         },
       );
     }

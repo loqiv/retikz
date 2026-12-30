@@ -37,7 +37,7 @@ import type {
 } from './contract';
 import { bindMarkLowerPatchHandlers } from './contract';
 import type { InternalPathSegment, MarkLowerItemReaders, PreparedMarkLowerInput } from './prepare';
-import { createMarkLowerReaders, prepareMarkLowerInput } from './prepare';
+import { makeMarkLowerReaders, prepareMarkLowerInput } from './prepare';
 import { buildMarkLowerRegistry } from './registry';
 import {
   attachMarkAnchor,
@@ -49,7 +49,7 @@ import {
   ZERO_OFFSET,
 } from './shared';
 import type { NormalizedMarkLowerOutput } from './validate';
-import { forEachNormalizedEntry, lookupAndValidateMarkLower, normalizeAndValidateOutput } from './validate';
+import { finalizeMarkLowerOutput, forEachNormalizedEntry, lookupAndValidateMarkLower } from './validate';
 
 type DispatchReplaceInput = Readonly<{
   definition: ReplaceMarkLowerDefinition<PlotMark>;
@@ -270,7 +270,7 @@ const applyPatchHandlers = ({
       };
       pathCtx = segmentCtx;
     } else {
-      const item = prepared.items[itemIndex];
+      const item = prepared.compiledInput.items[itemIndex];
       const linkCtx: MarkLowerDatumPatchContext<IRPlotLinkMark> = {
         mark: mark as IRPlotLinkMark,
         markIndex,
@@ -545,7 +545,7 @@ const finalizeDatumOutput = ({
         });
       }
     } else {
-      const item = prepared.items[itemIndex];
+      const item = prepared.compiledInput.items[itemIndex];
       instance = item.instance;
       seriesValue = entry.series;
     }
@@ -721,7 +721,8 @@ export const lowerCompiledMark = (
   const { mark } = compiled;
   const markIndex = markContext?.markIndex ?? ('markIndex' in compiled ? compiled.markIndex : 0);
   const registry = markContext?.markLowerRegistry ?? buildMarkLowerRegistry();
-  const { definition, params } = lookupAndValidateMarkLower(mark, markIndex, registry);
+  const { definition, params } =
+    markContext?.resolvedMarkLower ?? lookupAndValidateMarkLower(mark, markIndex, registry);
   const frame =
     markContext?.frame ??
     (compiled.kind === 'point' || (compiled.kind === 'link' && compiled.mode === 'steps') ? compiled.frame : undefined);
@@ -732,7 +733,7 @@ export const lowerCompiledMark = (
   const prepared = prepareMarkLowerInput(compiled, markContext);
   if (prepared === null) return null;
 
-  const readers = createMarkLowerReaders(compiled, prepared, channels, markContext);
+  const readers = makeMarkLowerReaders(compiled, prepared, channels, markContext);
 
   let rawOutput: MarkLowerOutput;
   let outputOwnerName: string;
@@ -768,7 +769,7 @@ export const lowerCompiledMark = (
     });
   }
 
-  const normalized = normalizeAndValidateOutput(rawOutput, prepared.itemCount, markIndex, outputOwnerName);
+  const normalized = finalizeMarkLowerOutput(rawOutput, prepared.itemCount, markIndex, outputOwnerName);
   if (normalized === null) return null;
 
   if (definition.mode === 'patch') {

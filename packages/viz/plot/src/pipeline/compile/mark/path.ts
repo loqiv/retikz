@@ -15,17 +15,23 @@ import {
 } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { PathCurve } from '../../../schemas';
-import { runWithDiagnosticsMuted } from '../../diagnostics';
 import { formatIdentifierSlug } from '../../provenance';
-import type { CompiledPathCurveSegment, IndexedPathRow } from './path-segments';
+import type { IndexedPathRow } from './path-segments';
 import {
   buildClosureCurveSegments,
   buildLineCurveSegments,
   buildPathCurve,
   buildPathRowSegments,
+  buildPathSegment,
   canUseCoordinatePolyline,
 } from './path-segments';
-import type { CompiledPathAnchorPoint, CompiledPathMark, CompiledPathSeriesGroup, MarkCompileContext } from './types';
+import type {
+  CompiledPathAnchorPoint,
+  CompiledPathMark,
+  CompiledPathSegment,
+  CompiledPathSeriesGroup,
+  MarkCompileContext,
+} from './types';
 import { formatUnsupportedMarkMessage } from './types';
 
 /** 以分段首行作为代表行求值路径图元的填充或描边 paint，未绑定且无静态属性时按需计算回退值 */
@@ -110,35 +116,24 @@ export const compilePathMark = (
   const isOpenSegmentFilled = (segmentEntries: Array<IndexedPathRow>): boolean => {
     if (hasStaticFill) return true;
     if (mark.encodings.fill === undefined) return false;
-    // 仅探测首条有效分段代表行，且在静默诊断下读取，避免对被跳过行或非代表行误报 paint 告警
+    // 仅探测首条有效分段代表行；通道求值器本身纯无副作用，不会产生额外告警
     const firstValid = buildPathRowSegments(mark, segmentEntries, frame, undefined).at(0);
     if (firstValid === undefined || firstValid.length === 0) return false;
-    const probeFill = runWithDiagnosticsMuted(diagnostics, () =>
-      evaluateMarkPaint(
-        mark,
-        channels,
-        'fill',
-        firstValid.map(entry => entry.row),
-      ),
+    const probeFill = evaluateMarkPaint(
+      mark,
+      channels,
+      'fill',
+      firstValid.map(entry => entry.row),
     );
     return probeFill !== undefined && probeFill !== 'none';
   };
 
-  const buildLineSegments = (segmentEntries: Array<IndexedPathRow>): Array<CompiledPathCurveSegment> =>
+  const buildLineSegments = (segmentEntries: Array<IndexedPathRow>): Array<CompiledPathSegment> =>
     !closed && !closure && isOpenSegmentFilled(segmentEntries)
       ? buildPathRowSegments(mark, segmentEntries, frame, undefined, onSkippedRow).flatMap(run => {
           const runRows = run.map(entry => entry.row);
           const curve = buildPathCurve(mark, runRows, frame, false, projection);
-          if (curve === null) return [];
-          const representativeRowIndex = run.at(0)?.occurrenceIndex;
-          return [
-            {
-              rows: runRows,
-              rowIndices: run.map(entry => entry.panelRowIndex),
-              ...(representativeRowIndex === undefined ? {} : { representativeRowIndex }),
-              curve,
-            },
-          ];
+          return curve === null ? [] : [buildPathSegment(run, curve, { rows: runRows })];
         })
       : buildLineCurveSegments(mark, segmentEntries, frame, { closed, projection, onSkippedRow });
 

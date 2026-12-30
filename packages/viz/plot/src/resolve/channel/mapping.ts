@@ -23,24 +23,23 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { PLOT_SHAPE_PALETTE } from '../../providers';
-import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
+import type { IRPlotScaleOperation } from '../../schemas';
 import { LegendForm } from '../../shared';
 import { isScaleOperationOf } from '../scale';
 import type { ChannelResolveContext } from './types';
 
-type MappingFactoryInput = Readonly<{
-  channel: string;
-  field: string;
-  fieldType: FieldMeasurementType | undefined;
-  fieldOrder: NonNullable<IRDataFieldDefinition['order']> | undefined;
-  scale: IRPlotScaleOperation | undefined;
-  dataView: DataView;
-  resolveScaleMapping: ChannelResolveContext['resolveScaleMapping'];
-  resolveChannelScale: ChannelResolveContext['resolveChannelScale'];
-  resolveCategoryDomain: ChannelResolveContext['resolveCategoryDomain'];
-  resolveColorScheme: ChannelResolveContext['resolveColorScheme'];
-  palette: Readonly<IRPlotPaletteResolution> | undefined;
-}>;
+type MappingFactoryInput = Pick<
+  ChannelResolveContext,
+  'resolveScaleMapping' | 'resolveChannelScale' | 'resolveCategoryDomain' | 'resolveColorScheme' | 'palette'
+> &
+  Readonly<{
+    channel: string;
+    field: string;
+    fieldType: FieldMeasurementType | undefined;
+    fieldOrder: NonNullable<IRDataFieldDefinition['order']> | undefined;
+    scale: IRPlotScaleOperation | undefined;
+    dataView: DataView;
+  }>;
 
 const isValidShapeName = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
@@ -53,8 +52,8 @@ const toScalarSamples = (dataView: DataView, field: string): Array<IRDataScalarV
     return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
   });
 
-/** 为单个通道绑定构造预绑定映射能力集合（无行级诊断调用，诊断统一收归外层包装器） */
-export const createChannelMappingCapabilities = ({
+/** 为单个通道绑定构造预绑定映射能力集合（纯领域映射，不含行级诊断副作用） */
+export const makeChannelMappingCapabilities = ({
   channel,
   field,
   fieldType,

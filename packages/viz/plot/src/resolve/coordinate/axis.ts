@@ -73,7 +73,7 @@ export const assertValidGuideDimensions = (
 };
 
 /** 统一校验单批已路由的坐标轴 / 网格引导配置：核验坐标系合法维度并检查同角色位置唯一性 */
-export const validateCoordinateGuideBatch = (
+export const assertCoordinateGuideBatch = (
   frame: Pick<CoordinateFrame, 'type' | 'roles'>,
   guides: ReadonlyArray<IRPlotAxisGuide>,
 ): void => {
@@ -409,7 +409,7 @@ export const resolveCoordinateAxes = (
   context: CoordinateAxisLayoutContext,
 ): Array<CoordinateAxisLayout | null> => {
   if (context.axes.length === 0) return [];
-  validateCoordinateGuideBatch(
+  assertCoordinateGuideBatch(
     frame,
     context.axes.map(axis => axis.guide),
   );

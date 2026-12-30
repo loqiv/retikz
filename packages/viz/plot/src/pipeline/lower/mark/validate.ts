@@ -3,6 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../../error';
+import type { PlotWarningReporter } from '../../../resolve';
 import type { IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DeclaredMarkSummary } from '../../compile';
@@ -13,6 +14,7 @@ import type {
   MarkLowerOutput,
   PatchMarkLowerDefinition,
   ResolvedPatchHandlers,
+  ValidatedMarkLower,
 } from './contract';
 import { BUILTIN_MARK_LOWER_NAMES } from './registry';
 
@@ -37,7 +39,7 @@ const parseMarkLowerReference = (mark: IRPlotMark): ParsedMarkLowerReference => 
 
 const isNodeMarkType = (markType: PlotMark): boolean => markType === PlotMark.Point || markType === PlotMark.Interval;
 
-const hasPatchHostHandler = (
+const getPatchHostHandlers = (
   definition: PatchMarkLowerDefinition,
   host: 'node' | 'path',
 ): Readonly<{ mark: boolean; label: boolean }> => {
@@ -52,7 +54,7 @@ export const lookupAndValidateMarkLower = (
   mark: IRPlotMark,
   markIndex: number,
   registry: ReadonlyMap<string, AnyMarkLowerDefinition>,
-): Readonly<{ definition: AnyMarkLowerDefinition; params: Readonly<JsonObject> | undefined }> => {
+): ValidatedMarkLower => {
   const { name, params } = parseMarkLowerReference(mark);
   const definition = registry.get(name);
   if (definition === undefined) {
@@ -119,7 +121,7 @@ export const lookupAndValidateMarkLower = (
   }
 
   const host = isNodeMarkType(mark.type) ? 'node' : 'path';
-  const handlers = hasPatchHostHandler(definition, host);
+  const handlers = getPatchHostHandlers(definition, host);
   if (!handlers.mark && !handlers.label) {
     throw new RetikzPlotError(
       `plot: patch mark lower "${name}" declares no "${host}" or "${host}Label" handler for mark type "${mark.type}"`,
@@ -138,26 +140,33 @@ export const lookupAndValidateMarkLower = (
   return { definition, params };
 };
 
-/** 在下沉阶段前对 Plot 声明的全部图元执行声明级 `mark.lower` 校验与绑定级 `UnconsumedChannel` 告警上报（覆盖空数据与空几何） */
-export const validateDeclaredMarkLowersAndWarnings = (
+/** 在下沉阶段前对 Plot 声明的全部图元执行声明级 `mark.lower` 校验、返回按 `markIndex` 索引的校验结果并上报 `UnconsumedChannel` 告警 */
+export const collectDeclaredMarkLowers = (
   declaredMarks: ReadonlyArray<DeclaredMarkSummary>,
   registry: ReadonlyMap<string, AnyMarkLowerDefinition>,
-): void => {
-  for (const declared of declaredMarks) {
-    const { definition } = lookupAndValidateMarkLower(declared.mark, declared.markIndex, registry);
-    if (declared.diagnostics === undefined || declared.customChannels.length === 0) continue;
+  getDiagnostics?: (markIndex: number, mark: IRPlotMark) => PlotWarningReporter | undefined,
+): ReadonlyArray<ValidatedMarkLower> => {
+  const validated = new Array<ValidatedMarkLower>(declaredMarks.length);
 
+  for (const declared of declaredMarks) {
+    const resolved = lookupAndValidateMarkLower(declared.mark, declared.markIndex, registry);
+    validated[declared.markIndex] = resolved;
+    if (declared.customChannels.length === 0) continue;
+    const diagnostics = getDiagnostics?.(declared.markIndex, declared.mark);
+    if (diagnostics === undefined) continue;
+
+    const { definition } = resolved;
     const isExternal = !BUILTIN_MARK_LOWER_NAMES.has(definition.name);
     const host = isNodeMarkType(declared.mark.type) ? 'node' : 'path';
-    const handlers = definition.mode === 'patch' ? hasPatchHostHandler(definition, host) : undefined;
+    const handlers = definition.mode === 'patch' ? getPatchHostHandlers(definition, host) : undefined;
     const markLevelConsumed = isExternal && (definition.mode === 'replace' || handlers?.mark === true);
     const labelLevelConsumed = isExternal && (definition.mode === 'replace' || handlers?.label === true);
 
     for (const binding of declared.customChannels) {
       if (binding.labelIndex === undefined) {
         if (binding.isCellProjectionChannel || markLevelConsumed) continue;
-        if (declared.diagnostics.isEnabled(PlotWarningCode.UnconsumedChannel)) {
-          declared.diagnostics.report({
+        if (diagnostics.isEnabled(PlotWarningCode.UnconsumedChannel)) {
+          diagnostics.report({
             code: PlotWarningCode.UnconsumedChannel,
             channel: binding.channel,
             field: binding.field,
@@ -166,8 +175,8 @@ export const validateDeclaredMarkLowersAndWarnings = (
         }
       } else {
         if (labelLevelConsumed) continue;
-        if (declared.diagnostics.isEnabled(PlotWarningCode.UnconsumedChannel)) {
-          declared.diagnostics.report({
+        if (diagnostics.isEnabled(PlotWarningCode.UnconsumedChannel)) {
+          diagnostics.report({
             code: PlotWarningCode.UnconsumedChannel,
             channel: `label.${binding.channel}`,
             labelIndex: binding.labelIndex,
@@ -178,6 +187,8 @@ export const validateDeclaredMarkLowersAndWarnings = (
       }
     }
   }
+
+  return validated;
 };
 
 /** 无扁平化分配地遍历归一化输出中的全部条目 */
@@ -197,7 +208,7 @@ export const forEachNormalizedEntry = (
 };
 
 /** 归一化并严格校验 `MarkLowerOutput` 合法性（越界/重复 `itemIndex`、空 `children`、游离 `anchorTarget`） */
-export const normalizeAndValidateOutput = (
+export const finalizeMarkLowerOutput = (
   output: MarkLowerOutput,
   itemCount: number,
   markIndex: number,

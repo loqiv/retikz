@@ -16,8 +16,8 @@ export const requireBuiltinColorSchemeInterpolator: ColorSchemeResolver = name =
   return INTERPOLATOR_BY_COLOR_SCHEME[name as BuiltinPlotColorScheme];
 };
 
-/** 创建优先查找内置配色方案、再查找自定义配色表的解析器；未命中时抛出 `RetikzPlotError` */
-export const createColorSchemeResolver =
+/** 构造优先查找内置配色方案、再查找自定义配色表的解析函数；未命中时抛出 `RetikzPlotError` */
+export const makeColorSchemeResolver =
   (custom?: Record<string, (t: number) => string>): ColorSchemeResolver =>
   name => {
     if (Object.hasOwn(INTERPOLATOR_BY_COLOR_SCHEME, name)) {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getChannelField, getChannelScale } from '../../src/contract';
 import { readPositionValue } from '../../src/providers';
-import { createChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
+import { makeChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
 import {
   collectMarkFields,
   createFieldCollector,
@@ -141,7 +141,7 @@ describe('字段编码的消费', () => {
 
 describe('ChannelMappingCapabilities.direct 与 attribute 契约', () => {
   const buildMapping = (field: string, fieldType?: FieldMeasurementType) =>
-    createChannelMappingCapabilities({
+    makeChannelMappingCapabilities({
       channel: 'weight',
       field,
       fieldType,

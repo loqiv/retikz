@@ -37,12 +37,14 @@ export const reportChannelRowFailure = (
     field,
     labelIndex,
     row,
+    rowIndex,
     raw,
   }: {
     channel: string;
     field?: string;
     labelIndex?: number;
     row: DataRecord;
+    rowIndex?: number;
     raw: unknown;
   },
 ): void => {
@@ -57,6 +59,7 @@ export const reportChannelRowFailure = (
     ...(labelIndex === undefined ? {} : { labelIndex }),
     ...(field === undefined ? {} : { field }),
     row,
+    ...(rowIndex === undefined ? {} : { rowIndex }),
     message: isMissing
       ? `Channel "${channel}" has missing value${field === undefined ? '' : ` from field "${field}"`}`
       : `Channel "${channel}" has invalid value${field === undefined ? '' : ` from field "${field}"`}`,

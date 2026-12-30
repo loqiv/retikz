@@ -20,7 +20,7 @@ import { projectRoleAnchor, resolveDefaultPathBaseline } from '../../../resolve'
 import type { IRPlotPathMark } from '../../../schemas';
 import { PathClosureKind, PathCurve } from '../../../schemas';
 import { expandStepVertices2D, pointsToCompiledPathCurve } from './path-curve';
-import type { CompiledPathCurve } from './types';
+import type { CompiledPathCurve, CompiledPathSegment } from './types';
 
 /** 携带面板局部行索引与稳定 0-based 展平行出现位置的数据行包装（避免重复行对象引用导致代表行诊断或部分发射过滤丢失） */
 export type IndexedPathRow = Readonly<{
@@ -31,20 +31,6 @@ export type IndexedPathRow = Readonly<{
 
 /** 路径单段有序数据行 */
 export type PathRowSegment = Array<IndexedPathRow>;
-
-/** 路径分段编译产物（纯领域曲线，无 Core `IRStep`） */
-export type CompiledPathCurveSegment = Readonly<{
-  /** 本段对应的数据行 */
-  rows: Array<DataRecord>;
-  /** 本段各顶点在当前面板数据源中的 0-based 局部行索引 */
-  rowIndices: ReadonlyArray<number>;
-  /** 本段代表行的 0-based 展平出现索引 */
-  representativeRowIndex?: number;
-  /** 本段生成的纯领域曲线表示 */
-  curve: CompiledPathCurve;
-  /** 是否为跨缺值连接桥段 */
-  bridgesNulls?: boolean;
-}>;
 
 /** 折线分段参数 */
 export type PathLineSegmentationOptions = Readonly<{
@@ -273,18 +259,19 @@ export const buildPathCurve = (
   return pointsToCompiledPathCurve(projectDataVertices(mark, ordered, frame), closed, curve);
 };
 
-const toCurveSegment = (
+/** 将有序行段与已投影曲线封装为标准 `CompiledPathSegment`（可复用外部已提取的 `rows` 避免重复映射） */
+export const buildPathSegment = (
   segmentEntries: PathRowSegment,
   curve: CompiledPathCurve,
-  bridgesNulls?: boolean,
-): CompiledPathCurveSegment => {
+  options?: Readonly<{ rows?: Array<DataRecord>; bridgesNulls?: boolean }>,
+): CompiledPathSegment => {
   const representativeRowIndex = segmentEntries.at(0)?.occurrenceIndex;
   return {
-    rows: segmentEntries.map(entry => entry.row),
+    rows: options?.rows ?? segmentEntries.map(entry => entry.row),
     rowIndices: segmentEntries.map(entry => entry.panelRowIndex),
     ...(representativeRowIndex === undefined ? {} : { representativeRowIndex }),
     curve,
-    ...(bridgesNulls === true ? { bridgesNulls: true } : {}),
+    ...(options?.bridgesNulls === true ? { bridgesNulls: true } : {}),
   };
 };
 
@@ -293,11 +280,11 @@ const buildClosureCurveSegment = (
   segmentEntries: PathRowSegment,
   frame: CoordinateFrame,
   { closure, closed, projection }: Pick<PathClosureSegmentationOptions, 'closure' | 'closed' | 'projection'>,
-): CompiledPathCurveSegment | null => {
+): CompiledPathSegment | null => {
   const segmentRows = segmentEntries.map(entry => entry.row);
   if (closure.kind === PathClosureKind.Cycle) {
     const curve = buildPathCurve(mark, segmentRows, frame, true, projection);
-    return curve === null ? null : toCurveSegment(segmentEntries, curve);
+    return curve === null ? null : buildPathSegment(segmentEntries, curve, { rows: segmentRows });
   }
 
   const curve = mark.properties?.curve ?? PathCurve.Linear;
@@ -326,11 +313,15 @@ const buildClosureCurveSegment = (
     if (bottomForwardCommands === null) {
       const collapsedPoint = findCollapsedScreenPoint(frame, bottomVertices);
       if (collapsedPoint === null) return null;
-      return toCurveSegment(segmentEntries, {
-        kind: 'commands',
-        commands: [...topOpenCommands, { kind: 'line', to: collapsedPoint }, { kind: 'close' }],
-        standaloneFullArc: false,
-      });
+      return buildPathSegment(
+        segmentEntries,
+        {
+          kind: 'commands',
+          commands: [...topOpenCommands, { kind: 'line', to: collapsedPoint }, { kind: 'close' }],
+          standaloneFullArc: false,
+        },
+        { rows: segmentRows },
+      );
     }
 
     const bottomReversedCommands = reversePathCommands(bottomForwardCommands);
@@ -339,7 +330,11 @@ const buildClosureCurveSegment = (
     const combined = appendReturnPathCommands(topOpenCommands, bottomReversedCommands);
     return combined === null || !hasDrawablePathCommands(combined)
       ? null
-      : toCurveSegment(segmentEntries, { kind: 'commands', commands: combined, standaloneFullArc: false });
+      : buildPathSegment(
+          segmentEntries,
+          { kind: 'commands', commands: combined, standaloneFullArc: false },
+          { rows: segmentRows },
+        );
   }
 
   const top = projectDataVertices(mark, segmentRows, frame);
@@ -359,11 +354,19 @@ const buildClosureCurveSegment = (
     const combined = appendReturnPathCommands(topCurve.commands, bottomCurve.commands);
     return combined === null || !hasDrawablePathCommands(combined)
       ? null
-      : toCurveSegment(segmentEntries, { kind: 'commands', commands: combined, standaloneFullArc: false });
+      : buildPathSegment(
+          segmentEntries,
+          { kind: 'commands', commands: combined, standaloneFullArc: false },
+          { rows: segmentRows },
+        );
   }
 
   if (topCurve.kind === 'smooth' && bottomCurve.kind === 'smooth') {
-    return toCurveSegment(segmentEntries, { kind: 'smoothClosure', top: topCurve, bottom: bottomCurve });
+    return buildPathSegment(
+      segmentEntries,
+      { kind: 'smoothClosure', top: topCurve, bottom: bottomCurve },
+      { rows: segmentRows },
+    );
   }
 
   return null;
@@ -398,7 +401,7 @@ export const buildLineCurveSegments = (
   entries: Array<IndexedPathRow>,
   frame: CoordinateFrame,
   { closed, projection, onSkippedRow }: PathLineSegmentationOptions,
-): Array<CompiledPathCurveSegment> => {
+): Array<CompiledPathSegment> => {
   const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
   if (!closed && connectNulls) {
     const runs = splitRowsByProjectability(
@@ -407,44 +410,30 @@ export const buildLineCurveSegments = (
       false,
       onSkippedRow,
     );
-    const segments: Array<CompiledPathCurveSegment> = [];
+    const segments: Array<CompiledPathSegment> = [];
 
     for (const [index, run] of runs.entries()) {
       if (index > 0) {
         const previous = runs[index - 1];
         const bridgeEntries = [previous[previous.length - 1], run[0]];
-        const curve = buildPathCurve(
-          mark,
-          bridgeEntries.map(entry => entry.row),
-          frame,
-          false,
-          projection,
-        );
-        if (curve !== null) segments.push(toCurveSegment(bridgeEntries, curve, true));
+        const bridgeRows = bridgeEntries.map(entry => entry.row);
+        const curve = buildPathCurve(mark, bridgeRows, frame, false, projection);
+        if (curve !== null)
+          segments.push(buildPathSegment(bridgeEntries, curve, { rows: bridgeRows, bridgesNulls: true }));
       }
 
-      const curve = buildPathCurve(
-        mark,
-        run.map(entry => entry.row),
-        frame,
-        false,
-        projection,
-      );
-      if (curve !== null) segments.push(toCurveSegment(run, curve));
+      const runRows = run.map(entry => entry.row);
+      const curve = buildPathCurve(mark, runRows, frame, false, projection);
+      if (curve !== null) segments.push(buildPathSegment(run, curve, { rows: runRows }));
     }
 
     return segments;
   }
 
   return buildPathRowSegments(mark, entries, frame, undefined, onSkippedRow).flatMap(segmentEntries => {
-    const curve = buildPathCurve(
-      mark,
-      segmentEntries.map(entry => entry.row),
-      frame,
-      closed,
-      projection,
-    );
-    return curve === null ? [] : [toCurveSegment(segmentEntries, curve)];
+    const segmentRows = segmentEntries.map(entry => entry.row);
+    const curve = buildPathCurve(mark, segmentRows, frame, closed, projection);
+    return curve === null ? [] : [buildPathSegment(segmentEntries, curve, { rows: segmentRows })];
   });
 };
 
@@ -454,7 +443,7 @@ export const buildClosureCurveSegments = (
   entries: Array<IndexedPathRow>,
   frame: CoordinateFrame,
   { closure, closed, projection, onSkippedRow }: PathClosureSegmentationOptions,
-): Array<CompiledPathCurveSegment> =>
+): Array<CompiledPathSegment> =>
   buildPathRowSegments(mark, entries, frame, closure, onSkippedRow).flatMap(segmentEntries => {
     const segment = buildClosureCurveSegment(mark, segmentEntries, frame, { closure, closed, projection });
     return segment === null ? [] : [segment];
