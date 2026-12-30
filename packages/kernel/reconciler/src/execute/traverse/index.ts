@@ -1,15 +1,22 @@
+export {
+  createTreePositionContext,
+  filterUnambiguousAlignmentGuides,
+  recordPrimitiveZIndex,
+  transformAlignmentGuides,
+} from './_shared';
+export type { CompositeElementDispatcher, RetainedProbeOutput, TreeOutputState } from './_shared';
 export type { CompositeMemoSlot, CompositeOutputList } from './composite';
 export {
   assembleCoordinate,
   assembleNode,
   assemblePaths,
   canDrawLiteralPath,
-  findNodeMeasurement,
   createNodeCompileContext,
   createNodeResolveContext,
-  measuredPath,
   createPathCompileContext,
   createPathResolveContext,
+  findNodeMeasurement,
+  measuredPath,
   queuePathChild,
   resolveCoordinateInput,
 } from './leaf';
@@ -26,11 +33,4 @@ export {
   slicePostTransforms,
 } from './scope';
 export type { ScopeExecutionSteps } from './scope';
-export {
-  createTreePositionContext,
-  recordPrimitiveZIndex,
-  filterUnambiguousAlignmentGuides,
-  transformAlignmentGuides,
-} from './_shared';
-export type { CompositeElementDispatcher, RetainedProbeOutput, TreeOutputState } from './_shared';
 export * from './subtree';

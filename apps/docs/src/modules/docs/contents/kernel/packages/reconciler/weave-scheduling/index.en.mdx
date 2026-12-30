@@ -85,7 +85,7 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={215}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
+During initial compilation, each path is a **consumer** and node `A` is a **producer**. Both paths look up `a` via `NamespaceStack.lookupReference` (backed by `BindingFlow.lookup` in incremental mode), but with different read granularities (`ReferenceReadKind`): the explicit center anchor passes `{ anchor: 'center', boundary: undefined }`, whereas the implicit boundary connection passes `'boundary'`. Rather than guessing dependencies from static IR fields, Weave wraps compilation in <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={110}>`observeReferences`</ApiSourceLink> to record every actual lookup performed.
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 

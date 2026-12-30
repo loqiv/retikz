@@ -133,7 +133,7 @@ export const prepareScopeExecution = (
     state: frameState,
   } = frame;
 
-  const irPath = buildCompileChildPath(locatorPrefix, index);
+  const irPath = generatedOccurrence ? generatedOccurrence.sourcePath : buildCompileChildPath(locatorPrefix, index);
   // 生成 Scope 在此仅核对自身属性，不因外壳命中而跳过子项
   const canon =
     resolvedScope ??

@@ -1,10 +1,7 @@
 import type { CanonicalScopeInheritance } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 
-/**
- * 比较两份作用域继承环境是否等价
- * @description 比较主题及其类表，再比较含复合通道的作用域累积值和最终默认值，避免 reset 后的差异被合并结果掩盖
- */
+/** 比较两份作用域继承环境（主题、类表、作用域累积值与最终默认值）是否等价，避免 reset 差异被合并结果掩盖 */
 export const isInheritanceEqual = (
   previous: CanonicalScopeInheritance | undefined,
   current: CanonicalScopeInheritance | undefined,
