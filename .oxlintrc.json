@@ -227,11 +227,11 @@
             "allowExportNames": [
               "AnimationModeContext",
               "RendererModeContext",
-              "ThemeContext",
               "useAnimationMode",
               "useDefaultAnimationEnabled",
               "useRendererMode",
               "useTheme",
+              "useThemeLayers",
               "useThemeDefinitions",
               "mergeThemeDefinitions"
             ]

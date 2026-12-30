@@ -1,5 +1,5 @@
 import type { CoreProviderContribution } from '@retikz/core';
-import type { PlotsLoweringOptions, PlotDataPreparationOptions } from '@retikz/plot';
+import type { PlotLowerOptions, PlotDataPreparationOptions } from '@retikz/plot';
 import { preparePlotData } from '@retikz/plot';
 import { ZodError } from 'zod';
 
@@ -27,7 +27,7 @@ export const prepareChartData = async <TSource = never>(
   source: IRChartSource,
   request: PlotDataPreparationOptions<TSource>,
   contribution: CoreProviderContribution,
-  lowerOptions: PlotsLoweringOptions = {},
+  lowerOptions: PlotLowerOptions = {},
 ) => {
   let registry = recipeRegistryCache.get(contribution);
   if (registry === undefined) {
@@ -57,7 +57,7 @@ export const prepareChartData = async <TSource = never>(
   }
   const resolution = resolveSelectedChartPlot(parsed, {
     recipe: selectChartRecipe(parsed, registry),
-    runtime: registry.runtime,
+    registries: registry.registries,
   });
 
   return preparePlotData(resolution.plot, request, lowerOptions);

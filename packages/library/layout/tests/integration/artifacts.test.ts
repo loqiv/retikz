@@ -476,7 +476,7 @@ describe('布局编译产物', () => {
       const observedGuides: Array<unknown> = [];
       const wrapped = {
         ...sample.definition,
-        compose: (node: never, selected: CompositeLayout<never>, context: CompositeOutputContext) => {
+        compose: (node: never, selected: CompositeLayout<never>, context: CompositeOutputContext<never>) => {
           const measure = vi.spyOn(context, 'measureVisualBounds');
           const result = sample.definition.compose(node, selected, context);
           visualReads += measure.mock.calls.length;

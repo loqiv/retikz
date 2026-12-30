@@ -1,22 +1,22 @@
 export type { PlotExtensionAuthoringResolution } from './build-plot-spec';
 export { normalizePlotAuthoring, normalizePlotExtensionDeclarations } from './build-plot-spec';
 export type {
-  PlotBuildOptions,
-  PlotDeclarationScopeContext,
   InputPlotCoordinate,
+  LabelResolverByMarkId,
   MarkTransformShortcutContext,
   MarkTransformShortcutDefinition,
+  PlotAuthoringBindings,
   PlotAuthoringContext,
   PlotAuthoringDeclaration,
   PlotAuthoringDeclarations,
-  PlotAuthoringRuntime,
   PlotAuthoringRuntimeSource,
-  PlotView,
+  PlotBuildOptions,
   PlotDeclarationCollection,
   PlotDeclarationKind,
+  PlotDeclarationScopeContext,
   PlotDeclarationSource,
   PlotMemberFragment,
-  LabelResolverByField,
+  PlotView,
   ScaffoldTrack,
 } from './contracts';
 export type {
@@ -32,7 +32,6 @@ export type {
   InputPlotCoreNodeChannels,
   InputPlotCorePathChannels,
   InputPlotDatumLabel,
-  InputPlotFieldName,
   InputPlotIntervalMark,
   InputPlotLinkMark,
   InputPlotLinkWay,

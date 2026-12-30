@@ -56,7 +56,7 @@ import {
 import { ZodError } from 'zod';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
-import type { Diagnostic } from './error.js';
+import type { CliDiagnostic } from './error.js';
 import { CLI_COMPOSITE_NAMESPACES, isCliInputError } from './packages.js';
 import { measureText, measurer } from './text-measure.js';
 import type { TextMeasurerKind } from './text-measure.js';
@@ -78,7 +78,7 @@ export interface PreparedDiagram {
   /** 编译产出的渲染无关 Scene */
   scene: Scene;
   /** 编译阶段产生的结构化告警 */
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
   /** 生效的主题模式 */
   theme: ThemeMode;
   /** 当前使用的文本度量器标识 */
@@ -184,16 +184,16 @@ const isPath = (value: unknown): value is Array<string | number> =>
 
 const isRootTypeMismatch = (issue: SchemaIssue): boolean => issue.path.length === 0 && issue.code === 'invalid_type';
 
-const pathDepth = (item: Diagnostic): number => (item.path ? item.path.split('/').length : 0);
+const pathDepth = (item: CliDiagnostic): number => (item.path ? item.path.split('/').length : 0);
 
 /** 按 union 分支排除根类型或判别字段不匹配的分支，保留命中分支的真实字段路径 */
 const locateIssues = (
   issue: SchemaIssue,
   input: unknown,
   parent: ReadonlyArray<PropertyKey> = [],
-): Array<Diagnostic> => {
+): Array<CliDiagnostic> => {
   const path = [...parent, ...issue.path];
-  const fallback: Diagnostic = {
+  const fallback: CliDiagnostic = {
     code: issue.code === 'invalid_type' ? 'IR_TYPE' : 'IR_SCHEMA',
     path: pointer(path),
     message: summarizeUnionTypeMismatch(issue, input, path) ?? issue.message,
@@ -238,7 +238,7 @@ const locateIssues = (
   return [fallback];
 };
 
-const createInputError = (diagnostics: ReadonlyArray<Diagnostic>, cause?: unknown): RetikzCliError =>
+const createInputError = (diagnostics: ReadonlyArray<CliDiagnostic>, cause?: unknown): RetikzCliError =>
   new RetikzCliError({
     code: RetikzCliErrorCode.Input,
     message: diagnostics.map(issue => issue.message).join('; '),
@@ -387,7 +387,7 @@ const compileIR = (
       failure = failure.cause;
     }
     if (isCliInputError(failure)) {
-      const diagnostic: Diagnostic = { code: failure.code, message: failure.message };
+      const diagnostic: CliDiagnostic = { code: failure.code, message: failure.message };
       const path = failure.details.fieldPath;
       if (isPath(path)) {
         diagnostic.path = pointer(path);

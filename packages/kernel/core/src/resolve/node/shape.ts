@@ -13,7 +13,7 @@ import { resolveRadiusToken } from '../theme-tokens';
 import type { CanonicalNodeShape } from './types';
 
 /** 节点形状解析所需的输入与缩放参数 */
-type InputNodeShapeResolve = {
+type InputNodeShapeResolution = {
   /** 待解析节点 */
   node: Pick<IRNode, 'shape'>;
   /** 形状定义注册表 */
@@ -92,7 +92,7 @@ export const materializeShapeCornerRadius = (
     : rawParams;
 
 /** 查找节点形状定义、解析参数并在提供 `scaleParams` 时执行节点缩放；未提供 `scaleParams` 时保持参数不变 */
-export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
+export const resolveNodeShape = (input: InputNodeShapeResolution): CanonicalNodeShape => {
   const { node, shapeRegistry, scaleX, scaleY, irPath = [], theme = DEFAULT_CANONICAL_THEME } = input;
   const { type: shapeName, params: rawShapeParams } = resolveNodeShapePreset(node.shape);
   const shapeParamsPath = [...irPath, 'shape', 'params'];

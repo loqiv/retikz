@@ -48,7 +48,7 @@ export type InputTextBlockMeasurement = Readonly<
     text: IRTextBlock;
     /** 块级字体覆盖；省略字段继承当前作用域默认节点字体，并按根字号解析相对单位 */
     font?: IRFont;
-    /** 显式行高（user units）；省略时继承当前作用域默认节点行高，仍省略时回退为有效字号的 1.2 倍 */
+    /** 显式行高（user units）；省略时继承当前作用域默认节点行高，仍省略时回退为有效字号乘以 `theme.tokens.font.lineHeight`（默认 `1.2`） */
     lineHeight?: number;
     /** 自动折行与溢出处理的宽度上限（user units）；省略时继承当前作用域默认节点宽度上限 */
     maxTextWidth?: number;

@@ -104,6 +104,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 
 - zh / en 必须同步，zh 是 source of truth。
 - 内部等价重构、测试、工具脚本、notes / `.agents`、不影响公开 DSL 或 IR schema 的性能优化通常不需要同步文档。
+- 改动、重命名或拆分被 `apps/docs` `<ApiSourceLink>` 引用的源码文件后，即使属于内部重构，也须同步对应链接路径与行号并验证 `pnpm --filter @retikz/docs run check:static`。
 
 判断口诀：如果用户按现有文档会写出与新代码不一致的代码，就必须更新文档。
 

@@ -6,7 +6,7 @@
 
 Configure a shared origin and label, positive and negative axis lengths, arrows and regular or custom ticks.
 
-Maps directly to the Axes input from @retikz/standard/presentation.
+Maps directly to `AxesOptions` from `@retikz/standard-vanilla/presentation` for configuring the shared origin, axis lengths, arrows, ticks, grid, and labels.
 
 <DocTabs defaultValue="members">
 
@@ -43,10 +43,10 @@ Maps directly to the Axes input from @retikz/standard/presentation.
 
 ```ts
 export declare const Axes: {
-  (props: Omit<InputAxes, 'key'> & { readonly itemKey?: string | undefined }, context?: any): React.ReactNode;
+  (props: Omit<InputAxesConfig, 'key'> & { readonly itemKey?: string | undefined }, context?: any): React.ReactNode;
 };
 
-export type AxesProps = WithReactItemKey<InputAxes>;
+export type AxesProps = WithReactItemKey<AxesOptions>;
 ```
 
 </DocTab>
@@ -55,15 +55,15 @@ export type AxesProps = WithReactItemKey<InputAxes>;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"axesInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={12}>axesInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"axesInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={15}>axesInputEmbedAdapter</ApiSourceLink>
 
-Converts InputAxes into a composite and collects dependencies during normalization.
+Converts `AxesOptions` into a composite and collects dependencies during normalization.
 
 ```ts
 export declare const axesInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputAxes,
+    props: InputAxesConfig,
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -71,7 +71,7 @@ export declare const axesInputEmbedAdapter: {
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"axes"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={26}>axes</ApiSourceLink>
+#### <ApiSourceLink label={"axes"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={29}>axes</ApiSourceLink>
 
 The embed is expanded by axesInputEmbedAdapter during normalization.
 
@@ -81,10 +81,10 @@ The embed is expanded by axesInputEmbedAdapter during normalization.
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature        | Description                                |
-| ---------- | ------- | ----------------------- | ------------------------------------------ |
-| Parameters | `input` | `InputAxes`             | Origin, axis ticks and scope options       |
-| Returns    | —       | `InputEmbed<InputAxes>` | Axes embed usable as a Vanilla scene child |
+| Category   | Name      | Type / signature          | Description                                |
+| ---------- | --------- | ------------------------- | ------------------------------------------ |
+| Parameters | `options` | `AxesOptions`             | Origin, axis ticks and scope options       |
+| Returns    | —         | `InputEmbed<AxesOptions>` | Axes embed usable as a Vanilla scene child |
 
 </ApiTable>
 
@@ -93,17 +93,58 @@ The embed is expanded by axesInputEmbedAdapter during normalization.
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const axes: (input: InputAxes) => InputEmbed<InputAxes>;
+export declare const axes: (options: AxesOptions) => InputEmbed<AxesOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputAxes"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={17}>InputAxes</ApiSourceLink>
+#### <ApiSourceLink label={"AxesOptions"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={9}>AxesOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member            | Type                                                                                                                                          | Default                            | Description                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`     | `InputAxesConfig['animations']`                                                                                                               | —                                  | Animate the group without affecting layout or propagating tracks to children.                                                                  |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —                                  | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —                                  | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `defaults?`       | `InputAxesConfig['defaults']`                                                                                                                 | —                                  | Named descendant defaults and their inheritance barrier.                                                                                       |
+| `id?`             | `string`                                                                                                                                      | —                                  | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
+| `key?`            | `string`                                                                                                                                      | —                                  | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
+| `localNamespace?` | `false \| true`                                                                                                                               | —                                  | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —                                  | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
+| `origin?`         | `InputAxesConfig['origin']`                                                                                                                   | `{"position":[0,0],"label":false}` | Use origin.position for explicit origin coordinates. The x and y fields are axis objects, not coordinates.                                     |
+| `paintOnly?`      | `true`                                                                                                                                        | —                                  | Draw without publishing names or layout contributions.                                                                                         |
+| `pointerEvents?`  | `"none"`                                                                                                                                      | —                                  | Disable pointer targeting without changing layout.                                                                                             |
+| `position?`       | `InputAxesConfig['position']`                                                                                                                 | `[0,0]`                            | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
+| `transforms?`     | `InputAxesConfig['transforms']`                                                                                                               | —                                  | Local transforms on all children; the last item acts first.                                                                                    |
+| `x`               | `InputAxesConfig['x']`                                                                                                                        | —                                  | Horizontal axis configuration and its perpendicular grid projection.                                                                           |
+| `y`               | `InputAxesConfig['y']`                                                                                                                        | —                                  | Vertical axis configuration and its perpendicular grid projection.                                                                             |
+| `zIndex?`         | `number`                                                                                                                                      | —                                  | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
+export type AxesOptions = InputAxesConfig;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"InputAxesConfig"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={17}>InputAxesConfig</ApiSourceLink>
+
+```ts
+export type InputAxesConfig = Omit<IRAxes, 'namespace' | 'type'>;
 ```
 
 #### <ApiSourceLink label={"createAxes"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={40}>createAxes</ApiSourceLink>
@@ -114,10 +155,10 @@ export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description                                         |
-| ---------- | ------- | ---------------- | --------------------------------------------------- |
-| Parameters | `input` | `InputAxes`      | Origin, axes and scope options                      |
-| Returns    | —       | `IRAxes`         | Composite with the standard namespace and axes type |
+| Category   | Name    | Type / signature  | Description                                         |
+| ---------- | ------- | ----------------- | --------------------------------------------------- |
+| Parameters | `input` | `InputAxesConfig` | Origin, axes and scope options                      |
+| Returns    | —       | `IRAxes`          | Composite with the standard namespace and axes type |
 
 </ApiTable>
 
@@ -126,7 +167,7 @@ export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createAxes: (input: InputAxes) => IRAxes;
+export declare const createAxes: (input: InputAxesConfig) => IRAxes;
 ```
 
 </DocTab>

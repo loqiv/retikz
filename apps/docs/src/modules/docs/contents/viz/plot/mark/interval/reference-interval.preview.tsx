@@ -8,7 +8,7 @@ import type { ReferenceCoordinate } from '../shared/reference-coordinate';
 /** 图元位置试验场参数 */
 export type ReferenceIntervalValues = {
   coordinate: ReferenceCoordinate;
-  connection: 'coordinate' | 'straight';
+  projection: 'coordinate' | 'screen';
   startCategory: string;
   endCategory: string;
   from: number;
@@ -41,7 +41,7 @@ export const ReferenceIntervalPreview: FC<ReferenceIntervalValues> = values => (
           },
         }}
         properties={{
-          connection: values.connection,
+          projection: values.projection,
           fill: 'dodgerblue',
           opacity: { overall: values.opacity },
           stroke: 'dodgerblue',

@@ -22,7 +22,7 @@ import type { FlexGroup } from './resolve';
 import { FlexLayoutDirection } from './schema';
 
 /** 执行 Flex 子项最终测量与定位所需的上下文、行状态与测量缓存 */
-type FlexItemPlacementParams<TResult extends ItemGeometry> = Readonly<{
+type InputFlexItemPlacement<TResult extends ItemGeometry> = Readonly<{
   /** 当前复合组件的编译上下文 */
   context: GroupDemand<TResult>;
   /** 已补全默认值的 Flex 容器配置 */
@@ -54,7 +54,7 @@ export const placeFlexItems = <TResult extends ItemGeometry>({
   mainGap,
   crossResults,
   crossProposalFor,
-}: FlexItemPlacementParams<TResult>): Array<PlacedFlexItem<TResult>> => {
+}: InputFlexItemPlacement<TResult>): Array<PlacedFlexItem<TResult>> => {
   const placedSlots: Array<PlacedFlexItem<TResult> | undefined> = Array.from({ length: measured.length });
   const mainReverse =
     node.direction === FlexLayoutDirection.RowReverse || node.direction === FlexLayoutDirection.ColumnReverse;

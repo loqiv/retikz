@@ -87,7 +87,7 @@ Layout 只设置 `{ mode: 'light' }` 时，仍能保留外层选择的 `clean` �
 
 <ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemes" path="packages/kernel/core/src/resolve/theme.ts" startLine={127}>`mergeThemes`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
+最终主题中的 `name: 'clean'` 来自 Provider，`mode: 'light'` 来自 Layout。若输入场景也提供主题，它会先覆盖 Provider，再接受 Layout 的覆盖。合并过程由 <ApiSourceLink label="mergeThemes" path="packages/kernel/core/src/resolve/theme.ts" startLine={123}>`mergeThemes`</ApiSourceLink> 逐层只写入已提供的字段，嵌套 ThemeProvider 也复用这套规则。
 
 合并主题和设置宿主页面样式是两个问题。`theme` 既承载全局抽象 Token（`tokens` / `dark`），也承载全图图元默认样式（`defaults`），`ThemeProvider` 与 `<Layout theme>` 会逐字段递归合并它们；而宿主 `style` 控制的是外层 SVG / Canvas 的页面 CSS：
 

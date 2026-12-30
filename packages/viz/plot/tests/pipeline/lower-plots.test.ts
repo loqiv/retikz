@@ -2,7 +2,7 @@ import type { IRNode, IRPaint, IRPath, IRScope } from '@retikz/core';
 import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { PlotLayerZIndex } from '../../src/pipeline/layer';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
@@ -57,14 +57,14 @@ const pointSpec = (): IRPlot =>
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options?: PlotsLoweringOptions,
+  options?: PlotLowerOptions,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 /** 取第一个 mark 图层 scope（外层 plot scope 的第一个子 scope） */
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options?: PlotsLoweringOptions,
+  options?: PlotLowerOptions,
 ): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
 
 const isScope = (value: unknown): value is IRScope =>
@@ -111,7 +111,7 @@ const nodeHeight = (node: IRNode): number => {
   return size?.height ?? size?.default ?? 0;
 };
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const sharedCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
 

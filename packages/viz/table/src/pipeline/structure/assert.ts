@@ -1,4 +1,4 @@
-import type { TableStructureContext, TableStructureOutput } from '../../contract/structure';
+import type { TableStructureContext, TableStructureDescriptor } from '../../contract/structure';
 import { RetikzTableError } from '../../error';
 import type { IRManualTableStructure } from '../../schemas';
 import { TableCellLocation, TableCellRole, TableRowKind } from '../../schemas';
@@ -20,20 +20,20 @@ const assertUniqueIds = (owner: string, values: ReadonlyArray<{ id?: string }>):
 };
 
 /** 校验表格结构定义产出的行列标识唯一性、坐标范围、来源一致性与跨度不重叠约束，违规时抛出错误 */
-export const assertTableStructureOutput = (
-  output: TableStructureOutput,
+export const assertTableStructureDescriptor = (
+  descriptor: TableStructureDescriptor,
   source: TableStructureValidationSource,
   data: TableStructureContext['data'],
 ): void => {
-  assertUniqueIds('row', output.rows);
-  assertUniqueIds('column', output.columns);
+  assertUniqueIds('row', descriptor.rows);
+  assertUniqueIds('column', descriptor.columns);
 
-  const occupancy = Array.from({ length: output.rows.length }, () =>
-    Array.from<{ cellIndex: number; cellId?: string } | undefined>({ length: output.columns.length }),
+  const occupancy = Array.from({ length: descriptor.rows.length }, () =>
+    Array.from<{ cellIndex: number; cellId?: string } | undefined>({ length: descriptor.columns.length }),
   );
   const sourceIndices = new Set(data?.sourceIndices ?? []);
 
-  for (const [rowIndex, row] of output.rows.entries()) {
+  for (const [rowIndex, row] of descriptor.rows.entries()) {
     const rowLabel = row.id === undefined ? `at index ${rowIndex}` : `"${row.id}"`;
     if (row.kind === TableRowKind.ColumnHeader && row.sourceIndex !== undefined) {
       throw new RetikzTableError(`columnHeader row ${rowLabel} cannot declare sourceIndex`);
@@ -44,14 +44,15 @@ export const assertTableStructureOutput = (
     }
   }
 
-  for (const [cellIndex, cell] of output.cells.entries()) {
+  for (const [cellIndex, cell] of descriptor.cells.entries()) {
     const cellLabel = cell.id === undefined ? `at index ${cellIndex}` : `"${cell.id}"`;
-    if (cell.row >= output.rows.length) throw new RetikzTableError(`Cell ${cellLabel} row ${cell.row} is out of range`);
-    if (cell.column >= output.columns.length) {
+    if (cell.row >= descriptor.rows.length)
+      throw new RetikzTableError(`Cell ${cellLabel} row ${cell.row} is out of range`);
+    if (cell.column >= descriptor.columns.length) {
       throw new RetikzTableError(`Cell ${cellLabel} column ${cell.column} is out of range`);
     }
 
-    const row = output.rows[cell.row];
+    const row = descriptor.rows[cell.row];
     const isHeader = row.kind === TableRowKind.ColumnHeader;
     const expectedLocation = isHeader ? TableCellLocation.ColumnHeader : TableCellLocation.Body;
     const expectedRole = isHeader ? TableCellRole.ColumnHeader : TableCellRole.Data;
@@ -99,12 +100,12 @@ export const assertTableStructureOutput = (
 
     const rowSpan = cell.span?.rows ?? 1;
     const columnSpan = cell.span?.columns ?? 1;
-    if (cell.row + rowSpan > output.rows.length || cell.column + columnSpan > output.columns.length) {
+    if (cell.row + rowSpan > descriptor.rows.length || cell.column + columnSpan > descriptor.columns.length) {
       throw new RetikzTableError(`Cell ${cellLabel} span range is out of bounds`);
     }
 
     for (let rowIndex = cell.row; rowIndex < cell.row + rowSpan; rowIndex += 1) {
-      if (output.rows[rowIndex].kind !== row.kind) {
+      if (descriptor.rows[rowIndex].kind !== row.kind) {
         throw new RetikzTableError(`Cell ${cellLabel} span crosses row kind at row ${rowIndex}`);
       }
 
@@ -124,5 +125,5 @@ export const assertTableStructureOutput = (
     }
   }
 
-  assertUniqueIds('cell', output.cells);
+  assertUniqueIds('cell', descriptor.cells);
 };

@@ -17,7 +17,7 @@ import type {
   IRPlotMark,
   IRPlotPartitionDimension,
   IRPlotScaleOperation,
-  PositionScalePolicy,
+  PositionScaleDescriptor,
 } from '@retikz/plot';
 import type { ZodType } from 'zod';
 
@@ -25,9 +25,9 @@ import type { IRChartSource } from '../schemas';
 import type { ChartMarkBinding } from './mark';
 
 /** 编码解析阶段使用的 Definition 注册表 */
-export type ChartEncodingRuntime = Readonly<{
-  /** 自定义数学映射在位置坐标轴上的消费策略 */
-  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
+export type ChartEncodingRegistries = Readonly<{
+  /** 自定义位置比例尺描述符 */
+  positionScaleDescriptors?: Readonly<Record<string, PositionScaleDescriptor>>;
   /** Data 与 Plot 变换定义注册表 */
   transforms: ReadonlyMap<string, AnyDataTransformDefinition>;
 
@@ -101,13 +101,13 @@ export type ChartEncodingResolveContext<TSource extends IRChartSource = IRChartS
   /** 已通过精确 schema 校验的配方字段映射对象 */
   encodings: TSource['recipe']['encodings'];
   /** 与 Plot lowering 一致的 Definition 注册表 */
-  runtime: ChartEncodingRuntime;
+  registries: ChartEncodingRegistries;
 }>;
 
 /** recipe 在最终 Chart semantic marks 已确定后补齐 scale 默认值的窄上下文 */
 export type ChartScaleDefaultsResolveContext = Readonly<{
   /** 编码解析与默认值阶段共用的运行时注册表 */
-  runtime: ChartEncodingRuntime;
+  registries: ChartEncodingRegistries;
 
   /** 为参与 scale 默认约束的最终 mark 提供稳定 Plot identity */
   identifyMark: (index: number) => string;
@@ -139,7 +139,7 @@ export type ChartGuideDefaultsResolveContext = Readonly<{
   /** recipe 与 Plot extension 合并后的 guides */
   guides: ReadonlyArray<IRPlotGuide>;
   /** 与 Plot lowering 共享的 Definition 注册表 */
-  runtime: ChartEncodingRuntime;
+  registries: ChartEncodingRegistries;
 }>;
 
 /** Recipe schema 解析后的语义 scaffold */

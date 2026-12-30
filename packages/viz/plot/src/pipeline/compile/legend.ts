@@ -96,8 +96,8 @@ type LegendContentContext = Readonly<{
   fallbackColor: CssColorValue;
 }>;
 
-type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
-type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel' }>;
+type LegendColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
+type LegendChannelBinding = Extract<LegendBindingResolution, { kind: 'channel' }>;
 
 /** 收集所有 mark 在非位置通道上的字段描述符及图例样本默认色 */
 export const collectChannelDescriptors = (
@@ -256,7 +256,7 @@ const entryLabelOf = (value: unknown, index: number, edges: ReadonlyArray<number
     : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' });
 
 const compileColorLegendContent = (
-  binding: ResolvedColorBinding,
+  binding: LegendColorBinding,
   ctx: LegendContentContext,
 ): CompiledLegendContent | null => {
   const { descriptor, layers } = binding;
@@ -318,7 +318,7 @@ const compileColorLegendContent = (
 };
 
 const compileChannelLegendContent = (
-  binding: ResolvedChannelBinding,
+  binding: LegendChannelBinding,
   ctx: LegendContentContext,
 ): CompiledLegendContent | null => {
   const { descriptor, legendForm, sampleColor, opacityColor } = binding;

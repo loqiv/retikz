@@ -4,7 +4,7 @@ import { literal, strictObject, string } from 'zod';
 import type { IRDataSelectorOperation } from '../../src';
 import {
   BuiltinSelectorOperationKind,
-  DataSelectorTie,
+  DataSelectorTiePolicy,
   DataSortOrder,
   defineDataSelector,
   defineDataSelectorImplementation,
@@ -29,10 +29,10 @@ describe('行选择算子', () => {
       resolveSelectorComputation(operation, DEFAULT_DATA_TRANSFORM_CONTEXT)(rows).map(selection => selection.row.id);
 
     expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value' })).toEqual(['first-min']);
-    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: DataSelectorTie.Last })).toEqual([
-      'last-min',
-    ]);
-    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: DataSelectorTie.All })).toEqual([
+    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: DataSelectorTiePolicy.Last })).toEqual(
+      ['last-min'],
+    );
+    expect(selectIds({ kind: BuiltinSelectorOperationKind.Min, by: 'value', tie: DataSelectorTiePolicy.All })).toEqual([
       'first-min',
       'last-min',
     ]);
@@ -90,13 +90,13 @@ describe('行选择算子', () => {
 
     expect(
       resolveSelectorComputation(
-        { kind: BuiltinSelectorOperationKind.Top, by: 'value', n: 2, tie: DataSelectorTie.All },
+        { kind: BuiltinSelectorOperationKind.Top, by: 'value', n: 2, tie: DataSelectorTiePolicy.All },
         DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows).map(selection => selection.row.id),
     ).toEqual(['high', 'tie-first', 'tie-last']);
     expect(
       resolveSelectorComputation(
-        { kind: BuiltinSelectorOperationKind.Bottom, by: 'value', n: 2, tie: DataSelectorTie.Last },
+        { kind: BuiltinSelectorOperationKind.Bottom, by: 'value', n: 2, tie: DataSelectorTiePolicy.Last },
         DEFAULT_DATA_TRANSFORM_CONTEXT,
       )(rows).map(selection => selection.row.id),
     ).toEqual(['low', 'tie-last']);

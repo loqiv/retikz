@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputQueue } from '@retikz/standard-vanilla/collection';
+import type { QueueOptions } from '@retikz/standard-vanilla/collection';
 import { queueInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
 
@@ -13,17 +13,17 @@ import { QueueItem } from './QueueItem';
  * 队列容器 `Queue` 的组件属性，用于配置队首到队尾的排布方向、两端开放边框、单元格默认样式及元素来源
  * @description 内容来源在 `data`、`items`、`skeleton` 与由 `QueueItem` 组成的 `children` 四者间互斥；四者全部省略时生成空队列，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type QueueProps = LinearCollectionProps<InputQueue>;
+export type QueueProps = LinearCollectionProps<QueueOptions>;
 
-/** 将 `Queue` 组件属性转换为 Vanilla `InputQueue`（透传 `skeleton`/`data`，或收集 `items`/`QueueItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
+/** 将 `Queue` 组件属性转换为 Vanilla `QueueOptions`（透传 `skeleton`/`data`，或收集 `items`/`QueueItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 const createQueueInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { data, items, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as QueueProps);
-  if (skeleton !== undefined) return { ...input, skeleton } satisfies InputQueue;
+  if (skeleton !== undefined) return { ...input, skeleton } satisfies QueueOptions;
   if (data !== undefined)
-    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputQueue;
+    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies QueueOptions;
 
   const collected = createLinearCellsInput(items, children, QueueItem, 'Queue', context.id);
-  const result: InputQueue = {
+  const result: QueueOptions = {
     ...input,
     items: collected.cells,
   };

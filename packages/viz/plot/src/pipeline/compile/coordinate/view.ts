@@ -1,7 +1,12 @@
 import type { ScaleDefinition } from '@retikz/data';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type { AnyCoordinateDefinition, CellGeometry, CoordinateFrame, PositionScalePolicy } from '../../../contract';
+import type {
+  AnyCoordinateDefinition,
+  CellGeometry,
+  CoordinateFrame,
+  PositionScaleDescriptor,
+} from '../../../contract';
 import { coordinateRoleNames, PositionScaleContinuity } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { MarkDataView } from '../../../resolve';
@@ -179,7 +184,7 @@ export const collectMarkPlacementRangesInto = (
         {
           coordinateRegistry: env.coordinateRegistry,
           scaleRegistry: env.registries.scales,
-          positionScalePolicies: env.options.definitions?.positionScalePolicies,
+          positionScaleDescriptors: env.options.definitions?.positionScaleDescriptors,
         },
       );
     }
@@ -227,11 +232,11 @@ const assertPlacementRangeCompatible = (
   {
     coordinateRegistry,
     scaleRegistry,
-    positionScalePolicies,
+    positionScaleDescriptors,
   }: {
     coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-    positionScalePolicies: Readonly<Record<string, PositionScalePolicy>> | undefined;
+    positionScaleDescriptors: Readonly<Record<string, PositionScaleDescriptor>> | undefined;
   },
 ): void => {
   if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
@@ -247,7 +252,7 @@ const assertPlacementRangeCompatible = (
     !Array.isArray(authoredRange) ||
     authoredRange.length !== 2 ||
     !authoredRange.every(value => typeof value === 'number') ||
-    resolvePositionScaleContinuity(scaleOperation, { registry: scaleRegistry, positionScalePolicies }) !==
+    resolvePositionScaleContinuity(scaleOperation, { registry: scaleRegistry, positionScaleDescriptors }) !==
       PositionScaleContinuity.Continuous
   ) {
     return;

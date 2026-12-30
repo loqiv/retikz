@@ -16,6 +16,8 @@ describe('颜色解析等价', () => {
     ['rgba(255 0 0 / 50%)', 'rgb(255 0 0 / 50%)'],
     ['rgb(255, 0, 0, 0.5)', 'rgba(255, 0, 0, 0.5)'],
     ['rgba(255, 0, 0)', '#ff0000'],
+    ['rgb(none 0 0)', '#000000'],
+    ['rgb(255 0 0 / none)', 'rgb(255 0 0 / 0)'],
   ])('%s 与 %s 的中间帧一致', (alias, canonical) => {
     const frame = lerpColorOklch(alias, '#00f', 0.25);
     expect(frame).not.toBe(alias);
@@ -31,7 +33,7 @@ describe('颜色解析等价', () => {
 });
 
 describe('无法解析回退', () => {
-  it.each(['rgb(none 0 0)', 'rgb(255 0 0 / none)', 'oklch(0.5px 0.1 120)', 'currentColor', 'var(--accent)'])(
+  it.each(['rgb(none, 0, 0)', 'rgb(255, 0, 0, none)', 'oklch(0.5px 0.1 120)', 'currentColor', 'var(--accent)'])(
     '%s 与 hex 之间离散切换',
     color => {
       expect(lerpColorOklch(color, '#00f', 0.25)).toBe(color);

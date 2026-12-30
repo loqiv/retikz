@@ -10,7 +10,7 @@ import { compileTestResultWithArtifacts } from '../helpers/compilation';
 it('直接绘图区使用内槽下限，空视觉不随面板内边距平移', () => {
   const drawing: IRScope = { type: 'scope', children: [] };
   const proposal = { ...naturalLayoutProposal, x: { kind: 'range' as const, min: 300 } };
-  const options = resolveLaneDefinitionOptions({});
+  const registries = resolveLaneDefinitionOptions({});
   const definition = defineComposite({
     namespace: 'test',
     type: 'regions',
@@ -19,26 +19,26 @@ it('直接绘图区使用内槽下限，空视觉不随面板内边距平移', (
     layout: (handle, _, ctx) => {
       const selected = ctx.tryLayoutChild(handle, naturalLayoutProposal);
       if (selected.kind === 'failed') return ctx.raise(selected.failure);
-      const resolution = resolveLaneFoundation(
+      const foundation = resolveLaneFoundation(
         { frame: { padding: 12 } },
-        { theme: ctx.theme, laneThemeDefinitions: options.laneThemeDefinitions },
+        { theme: ctx.theme, laneThemeDefinitions: registries.laneThemeDefinitions },
       );
       const measured = layoutLaneFoundation({
-        resolution,
+        foundation,
         drawing,
         selected: selected.result,
         context: ctx,
         request: { kind: 'contribution', axis: 'x', proposal },
-        data: undefined,
+        payload: undefined,
       });
       expect(measured).toEqual({ kind: 'contribution', contribution: { axis: 'x', width: 300 } });
       return layoutLaneFoundation({
-        resolution,
+        foundation,
         drawing,
         selected: selected.result,
         context: ctx,
         request: { kind: 'layout', proposal },
-        data: undefined,
+        payload: undefined,
       });
     },
     compose: (_, { outputInput, allocationBounds }, ctx) => {

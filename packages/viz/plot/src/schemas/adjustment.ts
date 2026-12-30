@@ -83,7 +83,7 @@ export const JitterAdjustmentSchema = strictObject({
 export const CustomAdjustmentSchema = object({
   kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotAdjustment.Jitter, {
     message: 'custom adjustment kind must not collide with a built-in kind',
-  }).describe('Custom adjustment discriminator resolved through PlotsLoweringOptions.definitions.adjustments'),
+  }).describe('Custom adjustment discriminator resolved through PlotLowerOptions.definitions.adjustments'),
 })
   .catchall(JsonValueSchema)
   .describe('Custom JSON-safe position adjustment operation validated by a runtime definition');

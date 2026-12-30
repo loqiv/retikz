@@ -211,9 +211,9 @@ describe('独立编译会话', () => {
   it('full 批次重算未修改节点，auto 保留可复用编译结果', () => {
     const input: IRScene = { ...scene, children: [...scene.children, { type: 'node', id: 'b', position: [20, 0] }] };
     const counts: Array<number> = [];
-    for (const updateStrategy of ['auto', 'full'] as const) {
+    for (const updatePolicy of ['auto', 'full'] as const) {
       const trace = vi.fn();
-      const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, updateStrategy, trace });
+      const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, updatePolicy, trace });
       const initial = session.mount(input);
       const result = session.update({
         patched: [
@@ -232,7 +232,7 @@ describe('独立编译会话', () => {
         owner: 'kernel/reconciler',
         phase: 'update',
         unit: 'element-compile',
-        outcome: updateStrategy === 'full' ? 'full' : 'incremental',
+        outcome: updatePolicy === 'full' ? 'full' : 'incremental',
       });
       session.dispose();
     }

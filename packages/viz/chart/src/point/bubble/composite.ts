@@ -1,4 +1,4 @@
-import type { PlotsLoweringOptions } from '@retikz/plot';
+import type { PlotLowerOptions } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import type { ChartThemeDefinition } from '../../_chart/contract';
@@ -14,7 +14,7 @@ import { bubbleChartDefinition } from './recipe';
  */
 export const createBubbleChartProviderContribution = (
   chartThemeDefinitions: ReadonlyArray<ChartThemeDefinition> = [],
-  lowerOptions: PlotsLoweringOptions = {},
+  lowerOptions: PlotLowerOptions = {},
 ): ChartProviderContribution =>
   createChartProviderContribution({
     family: ChartType.Point,

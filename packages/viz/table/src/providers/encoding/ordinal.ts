@@ -26,16 +26,16 @@ const colorRangeSchema = array(CssColorSchema).min(1);
 /** 按值首次出现顺序映射颜色的内置分类视觉比例尺 */
 export const ORDINAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
   name: BuiltinTableCellVisualScale.OrdinalColor,
-  optionsSchema: strictObject({
+  paramsSchema: strictObject({
     domain: uniqueDomainSchema.optional(),
     range: colorRangeSchema.optional(),
   }),
-  resolve: (options, values, context) => {
+  resolve: (params, values, context) => {
     const domain =
-      options.domain === undefined ? [...new Set(values.filter(value => value !== null))] : [...options.domain];
+      params.domain === undefined ? [...new Set(values.filter(value => value !== null))] : [...params.domain];
     if (domain.length === 0) return undefined;
 
-    const availableRange = options.range ?? context.categoricalColors;
+    const availableRange = params.range ?? context.categoricalColors;
     if (availableRange === undefined) {
       throw new RetikzTableError('ordinal-color requires a range or categorical Table defaults');
     }

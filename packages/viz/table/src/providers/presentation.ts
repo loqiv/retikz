@@ -8,7 +8,7 @@ import { requireCellDefinition, buildCellDefinitionRegistry } from './registry';
 /** 将标量值转为 Core 文本节点的内置单元格呈现器 */
 export const TEXT_CELL_PRESENTATION = defineCellPresentation({
   name: BuiltinTableCellPresentation.Text,
-  optionsSchema: strictObject({}),
+  paramsSchema: strictObject({}),
   present: ({ value }) => ({
     type: 'node',
     position: [0, 0],

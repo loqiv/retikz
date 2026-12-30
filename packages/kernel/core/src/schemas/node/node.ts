@@ -21,6 +21,7 @@ import {
 } from '../style/graphic';
 import { PathFillRuleSchema, SpacingScalarSchema } from '../style/primitives';
 import { TextVisualSchema, TextLayoutSchema, TextBlockSchema } from '../text/text';
+import { ClassValueSchema } from '../theme/class';
 import { BoundarySchema } from './boundary';
 import { NodeLabelSchema } from './label';
 import { ShapeValueSchema } from './shape';
@@ -118,6 +119,7 @@ export const NodeLayoutSchema = strictObject({
 
 /** 节点配置 */
 export const NodeSchema = strictObject({
+  class: ClassValueSchema.optional(),
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   type: literal('node'),
   id: NonBlankStringSchema.optional().describe('Unique ID for referencing this node.'),

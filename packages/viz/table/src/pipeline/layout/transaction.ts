@@ -9,7 +9,7 @@ import type {
   CompositeLayoutRequest,
   CompositeLayoutResult,
   CompositeOutputContext,
-  ResolvedStrokeScale,
+  CanonicalStrokeScale,
 } from '@retikz/core';
 import {
   LayoutAxisProposalKind,
@@ -44,7 +44,7 @@ import type {
 } from '../rule';
 import { presentationInputsOfTableCellPlans, resolveTableCellPlans } from '../rule';
 import { resolveTableStructure } from '../structure';
-import type { TablesLoweringOptions } from '../types';
+import type { TableLowerOptions } from '../types';
 import type { TableBorderCandidateResolution, TableBorderGraph, TableBorderSide } from './border';
 import { buildTableBorderGraph } from './border';
 import { calculateTableCellBox, calculateTableCellContentBox, calculateTableCellOuterSize } from './cell';
@@ -221,7 +221,7 @@ const trackLayoutsOf = (
 const resolveTableDefaults = (
   theme: CompositeLayoutContext['theme'],
   spec: Pick<IRTable, 'layout' | 'defaultTable'> | undefined,
-  tableThemeDefinitions: TablesLoweringOptions['tableThemeDefinitions'] | undefined,
+  tableThemeDefinitions: TableLowerOptions['tableThemeDefinitions'] | undefined,
 ): TableDefaultsResolution => {
   const base = resolveTableThemeDefaults(theme, tableThemeDefinitions);
   const layers: Array<TableDefaultsLayer> = [...base.layers];
@@ -275,7 +275,7 @@ const defaultsSourcePathOf = (
 const parseBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
   masterColor: CssColorValue,
-  strokeScale: ResolvedStrokeScale,
+  strokeScale: CanonicalStrokeScale,
 ): TableBorderCandidateResolution => {
   if (border.kind === TableBorderKind.None) return { kind: 'none', priority: border.priority ?? 0 };
 
@@ -299,7 +299,7 @@ const parseBorderCandidate = (
 const resolveDefaultBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
   masterColor: CssColorValue,
-  strokeScale: ResolvedStrokeScale,
+  strokeScale: CanonicalStrokeScale,
   sourcePath: string,
 ): TableBorderCandidateResolution => ({
   ...parseBorderCandidate({ ...border, priority: -100 }, masterColor, strokeScale),
@@ -310,7 +310,7 @@ const resolveDefaultBorderCandidate = (
 const resolveCellBorders = (
   borders: DeepReadonly<IRTableCellBorders>,
   masterColor: CssColorValue,
-  strokeScale: ResolvedStrokeScale,
+  strokeScale: CanonicalStrokeScale,
   trace?: TableCellAppearanceTrace,
 ): Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>> => ({
   ...Object.fromEntries(
@@ -848,7 +848,7 @@ export const composeTable: CompositeDefinition<
 export const layoutTableTransaction = (
   spec: IRTable,
   datasets: Datasets,
-  options: TablesLoweringOptions,
+  options: TableLowerOptions,
   context: CompositeLayoutContext,
   request: CompositeLayoutRequest,
 ): TableTransactionCompilation => {

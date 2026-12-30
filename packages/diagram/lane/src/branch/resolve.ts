@@ -1,7 +1,7 @@
 import type { IRNode } from '@retikz/core';
 
 import { RetikzLaneError, RetikzLaneErrorCode } from '../errors';
-import type { InputBranchLayout } from './contract';
+import type { CanonicalBranchLayoutConfig } from './contract';
 import type { IRBranchDiagram } from './schema';
 import { BranchLayoutIntentSchema, BranchNodeLayoutSchema, BranchNodeSchema } from './schema';
 
@@ -17,7 +17,7 @@ export type CanonicalBranchDiagram = Readonly<{
     }
   >;
   /** 已补全方向与净间距默认值的布局配置 */
-  layout: InputBranchLayout['layout'];
+  layout: CanonicalBranchLayoutConfig;
 }>;
 
 const DEFAULT_NODE_SHAPE = BranchNodeSchema.shape.shape.parse(undefined);

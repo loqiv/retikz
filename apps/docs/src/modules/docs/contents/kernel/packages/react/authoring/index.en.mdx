@@ -12,7 +12,7 @@ Every Kernel primitive component is a side-effect-free function component that r
 | Group      | Component      | Props type                    | Purpose                                                                                                                               |
 | ---------- | -------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Coordinate | `<Coordinate>` | `CoordinateProps`             | Named anchor point derived from `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`; emits no visual geometry and has no event props |
-| Scope      | `<Scope>`      | `ScopeProps`                  | Local scope supporting cascading `defaults`, local `theme`, transforms, clipping, and hydration events                                |
+| Scope      | `<Scope>`      | `ScopeProps`                  | Local scope supporting cascading `defaults`, `className`, transforms, clipping, and hydration events                                  |
 | Node       | `<Node>`       | `NodeProps`                   | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                                                |
 |            | `<Text>`       | `TextProps`                   | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                                                 |
 |            | `<NodeLabel>`  | `NodeLabelProps`              | Declarative label attached to `<Node>` with content passed as `children`                                                              |
@@ -22,6 +22,8 @@ Every Kernel primitive component is a side-effect-free function component that r
 |            | `<StepLabel>`  | `StepLabelProps`              | Segment label inside a `<Step>`; `children` must be a `string`                                                                        |
 
 When wrapping Kernel primitives in custom helpers, import these prop types directly from `@retikz/react`. `<Step>` also exports individual branch prop types by `kind` (such as `LineStepProps`, `CurveStepProps`, and `ArcStepProps`; see [Step](/kernel/components/path/step) for the full list).
+
+`<Node>`, `<Path>`, `<Draw>`, and `<Scope>` also expose `className?: string | Array<string>` (`<Coordinate>` omits it), mapped to Core IR `class` during collection. This prop participates solely in Retikz `theme.classes` cascading and `ScenePrimitiveBase.classes` semantic tags—strictly separated from the host DOM `<Layout className>` prop and never emitted onto SVG DOM `class` attributes. For Tier 2 embeddable components, supporting `className` and forwarding it to lowered `IRComposite.class` is handled by the domain component or its `createInputEmbedProps` (the collector only auto-maps `itemKey`).
 
 ### Node text and label collection rules
 

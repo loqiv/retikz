@@ -36,8 +36,8 @@ export const TableCellSourceSchema = union([
   }),
 ]).describe('Runtime-only Table Cell source identity.');
 
-/** 表格结构定义产出模型 */
-export const TableStructureOutputSchema = strictObject({
+/** 表格结构描述符的校验规则 */
+export const TableStructureDescriptorSchema = strictObject({
   rows: array(
     strictObject({
       id: NonBlankStringSchema.optional().describe('Optional stable row id supplied by the structure definition.'),
@@ -54,8 +54,8 @@ export const TableStructureOutputSchema = strictObject({
   cells: array(
     strictObject({
       id: NonBlankStringSchema.optional().describe('Optional stable Cell id supplied by the structure definition.'),
-      row: NonNegativeIntegerSchema.describe('Zero-based index into output rows.'),
-      column: NonNegativeIntegerSchema.describe('Zero-based index into output columns.'),
+      row: NonNegativeIntegerSchema.describe('Zero-based index into the descriptor’s rows.'),
+      column: NonNegativeIntegerSchema.describe('Zero-based index into the descriptor’s columns.'),
       payload: TableCellPayloadSchema.describe('Validated Cell value or direct Core content.'),
       location: TableCellLocationSchema.describe('Semantic Cell location.'),
       roles: array(TableCellRoleSchema).min(1).describe('Non-empty semantic Cell roles.'),
@@ -64,10 +64,10 @@ export const TableStructureOutputSchema = strictObject({
       source: TableCellSourceSchema.optional().describe('Optional runtime-only Cell source identity.'),
     }),
   ).describe('Ordered canonical Cell candidates.'),
-}).describe('Validated runtime output produced by a Table structure definition.');
+}).describe('Validated runtime descriptor returned by a Table structure definition.');
 
 /** 单元格最小来源信息 */
 export type TableCellSource = DeepReadonly<ZodInfer<typeof TableCellSourceSchema>>;
 
-/** 表格结构定义产出的声明式输出 */
-export type TableStructureOutput = DeepReadonly<ZodOutput<typeof TableStructureOutputSchema>>;
+/** 表格结构定义返回的行、列与单元格描述符 */
+export type TableStructureDescriptor = DeepReadonly<ZodOutput<typeof TableStructureDescriptorSchema>>;

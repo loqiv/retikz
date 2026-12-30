@@ -10,7 +10,7 @@ import {
   sampleCurveCommands,
   stitchPathCommands,
 } from '../../../geometry';
-import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../schemas';
+import { BuiltinPlotCoordinate, PolarInterpolation, ProjectionMode } from '../../../schemas';
 import type { InputPolarCoordinate } from './chord';
 import {
   isClosedPolarSweep,
@@ -319,7 +319,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       const pull = isFiniteNumber(rawPull) && rawPull > 0 ? rawPull : 0;
       const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
       const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
-      if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
+      const isScreen = options?.mode === ProjectionMode.Screen;
+      if (!isScreen && interpolation === PolarInterpolation.Polar) {
         const [sectorStart, sectorEnd] = startAngle <= endAngle ? [startAngle, endAngle] : [endAngle, startAngle];
         const midAngle = (sectorStart + sectorEnd) / 2;
         const midRadius = (innerRadius + outerRadius) / 2;
@@ -337,13 +338,12 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         };
       }
 
-      const fullSweep = options?.connection !== 'straight' && isClosedPolarSweep(startAngle, endAngle);
-      const angles =
-        options?.connection === 'straight'
-          ? [startAngle, endAngle]
-          : fullSweep
-            ? [...input.angularSkeleton].sort((a, b) => (startAngle <= endAngle ? a - b : b - a))
-            : polarSegmentAngles(input.angularSkeleton, startAngle, endAngle);
+      const fullSweep = !isScreen && isClosedPolarSweep(startAngle, endAngle);
+      const angles = isScreen
+        ? [startAngle, endAngle]
+        : fullSweep
+          ? [...input.angularSkeleton].sort((a, b) => (startAngle <= endAngle ? a - b : b - a))
+          : polarSegmentAngles(input.angularSkeleton, startAngle, endAngle);
       if ((fullSweep && angles.length < 3) || (!fullSweep && angles.length < 2)) {
         return null;
       }

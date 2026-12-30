@@ -20,7 +20,7 @@ import { trackLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider, surfaceProvider } from '@retikz/standard/presentation';
 import { literal } from 'zod';
 
-import type { LinkDefinitionOptions } from '../src/_link';
+import type { LinkDefinitionOptions, LinkDefinitionRegistries } from '../src/_link';
 import {
   LinkDefaultsSchema,
   LinkFrameSchema,
@@ -47,7 +47,7 @@ const TestDiagramFoundationProviderKey: CompositeCoreProviderKey = Object.freeze
 });
 
 const createTestDiagramFoundationDefinition = (
-  options: ReturnType<typeof resolveLinkDefinitionOptions>,
+  registries: LinkDefinitionRegistries,
   proposal: LayoutProposal | undefined,
 ) =>
   defineComposite({
@@ -55,15 +55,15 @@ const createTestDiagramFoundationDefinition = (
     type: 'foundation',
     schema: TestDiagramFoundationSchema,
     prepare: (source, context) => {
-      const resolution = resolveLinkFoundation(
+      const foundation = resolveLinkFoundation(
         {
           ...(source.presentation === undefined ? {} : { presentation: source.presentation }),
           ...(source.frame === undefined ? {} : { frame: source.frame }),
           ...(source.defaultLink === undefined ? {} : { defaultLink: source.defaultLink }),
         },
-        { theme: context.theme, linkThemeDefinitions: options.linkThemeDefinitions },
+        { theme: context.theme, linkThemeDefinitions: registries.linkThemeDefinitions },
       );
-      const surface = lowerLinkFoundation(resolution, source.drawing);
+      const surface = lowerLinkFoundation(foundation, source.drawing);
       return context.getOrCreateChild('surface', () => surface);
     },
     layout: (handle, request, context) => {

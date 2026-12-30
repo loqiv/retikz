@@ -1,4 +1,4 @@
-import type { IRPathLabel } from '@retikz/core';
+import type { IRClassValue, IRPathLabel } from '@retikz/core';
 import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type { InputPath, InputStep, PathOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
@@ -12,10 +12,12 @@ import { convertStepProps } from './Step';
 import type { StepProps } from './Step';
 
 /** 用子步骤声明路径，并设置样式、箭头与交互 */
-export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
+export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key' | 'class'> &
   ReactItemKeyProps &
-  HydrationEventProps &
-  (
+  HydrationEventProps & {
+    /** 路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM */
+    className?: IRClassValue;
+  } & (
     | { children: Exclude<ReactNode, undefined> }
     | {
         /** 自定义路径定义直接提供几何，不传步骤来源 */
@@ -71,6 +73,7 @@ export const convertPathProps = (props: PathProps): InputPath => {
   const path = {
     ...(label === undefined ? {} : { label }),
     ...(props.itemKey === undefined ? {} : { key: props.itemKey }),
+    ...(props.className === undefined ? {} : { class: props.className }),
     type: 'path' as const,
     ...pickDefined(props, [
       'paintOnly',

@@ -4,7 +4,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject, string, union } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveChannelRegistry, resolvePlotScaleRegistry, SIZE_MAX_RADIUS } from '../../src/providers';
 import { resolveMarkChannelResolution } from '../../src/resolve/channel';
@@ -13,7 +13,7 @@ import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const cartOpts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const SizeChannelTestTransform = {
   DeriveValue: 'size-channel-test-derive-value',
@@ -36,13 +36,13 @@ const deriveSizeValueTransformImplementation = defineDataTransformImplementation
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
 
 const collectNodes = (layer: IRScope): Array<IRNode> => {
@@ -372,7 +372,7 @@ describe('size channel 字段类型解析与错误输入', () => {
       { name: 'y', type: FieldMeasurementType.Continuous },
     ];
     const resolver =
-      (type: FieldMeasurementType): PlotsLoweringOptions['resolveField'] =>
+      (type: FieldMeasurementType): PlotLowerOptions['resolveField'] =>
       field =>
         field === 'p' ? { type } : undefined;
 
@@ -404,7 +404,7 @@ describe('size channel 字段类型解析与错误输入', () => {
     );
     let sizeFieldCalls = 0;
 
-    const resolveField: PlotsLoweringOptions['resolveField'] = field => {
+    const resolveField: PlotLowerOptions['resolveField'] = field => {
       if (field !== 'p') return undefined;
       sizeFieldCalls += 1;
       return { type: FieldMeasurementType.Continuous };
@@ -448,7 +448,7 @@ describe('size channel 字段类型解析与错误输入', () => {
     ['all-missing', [{ x: 0, y: 0, p: undefined }]],
   ])('解析字段类型对于 %s 行仍然具有权威性', (_label, rows) => {
     const spec = pointSpec('p');
-    const resolveField: PlotsLoweringOptions['resolveField'] = field =>
+    const resolveField: PlotLowerOptions['resolveField'] = field =>
       field === 'p' ? { type: FieldMeasurementType.Categorical } : undefined;
 
     expect(() => expandOf(spec, { d: rows }, { ...cartOpts, resolveField })).toThrow(

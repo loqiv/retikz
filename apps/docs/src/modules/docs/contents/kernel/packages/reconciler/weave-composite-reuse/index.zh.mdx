@@ -18,7 +18,7 @@ description: 深入 Weave 如何围绕 Composite 实例状态、整块贡献重�
 
 ## 实例级状态复用与整块贡献重放
 
-在条目状态中，<ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={302}>`WeaveCompositeState`</ApiSourceLink> 跨轮保存四类实例数据：领域私有缓存 `memo`、上次输出声明 `declarations`、生成树阶段缓存 `stage` 以及整块输出 `contribution`。当复合组件被唤醒时，Weave 先尝试两段式整块重放，未命中再回落重算并尽量沿用旧实例状态（虚线表示命中短路或状态沿用，实线表示失效重算）：
+在条目状态中，<ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={305}>`WeaveCompositeState`</ApiSourceLink> 跨轮保存四类实例数据：领域私有缓存 `memo`、上次输出声明 `declarations`、生成树阶段缓存 `stage` 以及整块输出 `contribution`。当复合组件被唤醒时，Weave 先尝试两段式整块重放，未命中再回落重算并尽量沿用旧实例状态（虚线表示命中短路或状态沿用，实线表示失效重算）：
 
 <ComponentPreview files="composite-instance-flow" mode="simple" type="flow" />
 

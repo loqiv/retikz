@@ -1,6 +1,6 @@
 import type { Datasets } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { IRPlot, PlotsLoweringOptions, PreparedPlotData } from '@retikz/plot';
+import type { IRPlot, PlotLowerOptions, PreparedPlotData } from '@retikz/plot';
 import type { InputEmbed, InputScope } from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
 
@@ -29,7 +29,7 @@ export type InputPlotEmbed = PlotSource &
   }> &
   Readonly<{
     /** 将绘图描述下沉为 Core 图元时的运行时选项 */
-    lowerOptions?: PlotsLoweringOptions;
+    lowerOptions?: PlotLowerOptions;
     /** 作用于 Plot 根节点的可选面板 Scope 配置 */
     panel?: InputPlotPanel;
   }>;
@@ -60,7 +60,7 @@ export const normalizePlotSource = (source: PlotSource): IRPlot =>
 export const embedPlot = (
   source: PlotSource,
   datasets: Datasets,
-  lowerOptions?: PlotsLoweringOptions,
+  lowerOptions?: PlotLowerOptions,
 ): InputEmbed<InputPlotEmbed> => {
   const id = source.input === undefined ? source.spec.id : source.input.id;
   return embed({

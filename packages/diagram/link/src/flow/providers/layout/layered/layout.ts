@@ -2,7 +2,8 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
+  FlowLayoutSize,
   FlowLayoutElementOutput,
   FlowLayoutExecutionContext,
   FlowLayoutOutput,
@@ -344,7 +345,7 @@ const rankGapsForScope = (
 
 const layoutScope = (
   inputs: ReadonlyArray<InputFlowLayoutElement>,
-  layout: CanonicalFlowLayoutOptions,
+  layout: CanonicalFlowLayoutConfig,
   edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   scopeId: string | undefined,
@@ -482,7 +483,7 @@ export const measureFlowLayoutElement = (
   element: InputFlowLayoutElement,
   input: InputFlowLayoutComputation,
   placeLayout: FlowLayoutExecutionContext['placeLayout'],
-): Readonly<{ width: number; height: number }> => {
+): FlowLayoutSize => {
   const measured = sizeElement(element, input.edges, buildInputIndex(input.elements), placeLayout);
   return { width: measured.width, height: measured.height };
 };

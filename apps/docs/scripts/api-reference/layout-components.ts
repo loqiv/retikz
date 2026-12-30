@@ -25,7 +25,14 @@ export const layoutComponentApiReferenceConfigs = (
           'FlexMainDistribution',
         ]
       : name === 'GridLayout'
-        ? ['calculateGridLayout', 'GridAutoFlow', 'GridAutoFlow', 'GridOverlap', 'GridOverlap', 'IRGridPlacement']
+        ? [
+            'calculateGridLayout',
+            'GridAutoFlow',
+            'GridAutoFlow',
+            'GridOverlapPolicy',
+            'GridOverlapPolicy',
+            'IRGridPlacement',
+          ]
         : name === 'OverlayLayout'
           ? [
               'OverlayPlacementKind',

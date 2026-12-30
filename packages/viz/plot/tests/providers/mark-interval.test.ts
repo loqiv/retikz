@@ -3,7 +3,7 @@ import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
 import { buildIntervalContext, buildMarkCell, createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkOperation } from '../../src/resolve/mark';
@@ -24,12 +24,12 @@ const WIDTH = 400;
 
 const HEIGHT = 400;
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: WIDTH, height: HEIGHT } };
+const cartOpts: PlotLowerOptions = { layout: { width: WIDTH, height: HEIGHT } };
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const firstLayer = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options: PlotLowerOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
 const nodesOf = (layer: IRScope): Array<IRNode> => {

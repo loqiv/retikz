@@ -1,7 +1,8 @@
+import type { BendDirection } from '@retikz/core';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
   FlowBendRoute,
   FlowLayoutElementOutput,
   FlowLayoutExecutionContext,
@@ -43,12 +44,12 @@ import {
 
 type RoutingIndex = Readonly<{
   scopes: ReadonlyMap<string, ReadonlyArray<string>>;
-  layouts: ReadonlyMap<string, CanonicalFlowLayoutOptions>;
+  layouts: ReadonlyMap<string, CanonicalFlowLayoutConfig>;
 }>;
 
 const buildRoutingIndex = (elements: ReadonlyArray<InputFlowLayoutElement>): RoutingIndex => {
   const scopes = new Map<string, ReadonlyArray<string>>();
-  const layouts = new Map<string, CanonicalFlowLayoutOptions>();
+  const layouts = new Map<string, CanonicalFlowLayoutConfig>();
 
   const visit = (items: ReadonlyArray<InputFlowLayoutElement>, ancestors: ReadonlyArray<string>): void => {
     for (const item of items) {
@@ -247,7 +248,7 @@ export const routeFlowEdges = (
         (otherIndex < edgeIndex || !isAutomatic(input.edges[otherIndex])),
     );
     const angles = routing.bendAngle === undefined ? FLOW_BEND_ANGLES : [routing.bendAngle];
-    const directions: ReadonlyArray<'left' | 'right'> =
+    const directions: ReadonlyArray<BendDirection> =
       routing.bendDirection === undefined ? ['left', 'right'] : [routing.bendDirection];
 
     try {

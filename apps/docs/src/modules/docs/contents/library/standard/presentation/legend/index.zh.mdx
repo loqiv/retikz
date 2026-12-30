@@ -148,7 +148,7 @@ console.log(svg);
 
 <ComponentPreview files="legend-ramp" size="xs" />
 
-标题与标签支持直接传入纯文本字符串（下沉为无框、零边距的文本 Node，字体与颜色继承图例根级默认值），也可传入真实 Node 或其他 Core child 自定义样式与排版。Vanilla 的 `legend(input)` 接收 `InputLegend`，样本可使用 Vanilla child，标题和标签支持字符串或 Vanilla child；直接 IR 使用 JSON-safe `IRLegend`，并显式注册其 Definition 与嵌套组件依赖。
+标题与标签支持直接传入纯文本字符串（下沉为无框、零边距的文本 Node，字体与颜色继承图例根级默认值），也可传入真实 Node 或其他 Core child 自定义样式与排版。Vanilla 的 `legend(options)` 接收 `LegendOptions`，样本可使用 Vanilla child，标题和标签支持字符串或 Vanilla child；直接 IR 使用 JSON-safe `IRLegend`，并显式注册其 Definition 与嵌套组件依赖。
 
 ## 扩展用法
 

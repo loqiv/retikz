@@ -78,7 +78,7 @@ const createCacheTiming = (
     beforeEach: () => {
       scenario = create();
       expect(JSON.stringify(scenario)).toBe(before);
-      reconciler = new SceneReconciler(compileOptions, { mode: ReconcilerMode.Incremental, updateStrategy: 'auto' });
+      reconciler = new SceneReconciler(compileOptions, { mode: ReconcilerMode.Incremental, updatePolicy: 'auto' });
       const mounted = reconciler.mount(scenario.scene);
       expect(mounted.compilation.diagnostics).toEqual([]);
       expect(reconciler.diagnostics()).toEqual([]);

@@ -67,7 +67,7 @@ type ContextReadSnapshot = { present: boolean; value: unknown };
 /** 布局回调与领域事实录制到的单条依赖事件 */
 export type LayoutEvent = LayoutRead | MeasurementRead | SelectionRead | FactRead;
 
-/** 单条领域续算事实或顶层布局的依赖读边与结果缓存 */
+/** 继承态覆盖默认样式，领域工厂读取实例自身的 classes 时须将其列入 inputs */
 export type LayoutFact = {
   events?: Array<LayoutEvent>;
   warnings?: Array<CompileWarning>;
@@ -96,7 +96,7 @@ export type ChildSlot = {
   inputs: ProvidedInputs;
   placement: object;
   inheritance: CanonicalScopeInheritance;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults' | 'class'>>;
   first?: ChildVariant;
   origin?: CompileOccurrenceLocator;
   locator?: CompileOccurrenceLocator;

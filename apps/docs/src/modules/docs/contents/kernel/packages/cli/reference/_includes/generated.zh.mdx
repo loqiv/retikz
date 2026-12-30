@@ -161,12 +161,12 @@ export interface PrepareDiagramOptions {
 
 <ApiTable>
 
-| 成员       | 类型                | 默认值 | 说明                     |
-| ---------- | ------------------- | ------ | ------------------------ |
-| `measurer` | `TextMeasurerKind`  | —      | 当前使用的文本度量器标识 |
-| `scene`    | `Scene`             | —      | 编译产出的渲染无关 Scene |
-| `theme`    | `ThemeMode`         | —      | 生效的主题模式           |
-| `warnings` | `Array<Diagnostic>` | —      | 编译阶段产生的结构化告警 |
+| 成员       | 类型                   | 默认值 | 说明                     |
+| ---------- | ---------------------- | ------ | ------------------------ |
+| `measurer` | `TextMeasurerKind`     | —      | 当前使用的文本度量器标识 |
+| `scene`    | `Scene`                | —      | 编译产出的渲染无关 Scene |
+| `theme`    | `ThemeMode`            | —      | 生效的主题模式           |
+| `warnings` | `Array<CliDiagnostic>` | —      | 编译阶段产生的结构化告警 |
 
 </ApiTable>
 
@@ -177,7 +177,7 @@ export interface PrepareDiagramOptions {
 ```ts
 export interface PreparedDiagram {
   scene: Scene;
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
   theme: ThemeMode;
   measurer: TextMeasurerKind;
 }
@@ -195,11 +195,11 @@ export interface PreparedDiagram {
 
 <ApiTable>
 
-| 成员        | 类型                | 默认值 | 说明                   |
-| ----------- | ------------------- | ------ | ---------------------- |
-| `content`   | `string`            | —      | 完整 SVG 文本          |
-| `mediaType` | `'image/svg+xml'`   | —      | 输出媒体类型           |
-| `warnings`  | `Array<Diagnostic>` | —      | 渲染阶段收集的降级告警 |
+| 成员        | 类型                   | 默认值 | 说明                   |
+| ----------- | ---------------------- | ------ | ---------------------- |
+| `content`   | `string`               | —      | 完整 SVG 文本          |
+| `mediaType` | `'image/svg+xml'`      | —      | 输出媒体类型           |
+| `warnings`  | `Array<CliDiagnostic>` | —      | 渲染阶段收集的降级告警 |
 
 </ApiTable>
 
@@ -211,7 +211,7 @@ export interface PreparedDiagram {
 export interface RenderedSvg {
   mediaType: 'image/svg+xml';
   content: string;
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
 }
 ```
 
@@ -227,11 +227,11 @@ export interface RenderedSvg {
 
 <ApiTable>
 
-| 成员        | 类型                | 默认值 | 说明                   |
-| ----------- | ------------------- | ------ | ---------------------- |
-| `content`   | `Uint8Array`        | —      | PNG 二进制内容         |
-| `mediaType` | `'image/png'`       | —      | 输出媒体类型           |
-| `warnings`  | `Array<Diagnostic>` | —      | 渲染阶段收集的降级告警 |
+| 成员        | 类型                   | 默认值 | 说明                   |
+| ----------- | ---------------------- | ------ | ---------------------- |
+| `content`   | `Uint8Array`           | —      | PNG 二进制内容         |
+| `mediaType` | `'image/png'`          | —      | 输出媒体类型           |
+| `warnings`  | `Array<CliDiagnostic>` | —      | 渲染阶段收集的降级告警 |
 
 </ApiTable>
 
@@ -243,7 +243,7 @@ export interface RenderedSvg {
 export interface RenderedPng {
   mediaType: 'image/png';
   content: Uint8Array;
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
 }
 ```
 
@@ -687,7 +687,7 @@ export interface SchemaBatchEntry {
 
 ## 诊断与错误契约
 
-#### <ApiSourceLink label={"Diagnostic"} path={"packages/\_tooling/cli/src/core/error.ts"} startLine={5}>Diagnostic</ApiSourceLink>
+#### <ApiSourceLink label={"CliDiagnostic"} path={"packages/\_tooling/cli/src/core/error.ts"} startLine={5}>CliDiagnostic</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -709,7 +709,7 @@ export interface SchemaBatchEntry {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export interface Diagnostic {
+export interface CliDiagnostic {
   code: string;
   message: string;
   path?: string;
@@ -777,11 +777,11 @@ export type RetikzCliErrorCode = ValueOf<typeof RetikzCliErrorCode>;
 
 <ApiTable>
 
-| 成员                    | 类型                        | 默认值 | 说明                               |
-| ----------------------- | --------------------------- | ------ | ---------------------------------- |
-| `readonly diagnostics?` | `ReadonlyArray<Diagnostic>` | —      | 输入或编译失败对应的结构化诊断列表 |
-| `readonly exitCode?`    | `number`                    | —      | 对应的命令行退出码                 |
-| `readonly receiptCode?` | `string`                    | —      | 面向机器回执的短错误码             |
+| 成员                    | 类型                           | 默认值 | 说明                               |
+| ----------------------- | ------------------------------ | ------ | ---------------------------------- |
+| `readonly diagnostics?` | `ReadonlyArray<CliDiagnostic>` | —      | 输入或编译失败对应的结构化诊断列表 |
+| `readonly exitCode?`    | `number`                       | —      | 对应的命令行退出码                 |
+| `readonly receiptCode?` | `string`                       | —      | 面向机器回执的短错误码             |
 
 </ApiTable>
 
@@ -791,7 +791,7 @@ export type RetikzCliErrorCode = ValueOf<typeof RetikzCliErrorCode>;
 
 ```ts
 export type RetikzCliErrorDetails = Readonly<{
-  diagnostics?: ReadonlyArray<Diagnostic>;
+  diagnostics?: ReadonlyArray<CliDiagnostic>;
   exitCode?: number;
   receiptCode?: string;
 }>;

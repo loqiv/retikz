@@ -15,7 +15,7 @@ import type { IRRibbonLabel } from '../schema';
 import { segmentsFromCommands, directionToSectionAxis, sampleAtDistance } from './centerline';
 import { endpointLabelInput } from './endpoint-label';
 import { boundaryOutlineCommands, outlineCommands, ribbonCrossSection } from './outline';
-import type { RibbonLayoutOptions, RibbonLike, RibbonSegment } from './types';
+import type { RibbonLayoutContext, CanonicalRibbonSource, RibbonSegment } from './types';
 import { widthFunction, calculateSampleCount } from './width';
 
 /** 已合并宿主默认配置并保留带状路径内外放置方式的标签配置 */
@@ -24,7 +24,7 @@ type CompiledRibbonLabel = { label: HostPathLabel } & Pick<IRRibbonLabel, 'place
 /** 归一化带状路径标签列表并补全宿主默认值。未指定 `side` 时斜向或内置标签默认 `'center'`，其余默认 `'top'` */
 const resolveRibbonLabels = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
-  resolveHostLabel: RibbonLayoutOptions['resolveHostLabel'],
+  resolveHostLabel: RibbonLayoutContext['resolveHostLabel'],
 ): Array<CompiledRibbonLabel> => {
   if (label === undefined) return [];
   const labels = Array.isArray(label) ? label : [label];
@@ -88,12 +88,12 @@ export type RibbonLayoutOutput = {
 /** 计算带状路径的局部轮廓、标签位置与占位点集（支持 `boundary` 与 `centerline` 模式）。宽度轮廓或端帽未注册或几何非法时抛出 `RetikzExtensionError` */
 export const layoutRibbonPath = (
   path: PathDefinitionConfig<CanonicalRibbonPath>,
-  context: RibbonLayoutOptions,
+  context: RibbonLayoutContext,
   profileRegistry: ReadonlyMap<string, RibbonWidthProfileDefinition>,
   capRegistry: ReadonlyMap<string, RibbonCapDefinition>,
 ): PathDefinitionLayout<RibbonLayoutOutput> => {
   const options = resolveRibbonOptions(path.kindOptions);
-  const ribbon: RibbonLike = { ...path, ...options };
+  const ribbon: CanonicalRibbonSource = { ...path, ...options };
 
   if (ribbon.mode === 'boundary') {
     const outline = boundaryOutlineCommands({

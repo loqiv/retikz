@@ -35,7 +35,7 @@ export const layoutBoundaryLabel = (
     tangent: [-outward[1], outward[0]],
     width,
     height,
-    distance: label.distance ?? DEFAULT_BOUNDARY_LABEL.distance,
+    distance: canon.distance,
   });
   const rad = degrees * DEG_TO_RAD;
   const cos = Math.cos(rad);

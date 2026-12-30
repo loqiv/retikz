@@ -8,9 +8,9 @@ import { RetikzPlotError } from '../../error';
 export type CoordinateProjectionBinding = Readonly<{
   /** 对应坐标系的注册类型标识 */
   coordinateType: string;
-  /** 解析并校验单元级 `properties.projection`；省略表示该坐标系不支持单元投影参数 */
+  /** 解析并校验单元级 `properties.projectionOptions`；省略表示该坐标系不支持单元投影参数 */
   parseCell?: (params: JsonObject) => JsonObject;
-  /** 解析并校验线段/轨迹级 `properties.projection`；省略表示该坐标系不支持线段投影参数 */
+  /** 解析并校验线段/轨迹级 `properties.projectionOptions`；省略表示该坐标系不支持线段投影参数 */
   parseSegment?: (params: JsonObject) => JsonObject;
   /** 伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`） */
   cellProjectionChannels?: Readonly<Record<string, string>>;
@@ -54,7 +54,7 @@ export const buildCoordinateProjectionBinding = (
   };
 };
 
-/** 校验 mark 传入的 `properties.projection` 是否被当前坐标系支持且满足声明契约；不支持或非法时抛出 `RetikzPlotError` */
+/** 校验 mark 传入的 `properties.projectionOptions` 是否被当前坐标系支持且满足声明契约；不支持或非法时抛出 `RetikzPlotError` */
 export const parseCoordinateProjection = (
   params: JsonObject | undefined,
   projection: CoordinateProjectionBinding | undefined,

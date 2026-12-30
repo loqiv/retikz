@@ -1,5 +1,5 @@
 import { resolveBoxSpacing, resolveGraphicOpacity } from '@retikz/core';
-import type { IRChild, ResolvedSpacingScale } from '@retikz/core';
+import type { IRChild, CanonicalSpacingScale } from '@retikz/core';
 import type { JsonValue, PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 import type { input } from 'zod';
@@ -71,7 +71,7 @@ export type CellResolveContext = {
    */
   isKey?: boolean;
   /** 当前宿主主题的已解析间距比例尺，供单元格内边距 `$spacing.*` 令牌解析 */
-  spacing?: ResolvedSpacingScale;
+  spacing?: CanonicalSpacingScale;
 };
 
 /** 已完成样式继承、文本展开与默认值补全的规范化单元格，供测量与排布阶段直接消费 */

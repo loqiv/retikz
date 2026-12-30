@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../src/error';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { BUILTIN_PLOT_SCALES, resolvePlotScaleRegistry } from '../../src/providers';
 import type { ChannelScaleResolveContext } from '../../src/resolve/scale';
@@ -14,18 +14,18 @@ import {
   resolveChannelScale,
   resolvePositionScale,
   resolvePositionScaleContinuity,
-  resolvePositionScalePolicy,
+  resolvePositionScaleDescriptor,
 } from '../../src/resolve/scale';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const cartOpts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions = cartOpts,
+  options: PlotLowerOptions = cartOpts,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const collectNodes = (layer: IRScope): Array<IRNode> => {
@@ -60,8 +60,8 @@ const collectPaths = (layer: IRScope): Array<IRPath> => {
   return out;
 };
 
-describe('Plot 直接扩展数学映射定义与位置策略', () => {
-  const positionScalePolicies = {
+describe('Plot 直接扩展数学映射定义与位置比例尺描述符', () => {
+  const positionScaleDescriptors = {
     'scaled-unit': { continuity: 'continuous' as const, allowsBaseline: false },
   };
   const mathematical = defineScale({
@@ -76,7 +76,7 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
     const registry = resolvePlotScaleRegistry([defineScale({ ...mathematical })]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      positionScalePolicies,
+      positionScaleDescriptors,
     });
     expect(position.map(5)).toBe(50);
     expect(position.ticks(2).values).toEqual([0, 5, 10]);
@@ -89,47 +89,47 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
   it('能映射零不等于允许零基线，策略由 Plot 明确声明', () => {
     const registry = resolvePlotScaleRegistry([defineScale({ ...mathematical })]);
     expect(() =>
-      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], { registry, positionScalePolicies }),
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], { registry, positionScaleDescriptors }),
     ).toThrow(/baseline/);
     expect(() =>
       assertBaselineScaleCompatible('scaled-unit', [{ type: 'point', encodings: {} }], {
         registry,
-        positionScalePolicies,
+        positionScaleDescriptors,
       }),
     ).not.toThrow();
     expect(() =>
       assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], {
         registry,
-        positionScalePolicies: { 'scaled-unit': { continuity: 'continuous' } },
+        positionScaleDescriptors: { 'scaled-unit': { continuity: 'continuous' } },
       }),
     ).not.toThrow();
   });
 
-  it('未声明位置策略的数值定义不能隐式成为坐标角色', () => {
+  it('未声明位置比例尺描述符的数值定义不能隐式成为坐标角色', () => {
     const registry = resolvePlotScaleRegistry([mathematical]);
     expect(() =>
       resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], { registry }),
     ).toThrow(/cannot drive a positional/);
   });
 
-  it('自定义位置策略跨角色通用，但不得覆盖内置位置比例尺类型，且策略查找仅匹配自有键', () => {
+  it('自定义位置比例尺描述符跨角色通用，但不得覆盖内置位置比例尺类型，且描述符查找仅匹配自有键', () => {
     const registry = resolvePlotScaleRegistry([mathematical]);
     const positionY = resolvePositionScale({ type: 'scaled-unit', name: 'y', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      positionScalePolicies,
+      positionScaleDescriptors,
     });
     expect(positionY.map(5)).toBe(50);
     expect(() =>
       resolvePositionScale({ type: 'linear', name: 'x' }, [0, 10], [0, 100], {
         registry,
-        positionScalePolicies: { linear: { continuity: 'continuous', allowsBaseline: false } },
+        positionScaleDescriptors: { linear: { continuity: 'continuous', allowsBaseline: false } },
       }),
     ).toThrow(/collides with a built-in scale type/);
 
-    expect(resolvePositionScalePolicy('constructor')).toBeUndefined();
+    expect(resolvePositionScaleDescriptor('constructor')).toBeUndefined();
     expect(
-      resolvePositionScalePolicy('constructor', {
-        positionScalePolicies: { constructor: { continuity: 'continuous' as const, allowsBaseline: true } },
+      resolvePositionScaleDescriptor('constructor', {
+        positionScaleDescriptors: { constructor: { continuity: 'continuous' as const, allowsBaseline: true } },
       }),
     ).toEqual({ continuity: 'continuous', allowsBaseline: true });
   });
@@ -146,7 +146,7 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
     ]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      positionScalePolicies,
+      positionScaleDescriptors,
     });
     expect(position.map(5)).toBe(50);
     expect(() => position.ticks(5)).toThrow(/does not provide ticks/);
@@ -164,7 +164,7 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
     ]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      positionScalePolicies,
+      positionScaleDescriptors,
     });
     expect(position.map(null)).toBeNaN();
     expect(() => position.map(5)).toThrow(/must produce finite numbers/);
@@ -178,7 +178,7 @@ describe('比例尺注册表与通道/位置分派契约', () => {
     isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
     resolve: context => resolveScale({ kind: 'linear', domain: [0, 1] }, context),
   });
-  const positionScalePolicies = {
+  const positionScaleDescriptors = {
     unit: { continuity: 'continuous' as const, allowsBaseline: true },
   };
   const monoScale = defineScale({
@@ -210,13 +210,13 @@ describe('比例尺注册表与通道/位置分派契约', () => {
     const registry = resolvePlotScaleRegistry([monoScale]);
 
     expect(() =>
-      resolvePositionScale({ type: 'nope', name: 'x' }, [], [0, 1], { registry, positionScalePolicies }),
+      resolvePositionScale({ type: 'nope', name: 'x' }, [], [0, 1], { registry, positionScaleDescriptors }),
     ).toThrow(/scale type "nope" is not registered/);
     expect(() =>
-      resolvePositionScale({ type: 'ordinal', name: 'c' }, [], [0, 1], { registry, positionScalePolicies }),
+      resolvePositionScale({ type: 'ordinal', name: 'c' }, [], [0, 1], { registry, positionScaleDescriptors }),
     ).toThrow(/cannot drive a positional/);
     expect(() =>
-      resolveChannelScale({ type: 'linear', name: 'x' }, [], channelCtx(), { registry, positionScalePolicies }),
+      resolveChannelScale({ type: 'linear', name: 'x' }, [], channelCtx(), { registry, positionScaleDescriptors }),
     ).toThrow(/is not a color scale/);
     expect(() =>
       resolveChannelScale(
@@ -255,7 +255,7 @@ describe('比例尺注册表与通道/位置分派契约', () => {
           : resolveScale({ kind: 'ordinal', domain: ['a', 'b'], range: ['#111111', '#eeeeee'] }, context),
     });
     const registry = resolvePlotScaleRegistry([emptyRangeScale, badRuntimeColorScale, dualCapabilityScale]);
-    const dualPolicies = {
+    const dualDescriptors = {
       'dual-cap': { continuity: 'continuous' as const, allowsBaseline: true },
     };
 
@@ -315,12 +315,12 @@ describe('比例尺注册表与通道/位置分派契约', () => {
     // 双能力自定义比例尺同时支持位置与颜色消费
     const pos = resolvePositionScale({ type: 'dual-cap', name: 'x' }, [0, 1], [0, 100], {
       registry,
-      positionScalePolicies: dualPolicies,
+      positionScaleDescriptors: dualDescriptors,
     });
     expect(pos.map(0.5)).toBe(50);
     const col = resolveChannelScale({ type: 'dual-cap', name: 'c' }, ['a', 'b'], channelCtx(), {
       registry,
-      positionScalePolicies: dualPolicies,
+      positionScaleDescriptors: dualDescriptors,
     });
     expect(col.map('a')).toBe('#111111');
     expect(col.map('b')).toBe('#eeeeee');
@@ -400,7 +400,7 @@ describe('比例尺注册表与通道/位置分派契约', () => {
           { x: 1, y: 1 },
         ],
       },
-      { layout: { width: 200, height: 200 }, definitions: { positionScalePolicies, scales: [unitScale] } },
+      { layout: { width: 200, height: 200 }, definitions: { positionScaleDescriptors, scales: [unitScale] } },
     ).children[0] as IRScope;
     const nodes = collectNodes(posLayer);
     expect(nodes).toHaveLength(2);
@@ -580,7 +580,7 @@ describe('非线性位置比例尺 Plot 域守卫、玫瑰径向与基线保护'
     ).not.toThrow();
   });
 
-  it('区分自定义比例尺缺失 positionScalePolicies 与内置颜色比例尺误绑位置轴，并附带细分错误码与 details', () => {
+  it('区分自定义比例尺缺失 positionScaleDescriptors 与内置颜色比例尺误绑位置轴，并附带细分错误码与 details', () => {
     const customOnlyScale = defineScale({
       kind: 'mono',
       paramsSchema: strictObject({}),
@@ -589,19 +589,19 @@ describe('非线性位置比例尺 Plot 域守卫、玫瑰径向与基线保护'
     });
     const registry = resolvePlotScaleRegistry([customOnlyScale]);
 
-    let missingPolicyError: unknown;
+    let missingDescriptorError: unknown;
     try {
       resolvePositionScale({ type: 'mono', name: 'x' }, [], [0, 1], { registry });
     } catch (error) {
-      missingPolicyError = error;
+      missingDescriptorError = error;
     }
-    expect(missingPolicyError).toBeInstanceOf(RetikzPlotError);
-    expect((missingPolicyError as RetikzPlotError).code).toBe(RetikzPlotErrorCode.ScaleInvalid);
-    expect((missingPolicyError as RetikzPlotError).message).toMatch(/positionScalePolicies\["mono"\]/);
-    expect((missingPolicyError as RetikzPlotError).details).toMatchObject({
+    expect(missingDescriptorError).toBeInstanceOf(RetikzPlotError);
+    expect((missingDescriptorError as RetikzPlotError).code).toBe(RetikzPlotErrorCode.ScaleInvalid);
+    expect((missingDescriptorError as RetikzPlotError).message).toMatch(/positionScaleDescriptors\["mono"\]/);
+    expect((missingDescriptorError as RetikzPlotError).details).toMatchObject({
       scaleName: 'x',
       providerKey: 'mono',
-      expected: 'options.definitions.positionScalePolicies',
+      expected: 'options.definitions.positionScaleDescriptors',
     });
 
     let colorOnPositionError: unknown;

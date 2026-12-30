@@ -1,5 +1,5 @@
 import type { HydrationEventProps, ReactEmbeddableComponent, WithReactItemKey } from '@retikz/react';
-import type { InputEllipse } from '@retikz/standard-vanilla/shape';
+import type { EllipseOptions } from '@retikz/standard-vanilla/shape';
 import { ellipseInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
@@ -8,9 +8,9 @@ import { shapeEmbedProps } from './shared';
 
 /**
  * 椭圆组件 `Ellipse` 的属性配置
- * @description 合并 `@retikz/standard-vanilla/shape` 的 `InputEllipse` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；支持中心与双半轴、中心与双轴直径、对角点及边界盒四种互斥几何写法
+ * @description 合并 `@retikz/standard-vanilla/shape` 的 `EllipseOptions` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；支持中心与双半轴、中心与双轴直径、对角点及边界盒四种互斥几何写法
  */
-export type EllipseProps = WithReactItemKey<InputEllipse> &
+export type EllipseProps = WithReactItemKey<EllipseOptions> &
   HydrationEventProps & {
     /** 显式指定的图形路径标识，用于锚点引用、连线定位或事件关联 */
     id?: string;

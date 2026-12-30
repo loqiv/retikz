@@ -12,7 +12,7 @@ description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合
 | 分组       | 组件           | 对应 Props 类型              | 说明                                                                                                |
 | ---------- | -------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
 | Coordinate | `<Coordinate>` | `CoordinateProps`            | 命名坐标锚点，源自 `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`；不产生可见图形且无事件属性 |
-| Scope      | `<Scope>`      | `ScopeProps`                 | 局部作用域，支持级联 `defaults`、局部 `theme`、变换、裁剪与水合事件                                 |
+| Scope      | `<Scope>`      | `ScopeProps`                 | 局部作用域，支持级联 `defaults`、`className`、变换、裁剪与水合事件                                  |
 | Node       | `<Node>`       | `NodeProps`                  | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`                             |
 |            | `<Text>`       | `TextProps`                  | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                                       |
 |            | `<NodeLabel>`  | `NodeLabelProps`             | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                                              |
@@ -22,6 +22,8 @@ description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合
 |            | `<StepLabel>`  | `StepLabelProps`             | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                                             |
 
 封装自定义组件或二次包装时，直接从 `@retikz/react` 导入上述 Props 类型即可；`<Step>` 也按各 `kind` 单独导出了对应的分支类型（如 `LineStepProps`、`CurveStepProps`、`ArcStepProps` 等，完整步骤见 [Step · 路径步骤](/kernel/components/path/step)）。
+
+`<Node>`、`<Path>`、`<Draw>` 与 `<Scope>` 还统一支持 `className?: string | Array<string>`（`<Coordinate>` 不支持），收集期会映射为 Core IR 的 `class` 字段。该属性只参与 Retikz 的 `theme.classes` 样式级联与 `ScenePrimitiveBase.classes` 语义标签，与 `<Layout className>` 的宿主 DOM CSS 类严格分离，绝不写入 SVG DOM `class` 属性。Tier 2 嵌入组件若需支持 `className`，由对应领域组件或其 `createInputEmbedProps` 映射至下沉后 `IRComposite.class`（收集器只自动映射 `itemKey`）。
 
 ### 节点文本与标签收集规则
 

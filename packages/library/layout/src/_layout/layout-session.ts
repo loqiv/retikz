@@ -30,7 +30,7 @@ import type { ItemGeometry } from './group';
 export type SelectedItem = ItemGeometry & { selected: LayoutChildHandle };
 
 /** 单次布局求解运行时的上下文、已声明子项句柄与当前请求 */
-export type LayoutRun = {
+export type LayoutEvaluationContext = {
   context: CompositeLayoutContext;
   children: ReadonlyArray<CompositeChildHandle>;
   proposal: LayoutProposal;

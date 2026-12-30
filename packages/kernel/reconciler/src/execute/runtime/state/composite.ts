@@ -4,6 +4,8 @@ import type {
   CompileWarning,
   CompiledReferenceGeometry,
   CompositeArtifact,
+  CompositeDefaultKey,
+  CompositeResolution,
   CompositeBoundChild,
   CompositeCompileChild,
   CompositeCompileScopeProperties,
@@ -33,6 +35,14 @@ import type { LayoutInstance } from './layout-instance';
 import type { NamespaceFrameChange } from './namespace';
 import type { ProvidedInputs } from './subtree-context';
 
+/** 同一实例在测量、布局与正式输出间共享的绑定和入口环境 */
+export type CompositeEntry = CompositeResolution & {
+  entryInheritance: CanonicalScopeInheritance;
+  classes: ReadonlyArray<string>;
+  /** 仅声明了 defaultsSchema 的定义可读取自身覆写层 */
+  selfKey?: CompositeDefaultKey;
+};
+
 /** 只由执行器持有的提交事务标识，不经过定义接口 */
 export type CompositeReplay = object;
 
@@ -56,7 +66,7 @@ export type CompositeReplayDeclaration = {
   environment?: InputLayoutChildEnvironment;
   child: IRChild;
   proposal: LayoutProposal;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults' | 'class'>>;
 };
 
 /** 单个 layout-aware composite callback 的 context owner */

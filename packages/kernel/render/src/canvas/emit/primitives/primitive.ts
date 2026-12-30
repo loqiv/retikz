@@ -85,15 +85,15 @@ const renderPrimitiveBody = (runtime: CanvasDrawRuntime, prim: ScenePrimitive, c
         typeof prim.stroke !== 'object';
       if (isDirectRect) {
         if (needsPaintEffects(prim)) {
-          withPaintEffects(runtime, prim, () => drawSolidRect(runtime, prim, context));
+          withPaintEffects(runtime, prim, target => drawSolidRect(target, prim, context));
         } else {
           drawSolidRect(runtime, prim, context);
         }
       } else if (needsPaintEffects(prim)) {
-        withPaintEffects(runtime, prim, () => {
-          buildRectPath(context2d, prim);
-          fillCurrentPath(runtime, prim, prim, context);
-          strokeCurrentPath(runtime, prim, prim, context);
+        withPaintEffects(runtime, prim, target => {
+          buildRectPath(target.state.context2d, prim);
+          fillCurrentPath(target, prim, prim, context);
+          strokeCurrentPath(target, prim, prim, context);
         });
       } else {
         buildRectPath(context2d, prim);
@@ -108,7 +108,7 @@ const renderPrimitiveBody = (runtime: CanvasDrawRuntime, prim: ScenePrimitive, c
           ? calculateSceneEllipseBounds(prim, { ignoreRotate: true })
           : ZERO_BBOX;
       if (needsPaintEffects(prim)) {
-        withPaintEffects(runtime, prim, () => drawEllipsePrimitive(runtime, prim, bbox, context));
+        withPaintEffects(runtime, prim, target => drawEllipsePrimitive(target, prim, bbox, context));
       } else {
         drawEllipsePrimitive(runtime, prim, bbox, context);
       }
@@ -116,7 +116,7 @@ const renderPrimitiveBody = (runtime: CanvasDrawRuntime, prim: ScenePrimitive, c
     }
     case 'path':
       if (needsPaintEffects(prim)) {
-        withPaintEffects(runtime, prim, () => drawPathPrimitive(runtime, prim, context));
+        withPaintEffects(runtime, prim, target => drawPathPrimitive(target, prim, context));
       } else {
         drawPathPrimitive(runtime, prim, context);
       }

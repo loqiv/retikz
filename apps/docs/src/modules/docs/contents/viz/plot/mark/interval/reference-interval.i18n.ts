@@ -2,9 +2,9 @@
 export const referenceIntervalI18n = {
   zh: {
     title: '区间边界',
-    connection: '连接方式',
-    connection0: '沿坐标系',
-    connection1: '直线连接',
+    projection: '投影模式',
+    projection0: '沿坐标系',
+    projection1: '屏幕直连',
     from: '范围起点',
     to: '范围终点',
     fullHeight: '铺满纵向范围',
@@ -18,9 +18,9 @@ export const referenceIntervalI18n = {
   },
   en: {
     title: 'Interval bounds',
-    connection: 'Connection',
-    connection0: 'Follow coordinates',
-    connection1: 'Straight',
+    projection: 'Projection',
+    projection0: 'Coordinate',
+    projection1: 'Screen',
     from: 'Range start',
     to: 'Range end',
     fullHeight: 'Full vertical range',

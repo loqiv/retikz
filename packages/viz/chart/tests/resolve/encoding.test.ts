@@ -16,7 +16,7 @@ const registry = resolveChartProviderRegistry([
 const resolveScatter = (
   recipe: Record<string, unknown>,
   plotExtension?: Record<string, unknown>,
-  runtime = registry.runtime,
+  registries = registry.registries,
 ) => {
   const source = ScatterChartSchema.parse({
     namespace: 'chart',
@@ -29,7 +29,7 @@ const resolveScatter = (
     theme: DEFAULT_CANONICAL_THEME,
     recipe: scatterChartDefinition,
     chartThemeDefinitions: [],
-    runtime,
+    registries,
   });
 };
 
@@ -45,7 +45,7 @@ const resolveOrdinalFallback = (color: unknown) => {
   });
 
   return resolveChartEncodingMappings(
-    { source, encodings: source.recipe.encodings, runtime: registry.runtime },
+    { source, encodings: source.recipe.encodings, registries: registry.registries },
     ['color'],
     [
       {
@@ -332,7 +332,7 @@ describe('分散 Chart 编码解析结果', () => {
           theme: DEFAULT_CANONICAL_THEME,
           recipe: scatterChartDefinition,
           chartThemeDefinitions: [],
-          runtime: registry.runtime,
+          registries: registry.registries,
         },
       ),
     ).toThrow(/Specific Point domain padding sides require a Cartesian coordinate/);
@@ -414,7 +414,7 @@ describe('分散 Chart 编码解析结果', () => {
         },
       },
       { transform: [{ operation: { kind: 'copy-chart-field', params: { field: 'amount', as: 'copiedAmount' } } }] },
-      customRegistry.runtime,
+      customRegistry.registries,
     );
 
     expect(transformed.plot.transform).toEqual([
@@ -431,7 +431,7 @@ describe('分散 Chart 编码解析结果', () => {
         },
       },
       { scales: [{ type: 'mono-chart', name: 'extensionMono', params: { tone: 'mono' } }] },
-      customRegistry.runtime,
+      customRegistry.registries,
     );
 
     expect(extended.plot.scales).toContainEqual({
@@ -449,7 +449,7 @@ describe('分散 Chart 编码解析结果', () => {
         },
       },
       undefined,
-      customRegistry.runtime,
+      customRegistry.registries,
     );
 
     expect(aggregated.plot.transform).toEqual([

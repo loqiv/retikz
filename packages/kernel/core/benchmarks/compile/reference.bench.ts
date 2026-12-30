@@ -36,7 +36,7 @@ for (const mode of ['empty', 'prepared', 'compose'] as const) {
       const workload = createSharedTransformWorkload(24);
       const prepared = composeScopeTransform(workload.chain);
       const input = {
-        nodeDistance: 24,
+        positionDistance: 24,
         lookupReference: () => undefined,
         ...(mode === 'empty' ? {} : { transformChain: workload.chain }),
         ...(mode === 'prepared' ? { composedTransform: prepared } : {}),
@@ -46,7 +46,7 @@ for (const mode of ['empty', 'prepared', 'compose'] as const) {
         verify: result => {
           verifyPosition(result.toWorld(workload.local), mode === 'empty' ? workload.local : workload.world);
           verifyPosition(result.toLocal(mode === 'empty' ? workload.local : workload.world), workload.local);
-          expect(result.nodeDistance).toBe(24);
+          expect(result.positionDistance).toBe(24);
         },
       };
     },

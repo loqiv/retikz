@@ -541,10 +541,11 @@ export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名                   | 说明                                               |
-| ------ | -------- | ----------------------------- | -------------------------------------------------- |
-| 参数   | `source` | `IRLayoutContainerBox`        | 作者声明的布局容器盒模型配置                       |
-| 返回值 | —        | `CanonicalLayoutContainerBox` | 补全全部默认值并展开内边距后的规范化容器盒模型配置 |
+| 类别   | 名称       | 类型 / 签名                   | 说明                                               |
+| ------ | ---------- | ----------------------------- | -------------------------------------------------- |
+| 参数   | `source`   | `IRLayoutContainerBox`        | 作者声明的布局容器盒模型配置                       |
+|        | `spacing?` | `CanonicalSpacingScale`       | 可选主题间距比例尺，供 `$spacing.*` 令牌解析       |
+| 返回值 | —          | `CanonicalLayoutContainerBox` | 补全全部默认值并展开内边距后的规范化容器盒模型配置 |
 
 </ApiTable>
 
@@ -553,7 +554,10 @@ export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const resolveLayoutContainerBox: (source: IRLayoutContainerBox) => CanonicalLayoutContainerBox;
+export declare const resolveLayoutContainerBox: (
+  source: IRLayoutContainerBox,
+  spacing?: CanonicalSpacingScale,
+) => CanonicalLayoutContainerBox;
 ```
 
 </DocTab>

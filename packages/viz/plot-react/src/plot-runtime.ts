@@ -1,14 +1,8 @@
 import type { Datasets, DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type {
-  IRPlot,
-  PlotCompileEnvironment,
-  PlotLineageRun,
-  PlotsLoweringOptions,
-  PreparedPlotData,
-} from '@retikz/plot';
+import type { IRPlot, PlotCompileEnvironment, PlotLineageRun, PlotLowerOptions, PreparedPlotData } from '@retikz/plot';
 import { lowerPlotWithLineage } from '@retikz/plot';
-import type { LabelResolverByField } from '@retikz/plot-vanilla';
+import type { LabelResolverByMarkId } from '@retikz/plot-vanilla';
 
 import { buildPlotAuthoring } from './adapter';
 import { RetikzPlotReactError } from './error';
@@ -20,7 +14,7 @@ export type PlotAuthoringResolution = Readonly<{
   spec: IRPlot;
 
   /** 将绘图描述下沉为 Core 图元时的运行时选项 */
-  lowerOptions: PlotsLoweringOptions;
+  lowerOptions: PlotLowerOptions;
 }> &
   RequireExactlyOne<{
     /** 传给 Plot 下沉阶段的外部行数据集 */
@@ -57,9 +51,9 @@ const getOrCreateEmbeddedDataReference = (rows: Array<DataRecord>): string => {
 
 const lowerPlotOptionsOf = (
   props: PlotProps,
-  effectiveDatasetFieldMaps: PlotsLoweringOptions['datasetFieldMaps'],
-  collectedResolveLabel: LabelResolverByField | undefined,
-): PlotsLoweringOptions => {
+  effectiveDatasetFieldMaps: PlotLowerOptions['datasetFieldMaps'],
+  collectedResolveLabel: LabelResolverByMarkId | undefined,
+): PlotLowerOptions => {
   const {
     layout,
     definitions,
@@ -159,7 +153,7 @@ export const resolvePlotAuthoring = (
   let effectiveDatasetFieldMaps = props.datasetFieldMaps;
 
   // JSX 入口显式交付运行时回调；spec 入口由 props.resolveLabel 提供
-  let collectedResolveLabel: LabelResolverByField | undefined;
+  let collectedResolveLabel: LabelResolverByMarkId | undefined;
   if (props.spec) {
     spec = applyPlotPropsToSpec(props.spec, props);
     datasets = props.datasets ?? {};

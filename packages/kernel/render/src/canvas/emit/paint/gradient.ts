@@ -3,7 +3,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, isPositiveBoundsRect, normalizeDegrees } f
 import type { BoundsRect } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../../../_shared';
-import type { CanvasDrawRuntime, ResolvedGradientMeta } from '../_shared';
+import type { CanvasDrawRuntime, PreparedCanvasGradient } from '../_shared';
 
 /** Canvas 支持的 gradient paint */
 type GradientPaint = Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }>;
@@ -39,7 +39,7 @@ type InputBuildGradient = {
   bbox: BoundsRect;
   resolveStopColor: StopColorResolver;
   warn: (message: string) => void;
-  meta?: ResolvedGradientMeta;
+  prepared?: PreparedCanvasGradient;
 };
 
 const UNIT_BBOX: BoundsRect = Object.freeze({ x: 0, y: 0, width: 1, height: 1 });
@@ -52,29 +52,29 @@ const warnInvalidBBox = (warn: (message: string) => void): void => {
 };
 
 /** ⚡按资源 ID 在单帧内缓存已解析的渐变色标与线性角度线，避免同渐变多图元重复解析颜色与三角函数 */
-const resolveGradientMeta = (
-  cache: Map<string, ResolvedGradientMeta>,
+const prepareCanvasGradient = (
+  cache: Map<string, PreparedCanvasGradient>,
   resourceId: string,
   spec: GradientPaint,
   resolveStopColor: StopColorResolver,
-): ResolvedGradientMeta => {
+): PreparedCanvasGradient => {
   const cached = cache.get(resourceId);
   if (cached !== undefined) return cached;
   const stops = spec.stops.map(stop => resolveStopColor(stop.color, stop.opacity));
-  const meta: ResolvedGradientMeta =
+  const prepared: PreparedCanvasGradient =
     spec.kind === 'linearGradient' ? { stops, line: gradientLineFromAngle(spec.angle) } : { stops };
-  cache.set(resourceId, meta);
-  return meta;
+  cache.set(resourceId, prepared);
+  return prepared;
 };
 
 /** 在目标上下文的指定 bbox 坐标系中创建原生渐变（单位空间传入 `UNIT_BBOX`） */
 const buildGradient = (input: InputBuildGradient): CanvasGradient | undefined => {
-  const { context2d, spec, bbox, resolveStopColor, warn, meta } = input;
+  const { context2d, spec, bbox, resolveStopColor, warn, prepared } = input;
   let gradient: CanvasGradient;
 
   switch (spec.kind) {
     case 'linearGradient': {
-      const line = meta?.line ?? gradientLineFromAngle(spec.angle);
+      const line = prepared?.line ?? gradientLineFromAngle(spec.angle);
       gradient = context2d.createLinearGradient(
         bbox.x + line.x1 * bbox.width,
         bbox.y + line.y1 * bbox.height,
@@ -117,13 +117,18 @@ const buildGradient = (input: InputBuildGradient): CanvasGradient | undefined =>
     }
   }
 
-  const resolvedStops = meta?.stops;
+  const resolvedStops = prepared?.stops;
   for (let index = 0; index < spec.stops.length; index++) {
     const stop = spec.stops[index];
-    gradient.addColorStop(
-      stop.offset,
-      resolvedStops !== undefined ? resolvedStops[index] : resolveStopColor(stop.color, stop.opacity),
-    );
+    const stopColor = resolvedStops !== undefined ? resolvedStops[index] : resolveStopColor(stop.color, stop.opacity);
+    try {
+      gradient.addColorStop(stop.offset, stopColor);
+    } catch {
+      warn(
+        `Canvas renderer could not parse gradient stop color "${stopColor}"; falling back to transparent for this stop.`,
+      );
+      gradient.addColorStop(stop.offset, 'transparent');
+    }
   }
   return gradient;
 };
@@ -160,11 +165,11 @@ export const fillObjectGradient = (input: InputGradientFill): void => {
   }
 
   const { context2d, tracker } = runtime.state;
-  const meta = resolveGradientMeta(runtime.store.gradientMetaCache, resourceId, spec, resolveStopColor);
+  const prepared = prepareCanvasGradient(runtime.store.preparedGradientCache, resourceId, spec, resolveStopColor);
 
   // ⚡轴对齐线性渐变或正方形盒在 user-space 直接建原生渐变，跳过 save/transform/restore 与单位方框变换
   if (!shouldUseGradientTexture(spec, bbox)) {
-    const gradient = buildGradient({ context2d, spec, bbox, resolveStopColor, warn, meta });
+    const gradient = buildGradient({ context2d, spec, bbox, resolveStopColor, warn, prepared });
     if (gradient === undefined) return;
     if (fillOpacity !== undefined && fillOpacity !== 1) {
       tracker.withScope(() => {
@@ -182,7 +187,7 @@ export const fillObjectGradient = (input: InputGradientFill): void => {
   context2d.save();
   try {
     context2d.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
-    const gradient = buildGradient({ context2d, spec, bbox: UNIT_BBOX, resolveStopColor, warn, meta });
+    const gradient = buildGradient({ context2d, spec, bbox: UNIT_BBOX, resolveStopColor, warn, prepared });
     if (gradient !== undefined) {
       if (fillOpacity !== undefined && fillOpacity !== 1) context2d.globalAlpha *= fillOpacity;
       context2d.fillStyle = gradient;
@@ -203,7 +208,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
 
   const { context2d } = runtime.state;
   const { createOffscreen } = runtime.env.options;
-  const { gradientPatternCache, gradientMetaCache } = runtime.store;
+  const { gradientPatternCache, preparedGradientCache } = runtime.store;
   const buildNativeFallback = (): CanvasGradient | undefined =>
     buildGradient({ context2d, spec, bbox, resolveStopColor, warn });
 
@@ -242,11 +247,11 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
     return buildNativeFallback();
   }
 
-  const meta = resolveGradientMeta(gradientMetaCache, resourceId, spec, resolveStopColor);
+  const prepared = prepareCanvasGradient(preparedGradientCache, resourceId, spec, resolveStopColor);
   const patternKey = JSON.stringify([
     resourceId,
     spec,
-    meta.stops,
+    prepared.stops,
     bbox.x,
     bbox.y,
     bbox.width,
@@ -281,7 +286,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
       (-domainX * size.width) / domainWidth,
       (-domainY * size.height) / domainHeight,
     );
-    const gradient = buildGradient({ context2d: offscreen, spec, bbox: UNIT_BBOX, resolveStopColor, warn, meta });
+    const gradient = buildGradient({ context2d: offscreen, spec, bbox: UNIT_BBOX, resolveStopColor, warn, prepared });
     if (gradient !== undefined) {
       offscreen.fillStyle = gradient;
       offscreen.fillRect(domainX, domainY, domainWidth, domainHeight);

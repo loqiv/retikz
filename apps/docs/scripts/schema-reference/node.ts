@@ -15,6 +15,7 @@ export const nodeSchemas = {
       key: '同级声明身份，省略时按位置匹配',
       type: '判别字段，固定为 node',
       id: '可选引用标识，路径或其它节点通过它引用本节点',
+      class: '可选语义类名或有序类名数组；命中 theme.classes 时按序叠加样式，未定义类名保留为 Scene 标签',
       aliasIds: '同一节点的额外引用 id；要求主 id，别名非空白、互不重复且不同于主 id，不生成额外图元',
       shape:
         '视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败',

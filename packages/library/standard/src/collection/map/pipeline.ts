@@ -1,7 +1,7 @@
 import type { CompositeContext } from '@retikz/core';
 
 import { layoutCells, measureCell } from '../_cell';
-import type { CellLayout, CellPlacement, CellRun } from '../_cell';
+import type { CellLayout, CellPlacement, CellLayoutState } from '../_cell';
 import type { CanonicalMap } from './resolve';
 import { resolveMap } from './resolve';
 import type { IRMap } from './schema';
@@ -12,7 +12,7 @@ export const prepareMap = (source: IRMap, context?: CompositeContext): Canonical
 
 /** 计算键值映射集合的尺寸贡献或双列键值单元格布局 */
 export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) => {
-  const context: CellRun = { context: base, request, ordinal: 0 };
+  const state: CellLayoutState = { context: base, request, ordinal: 0 };
 
   const { namespace: _namespace, type: _type, entries, defaultCell, layout, label, ...scope } = structure;
   void _namespace;
@@ -20,7 +20,7 @@ export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) =>
   if (entries.length === 0)
     return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, request);
 
-  const measured = entries.flatMap(entry => [entry.key, entry.value]).map(cell => measureCell(cell, context, scope));
+  const measured = entries.flatMap(entry => [entry.key, entry.value]).map(cell => measureCell(cell, state, scope));
   const { keyWidth, valueWidth } = measured.reduce(
     (widths, cell, index) => {
       if (index % 2 === 0) widths.keyWidth = Math.max(widths.keyWidth, cell.width);
@@ -29,7 +29,7 @@ export const layoutMap: CellLayout<CanonicalMap> = (structure, request, base) =>
     },
     { keyWidth: 0, valueWidth: 0 },
   );
-  if (context.request.kind === 'contribution') {
+  if (state.request.kind === 'contribution') {
     let totalHeight = 0;
     for (let index = 0; index < entries.length; index++) {
       totalHeight += Math.max(measured[index * 2].height, measured[index * 2 + 1].height) + layout.gap.row;

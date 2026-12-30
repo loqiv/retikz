@@ -10,7 +10,7 @@ import type { Datasets } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -48,7 +48,7 @@ const { x: naturalX, y: naturalY } = naturalLayoutProposal;
 const compileWithProposal = (
   proposal: LayoutProposal,
   child: IRPlot = plot(),
-  lowerOptions: PlotsLoweringOptions = {},
+  lowerOptions: PlotLowerOptions = {},
 ): {
   allocationBounds: CompositeLayout<undefined>['allocationBounds'];
   slotSize: { width: number; height: number };

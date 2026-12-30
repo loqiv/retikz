@@ -60,6 +60,7 @@ const emitScope = (
     clip,
     overall: {
       type: 'group',
+      ...(style.classes === undefined ? {} : { classes: style.classes }),
       ...(style.id === undefined ? {} : { id: style.id }),
       ...(style.meta === undefined ? {} : { meta: style.meta }),
       ...(transforms.length === 0 ? {} : { transforms }),

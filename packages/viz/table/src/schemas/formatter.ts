@@ -24,8 +24,8 @@ export const TableCellFormatterNameSchema = createOpenStringSchema(BuiltinTableC
 /** 单元格格式化器引用配置 */
 export const TableFormatterReferenceSchema = strictObject({
   name: TableCellFormatterNameSchema,
-  options: JsonObjectSchema.optional().describe('JSON options validated by the selected formatter provider.'),
-}).describe('Reference to a registered Cell formatter provider and its JSON options.');
+  params: JsonObjectSchema.optional().describe('JSON params validated by the selected formatter provider.'),
+}).describe('Reference to a registered Cell formatter provider and its JSON params.');
 
 /** 单元格格式化器引用 IR */
 export type IRTableFormatterReference = ZodInfer<typeof TableFormatterReferenceSchema>;

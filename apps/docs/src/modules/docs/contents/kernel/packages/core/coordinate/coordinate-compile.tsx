@@ -40,7 +40,7 @@ const CoordinateCompile: FC<CoordinateCompileProps> = props => {
                 name="PositionEvaluateContext"
                 description={t.ctxDesc}
                 hiddenSectionTitles
-                attributes={[{ name: 'nodeDistance', type: 'number' }]}
+                attributes={[{ name: 'positionDistance', type: 'number' }]}
                 methods={[
                   'lookupReference(id: string, kind?: ReferenceReadKind) => PositionReferenceView | undefined',
                   'toLocal(world: IRPosition) => IRPosition',

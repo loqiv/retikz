@@ -77,7 +77,7 @@ export const shapeTickMarkSizeOf = (
   return { width, height, offset: mark.offset ?? Math.max(width, height) / 2 };
 };
 
-/** 提取指南线段样式字段为 Core Path 样式值原子 */
+/** 提取引导线段样式字段为 Core Path 样式值原子 */
 export const guideLineStyleProps = (style: IRPlotGuideLineStyle | undefined): IRPlotGuideLineStyle =>
   style === undefined ? {} : pickDefined(style, GUIDE_LINE_STYLE_KEYS);
 
@@ -163,7 +163,7 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): IRPlotAxisTitle | null => {
 export const axisTitleRotationOf = (
   title: IRPlotAxisTitle,
   fallback: number | undefined,
-  axisTangent: Readonly<Vector2> | undefined,
+  tangent: Readonly<Vector2> | undefined,
 ): number | undefined => {
   if (title.rotate !== undefined) return title.rotate;
   switch (title.orientation) {
@@ -172,7 +172,7 @@ export const axisTitleRotationOf = (
     case AxisTitleOrientation.Vertical:
       return -90;
     case AxisTitleOrientation.Axis:
-      return axisTangent !== undefined ? vector2.toAngleDegrees(axisTangent) : fallback;
+      return tangent !== undefined ? vector2.toAngleDegrees(tangent) : fallback;
     default:
       return fallback;
   }

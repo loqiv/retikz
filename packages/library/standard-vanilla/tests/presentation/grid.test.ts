@@ -1,4 +1,4 @@
-import type { InputGrid } from '@retikz/standard/presentation';
+import type { InputGridConfig } from '@retikz/standard/presentation';
 import { createGrid, gridDefinition, gridProvider } from '@retikz/standard/presentation';
 import { normalizeScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -53,7 +53,7 @@ describe('网格（）', () => {
   });
 
   it('通过共享 Grid 输入接受中心形式笛卡尔位置', () => {
-    const input: InputGrid = {
+    const input: InputGridConfig = {
       bounds: { position: [20, 10], width: 40, height: 20 },
       line: { spacing: 10 },
     };
@@ -68,7 +68,7 @@ describe('网格（）', () => {
   });
 
   it('通过共享 Grid 输入接受 PolarPosition 中心', () => {
-    const input: InputGrid = {
+    const input: InputGridConfig = {
       bounds: {
         position: { origin: [10, 5], angle: 90, radius: 20 },
         width: 20,

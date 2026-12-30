@@ -25,17 +25,17 @@ export type {
   PatchMarkLowerDefinition,
   PlotCompileEnvironment,
   PlotDefinitions,
+  PlotLowerOptions,
   PlotProviderParams,
   PlotStandaloneOptions,
-  PlotsLoweringOptions,
   ReplaceMarkLowerDefinition,
 } from './lower';
 export {
   BUILTIN_MARK_LOWERS,
-  buildMarkLowerRegistry,
   createPlotCompositeDefinitions,
   createPlotProvider,
   createPlotProviderContribution,
   defineMarkLower,
   plotProviderKey,
+  resolveMarkLowerRegistry,
 } from './lower';

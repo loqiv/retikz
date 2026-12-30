@@ -1,4 +1,4 @@
-import type { CanonicalTheme, CssColorValue, IRStrokeWidth, ResolvedThemeTokens } from '@retikz/core';
+import type { CanonicalTheme, CssColorValue, IRStrokeWidth, CanonicalThemeTokens } from '@retikz/core';
 import { categoricalColorAt, resolveStrokeToken } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
@@ -17,7 +17,7 @@ export const paletteColorAt = <TColor extends CssColorValue = CssColorValue>(
 /** 将 Plot 线宽标量或 `$stroke.*` Token 引用解析为数值像素，供编译期外延测量共享 */
 export const resolvePlotStrokeWidth = (
   value: IRStrokeWidth,
-  tokens: ResolvedThemeTokens,
+  tokens: CanonicalThemeTokens,
   path: ReadonlyArray<string | number> = ['properties', 'strokeWidth'],
 ): number => resolveStrokeToken(value, tokens.stroke, path);
 

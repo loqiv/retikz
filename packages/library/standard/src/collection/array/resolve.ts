@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 
 import { expandLinearCells, resolveCell } from '../_cell/resolve';
 import type { CanonicalCell } from '../_cell/resolve';
@@ -30,7 +30,7 @@ export type CanonicalArray = Omit<
 };
 
 /** 将数组源声明规范化为完整的编译输入模型，展开 `items`/`data`/`skeleton` 并补齐布局、索引带及单元格默认样式；按 `cellIdMode` 派生字符串或 `${id}-${index}` 标识并将原标识存入 `aliasIds` */
-export const resolveArray = (source: IRArray, spacing?: ResolvedSpacingScale): CanonicalArray => {
+export const resolveArray = (source: IRArray, spacing?: CanonicalSpacingScale): CanonicalArray => {
   const { data, items, skeleton, cellIdMode = DEFAULT_CELL_ID_MODE, dataExpand, ...input } = source;
   const { defaultCell, id: sourceId, layout, index = DEFAULT_INDEX } = input;
   const cells =

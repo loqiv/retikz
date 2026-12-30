@@ -1,8 +1,18 @@
 export { resolveAnimations } from './animation';
 export * from './composite';
 export * from './coordinate';
-export * from './diagnostics';
-export { boundaryKey, resolveNode, resolveNodeBoundary } from './node';
+export {
+  createContractViolationError,
+  createLayoutProbeRecoverableError,
+  isContractViolationError,
+  isFatalProbeError,
+  isLayoutProbeRecoverableError,
+  registerFatalProbeError,
+  safeErrorMessage,
+  safeThrownDetail,
+} from './diagnostics';
+export type { LayoutProbeRecoverableError } from './diagnostics';
+export { boundaryKey, resolveEffectiveNodeDefaults, resolveNode, resolveNodeBoundary } from './node';
 export type {
   CanonicalNode,
   CanonicalNodeBoundary,
@@ -15,6 +25,7 @@ export type {
   NodeResolveContext,
 } from './node';
 export * from './path';
+export { resolveAtDistance } from './position';
 export type { CanonicalPosition, PositionResolveContext } from './position';
 export { guardProviderOutput } from './provider';
 export { resolveClip } from './resource';
@@ -28,10 +39,12 @@ export type {
 export * from './scope';
 export * from './spacing';
 export {
-  DEFAULT_POSITION_DISTANCE,
   EMPTY_STYLE_DEFAULTS,
+  assertClassValue,
   combineOpacity,
+  dedupeClassNames,
   getDefaultCoreThemeDefaults,
+  hasClassPathChannelColor,
   mergeArrowDefaults,
   mergeFont,
   mergeGraphicStyle,
@@ -40,9 +53,9 @@ export {
   mergeNodeLabelDefaults,
   mergePathLabel,
   mergePathLabelDefaults,
-  mergeRawStyleDefaults,
   mergeScopeDefaults,
   mergeStyleDefaults,
+  readOwnCompositeDefaults,
   resolveContextualColor,
   resolveCoreThemeDefaults,
   resolveDefaultPositionDistance,

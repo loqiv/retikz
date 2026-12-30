@@ -17,6 +17,10 @@ const hashKey = (key: string): string => {
   return (h >>> 0).toString(16).padStart(8, '0');
 };
 
+/** 判断投影配置在 SVG 滤镜中是否可见（排除显式 `'none'` 颜色或零不透明度，避免生成非法 `flood-color="none"`） */
+export const hasVisibleShadow = (shadow: CanonicalDropShadow | undefined): shadow is CanonicalDropShadow =>
+  shadow !== undefined && shadow.opacity !== 0 && shadow.color.trim().toLowerCase() !== 'none';
+
 /** 精确判断两份阴影配置是否完全一致（用于区分短哈希碰撞） */
 export const isShadowEqual = (left: CanonicalDropShadow, right: CanonicalDropShadow): boolean =>
   left.offsetX === right.offsetX &&

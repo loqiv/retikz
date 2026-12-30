@@ -18,7 +18,7 @@ import { getPositionForRole, mapMarkRoles, mapRoleValue, readRoleValue } from '.
 import type { CanonicalPathClosure } from '../../../resolve';
 import { projectRoleAnchor, resolveDefaultPathBaseline } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';
-import { PathClosureKind, PathCurve } from '../../../schemas';
+import { PathClosureKind, PathCurve, ProjectionMode } from '../../../schemas';
 import { expandStepVertices2D, pointsToCompiledPathCurve } from './path-curve';
 import type { CompiledPathCurve, CompiledPathSegment } from './types';
 
@@ -36,8 +36,8 @@ export type PathRowSegment = Array<IndexedPathRow>;
 export type PathLineSegmentationOptions = Readonly<{
   /** 是否闭合回连首点 */
   closed: boolean;
-  /** 坐标系线段 / 折线投影覆盖参数 */
-  projection?: JsonObject;
+  /** 坐标系线段 / 折线投影覆写选项 */
+  projectionOptions?: JsonObject;
   /** 单行投影失败回调 */
   onSkippedRow?: (entry: IndexedPathRow) => void;
 }>;
@@ -48,8 +48,8 @@ export type PathClosureSegmentationOptions = Readonly<{
   closure: CanonicalPathClosure;
   /** 是否闭合首尾 */
   closed: boolean;
-  /** 坐标系线段 / 折线投影覆盖参数 */
-  projection?: JsonObject;
+  /** 坐标系线段 / 折线投影覆写选项 */
+  projectionOptions?: JsonObject;
   /** 单行投影失败回调 */
   onSkippedRow?: (entry: IndexedPathRow) => void;
 }>;
@@ -229,29 +229,34 @@ const baselineResolverOf = (
   return row => readFieldPath(row, closure.baselineField);
 };
 
-/** 判断当前坐标帧与生效曲线是否走统一坐标折线投影（消费 `properties.projection`） */
-export const canUseCoordinatePolyline = (frame: CoordinateFrame, curve: PathCurve): boolean => {
+/** 判断当前坐标帧、生效曲线与投影模式是否走统一坐标折线投影（消费 `properties.projectionOptions`） */
+export const canUseCoordinatePolyline = (
+  frame: CoordinateFrame,
+  curve: PathCurve,
+  projection?: ProjectionMode,
+): boolean => {
+  if (projection === ProjectionMode.Screen) return false;
   if (!canProjectPolyline(frame)) return false;
   if (curve === PathCurve.Linear) return true;
   return isStepCurve(curve) && coordinateRoleNames(frame.roles).length === 2;
 };
 
-/** 统一将一段有序行投影为纯领域 `CompiledPathCurve`（线性与二维阶梯经 `projectCoordinatePolyline` 投影，屏幕样条基于投影数据顶点插值） */
+/** 统一将一段有序行投影为纯领域 `CompiledPathCurve`（线性与二维阶梯默认经 `projectCoordinatePolyline` 投影；`projection: 'screen'` 或屏幕样条基于投影数据顶点在屏幕空间构造） */
 export const buildPathCurve = (
   mark: IRPlotPathMark,
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
   closed: boolean,
-  projection?: JsonObject,
+  projectionOptions?: JsonObject,
 ): CompiledPathCurve | null => {
   const curve = mark.properties?.curve ?? PathCurve.Linear;
-  if (canUseCoordinatePolyline(frame, curve)) {
+  if (canUseCoordinatePolyline(frame, curve, mark.properties?.projection)) {
     const mapped = extractMappedVertices(mark, ordered, frame);
     if (mapped.length < 2) return null;
     const vertices = isStepCurve(curve) ? expandStepVertices2D(mapped, curve, closed) : mapped;
     const commands = projectCoordinatePolyline(frame, vertices, {
       closed,
-      ...(projection === undefined ? {} : { params: projection }),
+      ...(projectionOptions === undefined ? {} : { params: projectionOptions }),
     });
     return commands === null || !hasDrawablePathCommands(commands) ? null : { kind: 'commands', commands };
   }
@@ -279,25 +284,29 @@ const buildClosureCurveSegment = (
   mark: IRPlotPathMark,
   segmentEntries: PathRowSegment,
   frame: CoordinateFrame,
-  { closure, closed, projection }: Pick<PathClosureSegmentationOptions, 'closure' | 'closed' | 'projection'>,
+  {
+    closure,
+    closed,
+    projectionOptions,
+  }: Pick<PathClosureSegmentationOptions, 'closure' | 'closed' | 'projectionOptions'>,
 ): CompiledPathSegment | null => {
   const segmentRows = segmentEntries.map(entry => entry.row);
   if (closure.kind === PathClosureKind.Cycle) {
-    const curve = buildPathCurve(mark, segmentRows, frame, true, projection);
+    const curve = buildPathCurve(mark, segmentRows, frame, true, projectionOptions);
     return curve === null ? null : buildPathSegment(segmentEntries, curve, { rows: segmentRows });
   }
 
   const curve = mark.properties?.curve ?? PathCurve.Linear;
   const baselineOf = baselineResolverOf(frame, closure);
 
-  if (canUseCoordinatePolyline(frame, curve)) {
+  if (canUseCoordinatePolyline(frame, curve, mark.properties?.projection)) {
     const topMapped = extractMappedVertices(mark, segmentRows, frame);
     const bottomForwardMapped = extractMappedBaselineVertices(mark, segmentRows, frame, baselineOf);
     if (topMapped.length < 2 || bottomForwardMapped.length < 2) return null;
 
     const polylineOptions = {
       closed,
-      ...(projection === undefined ? {} : { params: projection }),
+      ...(projectionOptions === undefined ? {} : { params: projectionOptions }),
     };
     const topVertices = isStepCurve(curve) ? expandStepVertices2D(topMapped, curve, closed) : topMapped;
     const bottomVertices = isStepCurve(curve)
@@ -400,7 +409,7 @@ export const buildLineCurveSegments = (
   mark: IRPlotPathMark,
   entries: Array<IndexedPathRow>,
   frame: CoordinateFrame,
-  { closed, projection, onSkippedRow }: PathLineSegmentationOptions,
+  { closed, projectionOptions, onSkippedRow }: PathLineSegmentationOptions,
 ): Array<CompiledPathSegment> => {
   const connectNulls = mark.properties?.connectNulls !== undefined && mark.properties.connectNulls !== false;
   if (!closed && connectNulls) {
@@ -417,13 +426,13 @@ export const buildLineCurveSegments = (
         const previous = runs[index - 1];
         const bridgeEntries = [previous[previous.length - 1], run[0]];
         const bridgeRows = bridgeEntries.map(entry => entry.row);
-        const curve = buildPathCurve(mark, bridgeRows, frame, false, projection);
+        const curve = buildPathCurve(mark, bridgeRows, frame, false, projectionOptions);
         if (curve !== null)
           segments.push(buildPathSegment(bridgeEntries, curve, { rows: bridgeRows, bridgesNulls: true }));
       }
 
       const runRows = run.map(entry => entry.row);
-      const curve = buildPathCurve(mark, runRows, frame, false, projection);
+      const curve = buildPathCurve(mark, runRows, frame, false, projectionOptions);
       if (curve !== null) segments.push(buildPathSegment(run, curve, { rows: runRows }));
     }
 
@@ -432,7 +441,7 @@ export const buildLineCurveSegments = (
 
   return buildPathRowSegments(mark, entries, frame, undefined, onSkippedRow).flatMap(segmentEntries => {
     const segmentRows = segmentEntries.map(entry => entry.row);
-    const curve = buildPathCurve(mark, segmentRows, frame, closed, projection);
+    const curve = buildPathCurve(mark, segmentRows, frame, closed, projectionOptions);
     return curve === null ? [] : [buildPathSegment(segmentEntries, curve, { rows: segmentRows })];
   });
 };
@@ -442,9 +451,9 @@ export const buildClosureCurveSegments = (
   mark: IRPlotPathMark,
   entries: Array<IndexedPathRow>,
   frame: CoordinateFrame,
-  { closure, closed, projection, onSkippedRow }: PathClosureSegmentationOptions,
+  { closure, closed, projectionOptions, onSkippedRow }: PathClosureSegmentationOptions,
 ): Array<CompiledPathSegment> =>
   buildPathRowSegments(mark, entries, frame, closure, onSkippedRow).flatMap(segmentEntries => {
-    const segment = buildClosureCurveSegment(mark, segmentEntries, frame, { closure, closed, projection });
+    const segment = buildClosureCurveSegment(mark, segmentEntries, frame, { closure, closed, projectionOptions });
     return segment === null ? [] : [segment];
   });

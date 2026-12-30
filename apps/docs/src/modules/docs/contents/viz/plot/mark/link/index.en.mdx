@@ -11,7 +11,7 @@ Use [PathMark](/viz/plot/mark/path) to connect multiple ordered rows into polyli
 
 ### Endpoint positions
 
-Set two complete positions with `encodings.from` and `encodings.to`. Each role accepts a field, a constant, or a view edge. `properties.connection` selects a coordinate-aware connection or a straight projected line; switch to polar coordinates to compare an arc with a chord.
+Set two complete positions with `encodings.from` and `encodings.to`. Each role accepts a field, a constant, or a view edge. `properties.projection` selects coordinate-space projection (`'coordinate'`) or a straight screen-space line (`'screen'`); switch to polar coordinates to compare an arc with a chord.
 
 <ComponentPreview
   mode="showcase"
@@ -45,7 +45,7 @@ An endpoint can reference generated geometry: `mark` selects the target Mark's `
 
 <ComponentPreview mode="showcase" files={['mark-target']} size="md" />
 
-Coordinate endpoints and Mark references can be mixed. Node references accept `anchor`, `boundary`, and `offset`, using the target's actual geometry. Any connection containing a Mark reference defaults to straight and rejects `connection: 'coordinate'`.
+Coordinate endpoints and Mark references can be mixed. Node references accept `anchor`, `boundary`, and `offset`, using the target's actual geometry. Any connection containing a Mark reference defaults to screen-space straight lines and rejects `projection: 'coordinate'`.
 
 | Field      | Meaning                                                                                                                |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -101,7 +101,7 @@ Full steps support `move`, `line`, `axis-line`, `fold`, `cycle`, `curve`, `cubic
 
 Data positions such as `{ x: { field: 'x' }, y: { field: 'y' } }`, including control points, pass through scales and coordinate projection before constructing the route. Tuples, radii, relative offsets, and angles retain Core drawing-space units. Axis-line steps remain horizontal or vertical after projection.
 
-Data positions contribute to domains; target identities and fixed drawing coordinates do not. Explicit steps do not use `polar` or `connection`; use steps such as `cycle` to close a route. An invalid data position fails the instance instead of dropping a step and reconnecting the remaining points.
+Data positions contribute to domains; target identities and fixed drawing coordinates do not. Explicit steps do not use `projection` or `projectionOptions`; use steps such as `cycle` to close a route. An invalid data position fails the instance instead of dropping a step and reconnecting the remaining points.
 
 ### Ribbon links
 
@@ -116,7 +116,7 @@ Sankey layout is separate from rendering. Without an explicit scale, width field
 ## Errors and limitations
 
 - When a field in a complete `from` / `to` endpoint is missing or maps to a non-finite value, that row produces no link; independent Point marks can still display valid endpoints. Both ends are resolved, so missing data does not hide invalid constants, undeclared fields, or invalid target references. Invalid coordinate projections still raise errors.
-- `properties.projection` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`; see [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)); unsupported coordinate systems and `steps` mode reject it.
+- `properties.projectionOptions` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`; see [Polar2DSegmentProjectionOptionsSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojectionoptions--polar2dsegmentprojectionoptionsschema)); unsupported coordinate systems, `projection: 'screen'`, and `steps` mode reject it.
 - `LinkMark` does not accept multi-row trajectory properties (`position`, `series`, `order`, `curve`, `closed`, `closure`, `connectNulls`), which belong to [PathMark](/viz/plot/mark/path).
 - Ribbons reject `cornerRadius`, `arrow`, and `marks`. Host labels use `properties.label` / `encodings.label`; `placement="inside"` places them inside the band.
 - The runtime callback `resolveLabel` requires a mark `id` and is not stored in Source IR.

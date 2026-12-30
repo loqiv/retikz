@@ -3,9 +3,9 @@ import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType, isBuiltinConti
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { ColorScale, PositionScale, PositionScaleContinuity, PositionScalePolicy } from '../../contract';
+import type { ColorScale, PositionScale, PositionScaleContinuity, PositionScaleDescriptor } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { POSITION_SCALE_POLICIES } from '../../providers';
+import { BUILTIN_POSITION_SCALE_DESCRIPTORS } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePathClosure } from '../mark';
@@ -35,21 +35,23 @@ const calculateSafeExtent = (values: Array<number>): NumericRange => {
 };
 
 /**
- * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）
+ * 按类型查找内置或自定义的位置比例尺描述符
  * @param type 比例尺类型名称
- * @param context 包含自定义位置策略表的解析上下文
- * @returns 命中的位置比例尺消费策略；非位置比例尺返回 `undefined`
- * @throws {RetikzPlotError} 当自定义策略与内置位置比例尺类型重名时抛出
+ * @param context 包含自定义位置比例尺描述符表的解析上下文
+ * @returns 命中的位置比例尺描述符；非位置比例尺返回 `undefined`
+ * @throws {RetikzPlotError} 当自定义描述符与内置位置比例尺类型重名时抛出
  */
-export const resolvePositionScalePolicy = (
+export const resolvePositionScaleDescriptor = (
   type: string,
-  context: Pick<ScaleResolveContext, 'positionScalePolicies'> = {},
-): PositionScalePolicy | undefined => {
-  const builtin = Object.hasOwn(POSITION_SCALE_POLICIES, type) ? POSITION_SCALE_POLICIES[type] : undefined;
-  const policies = context.positionScalePolicies;
-  const custom = policies !== undefined && Object.hasOwn(policies, type) ? policies[type] : undefined;
+  context: Pick<ScaleResolveContext, 'positionScaleDescriptors'> = {},
+): PositionScaleDescriptor | undefined => {
+  const builtin = Object.hasOwn(BUILTIN_POSITION_SCALE_DESCRIPTORS, type)
+    ? BUILTIN_POSITION_SCALE_DESCRIPTORS[type]
+    : undefined;
+  const descriptors = context.positionScaleDescriptors;
+  const custom = descriptors !== undefined && Object.hasOwn(descriptors, type) ? descriptors[type] : undefined;
   if (custom !== undefined && builtin !== undefined) {
-    throw new RetikzPlotError(`plot: custom position scale policy "${type}" collides with a built-in scale type`, {
+    throw new RetikzPlotError(`plot: custom position scale descriptor "${type}" collides with a built-in scale type`, {
       code: RetikzPlotErrorCode.ProviderDuplicate,
       details: { providerKey: type },
     });
@@ -170,7 +172,7 @@ const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean =
 const buildRangeOrRatioPaddedPositionScale = (
   operation: IRPlotScaleOperation,
   mapping: ReturnType<typeof resolvePositionMapping>,
-  policy: PositionScalePolicy,
+  descriptor: PositionScaleDescriptor,
   {
     padding,
     initialRange,
@@ -190,7 +192,7 @@ const buildRangeOrRatioPaddedPositionScale = (
   const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
   const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
   const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
-  const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, {
+  const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, descriptor, {
     reverse: operation.reverse,
     scaleType: operation.type,
   });
@@ -219,8 +221,8 @@ export const resolvePositionScale = (
   context: ScaleResolveContext,
 ): PositionScale => {
   requireScaleDefinition(operation, context.registry);
-  const policy = resolvePositionScalePolicy(operation.type, context);
-  if (policy === undefined) {
+  const descriptor = resolvePositionScaleDescriptor(operation.type, context);
+  if (descriptor === undefined) {
     if (isBuiltinScaleOperation(operation)) {
       throw new RetikzPlotError(
         `resolvePositionScale: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales bind the color channel only`,
@@ -231,13 +233,13 @@ export const resolvePositionScale = (
       );
     }
     throw new RetikzPlotError(
-      `resolvePositionScale: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScalePolicies entry; register options.definitions.positionScalePolicies["${operation.type}"]`,
+      `resolvePositionScale: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScaleDescriptors entry; register options.definitions.positionScaleDescriptors["${operation.type}"]`,
       {
         code: RetikzPlotErrorCode.ScaleInvalid,
         details: {
           scaleName: operation.name,
           providerKey: operation.type,
-          expected: 'options.definitions.positionScalePolicies',
+          expected: 'options.definitions.positionScaleDescriptors',
         },
       },
     );
@@ -270,7 +272,7 @@ export const resolvePositionScale = (
         operation.range.every((value): value is number => typeof value === 'number' && Number.isFinite(value))
           ? ([operation.range[0], operation.range[1]] as const)
           : undefined;
-      return buildRangeOrRatioPaddedPositionScale(operation, mapping, policy, {
+      return buildRangeOrRatioPaddedPositionScale(operation, mapping, descriptor, {
         padding,
         initialRange: explicitRange ?? fallbackRange,
         emptyRangeMessage: `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
@@ -282,7 +284,7 @@ export const resolvePositionScale = (
     (operation.type === 'band' || operation.type === 'point') &&
     operation.domainPadding !== undefined
   ) {
-    return buildRangeOrRatioPaddedPositionScale(operation, mapping, policy, {
+    return buildRangeOrRatioPaddedPositionScale(operation, mapping, descriptor, {
       padding: operation.domainPadding,
       initialRange: fallbackRange,
       emptyRangeMessage: 'categorical domainPadding leaves no positive range',
@@ -299,17 +301,17 @@ export const resolvePositionScale = (
       const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
       const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context.registry);
       return registerPositionScaleRebuilder(
-        createPositionScale(nextMapping, operation.type, policy, operation.reverse),
+        createPositionScale(nextMapping, operation.type, descriptor, operation.reverse),
         rebuildStaticRangePadded,
       );
     };
     return registerPositionScaleRebuilder(
-      createPositionScale(mapping, operation.type, policy, operation.reverse),
+      createPositionScale(mapping, operation.type, descriptor, operation.reverse),
       rebuildStaticRangePadded,
     );
   }
 
-  return createPositionScale(mapping, operation.type, policy, operation.reverse);
+  return createPositionScale(mapping, operation.type, descriptor, operation.reverse);
 };
 
 /**
@@ -324,8 +326,8 @@ export const resolvePositionScaleContinuity = (
   context: ScaleResolveContext,
 ): PositionScaleContinuity => {
   requireScaleDefinition(operation, context.registry);
-  const policy = resolvePositionScalePolicy(operation.type, context);
-  if (policy === undefined) {
+  const descriptor = resolvePositionScaleDescriptor(operation.type, context);
+  if (descriptor === undefined) {
     if (isBuiltinScaleOperation(operation)) {
       throw new RetikzPlotError(
         `resolvePositionScaleContinuity: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales do not declare position continuity`,
@@ -336,19 +338,19 @@ export const resolvePositionScaleContinuity = (
       );
     }
     throw new RetikzPlotError(
-      `resolvePositionScaleContinuity: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScalePolicies entry; register options.definitions.positionScalePolicies["${operation.type}"]`,
+      `resolvePositionScaleContinuity: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScaleDescriptors entry; register options.definitions.positionScaleDescriptors["${operation.type}"]`,
       {
         code: RetikzPlotErrorCode.ScaleInvalid,
         details: {
           scaleName: operation.name,
           providerKey: operation.type,
-          expected: 'options.definitions.positionScalePolicies',
+          expected: 'options.definitions.positionScaleDescriptors',
         },
       },
     );
   }
 
-  return policy.continuity;
+  return descriptor.continuity;
 };
 
 /** 根据 channel scale operation 建立颜色通道解析结果；绑定非颜色比例尺或字段不兼容时报错 */
@@ -385,7 +387,7 @@ export const assertScaleFieldCompatible = (
   context: ScaleResolveContext,
 ): void => {
   const def = context.registry.get(scaleType);
-  if (def === undefined || resolvePositionScalePolicy(scaleType, context) === undefined) return;
+  if (def === undefined || resolvePositionScaleDescriptor(scaleType, context) === undefined) return;
   if (!def.isFieldCompatible(fieldType)) {
     throw new RetikzPlotError(
       `plot: coordinate.${role} scale "${scaleName}" (${scaleType}) is incompatible with ${fieldType} field`,
@@ -404,7 +406,7 @@ export const assertBaselineScaleCompatible = (
   context: ScaleResolveContext,
 ): void => {
   const def = context.registry.get(valueScaleType);
-  if (def === undefined || resolvePositionScalePolicy(valueScaleType, context)?.allowsBaseline !== false) return;
+  if (def === undefined || resolvePositionScaleDescriptor(valueScaleType, context)?.allowsBaseline !== false) return;
 
   const hasBaselineMark = marks.some(mark => {
     if (mark.type === PlotMark.Interval) return true;

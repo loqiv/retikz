@@ -47,7 +47,11 @@ export const CustomTokenKeySchema = string()
   .regex(CUSTOM_TOKEN_KEY_PATTERN, {
     error: 'Custom token key must be non-empty and cannot contain whitespace, ".", or "$".',
   })
-  .describe('Custom token key (no whitespace, ".", or "$").');
+  .refine(key => key !== '__proto__', { error: 'The key "__proto__" is reserved.' })
+  .meta({
+    not: { const: '__proto__' },
+    description: 'Custom token key (no whitespace, ".", or "$"; "__proto__" is reserved).',
+  });
 
 /** 内置 13 个语义颜色 Token 引用 */
 export const BuiltinColorTokenRefSchema: ZodType<BuiltinColorTokenRef, BuiltinColorTokenRef> = zodEnum(
@@ -100,6 +104,19 @@ export const PlainCssColorSchema = string()
   })
   .describe('Plain CSS color (not starting with "$").') as ZodType<PlainCssColorValue, PlainCssColorValue>;
 
+/** 静态主题定义位使用的 CSS 颜色字符串（禁止 `$token` 引用，直接提示不能使用 Token 而非给出拼写自荐） */
+export const StaticCssColorSchema = string()
+  .regex(PLAIN_NON_TOKEN_STRING_PATTERN, {
+    error: issue =>
+      typeof issue.input === 'string' && issue.input.trimStart().startsWith('$')
+        ? `Token reference '${issue.input}' is not allowed here; expected a plain static CSS color value.`
+        : 'Expected a non-blank CSS color string (static sRGB, hex, rgb, hsl, oklch, named color, or var(--...)).',
+  })
+  .describe('Plain static CSS color (token references starting with "$" are not allowed).') as ZodType<
+  PlainCssColorValue,
+  PlainCssColorValue
+>;
+
 /** 普通字体族字符串（显式禁止 `$` 开头，防止拼错的 `$font.*` 被静默吞掉） */
 export const PlainFontFamilySchema = string()
   .regex(PLAIN_NON_TOKEN_STRING_PATTERN, {
@@ -109,6 +126,19 @@ export const PlainFontFamilySchema = string()
         : 'Expected a non-blank CSS font family string.',
   })
   .describe('Plain CSS font family (not starting with "$").') as ZodType<PlainFontFamilyValue, PlainFontFamilyValue>;
+
+/** 静态主题定义位使用的字体族字符串（禁止 `$token` 引用，直接提示不能使用 Token 而非给出拼写自荐） */
+export const StaticFontFamilySchema = string()
+  .regex(PLAIN_NON_TOKEN_STRING_PATTERN, {
+    error: issue =>
+      typeof issue.input === 'string' && issue.input.trimStart().startsWith('$')
+        ? `Token reference '${issue.input}' is not allowed here; expected a plain CSS font family string.`
+        : 'Expected a non-blank CSS font family string.',
+  })
+  .describe('Plain CSS font family (token references starting with "$" are not allowed).') as ZodType<
+  PlainFontFamilyValue,
+  PlainFontFamilyValue
+>;
 
 /** 间距封装档位 Token 引用 */
 export const SpacingTokenRefSchema: ZodType<SpacingTokenRef, SpacingTokenRef> = zodEnum(SPACING_TOKEN_REFS, {

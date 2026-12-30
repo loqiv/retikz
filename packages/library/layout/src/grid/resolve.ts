@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import type { WithRequiredProperties } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -83,7 +83,7 @@ export type GridGroup = CanonicalLayoutContainerBox &
 export const resolveGridGroup = (
   source: GridBox,
   items: ReadonlyArray<Omit<IRGridLayoutItem, 'child'>>,
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): GridGroup => {
   const gap = source.gap ?? DEFAULT_GRID_GAP;
   return {

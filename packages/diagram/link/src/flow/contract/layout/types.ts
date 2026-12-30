@@ -1,10 +1,11 @@
-import type { IRAnchorRef, IRPathLabel, IRTarget, Side } from '@retikz/core';
+import type { BendDirection, IRAnchorRef, IRPathLabel, IRTarget, Side } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type { FlowEndpointTarget, IRFlowLayout } from '../../schemas';
 import type {
   FlowDirection,
   FlowEdgeDirection,
+  FlowEndpointOverlapPolicy,
   FlowLayoutAlignment,
   FlowPlacementKind,
   FlowRoutingKind,
@@ -113,7 +114,7 @@ export type FlowSmoothRouting = Readonly<{
 }>;
 
 /** 传递给 Flow 布局回调的有效路由输入 */
-export type FlowLayoutRouting =
+export type CanonicalFlowRouting =
   | FlowSmoothRouting
   | FlowBezierRouting
   | Readonly<{
@@ -138,7 +139,7 @@ export type FlowLayoutRouting =
       /** 对称弯曲路由标识 */
       kind: 'bend';
       /** 相对起止方向的弯曲侧；省略时由布局比较左右候选 */
-      bendDirection?: 'left' | 'right';
+      bendDirection?: BendDirection;
       /** 弯曲角度（单位为度）；省略时依次比较 `30`、`45`、`60` 度，显式或继承值须原样保留 */
       bendAngle?: number;
     }>
@@ -166,7 +167,7 @@ export type FlowBendRoute = Readonly<{
   (
     | Readonly<{
         /** 相对起止方向的弯曲侧 */
-        bendDirection: 'left' | 'right';
+        bendDirection: BendDirection;
         /** 弯曲角度，单位为度 */
         bendAngle: number;
       }>
@@ -221,7 +222,7 @@ export type FlowLayoutRoute =
   | FlowBezierRoute;
 
 /** 单个 Flow 布局作用域已补全默认值的有效配置 */
-export type CanonicalFlowLayoutOptions = Readonly<{
+export type CanonicalFlowLayoutConfig = Readonly<{
   /** 当前作用域的流程主方向 */
   direction: FlowDirection;
   /** 同层相邻元素之间的最小间距，单位为用户单位 */
@@ -229,7 +230,7 @@ export type CanonicalFlowLayoutOptions = Readonly<{
   /** 相邻层级之间的最小间距，单位为用户单位 */
   rankGap: number;
   /** 已补全圆角与张力等参数的有效关系路由 */
-  routing: FlowLayoutRouting;
+  routing: CanonicalFlowRouting;
 }>;
 
 /** Flow 布局定义提供的兜底默认值，在输入与祖先作用域均未指定时生效 */
@@ -290,7 +291,7 @@ export type InputFlowLayoutGroup = Readonly<{
   /** 外框边界到正文内容区域四边的内缩量 */
   contentInsets: Readonly<BoundsInsets>;
   /** 当前分组内已补全的方向、间距与路由配置 */
-  layout: CanonicalFlowLayoutOptions;
+  layout: CanonicalFlowLayoutConfig;
   /** 按声明顺序排列的直接子项树 */
   elements: ReadonlyArray<InputFlowLayoutElement>;
 }>;
@@ -306,7 +307,7 @@ export type InputFlowLayoutContainer = Readonly<{
   /** 在父 Flow 作用域内的可选层级约束；省略时由布局自动分层 */
   rank?: number;
   /** 当前容器内已补全的方向、间距与路由配置 */
-  layout: CanonicalFlowLayoutOptions;
+  layout: CanonicalFlowLayoutConfig;
   /** 已补全默认值的线性或网格固定排列配置 */
   placement: CanonicalFlowPlacement;
   /** 按声明顺序排列的直接子项树 */
@@ -406,11 +407,11 @@ export type FlowLayoutExecutionContext = Readonly<{
 }>;
 
 /** 已补全默认值的关系端点布局约束 */
-export type FlowLayoutEndpoint = Readonly<{
+export type CanonicalFlowEndpoint = Readonly<{
   /** 目标实体或分组标识 */
   id: string;
   /** 同侧落点策略（允许重合或自动均分分离） */
-  overlap: 'allow' | 'separate';
+  overlap: FlowEndpointOverlapPolicy;
   /** 约束端点落在目标元素的指定侧边 */
   side?: Side;
   /** 固定的 Core 精确锚点 */
@@ -420,13 +421,13 @@ export type FlowLayoutEndpoint = Readonly<{
 /** 传递给布局回调的单条关系输入 */
 export type InputFlowLayoutEdge = Readonly<{
   /** 起点实体或分组的连接约束 */
-  source: FlowLayoutEndpoint;
+  source: CanonicalFlowEndpoint;
   /** 终点实体或分组的连接约束 */
-  target: FlowLayoutEndpoint;
+  target: CanonicalFlowEndpoint;
   /** 已解析的语义箭头方向 */
   direction: FlowEdgeDirection;
   /** 已补全参数的有效路由配置 */
-  routing: FlowLayoutRouting;
+  routing: CanonicalFlowRouting;
   /** 测量得到的关系标签尺寸；无标签时省略 */
   labelSize?: FlowLayoutSize;
   /** 完整标签对象的几何定位配置；紧凑文本标签省略此项 */
@@ -436,7 +437,7 @@ export type InputFlowLayoutEdge = Readonly<{
 /** 单次同步 Flow 布局回调接收的完整输入 */
 export type InputFlowLayoutComputation = Readonly<{
   /** 根作用域已补全的方向、间距与路由配置 */
-  layout: CanonicalFlowLayoutOptions;
+  layout: CanonicalFlowLayoutConfig;
   /** 已完成包含关系解析与尺寸测量的元素树 */
   elements: ReadonlyArray<InputFlowLayoutElement>;
   /** 按输入顺序排列的根级关系列表，输出须保持相同顺序 */

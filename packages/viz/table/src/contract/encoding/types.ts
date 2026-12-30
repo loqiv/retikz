@@ -33,40 +33,40 @@ export type CellVisualScaleResolution = Readonly<{
 
 /**
  * 单元格视觉比例尺的扩展定义契约
- * @template TOptions 经 `optionsSchema` 校验后传入 `resolve` 的 JSON 选项类型，默认为 `JsonObject`
+ * @template TParams 经 `paramsSchema` 校验后传入 `resolve` 的 JSON 参数类型，默认为 `JsonObject`
  */
-export type CellVisualScaleDefinition<TOptions extends JsonObject = JsonObject> = Readonly<{
+export type CellVisualScaleDefinition<TParams extends JsonObject = JsonObject> = Readonly<{
   /** 视觉比例尺在注册表中的唯一名称 */
   name: string;
-  /** 校验 JSON 选项的运行时 schema */
-  optionsSchema: ZodType<TOptions>;
+  /** 校验 JSON 参数的运行时 schema */
+  paramsSchema: ZodType<TParams>;
   /**
-   * 根据选项、命中单元格的原始值与样式调色板构建单次解析结果
-   * @param options 经 `optionsSchema` 校验后的比例尺选项
+   * 根据参数、命中单元格的原始值与样式调色板构建单次解析结果
+   * @param params 经 `paramsSchema` 校验后的比例尺参数
    * @param values 当前视觉编码选中的单元格原始标量值列表
    * @param context 同次编译解析出的表格样式调色板上下文
    * @returns 解析成功时返回比例尺实例；输入不足以构建映射时返回 `undefined`
    */
   resolve: (
-    options: TOptions,
+    params: TParams,
     values: ReadonlyArray<IRDataScalarValue>,
     context: CellVisualScaleResolveContext,
   ) => CellVisualScaleResolution | undefined;
 }>;
 
-/** 擦除选项泛型后的单元格视觉比例尺定义，供注册表统一持有 */
-export type AnyCellVisualScaleDefinition = Omit<CellVisualScaleDefinition, 'optionsSchema' | 'resolve'> & {
-  /** 供异构注册表统一校验的选项 schema */
-  optionsSchema: ZodType;
+/** 擦除参数泛型后的单元格视觉比例尺定义，供注册表统一持有 */
+export type AnyCellVisualScaleDefinition = Omit<CellVisualScaleDefinition, 'paramsSchema' | 'resolve'> & {
+  /** 供异构注册表统一校验的参数 schema */
+  paramsSchema: ZodType;
   /**
-   * 运行时比例尺解析函数，由注册表在 `optionsSchema` 校验后调用
-   * @param options 经 `optionsSchema` 校验后的选项值
+   * 运行时比例尺解析函数，由注册表在 `paramsSchema` 校验后调用
+   * @param params 经 `paramsSchema` 校验后的参数值
    * @param values 当前视觉编码选中的单元格原始标量值列表
    * @param context 同次编译解析出的表格样式调色板上下文
    * @returns 解析成功时返回比例尺实例；否则返回 `undefined`
    */
   resolve: (
-    options: never,
+    params: never,
     values: ReadonlyArray<IRDataScalarValue>,
     context: CellVisualScaleResolveContext,
   ) => CellVisualScaleResolution | undefined;

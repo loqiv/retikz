@@ -157,7 +157,7 @@ scene({
 </DocStep>
 <DocStep title="IRNode · 可序列化声明">
 
-归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={179}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
+归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={181}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
 
 ```json
 {
@@ -220,11 +220,11 @@ scene({
 
 | 级别               | 典型场景                                     | 处理方式                                           | 对应入口                                                                                                                                                                           |
 | ------------------ | -------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **致命契约错误**   | 扩展返回非法结构、句柄越权或破坏内部不变量   | **即使处于布局试算中也立刻中止并向上抛出**         | <ApiSourceLink label="createContractViolationError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={57}>`createContractViolationError`</ApiSourceLink>           |
-| **试算可恢复失败** | 节点超出固定宽度、引用尚未就绪等候选排布失败 | 由试算求解器安全捕获，丢弃当前候选并切换备选方案   | <ApiSourceLink label="createLayoutProbeRecoverableError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={31}>`createLayoutProbeRecoverableError`</ApiSourceLink> |
+| **致命契约错误**   | 扩展返回非法结构、句柄越权或破坏内部不变量   | **即使处于布局试算中也立刻中止并向上抛出**         | <ApiSourceLink label="createContractViolationError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={58}>`createContractViolationError`</ApiSourceLink>           |
+| **试算可恢复失败** | 节点超出固定宽度、引用尚未就绪等候选排布失败 | 由试算求解器安全捕获，丢弃当前候选并切换备选方案   | <ApiSourceLink label="createLayoutProbeRecoverableError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={32}>`createLayoutProbeRecoverableError`</ApiSourceLink> |
 | **非致命编译警告** | 重复 id、未注册的复合组件等可降级问题        | 收集到诊断通道中继续完成编译，由调用方决定展示方式 | <ApiSourceLink label="BuiltinCompileWarningCode" path="packages/kernel/core/src/compile/_shared/diagnostics.ts" startLine={7}>`BuiltinCompileWarningCode`</ApiSourceLink>          |
 
-所有结构化 Core 异常都继承自 <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={75}>`RetikzCoreError`</ApiSourceLink> 并携带稳定的机器可读错误码 <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink>（覆盖 `Schema`、`Provider`、`Resolve`、`Compile` 等阶段）。内部对致命错误与可恢复试算失败的判定（如 <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={82}>`isFatalProbeError`</ApiSourceLink>）按对象身份追踪而非轻信外部抛出的任意属性，确保第三方扩展即使抛出异常对象，错误分类自身也稳定可靠。
+所有结构化 Core 异常都继承自 <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={75}>`RetikzCoreError`</ApiSourceLink> 并携带稳定的机器可读错误码 <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink>（覆盖 `Schema`、`Provider`、`Resolve`、`Compile` 等阶段）。内部对致命错误与可恢复试算失败的判定（如 <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={83}>`isFatalProbeError`</ApiSourceLink>）按对象身份追踪而非轻信外部抛出的任意属性，确保第三方扩展即使抛出异常对象，错误分类自身也稳定可靠。
 
 ## 延伸阅读
 

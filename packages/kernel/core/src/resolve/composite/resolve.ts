@@ -3,6 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { compositeParseContext } from '../../schemas';
 import type { IRComposite } from '../../schemas';
 import { extractProviderElementPayload, parseProviderPayload } from '../provider';
+import { assertClassValue } from '../style';
 import type { CompositeBinding, CompositeRegistry, CompositeResolution, RegisteredCompositeBinding } from './types';
 
 /** 按命名空间和类型查找复合组件定义，返回已注册绑定或未注册标记 */
@@ -18,7 +19,8 @@ export const bindComposite = (source: IRComposite, composites: CompositeRegistry
     type: definition.type,
     source,
     schema: definition.schema,
-    // resolveComposite 使用同一定义的 schema 解析组件 IR 后，才交给此回调
+    ...(definition.defaultsSchema === undefined ? {} : { defaultsSchema: definition.defaultsSchema }),
+    // 回调与两个 schema 来自同一定义。调度方只注入通过该定义校验的默认层，未声明时传空数组
     prepare: definition.prepare as RegisteredCompositeBinding['prepare'],
     layout: definition.layout as RegisteredCompositeBinding['layout'],
     compose: definition.compose as RegisteredCompositeBinding['compose'],
@@ -34,15 +36,18 @@ export const resolveComposite = (
   binding: RegisteredCompositeBinding,
   irPath: PropertyPath,
   compilation?: object,
-): CompositeResolution => ({
-  ...binding,
-  ir: parseProviderPayload({
-    capability: 'composite',
-    providerName: binding.key,
-    irPath,
-    payloadName: 'payload',
-    schema: binding.schema,
-    parseContext: compilation && compositeParseContext(compilation),
-    value: extractProviderElementPayload(binding.source),
-  }),
-});
+): CompositeResolution => {
+  if (binding.source.class !== undefined) assertClassValue(binding.source.class, [...irPath, 'class']);
+  return {
+    ...binding,
+    ir: parseProviderPayload({
+      capability: 'composite',
+      providerName: binding.key,
+      irPath,
+      payloadName: 'payload',
+      schema: binding.schema,
+      parseContext: compilation && compositeParseContext(compilation),
+      value: extractProviderElementPayload(binding.source),
+    }),
+  };
+};

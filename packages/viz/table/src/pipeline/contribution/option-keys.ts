@@ -1,4 +1,4 @@
-import type { TablesLoweringOptions } from '../types';
+import type { TableLowerOptions } from '../types';
 
 /** 贡献快照与按注册身份合并共同处理的定义列表 */
 export const TABLE_DEFINITION_KEYS = [
@@ -17,4 +17,4 @@ export const TABLE_DEFINITION_KEYS = [
   'dataReducerImplementations',
   'dataSelectorImplementations',
   'dataRegressionImplementations',
-] as const satisfies ReadonlyArray<keyof TablesLoweringOptions>;
+] as const satisfies ReadonlyArray<keyof TableLowerOptions>;

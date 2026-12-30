@@ -1,9 +1,9 @@
 ---
 title: Theme
-description: Theme defines the global mode, external theme selection, 7 abstract Token domains, and scene-wide primitive defaults at the scene root.
+description: Theme defines the global mode, external theme selection, 7 abstract Token domains, scene-wide defaults, and named style classes at the scene root.
 ---
 
-When a figure needs shared visual semantics, scene-wide defaults, or light/dark mode switching, declare a global `theme` at the scene root instead of hardcoding colors and sizes on every element. `theme.tokens` / `theme.dark` describe primitive-agnostic visual tokens, `theme.defaults` defines scene-wide primitive defaults, and subtree-local overrides belong to `Scope.defaults` and instance fields.
+When a figure needs shared visual semantics, scene-wide defaults, named style classes, or light/dark mode switching, declare a global `theme` at the scene root instead of hardcoding colors and sizes on every element. `theme.tokens` / `theme.dark` describe primitive-agnostic visual tokens, `theme.defaults` defines scene-wide defaults, `theme.classes` declares reusable named style classes, and subtree-local overrides belong to `Scope.defaults`, `class`, and instance fields.
 
 ## Theme and styles
 
@@ -11,14 +11,15 @@ At the scene root, the theme resolver produces a single frozen global `Canonical
 
 <ComponentPreview files="theme-flow" mode="simple" type="flow" />
 
-| Content           | Responsibility                                                   | Consumer                                    |
-| ----------------- | ---------------------------------------------------------------- | ------------------------------------------- |
-| `name`            | Selects a registered external `ThemeDefinition`                  | Theme resolver                              |
-| `mode`            | Selects `light` or `dark` mode                                   | Theme resolver                              |
-| `tokens` / `dark` | Inline base tokens and dark-mode overrides                       | Theme resolver                              |
-| `defaults`        | Scene-wide primitive defaults (same shape as `Scope.defaults`)   | Theme resolver and style cascade            |
-| `CanonicalTheme`  | Frozen, fully resolved 7 Token domains and scene-wide `defaults` | `$token` resolver, primitives, & Composites |
-| Primitive styles  | Explicit fills, strokes, spacing, shadows, and fonts             | Renderer                                    |
+| Content           | Responsibility                                                               | Consumer                                    |
+| ----------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| `name`            | Selects a registered external `ThemeDefinition`                              | Theme resolver                              |
+| `mode`            | Selects `light` or `dark` mode                                               | Theme resolver                              |
+| `tokens` / `dark` | Inline base tokens and dark-mode overrides                                   | Theme resolver                              |
+| `defaults`        | Scene-wide defaults (same shape as `Scope.defaults`, without `reset`)        | Theme resolver and style cascade            |
+| `classes`         | Scene-wide named class table (keys are class names, values match `defaults`) | Theme resolver and element `class`          |
+| `CanonicalTheme`  | Frozen, fully resolved 7 Token domains, scene-wide `defaults`, & `classes`   | `$token` resolver, primitives, & Composites |
+| Primitive styles  | Explicit fills, strokes, spacing, shadows, and fonts                         | Renderer                                    |
 
 ## Seven Abstract Token Domains
 
@@ -40,32 +41,42 @@ The default `palette.categorical` contains 16 colors preserving category index a
 
 Theme has two representations: `IRTheme` persists at the scene root (`IRScene.theme`), while `CanonicalTheme` is the globally frozen compile-time snapshot.
 
-| Data                  | Fields                                            | Meaning                                                                                   |
-| --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `IRTheme`             | `name?`, `mode?`, `tokens?`, `dark?`, `defaults?` | Sparse scene-root theme configuration (100% JSON-serializable)                            |
-| `CanonicalTheme`      | `name?`, `mode`, `tokens`, `defaults`             | Frozen result after cascading external definitions, inline overrides, aliases, & defaults |
-| `ResolvedThemeTokens` | All 7 resolved Token domains                      | Consumed by Core `$token` materialization and higher-level Composites                     |
+| Data                   | Fields                                                        | Meaning                                                                                            |
+| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `IRTheme`              | `name?`, `mode?`, `tokens?`, `dark?`, `defaults?`, `classes?` | Sparse scene-root theme configuration (100% JSON-serializable)                                     |
+| `CanonicalTheme`       | `name?`, `mode`, `tokens`, `defaults`, `classes`              | Frozen result after cascading external definitions, inline overrides, aliases, defaults, & classes |
+| `CanonicalThemeTokens` | All 7 resolved Token domains                                  | Consumed by Core `$token` materialization and higher-level Composites                              |
 
 ```text
 IRTheme
   name?: string
   mode?: 'light' | 'dark'
-  tokens?: IRThemeTokens     // :root base overrides
-  dark?: IRThemeTokens       // .dark overrides applied when mode === 'dark'
-  defaults?: IRStyleDefaults // Scene-wide primitive defaults layered over token-driven built-in defaults
+  tokens?: IRThemeTokens                    // :root base overrides
+  dark?: IRThemeTokens                      // .dark overrides applied when mode === 'dark'
+  defaults?: IRStyleDefaults                // Scene-wide primitive & composite defaults (without reset)
+  classes?: Record<string, IRStyleDefaults> // Scene-wide named style class table
 
 CanonicalTheme
   name?: string
   mode: 'light' | 'dark'
-  tokens: ResolvedThemeTokens
+  tokens: CanonicalThemeTokens
   defaults: MergedStyleDefaults
+  classes: Readonly<Record<string, MergedStyleDefaults>>
 ```
 
-Cascading mirrors CSS `:root` / `.dark`: tokens cascade `builtin[mode]` → `external.tokens` → (`external.dark` when dark) → `inline.tokens` → (`inline.dark` when dark); `defaults` cascades `BUILTIN_DEFAULTS` → `external.defaults` → `inline.defaults`, so inline always overrides external. Color tokens inside `tokens.color` may alias other `$color.*` / `$palette.*` tokens (resolved after full cascading with cycle detection). A `ThemeDefinition`'s `resolve` function stays in the runtime environment and never enters persistable IR.
+Cascading mirrors CSS `:root` / `.dark`: tokens cascade `builtin[mode]` → `external.tokens` → (`external.dark` when dark) → `inline.tokens` → (`inline.dark` when dark); `defaults` cascades `BUILTIN_DEFAULTS` → `external.defaults` → `inline.defaults`; `classes` merges external and inline entries by class name (Core channels merge per field, while same-key composite default channels preserve both layers in order), with inline always overriding external. Color tokens inside `tokens.color` may alias other `$color.*` / `$palette.*` tokens (resolved after full cascading with cycle detection). A `ThemeDefinition`'s `resolve` function stays in the runtime environment and never enters persistable IR.
+
+## Named Classes and Composite Default Channels
+
+`theme.classes` organizes reusable visual presets in a structured table where each class body shares the same `IRStyleDefaults` contract as `theme.defaults` (backed by `StyleDefaultsSchema`: `style`, `position`, `node`, `path`, plus opt-in `"namespace:type"` composite default channels such as `'example:card': { fill: '$color.background.surface' }`, without `reset`).
+
+- **Element declarations and cascade order**: `Node`, `Path`, `Scope`, and `Composite` accept `class?: string | Array<string>` (React Kernel primitives expose `className`, while Tier 2 React components map to `IRComposite.class` via their adapter; `Coordinate` omits it). The full cascade order is: `external theme` → `inline theme` → `outer Scope (class → defaults)` → `inner Scope (reset → class → defaults)` → `element.class (left to right)` → `inline element props`.
+- **Name constraints and permissive tagging**: Class names must be non-empty and cannot contain whitespace, `.`, `$`, or the reserved key `"__proto__"` (pass an array such as `["card", "accent"]` for multiple classes). Valid class names absent from `theme.classes` are allowed: style lookup skips them, while deduplicated names remain on the emitted primitive's `classes` field (`ScenePrimitiveBase.classes`) and are never leaked into SVG DOM `class` attributes, keeping them dedicated to semantic lookup and hydration targeting.
+- **Scope and Composite semantics**: Styles matched by `Scope.class` merge into `scopeDefaults` for descendants, whereas semantic tags stay strictly on that Scope's emitted group primitive (`GroupPrimitive.classes`) without being copied to children; while an empty `Scope` is normally pruned, an empty tagged `Scope` retains its group to preserve semantic targeting. A composite that declares `CompositeDefinition.defaultsSchema` can receive sparse overrides through sibling `"namespace:type"` keys in `theme.defaults`, `theme.classes[name]`, and `Scope.defaults`, consuming layers in outer-to-inner order via `context.compositeDefaults` and reading its own tags via `context.classes`.
 
 ## Global Scope and Local Defaults
 
-`IRScene.theme` is the single global entry for both tokens and scene-wide defaults; `IRScope` no longer carries a local `theme`. Subtree-local reuse and overrides belong to `IRScope.defaults`, which shares `StyleDefaultsSchema` with `IRTheme.defaults` and adds a `reset` barrier that clears only enclosing Scope overrides and falls back to `theme.defaults`. Both defaults and instance fields can reference `$token` values directly—cascading runs first, and tokens materialize against `CanonicalTheme.tokens` afterward with equal override precedence between literals and `$token` references.
+`IRScene.theme` is the single global entry for tokens, scene-wide defaults, and named classes; `IRScope` does not carry a local `theme`. Subtree-local reuse and overrides belong to `IRScope.defaults` and `IRScope.class`. `IRScope.defaults` shares the `IRStyleDefaults` structure with `IRTheme.defaults` and adds a `reset` barrier (`true`, or a list of `position` / `node` / `path` and `"namespace:type"` composite keys) that clears only enclosing Scope overrides and falls back to `theme.defaults`. Defaults, classes, and instance fields can all reference `$token` values directly—cascading runs first, and tokens materialize against `CanonicalTheme.tokens` afterward with equal override precedence between literals and `$token` references.
 
 ## Further reading
 

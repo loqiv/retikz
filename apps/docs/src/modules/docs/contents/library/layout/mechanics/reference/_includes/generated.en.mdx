@@ -501,10 +501,11 @@ Defaults omitted axis sizing policies to content sizing, omitted padding to `0` 
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature              | Description                                                                          |
-| ---------- | -------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| Parameters | `source` | `IRLayoutContainerBox`        | Authored container box configuration                                                 |
-| Returns    | —        | `CanonicalLayoutContainerBox` | Canonical container box configuration with all defaults applied and padding expanded |
+| Category   | Name       | Type / signature              | Description                                                                          |
+| ---------- | ---------- | ----------------------------- | ------------------------------------------------------------------------------------ |
+| Parameters | `source`   | `IRLayoutContainerBox`        | Authored container box configuration                                                 |
+|            | `spacing?` | `CanonicalSpacingScale`       | Optional theme spacing scale for `$spacing.*` token resolution                       |
+| Returns    | —          | `CanonicalLayoutContainerBox` | Canonical container box configuration with all defaults applied and padding expanded |
 
 </ApiTable>
 
@@ -513,7 +514,10 @@ Defaults omitted axis sizing policies to content sizing, omitted padding to `0` 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const resolveLayoutContainerBox: (source: IRLayoutContainerBox) => CanonicalLayoutContainerBox;
+export declare const resolveLayoutContainerBox: (
+  source: IRLayoutContainerBox,
+  spacing?: CanonicalSpacingScale,
+) => CanonicalLayoutContainerBox;
 ```
 
 </DocTab>

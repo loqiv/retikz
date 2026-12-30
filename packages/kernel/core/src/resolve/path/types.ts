@@ -18,6 +18,7 @@ import type {
   IRPaint,
   IRPathBase,
   IRPathLabel,
+  IRPathLabelDefault,
   IRPathMark,
   IRPathStyle,
   IRPosition,
@@ -42,11 +43,11 @@ export type PathLabelColorSource = Omit<IRPathLabel, 'textColor' | 'text'> & {
 };
 
 /** 标签的几何配置，不含文本和视觉外观 */
-export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
+export type InputPathLabelPlacement = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
 
 /** 已补齐默认值的标签位置与断线配置 */
 export type CanonicalPathLabelPlacement = Omit<
-  PathLabelGeometryOptions,
+  InputPathLabelPlacement,
   'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'
 > & {
   /** 路径上的归一化位置 */
@@ -182,7 +183,7 @@ export type CanonicalPathStep = CompleteCanonicalStep<StepColorSource>;
 
 /** 已补齐静态默认值并解析绘制资源的待编译路径 */
 export type CanonicalPath = Omit<
-  Omit<PathColorSource, 'style'> & NonNullable<PathColorSource['style']>,
+  Omit<PathColorSource, 'style' | 'class'> & NonNullable<PathColorSource['style']>,
   | 'animations'
   | 'children'
   | 'label'
@@ -201,6 +202,8 @@ export type CanonicalPath = Omit<
       'fillRule' | 'dashPattern' | 'dashOffset' | 'lineCap' | 'lineJoin' | 'blendMode'
     >
   > & {
+    /** 宿主路径自身的去重语义标签 */
+    classes?: ReadonlyArray<string>;
     /** 已校验并物化 Token 的路径动画 */
     animations?: Array<CanonicalAnimationTrack>;
     /** 是否存在宿主描边意图，补默认线宽前确定 */
@@ -357,6 +360,8 @@ export type PathResolution = {
   stroke?: StrokeProviderBindings;
   /** 当前路径的 IR 路径，用于扩展定义与输出的错误定位 */
   irPath: PropertyPath;
+  /** 供扩展回调在布局与发射阶段解析新增标签的有效默认值 */
+  labelDefaults?: IRPathLabelDefault;
   /** 宿主 label 在规范化前是否以数组形式声明（区分 `label: [x]` 与 `label: x` 的诊断路径） */
   isHostLabelArray?: boolean;
   /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */

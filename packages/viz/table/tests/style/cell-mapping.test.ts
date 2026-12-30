@@ -24,7 +24,13 @@ describe('Source 默认 Cell 映射', () => {
       { data: { reference: 'rows' }, datasets: { rows: [{ value: 1 }] } },
     );
     const defaultTable = resolveTableThemeDefaults(
-      { name: 'mapping', mode: ThemeMode.Light, tokens: lightTokens, defaults: DEFAULT_CANONICAL_THEME.defaults },
+      {
+        name: 'mapping',
+        mode: ThemeMode.Light,
+        tokens: lightTokens,
+        defaults: DEFAULT_CANONICAL_THEME.defaults,
+        classes: DEFAULT_CANONICAL_THEME.classes,
+      },
       [
         defineTableTheme({
           name: 'mapping',
@@ -92,7 +98,13 @@ describe('Source 默认 Cell 映射', () => {
       { data: { reference: 'rows' }, datasets: { rows: [{ value: 1 }] } },
     );
     const defaultTable = resolveTableThemeDefaults(
-      { name: 'transparent', mode: ThemeMode.Light, tokens: lightTokens, defaults: DEFAULT_CANONICAL_THEME.defaults },
+      {
+        name: 'transparent',
+        mode: ThemeMode.Light,
+        tokens: lightTokens,
+        defaults: DEFAULT_CANONICAL_THEME.defaults,
+        classes: DEFAULT_CANONICAL_THEME.classes,
+      },
       [
         defineTableTheme({
           name: 'transparent',

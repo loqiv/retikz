@@ -121,7 +121,7 @@ const withPadding = (contentSize: number, startPadding: number, endPadding: numb
 
 /** 阶段一：绑定全部非空槽位并探测所需的最小与自然固有尺寸 */
 const bindTrackItems = (
-  context: TrackRun,
+  context: TrackEvaluationContext,
   node: Pick<CanonicalTrackLayout, 'children' | 'tracks'>,
   needsInitialHeight: boolean,
   needsMinimumHeight: boolean,
@@ -174,7 +174,7 @@ const bindTrackItems = (
 
 /** 阶段三（前半）：以冻结轨道宽度重测全部非空槽，计算条目行高、基线目标与最小高度 */
 const remeasureTrackItems = (
-  context: TrackRun,
+  context: TrackEvaluationContext,
   alignItems: LayoutAlignmentWithBaseline,
   boundItems: ReadonlyArray<TrackBoundItem>,
   trackWidthsByItem: ReadonlyArray<ReadonlyArray<number>>,
@@ -317,13 +317,13 @@ export const prepareTrack: TrackComposite['prepare'] = (source, context) => {
   return { node, children };
 };
 
-type TrackRun = {
+type TrackEvaluationContext = {
   context: CompositeLayoutContext;
   proposal: LayoutProposal;
   evaluation: CompositeLayoutRequest;
   children: TrackStructure['children'];
 };
-const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackRun) => {
+const calculateTrackAllocation = (node: CanonicalTrackLayout, context: TrackEvaluationContext) => {
   const early = tryCalculateKnownLayoutContribution(context, node.size);
   if (early !== undefined) return early;
 

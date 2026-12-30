@@ -16,7 +16,7 @@ import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import { layoutFoundationRegions, selectDiagramPart } from './flex';
 import type { FoundationRegion, FoundationRegionKey } from './flex';
 import { lowerLaneFoundation } from './lower';
-import type { LaneFoundationResolution } from './resolve';
+import type { CanonicalLaneFoundation } from './resolve';
 
 /** Diagram 外框中单个具名区域的布局与可见几何范围 */
 type LaneFoundationRegionGeometry = Readonly<{
@@ -88,40 +88,40 @@ export type LaneFoundationPanel = {
 };
 
 /** Diagram 外框 `layout` 透传给 `compose` 的面板与领域数据 */
-export type LaneFoundationOutput<TData> = {
+export type LaneFoundationLayoutOutput<TPayload> = {
   panel: LaneFoundationPanel;
-  data: TData;
+  payload: TPayload;
 };
 
 /** 求解 Lane 外框布局所需的输入参数 */
-export type InputLaneFoundationLayout<TData> = {
-  resolution: LaneFoundationResolution;
+export type InputLaneFoundationLayout<TPayload> = {
+  foundation: CanonicalLaneFoundation;
   drawing: IRScope;
   selected: LayoutChildHandle;
   context: CompositeLayoutContext;
   request: CompositeLayoutRequest;
-  data: TData;
+  payload: TPayload;
   normalize?: Readonly<BoundsRect>;
 };
 
 /** 求解 Diagram 外框各区域布局并生成背景、边框与区域定位信息，同时透传领域数据给输出阶段 */
-export const layoutLaneFoundation = <TData>({
-  resolution,
+export const layoutLaneFoundation = <TPayload>({
+  foundation,
   drawing,
   selected,
   context,
   request,
-  data,
+  payload,
   normalize,
-}: InputLaneFoundationLayout<TData>): CompositeLayoutResult<LaneFoundationOutput<TData>> => {
-  const surface = lowerLaneFoundation(resolution, drawing);
+}: InputLaneFoundationLayout<TPayload>): CompositeLayoutResult<LaneFoundationLayoutOutput<TPayload>> => {
+  const surface = lowerLaneFoundation(foundation, drawing);
   const bounds = normalize ? { ...normalize, x: 0, y: 0 } : context.getAllocationBounds(selected);
   const content = layoutFoundationRegions(context, {
     root: surface.child,
     proposal: calculateSurfaceContentProposal(surface, request.proposal),
     drawing: selected,
     bounds,
-    singleHeading: resolution.presentation?.title ? 'title' : 'description',
+    singleHeading: foundation.presentation?.title ? 'title' : 'description',
     requestedAxis: request.kind === 'contribution' ? request.axis : undefined,
   });
   const frame = layoutSurfaceFrame(
@@ -169,7 +169,7 @@ export const layoutLaneFoundation = <TData>({
         ...(background ? [{ layout: background }] : []),
         ...(border ? [{ layout: border }] : []),
       ],
-      outputInput: { panel: { frame, regions, background, border, normalize }, data },
+      outputInput: { panel: { frame, regions, background, border, normalize }, payload },
     },
   };
 };

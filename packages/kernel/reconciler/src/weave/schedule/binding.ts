@@ -10,16 +10,16 @@ import type {
   SubtreeCompileContext,
 } from '../../execute';
 import {
-  needsScopeEnvelope,
-  assembleCompileSubtree,
   CompileElementExecutor,
+  NamespaceStack,
+  assembleCompileSubtree,
   createDuplicateWarning,
   createSubtreeCompileState,
-  NamespaceStack,
+  isInheritanceEqual,
+  needsScopeEnvelope,
   slicePostTransforms,
   withCompileWarningOccurrence,
 } from '../../execute';
-import { isInheritanceEqual } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import { ancestorsOf, prepareWeaveEntry, prepareWeaveProjection } from './dependency';
 import { prepareTaskAddress } from './task';

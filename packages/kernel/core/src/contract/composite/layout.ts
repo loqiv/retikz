@@ -1,4 +1,12 @@
-import type { JsonValue, OpenString, PropertyPath, RequireExactlyOne, ValueOf } from '@retikz/foundation';
+import type {
+  DeepReadonly,
+  JsonObject,
+  JsonValue,
+  OpenString,
+  PropertyPath,
+  RequireExactlyOne,
+  ValueOf,
+} from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
 import type {
@@ -211,20 +219,30 @@ export type CompositeWarnOptions = Readonly<{
   onPublish?: () => void;
 }>;
 
-/** 结构、布局与输出三个阶段共享的只读环境 */
-export type CompositeContext = Readonly<{
+/**
+ * 结构、布局与输出三个阶段共享的只读环境
+ * @template TDefaults 当前组件声明的视觉默认层类型，默认 JsonObject 以兼容无参共享 helper
+ */
+export type CompositeContext<TDefaults extends JsonObject = JsonObject> = Readonly<{
   /** 当前作用域生效的规范化主题 */
   theme: CanonicalTheme;
-  /** 当前作用域合并后的只读默认配置快照（含全局 `theme.defaults` 与祖先、`withScope` 叠加后的 `node` / `path` 默认值） */
+  /** 当前作用域合并后的只读默认配置快照（含全局 `theme.defaults`、`Scope.class`、`Scope.defaults` 与 `withScope` 叠加后的 `position` / `node` / `path` / `composites` 默认值） */
   defaults: Readonly<MergedStyleDefaults>;
+  /** 当前实例自身的去重类名。布局事实读取此字段时须显式列为 inputs */
+  classes: ReadonlyArray<string>;
+  /** 当前组件按优先级递增的已校验覆写层，未声明 defaultsSchema 时为空 */
+  compositeDefaults: ReadonlyArray<DeepReadonly<TDefaults>>;
   /** 读取最近祖先提供的子树上下文值，未提供时返回 `undefined` */
   readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
   /** 发出组件诊断告警，`subPath` 省略时定位到当前组件来源路径 */
   warn: (code: string, message: string, subPath?: PropertyPath, options?: CompositeWarnOptions) => void;
 }>;
 
-/** 结构声明阶段上下文，用于按稳定局部键声明直接子项并捕获入口环境 */
-export type CompositeStructureContext = CompositeContext &
+/**
+ * 结构声明阶段上下文，用于按稳定局部键声明直接子项并捕获入口环境
+ * @template TDefaults 当前组件声明的视觉默认层类型，默认 JsonObject 以兼容无参共享 helper
+ */
+export type CompositeStructureContext<TDefaults extends JsonObject = JsonObject> = CompositeContext<TDefaults> &
   CompositeRuntimeInputContext &
   Readonly<{
     /** 为指定子项绑定子树上下文键值，供其后代经 `readContext` 读取 */
@@ -234,7 +252,7 @@ export type CompositeStructureContext = CompositeContext &
       value: NoInfer<TValue>,
     ) => CompositeBoundChild;
     /** 派生应用作用域默认值后的子上下文，不修改当前上下文 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults'>) => CompositeStructureContext;
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'class'>) => CompositeStructureContext<TDefaults>;
     /** 按本实例内唯一非空 `childKey` 获取或声明直接子位置句柄，工厂仅在首次声明时同步执行 */
     getOrCreateChild: (childKey: string, createChild: () => IRChild | CompositeBoundChild) => CompositeChildHandle;
   }>;
@@ -261,7 +279,10 @@ export type CompositeLayout<TOutputInput> = Readonly<{
   outputInput: TOutputInput;
 }>;
 
-/** 与请求种类、贡献轴相符的局部答案 */
+/**
+ * 与请求种类、贡献轴相符的局部答案
+ * @template TOutputInput 供 `compose` 消费的私有不可变载荷类型
+ */
 export type CompositeLayoutResult<TOutputInput> =
   | Readonly<{ kind: 'contribution'; contribution: LayoutContribution }>
   | Readonly<{ kind: 'layout'; layout: CompositeLayout<TOutputInput> }>;
@@ -296,11 +317,17 @@ export type LayoutChildProbe<TResult> =
   | Readonly<{ kind: 'resolved'; result: TResult }>
   | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
 
-/** 按需测量直接子项，读取投影，复用领域事实 */
-export type CompositeLayoutContext = Omit<CompositeStructureContext, 'withScope'> &
+/**
+ * 按需测量直接子项，读取投影，复用领域事实
+ * @template TDefaults 当前组件声明的视觉默认层类型，默认 JsonObject 以兼容无参共享 helper
+ */
+export type CompositeLayoutContext<TDefaults extends JsonObject = JsonObject> = Omit<
+  CompositeStructureContext<TDefaults>,
+  'withScope'
+> &
   Readonly<{
     /** 派生应用作用域默认值后的布局上下文，不修改当前上下文 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults'>) => CompositeLayoutContext;
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'class'>) => CompositeLayoutContext<TDefaults>;
     /** 按稳定键与显式参数获取或计算可跨请求复用的领域事实 */
     getOrCreateLayoutFact: <TValue>(
       key: CompositeContextKey<TValue>,
@@ -353,12 +380,15 @@ export type LayoutChildPlacement = Readonly<{
   clip?: IRClip;
 }>;
 
-/** 正式输出阶段上下文，只允许读取已选子布局并声明最终输出 */
-export type CompositeOutputContext = CompositeContext &
+/**
+ * 正式输出阶段上下文，只允许读取已选子布局并声明最终输出
+ * @template TDefaults 当前组件声明的视觉默认层类型，默认 JsonObject 以兼容无参共享 helper
+ */
+export type CompositeOutputContext<TDefaults extends JsonObject = JsonObject> = CompositeContext<TDefaults> &
   CompositeRuntimeInputContext &
-  Pick<CompositeStructureContext, 'provideContext'> &
+  Pick<CompositeStructureContext<TDefaults>, 'provideContext'> &
   Pick<
-    CompositeLayoutContext,
+    CompositeLayoutContext<TDefaults>,
     'getAllocationBounds' | 'getAlignmentGuides' | 'getSlotSize' | 'getChildProjection' | 'resolvePathTargets'
   > &
   Readonly<{
@@ -367,7 +397,7 @@ export type CompositeOutputContext = CompositeContext &
     /** 当前正式输出是否开启领域产物捕获（纯绘制或隔离查询下始终为 `false`） */
     shouldCaptureArtifacts: boolean;
     /** 派生应用作用域默认值后的输出上下文，不修改当前上下文 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults'>) => CompositeOutputContext;
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'class'>) => CompositeOutputContext<TDefaults>;
     /** 按需计算已选子布局的视觉包络，无可见内容时返回 `undefined`，失败时直接抛出 */
     measureVisualBounds: (layout: LayoutChildHandle) => Readonly<BoundsRect> | undefined;
     /** 将本次 `placements` 选中的直接子布局放入输出树，每个选中位置须且仅能放置一次 */

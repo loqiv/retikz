@@ -2,9 +2,9 @@
 export const referencePathI18n = {
   zh: {
     title: '路径位置',
-    connection: '连接方式',
-    connection0: '沿坐标系',
-    connection1: '直线连接',
+    projection: '投影模式',
+    projection0: '沿坐标系',
+    projection1: '屏幕直连',
     end: '终点横向位置（%）',
     showLabel: '显示标签',
     labelPosition: '标签沿线位置',
@@ -13,9 +13,9 @@ export const referencePathI18n = {
   },
   en: {
     title: 'Path positions',
-    connection: 'Connection',
-    connection0: 'Follow coordinates',
-    connection1: 'Straight',
+    projection: 'Projection',
+    projection0: 'Coordinate',
+    projection1: 'Screen',
     end: 'End X position (%)',
     showLabel: 'Show label',
     labelPosition: 'Label position',

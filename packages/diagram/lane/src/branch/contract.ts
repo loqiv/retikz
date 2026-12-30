@@ -1,7 +1,7 @@
 import type { BoundsRect, Position } from '@retikz/math';
 
 import type { LaneDefinitionOptions } from '../_lane';
-import type { IRBranch } from './schema';
+import type { BranchDirection, IRBranch } from './schema';
 
 /** 传递给 Branch 布局的单个节点测量结果 */
 export type InputBranchLayoutNode = Readonly<{
@@ -13,17 +13,20 @@ export type InputBranchLayoutNode = Readonly<{
   visualBounds: Readonly<BoundsRect>;
 }>;
 
+/** 已补全默认值的 Branch 布局配置 */
+export type CanonicalBranchLayoutConfig = Readonly<{
+  /** 分支沿时间或流程推进的主方向 */
+  direction: BranchDirection;
+  /** 同一泳道中相邻节点在主方向上的最小净间距，单位为用户单位 */
+  nodeGap: number;
+  /** 不同泳道节点在交叉轴上的最小净间距，单位为用户单位 */
+  laneGap: number;
+}>;
+
 /** Branch 同步布局回调的完整输入；节点已按稳定拓扑序排列，分支保持原始声明顺序 */
 export type InputBranchLayout = Readonly<{
   /** 已补全默认值的布局方向与间距参数 */
-  layout: Readonly<{
-    /** 分支沿时间或流程推进的主方向 */
-    direction: 'right' | 'left' | 'down' | 'up';
-    /** 同一泳道中相邻节点在主方向上的最小净间距，单位为用户单位 */
-    nodeGap: number;
-    /** 不同泳道节点在交叉轴上的最小净间距，单位为用户单位 */
-    laneGap: number;
-  }>;
+  layout: CanonicalBranchLayoutConfig;
   /** 去重后的共享节点测量列表 */
   nodes: ReadonlyArray<InputBranchLayoutNode>;
   /** 有序分支路径列表，相邻节点引用即构成一条有向连接段 */

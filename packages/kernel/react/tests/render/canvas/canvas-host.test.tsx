@@ -110,14 +110,15 @@ describe('Layout renderer 规格', () => {
 
   it('react-canvas-mode-mounts：renderer="canvas" 挂载并绘制当前 Scene', async () => {
     const recorded = createTestCanvasContext();
+    const onCompileResult = vi.fn();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => recorded.context);
     const container = document.createElement('div');
     const root = createRoot(container);
 
     await act(() => {
       root.render(
-        <Layout renderer="canvas" width={320} height={180}>
-          <Node id="a" position={[0, 0]}>
+        <Layout renderer="canvas" className="host-svg" width={320} height={180} onCompileResult={onCompileResult}>
+          <Node id="a" className="canvas-node" position={[0, 0]}>
             A
           </Node>
         </Layout>,
@@ -127,6 +128,14 @@ describe('Layout renderer 规格', () => {
     const canvas = container.querySelector('canvas');
 
     expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+    expect(canvas?.className).toBe('host-svg');
+    expect(onCompileResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scene: expect.objectContaining({
+          primitives: expect.arrayContaining([expect.objectContaining({ id: 'a', classes: ['canvas-node'] })]),
+        }),
+      }),
+    );
     expect(canvas?.width).toBe(320);
     expect(canvas?.height).toBe(180);
     expect(recorded.fillText).toHaveBeenCalledWith('A', expect.any(Number), expect.any(Number));

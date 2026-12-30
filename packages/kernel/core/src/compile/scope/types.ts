@@ -71,7 +71,7 @@ export type PreparedScopeCompilation = {
 };
 
 /** Scope 自身几何声明，不包含子树 */
-export type InputScopeCompile = Omit<IRScope, 'children'>;
+export type InputScopeCompilation = Omit<IRScope, 'children'>;
 
 /** 分组编译使用的子布局、定位、裁剪与诊断能力 */
 export type ScopeCompileContext = {

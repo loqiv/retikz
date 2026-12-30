@@ -2,10 +2,10 @@ import type { BoundsRect } from '@retikz/math';
 import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
-import type { TableCellFit } from '../../schemas';
+import type { TableCellFitPolicy } from '../../schemas';
 import type { TableCellTranslation } from './cell';
 
-export type { TableCellFit };
+export type { TableCellFitPolicy };
 
 /** 重放根节点局部坐标系使用的非负轴向缩放比例 */
 export type TableCellFitScale = Readonly<{
@@ -23,7 +23,7 @@ const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): num
 export const calculateTableCellFitScale = (
   sourceAllocationBounds: BoundsRect,
   contentBox: BoundsRect,
-  fit: TableCellFit,
+  fit: TableCellFitPolicy,
 ): TableCellFitScale => {
   let scale: TableCellFitScale;
 

@@ -1,8 +1,8 @@
 import type { IRScope } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-import { createExecutionInvariantError, prepareScopeExecution } from '../../execute';
-import { executeWeaveScope, isInheritanceEqual, isLocalPolyline, resolveWeaveScope } from '../element';
+import { createExecutionInvariantError, isInheritanceEqual, prepareScopeExecution } from '../../execute';
+import { executeWeaveScope, isLocalPolyline, resolveWeaveScope } from '../element';
 import type { WeaveReferenceRead, WeaveScopeEntry } from '../shared';
 import { doesContextMatch, getOrCreateOwner } from './binding';
 import { assembleWeaveOutput, copyPrimitiveZIndices } from './output';

@@ -171,7 +171,7 @@ describe('默认为 Table Source', () => {
           id: 'sequential',
           selector: { rowIndices: [3, 4] },
           channel: 'backgroundFill',
-          scale: { name: 'sequential-color', options: { range: ['#111111', '#eeeeee'] } },
+          scale: { name: 'sequential-color', params: { range: ['#111111', '#eeeeee'] } },
           legend: { title: 'Value' },
         },
       ],

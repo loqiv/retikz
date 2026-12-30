@@ -24,7 +24,7 @@ const createFixture = (lowerTex?: TexLowerer) => {
     registerPaint: paint => (typeof paint === 'string' ? paint : undefined),
     measureText,
     texLowering: { lowerTex, warn: () => {} },
-    positionContext: createPositionEvaluateContext({ nodeDistance: 10, lookupReference }),
+    positionContext: createPositionEvaluateContext({ positionDistance: 10, lookupReference }),
   };
   const resolve = (node: IRNode) =>
     resolveNode(node, {
@@ -196,7 +196,7 @@ describe('节点 prepared 布局契约', () => {
     }));
     const anchorContext: NodeCompileContext = {
       ...context,
-      positionContext: createPositionEvaluateContext({ nodeDistance: 10, lookupReference }),
+      positionContext: createPositionEvaluateContext({ positionDistance: 10, lookupReference }),
     };
     const canon = resolve({
       ...source,

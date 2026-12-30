@@ -16,7 +16,7 @@ import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import { layoutFoundationRegions, selectDiagramPart } from './flex';
 import type { FoundationRegion, FoundationRegionKey } from './flex';
 import { lowerLinkFoundation } from './lower';
-import type { LinkFoundationResolution } from './resolve';
+import type { CanonicalLinkFoundation } from './resolve';
 
 /** Diagram 外框中单个具名区域的布局与可见几何范围 */
 type LinkFoundationRegionGeometry = Readonly<{
@@ -88,40 +88,40 @@ export type LinkFoundationPanel = {
 };
 
 /** Diagram 外框 `layout` 透传给 `compose` 的面板与领域数据 */
-export type LinkFoundationOutput<TData> = {
+export type LinkFoundationLayoutOutput<TPayload> = {
   panel: LinkFoundationPanel;
-  data: TData;
+  payload: TPayload;
 };
 
 /** 求解 Link 外框布局所需的输入参数 */
-export type InputLinkFoundationLayout<TData> = {
-  resolution: LinkFoundationResolution;
+export type InputLinkFoundationLayout<TPayload> = {
+  foundation: CanonicalLinkFoundation;
   drawing: IRScope;
   selected: LayoutChildHandle;
   context: CompositeLayoutContext;
   request: CompositeLayoutRequest;
-  data: TData;
+  payload: TPayload;
   normalize?: Readonly<BoundsRect>;
 };
 
 /** 求解 Diagram 外框各区域布局并生成背景、边框与区域定位信息，同时透传领域数据给输出阶段 */
-export const layoutLinkFoundation = <TData>({
-  resolution,
+export const layoutLinkFoundation = <TPayload>({
+  foundation,
   drawing,
   selected,
   context,
   request,
-  data,
+  payload,
   normalize,
-}: InputLinkFoundationLayout<TData>): CompositeLayoutResult<LinkFoundationOutput<TData>> => {
-  const surface = lowerLinkFoundation(resolution, drawing);
+}: InputLinkFoundationLayout<TPayload>): CompositeLayoutResult<LinkFoundationLayoutOutput<TPayload>> => {
+  const surface = lowerLinkFoundation(foundation, drawing);
   const bounds = normalize ? { ...normalize, x: 0, y: 0 } : context.getAllocationBounds(selected);
   const content = layoutFoundationRegions(context, {
     root: surface.child,
     proposal: calculateSurfaceContentProposal(surface, request.proposal),
     drawing: selected,
     bounds,
-    singleHeading: resolution.presentation?.title ? 'title' : 'description',
+    singleHeading: foundation.presentation?.title ? 'title' : 'description',
     requestedAxis: request.kind === 'contribution' ? request.axis : undefined,
   });
   const frame = layoutSurfaceFrame(
@@ -169,7 +169,7 @@ export const layoutLinkFoundation = <TData>({
         ...(background ? [{ layout: background }] : []),
         ...(border ? [{ layout: border }] : []),
       ],
-      outputInput: { panel: { frame, regions, background, border, normalize }, data },
+      outputInput: { panel: { frame, regions, background, border, normalize }, payload },
     },
   };
 };

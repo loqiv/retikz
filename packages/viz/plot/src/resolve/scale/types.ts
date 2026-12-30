@@ -5,7 +5,7 @@ import type {
 } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type { PositionScale, PositionScalePolicy, RoleRangeExtents } from '../../contract';
+import type { PositionScale, PositionScaleDescriptor, RoleRangeExtents } from '../../contract';
 
 /** 通道提交给数学映射的输入与字段语义（包内 `resolve` 共享） */
 export type ChannelScaleMappingContext = Partial<DataScaleResolveContext> & {
@@ -41,10 +41,10 @@ export type DomainPaddingScale = {
   createScale: (padding: RoleRangeExtents, range: NumericRange) => PositionScale;
 };
 
-/** Scale 解析所需的注册表与位置策略上下文 */
+/** Scale 解析所需的注册表与位置比例尺描述符 */
 export type ScaleResolveContext = {
-  /** 自定义数学映射在位置坐标轴上的消费策略（按比例尺类型名称索引） */
-  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
+  /** 自定义位置比例尺描述符（按比例尺类型名称索引） */
+  positionScaleDescriptors?: Readonly<Record<string, PositionScaleDescriptor>>;
   /** 当前 lowering 使用的完整 scale registry */
   registry: ReadonlyMap<string, ScaleDefinition>;
 };

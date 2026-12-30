@@ -1,7 +1,7 @@
 import { prepareChartData } from '@retikz/chart';
 import type { IRChartSource } from '@retikz/chart';
 import type { CoreProviderContribution } from '@retikz/core';
-import type { PlotDataPreparationOptions, PlotsLoweringOptions } from '@retikz/plot';
+import type { PlotDataPreparationOptions, PlotLowerOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 import type { CompileResult } from '@retikz/reconciler';
 import type { ProcessOptions, RenderToSvgOptions, AnyInputEmbed } from '@retikz/vanilla';
@@ -31,7 +31,7 @@ export type ChartRenderAsyncOptions<TSource = never> = ChartRenderOptions &
     /** 与当前 Chart recipe 配套的 provider */
     chartProviderContribution: CoreProviderContribution;
     /** 领域准备与同步绘图共享的配置 */
-    lowerOptions?: PlotsLoweringOptions;
+    lowerOptions?: PlotLowerOptions;
     /** Chart 的宿主面板 */
     panel?: InputPlotPanel;
   };

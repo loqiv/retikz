@@ -1,4 +1,4 @@
-import type { ResolvedThemeTokens, TextBlockMeasurer } from '@retikz/core';
+import type { CanonicalThemeTokens, TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, FieldModel, FieldOrderDefinition, ScaleDefinition } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 
@@ -7,7 +7,7 @@ import type {
   CoordinateAxisLayout,
   CoordinateFrame,
   CoordinateGuideCapability,
-  PositionScalePolicy,
+  PositionScaleDescriptor,
   TickSet,
 } from '../../contract';
 import type { IRPlotCoordinateOperation } from '../../schemas';
@@ -28,12 +28,12 @@ export type CoordinateResolveRegistries = Readonly<{
 
 /** 坐标帧解析所需的窄运行时上下文，携带数据、registry 与布局输入 */
 export type CoordinateResolveContext = {
-  /** 自定义数学映射在位置坐标轴上的消费策略 */
-  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
+  /** 自定义位置比例尺描述符 */
+  positionScaleDescriptors?: Readonly<Record<string, PositionScaleDescriptor>>;
   /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
   /** 当前宿主主题的已解析设计令牌 */
-  themeTokens?: ResolvedThemeTokens;
+  themeTokens?: CanonicalThemeTokens;
   /** 当前编译共享的逐点留白求解状态 */
   markPadding?: MarkPaddingState;
   /** 面板或坐标 scope 的稳定身份 */
@@ -80,7 +80,7 @@ export type CoordinateFrameResolution = {
   plotArea: BoundsRect;
   /** 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
-  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 */
+  /** 可选的单轴与网格投影能力；省略单轴投影时使用通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 */
   guides?: CoordinateGuideCapability;
   /** 由 `CoordinateDefinition` 单源派生的独立投影校验与伴生通道绑定（不污染运行时 `CoordinateFrame`） */
   projection: CoordinateProjectionBinding;

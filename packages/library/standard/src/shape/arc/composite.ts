@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { StandardShapeType } from '../_shared';
-import type { ShapeProperties } from '../_shared';
+import type { InputShapeConfig } from '../_shared';
 import { lowerArc } from './pipeline';
 import { ArcSchema } from './schema';
 import type { IRArc } from './schema';
@@ -24,7 +24,7 @@ export const arcDefinition = defineComposite({
  * @param input 省略 `namespace` 与 `type` 的圆弧几何与路径属性
  * @returns 可直接用于 Core 编译的 `IRArc` 对象
  */
-export const createArc = (input: ShapeProperties<IRArc>): IRArc => ({
+export const createArc = (input: InputShapeConfig<IRArc>): IRArc => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
   type: StandardShapeType.Arc,
