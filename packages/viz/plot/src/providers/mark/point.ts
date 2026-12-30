@@ -65,7 +65,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
         instance,
         roleValues: readRoleValues(mark, instance.kind === 'row' ? instance.row : undefined, frame),
       })),
-    normalExtent: (mark, target, unitNormal, channels, resolveStrokeWidth) => {
+    normalExtent: (mark, target, normal, channels, resolveStrokeWidth) => {
       if (mark.encodings.text !== undefined || mark.properties?.text !== undefined) return undefined;
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
@@ -80,9 +80,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
         (row === undefined ? undefined : strokeWidthOf?.(row)) ?? mark.properties?.strokeWidth ?? 0;
       const strokeWidth =
         typeof rawStrokeWidth === 'number' ? rawStrokeWidth : (resolveStrokeWidth?.(rawStrokeWidth) ?? 0);
-      const offsetExtent = Math.abs(
-        (mark.properties?.dx ?? 0) * unitNormal[0] + (mark.properties?.dy ?? 0) * unitNormal[1],
-      );
+      const offsetExtent = Math.abs((mark.properties?.dx ?? 0) * normal[0] + (mark.properties?.dy ?? 0) * normal[1]);
 
       return radius * calculateMaximumAxisScale(scale) + strokeWidth / 2 + offsetExtent;
     },
