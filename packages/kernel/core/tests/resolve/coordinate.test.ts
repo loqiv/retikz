@@ -7,17 +7,17 @@ describe('坐标声明解析', () => {
   it('省略距离与显式上下文距离得到相同结果，输入保持稀疏', () => {
     const input: IRCoordinate = { type: 'coordinate', id: 'c', position: { direction: 'right', of: 'node' } };
     const before = structuredClone(input);
-    expect(resolveCoordinate(input, { nodeDistance: 24 })).toEqual(
+    expect(resolveCoordinate(input, { positionDistance: 24 })).toEqual(
       resolveCoordinate(
         {
           ...input,
           position: { direction: 'right', of: 'node', distance: 24 },
         },
-        { nodeDistance: 24 },
+        { positionDistance: 24 },
       ),
     );
     expect(input).toEqual(before);
-    expect(resolveCoordinate(input, { nodeDistance: 30 }).position).toMatchObject({ distance: 30 });
+    expect(resolveCoordinate(input, { positionDistance: 30 }).position).toMatchObject({ distance: 30 });
   });
 
   it('递归补全极坐标原点，同时保留引用与插值意图', () => {
@@ -32,7 +32,7 @@ describe('坐标声明解析', () => {
         fraction: 0.5,
       },
     };
-    expect(resolveCoordinate(input, { nodeDistance: 24 })).toEqual({
+    expect(resolveCoordinate(input, { positionDistance: 24 })).toEqual({
       id: 'c',
       position: {
         between: [

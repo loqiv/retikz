@@ -8,10 +8,12 @@ import type {
   ScenePrimitive,
 } from '../../../contract';
 import {
+  DEFAULT_BOUNDARY_LABEL,
   createContractViolationError,
   mergePathLabel,
   resolveLazyPathLabelColors,
   resolvePathLabelContent,
+  resolveSpacingToken,
 } from '../../../resolve';
 import type { IRPathLabel } from '../../../schemas';
 import type { BoundPathResolution, PathLayoutContext, PathCompileContext } from '../types';
@@ -73,6 +75,11 @@ const resolveBoundaryPathLabel = (
     theme,
     labelPath,
   );
+  const rawDistance = request.label.distance ?? defaults.distance;
+  const distance =
+    rawDistance === undefined
+      ? DEFAULT_BOUNDARY_LABEL.distance
+      : resolveSpacingToken(rawDistance, theme.tokens.spacing, [...labelPath, 'distance']);
   return resolvePathLabelContent(
     {
       ...styled,
@@ -80,7 +87,7 @@ const resolveBoundaryPathLabel = (
       side: 'center',
       sloped: false,
       keepUpright: false,
-      distance: 0,
+      distance,
       interrupt: false,
       gap: 0,
     },
@@ -92,7 +99,7 @@ const resolveBoundaryPathLabel = (
 /** 仅在布局中测量文字与确定采样位置，保留本次可追溯的声明 */
 export const createPathLabelCallbacks = (
   resolution: BoundPathResolution,
-  context: PathLayoutContext,
+  context: Pick<PathLayoutContext, 'theme' | 'measureText' | 'round' | 'lowerTex'>,
   targetWarn: (code: string, message: string, node?: { irPath?: PropertyPath }) => void,
 ) => {
   const { measureText, round, lowerTex } = context;

@@ -10,9 +10,9 @@ export {
 } from './class';
 export * from './contextual-color';
 export {
-  DEFAULT_POSITION_DISTANCE,
   EMPTY_STYLE_DEFAULTS,
   getDefaultCoreThemeDefaults,
+  hasClassPathChannelColor,
   mergeMergedStyleDefaults,
   mergeRawStyleDefaults,
   mergeScopeDefaults,

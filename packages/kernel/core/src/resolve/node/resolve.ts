@@ -251,7 +251,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
       ? { ...node.position, selfAnchor: node.position.selfAnchor ?? 'center' }
       : 'direction' in node.position
         ? resolvePosition(node.position, {
-            nodeDistance:
+            positionDistance:
               node.position.distance === undefined
                 ? resolveDefaultPositionDistance(effectiveDefaults, theme, [...context.irPath, 'position'])
                 : undefined,

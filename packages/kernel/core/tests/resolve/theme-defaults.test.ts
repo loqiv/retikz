@@ -15,7 +15,6 @@ import {
   createRootScopeInheritance,
   definePath,
   defineTheme,
-  mergeRawStyleDefaults,
   mergeThemes,
   resolveArrowRegistry,
   resolveBoundaryRegistry,
@@ -31,6 +30,7 @@ import {
   resolveThemeRegistry,
 } from '../../src';
 import type { AnyPathDefinition, CanonicalScopeInheritance, IRNode, IRPathBase } from '../../src';
+import { mergeRawStyleDefaults } from '../../src/resolve/style';
 
 const shapeRegistry = resolveShapeRegistry();
 const boundaryRegistry = resolveBoundaryRegistry();

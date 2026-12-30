@@ -115,7 +115,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
   } = input;
   const { parent, shapeRegistry, clipRegistry, irPath } = context;
   const position = inputPosition ?? DEFAULT_SCOPE_POSITION;
-  let defaultNodeDistance: number | undefined;
+  let defaultPositionDistance: number | undefined;
   const shape = resolveNodeShape({
     node: {
       shape:
@@ -145,7 +145,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
           case 'at-translate': {
             const distance =
               transform.distance === undefined
-                ? (defaultNodeDistance ??= resolveDefaultPositionDistance(parent.defaults, parent.theme, [
+                ? (defaultPositionDistance ??= resolveDefaultPositionDistance(parent.defaults, parent.theme, [
                     ...irPath,
                     'transforms',
                     index,

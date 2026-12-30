@@ -10,6 +10,7 @@ import { resolveStructuredPaint } from '../resource';
 import {
   assertClassValue,
   dedupeClassNames,
+  hasClassPathChannelColor,
   mergeMergedStyleDefaults,
   mergePathStyle,
   resolveDropShadow,
@@ -288,7 +289,9 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
       : mergeMergedStyleDefaults(context.scopeDefaults ?? theme.defaults, classDefaults);
   const styled = mergePathStyle(path, effectiveDefaults);
   const labelDefaultColor = effectiveDefaults.path?.label?.color;
-  const hasInstanceColor = path.style?.color !== undefined || classDefaults.path?.style.color !== undefined;
+  const hasInstanceColor =
+    path.style?.color !== undefined ||
+    (path.style?.stroke === undefined && hasClassPathChannelColor(effectiveDefaults.path));
   const colorContext: PathContextualColorContext = { theme, irPath, labelDefaultColor, hasInstanceColor };
   const colorsResolved = resolvePathContextualColors(styled, colorContext);
   const isStrokeEnabled =

@@ -73,13 +73,7 @@ const recordLayerOrigins = (
   if (patch.stroke !== undefined) scalarOrigins.set('stroke', origin);
 };
 
-/**
- * 按域和子组浅合并两份稀疏 `IRThemeTokens`
- * @description `color` 的 4 个内置子组与 `custom` 逐键覆盖，`palette` 颜色数组整体替换，标量 Seed 与 `shadow` 档位整体替换
- * @param base 基础稀疏 Token 配置
- * @param override 覆盖层稀疏 Token 配置（同名非 `undefined` 字段覆盖基础值）
- * @returns 合并后的稀疏 Token 配置；两者均省略时返回 `undefined`
- */
+/** 按域和子组浅合并两份稀疏 `IRThemeTokens`（`color` 逐键覆盖，`palette` / 标量 / `shadow` 档位整体替换） */
 export const mergeThemeTokens = (
   base: IRThemeTokens | undefined,
   override: IRThemeTokens | undefined,

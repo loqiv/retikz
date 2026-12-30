@@ -1,4 +1,12 @@
-import type { JsonObject, JsonValue, OpenString, PropertyPath, RequireExactlyOne, ValueOf } from '@retikz/foundation';
+import type {
+  DeepReadonly,
+  JsonObject,
+  JsonValue,
+  OpenString,
+  PropertyPath,
+  RequireExactlyOne,
+  ValueOf,
+} from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
 import type {
@@ -223,7 +231,7 @@ export type CompositeContext<TDefaults extends JsonObject = JsonObject> = Readon
   /** 当前实例自身的去重类名。布局事实读取此字段时须显式列为 inputs */
   classes: ReadonlyArray<string>;
   /** 当前组件按优先级递增的已校验覆写层，未声明 defaultsSchema 时为空 */
-  compositeDefaults: ReadonlyArray<Readonly<TDefaults>>;
+  compositeDefaults: ReadonlyArray<DeepReadonly<TDefaults>>;
   /** 读取最近祖先提供的子树上下文值，未提供时返回 `undefined` */
   readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
   /** 发出组件诊断告警，`subPath` 省略时定位到当前组件来源路径 */

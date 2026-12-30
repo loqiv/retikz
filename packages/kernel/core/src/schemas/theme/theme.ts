@@ -1,8 +1,9 @@
 import { NonBlankStringSchema, NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { array, literal, preprocess, record, strictObject, union, enum as zodEnum } from 'zod';
-import type { infer as ZodInfer, input as ZodInput } from 'zod';
+import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { ThemeMode } from '../../shared';
+import type { PlainCssColorValue } from '../../shared';
 import { DropShadowSchema } from '../style/effects';
 import { CssColorSchema } from '../style/primitives';
 import {
@@ -15,7 +16,11 @@ import { ClassNameSchema, rejectPrototypeKey } from './class';
 import { StyleDefaultsSchema } from './defaults';
 
 const NonEmptyStaticPaletteSchema = array(StaticCssColorSchema).min(1);
-const MultiStopStaticPaletteSchema = array(StaticCssColorSchema).min(2);
+type MultiStopPaletteTuple = [PlainCssColorValue, PlainCssColorValue, ...Array<PlainCssColorValue>];
+const MultiStopStaticPaletteSchema = array(StaticCssColorSchema).min(2) as unknown as ZodType<
+  MultiStopPaletteTuple,
+  MultiStopPaletteTuple
+>;
 const CustomColorsRecordSchema = record(CustomTokenKeySchema, CssColorSchema);
 const CustomColorTokensSchema = preprocess(
   rejectPrototypeKey<ZodInfer<typeof CustomColorsRecordSchema>>,
@@ -23,7 +28,7 @@ const CustomColorTokensSchema = preprocess(
 ).describe('Custom semantic colors referenced via "$color.custom.<name>".');
 
 /** 前景色（墨色）：由强到弱 4 级对比度阶梯 */
-export const ThemeForegroundColorsSchema = strictObject({
+const ThemeForegroundColorsSchema = strictObject({
   primary: CssColorSchema.optional().describe('L1 strongest foreground: body text, titles, primary paths, axis lines.'),
   secondary: CssColorSchema.optional().describe('L2 secondary foreground: captions, tick labels, secondary paths.'),
   muted: CssColorSchema.optional().describe('L3 muted foreground: node borders, card outlines, table grid borders.'),
@@ -31,28 +36,28 @@ export const ThemeForegroundColorsSchema = strictObject({
 }).describe('Foreground ink hierarchy from strongest to most subtle.');
 
 /** 背景色：由底到局部 3 级空间纵深 */
-export const ThemeBackgroundColorsSchema = strictObject({
+const ThemeBackgroundColorsSchema = strictObject({
   base: CssColorSchema.optional().describe('Base scene backdrop color (also used as contextual-color blend backdrop).'),
   surface: CssColorSchema.optional().describe('Elevated surface color for nodes, panels, cards, and plot areas.'),
   subtle: CssColorSchema.optional().describe('Subtle recessed surface for groups, table headers, and zebra rows.'),
 }).describe('Background surface elevation hierarchy.');
 
 /** 主次强调色：1 个主题色 + 2 个辅助色 */
-export const ThemeEmphasisColorsSchema = strictObject({
+const ThemeEmphasisColorsSchema = strictObject({
   primary: CssColorSchema.optional().describe('Primary theme emphasis color.'),
   secondary: CssColorSchema.optional().describe('Secondary companion emphasis color.'),
   accent: CssColorSchema.optional().describe('High-attention accent color for callouts and highlights.'),
 }).describe('Primary, secondary, and accent emphasis colors.');
 
 /** 状态语义色 */
-export const ThemeStatusColorsSchema = strictObject({
+const ThemeStatusColorsSchema = strictObject({
   success: CssColorSchema.optional().describe('Success / positive status color.'),
   warning: CssColorSchema.optional().describe('Warning / caution status color.'),
   error: CssColorSchema.optional().describe('Error / critical status color.'),
 }).describe('Semantic status colors.');
 
 /** 语义颜色域：4 个闭合内置分类子组 + 独立自定义色字典 */
-export const ThemeColorTokensSchema = strictObject({
+const ThemeColorTokensSchema = strictObject({
   foreground: ThemeForegroundColorsSchema.optional(),
   background: ThemeBackgroundColorsSchema.optional(),
   emphasis: ThemeEmphasisColorsSchema.optional(),
@@ -96,13 +101,13 @@ const ThemePaletteObjectSchema = strictObject({
   });
 
 /** 具名色板域：领域无关的有序静态颜色数组集合 */
-export const ThemePaletteTokensSchema = preprocess(
+const ThemePaletteTokensSchema = preprocess(
   rejectPrototypeKey<ZodInfer<typeof ThemePaletteObjectSchema>>,
   ThemePaletteObjectSchema,
 );
 
 /** 字体与基准排版标量域 */
-export const ThemeFontTokensSchema = strictObject({
+const ThemeFontTokensSchema = strictObject({
   sans: StaticFontFamilySchema.optional().describe('Sans-serif font family stack.'),
   serif: StaticFontFamilySchema.optional().describe('Serif font family stack.'),
   mono: StaticFontFamilySchema.optional().describe('Monospace font family stack.'),
@@ -111,10 +116,10 @@ export const ThemeFontTokensSchema = strictObject({
 }).describe('Typography font stacks and base size/line-height seeds.');
 
 /** 单档投影定义（仅允许显式偏移投影或 "none"） */
-export const ThemeShadowTierValueSchema = union([DropShadowSchema, literal('none')]);
+const ThemeShadowTierValueSchema = union([DropShadowSchema, literal('none')]);
 
 /** 投影档位域 */
-export const ThemeShadowTokensSchema = strictObject({
+const ThemeShadowTokensSchema = strictObject({
   sm: ThemeShadowTierValueSchema.optional(),
   md: ThemeShadowTierValueSchema.optional(),
   lg: ThemeShadowTierValueSchema.optional(),

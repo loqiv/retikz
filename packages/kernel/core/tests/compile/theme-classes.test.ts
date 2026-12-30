@@ -77,7 +77,7 @@ const shapeRegistry = resolveShapeRegistry();
 const boundaryRegistry = resolveBoundaryRegistry();
 const round = Math.round;
 const irPath = ['children', 0];
-const positionContext = createPositionEvaluateContext({ nodeDistance: 20, lookupReference: () => undefined });
+const positionContext = createPositionEvaluateContext({ positionDistance: 20, lookupReference: () => undefined });
 const theme = resolveTheme({
   mode: 'dark',
   dark: { color: { status: { error: '#ff9876' } } },

@@ -192,7 +192,7 @@ Coordinate has only two public inputs: its name and placement. See the [API refe
       type: 'IRPosition | IRPolarPosition | IRAtPosition | IROffsetPosition | IRBetweenPosition',
       required: true,
       description:
-        'Choose one placement form:\n\n- **Cartesian**: `[x, y]` sets canvas coordinates directly\n- **Polar**: `{ origin?, angle, radius }`; origin defaults to `[0, 0]`\n- **Relative**: `{ direction, of, distance? }`; direction is one of eight named directions and omitted distance uses nodeDistance\n- **Offset**: `{ of, offset: [dx, dy] }`; adds a two-dimensional offset to a resolvable base point\n- **Between**: `{ between: [a, b], fraction }`; chooses a 0..1 fraction between two absolute endpoints\n\nCoordinate does not support self-anchor alignment used by Node and Scope.',
+        'Choose one placement form:\n\n- **Cartesian**: `[x, y]` sets canvas coordinates directly\n- **Polar**: `{ origin?, angle, radius }`; origin defaults to `[0, 0]`\n- **Relative**: `{ direction, of, distance? }`; direction is one of eight named directions and omitted distance uses positionDistance\n- **Offset**: `{ of, offset: [dx, dy] }`; adds a two-dimensional offset to a resolvable base point\n- **Between**: `{ between: [a, b], fraction }`; chooses a 0..1 fraction between two absolute endpoints\n\nCoordinate does not support self-anchor alignment used by Node and Scope.',
     },
   ]}
 />

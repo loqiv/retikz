@@ -22,8 +22,6 @@ import { mergeNodeLabelDefaults, mergePathLabelDefaults } from './label';
 import { mergeFont, mergeGraphicStyle } from './merge';
 import type { MergedStyleDefaults } from './types';
 
-export { DEFAULT_POSITION_DISTANCE };
-
 /** 只读空默认样式单例，用于禁用默认继承或初始化无 Scope 覆写的根节点 */
 export const EMPTY_STYLE_DEFAULTS: Readonly<MergedStyleDefaults> = Object.freeze({});
 
@@ -33,6 +31,9 @@ const EMPTY_COMPOSITE_DEFAULTS: ReadonlyArray<never> = Object.freeze([]);
 
 /** 记录在作用域链中经过 `pin: boolean` 截断的节点默认通道，确保两层折叠不复活被清除的全局 pin 字段 */
 const PIN_REPLACED_NODE_CHANNELS = new WeakSet<object>();
+
+/** 记录 `path.style.color` 来自类层（`Scope.class` / `Path.class`）且未被后续显式 `stroke` 或非类 `color` 覆写的路径通道 */
+const CLASS_COLOR_PATH_CHANNELS = new WeakSet<object>();
 
 type CompositeLayers = Record<CompositeDefaultKey, ReadonlyArray<Readonly<JsonObject>>>;
 
@@ -59,6 +60,7 @@ const isEmptyDefaults = (defaults: MergedStyleDefaults): boolean =>
 const applyStyleDefaults = (
   base: MergedStyleDefaults | undefined,
   patch: IRStyleDefaults | undefined,
+  isClassLayer = false,
 ): MergedStyleDefaults => {
   if (patch === undefined) return base ?? EMPTY_STYLE_DEFAULTS;
 
@@ -116,6 +118,16 @@ const applyStyleDefaults = (
       arrow: arrow === undefined ? path?.arrow : mergeArrowDefaults(path?.arrow ?? {}, arrow),
       mark: mark === undefined ? path?.mark : mergeMarkDefaults(path?.mark ?? {}, mark),
     };
+    const setsColor = style?.color !== undefined || pathStyle?.color !== undefined;
+    const overridesStroke = style?.stroke !== undefined || pathStyle?.stroke !== undefined;
+    const carriesClassColor = base?.path !== undefined && CLASS_COLOR_PATH_CHANNELS.has(base.path);
+    if (
+      isClassLayer
+        ? setsColor || (!overridesStroke && carriesClassColor)
+        : !overridesStroke && !setsColor && carriesClassColor
+    ) {
+      CLASS_COLOR_PATH_CHANNELS.add(path);
+    }
   }
 
   return {
@@ -236,6 +248,10 @@ export const mergeNodeChannel = (
   return merged;
 };
 
+/** 判断路径默认通道的当前有效主色是否来自类层且未被后续显式 `stroke` 或非类 `color` 覆写 */
+export const hasClassPathChannelColor = (path: MergedStyleDefaults['path'] | undefined): boolean =>
+  path !== undefined && CLASS_COLOR_PATH_CHANNELS.has(path);
+
 /** 合并两份已规范化的路径默认通道 */
 export const mergePathChannel = (
   base: MergedStyleDefaults['path'],
@@ -249,13 +265,20 @@ export const mergePathChannel = (
       : base.label === undefined
         ? override.label
         : mergePathLabelDefaults(base.label, override.label);
-  return {
+  const merged = {
     geometry: mergeDefinedProperties([base.geometry, override.geometry]),
     style: mergeGraphicStyle(base.style, override.style),
     ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
     arrow: override.arrow === undefined ? base.arrow : mergeArrowDefaults(base.arrow ?? {}, override.arrow),
     mark: override.mark === undefined ? base.mark : mergeMarkDefaults(base.mark ?? {}, override.mark),
   };
+  if (
+    CLASS_COLOR_PATH_CHANNELS.has(override) ||
+    (override.style.stroke === undefined && CLASS_COLOR_PATH_CHANNELS.has(base))
+  ) {
+    CLASS_COLOR_PATH_CHANNELS.add(merged);
+  }
+  return merged;
 };
 
 /**
@@ -315,13 +338,7 @@ export const mergeMergedStyleDefaults = (
   };
 };
 
-/**
- * 合并两份原始稀疏 `IRStyleDefaults` 配置
- * @description 保持跨通道优先级一致：当 `override.style` 存在且 `base.node?.style` / `base.path?.style` 存在时，先将 `override.style` 叠在旧通道样式上，再叠 `override.node?.style` / `override.path?.style`
- * @param base 基础稀疏默认样式配置
- * @param override 覆盖层稀疏默认样式配置
- * @returns 合并后的稀疏默认样式配置；两侧均省略时返回 `undefined`
- */
+/** 合并两份原始稀疏 `IRStyleDefaults` 配置（保持 `override.style` 位于旧通道与新通道之间的跨通道优先级） */
 export const mergeRawStyleDefaults = (
   base: IRStyleDefaults | undefined,
   override: IRStyleDefaults | undefined,
@@ -462,7 +479,7 @@ export const resolveCoreThemeClasses = (
   for (const layer of [external, inline]) {
     if (layer === undefined) continue;
     for (const name of Object.keys(layer)) {
-      classes[name] = applyStyleDefaults(readOwnClassDefaults(classes, name), layer[name]);
+      classes[name] = applyStyleDefaults(readOwnClassDefaults(classes, name), layer[name], true);
     }
   }
   for (const entry of Object.values(classes)) freezeDefaults(entry);

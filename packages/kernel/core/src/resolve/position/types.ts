@@ -46,7 +46,7 @@ export type CanonicalPosition =
 /** 位置默认值解析环境 */
 export type PositionResolveContext = {
   /** 方向定位缺省距离；省略时由 `theme` 默认距离或内置基线 `24` 兜底 */
-  nodeDistance?: number;
+  positionDistance?: number;
   /** 当前场景主题（用于解析 `$spacing.*` 距离 Token 与缺省距离） */
   theme?: CanonicalTheme;
   /** 声明位置路径，用于 Token 错误定位 */

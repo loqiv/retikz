@@ -15,7 +15,7 @@ export const scopeResolveFlowI18n: Record<Lang, ScopeResolveFlowCopy> = {
   zh: {
     srcParent: ['父级继承与主题表', 'parent · themeRegistry'],
     srcShapeReg: ['形状注册表', 'shapeRegistry'],
-    srcDistance: ['定位缺省距离', 'nodeDistance · position'],
+    srcDistance: ['定位缺省距离', 'positionDistance · position'],
     srcClipReg: ['裁剪注册表', 'clipRegistry'],
     inherit: ['继承合并与复用', '无变化返回 parent 原引用'],
     envelope: ['包络能力绑定', 'circle → equal ellipse'],
@@ -25,7 +25,7 @@ export const scopeResolveFlowI18n: Record<Lang, ScopeResolveFlowCopy> = {
   en: {
     srcParent: ['Parent & themes', 'parent · themeRegistry'],
     srcShapeReg: ['Shape registry', 'shapeRegistry'],
-    srcDistance: ['Position defaults', 'nodeDistance · position'],
+    srcDistance: ['Position defaults', 'positionDistance · position'],
     srcClipReg: ['Clip registry', 'clipRegistry'],
     inherit: ['Inherit & reuse', 'Keep parent ref if unchanged'],
     envelope: ['Bind envelope', 'circle → equal ellipse'],

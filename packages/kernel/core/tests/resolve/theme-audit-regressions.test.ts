@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { ZodError, literal, strictObject, toJSONSchema } from 'zod';
+import { ZodError, literal, strictObject, toJSONSchema, union } from 'zod';
 
 import {
+  BoundaryLabelSchema,
   CompositeBaseSchema,
+  PathBaseSchema,
   RetikzCoreError,
   RetikzCoreErrorCode,
   StyleDefaultsSchema,
-  ThemeColorTokensSchema,
-  ThemeFontTokensSchema,
-  ThemePaletteTokensSchema,
+  ThemeSchema,
+  ThemeTokensSchema,
   compileNode,
+  createRootScopeInheritance,
   defineComposite,
+  definePath,
   defineShape,
   fallbackMeasurer,
   getDefaultCoreThemeDefaults,
@@ -18,6 +21,7 @@ import {
   resolveArrowRegistry,
   resolveBoundaryRegistry,
   resolveCompositeRegistry,
+  resolveMarkRegistry,
   resolveNode,
   resolvePath,
   resolvePathRegistry,
@@ -27,7 +31,10 @@ import {
   resolveTheme,
   resolveThemeRegistry,
 } from '../../src';
-import type { IRScene, IRTheme, ThemeDefinition } from '../../src';
+import type { CompositeContext, IRScene, IRTheme, PlainCssColorValue, ThemeDefinition } from '../../src';
+import { createPathLabelCallbacks } from '../../src/compile/path/label/callbacks';
+import { parseProviderPayload } from '../../src/resolve/provider';
+import { AtPositionSchema } from '../../src/schemas/position/position';
 
 describe('theme audit regressions', () => {
   it('IRTheme 与 IRScene 允许省略 polygon/boundary 的默认参数', () => {
@@ -60,14 +67,14 @@ describe('theme audit regressions', () => {
   });
 
   it('静态主题定义位拒绝 Token 引用时不给出自相矛盾的 Did you mean 自荐', () => {
-    const fontResult = ThemeFontTokensSchema.safeParse({ sans: '$font.sans' });
+    const fontResult = ThemeTokensSchema.shape.font.safeParse({ sans: '$font.sans' });
     expect(fontResult.success).toBe(false);
     if (!fontResult.success) {
       expect(fontResult.error.issues[0].message).toContain('not allowed');
       expect(fontResult.error.issues[0].message).not.toContain("Did you mean '$font.sans'");
     }
 
-    const paletteResult = ThemePaletteTokensSchema.safeParse({ categorical: ['$color.foreground.primary'] });
+    const paletteResult = ThemeTokensSchema.shape.palette.safeParse({ categorical: ['$color.foreground.primary'] });
     expect(paletteResult.success).toBe(false);
     if (!paletteResult.success) {
       expect(paletteResult.error.issues[0].message).toContain('not allowed');
@@ -76,16 +83,16 @@ describe('theme audit regressions', () => {
   });
 
   it('ThemePaletteTokensSchema 导出 Draft 2020-12 键正则约束，且 color.custom 与 palette 显式拒绝 __proto__', () => {
-    const jsonSchema = toJSONSchema(ThemePaletteTokensSchema) as Record<string, unknown>;
+    const jsonSchema = toJSONSchema(ThemeTokensSchema.shape.palette.unwrap()) as Record<string, unknown>;
     expect(jsonSchema.additionalProperties).toBe(false);
     expect(jsonSchema.patternProperties).toBeDefined();
     expect(jsonSchema.propertyNames).toEqual({ not: { const: '__proto__' } });
 
     const protoPalette = JSON.parse('{"__proto__": ["#fff"]}') as Record<string, unknown>;
-    expect(ThemePaletteTokensSchema.safeParse(protoPalette).success).toBe(false);
+    expect(ThemeTokensSchema.shape.palette.safeParse(protoPalette).success).toBe(false);
 
     const protoCustom = JSON.parse('{"custom": {"__proto__": "#fff"}}') as Record<string, unknown>;
-    expect(ThemeColorTokensSchema.safeParse(protoCustom).success).toBe(false);
+    expect(ThemeTokensSchema.shape.color.safeParse(protoCustom).success).toBe(false);
   });
 
   it('空主题注册表只读且内置默认样式嵌套对象深冻结', () => {
@@ -112,9 +119,15 @@ describe('theme audit regressions', () => {
   });
 
   it('freezePalettes 拦截单色连续色板、派生倍率溢出与外部主题悬空别名来源', () => {
-    expect(() => resolveTheme({ tokens: { palette: { sequential: ['#fff'] } } })).toThrow(
-      expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
-    );
+    expect(() =>
+      resolveTheme({
+        tokens: {
+          palette: {
+            sequential: ['#fff'] as unknown as [PlainCssColorValue, PlainCssColorValue, ...Array<PlainCssColorValue>],
+          },
+        },
+      }),
+    ).toThrow(expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }));
     expect(() => resolveTheme({ tokens: { spacing: Number.MAX_VALUE } })).toThrow(
       expect.objectContaining({ code: RetikzCoreErrorCode.Resolve }),
     );
@@ -245,7 +258,7 @@ describe('theme audit regressions', () => {
         lookupReference: () => undefined,
         toLocal: position => position,
         toWorld: position => position,
-        nodeDistance: 24,
+        positionDistance: 24,
         evaluateNodeTargetPoint: () => [0, 0],
       },
     });
@@ -258,6 +271,188 @@ describe('theme audit regressions', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0].message).toContain("Invalid default channel 'color'");
+    }
+  });
+
+  it('Scope.class 与 Path.class 设置 path.style.color 时统一传递给未设色箭头与标记，且显式 stroke 覆写行为一致', () => {
+    const external: ThemeDefinition = {
+      name: 'ext-cls',
+      resolve: () => ({ classes: { merged: { path: { style: { color: '#2563eb' } } } } }),
+    };
+    const theme = resolveTheme(
+      {
+        name: 'ext-cls',
+        defaults: { path: { style: { stroke: '#333333' } } },
+        classes: {
+          accent: { path: { style: { color: '#2563eb' } } },
+          strokeOnly: { path: { style: { stroke: '#00aa00' } } },
+          merged: { path: { style: { stroke: '#00aa00' } } },
+        },
+      },
+      undefined,
+      resolveThemeRegistry([external]),
+    );
+    const arrowRegistry = resolveArrowRegistry();
+    const markRegistry = resolveMarkRegistry(undefined, arrowRegistry);
+    const baseCtx = {
+      theme,
+      arrowRegistry,
+      markRegistry,
+      pathRegistry: resolvePathRegistry(),
+      patternRegistry: resolvePatternRegistry(),
+      round: (v: number) => v,
+      isInlineMathEnabled: false,
+      irPath: [] as const,
+    };
+    const steps = [
+      { type: 'step' as const, kind: 'move' as const, to: [0, 0] as [number, number] },
+      { type: 'step' as const, kind: 'line' as const, to: [20, 0] as [number, number] },
+    ];
+    const scope = resolveScopeInheritance({ class: 'accent' }, createRootScopeInheritance(theme));
+    const viaScopeClass = resolvePath(
+      { type: 'path', arrow: { end: {} }, marks: [{ position: 0.5 }], children: steps },
+      { ...baseCtx, scopeDefaults: scope.defaults },
+    );
+    const viaPathClass = resolvePath(
+      { type: 'path', class: 'accent', arrow: { end: {} }, marks: [{ position: 0.5 }], children: steps },
+      baseCtx,
+    );
+    expect(viaScopeClass.canonicalPath.arrow?.end?.color).toBe('#2563eb');
+    expect(viaScopeClass.canonicalPath.marks?.[0].color).toBe('#2563eb');
+    expect(viaPathClass.canonicalPath.arrow?.end?.color).toBe('#2563eb');
+    expect(viaPathClass.canonicalPath.marks?.[0].color).toBe('#2563eb');
+
+    // Path.class 与 Scope.class 在实例显式写 stroke 时一致回退给 stroke（箭头颜色为 undefined）
+    const scopeWithStroke = resolvePath(
+      { type: 'path', style: { stroke: '#00ff00' }, arrow: { end: {} }, children: steps },
+      { ...baseCtx, scopeDefaults: scope.defaults },
+    );
+    const pathClassWithStroke = resolvePath(
+      { type: 'path', class: 'accent', style: { stroke: '#00ff00' }, arrow: { end: {} }, children: steps },
+      baseCtx,
+    );
+    expect(scopeWithStroke.canonicalPath.arrow?.end?.color).toBeUndefined();
+    expect(pathClassWithStroke.canonicalPath.arrow?.end?.color).toBeUndefined();
+
+    // 多类 ['accent', 'strokeOnly'] 在 Scope.class 与 Path.class 下行为一致
+    const multiScope = resolveScopeInheritance({ class: ['accent', 'strokeOnly'] }, createRootScopeInheritance(theme));
+    const viaMultiScope = resolvePath(
+      { type: 'path', arrow: { end: {} }, children: steps },
+      { ...baseCtx, scopeDefaults: multiScope.defaults },
+    );
+    const viaMultiPath = resolvePath(
+      { type: 'path', class: ['accent', 'strokeOnly'], arrow: { end: {} }, children: steps },
+      baseCtx,
+    );
+    expect(viaMultiScope.canonicalPath.arrow?.end?.color).toBeUndefined();
+    expect(viaMultiPath.canonicalPath.arrow?.end?.color).toBeUndefined();
+
+    // 外部类设 color、内联同类覆写 stroke 时清除类主色标记
+    const viaMergedClass = resolvePath({ type: 'path', class: 'merged', arrow: { end: {} }, children: steps }, baseCtx);
+    expect(viaMergedClass.canonicalPath.arrow?.end?.color).toBeUndefined();
+
+    // 外层 Scope.class 后内层 Scope.defaults 覆写 color 时不再继承类主色标记
+    const innerDefaults = resolveScopeInheritance({ defaults: { path: { style: { color: '#ff0000' } } } }, scope);
+    const viaInnerDefaults = resolvePath(
+      { type: 'path', arrow: { end: {} }, children: steps },
+      { ...baseCtx, scopeDefaults: innerDefaults.defaults },
+    );
+    expect(viaInnerDefaults.canonicalPath.arrow?.end?.color).toBeUndefined();
+  });
+
+  it('CompositeContext.compositeDefaults 为 DeepReadonly，且 sequential/diverging 要求至少 2 色', () => {
+    type NestedDefaults = { style?: { fill?: string; items?: Array<{ color: string }> } };
+    type Layer = CompositeContext<NestedDefaults>['compositeDefaults'][number];
+    const sample: Layer = { style: { fill: '#000', items: [{ color: '#fff' }] } };
+    // @ts-expect-error DeepReadonly 禁止嵌套属性原地写回
+    sample.style!.fill = '#111';
+    // @ts-expect-error DeepReadonly 禁止嵌套数组元素原地写回
+    sample.style!.items![0].color = '#222';
+    expect(sample.style?.fill).toBe('#111');
+
+    expect(ThemeSchema.safeParse({ tokens: { palette: { sequential: ['#fff'] } } }).success).toBe(false);
+    expect(ThemeSchema.safeParse({ tokens: { palette: { sequential: ['#fff', '#000'] } } }).success).toBe(true);
+    expect(ThemeSchema.safeParse({ tokens: { palette: { diverging: ['#f00', '#fff', '#00f'] } } }).success).toBe(true);
+  });
+
+  it('AtPositionSchema.distance 与 defaults.position.distance 统一允许 0 与负值', () => {
+    expect(AtPositionSchema.parse({ direction: 'right', of: 'a', distance: 0 })).toMatchObject({ distance: 0 });
+    expect(AtPositionSchema.parse({ direction: 'right', of: 'a', distance: -12 })).toMatchObject({ distance: -12 });
+    expect(AtPositionSchema.parse({ direction: 'right', of: 'a', distance: '$spacing.md' })).toMatchObject({
+      distance: '$spacing.md',
+    });
+  });
+
+  it('Node.label.pin 默认线宽消费 theme.tokens.stroke.normal，经 BoundaryLabelSchema 解析的边界标签继承 path.label.distance', () => {
+    const theme = resolveTheme({
+      tokens: { stroke: 2.5, spacing: 5 },
+      defaults: { path: { label: { distance: '$spacing.lg' } } },
+    });
+    const canonical = resolveNode(
+      { type: 'node', position: [0, 0], label: { text: 'Pin', pin: true } },
+      {
+        theme,
+        shapeRegistry: resolveShapeRegistry(),
+        boundaryRegistry: resolveBoundaryRegistry(),
+        patternRegistry: resolvePatternRegistry(),
+        round: v => v,
+        isInlineMathEnabled: false,
+        irPath: [],
+        warn: () => {},
+      },
+    );
+    expect(canonical.labels[0].pin).toMatchObject({ strokeWidth: 2.5 });
+
+    const customPath = definePath({
+      name: 'custom-ribbon',
+      schema: PathBaseSchema.extend({ kind: literal('custom-ribbon') }),
+      layout: () => ({ boundsPoints: [], outputInput: undefined }),
+      emit: () => [],
+    });
+    const resolution = resolvePath(
+      { type: 'path', kind: 'custom-ribbon' },
+      {
+        theme,
+        arrowRegistry: resolveArrowRegistry(),
+        pathRegistry: resolvePathRegistry([customPath]),
+        patternRegistry: resolvePatternRegistry(),
+        round: v => v,
+        isInlineMathEnabled: false,
+        irPath: [],
+      },
+    );
+    const callbacks = createPathLabelCallbacks(
+      { ...resolution, canonicalPath: resolution.canonicalPath, targetMap: new Map() },
+      { theme, measureText: fallbackMeasurer, round: v => v },
+      () => {},
+    );
+    // 经真实 BoundaryLabelSchema.parse 解析，省略 distance 时不得被静态默认值 4 覆盖
+    const parsedLabel = BoundaryLabelSchema.parse({ text: 'B' });
+    const placed = callbacks.layoutBoundaryLabels([
+      { label: parsedLabel, point: [10, 0], outward: [0, -1], sourcePath: ['label'] },
+    ]);
+    // theme.tokens.spacing.lg = 5 * 3 = 15
+    expect(placed[0].label.distance).toBe(15);
+  });
+
+  it('parseProviderPayload 复用 unwrapZodIssue 展开嵌套 union 字段路径并输出精炼错误文案', () => {
+    const nestedUnion = union([
+      strictObject({ mode: literal('a'), count: strictObject({ value: literal(1) }) }),
+      strictObject({ mode: literal('b'), label: literal('x') }),
+    ]);
+    try {
+      parseProviderPayload({
+        capability: 'shape',
+        providerName: 'demo',
+        irPath: ['children', 0],
+        payloadName: 'params',
+        schema: nestedUnion,
+        value: { mode: 'a', count: { value: 2 } },
+      });
+      expect.unreachable('Expected validation error');
+    } catch (error) {
+      expect((error as Error).message).toMatch(/children\[0\]\.count\.value/);
+      expect((error as Error).message).not.toContain('"code":');
     }
   });
 });

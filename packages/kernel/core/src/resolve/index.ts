@@ -39,12 +39,12 @@ export type {
 export * from './scope';
 export * from './spacing';
 export {
-  DEFAULT_POSITION_DISTANCE,
   EMPTY_STYLE_DEFAULTS,
   assertClassValue,
   combineOpacity,
   dedupeClassNames,
   getDefaultCoreThemeDefaults,
+  hasClassPathChannelColor,
   mergeArrowDefaults,
   mergeFont,
   mergeGraphicStyle,
@@ -53,7 +53,6 @@ export {
   mergeNodeLabelDefaults,
   mergePathLabel,
   mergePathLabelDefaults,
-  mergeRawStyleDefaults,
   mergeScopeDefaults,
   mergeStyleDefaults,
   readOwnCompositeDefaults,
