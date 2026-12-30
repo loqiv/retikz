@@ -11,7 +11,7 @@ import {
   findNodeMeasurement,
 } from '../../../execute';
 import { isTextBlockEqual, createWeaveObservation, restoreWeaveResources, retainWeaveReads } from '../../shared';
-import type { WeaveObservation, WeaveStages, WeaveNodeState, WeaveReferenceRead } from '../../shared';
+import type { WeaveExecutionResult, WeaveObservation, WeaveStages, WeaveNodeState } from '../../shared';
 import {
   isCanonicalNodeEqual,
   isNodeLayoutInputEqual,
@@ -101,15 +101,9 @@ export const executeWeaveNode = (
   path: PropertyPath,
   context: SubtreeCompileContext,
   previous?: WeaveStages<WeaveNodeState>,
-): {
-  resolve: NonNullable<WeaveNodeState['resolve']>;
-  compile: NonNullable<WeaveNodeState['compile']>;
-  referenceReads: ReadonlyArray<WeaveReferenceRead>;
-  reused: boolean;
-} => {
+): WeaveExecutionResult<WeaveNodeState> => {
   // child 来自不可变编辑输入；默认配置只取 Node 与定位通道，registry 与根配置由会话保证稳定
-  const resolveInputs = {
-    child,
+  const resolveContext = {
     nodeDefaults: context.inheritance.defaults.node,
     positionDefaults: context.inheritance.defaults.position,
     theme: context.inheritance.theme,
@@ -125,16 +119,16 @@ export const executeWeaveNode = (
   const sameResolveContext =
     priorResolve?.value != null &&
     previousCompile?.diagnostics.length === 0 &&
-    (priorResolve.context.positionDefaults === resolveInputs.positionDefaults ||
-      isJsonStructurallyEqual(priorResolve.context.positionDefaults, resolveInputs.positionDefaults)) &&
-    (priorResolve.context.theme === resolveInputs.theme ||
-      isJsonStructurallyEqual(priorResolve.context.theme, resolveInputs.theme)) &&
-    isJsonStructurallyEqual(priorResolve.context.nodeDefaults, resolveInputs.nodeDefaults);
+    (priorResolve.context.positionDefaults === resolveContext.positionDefaults ||
+      isJsonStructurallyEqual(priorResolve.context.positionDefaults, resolveContext.positionDefaults)) &&
+    (priorResolve.context.theme === resolveContext.theme ||
+      isJsonStructurallyEqual(priorResolve.context.theme, resolveContext.theme)) &&
+    isJsonStructurallyEqual(priorResolve.context.nodeDefaults, resolveContext.nodeDefaults);
   // 1. 未命中解析阶段时才创建资源与诊断收集器
-  if (!sameResolveContext || !isJsonStructurallyEqual(priorResolve.input, resolveInputs.child)) {
+  if (!sameResolveContext || !isJsonStructurallyEqual(priorResolve.input, child)) {
     observation = createWeaveObservation(runtime);
-    const resolveContext = createNodeResolveContext(observation.runtime, path, context.inheritance);
-    const defaults = resolveInputs.nodeDefaults?.style;
+    const nodeResolveContext = createNodeResolveContext(observation.runtime, path, context.inheritance);
+    const defaults = resolveContext.nodeDefaults?.style;
     // 仅填充变化且标签不依赖填充对比色时，解析本轮主体并沿用已确定化的标签
     const keepLabels =
       sameResolveContext &&
@@ -146,11 +140,13 @@ export const executeWeaveNode = (
         NodeTextColor.Contrast &&
       isObjectPropertiesEqual({ ...child, style: priorResolve.input.style }, priorResolve.input) &&
       isObjectPropertiesEqual({ ...child.style, fill: undefined }, { ...priorResolve.input.style, fill: undefined });
-    const resolved = resolveNode(keepLabels ? { ...child, label: undefined } : child, resolveContext);
+    const resolved = resolveNode(keepLabels ? { ...child, label: undefined } : child, nodeResolveContext);
     canon = retainCanonicalNode(before, keepLabels ? { ...resolved, labels: before.labels } : resolved);
   } else {
     canon = priorResolve.value;
   }
+
+  const resolve = { input: child, context: resolveContext, value: canon };
 
   // 2. 核对引用、编译上下文与解析结果，并要求新旧诊断均允许整体复用
   const referencesValid =
@@ -173,15 +169,7 @@ export const executeWeaveNode = (
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {
-      resolve: {
-        input: child,
-        context: {
-          nodeDefaults: resolveInputs.nodeDefaults,
-          positionDefaults: resolveInputs.positionDefaults,
-          theme: resolveInputs.theme,
-        },
-        value: canon,
-      },
+      resolve,
       compile: { ...previousCompile, context: compileInputs },
       referenceReads: previousReads,
       reused: true,
@@ -212,15 +200,7 @@ export const executeWeaveNode = (
         }),
   );
   return {
-    resolve: {
-      input: child,
-      context: {
-        nodeDefaults: resolveInputs.nodeDefaults,
-        positionDefaults: resolveInputs.positionDefaults,
-        theme: resolveInputs.theme,
-      },
-      value: canon,
-    },
+    resolve,
     compile: { ...observation.facts(), context: compileInputs, value: compiled },
     referenceReads: observation.reads,
     reused: false,

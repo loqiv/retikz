@@ -3,7 +3,7 @@ import { pointAtArcAngle, pointAtEllipseArcAngle } from '@retikz/math';
 import type { PathCommand, CubicPathCommand, ArcPathCommand, EllipseArcPathCommand } from '../../../../contract';
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
-import { isSamePoint } from '../../target';
+import { isPointWithinTolerance } from '../../target';
 
 /** 向路径追加三次贝塞尔曲线所需的控制点和终点 */
 type InputCubicCommandEmission = Pick<CubicPathCommand, 'control1' | 'control2' | 'to'> & {
@@ -185,14 +185,14 @@ export class PathCommandEmitter {
     });
     this.provenance.push(this.currentStepKind);
     this.stepIndexes.push(this.currentStepIndex);
-    const endPt = pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: endAngle });
-    this.boundsPoints.push(endPt);
-    this.lastEnd = endPt;
+    const endPoint = pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: endAngle });
+    this.boundsPoints.push(endPoint);
+    this.lastEnd = endPoint;
   }
 
   /** 给定点与当前端点不重合或存在显式 move 边界时追加 move，否则保留现有子路径 */
   startSegment(p: IRPosition, sourceAutoBoundary = false): void {
-    if (!this.forceMove && isSamePoint(p, this.lastEnd)) return;
+    if (!this.forceMove && isPointWithinTolerance(p, this.lastEnd)) return;
     this.emitMove(p, sourceAutoBoundary);
   }
 

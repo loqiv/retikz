@@ -1,9 +1,8 @@
 import type {
-  CanonicalDropShadow,
   CanonicalAnimationTrack,
+  CanonicalDropShadow,
   PaintValue,
   PathCommand,
-  PathPrimitive,
   ScenePrimitive,
 } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
@@ -15,38 +14,56 @@ import type { SvgNode } from '../_shared';
 /** 几何形状图元联合（`rect` / `ellipse` / `path`） */
 export type ShapePrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 
-/** 图元构建上下文，由文档容器注入共享资源引用、输出模式与动画装饰回调；未提供引用解析器时回退到无前缀 `url(#id)` */
-export type SvgPrimitiveBuildContext = {
-  /** SVG 输出模式，缺省为 `SvgOutputMode.Hydratable` */
-  mode?: SvgOutputMode;
-  /** 是否开启实时动画（缺省按 `true` 处理） */
-  animate?: boolean;
+/** 单份 SVG 文档构建周期内恒定的只读输出环境（L1） */
+export type SvgEmitEnv = Readonly<{
+  /** SVG 输出模式 */
+  mode: SvgOutputMode;
+  /** 是否开启实时动画 */
+  animate: boolean;
   /** 静态截帧时刻（毫秒） */
   snapshotAt?: number;
-  /** `static` 模式下登记最终 `<text>` 节点字体分布与祖先依赖标记，供主字体提升去重 */
-  onTextFont?: (node: SvgNode, fontFamily: string | undefined, blocksAutoHoist: boolean) => void;
-  /** 文档容器定位箭头后，复用普通图元绘制内容 */
-  arrowContentFor?: (primitive: PathPrimitive) => Array<SvgNode>;
-  /** 资源局部绘制上下文中最近路径的描边 */
-  contextStroke?: PaintValue;
-  /** 解析主树图元所属的宿主上下文 */
-  forPrimitive?: (primitive: ScenePrimitive) => SvgPrimitiveBuildContext;
-  /** 资源内容不将局部身份写入宿主 DOM 索引 */
-  isResourceContent?: boolean;
+}>;
+
+/** SVG 树遍历与资源内容构建的不可变局部上下文（L2） */
+export type SvgEmitContext = Readonly<{
   /** 资源使用处继承的播放宿主 */
   hostId?: string;
-  /** 将填充资源 ID 解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
-  paintRefUrl?: (id: string) => string;
+  /** 资源内容不将局部身份写入宿主 DOM 索引 */
+  isResourceContent: boolean;
+  /** 资源局部绘制上下文中最近路径的描边 */
+  contextStroke?: PaintValue;
+}>;
+
+/** 单份 SVG 文档构建期间的过程装饰、字体收集与访问计数状态（L3） */
+export type SvgEmitState = {
+  /** 动画启用时为带动画轨道的图元附加样式类、交互数据或外层变换分组 */
+  decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
+  /** `static` 模式下登记最终 `<text>` 节点字体分布与祖先依赖标记，供主字体提升去重 */
+  onTextFont?: (node: SvgNode, fontFamily: string | undefined, blocksAutoHoist: boolean) => void;
+  /** 主树图元访问计数回调 */
+  onVisitPrimitive?: () => void;
+};
+
+/** 单份 SVG 文档构建期间的资源登记与路径序列化缓存仓库（L3） */
+export type SvgEmitStore = {
+  /** 将填充资源 ID 与当前宿主解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
+  paintRefUrl?: (id: string, hostId: string | undefined) => string;
   /** 将裁剪资源 ID 解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
   clipRefUrl?: (id: string) => string;
   /** 按投影去重，登记使用该滤镜的局部图元 */
   shadowIdFor?: (shadow: CanonicalDropShadow, primitive: ShapePrimitive) => string;
   /** 单文档内按不可变路径指令数组引用缓存已序列化的 `d` 字符串（如复用的箭头 marker） */
   pathDCache?: Map<ReadonlyArray<PathCommand>, string>;
-  /** 主树图元访问计数回调；与原地切换 `hostId` 配合避免每节点重建上下文 */
-  onVisitPrimitive?: () => void;
-  /** 动画启用时为带动画轨道的图元附加样式类、交互数据或外层变换分组 */
-  decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
+};
+
+/** 单份 SVG 文档构建期引用恒定的稳态运行时桶，按 `env` / `state` / `store` 分桶，不含 L2 `context` */
+export type SvgEmitRuntime = {
+  /** 本次文档构建恒定的只读输出环境 */
+  readonly env: SvgEmitEnv;
+  /** 本次文档构建的过程装饰与收集状态 */
+  readonly state?: SvgEmitState;
+  /** 本次文档构建的资源登记与缓存仓库 */
+  readonly store?: SvgEmitStore;
 };
 
 /** 单个图元在当前输出模式、动画开关与截帧设置下的有效动画状态快照 */
@@ -58,6 +75,13 @@ type ActiveAnimationState = Readonly<{
   /** 实时播放中需要保留基准值的属性集合 */
   liveProperties: ReadonlySet<AnimationProperty>;
 }>;
+
+/** 场景根部的初始只读 SVG 局部上下文 */
+export const ROOT_SVG_EMIT_CONTEXT: SvgEmitContext = Object.freeze({
+  hostId: undefined,
+  isResourceContent: false,
+  contextStroke: undefined,
+});
 
 /** 会影响描边可见性或几何的动画属性集合，用于保护描边附属属性不被静态裁剪 */
 export const STROKE_ANIMATION_PROPERTIES: ReadonlySet<AnimationProperty> = new Set([
@@ -91,15 +115,15 @@ export const isContextDependentFont = (value: string | undefined): boolean =>
 /** 收集图元在当前输出模式、动画开关与截帧设置下实际生效的动画状态；无动画或禁用动画时零分配返回空单例 */
 export const collectActiveAnimationState = (
   animations: ReadonlyArray<CanonicalAnimationTrack> | undefined,
-  context: SvgPrimitiveBuildContext,
+  env: SvgEmitEnv,
 ): ActiveAnimationState => {
   if (!animations || animations.length === 0) return EMPTY_ANIMATION_STATE;
 
-  const isSnapshot = context.snapshotAt !== undefined;
-  const isLiveEnabled = !isSnapshot && context.animate !== false;
+  const isSnapshot = env.snapshotAt !== undefined;
+  const isLiveEnabled = !isSnapshot && env.animate;
   if (!isSnapshot && !isLiveEnabled) return EMPTY_ANIMATION_STATE;
 
-  const isStatic = context.mode === SvgOutputMode.Static;
+  const isStatic = env.mode === SvgOutputMode.Static;
   let hasStroke = false;
   let hasFill = false;
   let liveProperties: Set<AnimationProperty> | undefined;

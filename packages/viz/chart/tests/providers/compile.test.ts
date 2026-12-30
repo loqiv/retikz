@@ -12,7 +12,14 @@ import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { FlexLayoutArtifactSchema } from '@retikz/layout';
 import type { PlotsLoweringOptions } from '@retikz/plot';
-import { PointMarkSchema, createPlotProviderContribution } from '@retikz/plot';
+import {
+  PointMarkSchema,
+  RetikzPlotErrorCode,
+  createPlotProviderContribution,
+  defineChannel,
+  defineMarkLower,
+  LegendForm,
+} from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 import { array, boolean, literal, number, strictObject, string } from 'zod';
 
@@ -60,6 +67,7 @@ type ScenePrimitiveLike = {
   stroke?: unknown;
   strokeWidth?: number;
   dashPattern?: ReadonlyArray<number>;
+  opacity?: number;
   fillOpacity?: number;
   rx?: number;
   ry?: number;
@@ -241,7 +249,7 @@ describe('Chart 提供者通过 Core 编译', () => {
     expect(() =>
       compileTestResult(
         sceneOf(source),
-        compileDefinitionsOf([createScatterChartProviderContribution()], { definitions: { positionAdjustments: [] } }),
+        compileDefinitionsOf([createScatterChartProviderContribution()], { definitions: { adjustments: [] } }),
       ),
     ).toThrow(/strip|recipe|provider/i);
   });
@@ -1232,6 +1240,80 @@ describe('注册回归编译', () => {
   it('准确定位附加方法中的参数错误', () => {
     expect(() => compile({ extraMethods: [{ method: { kind: 'custom-polynomial', unexpected: true } }] })).toThrow(
       /extraMethods/,
+    );
+  });
+
+  it('TC-18: Chart plotExtension.marks 经 createPlotProviderContribution + resolveCoreProviderDependencies 透传 lower 与 definitions.markLowers', () => {
+    const intensityChannel = defineChannel<number>({
+      channel: 'intensity',
+      bind: ctx => ctx.mapping.numeric({ range: [0.3, 1], clamp: true, legendForm: LegendForm.Ramp }),
+    });
+    const glowPatch = defineMarkLower({
+      name: 'glow-point',
+      mode: 'patch',
+      marks: ['point'],
+      parseParams: raw => ({ scale: typeof raw?.scale === 'number' ? raw.scale : 1 }),
+      patch: {
+        node: (node, ctx) => {
+          const intensity = ctx.channel('intensity');
+          if (typeof intensity === 'number') {
+            node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity * ctx.params.scale } });
+          }
+        },
+      },
+    });
+    const chartRows = [
+      { x: 1, y: 2, score: 0 },
+      { x: 2, y: 4, score: 10 },
+    ];
+    const source = ScatterChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'scatter.rows' },
+      recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
+      plotExtension: {
+        marks: [
+          {
+            id: 'glow-overlay',
+            type: 'point',
+            lower: { name: 'glow-point', params: { scale: 0.9 } },
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } },
+            properties: { fill: '#112233' },
+          },
+        ],
+      },
+    });
+
+    const okDefs = resolveCoreProviderDependencies({
+      contributions: [
+        createScatterChartProviderContribution(),
+        createPlotProviderContribution(
+          { 'scatter.rows': chartRows },
+          { definitions: { channels: [intensityChannel], markLowers: [glowPatch] } },
+        ),
+        { roots: [pathClipProvider.key], providers: [pathClipProvider] },
+      ],
+    });
+    const compiled = compileTestResult(sceneOf(source), okDefs);
+    const allPrimitives = [
+      ...scenePrimitivesOfType(compiled.scene.primitives, 'group'),
+      ...scenePrimitivesOfType(compiled.scene.primitives, 'ellipse'),
+    ];
+    expect(allPrimitives.some(p => Math.abs((p.opacity ?? p.fillOpacity ?? 0) - 0.9) < 1e-6)).toBe(true);
+    expect(allPrimitives.some(p => Math.abs((p.opacity ?? p.fillOpacity ?? 0) - 0.27) < 1e-6)).toBe(true);
+
+    const missingDefs = resolveCoreProviderDependencies({
+      contributions: [
+        createScatterChartProviderContribution(),
+        createPlotProviderContribution(
+          { 'scatter.rows': chartRows },
+          { definitions: { channels: [intensityChannel] } },
+        ),
+        { roots: [pathClipProvider.key], providers: [pathClipProvider] },
+      ],
+    });
+    expect(() => compileTestResult(sceneOf(source), missingDefs)).toThrow(
+      expect.objectContaining({ cause: expect.objectContaining({ code: RetikzPlotErrorCode.ProviderUnknown }) }),
     );
   });
 });

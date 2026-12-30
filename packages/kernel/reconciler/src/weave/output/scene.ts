@@ -23,6 +23,14 @@ import type {
   SceneRootPatch,
 } from './types';
 
+const buildPatchCommit = (revision: number, patches: Array<SceneOutputPatch>, root?: SceneRootPatch): SceneCommit => ({
+  kind: 'patch',
+  baseRevision: revision - 1,
+  revision,
+  patches,
+  ...(root ? { root } : {}),
+});
+
 /** 按 Weave 作者条目隔离历史基线，只有受影响的输出参与属性比较 */
 export class WeaveSceneOutput {
   private readonly committed = new Map<WeaveEntry, Map<string, PublishedRow>>();
@@ -52,69 +60,54 @@ export class WeaveSceneOutput {
 
     for (const author of changed) {
       if (author.type === 'coordinate') continue;
+      if (author.type === 'composite') return;
 
+      const rows = this.committed.get(author);
+      if (!rows || rows.size !== 1) return;
+
+      let primitive: ScenePrimitive;
       if (author.type === 'scope') {
         const prior = author.current;
         const next = readWeaveCandidate(author);
-        const rows = this.committed.get(author);
         if (
           !prior ||
           !next.compile ||
           !prior.compile ||
           prior.children !== next.children ||
-          prior.compile.value.zIndex !== next.compile.value.zIndex ||
-          rows?.size !== 1
+          prior.compile.value.zIndex !== next.compile.value.zIndex
         )
           return;
-
-        const [slot, row] = rows.entries().next().value!;
         const group = readScopeGroup(author);
-        if (!group || row.own.type !== 'group') return;
-        writes.push(() => this.captured.set(group, { author, slot, binding: row.binding }));
-        const own = ownPrimitive(group);
-        if (!isJsonStructurallyEqual(row.own, own)) {
-          patches.push({ kind: 'update', ...row.binding, primitive: own });
-          writes.push(() => rows.set(slot, { ...row, own }));
-        }
-        continue;
+        if (!group) return;
+        primitive = group;
+      } else {
+        const state = readWeaveCandidate(author);
+        const prior = author.current?.contribution;
+        const next = state.contribution;
+        if (
+          state.parent !== author.current?.parent ||
+          !prior ||
+          !next ||
+          next.output.primitives.length !== 1 ||
+          prior.zIndices[0] !== next.zIndices[0]
+        )
+          return;
+        primitive = next.output.primitives[0];
+        if (primitive.type === 'group') return;
       }
 
-      if (author.type === 'composite') return;
-
-      const state = readWeaveCandidate(author);
-      const prior = author.current?.contribution;
-      const next = state.contribution;
-      const rows = this.committed.get(author);
-      if (
-        state.parent !== author.current?.parent ||
-        !prior ||
-        !next ||
-        !rows ||
-        rows.size !== 1 ||
-        next.output.primitives.length !== 1 ||
-        prior.zIndices[0] !== next.zIndices[0]
-      )
-        return;
-
       const [slot, row] = rows.entries().next().value!;
-      const primitive = next.output.primitives[0];
-      if (primitive.type === 'group' || row.own.type !== primitive.type) return;
+      if (row.own.type !== primitive.type) return;
 
       writes.push(() => this.captured.set(primitive, { author, slot, binding: row.binding }));
-      if (!isJsonStructurallyEqual(row.own, primitive)) {
-        patches.push({ kind: 'update', ...row.binding, primitive });
-        writes.push(() => rows.set(slot, { ...row, own: primitive }));
+      const own = ownPrimitive(primitive);
+      if (!isJsonStructurallyEqual(row.own, own)) {
+        patches.push({ kind: 'update', ...row.binding, primitive: own });
+        writes.push(() => rows.set(slot, { ...row, own }));
       }
     }
 
-    const root = collectRootPatch(before, after);
-    const message: SceneCommit = {
-      kind: 'patch',
-      baseRevision: revision - 1,
-      revision,
-      patches,
-      ...(root ? { root } : {}),
-    };
+    const message = buildPatchCommit(revision, patches, collectRootPatch(before, after));
 
     return {
       message,
@@ -371,13 +364,7 @@ export class WeaveSceneOutput {
         rootPatch = collectRootPatch(previous, scene);
       }
       const message: SceneCommit = previous
-        ? {
-            kind: 'patch',
-            baseRevision: revision - 1,
-            revision,
-            patches,
-            ...(rootPatch ? { root: rootPatch } : {}),
-          }
+        ? buildPatchCommit(revision, patches, rootPatch)
         : { kind: 'snapshot', revision, scene, identities: rows.map(row => row.binding) };
       return {
         message,

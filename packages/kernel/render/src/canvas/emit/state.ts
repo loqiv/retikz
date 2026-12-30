@@ -1,6 +1,6 @@
 const EMPTY_DASH: ReadonlyArray<number> = [];
 
-const sameDash = (a: ReadonlyArray<number> | undefined, b: ReadonlyArray<number>): boolean => {
+const isDashEqual = (a: ReadonlyArray<number> | undefined, b: ReadonlyArray<number>): boolean => {
   if (a === b) return true;
   if (a === undefined || a.length !== b.length) return false;
   for (let index = 0; index < a.length; index += 1) {
@@ -96,7 +96,7 @@ export class CanvasStateTracker {
   /** 仅当目标虚线序列与当前镜像内容不同时调用 `setLineDash` */
   setLineDash(value: ReadonlyArray<number> | undefined): void {
     const next = value === undefined || value.length === 0 ? EMPTY_DASH : value;
-    if (sameDash(this.lineDash, next)) return;
+    if (isDashEqual(this.lineDash, next)) return;
     this.lineDash = next;
     this.context2d.setLineDash(next as Array<number>);
   }
@@ -129,7 +129,3 @@ export class CanvasStateTracker {
     this.context2d.textBaseline = value;
   }
 }
-
-/** 为指定 `CanvasRenderingContext2D` 创建初始未知态的单帧状态追踪器 */
-export const createCanvasStateTracker = (context2d: CanvasRenderingContext2D): CanvasStateTracker =>
-  new CanvasStateTracker(context2d);

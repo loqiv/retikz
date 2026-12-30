@@ -493,12 +493,12 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       },
     });
 
-    const p0 = resolution.frame.projectRoles([0])!;
-    const p10 = resolution.frame.projectRoles([10])!;
+    const p0 = resolution.frame.projectPoint(resolution.frame.mapRoles([0])!)!;
+    const p10 = resolution.frame.projectPoint(resolution.frame.mapRoles([10])!)!;
     expect(p10[0] - p0[0]).toBeCloseTo(160, 5);
 
     const axisInputs = resolveCoordinateAxisInputs(
-      resolution.frame.roleScales ?? {},
+      { x: resolution.frame.roles.x.scale },
       [axisGuide],
       resolution.axisTicksByRole,
     );

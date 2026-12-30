@@ -4,6 +4,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition, IRTarget } from '../../../../schemas';
 import type { StrokeLoweringContext } from '../types';
+import type { StrokeCursor } from './cursor';
 import { isStrokeTargetStep } from './utils';
 
 const ORIGIN: IRPosition = [0, 0];
@@ -28,9 +29,10 @@ export const evaluateStrokeStep = (
   step: CanonicalPathStep,
   originalStep: CanonicalPathStep,
   index: number,
-  context: Pick<StrokeLoweringContext, 'cursor' | 'targetView' | 'scopeChain'>,
+  context: Pick<StrokeLoweringContext, 'targetView' | 'scopeChain'>,
+  cursor: StrokeCursor,
 ): CanonicalPathStep => {
-  const { cursor, targetView, scopeChain } = context;
+  const { targetView, scopeChain } = context;
   const baseline = cursor.relativeBaseline ?? ORIGIN;
 
   if (isStrokeTargetStep(step)) {

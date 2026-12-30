@@ -782,6 +782,7 @@ export const createPathBenchmarkStroke = () => {
   const resolution = resolveStrokePathProviders(bound, {
     ...fixture.context.registries,
     isInlineMathEnabled: false,
+    theme: fixture.context.theme,
     round: fixture.context.round,
     warn: failPathBenchmarkWarning,
   });

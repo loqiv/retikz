@@ -5,14 +5,15 @@ import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import type {
   AnyCoordinateDefinition,
   CoordinateAxisLayout,
-  CoordinateResolution,
+  CoordinateFrame,
+  CoordinateGuideCapability,
   PositionScalePolicy,
   TickSet,
 } from '../../contract';
 import type { IRPlotCoordinateOperation } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import type { MarkPaddingContext } from '../scale';
+import type { MarkPaddingState } from '../scale';
 import type { CoordinateProjectionBinding } from './projection';
 
 /** 坐标帧解析所需的只读注册表集合 */
@@ -34,7 +35,7 @@ export type CoordinateResolveContext = {
   /** 当前宿主主题的已解析设计令牌 */
   themeTokens?: ResolvedThemeTokens;
   /** 当前编译共享的逐点留白求解状态 */
-  markPadding?: MarkPaddingContext;
+  markPadding?: MarkPaddingState;
   /** 面板或坐标 scope 的稳定身份 */
   domainPaddingScope?: string;
   /** 实际绘制数据，与共享域训练数据分离 */
@@ -71,8 +72,16 @@ export type CoordinateResolveContext = {
   roleMarkDataViews?: Record<string, Array<MarkDataView>>;
 };
 
-/** mark / guide 共用的坐标投影帧、独立投影绑定与收敛期复用的纯领域轴布局结果 */
-export type CoordinateFrameResolution = CoordinateResolution & {
+/** mark / guide 共用的坐标投影帧、独立投影绑定与纯领域轴布局结果 */
+export type CoordinateFrameResolution = {
+  /** mark、位置调整与定位器共用的纯空间坐标帧 */
+  frame: CoordinateFrame;
+  /** 当前坐标系计算出的绘图区 */
+  plotArea: BoundsRect;
+  /** 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
+  logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
+  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 */
+  guides?: CoordinateGuideCapability;
   /** 由 `CoordinateDefinition` 单源派生的独立投影校验与伴生通道绑定（不污染运行时 `CoordinateFrame`） */
   projection: CoordinateProjectionBinding;
   /** 与参与布局的 `axisGuides` 一一对应的纯领域轴布局槽位（空轴为 `null`，供分面局部复用与下沉发射） */

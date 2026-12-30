@@ -8,7 +8,6 @@ import {
   createLayoutProbeRecoverableError,
   safeThrownDetail,
   createContractViolationError,
-  isContractViolationError,
   isFatalProbeError,
   isLayoutProbeRecoverableError,
 } from './diagnostics';
@@ -72,13 +71,13 @@ export const guardProviderOutput = <T>(owner: string, validate: () => T): T => {
   try {
     return validate();
   } catch (cause) {
-    if (isContractViolationError(cause) || isFatalProbeError(cause)) throw cause;
+    if (isFatalProbeError(cause)) throw cause;
     throw createContractViolationError(`${owner} output validation failed.`, { cause });
   }
 };
 
 /** 外层策略由编译器消费，不进入第三方严格的领域 schema */
-export const providerElementPayload = <TElement extends IRElementParticipation>(source: TElement) => {
+export const extractProviderElementPayload = <TElement extends IRElementParticipation>(source: TElement) => {
   if (!('paintOnly' in source) && !('pointerEvents' in source)) return source;
   const { paintOnly: _paintOnly, pointerEvents: _pointerEvents, ...payload } = source;
   return payload;

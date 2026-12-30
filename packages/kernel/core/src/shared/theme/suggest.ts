@@ -1,28 +1,28 @@
 /** 计算两段短字符串的 Levenshtein 编辑距离，用于 Token 拼写自愈建议 */
-const editDistance = (source: string, target: string): number => {
+const calculateEditDistance = (source: string, target: string): number => {
   if (source === target) return 0;
-  const m = source.length;
-  const n = target.length;
-  if (m === 0) return n;
-  if (n === 0) return m;
+  const sourceLength = source.length;
+  const targetLength = target.length;
+  if (sourceLength === 0) return targetLength;
+  if (targetLength === 0) return sourceLength;
 
-  let prev = new Array<number>(n + 1);
-  let curr = new Array<number>(n + 1);
-  for (let j = 0; j <= n; j++) prev[j] = j;
+  let previousRow = new Array<number>(targetLength + 1);
+  let currentRow = new Array<number>(targetLength + 1);
+  for (let j = 0; j <= targetLength; j++) previousRow[j] = j;
 
-  for (let i = 1; i <= m; i++) {
-    curr[0] = i;
-    const sc = source.charCodeAt(i - 1);
-    for (let j = 1; j <= n; j++) {
-      const cost = sc === target.charCodeAt(j - 1) ? 0 : 1;
-      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+  for (let i = 1; i <= sourceLength; i++) {
+    currentRow[0] = i;
+    const sourceCode = source.charCodeAt(i - 1);
+    for (let j = 1; j <= targetLength; j++) {
+      const cost = sourceCode === target.charCodeAt(j - 1) ? 0 : 1;
+      currentRow[j] = Math.min(previousRow[j] + 1, currentRow[j - 1] + 1, previousRow[j - 1] + cost);
     }
-    const swap = prev;
-    prev = curr;
-    curr = swap;
+    const swap = previousRow;
+    previousRow = currentRow;
+    currentRow = swap;
   }
 
-  return prev[n];
+  return previousRow[targetLength];
 };
 
 /** 从候选列表中查找编辑距离最近的建议项，无足够相近项时返回 `undefined` */
@@ -36,7 +36,7 @@ export const findClosestTokenCandidate = (
   let bestDistance = maxDistance + 1;
 
   for (const candidate of candidates) {
-    const distance = editDistance(normalized, candidate);
+    const distance = calculateEditDistance(normalized, candidate);
     if (distance < bestDistance) {
       bestDistance = distance;
       best = candidate;

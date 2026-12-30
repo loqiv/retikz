@@ -1,50 +1,31 @@
 import type { PathCommand, TextBlockMeasurer } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
-import type { BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import type { ZodType } from 'zod';
 
-import type { IRPlotAxisGuide, IRPlotCoordinateOperation } from '../../schemas';
-import type { DimensionRole } from '../../shared';
+import type { IRPlotCoordinateOperation } from '../../schemas';
+import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
+import type { MappedRoleValue, PositionScale, RoleRangeExtents, TickSet } from '../scale';
 import type {
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
   CoordinateGridProjectionContext,
-  CoordinateGuideCapability,
   InputAxisLayout,
-} from '../guide';
-import type { PositionScale, PositionScaleContinuity, TickSet } from '../scale';
-import type { CoordinateDomainPaddingCapability } from './domain-padding';
-import type { CoordinateFrame } from './types';
+} from './guide';
+import type { CoordinateFrame, CoordinateRoles, CoordinateRoleTuple } from './types';
+
+const ROLES_1D: CoordinateRoleTuple = [DimensionRole.X];
+const ROLES_2D: CoordinateRoleTuple = [DimensionRole.X, DimensionRole.Y];
+const ROLES_3D: CoordinateRoleTuple = [DimensionRole.X, DimensionRole.Y, DimensionRole.Z];
 
 const COORDINATE_FRAME_OPTION_KEYS = [
-  'supportsPlotArea',
   'plotAreaGeometry',
-  'supportsClosedPath',
-  'defaultPathClosed',
-  'supportsAxisMonotoneCurve',
-  'supportsCellProjection',
-  'supportsSegmentProjection',
-  'roleScales',
-  'mapRoles',
-  'projectMappedRoles',
-  'adjustmentBoundary',
-  'tangentAt',
   'projectSegment',
   'projectPolyline',
   'projectCell',
-] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
-
-/** 坐标系声明单个位置角色的领域语义策略（供基线收集、自动留白与初始范围推导消费） */
-export type CoordinateRolePolicy = Readonly<{
-  /** 是否将闭合路径基线（如 area baseline / stack baseline）纳入该角色定义域并执行基线比例尺兼容校验 */
-  includePathBaseline?: boolean;
-  /** 该角色是否沿屏幕正交轴展开（`'x'` 或 `'y'`）；省略表示非笛卡尔屏幕轴（如极坐标角度或半径） */
-  screenAxis?: 'x' | 'y';
-  /** 该角色无显式 `range` 时逻辑输出范围的默认单调方向（省略默认为 `'increasing'`） */
-  rangeDirection?: 'increasing' | 'decreasing';
-}>;
+] as const satisfies ReadonlyArray<Exclude<keyof CoordinateFrameOptions, 'mapRoles' | 'projectPoint'>>;
 
 /**
  * 坐标系第一段几何布局产物基类型
@@ -63,16 +44,16 @@ export type CoordinateLayoutContext = Readonly<{
   size: Readonly<{ width: number; height: number }>;
   /** guide / label 使用的基础字号 */
   fontSize: number;
+  /** 坐标轴标题与刻度标签之间的固定间距 */
+  labelGap?: number;
   /** 用户传入的边距覆盖；坐标系按自身留白语义独立消费 */
   margin?: Partial<BoundsInsets>;
-  /** 合并图例、布局装饰与外层轴溢出收敛后的四边预留 */
+  /** 合并图例与布局装饰后的四边预留 */
   reserve: BoundsInsets;
   /** overlay / shared track 共享的目标 `plotArea` 覆盖 */
   plotAreaOverride?: BoundsRect;
-  /** 预建好的各角色比例尺与连续性信息（`initialRanges` 返回 `null` 的延迟角色此时省略） */
-  roles: Readonly<
-    Partial<Record<DimensionRole, Readonly<{ continuity: PositionScaleContinuity; scale: PositionScale }>>>
-  >;
+  /** 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略） */
+  scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   /** 按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`） */
   axes: ReadonlyArray<InputAxisLayout>;
   /** Core 无槽位文本块逻辑尺寸测量器 */
@@ -81,14 +62,8 @@ export type CoordinateLayoutContext = Readonly<{
 
 /** 坐标系第二段帧构造回调 `createFrame` 接收的只读上下文 */
 export type CoordinateFrameContext = Readonly<{
-  /** `layout` 产出的绘图区矩形 */
-  plotArea: BoundsRect;
   /** 应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺 */
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  /** 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
-  logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
-  /** 各角色位置比例尺的拓扑连续性 */
-  continuities: Readonly<Partial<Record<DimensionRole, PositionScaleContinuity>>>;
   /** 按最终不可变比例尺刷新后的逐轴候选与可见刻度输入 */
   axes: ReadonlyArray<InputAxisLayout>;
   /** 由图元领域收集的按角色自定义刻度（如区间边界居中刻度） */
@@ -104,8 +79,6 @@ export type CoordinateGuideDefinition<
   TOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
   TLayout extends CoordinateLayout = CoordinateLayout,
 > = Readonly<{
-  /** 将坐标位置角色映射为轴/网格批量判重使用的规范角色名（如极坐标 `x -> angular`、`y -> radial`） */
-  axisRoleName?: (role: DimensionRole) => string;
   /** 按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组 */
   layoutAxes?: (
     operation: TOperation,
@@ -124,65 +97,47 @@ export type CoordinateGuideDefinition<
     | null;
 }>;
 
-/**
- * 坐标系解析结果
- * @description `frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，`logicalRanges` 供分面/多视图补算轴与网格复用，可选 `guides` 提供已绑定的轴布局与网格曲线投影能力
- */
-export type CoordinateResolution = {
-  /** mark、位置调整与定位器共用的纯空间坐标帧 */
-  frame: CoordinateFrame;
-  /** 当前坐标系计算出的绘图区 */
-  plotArea: BoundsRect;
-  /** 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
-  logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
-  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 */
-  guides?: CoordinateGuideCapability;
-};
-
-/** 外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文 */
-export type CoordinateAxisReserveContext = Readonly<{
-  /** 当前轮次已解析的纯空间坐标帧 */
-  frame: CoordinateFrame;
-  /** 当前轮次已解析的绘图区 */
-  plotArea: BoundsRect;
-  /** 当前轮次参与布局的坐标轴配置列表 */
-  guides: ReadonlyArray<IRPlotAxisGuide>;
-  /** 当前轮次计算出的坐标轴布局结果（与 `guides` 一一对应，空轴为 `null`） */
-  axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
-  /** 画布宽度 */
-  width: number;
-  /** 画布高度 */
-  height: number;
-}>;
-
 /** 坐标 operation 中按位置角色索引的命名 scale binding */
 export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string>>>;
 
-/**
- * 坐标 Definition 的位置 scale binding 契约
- * @description read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回 operation 自有字段。
- *   省略该契约时，Plot 默认读取和写入与 role 同名的 operation 字段
- * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
- */
-export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinateOperation> = Readonly<{
-  /** 从坐标 operation 读取按 role 命名的 scale */
-  read: (operation: TCoordinateOperation) => CoordinateScaleNames;
-  /** 将按 role 命名的 scale 写入坐标 operation，并保留其它配置 */
-  bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
-}>;
+/** 坐标系逐点留白度量回调的输入上下文 */
+export type CoordinateDomainPaddingMeasureContext = {
+  /** 当前坐标帧 */
+  frame: CoordinateFrame;
+  /** 当前测量角色 */
+  role: DimensionRole;
+  /** 按坐标角色顺序排列的最终映射位置 */
+  mappedValues: ReadonlyArray<MappedRoleValue>;
+  /** 当前角色上的图元外缘半径 */
+  extent: number;
+  /** 两端额外净空 */
+  clearance: RoleRangeExtents;
+};
 
-/** 坐标系对图元 `properties.projection` 声明的投影覆盖 Schema 契约 */
-export type CoordinateProjectionSchemas = Readonly<{
+/** Coordinate 提供各角色的绘图区边界度量 */
+export type CoordinateDomainPaddingCapability = {
+  /** 支持逐点留白的轴向角色 */
+  roles: ReadonlyArray<DimensionRole>;
+  /** 沿屏幕正交轴展开的角色到屏幕轴向（`'x'` 或 `'y'`）的映射；省略表示非笛卡尔屏幕轴，留白按各向同性半径估算 */
+  screenAxes?: Partial<Record<DimensionRole, 'x' | 'y'>>;
+  /** 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 */
+  measure?: (context: CoordinateDomainPaddingMeasureContext) => RoleRangeExtents | null;
+};
+
+/** 坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约 */
+export type CoordinateProjectionDefinition = Readonly<{
   /** 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection` */
   cell?: ZodType<JsonObject>;
   /** 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` */
   segment?: ZodType<JsonObject>;
+  /** `projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用） */
+  cellChannels?: Readonly<Record<string, AnyChannelDefinition>>;
 }>;
 
 /**
  * 坐标系运行时定义（薄几何声明契约）
  * @description 仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；
- *   数据收集、比例尺推导、不可变范围重建、刻度解析与轴溢出收敛统一由 `resolve/coordinate` 编排
+ *   数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型
  * @template TLayout `layout` 返回并透传给 `createFrame` / `guides` 的布局状态类型
  * @template TType 坐标系注册键，默认取操作的 `type`
@@ -198,29 +153,15 @@ export type CoordinateDefinition<
   domainPadding?: CoordinateDomainPaddingCapability;
   /** 完整 coordinate operation schema，其 `type` 字段须与定义一致 */
   schema: ZodType<TCoordinateOperation>;
-  /** 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验 */
-  roles: ReadonlyArray<DimensionRole>;
-  /** 各位置角色的基线归属、屏幕轴语义与默认范围方向声明（可静态声明或按操作动态计算） */
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: TCoordinateOperation) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
+  /** 该坐标系消费的规范前缀位置角色元组（`['x']`、`['x', 'y']` 或 `['x', 'y', 'z']`），用于 required-channel 与 guide-dimension 校验 */
+  roles: CoordinateRoleTuple;
   /** 预建阶段各角色的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回该角色范围后再建尺 */
   initialRanges?: (
     operation: TCoordinateOperation,
     size: Readonly<{ width: number; height: number }>,
   ) => Readonly<Partial<Record<DimensionRole, NumericRange | null>>>;
-  /** operation 字段与统一位置 role 之间的可选 scale binding；默认使用 role 同名字段 */
-  scaleBinding?: CoordinateScaleBinding<TCoordinateOperation>;
-  /** 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约） */
-  projectionSchemas?: CoordinateProjectionSchemas;
-  /** 该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用） */
-  channels?: ReadonlyArray<AnyChannelDefinition>;
-  /** 伴生单元投影通道名到 `projectCell` 投影参数键的映射表 */
-  cellProjectionChannels?: Readonly<Record<string, string>>;
-  /** 外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3` */
-  maxAxisReservePasses?: number;
-  /** 根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
-  refineAxisReserve?: (operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets | null;
+  /** 该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约） */
+  projection?: CoordinateProjectionDefinition;
   /** 第一段纯几何布局：根据预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义布局状态 */
   layout: (operation: TCoordinateOperation, context: CoordinateLayoutContext) => TLayout;
   /** 第二段纯空间帧构造：基于最终不可变比例尺与 `layout` 状态构造 `CoordinateFrame` */
@@ -229,11 +170,8 @@ export type CoordinateDefinition<
   guides?: CoordinateGuideDefinition<TCoordinateOperation, TLayout>;
 };
 
-/** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
-export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'roles' | 'scaleBinding'>;
-
-/** `createCoordinateFrame` 的可选运行时能力配置 */
-export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
+/** `createCoordinateFrame` 的运行时投影与可选能力配置 */
+export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
 
 /**
  * registry 内部使用的宽类型（同步擦除 `TOperation` 与 `TLayout` 逆变位）
@@ -241,33 +179,17 @@ export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FR
  */
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation, CoordinateLayout>,
-  | 'type'
-  | 'rolePolicies'
-  | 'initialRanges'
-  | 'scaleBinding'
-  | 'schema'
-  | 'refineAxisReserve'
-  | 'layout'
-  | 'createFrame'
-  | 'guides'
+  'type' | 'initialRanges' | 'schema' | 'layout' | 'createFrame' | 'guides'
 > & {
   /** 坐标系唯一注册键 */
   type: string;
   /** 不同 definition 的 schema 泛型不同，registry 只负责执行 parse */
   schema: ZodType;
-  /** 泛型擦除后的角色策略声明 */
-  rolePolicies?:
-    | Partial<Record<DimensionRole, CoordinateRolePolicy>>
-    | ((operation: never) => Partial<Record<DimensionRole, CoordinateRolePolicy>>);
   /** 泛型擦除后的预建初始范围声明 */
   initialRanges?: (
     operation: never,
     size: Readonly<{ width: number; height: number }>,
   ) => Readonly<Partial<Record<DimensionRole, NumericRange | null>>>;
-  /** 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation */
-  scaleBinding?: CoordinateScaleBinding<never>;
-  /** 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation` */
-  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => BoundsInsets | null;
   /** 泛型擦除后的第一段纯几何布局钩子 */
   layout: (operation: never, context: CoordinateLayoutContext) => CoordinateLayout;
   /** 泛型擦除后的第二段纯空间帧构造钩子 */
@@ -276,21 +198,33 @@ export type AnyCoordinateDefinition = Omit<
   guides?: CoordinateGuideDefinition<never, never>;
 };
 
+/** 按规范前缀 `x → y → z` 零分配返回坐标帧的有序位置角色元组 */
+export const coordinateRoleNames = (roles: CoordinateRoles): CoordinateRoleTuple =>
+  roles.z !== undefined ? ROLES_3D : roles.y !== undefined ? ROLES_2D : ROLES_1D;
+
+/** 从坐标帧角色能力表提取已提供的位置比例尺映射（仅包含非 `undefined` 项） */
+export const extractCoordinateRoleScales = (roles: CoordinateRoles): Partial<Record<DimensionRole, PositionScale>> => {
+  const scales: Partial<Record<DimensionRole, PositionScale>> = {};
+  if (roles.x.scale !== undefined) scales.x = roles.x.scale;
+  if (roles.y?.scale !== undefined) scales.y = roles.y.scale;
+  if (roles.z?.scale !== undefined) scales.z = roles.z.scale;
+  return scales;
+};
+
 /**
- * 按 Definition 契约读取已精确解析的 coordinate operation 的位置 scale 名称
- * @param definition 坐标定义及其位置角色和可选绑定钩子
+ * 按规范角色名（`x` / `y` / `z`）读取已精确解析的 coordinate operation 的位置 scale 名称
+ * @param definition 包含位置角色声明的坐标定义
  * @param operation 已按该定义解析的坐标操作
  * @returns 当前定义角色上的具名比例尺绑定
  */
 export const readCoordinateScaleNames = (
-  definition: CoordinateScaleBindingDefinition,
+  definition: Pick<AnyCoordinateDefinition, 'roles'>,
   operation: IRPlotCoordinateOperation,
 ): CoordinateScaleNames => {
-  const authoredScaleNames = definition.scaleBinding?.read(operation as never);
   const scaleNames: Partial<Record<DimensionRole, string>> = {};
 
   for (const role of definition.roles) {
-    const scaleName = authoredScaleNames === undefined ? Reflect.get(operation, role) : authoredScaleNames[role];
+    const scaleName = Reflect.get(operation, role);
     if (typeof scaleName === 'string') scaleNames[role] = scaleName;
   }
 
@@ -298,15 +232,15 @@ export const readCoordinateScaleNames = (
 };
 
 /**
- * 按 Definition 契约把位置 scale 名称写回 coordinate operation
- * @description 消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
- * @param definition 坐标定义及其位置角色和可选绑定钩子
+ * 按规范角色名（`x` / `y` / `z`）把位置 scale 名称写回 coordinate operation
+ * @description 消费原始 Source operation，保留其它配置并写入适用角色的比例尺名称，不重复解析
+ * @param definition 包含位置角色声明的坐标定义
  * @param operation 尚未应用字段转换的 Source 坐标操作
  * @param scaleNames 待写入的位置角色与比例尺名称
  * @returns 保留其它配置并写入适用绑定的坐标操作
  */
 export const bindCoordinateScaleNames = (
-  definition: CoordinateScaleBindingDefinition,
+  definition: Pick<AnyCoordinateDefinition, 'roles'>,
   operation: IRPlotCoordinateOperation,
   scaleNames: CoordinateScaleNames,
 ): IRPlotCoordinateOperation => {
@@ -317,12 +251,7 @@ export const bindCoordinateScaleNames = (
     if (scaleName !== undefined) applicableScaleNames[role] = scaleName;
   }
 
-  const candidate =
-    definition.scaleBinding === undefined
-      ? { ...operation, ...applicableScaleNames }
-      : definition.scaleBinding.bind(operation, applicableScaleNames);
-
-  return candidate;
+  return { ...operation, ...applicableScaleNames };
 };
 
 /**
@@ -343,21 +272,20 @@ export const defineCoordinate = <
 
 /**
  * 创建运行时坐标帧
- * @description 保留注册的真实 `type`，按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错
+ * @description 保留注册的真实 `type`，按规范前缀 `x` / `x, y` / `x, y, z` 聚合单角色能力表，并挂载必填的 `mapRoles` / `projectPoint` 两段投影及四个统一三态几何槽位（`plotAreaGeometry`、`projectCell`、`projectSegment`、`projectPolyline`：省略启用默认兜底、传值覆写、`null` 显式禁用）
  * @param type 已注册的坐标类型名称
- * @param roles 投影函数接收的位置角色顺序
- * @param projectRoles 原始角色值到屏幕位置的投影函数
- * @param options 可选的坐标帧空间能力配置，详见 `CoordinateFrameOptions`
+ * @param roles 按规范前缀聚合的位置角色能力表，键集合决定维度及 `mapRoles` / `projectPoint` 的向量槽位顺序（恒为 `x → y → z`）
+ * @param options 坐标帧核心投影函数与可选三态几何槽位配置，详见 `CoordinateFrameOptions`
  * @returns 供图元、引导几何、位置调整与定位器共用的纯空间坐标帧
  */
 export const createCoordinateFrame = (
   type: string,
-  roles: ReadonlyArray<DimensionRole>,
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null,
-  options?: CoordinateFrameOptions,
+  roles: CoordinateRoles,
+  options: CoordinateFrameOptions,
 ): CoordinateFrame => ({
   type,
   roles,
-  projectRoles,
-  ...(options === undefined ? {} : pickDefined(options, COORDINATE_FRAME_OPTION_KEYS)),
+  mapRoles: options.mapRoles,
+  projectPoint: options.projectPoint,
+  ...pickDefined(options, COORDINATE_FRAME_OPTION_KEYS),
 });

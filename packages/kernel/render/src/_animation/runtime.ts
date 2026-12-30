@@ -6,7 +6,7 @@ import { isAutoplayTrigger } from './channels';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /** 计算单条动画轨道的结束时刻（毫秒）；无限循环返回 `Infinity` */
-const trackEndMs = (track: CanonicalAnimationTrack): number => {
+const calculateTrackEndMs = (track: CanonicalAnimationTrack): number => {
   const iterations = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);
   return (track.delay ?? 0) + track.duration * iterations;
 };
@@ -54,7 +54,7 @@ export const hasSceneAnimations = (scene: Scene): boolean => {
 };
 
 /** 计算轨道集合的最大结束时刻（毫秒）；无匹配返回 `0`，任一无限循环返回 `null` */
-export const tracksDurationMs = (
+export const calculateTracksDurationMs = (
   tracks: ReadonlyArray<CanonicalAnimationTrack>,
   autoplayOnly = false,
 ): number | null => {
@@ -62,7 +62,7 @@ export const tracksDurationMs = (
 
   for (const track of tracks) {
     if (autoplayOnly && !isAutoplayTrigger(track)) continue;
-    const end = trackEndMs(track);
+    const end = calculateTrackEndMs(track);
     if (!Number.isFinite(end)) return null;
     if (end > max) max = end;
   }

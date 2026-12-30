@@ -32,8 +32,7 @@ const layoutScope = (
       canon.transform,
       context,
       { shape: canon.envelope.shape, boundary: { ...canon.envelope.shape, isShape: true }, geometry: envelope },
-      preparation?.positionTarget,
-      preparation?.preliminaryTransforms,
+      preparation,
     );
   return { preparation, envelope, placement, overall: { geometry: envelope, transforms: placement } };
 };

@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { evaluateTrack, sampleAnimationTrack } from '../../src/_animation/evaluate';
-import { createColorOklchInterpolator, lerpColorOklch } from '../../src/_animation/oklch';
+import { lerpColorOklch, makeColorOklchInterpolator } from '../../src/_animation/oklch';
 import { makeAnimationTrackWorkloads } from '../_static-workloads';
 
 const tracks = makeAnimationTrackWorkloads();
@@ -104,7 +104,7 @@ defineBenchmark(
     dimensions: ['OKLCH 颜色插值', '预解析插值器复用（#hex）', '单次'],
   },
   () => {
-    const lerp = createColorOklchInterpolator('#2563eb', '#ef4444');
+    const lerp = makeColorOklchInterpolator('#2563eb', '#ef4444');
     return {
       run: () => lerp(0.42),
       verify: color => expect(color).toMatch(/^#[0-9a-f]{6}$/),

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defineChannel } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PLOT_SHAPE_PALETTE } from '../../src/providers';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -183,9 +183,20 @@ describe('shape channel 类别映射', () => {
           },
         };
       },
-      deliver: {
-        node: (node, value) => {
-          if (typeof node.shape === 'object' && 'params' in node.shape && node.shape.params) {
+    });
+    const customSidesPatch = defineMarkLower({
+      name: 'custom-sides-patch',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (node, ctx) => {
+          const value = ctx.channel('customSides');
+          if (
+            typeof value === 'number' &&
+            typeof node.shape === 'object' &&
+            'params' in node.shape &&
+            node.shape.params
+          ) {
             (node.shape.params as Record<string, unknown>).sides = value;
           }
         },
@@ -205,6 +216,7 @@ describe('shape channel 类别映射', () => {
       marks: [
         {
           type: 'point',
+          lower: 'custom-sides-patch',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
             shape: 'cat',
@@ -224,7 +236,7 @@ describe('shape channel 类别映射', () => {
       {
         layout: { width: 200, height: 120 },
         textMeasurer: measureLabel,
-        definitions: { channels: [customSidesChannel] },
+        definitions: { channels: [customSidesChannel], markLowers: [customSidesPatch] },
       },
     );
     const isolatedNodes = collectNodes(isolatedLowered.child as IRScope);

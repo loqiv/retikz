@@ -62,7 +62,7 @@ const projectEllipseBounds = (prim: EllipsePrimitive, matrix: AffineMatrix): Axi
 };
 
 /** 单个非椭圆叶子图元（rect / text / path）的局部包围盒角点 */
-const leafCorners = (prim: Exclude<ScenePrimitive, { type: 'group' | 'ellipse' }>): Array<Position> => {
+const collectLeafCorners = (prim: Exclude<ScenePrimitive, { type: 'group' | 'ellipse' }>): Array<Position> => {
   switch (prim.type) {
     case 'rect':
       return allocationPointsOf(prim);
@@ -95,7 +95,7 @@ export const accumulatePrimitiveGeometryBounds = (
 
   if (prim.type === 'ellipse') return mergeBounds(bbox, projectEllipseBounds(prim, matrix));
 
-  return includePoints(bbox, matrix, leafCorners(prim));
+  return includePoints(bbox, matrix, collectLeafCorners(prim));
 };
 
 /** 计算单个图元在其父坐标系中的局部纯几何包围盒；椭圆按未旋转外框定位，空路径或空组返回 `undefined` */

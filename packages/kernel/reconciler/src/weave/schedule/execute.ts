@@ -12,6 +12,8 @@ import {
   doReferencesMatch,
   finalizeSceneCompilation,
   queuePathChild,
+  slicePostTransforms,
+  withRuntimeOccurrence,
 } from '../../execute';
 import type { CompositeMemoSlot, CompileNamespaceKey } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
@@ -195,7 +197,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
         .readState(entry)
         .referenceReads.filter(read => read.readiness === 'output' && read.entry?.producer !== entry);
       const valid =
-        doesContextMatch(run, entry, true) &&
+        doesContextMatch(run, entry, { checkFinalParent: true }) &&
         doReferencesMatch(outputReads, {
           lookupReference: name => lookupWeaveReference(run, entry, name, true),
         });
@@ -224,11 +226,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
     if (parent.type !== 'root') {
       prepareWeaveProjection(run, parent);
       const steps = scopeFacts(run, parent);
-      const preliminary = steps.preparation.preliminaryTransforms;
-      const post =
-        preliminary === undefined
-          ? steps.transforms
-          : steps.transforms.slice(0, steps.transforms.length - preliminary.length);
+      const post = slicePostTransforms(steps.transforms, steps.preparation.preliminaryTransforms);
       for (const geometry of execution.frame.state.publications) {
         const projected = projectPublishedReference(geometry, steps.context.transformChains, post);
         execution.runtime.state.execution.namespaceStack.replacePublishedGeometry(geometry, projected);
@@ -245,24 +243,17 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
 
   if (entry.type === 'path' && execution.retained === undefined) {
     const namespace = execution.runtime.state.execution.namespaceStack;
-    namespace.setPhase('resolving');
-    try {
+    namespace.withPhase('resolving', () => {
       const state = transaction.readState(entry);
       const pendingPath = execution.frame.state.paths[0];
-      execution.runtime.state.execution.withWarningOccurrence(pendingPath.occurrence, () =>
-        namespace.withProducer(entry, () => {
-          const result = executeWeavePath(execution.runtime, pendingPath, canReuse(entry) ? state : undefined);
-          const target = transaction.editState(entry);
-          target.resolve = result.resolve;
-          target.compile = result.compile;
-          recordComputed(entry, result.compile, result.reused, result.referenceReads);
-          assemblePaths(execution.runtime, execution.executor.output, [pendingPath], [result.compile.value]);
-        }),
-      );
+      const scopedRuntime = withRuntimeOccurrence(execution.runtime, pendingPath.occurrence);
+      namespace.withProducer(entry, () => {
+        const result = executeWeavePath(scopedRuntime, pendingPath, canReuse(entry) ? state : undefined);
+        recordComputed(entry, result);
+        assemblePaths(scopedRuntime, execution.executor.output, [pendingPath], [result.compile.value]);
+      });
       execution.frame.state.paths.length = 0;
-    } finally {
-      namespace.setPhase('registering');
-    }
+    });
   }
 
   if (execution.sharedOutput) {
@@ -341,7 +332,7 @@ const executeProjectPhase = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry)
 const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
   const {
     context: { runtime, transaction, paths, recordComputed },
-    selection: { canReuse, retained, pending },
+    selection: { canReuse, pending },
   } = run;
   const tracker = runtime.state.execution.provenanceTracker;
   const path = paths.get(entry)!;
@@ -359,9 +350,10 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
     return;
   }
 
-  let contribution = retained.get(entry) ?? pending.get(entry)?.check;
+  let contribution = pending.get(entry)?.check;
   const namespace = execution.runtime.state.execution.namespaceStack;
-  if (contribution !== undefined && !doesContextMatch(run, entry, entry.type === 'path')) contribution = undefined;
+  if (contribution !== undefined && !doesContextMatch(run, entry, { checkFinalParent: entry.type === 'path' }))
+    contribution = undefined;
   if (contribution !== undefined) {
     const prepareReads = transaction
       .readState(entry)
@@ -404,73 +396,66 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
             false,
             namespace.identity,
           );
+    const scopedRuntime = withRuntimeOccurrence(execution.runtime, occurrence);
     execution.bindings = namespace.captureFrameChanges(() =>
-      namespace.withProducer(entry, () =>
-        execution.runtime.state.execution.withWarningOccurrence(occurrence, () => {
-          if (contribution !== undefined) {
-            execution.retained = contribution;
-            appendWeaveOutput(
-              frame.state,
-              materializeWeaveContribution(execution.runtime, executor.output, contribution, execution.semanticOwner),
+      namespace.withProducer(entry, () => {
+        if (contribution !== undefined) {
+          execution.retained = contribution;
+          appendWeaveOutput(
+            frame.state,
+            materializeWeaveContribution(scopedRuntime, executor.output, contribution, execution.semanticOwner),
+          );
+          return;
+        }
+        switch (entry.type) {
+          case 'coordinate': {
+            const own = transaction.readState(entry).origin.own;
+            if (frame.context.paintOnly && !frame.context.collectPaintGeometry) {
+              const target = transaction.editState(entry);
+              target.resolve = undefined;
+              target.compile = undefined;
+              execution.reads = [];
+              return;
+            }
+            const result = executeWeaveCoordinate(
+              scopedRuntime,
+              own,
+              path,
+              frame.context,
+              canReuse(entry) ? transaction.readState(entry) : undefined,
             );
-            return;
+            recordComputed(entry, result);
+            assembleCoordinate(scopedRuntime, own, index, frame, result.compile.value);
+            break;
           }
-          switch (entry.type) {
-            case 'coordinate': {
-              const own = transaction.readState(entry).origin.own;
-              if (frame.context.paintOnly && !frame.context.collectPaintGeometry) {
-                const target = transaction.editState(entry);
-                target.resolve = undefined;
-                target.compile = undefined;
-                execution.reads = [];
-                return;
-              }
-              const result = executeWeaveCoordinate(
-                execution.runtime,
-                own,
-                path,
-                frame.context,
-                canReuse(entry) ? transaction.readState(entry) : undefined,
-              );
-              const target = transaction.editState(entry);
-              target.resolve = result.resolve;
-              target.compile = result.compile;
-              recordComputed(entry, result.compile, result.reused, result.referenceReads);
-              assembleCoordinate(execution.runtime, own, index, frame, result.compile.value);
-              break;
-            }
-            case 'node': {
-              const own = transaction.readState(entry).origin.own;
-              const result = executeWeaveNode(
-                execution.runtime,
-                own,
-                path,
-                frame.context,
-                canReuse(entry) ? transaction.readState(entry) : undefined,
-              );
-              const target = transaction.editState(entry);
-              target.resolve = result.resolve;
-              target.compile = result.compile;
-              recordComputed(entry, result.compile, result.reused, result.referenceReads);
-              assembleNode(
-                { runtime: execution.runtime, output: executor.output },
-                { ir: own, irPath: path, semanticOwner: execution.semanticOwner },
-                frame,
-                result.compile.value,
-              );
-              break;
-            }
-            default:
-              queuePathChild(
-                { runtime: execution.runtime, output: executor.output },
-                transaction.readState(entry).origin.own,
-                frame,
-                { index, occurrence, semanticOwner: execution.semanticOwner },
-              );
-              break;
+          case 'node': {
+            const own = transaction.readState(entry).origin.own;
+            const result = executeWeaveNode(
+              scopedRuntime,
+              own,
+              path,
+              frame.context,
+              canReuse(entry) ? transaction.readState(entry) : undefined,
+            );
+            recordComputed(entry, result);
+            assembleNode(
+              { runtime: scopedRuntime, output: executor.output },
+              { ir: own, irPath: path, semanticOwner: execution.semanticOwner },
+              frame,
+              result.compile.value,
+            );
+            break;
           }
-        }),
-      ),
+          default:
+            queuePathChild(
+              { runtime: scopedRuntime, output: executor.output },
+              transaction.readState(entry).origin.own,
+              frame,
+              { index, occurrence, semanticOwner: execution.semanticOwner },
+            );
+            break;
+        }
+      }),
     );
   }
   execution.bindingsReady = true;
@@ -495,12 +480,9 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   selection: WeaveExecutionSelection,
 ) => {
   const { source, runtime, root, names } = executionContext;
-  const { retained, pending } = selection;
+  const { pending } = selection;
   const isolatedScope =
-    pending.size === 1 &&
-    retained.size === 0 &&
-    !executionContext.indexesChanged &&
-    !executionContext.shouldCaptureProvenance
+    pending.size === 1 && !executionContext.indexesChanged && !executionContext.shouldCaptureProvenance
       ? pending.keys().next().value
       : undefined;
   // ⚡直接变化的子项已在本批请求中，查询父级就绪时无需遍历兄弟寻找它
@@ -521,13 +503,12 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     shouldSkipAllocation: true,
     skipRootGeometries: true,
   });
-  const initialFrame = rootExecutor.createRootRuntime();
+  const initialFrame = rootExecutor.createRootFrame();
   const rootFrame = { ...initialFrame, context: { ...initialFrame.context, compositeInput: undefined } };
 
-  const runtimeHolder: { current?: WeaveExecutionRuntime } = {};
   const queue = new WeaveTaskQueue(
-    task => executeScheduledTask(runtimeHolder.current!, task),
-    task => notifyWeaveConsumers(runtimeHolder.current!, task),
+    task => executeScheduledTask(run, task),
+    task => notifyWeaveConsumers(run, task),
   );
   const run: WeaveExecutionRuntime = {
     context: executionContext,
@@ -548,7 +529,6 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     addressed: new Map(),
     queue,
   };
-  runtimeHolder.current = run;
 
   for (const entry of pending.keys()) {
     queue.request(prepareTaskAddress(entry));

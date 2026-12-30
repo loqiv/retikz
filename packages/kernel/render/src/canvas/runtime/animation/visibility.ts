@@ -35,10 +35,10 @@ export class CanvasVisibilityBinding {
   }
 
   private constructor(
-    private readonly context: InputCanvasVisibilityBinding,
+    private readonly input: InputCanvasVisibilityBinding,
     private readonly view: Window & typeof globalThis,
   ) {
-    const { sceneIndex, consumedVisibleTokens, clockStore } = context;
+    const { sceneIndex, consumedVisibleTokens, clockStore } = input;
     this.activated = new Set<string>();
     for (const entry of sceneIndex.visibleEntries) {
       if (consumedVisibleTokens.has(entry.token) || clockStore.isTriggerActive(entry.token, 'visible')) {
@@ -61,17 +61,17 @@ export class CanvasVisibilityBinding {
     try {
       this.view.addEventListener('scroll', this.boundSchedule, true);
       this.scrollAttached = true;
-      if (!this.context.isActive()) {
+      if (!this.input.isActive()) {
         this.dispose();
-        this.context.onComplete(this);
+        this.input.onComplete(this);
         return;
       }
 
       this.view.addEventListener('resize', this.boundSchedule);
       this.resizeAttached = true;
-      if (!this.context.isActive()) {
+      if (!this.input.isActive()) {
         this.dispose();
-        this.context.onComplete(this);
+        this.input.onComplete(this);
         return;
       }
 
@@ -79,7 +79,7 @@ export class CanvasVisibilityBinding {
     } catch (cause) {
       try {
         this.dispose();
-        this.context.onComplete(this);
+        this.input.onComplete(this);
       } catch {
         // 忽略回滚清理异常，保持原始初始化失败为主错误
       }
@@ -112,9 +112,9 @@ export class CanvasVisibilityBinding {
 
   private activate(): void {
     this.scheduled = undefined;
-    if (!this.context.isActive()) return;
+    if (!this.input.isActive()) return;
 
-    const { host, sceneIndex, clockStore, consumedVisibleTokens } = this.context;
+    const { host, sceneIndex, clockStore, consumedVisibleTokens } = this.input;
     const rect = host.getBoundingClientRect();
     const docEl = host.ownerDocument.documentElement;
     const viewportWidth = this.view.innerWidth || docEl.clientWidth;
@@ -146,7 +146,7 @@ export class CanvasVisibilityBinding {
           const bottom = top + bounds.height * scale;
           if (right < 0 || bottom < 0 || left > viewportWidth || top > viewportHeight) continue;
 
-          clockStore.activateTrigger(entry.token, 'visible', this.context.getClockTime());
+          clockStore.activateTrigger(entry.token, 'visible', this.input.getClockTime());
           this.activated.add(entry.token);
           consumedVisibleTokens.add(entry.token);
           changed = true;
@@ -155,21 +155,21 @@ export class CanvasVisibilityBinding {
     }
 
     if (sceneIndex.hasVisibleCamera && !this.activated.has(SCENE_ROOT_CAMERA_TOKEN)) {
-      clockStore.activateTrigger(SCENE_ROOT_CAMERA_TOKEN, 'visible', this.context.getClockTime());
+      clockStore.activateTrigger(SCENE_ROOT_CAMERA_TOKEN, 'visible', this.input.getClockTime());
       this.activated.add(SCENE_ROOT_CAMERA_TOKEN);
       consumedVisibleTokens.add(SCENE_ROOT_CAMERA_TOKEN);
       changed = true;
     }
 
-    if (changed) this.context.onActivated();
+    if (changed) this.input.onActivated();
     if (this.activated.size >= this.totalVisibleCount) {
       this.dispose();
-      this.context.onComplete(this);
+      this.input.onComplete(this);
     }
   }
 
   private schedule(): void {
-    if (!this.context.isActive() || this.scheduled !== undefined) return;
+    if (!this.input.isActive() || this.scheduled !== undefined) return;
 
     const registration: { consumed: boolean } = { consumed: false };
     const frame = this.view.requestAnimationFrame(() => {
@@ -179,7 +179,7 @@ export class CanvasVisibilityBinding {
     });
     if (registration.consumed) return;
 
-    if (!this.context.isActive()) {
+    if (!this.input.isActive()) {
       this.view.cancelAnimationFrame(frame);
       return;
     }

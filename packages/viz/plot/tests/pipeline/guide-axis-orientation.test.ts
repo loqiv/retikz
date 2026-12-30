@@ -270,16 +270,15 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
         const scale = ctx.scales.x!;
         return createCoordinateFrame(
           'arc1d',
-          ['x'],
-          values => {
-            const t = scale.coordinate(values[0]);
-            return [100 + 100 * Math.cos(t), 100 + 100 * Math.sin(t)];
+          {
+            x: {
+              scale,
+              tangentAt: mapped => [-Math.sin(mapped[0]), Math.cos(mapped[0])],
+            },
           },
           {
-            roleScales: { x: scale },
-            mapRoles: values => [scale.coordinate(values[0])],
-            projectMappedRoles: values => [100 + 100 * Math.cos(values[0]), 100 + 100 * Math.sin(values[0])],
-            tangentAt: (_role, mapped) => [-Math.sin(mapped[0]), Math.cos(mapped[0])],
+            mapRoles: values => [scale.map(values[0])],
+            projectPoint: values => [100 + 100 * Math.cos(values[0]), 100 + 100 * Math.sin(values[0])],
           },
         );
       },

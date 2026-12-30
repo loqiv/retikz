@@ -580,6 +580,8 @@ const translations: Readonly<Record<string, string>> = {
   '二维叉积标量（`a.x * b.y - a.y * b.x`）': 'Scalar 2D cross product (`a.x * b.y - a.y * b.x`)',
   向量点积: 'Vector dot product',
   '将角度（度）转换为单位方向向量': 'Converts an angle in degrees into a unit direction vector',
+  '计算二维向量的角度（度，`0° = +x`，顺时针向 `+y`，范围 `(-180, 180]`）':
+    'Computes the angle of a 2D vector in degrees (`0° = +x`, clockwise toward `+y`, in `(-180, 180]`)',
   '向量长度（欧氏范数）': 'Vector length (Euclidean norm)',
   '垂直法向量 `[-y, x]`，不改变向量长度': 'Perpendicular normal vector `[-y, x]`, preserving vector length',
   '将向量单位化；长度小于容差时返回兜底向量':

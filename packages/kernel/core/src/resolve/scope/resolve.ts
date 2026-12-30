@@ -57,21 +57,14 @@ export const resolveScopeInheritance = (
   const scopeDefaults = mergeScopeDefaults(scope.defaults, parentScopeDefaults);
   if (parent !== undefined && scopeDefaults === parentScopeDefaults) return parent;
   if (scopeDefaults === EMPTY_STYLE_DEFAULTS) return createRootScopeInheritance(theme);
-  const reusableNode =
-    parent !== undefined && scopeDefaults.node === parentScopeDefaults.node ? parent.defaults.node : undefined;
-  const reusablePath =
-    parent !== undefined && scopeDefaults.path === parentScopeDefaults.path ? parent.defaults.path : undefined;
-  const reusablePosition =
-    parent !== undefined && scopeDefaults.position === parentScopeDefaults.position
-      ? parent.defaults.position
-      : undefined;
-  const defaults = mergeMergedStyleDefaults(
-    theme.defaults,
-    scopeDefaults,
-    reusableNode,
-    reusablePath,
-    reusablePosition,
-  );
+  const defaults = mergeMergedStyleDefaults(theme.defaults, scopeDefaults, {
+    node: parent !== undefined && scopeDefaults.node === parentScopeDefaults.node ? parent.defaults.node : undefined,
+    path: parent !== undefined && scopeDefaults.path === parentScopeDefaults.path ? parent.defaults.path : undefined,
+    position:
+      parent !== undefined && scopeDefaults.position === parentScopeDefaults.position
+        ? parent.defaults.position
+        : undefined,
+  });
   return { theme, scopeDefaults, defaults };
 };
 

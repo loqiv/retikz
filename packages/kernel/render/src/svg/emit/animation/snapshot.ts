@@ -1,7 +1,7 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 
 import {
-  animationSkipReason,
+  findAnimationSkipReason,
   calculateTransformOrigin,
   evaluateTrack,
   isAutoplayTrigger,
@@ -9,7 +9,7 @@ import {
 } from '../../../_animation';
 import { hasCssVar } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
-import { addSvgNodeAttrs, defaultSvgAnimationWarn, SVG_ANIMATION_NUMERIC_ATTR, transformValue } from './shared';
+import { addSvgNodeAttrs, formatTransformValue, SVG_ANIMATION_NUMERIC_ATTR, warnSvgAnimationDefault } from './shared';
 
 /** 静态截帧烘焙选项 */
 type SvgSnapshotOptions = {
@@ -31,7 +31,7 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
   const effectivePrim: ScenePrimitive = { ...prim, animations: autoplayTracks };
 
   const { snapshotAt } = options;
-  const onWarn = options.onWarn ?? defaultSvgAnimationWarn;
+  const onWarn = options.onWarn ?? warnSvgAnimationDefault;
   let current = node;
 
   // 元素级通道：将求值结果写入静态属性或内联样式，覆盖可能存在的 CSS 变量样式
@@ -43,7 +43,7 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
   for (const track of autoplayTracks) {
     if (isTransformTrack(track) || track.property === 'viewBox') continue;
 
-    const reason = animationSkipReason(effectivePrim, track);
+    const reason = findAnimationSkipReason(effectivePrim, track);
     if (reason !== undefined) {
       onWarn(`SVG snapshot: ${reason}; rendering base.`);
       continue;
@@ -111,7 +111,7 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
 
     const origin = calculateTransformOrigin(prim, track.origin);
     const style: SvgStyle = {
-      transform: transformValue(track.property, Number(result.value)),
+      transform: formatTransformValue(track.property, Number(result.value)),
       'transform-box': 'view-box',
       ...(origin ? { 'transform-origin': `${origin[0]}px ${origin[1]}px` } : {}),
     };

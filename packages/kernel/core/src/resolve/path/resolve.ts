@@ -3,12 +3,18 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRMarkStyle, IRPaintValue, IRPathBase, IRPathLabel, IRStep, PathLabelPosition } from '../../schemas';
+import type { IRMarkStyle, IRPathBase, IRPathLabel, IRStep, PathLabelPosition } from '../../schemas';
 import { BendAngleSchema, BuiltinPath, SmoothTensionSchema, StrokePathSchema, PathPositionMode } from '../../schemas';
 import type { PlainCssColorValue } from '../../shared';
 import { resolveAnimations } from '../animation';
-import { resolvePaint } from '../resource';
-import { mergePathStyle, resolveContextualColor, resolveDropShadow, resolveGraphicOpacity } from '../style';
+import { resolveStructuredPaint } from '../resource';
+import {
+  mergePathStyle,
+  resolveContextualColor,
+  resolveContextualPaintValue,
+  resolveDropShadow,
+  resolveGraphicOpacity,
+} from '../style';
 import { createTextBlockResolver, resolveTextLineColors } from '../text';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken, resolveRadiusToken, resolveSpacingToken, resolveStrokeToken } from '../theme-tokens';
@@ -116,8 +122,8 @@ const assertPathEndpointOverlapHost = (path: PathColorSource, irPath: PropertyPa
 const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
   label: TLabel,
   canAutomaticallyInterrupt: boolean,
-  theme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-  fieldPath: PropertyPath = ['label'],
+  theme: CanonicalTheme,
+  fieldPath: PropertyPath,
 ): Omit<TLabel, 'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'> &
   CanonicalPathLabelPlacement => {
   const side = label.side ?? (label.sloped === true ? 'center' : 'top');
@@ -171,12 +177,13 @@ export const resolvePathLabelPlacement = (
 
 /** 构造同一路径所有标签共用的只读文本上下文 */
 const createLabelTextResolver = (
-  context: Pick<PathResolveContext, 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
+  context: Pick<PathResolveContext, 'isInlineMathEnabled' | 'warn' | 'irPath'> & Readonly<{ theme: CanonicalTheme }>,
 ) => {
-  const fontTokens = (context.theme ?? DEFAULT_CANONICAL_THEME).tokens.font;
+  const fontTokens = context.theme.tokens.font;
   const rootFontSize = fontTokens.size;
   return createTextBlockResolver({
-    ...context,
+    isInlineMathEnabled: context.isInlineMathEnabled,
+    warn: context.warn,
     rootFontSize,
     inheritedFont: { size: rootFontSize },
     fontTokens,
@@ -217,16 +224,18 @@ export const resolvePathLabelContent = (
   label: PathLabelColorSource,
   canAutomaticallyInterrupt: boolean,
   context: Pick<PathResolveContext, 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
-): CanonicalPathLabel =>
-  canonicalizeLabel(
+): CanonicalPathLabel => {
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  return canonicalizeLabel(
     label,
     {
       canAutomaticallyInterrupt,
-      resolveText: createLabelTextResolver(context),
-      theme: context.theme ?? DEFAULT_CANONICAL_THEME,
+      resolveText: createLabelTextResolver({ ...context, theme }),
+      theme,
     },
     context.irPath ?? ['label'],
   );
+};
 
 /** 为路径步骤及其标签补齐静态默认值并物化矩形步骤圆角 Token，保留目标引用供后续解析 */
 const canonicalizeStep = (
@@ -392,17 +401,6 @@ const canonicalizePath = (
   };
 };
 
-/** 将字符串颜色 Token 或数值颜色权重解析为最终颜色，复杂绘制资源留交 resolvePaint */
-const resolvePathPaint = (
-  value: IRPaintValue | undefined,
-  masterColor: PlainCssColorValue | undefined,
-  theme: CanonicalTheme,
-  fieldPath: PropertyPath,
-): PlainCssColorValue | Exclude<IRPaintValue, string | number> | undefined =>
-  typeof value === 'number' || typeof value === 'string'
-    ? resolveContextualColor(value, { masterColor, theme, fieldPath })
-    : value;
-
 /** 确定路径标签的文字主色，并据此解析行级与片段颜色 */
 export const resolvePathLabelColors = (
   label: IRPathLabel,
@@ -500,27 +498,21 @@ const resolveMarkColors = (
     ...(stroke === undefined
       ? {}
       : {
-          stroke:
-            typeof stroke === 'object'
-              ? stroke
-              : resolveContextualColor(stroke, {
-                  masterColor: tintMaster,
-                  theme,
-                  fieldPath: [...fieldPath, 'stroke'],
-                }),
+          stroke: resolveContextualPaintValue(stroke, {
+            masterColor: tintMaster,
+            theme,
+            fieldPath: [...fieldPath, 'stroke'],
+          }),
         }),
     ...(resolvedColor === undefined ? {} : { color: resolvedColor }),
     ...(fill === undefined
       ? {}
       : {
-          fill:
-            typeof fill === 'object'
-              ? fill
-              : resolveContextualColor(fill, {
-                  masterColor: tintMaster,
-                  theme,
-                  fieldPath: [...fieldPath, 'fill'],
-                }),
+          fill: resolveContextualPaintValue(fill, {
+            masterColor: tintMaster,
+            theme,
+            fieldPath: [...fieldPath, 'fill'],
+          }),
         }),
   };
 };
@@ -592,12 +584,26 @@ const resolvePathContextualColors = (path: IRPathBase, context: PathContextualCo
     style: {
       ...visual,
       ...(masterColor === undefined ? {} : { color: masterColor }),
-      ...(fill === undefined ? {} : { fill: resolvePathPaint(fill, masterColor, theme, [...irPath, 'style', 'fill']) }),
+      ...(fill === undefined
+        ? {}
+        : {
+            fill: resolveContextualPaintValue(fill, {
+              masterColor,
+              theme,
+              fieldPath: [...irPath, 'style', 'fill'],
+            }),
+          }),
       ...(stroke === undefined
         ? masterColor === undefined
           ? {}
           : { stroke: masterColor }
-        : { stroke: resolvePathPaint(stroke, masterColor, theme, [...irPath, 'style', 'stroke']) }),
+        : {
+            stroke: resolveContextualPaintValue(stroke, {
+              masterColor,
+              theme,
+              fieldPath: [...irPath, 'style', 'stroke'],
+            }),
+          }),
     },
     ...(children === undefined
       ? {}
@@ -657,24 +663,14 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
     theme,
     irPath,
   });
-  const fill =
-    canonicalPath.fill === undefined || typeof canonicalPath.fill === 'string'
-      ? canonicalPath.fill
-      : resolvePaint(canonicalPath.fill, {
-          theme,
-          patternRegistry: context.patternRegistry,
-          round: context.round,
-          irPath: [...irPath, 'style', 'fill'],
-        });
-  const stroke =
-    canonicalPath.stroke === undefined || typeof canonicalPath.stroke === 'string'
-      ? canonicalPath.stroke
-      : resolvePaint(canonicalPath.stroke, {
-          theme,
-          patternRegistry: context.patternRegistry,
-          round: context.round,
-          irPath: [...irPath, 'style', 'stroke'],
-        });
+  const paintContext = {
+    patternRegistry: context.patternRegistry,
+    round: context.round,
+    theme,
+    irPath,
+  };
+  const fill = resolveStructuredPaint(canonicalPath.fill, paintContext, 'fill');
+  const stroke = resolveStructuredPaint(canonicalPath.stroke, paintContext, 'stroke');
 
   const result: PathResolution = {
     irPath,
@@ -712,7 +708,9 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
         }),
     definition: pathDefinition.definition,
   };
+  const hasTheme = (value: PathResolveContext): value is PathResolveContext & Readonly<{ theme: CanonicalTheme }> =>
+    value.theme !== undefined;
   return pathDefinition.kind !== BuiltinPath.Stroke
     ? result
-    : resolveStrokePathProviders(result, { ...context, theme });
+    : resolveStrokePathProviders(result, hasTheme(context) ? context : { ...context, theme });
 };

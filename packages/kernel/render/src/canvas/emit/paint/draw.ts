@@ -5,9 +5,9 @@ import type { BoundsRect } from '@retikz/math';
 
 import { hasAnimatedPatternResource } from '../../../_shared';
 import type { RenderWarning, RenderWarningFeature } from '../../../_shared';
-import type { CanvasDrawRuntime, DrawOptions } from '../_shared';
-import { createCanvasStateTracker } from '../state';
-import { buildGradientStrokeStyle, fillObjectGradient, resolveGradientMeta } from './gradient';
+import { createCanvasDrawRuntime } from '../_shared';
+import type { CanvasDrawContext, CanvasDrawRuntime, DrawOptions } from '../_shared';
+import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
@@ -142,8 +142,9 @@ export const withOpacity = (runtime: CanvasDrawRuntime, opacity: number | undefi
     return;
   }
 
-  runtime.state.withScope(() => {
-    runtime.context2d.globalAlpha *= opacity;
+  const { context2d, tracker } = runtime.state;
+  tracker.withScope(() => {
+    context2d.globalAlpha *= opacity;
     draw();
   });
 };
@@ -194,7 +195,7 @@ export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedP
   const hasBlend = blendMode !== undefined && blendMode !== 'normal';
   let shadowColor: string | undefined;
   if (shadow !== undefined) {
-    const resolvedColor = resolveColor(shadow.color, runtime.options);
+    const resolvedColor = resolveColor(shadow.color, runtime.env.options);
     if (resolvedColor !== undefined && resolvedColor !== 'none') {
       shadowColor = applyColorAlpha(resolvedColor, shadow.opacity);
     }
@@ -207,8 +208,8 @@ export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedP
     return;
   }
 
-  const { context2d, state } = runtime;
-  state.withScope(() => {
+  const { context2d, tracker } = runtime.state;
+  tracker.withScope(() => {
     if (hasBlend) context2d.globalCompositeOperation = blendMode;
     if (shadow !== undefined && shadowColor !== undefined) {
       const canvasShadow = calculateCanvasShadowStyle(context2d, shadow);
@@ -223,51 +224,52 @@ export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedP
 };
 
 /** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
-const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): CanvasPattern | undefined => {
-  const { context2d, options, drawPrimitive } = runtime;
+const buildPattern = (
+  runtime: CanvasDrawRuntime,
+  tile: CompiledPatternTile,
+  context: CanvasDrawContext,
+): CanvasPattern | undefined => {
+  const { options } = runtime.env;
   const bitmapSize = Math.max(1, Math.ceil(tile.size));
   const off = options.createOffscreen?.(bitmapSize, bitmapSize) ?? null;
   if (off === null) return undefined;
 
   const needsScaleCompensation = tile.size > 0 && bitmapSize !== tile.size;
   const motifColor = options.currentColor ?? '#000';
-  const motifState = createCanvasStateTracker(off);
-  const motifRuntime: CanvasDrawRuntime = {
-    ...runtime,
-    context2d: off,
-    state: motifState,
-    gradientPatternCache: new Map(),
-    gradientMetaCache: new Map(),
+  const motifRuntime = createCanvasDrawRuntime(
+    runtime.env,
+    off,
+    runtime.state.drawPrimitive,
+    runtime.store.tilePatternCache,
+  );
+  const motifContext: CanvasDrawContext = {
+    hostId: context.hostId,
     isResourceContent: true,
     contextStroke: motifColor,
-    lastFont: undefined,
+  };
+
+  const drawTileContents = (): void => {
+    if (tile.background !== undefined) {
+      const background = resolveColor(tile.background, options);
+      if (background !== undefined && background !== 'none') {
+        motifRuntime.state.tracker.setFillStyle(background);
+        off.fillRect(0, 0, tile.size, tile.size);
+      }
+    }
+    for (const prim of tile.motif) runtime.state.drawPrimitive(motifRuntime, prim, motifContext);
   };
 
   if (needsScaleCompensation) {
     const scale = bitmapSize / tile.size;
-    motifState.withScope(() => {
+    motifRuntime.state.tracker.withScope(() => {
       off.scale(scale, scale);
-      if (tile.background !== undefined) {
-        const background = resolveColor(tile.background, options);
-        if (background !== undefined && background !== 'none') {
-          motifState.setFillStyle(background);
-          off.fillRect(0, 0, tile.size, tile.size);
-        }
-      }
-      for (const prim of tile.motif) drawPrimitive(motifRuntime, prim);
+      drawTileContents();
     });
   } else {
-    if (tile.background !== undefined) {
-      const background = resolveColor(tile.background, options);
-      if (background !== undefined && background !== 'none') {
-        motifState.setFillStyle(background);
-        off.fillRect(0, 0, tile.size, tile.size);
-      }
-    }
-    for (const prim of tile.motif) drawPrimitive(motifRuntime, prim);
+    drawTileContents();
   }
 
-  const pattern = context2d.createPattern(off.canvas, 'repeat');
+  const pattern = runtime.state.context2d.createPattern(off.canvas, 'repeat');
   if (pattern === null) return undefined;
   if (tile.rotation || needsScaleCompensation) {
     const invScale = needsScaleCompensation ? tile.size / bitmapSize : 1;
@@ -285,33 +287,35 @@ const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): Ca
 const resolvePaintStyle = (
   runtime: CanvasDrawRuntime,
   paint: PaintValue | undefined,
+  context: CanvasDrawContext,
 ): string | CanvasGradient | CanvasPattern | undefined => {
+  const { options, resources } = runtime.env;
   if (paint === undefined) return undefined;
   if (typeof paint === 'string') {
     if (paint === 'none') return undefined;
-    const resolved = resolveColor(paint, runtime.options);
+    const resolved = resolveColor(paint, options);
     return resolved === undefined || resolved === 'none' ? undefined : resolved;
   }
   if (paint.kind !== 'resourceRef') return undefined;
 
-  const resource = runtime.resources.get(paint.id);
+  const resource = resources.get(paint.id);
   if (resource !== undefined && resource.kind === 'paint' && 'tile' in resource) {
-    const animated = hasAnimatedPatternResource(paint.id, runtime.resources);
+    const animated = hasAnimatedPatternResource(paint.id, resources);
     const patternKey = animated
-      ? `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}\u0000${runtime.hostId ?? ''}`
-      : `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}`;
+      ? `${paint.id}\u0000${options.currentColor ?? '#000'}\u0000${context.hostId ?? ''}`
+      : `${paint.id}\u0000${options.currentColor ?? '#000'}`;
     let pattern: CanvasPattern | undefined;
-    if (runtime.tilePatternCache.has(patternKey)) {
-      pattern = runtime.tilePatternCache.get(patternKey);
+    if (runtime.store.tilePatternCache.has(patternKey)) {
+      pattern = runtime.store.tilePatternCache.get(patternKey);
     } else {
-      pattern = buildPattern(runtime, resource.tile);
-      runtime.tilePatternCache.set(patternKey, pattern);
+      pattern = buildPattern(runtime, resource.tile, context);
+      runtime.store.tilePatternCache.set(patternKey, pattern);
     }
     if (pattern !== undefined) return pattern;
   }
 
   warnUnsupported(
-    runtime.options.onWarn,
+    options.onWarn,
     'paint',
     `Canvas renderer does not support paint resource "${paint.id}" yet; paint is skipped.`,
   );
@@ -345,7 +349,8 @@ const fillImage = (
   fillOpacity: number | undefined,
   fillRule: CanvasFillRule | undefined,
 ): void => {
-  const { context2d, options } = runtime;
+  const { context2d, tracker } = runtime.state;
+  const { options } = runtime.env;
   const img = options.getImage?.(spec.href) ?? null;
   if (img === null) {
     if (options.getImage === undefined) {
@@ -359,7 +364,7 @@ const fillImage = (
     return;
   }
 
-  runtime.state.withScope(() => {
+  tracker.withScope(() => {
     if (fillOpacity !== undefined) context2d.globalAlpha *= fillOpacity;
     if (fillRule !== undefined) context2d.clip(fillRule);
     else context2d.clip();
@@ -375,7 +380,8 @@ const buildImageStrokeStyle = (
   bbox: BoundsRect,
   outset: number,
 ): CanvasPattern | undefined => {
-  const { context2d, options } = runtime;
+  const { context2d } = runtime.state;
+  const { options } = runtime.env;
   const img = options.getImage?.(spec.href) ?? null;
   if (img === null) {
     if (options.getImage === undefined) {
@@ -390,7 +396,7 @@ const buildImageStrokeStyle = (
 
   const positiveBBox = isPositiveBoundsRect(bbox);
   const pad = Math.max(0, Number.isFinite(outset) ? outset : 0);
-  const target: BoundsRect = positiveBBox
+  const targetBox: BoundsRect = positiveBBox
     ? bbox
     : {
         x: bbox.x - pad,
@@ -398,10 +404,10 @@ const buildImageStrokeStyle = (
         width: bbox.width + pad * 2,
         height: bbox.height + pad * 2,
       };
-  if (!(target.width > 0 && target.height > 0)) return undefined;
+  if (!(targetBox.width > 0 && targetBox.height > 0)) return undefined;
 
-  const tileW = Math.max(1, Math.ceil(target.width));
-  const tileH = Math.max(1, Math.ceil(target.height));
+  const tileW = Math.max(1, Math.ceil(targetBox.width));
+  const tileH = Math.max(1, Math.ceil(targetBox.height));
   const off = options.createOffscreen?.(tileW, tileH) ?? null;
   if (off === null) {
     warnUnsupported(
@@ -412,15 +418,15 @@ const buildImageStrokeStyle = (
     return undefined;
   }
 
-  const scaleX = tileW / target.width;
-  const scaleY = tileH / target.height;
-  const dest = calculateImageFitRect(img, target, spec.fit);
+  const scaleX = tileW / targetBox.width;
+  const scaleY = tileH / targetBox.height;
+  const dest = calculateImageFitRect(img, targetBox, spec.fit);
   off.save();
   try {
     off.drawImage(
       img,
-      (dest.x - target.x) * scaleX,
-      (dest.y - target.y) * scaleY,
+      (dest.x - targetBox.x) * scaleX,
+      (dest.y - targetBox.y) * scaleY,
       dest.width * scaleX,
       dest.height * scaleY,
     );
@@ -432,20 +438,41 @@ const buildImageStrokeStyle = (
   if (pattern === null) return undefined;
   if (typeof pattern.setTransform === 'function') {
     pattern.setTransform({
-      a: target.width / tileW,
+      a: targetBox.width / tileW,
       b: 0,
       c: 0,
-      d: target.height / tileH,
-      e: target.x,
-      f: target.y,
+      d: targetBox.height / tileH,
+      e: targetBox.x,
+      f: targetBox.y,
     });
   }
   return pattern;
 };
 
+/** 按图元描边样式批量同步当前帧状态追踪器（无闭包分配，供普通与透明描边共用） */
+const applyStrokeStyle = (
+  tracker: CanvasDrawRuntime['state']['tracker'],
+  primitive: PaintedPrimitive,
+  strokeStyle: string | CanvasGradient | CanvasPattern,
+  effectiveStrokeWidth: number,
+): void => {
+  tracker.setStrokeStyle(strokeStyle);
+  tracker.setLineWidth(effectiveStrokeWidth);
+  tracker.setLineCap(primitive.lineCap ?? 'butt');
+  tracker.setLineJoin(primitive.lineJoin ?? 'miter');
+  tracker.setLineDash(primitive.dashPattern);
+  tracker.setLineDashOffset(primitive.dashOffset ?? 0);
+};
+
 /** 按图元填充配置绘制当前上下文路径（支持纯色、渐变、图片与图案材质） */
-export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, bbox: BoundsRect): void => {
-  const { context2d, options, resources } = runtime;
+export const fillCurrentPath = (
+  runtime: CanvasDrawRuntime,
+  primitive: PaintedPrimitive,
+  bbox: BoundsRect,
+  context: CanvasDrawContext,
+): void => {
+  const { context2d, tracker } = runtime.state;
+  const { options, resources } = runtime.env;
   const { fill, fillOpacity } = primitive;
   const fillRule = primitive.type === 'path' ? primitive.fillRule : undefined;
   if (fill !== undefined && typeof fill !== 'string' && fill.kind === 'resourceRef') {
@@ -461,18 +488,14 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
         resource.spec.kind === 'radialGradient' ||
         resource.spec.kind === 'conicGradient'
       ) {
-        const resolveStopColor = (color: string, opacity: number | undefined): string =>
-          applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity);
-        const meta = resolveGradientMeta(runtime.gradientMetaCache, fill.id, resource.spec, resolveStopColor);
         fillObjectGradient({
-          context2d,
-          state: runtime.state,
+          runtime,
+          resourceId: fill.id,
           spec: resource.spec,
           bbox,
           fillOpacity,
-          meta,
-          drawFill: () => context2d.fill(fillRule),
-          resolveStopColor,
+          fillRule,
+          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
         return;
@@ -480,20 +503,19 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
     }
   }
 
-  const fillStyle = resolvePaintStyle(runtime, fill);
+  const fillStyle = resolvePaintStyle(runtime, fill, context);
   if (fillStyle === undefined) return;
-  const { state } = runtime;
   // ⚡跳过恒等 fillOpacity=1，避免无意义 save/restore
   if (fillOpacity !== undefined && fillOpacity !== 1) {
-    state.withScope(() => {
+    tracker.withScope(() => {
       context2d.globalAlpha *= fillOpacity;
-      state.setFillStyle(fillStyle);
+      tracker.setFillStyle(fillStyle);
       context2d.fill(fillRule);
     });
     return;
   }
 
-  state.setFillStyle(fillStyle);
+  tracker.setFillStyle(fillStyle);
   context2d.fill(fillRule);
 };
 
@@ -501,64 +523,57 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
 export const drawSolidRect = (
   runtime: CanvasDrawRuntime,
   primitive: Extract<PaintedPrimitive, { type: 'rect' }>,
+  context: CanvasDrawContext,
 ): void => {
-  const { context2d, state } = runtime;
-  const { x, y, width, height, fill, fillOpacity, stroke, strokeOpacity, strokeWidth, dashPattern, dashOffset } =
-    primitive;
+  const { context2d, tracker } = runtime.state;
+  const { x, y, width, height, fill, fillOpacity, stroke, strokeOpacity, strokeWidth } = primitive;
 
-  const fillStyle = resolvePaintStyle(runtime, fill);
+  const fillStyle = resolvePaintStyle(runtime, fill, context);
   if (fillStyle !== undefined) {
     // ⚡跳过恒等 fillOpacity=1，避免无意义 save/restore 击穿状态缓存
     if (fillOpacity !== undefined && fillOpacity !== 1) {
-      state.withScope(() => {
+      tracker.withScope(() => {
         context2d.globalAlpha *= fillOpacity;
-        state.setFillStyle(fillStyle);
+        tracker.setFillStyle(fillStyle);
         context2d.fillRect(x, y, width, height);
       });
     } else {
-      state.setFillStyle(fillStyle);
+      tracker.setFillStyle(fillStyle);
       context2d.fillRect(x, y, width, height);
     }
   }
 
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
-  const strokeStyle = resolvePaintStyle(runtime, stroke);
+  const strokeStyle = resolvePaintStyle(runtime, stroke, context);
   if (strokeStyle === undefined) return;
 
   const effectiveStrokeWidth = strokeWidth ?? 1;
-  const lineCap = primitive.lineCap ?? 'butt';
-  const lineJoin = primitive.lineJoin ?? 'miter';
   // ⚡跳过恒等 strokeOpacity=1，直接复用单帧状态缓存而不建 paintStroke 闭包与作用域
   if (strokeOpacity !== undefined && strokeOpacity !== 1) {
-    state.withScope(() => {
-      state.setStrokeStyle(strokeStyle);
-      state.setLineWidth(effectiveStrokeWidth);
-      state.setLineCap(lineCap);
-      state.setLineJoin(lineJoin);
+    tracker.withScope(() => {
       context2d.globalAlpha *= strokeOpacity;
-      state.setLineDash(dashPattern);
-      state.setLineDashOffset(dashOffset ?? 0);
+      applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
       context2d.strokeRect(x, y, width, height);
     });
   } else {
-    state.setStrokeStyle(strokeStyle);
-    state.setLineWidth(effectiveStrokeWidth);
-    state.setLineCap(lineCap);
-    state.setLineJoin(lineJoin);
-    state.setLineDash(dashPattern);
-    state.setLineDashOffset(dashOffset ?? 0);
+    applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
     context2d.strokeRect(x, y, width, height);
   }
 };
 
 /** 按图元描边配置绘制当前上下文路径（含渐变描边、虚线与缺省线宽复位） */
-export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, bbox: BoundsRect): void => {
-  const { context2d, state, options, resources, gradientPatternCache } = runtime;
-  const { stroke, strokeOpacity, strokeWidth, dashPattern, dashOffset } = primitive;
+export const strokeCurrentPath = (
+  runtime: CanvasDrawRuntime,
+  primitive: PaintedPrimitive,
+  bbox: BoundsRect,
+  context: CanvasDrawContext,
+): void => {
+  const { context2d, tracker } = runtime.state;
+  const { options, resources } = runtime.env;
+  const { stroke, strokeOpacity, strokeWidth } = primitive;
   // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
   const effectiveStrokeWidth = strokeWidth ?? 1;
-  const lineCap = primitive.lineCap ?? 'butt';
   const lineJoin = primitive.lineJoin ?? 'miter';
   let strokeStyle: string | CanvasGradient | CanvasPattern | undefined;
   let resourceHandled = false;
@@ -577,13 +592,11 @@ export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: Painted
       ) {
         resourceHandled = true;
         strokeStyle = buildGradientStrokeStyle({
-          context2d,
+          runtime,
+          resourceId: stroke.id,
           spec: resource.spec,
           bbox,
-          createOffscreen: options.createOffscreen,
           outset,
-          cache: gradientPatternCache,
-          cacheKey: stroke.id,
           resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
@@ -591,29 +604,19 @@ export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: Painted
     }
   }
 
-  if (!resourceHandled) strokeStyle = resolvePaintStyle(runtime, stroke);
+  if (!resourceHandled) strokeStyle = resolvePaintStyle(runtime, stroke, context);
   if (strokeStyle === undefined) return;
 
   // ⚡跳过恒等 strokeOpacity=1，直接写入单帧状态镜像并避免 paintStroke 闭包分配
   if (strokeOpacity !== undefined && strokeOpacity !== 1) {
-    state.withScope(() => {
-      state.setStrokeStyle(strokeStyle);
-      state.setLineWidth(effectiveStrokeWidth);
-      state.setLineCap(lineCap);
-      state.setLineJoin(lineJoin);
+    tracker.withScope(() => {
       context2d.globalAlpha *= strokeOpacity;
-      state.setLineDash(dashPattern);
-      state.setLineDashOffset(dashOffset ?? 0);
+      applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
       context2d.stroke();
     });
     return;
   }
 
-  state.setStrokeStyle(strokeStyle);
-  state.setLineWidth(effectiveStrokeWidth);
-  state.setLineCap(lineCap);
-  state.setLineJoin(lineJoin);
-  state.setLineDash(dashPattern);
-  state.setLineDashOffset(dashOffset ?? 0);
+  applyStrokeStyle(tracker, primitive, strokeStyle, effectiveStrokeWidth);
   context2d.stroke();
 };

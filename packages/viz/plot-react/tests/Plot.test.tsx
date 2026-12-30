@@ -2,9 +2,8 @@
 
 import type { Datasets, DataRecord, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
-import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
+import { defineAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { Layout } from '@retikz/react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
@@ -46,17 +45,14 @@ const data: Datasets = {
 
 const ScreenShiftSchema = strictObject({ kind: literal('react-screen-shift'), dx: number() });
 
-const screenShift = definePositionAdjustment({
+const screenShift = defineAdjustment({
   kind: 'react-screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  bind: operation => ({
-    adjust: context =>
-      context.targets.map(target => ({
-        key: target.key,
-        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-      })),
-  }),
+  adjust: (operation, context) =>
+    context.targets.map(target =>
+      target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+    ),
 });
 
 const defaultPlot = {
@@ -251,8 +247,10 @@ describe('<Plot spec data> 薄包装', () => {
     expect(svg.match(/fill="#123456"/g)).toHaveLength(1);
   });
 
-  it('data 缺 spec 引用的数据集 → 渲染期抛错', () => {
-    expect(() => renderToStaticMarkup(<Plot spec={spec} datasets={{}} width={480} height={300} />)).toThrow();
+  it('挂载时拒绝缺少 spec 引用数据集的输入', () => {
+    expect(() => renderMountedSvg(<Plot spec={spec} datasets={{}} width={480} height={300} />)).toThrow(
+      /dataset "sales" not found/,
+    );
   });
 
   it('几何与手写 <Layout ir composites> 一致（证明薄包装不引入额外语义）', () => {
@@ -269,7 +267,7 @@ describe('<Plot spec data> 薄包装', () => {
     expect(geometry(viaPlot)).toEqual(geometry(viaLayout));
   });
 
-  it('把 positionAdjustmentDefinitions 传到 lowering 并保持客户端几何与直接 Plot lowering 等价', () => {
+  it('把 adjustment definitions 传到 lowering 并保持客户端几何与直接 Plot lowering 等价', () => {
     const placementSpec: IRPlot = {
       ...spec,
       marks: [
@@ -282,7 +280,7 @@ describe('<Plot spec data> 薄包装', () => {
     };
     const lowerOptions = {
       layout: { width: 480, height: 300 },
-      definitions: { positionAdjustments: [screenShift] },
+      definitions: { adjustments: [screenShift] },
     };
     const viaPlot = renderMountedSvg(
       <Plot
@@ -290,7 +288,7 @@ describe('<Plot spec data> 薄包装', () => {
         datasets={data}
         width={480}
         height={300}
-        definitions={{ positionAdjustments: [screenShift] }}
+        definitions={{ adjustments: [screenShift] }}
       />,
     );
     const viaLayout = renderMountedSvg(
@@ -423,7 +421,7 @@ describe('<Plot spec data> 薄包装', () => {
       channel: 'position.x',
       field: 'month',
     });
-    expect(lineage?.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(lineage?.view).toEqual({ kind: 'single', coordinateType: 'cartesian2D' });
   });
 
   it('lineage=false 时 React 链路解析保持关闭', () => {

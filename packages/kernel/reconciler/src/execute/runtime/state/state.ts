@@ -2,12 +2,13 @@ import type { CompileOccurrenceLocator, CompileWarning } from '@retikz/core';
 
 import type { CompileProvenanceTracker } from '../../provenance';
 import { createDuplicateWarning, withCompileWarningOccurrence } from '../../shared';
+import type { CompileRuntime } from '../runtime';
 import type { CompositeCompileState } from './composite';
 import { NamespaceStack } from './namespace';
 import { ScopeTransformComposer } from './transform';
 import type { WorkspaceCompileState } from './workspace';
 
-/** 单次树执行独占的名称、来源、变换与诊断绑定状态 */
+/** 单次树执行独占的名称、来源、变换与当前诊断来源定位 */
 type ExecutionCompileState = {
   /** 当前执行的名称注册与查找栈 */
   namespaceStack: NamespaceStack;
@@ -15,8 +16,8 @@ type ExecutionCompileState = {
   provenanceTracker?: CompileProvenanceTracker;
   /** 当前执行的变换组合缓存 */
   scopeTransformComposer: ScopeTransformComposer;
-  /** 执行回调时绑定诊断来源，退出时恢复父来源 */
-  withWarningOccurrence: <T>(occurrence: CompileOccurrenceLocator, execute: () => T) => T;
+  /** 当前子元素/任务的显式只读诊断出现位置（不可变派生，无隐式同步栈） */
+  readonly warningOccurrence?: CompileOccurrenceLocator;
 };
 
 /** 树编译持有的可变状态，按隔离与共享生命周期组织 */
@@ -35,42 +36,56 @@ type CompileEnvironmentOptions = {
   namespaceStack?: NamespaceStack;
   /** 当前执行的来源记录 */
   provenanceTracker?: CompileProvenanceTracker;
-  /** 观察来源切换，供试编译捕获名称注册的来源 */
-  observeWarningOccurrence?: (occurrence: CompileOccurrenceLocator | undefined) => void;
 };
 
-/** 创建树状态并为工作区诊断绑定来源，不修改传入的基础工作区 */
+/** 为当前元素或延迟任务派生不可变的诊断来源视图，不维护隐式同步栈 */
+export const withRuntimeOccurrence = (
+  runtime: CompileRuntime,
+  occurrence: CompileOccurrenceLocator,
+): CompileRuntime => {
+  if (runtime.state.execution.warningOccurrence === occurrence) return runtime;
+  const baseCollector = runtime.state.workspace.diagnosticCollector;
+  return {
+    ...runtime,
+    state: {
+      ...runtime.state,
+      workspace: {
+        ...runtime.state.workspace,
+        diagnosticCollector: {
+          warnings: baseCollector.warnings,
+          collect: (warning: CompileWarning): void => {
+            baseCollector.collect(withCompileWarningOccurrence(warning, occurrence));
+          },
+        },
+      },
+      execution: {
+        ...runtime.state.execution,
+        warningOccurrence: occurrence,
+      },
+    },
+  };
+};
+
+/** 创建树状态并初始化命名空间栈，不修改传入的基础工作区 */
 export const createCompileEnvironment = (
   workspace: WorkspaceCompileState,
   options: CompileEnvironmentOptions = {},
 ): Pick<CompileState, 'workspace' | 'execution'> => {
-  const { namespaceStack, provenanceTracker, observeWarningOccurrence } = options;
-  const warningOccurrences: Array<CompileOccurrenceLocator> = [];
-  const collect = (warning: CompileWarning): void => {
-    workspace.diagnosticCollector.collect(withCompileWarningOccurrence(warning, warningOccurrences.at(-1)));
-  };
-  const withWarningOccurrence: ExecutionCompileState['withWarningOccurrence'] = (occurrence, execute) => {
-    warningOccurrences.push(occurrence);
-    observeWarningOccurrence?.(occurrence);
-    try {
-      return execute();
-    } finally {
-      warningOccurrences.pop();
-      observeWarningOccurrence?.(warningOccurrences.at(-1));
-    }
-  };
+  const { namespaceStack, provenanceTracker } = options;
   return {
-    workspace: { ...workspace, diagnosticCollector: { ...workspace.diagnosticCollector, collect } },
+    workspace,
     execution: {
       namespaceStack:
         namespaceStack ??
         new NamespaceStack({
           rootIdentity: provenanceTracker?.rootNamespace,
-          onDuplicate: info => collect(createDuplicateWarning(info)),
+          onDuplicate: info =>
+            workspace.diagnosticCollector.collect(
+              withCompileWarningOccurrence(createDuplicateWarning(info), info.occurrence),
+            ),
         }),
       provenanceTracker,
       scopeTransformComposer: new ScopeTransformComposer(),
-      withWarningOccurrence,
     },
   };
 };

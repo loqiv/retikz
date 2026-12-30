@@ -3,81 +3,60 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, isPositiveBoundsRect, normalizeDegrees } f
 import type { BoundsRect } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../../../_shared';
-import type { ResolvedGradientMeta } from '../_shared';
-import type { CanvasStateTracker } from '../state';
+import type { CanvasDrawRuntime, ResolvedGradientMeta } from '../_shared';
 
 /** Canvas 支持的 gradient paint */
 type GradientPaint = Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }>;
 
-type InputGradientCommon = {
-  /** 目标 Canvas 2D 上下文 */
-  context2d: CanvasRenderingContext2D;
-  /** 渐变定义 */
+type StopColorResolver = (color: string, opacity: number | undefined) => string;
+
+/** 已构建 current path 上执行 gradient fill 的输入 */
+type InputGradientFill = {
+  runtime: CanvasDrawRuntime;
+  resourceId: string;
   spec: GradientPaint;
-  /** 渐变映射的局部几何 bbox */
   bbox: BoundsRect;
-  /** 解析 stop 的 currentColor 与 opacity */
-  resolveStopColor: (color: string, opacity: number | undefined) => string;
-  /** 上报 paint 降级 */
+  fillOpacity: number | undefined;
+  fillRule: CanvasFillRule | undefined;
+  resolveStopColor: StopColorResolver;
   warn: (message: string) => void;
 };
 
-/** 已构建 current path 上执行 gradient fill 的输入 */
-type InputGradientFill = InputGradientCommon & {
-  /** 当前帧的状态追踪器，轴对齐原生渐变快路径经其同步 fillStyle */
-  state: CanvasStateTracker;
-  /** 本次填充透明度 */
-  fillOpacity: number | undefined;
-  /** 单帧预解析的色标与线性渐变角度线，命中时免重复颜色解析与三角计算 */
-  meta?: ResolvedGradientMeta;
-  /** 执行一次 current path fill */
-  drawFill: () => void;
-};
-
 /** gradient stroke style 构建输入 */
-type InputGradientStroke = InputGradientCommon & {
-  /** 创建离屏 Canvas context 的宿主工厂 */
-  createOffscreen: ((width: number, height: number) => CanvasRenderingContext2D | null) | undefined;
-  /** 描边相对几何 bbox 的最大外扩 */
+type InputGradientStroke = {
+  runtime: CanvasDrawRuntime;
+  resourceId: string;
+  spec: GradientPaint;
+  bbox: BoundsRect;
   outset: number;
-  /** 单次 drawScene 内复用纹理 pattern 的缓存 */
-  cache: Map<string, CanvasPattern>;
-  /** paint resource 的稳定缓存前缀 */
-  cacheKey: string;
+  resolveStopColor: StopColorResolver;
+  warn: (message: string) => void;
 };
 
+type InputBuildGradient = {
+  context2d: CanvasRenderingContext2D;
+  spec: GradientPaint;
+  bbox: BoundsRect;
+  resolveStopColor: StopColorResolver;
+  warn: (message: string) => void;
+  meta?: ResolvedGradientMeta;
+};
+
+const UNIT_BBOX: BoundsRect = Object.freeze({ x: 0, y: 0, width: 1, height: 1 });
 const MAX_TEXTURE_EDGE = 2048;
-
 const MAX_TEXTURE_PIXELS = 1_048_576;
-
 const GUTTER_PIXELS = 2;
 
 const warnInvalidBBox = (warn: (message: string) => void): void => {
   warn('Canvas renderer received a degenerate objectBoundingBox gradient; paint is skipped.');
 };
 
-const addStops = (
-  gradient: CanvasGradient,
-  spec: GradientPaint,
-  resolveStopColor: InputGradientCommon['resolveStopColor'],
-  resolvedStopColors?: ReadonlyArray<string>,
-): CanvasGradient => {
-  for (let index = 0; index < spec.stops.length; index++) {
-    const stop = spec.stops[index];
-    gradient.addColorStop(
-      stop.offset,
-      resolvedStopColors !== undefined ? resolvedStopColors[index] : resolveStopColor(stop.color, stop.opacity),
-    );
-  }
-  return gradient;
-};
-
 /** ⚡按资源 ID 在单帧内缓存已解析的渐变色标与线性角度线，避免同渐变多图元重复解析颜色与三角函数 */
-export const resolveGradientMeta = (
+const resolveGradientMeta = (
   cache: Map<string, ResolvedGradientMeta>,
   resourceId: string,
   spec: GradientPaint,
-  resolveStopColor: InputGradientCommon['resolveStopColor'],
+  resolveStopColor: StopColorResolver,
 ): ResolvedGradientMeta => {
   const cached = cache.get(resourceId);
   if (cached !== undefined) return cached;
@@ -88,61 +67,14 @@ export const resolveGradientMeta = (
   return meta;
 };
 
-/** 在当前 context 的单位方框坐标中创建 gradient */
-const buildUnitGradient = (
-  context2d: CanvasRenderingContext2D,
-  spec: GradientPaint,
-  resolveStopColor: InputGradientCommon['resolveStopColor'],
-  warn: InputGradientCommon['warn'],
-  resolvedStopColors?: ReadonlyArray<string>,
-  cachedLine?: ResolvedGradientMeta['line'],
-): CanvasGradient | undefined => {
+/** 在目标上下文的指定 bbox 坐标系中创建原生渐变（单位空间传入 `UNIT_BBOX`） */
+const buildGradient = (input: InputBuildGradient): CanvasGradient | undefined => {
+  const { context2d, spec, bbox, resolveStopColor, warn, meta } = input;
   let gradient: CanvasGradient;
 
   switch (spec.kind) {
     case 'linearGradient': {
-      const line = cachedLine ?? gradientLineFromAngle(spec.angle);
-      gradient = context2d.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
-      break;
-    }
-    case 'radialGradient': {
-      const [cx, cy] = spec.center ?? [0.5, 0.5];
-      gradient = context2d.createRadialGradient(cx, cy, 0, cx, cy, spec.radius ?? 0.5);
-      break;
-    }
-    case 'conicGradient': {
-      const createConicGradient = (
-        context2d as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
-      ).createConicGradient;
-      if (typeof createConicGradient !== 'function') {
-        warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
-        return undefined;
-      }
-
-      const [cx, cy] = spec.center ?? [0.5, 0.5];
-      gradient = createConicGradient.call(context2d, (spec.angle ?? 0) * DEG_TO_RAD, cx, cy);
-      break;
-    }
-  }
-
-  return addStops(gradient, spec, resolveStopColor, resolvedStopColors);
-};
-
-/** 在 user-space bbox 中创建无需纹理的原生 gradient */
-const buildNativeGradient = (
-  context2d: CanvasRenderingContext2D,
-  spec: GradientPaint,
-  bbox: BoundsRect,
-  resolveStopColor: InputGradientCommon['resolveStopColor'],
-  warn: InputGradientCommon['warn'],
-  resolvedStopColors?: ReadonlyArray<string>,
-  cachedLine?: ResolvedGradientMeta['line'],
-): CanvasGradient | undefined => {
-  let gradient: CanvasGradient;
-
-  switch (spec.kind) {
-    case 'linearGradient': {
-      const line = cachedLine ?? gradientLineFromAngle(spec.angle);
+      const line = meta?.line ?? gradientLineFromAngle(spec.angle);
       gradient = context2d.createLinearGradient(
         bbox.x + line.x1 * bbox.width,
         bbox.y + line.y1 * bbox.height,
@@ -185,10 +117,18 @@ const buildNativeGradient = (
     }
   }
 
-  return addStops(gradient, spec, resolveStopColor, resolvedStopColors);
+  const resolvedStops = meta?.stops;
+  for (let index = 0; index < spec.stops.length; index++) {
+    const stop = spec.stops[index];
+    gradient.addColorStop(
+      stop.offset,
+      resolvedStops !== undefined ? resolvedStops[index] : resolveStopColor(stop.color, stop.opacity),
+    );
+  }
+  return gradient;
 };
 
-const requiresTexture = (spec: GradientPaint, bbox: BoundsRect): boolean => {
+const shouldUseGradientTexture = (spec: GradientPaint, bbox: BoundsRect): boolean => {
   const bboxScale = Math.max(Math.abs(bbox.width), Math.abs(bbox.height));
   if (Math.abs(bbox.width - bbox.height) <= 1e-7 * bboxScale) return false;
   if (spec.kind !== 'linearGradient') return true;
@@ -198,7 +138,7 @@ const requiresTexture = (spec: GradientPaint, bbox: BoundsRect): boolean => {
   return ![0, 90, 180, 270, 360].some(axis => Math.abs(angle - axis) <= 1e-7);
 };
 
-const textureSize = (width: number, height: number): { width: number; height: number } | undefined => {
+const calculateTextureSize = (width: number, height: number): { width: number; height: number } | undefined => {
   const factor = Math.min(
     1,
     MAX_TEXTURE_EDGE / width,
@@ -213,25 +153,28 @@ const textureSize = (width: number, height: number): { width: number; height: nu
 
 /** 在已构建的 current path 上按 objectBoundingBox 语义执行一次 gradient fill */
 export const fillObjectGradient = (input: InputGradientFill): void => {
-  const { context2d, state, spec, bbox, fillOpacity, meta, drawFill, resolveStopColor, warn } = input;
+  const { runtime, resourceId, spec, bbox, fillOpacity, fillRule, resolveStopColor, warn } = input;
   if (!isPositiveBoundsRect(bbox)) {
     warnInvalidBBox(warn);
     return;
   }
 
+  const { context2d, tracker } = runtime.state;
+  const meta = resolveGradientMeta(runtime.store.gradientMetaCache, resourceId, spec, resolveStopColor);
+
   // ⚡轴对齐线性渐变或正方形盒在 user-space 直接建原生渐变，跳过 save/transform/restore 与单位方框变换
-  if (!requiresTexture(spec, bbox)) {
-    const gradient = buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn, meta?.stops, meta?.line);
+  if (!shouldUseGradientTexture(spec, bbox)) {
+    const gradient = buildGradient({ context2d, spec, bbox, resolveStopColor, warn, meta });
     if (gradient === undefined) return;
     if (fillOpacity !== undefined && fillOpacity !== 1) {
-      state.withScope(() => {
+      tracker.withScope(() => {
         context2d.globalAlpha *= fillOpacity;
-        state.setFillStyle(gradient);
-        drawFill();
+        tracker.setFillStyle(gradient);
+        context2d.fill(fillRule);
       });
     } else {
-      state.setFillStyle(gradient);
-      drawFill();
+      tracker.setFillStyle(gradient);
+      context2d.fill(fillRule);
     }
     return;
   }
@@ -239,11 +182,11 @@ export const fillObjectGradient = (input: InputGradientFill): void => {
   context2d.save();
   try {
     context2d.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
-    const gradient = buildUnitGradient(context2d, spec, resolveStopColor, warn, meta?.stops, meta?.line);
+    const gradient = buildGradient({ context2d, spec, bbox: UNIT_BBOX, resolveStopColor, warn, meta });
     if (gradient !== undefined) {
       if (fillOpacity !== undefined && fillOpacity !== 1) context2d.globalAlpha *= fillOpacity;
       context2d.fillStyle = gradient;
-      drawFill();
+      context2d.fill(fillRule);
     }
   } finally {
     context2d.restore();
@@ -252,19 +195,25 @@ export const fillObjectGradient = (input: InputGradientFill): void => {
 
 /** 构建保持 objectBoundingBox 映射且不缩放描边几何的 Canvas stroke style */
 export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGradient | CanvasPattern | undefined => {
-  const { context2d, spec, bbox, resolveStopColor, warn, outset: configuredOutset, cacheKey, cache } = input;
+  const { runtime, resourceId, spec, bbox, outset: configuredOutset, resolveStopColor, warn } = input;
   if (!isPositiveBoundsRect(bbox)) {
     warnInvalidBBox(warn);
     return undefined;
   }
 
-  if (!requiresTexture(spec, bbox)) return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
+  const { context2d } = runtime.state;
+  const { createOffscreen } = runtime.env.options;
+  const { gradientPatternCache, gradientMetaCache } = runtime.store;
+  const buildNativeFallback = (): CanvasGradient | undefined =>
+    buildGradient({ context2d, spec, bbox, resolveStopColor, warn });
 
-  if (input.createOffscreen === undefined) {
+  if (!shouldUseGradientTexture(spec, bbox)) return buildNativeFallback();
+
+  if (createOffscreen === undefined) {
     warn(
       'Canvas renderer cannot preserve objectBoundingBox gradient mapping without an offscreen context; native approximation is used.',
     );
-    return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
+    return buildNativeFallback();
   }
 
   const getTransform = (context2d as { getTransform?: () => DOMMatrix }).getTransform;
@@ -287,17 +236,17 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   const domainHeight = 1 - 2 * domainY;
   const rawWidth = Math.max(2, Math.ceil(bbox.width * domainWidth * deviceScaleX));
   const rawHeight = Math.max(2, Math.ceil(bbox.height * domainHeight * deviceScaleY));
-  const size = textureSize(rawWidth, rawHeight);
+  const size = calculateTextureSize(rawWidth, rawHeight);
   if (size === undefined) {
     warn('Canvas renderer cannot allocate a stable objectBoundingBox gradient texture; native approximation is used.');
-    return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
+    return buildNativeFallback();
   }
 
-  const resolvedStops = spec.stops.map(stop => resolveStopColor(stop.color, stop.opacity));
+  const meta = resolveGradientMeta(gradientMetaCache, resourceId, spec, resolveStopColor);
   const patternKey = JSON.stringify([
-    cacheKey,
+    resourceId,
     spec,
-    resolvedStops,
+    meta.stops,
     bbox.x,
     bbox.y,
     bbox.width,
@@ -310,15 +259,15 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
     domainWidth,
     domainHeight,
   ]);
-  const cached = cache.get(patternKey);
+  const cached = gradientPatternCache.get(patternKey);
   if (cached !== undefined) return cached;
 
-  const offscreen = input.createOffscreen(size.width, size.height) ?? null;
+  const offscreen = createOffscreen(size.width, size.height) ?? null;
   if (offscreen === null) {
     warn(
       'Canvas renderer cannot preserve objectBoundingBox gradient mapping without an offscreen context; native approximation is used.',
     );
-    return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
+    return buildNativeFallback();
   }
 
   offscreen.save();
@@ -332,7 +281,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
       (-domainX * size.width) / domainWidth,
       (-domainY * size.height) / domainHeight,
     );
-    const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn, resolvedStops);
+    const gradient = buildGradient({ context2d: offscreen, spec, bbox: UNIT_BBOX, resolveStopColor, warn, meta });
     if (gradient !== undefined) {
       offscreen.fillStyle = gradient;
       offscreen.fillRect(domainX, domainY, domainWidth, domainHeight);
@@ -341,7 +290,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   } finally {
     offscreen.restore();
   }
-  if (!builtGradient) return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
+  if (!builtGradient) return buildNativeFallback();
 
   const pattern = context2d.createPattern(offscreen.canvas, 'no-repeat');
   if (pattern === null) return undefined;
@@ -354,7 +303,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
     e: bbox.x + domainX * bbox.width,
     f: bbox.y + domainY * bbox.height,
   });
-  cache.set(patternKey, pattern);
+  gradientPatternCache.set(patternKey, pattern);
 
   return pattern;
 };

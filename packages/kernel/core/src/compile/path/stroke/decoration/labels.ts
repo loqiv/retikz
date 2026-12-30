@@ -12,6 +12,7 @@ import type {
   PreparedStrokeLabelEmit,
   StrokeLabelSlots,
   StrokePathCompileContext,
+  StrokePathEmitContext,
 } from '../types';
 import type { StrokeInterruptionLabel } from './interruption';
 
@@ -110,7 +111,7 @@ export const visitStrokeLabels = <TLabel>(
 export const emitStrokeLabels = (
   resolution: StrokePathResolution,
   layouts: Required<StrokeLabelSlots<PreparedStrokeLabelLayout>>,
-  context: StrokePathCompileContext,
+  context: StrokePathEmitContext,
   prepared?: StrokeLabelSlots<PreparedStrokeLabelEmit>,
 ) => {
   const slots: Required<StrokeLabelSlots<PreparedStrokeLabelEmit>> = {

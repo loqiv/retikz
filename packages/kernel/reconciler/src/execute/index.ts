@@ -10,6 +10,7 @@ export {
   findNodeMeasurement,
   createNodeCompileContext,
   createNodeResolveContext,
+  createSubtreeCompileState,
   measuredPath,
   createPathCompileContext,
   createPathResolveContext,
@@ -18,10 +19,14 @@ export {
   finalizeSceneCompilation,
   needsScopeEnvelope,
   prepareScopeExecution,
+  projectScopeChildAllocationsAndGuides,
+  projectScopeChildBounds,
   queuePathChild,
   recordPrimitiveZIndex,
+  resolveCoordinateInput,
   filterUnambiguousAlignmentGuides,
   shouldEmitScopeGroup,
+  slicePostTransforms,
   transformAlignmentGuides,
 } from './traverse';
 export type {
@@ -33,27 +38,30 @@ export type {
   SceneProvenanceCapture,
   ScopeExecutionSteps,
   SubtreeCompileContext,
-  SubtreeCompileRuntime,
+  SubtreeCompileFrame,
   SubtreeCompileState,
   TreeOutputState,
 } from './traverse';
 export * from './provenance';
 export {
   NamespaceStack,
+  buildSharedCompileEnv,
   createCompileRuntime,
-  createSharedCompileContext,
   createWorkspaceCompileState,
+  withRuntimeOccurrence,
 } from './runtime';
 export type {
-  CompileContextHost,
-  CompileContextLayout,
-  CompileContextLimits,
-  CompileContextRegistries,
+  CompileEnvHost,
+  CompileEnvLayout,
+  CompileEnvLimits,
+  CompileEnvRegistries,
   CompileRuntime,
+  CreateCompileRuntimeOptions,
+  ExecutionCompileContext,
   NamespaceEntry,
   NamespaceFrameChange,
-  SharedCompileContext,
-  SharedCompileContextOptions,
+  SharedCompileEnv,
+  SharedCompileEnvOptions,
   WorkspaceCompileState,
 } from './runtime';
 export {
@@ -63,12 +71,15 @@ export {
   isReferenceGeometryEqual,
   compileWarningOccurrenceOf,
   compileWarningPublishHookOf,
-  createCompileChildPath,
+  buildCompileChildPath,
   createDuplicateWarning,
   createExecutionInvariantError,
   visitDuplicateSiblingKeys,
   formatCompileOccurrence,
   formatCompileWarning,
   importSceneResources,
+  isRootDuplicateWarning,
+  rebaseDuplicateWarningDepth,
+  withCompileWarningOccurrence,
 } from './shared';
 export * from './types';

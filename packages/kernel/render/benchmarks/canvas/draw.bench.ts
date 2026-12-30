@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { sceneCases } from '../../../_benchmarks/scenes';
-import { sceneFitMatrix } from '../../src/_shared/canvas-viewport';
+import { calculateSceneFitMatrix } from '../../src/_shared/canvas-viewport';
 import { compileFrame, frameCounts } from '../_frames';
 import { freshScene, makeCssVarScene, makeStaticAnimatedScene } from '../_static-workloads';
 
@@ -60,7 +60,7 @@ for (const spec of sceneCases) {
   );
 }
 
-// 2. 裸 drawScene（剥离 getComputedStyle / clearRect / sceneFitMatrix 包装）对照
+// 2. 裸 drawScene（剥离 getComputedStyle / clearRect / calculateSceneFitMatrix 包装）对照
 for (const spec of sceneCases.filter(item => item.recipe === 'flow' && item.count <= 1000)) {
   defineBenchmark(
     {
@@ -71,7 +71,7 @@ for (const spec of sceneCases.filter(item => item.recipe === 'flow' && item.coun
       const frame = compileFrame(spec.create().ir);
       const canvas = createSizedCanvas();
       const ctx = canvas.getContext('2d')!;
-      const fit = sceneFitMatrix(frame.compilation.result.scene.layout, CANVAS_WIDTH, CANVAS_HEIGHT, 1);
+      const fit = calculateSceneFitMatrix(frame.compilation.result.scene.layout, CANVAS_WIDTH, CANVAS_HEIGHT, 1);
       let scene = freshScene(frame.compilation.result.scene);
       return {
         observations: frameCounts(frame),

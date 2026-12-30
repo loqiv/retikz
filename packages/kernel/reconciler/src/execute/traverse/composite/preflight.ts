@@ -1,7 +1,8 @@
+import type { IRClip } from '@retikz/core';
 import { createContractViolationError, guardProviderOutput, resolveClip } from '@retikz/core';
 
 import type { CompileRuntime, CompositeCompileOwner, CompositeReplay, SelectedPlacement } from '../../runtime';
-import { isCompositeOutputHandle } from './handle';
+import { isCompositeOutputHandle, requireOwnedHandle } from './handle';
 import type { PreparedCompositeOutputs, PreparedReplay, PreparedRuntimeOutput } from './types';
 
 /** 预检完整输出树并在成功后消费句柄 */
@@ -22,52 +23,42 @@ export const preflightCompositeOutputs = (
     placements.add(placement);
   };
 
+  const lowerClip = (clip: IRClip | undefined) =>
+    clip === undefined || runtime.context.layoutOnly !== undefined
+      ? undefined
+      : runtime.state.workspace.clipRegistry.lower(
+          resolveClip(clip, {
+            clipRegistry: runtime.env.registries.clipRegistry,
+            irPath: ['clip'],
+          }),
+        );
+
   const visitHandle = (handle: unknown): void => {
-    if (handle === null || typeof handle !== 'object') {
-      throw createContractViolationError(`${owner.label} received an invalid or forged output child.`);
-    }
-
-    const entry = runtime.state.composite.outputChildren.get(handle);
-    if (entry === undefined) {
-      throw createContractViolationError(
-        `${owner.label} received an output child that does not belong to this compile or was forged.`,
-      );
-    }
-
-    if (entry.owner !== owner) {
-      throw createContractViolationError(
-        `${owner.label} received an output child that does not belong to this composite callback.`,
-      );
-    }
+    const entry = requireOwnedHandle(runtime.state.composite.outputChildren, handle, owner, {
+      article: 'an',
+      label: 'output child',
+    });
+    const handleObject = handle as object;
 
     if (entry.used) {
       throw createContractViolationError(`${owner.label} received an output child that was already consumed.`);
     }
 
-    if (preparedOutputs.has(handle)) {
+    if (preparedOutputs.has(handleObject)) {
       throw createContractViolationError(`${owner.label} received the same output child more than once.`);
     }
 
     entriesToConsume.push(entry);
     if (entry.child.kind === 'bound') {
       place(entry.placement ?? entry);
-      preparedOutputs.set(handle, { output: entry.child });
+      preparedOutputs.set(handleObject, { output: entry.child });
       return;
     }
 
     if (entry.child.kind === 'scope') {
       const { props } = entry.child;
-      const clip = guardProviderOutput(owner.label, () => props.clip);
-      const scopeClipPath =
-        clip === undefined || runtime.context.layoutOnly !== undefined
-          ? undefined
-          : runtime.state.workspace.clipRegistry.lower(
-              resolveClip(clip, {
-                clipRegistry: runtime.context.registries.clipRegistry,
-                irPath: ['clip'],
-              }),
-            );
-      preparedOutputs.set(handle, {
+      const scopeClipPath = lowerClip(guardProviderOutput(owner.label, () => props.clip));
+      preparedOutputs.set(handleObject, {
         output: entry.child,
         ...(scopeClipPath === undefined ? {} : { scopeClipPath }),
       });
@@ -77,19 +68,11 @@ export const preflightCompositeOutputs = (
       return;
     }
 
-    preparedOutputs.set(handle, { output: entry.child });
-    const transaction = runtime.state.composite.replayTransactions.get(entry.child.replay);
-    if (transaction === undefined) {
-      throw createContractViolationError(
-        `${owner.label} received a replay token that does not belong to this compile or was forged.`,
-      );
-    }
-
-    if (transaction.owner !== owner) {
-      throw createContractViolationError(
-        `${owner.label} received a replay token that does not belong to this composite callback.`,
-      );
-    }
+    preparedOutputs.set(handleObject, { output: entry.child });
+    const transaction = requireOwnedHandle(runtime.state.composite.replayTransactions, entry.child.replay, owner, {
+      article: 'a',
+      label: 'replay token',
+    });
 
     if (transaction.placement) place(transaction.placement);
     if (transaction.used) {
@@ -104,15 +87,7 @@ export const preflightCompositeOutputs = (
       );
     }
 
-    const wrapperClipPath =
-      entry.child.wrapper?.clip === undefined || runtime.context.layoutOnly !== undefined
-        ? undefined
-        : runtime.state.workspace.clipRegistry.lower(
-            resolveClip(entry.child.wrapper.clip, {
-              clipRegistry: runtime.context.registries.clipRegistry,
-              irPath: ['clip'],
-            }),
-          );
+    const wrapperClipPath = lowerClip(entry.child.wrapper?.clip);
     preparedReplays.set(entry.child.replay, {
       transaction,
       ...(wrapperClipPath === undefined ? {} : { wrapperClipPath }),

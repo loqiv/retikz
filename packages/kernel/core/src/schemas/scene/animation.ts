@@ -192,7 +192,7 @@ const animationTimingSchema = strictObject({
 });
 
 /** 组合属性和值约束，保留属性与关键帧的类型关联 */
-const createAnimationTrackSchema = <TProperty extends ZodType, TValue extends ZodType>(
+const buildAnimationTrackSchema = <TProperty extends ZodType, TValue extends ZodType>(
   property: TProperty,
   value: TValue,
 ) =>
@@ -209,7 +209,7 @@ const createAnimationTrackSchema = <TProperty extends ZodType, TValue extends Zo
 
 /** 元素级声明式动画轨道配置（排除场景根级 `viewBox`） */
 export const ElementAnimationTrackSchema = discriminatedUnion('property', [
-  createAnimationTrackSchema(
+  buildAnimationTrackSchema(
     zodEnum([
       AnimationProperty.Opacity,
       AnimationProperty.FillOpacity,
@@ -218,14 +218,14 @@ export const ElementAnimationTrackSchema = discriminatedUnion('property', [
     ]),
     OpacitySchema,
   ),
-  createAnimationTrackSchema(literal(AnimationProperty.StrokeWidth), StrokeWidthSchema),
-  createAnimationTrackSchema(literal(AnimationProperty.DashOffset), StrokeDashOffsetSchema),
-  createAnimationTrackSchema(zodEnum([AnimationProperty.Fill, AnimationProperty.Stroke]), CssColorSchema),
-  createAnimationTrackSchema(zodEnum(AnimationTransformProperty), number()),
+  buildAnimationTrackSchema(literal(AnimationProperty.StrokeWidth), StrokeWidthSchema),
+  buildAnimationTrackSchema(literal(AnimationProperty.DashOffset), StrokeDashOffsetSchema),
+  buildAnimationTrackSchema(zodEnum([AnimationProperty.Fill, AnimationProperty.Stroke]), CssColorSchema),
+  buildAnimationTrackSchema(zodEnum(AnimationTransformProperty), number()),
 ]).describe('Declarative element animation track with property-specific keyframe values and shared timing.');
 
 /** 场景根级镜头动画轨道配置（仅允许 `viewBox`） */
-export const SceneAnimationTrackSchema = createAnimationTrackSchema(
+export const SceneAnimationTrackSchema = buildAnimationTrackSchema(
   literal(AnimationProperty.ViewBox),
   animationViewBoxSchema,
 ).describe('Declarative scene-root camera animation track animating the viewBox.');

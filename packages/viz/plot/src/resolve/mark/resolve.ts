@@ -1,8 +1,7 @@
 import type { DataRecord, DataView } from '@retikz/data';
 
-import type { InputMarkInstance } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { AnyMarkDefinition } from '../../providers';
+import type { AnyMarkDefinition, InputMarkInstance } from '../../providers';
 import type { IRPlotMark, PlotMark } from '../../schemas';
 import { collectMarkFields, createFieldCollector } from './fields';
 

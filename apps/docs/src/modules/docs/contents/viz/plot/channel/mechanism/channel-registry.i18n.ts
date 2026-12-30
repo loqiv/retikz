@@ -1,40 +1,43 @@
 import type { Lang } from '@/i18n';
 
-/** 注册表两种访问方式的双语文案 */
+/** 通道与图元下沉两张注册表的双语文案 */
 export const channelRegistryI18n: Record<
   Lang,
   {
-    index: string;
-    list: string;
+    channelRegistry: string;
+    lowerRegistry: string;
     sizeLegend: string;
     opacityLegend: string;
-    point: string;
-    path: string;
-    lookup: string;
-    node: string;
-    pathKind: string;
+    pointBuiltin: string;
+    customLower: string;
+    pathBuiltin: string;
+    pointLower: string;
+    pathLower: string;
+    evaluateFlow: string;
   }
 > = {
   zh: {
-    index: '名称索引：图例查询形态',
-    list: '完整列表：图元按 kind 筛选（节选）',
-    sizeLegend: '大小图例：size',
-    opacityLegend: '透明度图例：ramp',
-    point: '点：写入节点属性',
-    path: '线：写入路径属性',
-    lookup: '按名称读取 legend',
-    node: '选择 node',
-    pathKind: '选择 path',
+    channelRegistry: '纯通道注册表（1:1 唯一键）',
+    lowerRegistry: 'MarkLower 注册表（内置与外部一等公民）',
+    sizeLegend: '大小图例：legendForm = size',
+    opacityLegend: '透明度图例：legendForm = ramp',
+    pointBuiltin: 'point / interval（内置）',
+    customLower: '自定义 patch / replace',
+    pathBuiltin: 'path / link（内置）',
+    pointLower: '节点类下沉：写入节点与标签属性',
+    pathLower: '路径类下沉：写入路径与标签属性',
+    evaluateFlow: 'evaluate',
   },
   en: {
-    index: 'Name index: legend form lookup',
-    list: 'Full list: filter by kind (excerpt)',
-    sizeLegend: 'Size legend: size',
-    opacityLegend: 'Opacity legend: ramp',
-    point: 'Point: node properties',
-    path: 'Line: path properties',
-    lookup: 'Read legend by name',
-    node: 'Select node',
-    pathKind: 'Select path',
+    channelRegistry: 'Pure channel registry (1:1 unique key)',
+    lowerRegistry: 'MarkLower registry (built-in & custom)',
+    sizeLegend: 'Size legend: legendForm = size',
+    opacityLegend: 'Opacity legend: legendForm = ramp',
+    pointBuiltin: 'point / interval (built-in)',
+    customLower: 'Custom patch / replace',
+    pathBuiltin: 'path / link (built-in)',
+    pointLower: 'Node lowering: node & label properties',
+    pathLower: 'Path lowering: path & label properties',
+    evaluateFlow: 'evaluate',
   },
 };

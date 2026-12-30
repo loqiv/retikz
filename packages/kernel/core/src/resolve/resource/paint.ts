@@ -7,7 +7,7 @@ import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
 import type { IRPaint, IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
 import { parseProviderPayload } from '../provider';
-import { resolveContextualColor } from '../style';
+import { resolveContextualPaintValue } from '../style';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken, resolveStrokeToken } from '../theme-tokens';
 import { resolvePatternBaseStyle, resolvePatternLineStyle } from './pattern';
@@ -31,14 +31,14 @@ type PaintResolveContext = Readonly<{
   theme?: CanonicalTheme;
 }>;
 
-const effectiveThemeOf = (context: PaintResolveContext): CanonicalTheme => context.theme ?? DEFAULT_CANONICAL_THEME;
+/** 解析图案与渐变填充所需的归一化环境与当前字段路径 */
+type NormalizedPaintResolveContext = Required<PaintResolveContext>;
 
 const materializeGradientSpec = (
   spec: Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }>,
-  context: PaintResolveContext,
+  theme: CanonicalTheme,
+  basePath: PropertyPath,
 ): Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }> => {
-  const theme = effectiveThemeOf(context);
-  const basePath = context.irPath ?? [];
   let nextStops: Array<(typeof spec.stops)[number]> | undefined;
   for (let index = 0; index < spec.stops.length; index += 1) {
     const stop = spec.stops[index];
@@ -58,11 +58,10 @@ const materializeGradientSpec = (
 /** 查找图案定义，校验专属参数，确定尺寸并解析基础线型与所有 Token 引用 */
 const resolvePattern = (
   spec: IRPatternPaint,
-  context: PaintResolveContext,
+  context: NormalizedPaintResolveContext,
   activePatternSet: Set<IRPatternPaint>,
 ): { spec: IRPatternPaint; pattern: PatternResolution } => {
-  const theme = effectiveThemeOf(context);
-  const basePath = context.irPath ?? [];
+  const { theme, irPath: basePath } = context;
   const definition = requireProviderDefinition(context.patternRegistry, spec.shape);
   const rawSize = spec.size ?? definition.defaultSize ?? DEFAULT_PATTERN_SIZE;
   const params: JsonObject = parseProviderPayload({
@@ -100,13 +99,11 @@ const resolvePattern = (
       if (paint === undefined) return undefined;
       const channelPath = [...basePath, channel];
       return resolvePaint(
-        typeof paint === 'number' || typeof paint === 'string'
-          ? resolveContextualColor(paint, {
-              masterColor: color,
-              theme,
-              fieldPath: channelPath,
-            })
-          : paint,
+        resolveContextualPaintValue(paint, {
+          masterColor: color,
+          theme,
+          fieldPath: channelPath,
+        }),
         { ...context, irPath: channelPath },
         ancestors,
       );
@@ -148,20 +145,40 @@ export const resolvePaint = (
   ancestors?: Set<IRPatternPaint>,
 ): string | PaintResolution | undefined => {
   if (paint === undefined) return undefined;
-  const theme = effectiveThemeOf(context);
-  if (typeof paint === 'string') return resolveColorToken(paint, theme.tokens, context.irPath ?? []);
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  const irPath = context.irPath ?? [];
+  if (typeof paint === 'string') return resolveColorToken(paint, theme.tokens, irPath);
 
   if (paint.kind === 'image') return { kind: 'paint', spec: paint };
-  if (paint.kind !== 'pattern') return { kind: 'paint', spec: materializeGradientSpec(paint, context) };
+  if (paint.kind !== 'pattern') return { kind: 'paint', spec: materializeGradientSpec(paint, theme, irPath) };
 
   const activePatternSet = ancestors ?? new Set<IRPatternPaint>();
   if (activePatternSet.has(paint))
     throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Cyclic pattern paint dependency');
   activePatternSet.add(paint);
   try {
-    const resolved = resolvePattern(paint, context, activePatternSet);
+    const resolved = resolvePattern(
+      paint,
+      { patternRegistry: context.patternRegistry, round: context.round, theme, irPath },
+      activePatternSet,
+    );
     return { kind: 'paint', spec: resolved.spec, pattern: resolved.pattern };
   } finally {
     activePatternSet.delete(paint);
   }
 };
+
+/** 仅对结构化绘制资源（渐变/图案/图片）调用 `resolvePaint`，已完成标量解析的通道直接透传而不分配路径数组 */
+export const resolveStructuredPaint = (
+  paint: string | IRPaint | undefined,
+  context: NormalizedPaintResolveContext,
+  channel: 'fill' | 'stroke',
+): string | PaintResolution | undefined =>
+  paint === undefined || typeof paint === 'string'
+    ? paint
+    : resolvePaint(paint, {
+        patternRegistry: context.patternRegistry,
+        round: context.round,
+        theme: context.theme,
+        irPath: [...context.irPath, 'style', channel],
+      });

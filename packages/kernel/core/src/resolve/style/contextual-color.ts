@@ -3,7 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRContextualColor } from '../../schemas';
+import type { IRContextualColor, IRPaintValue } from '../../schemas';
 import type { PlainCssColorValue } from '../../shared';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken } from '../theme-tokens';
@@ -80,3 +80,10 @@ export const resolveContextualColor = (
     );
   }
 };
+
+/** 将字符串颜色 Token 或数值颜色权重解析为静态颜色，复杂绘制资源（渐变/图案/图片）原样留交 `resolvePaint` */
+export const resolveContextualPaintValue = (
+  value: IRPaintValue | undefined,
+  context: ContextualColorResolveContext,
+): PlainCssColorValue | Exclude<IRPaintValue, string | number> | undefined =>
+  typeof value === 'number' || typeof value === 'string' ? resolveContextualColor(value, context) : value;

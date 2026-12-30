@@ -22,7 +22,7 @@ import type { CompileOwnerKey } from '../../provenance';
 import type { CompositeReplayTransaction, CompileRuntime } from '../../runtime';
 import type { PendingPathEmission } from '../leaf';
 import type { ScopeExecutionSteps } from '../scope';
-import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
+import type { SubtreeCompileContext, SubtreeCompileFrame } from '../subtree';
 
 /** 延迟路径的图元占位标识 */
 export const PATH_PLACEHOLDER = 'path-placeholder';
@@ -42,24 +42,22 @@ export type RetainedProbeOutput = {
   /** 重放时只需重新放置已有局部产物 */
   localPlacement: boolean;
   visualBounds: Readonly<BoundsRect> | undefined;
-  contribution: Omit<CompositeReplayTransaction, 'owner' | 'originOccurrence'>;
+  contribution: Omit<CompositeReplayTransaction, 'originOccurrence'>;
 };
 
 /** 局部坐标系块复用调度的结构化请求 */
 export type CompositeBlockDispatchRequest = {
   runtime: CompileRuntime;
   output: TreeOutputState;
-  frame: SubtreeCompileRuntime;
+  frame: SubtreeCompileFrame;
   occurrence: CompileOccurrenceLocator;
   input: ReadonlyArray<unknown>;
-  compile: (frame: SubtreeCompileRuntime) => void;
+  compile: (frame: SubtreeCompileFrame) => void;
   page?: object;
 };
 
 /** 增量驱动按生成位置选择基础阶段；遍历器仍负责发布、命名与排序 */
 export type CompositeElementDispatcher = {
-  // 嵌套作者只发布不可写的 id 集合，不共享声明基线
-  publishNestedIds?: (occurrence: CompileOccurrenceLocator, ids: ReadonlyMap<string, number>) => void;
   /** 将本轮位置关联到同父稳定身份；公开来源始终使用原位置 */
   identify: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
   /** 在已闭合的局部坐标系中复用绘制与名称发布，未命中时按原顺序求值 */

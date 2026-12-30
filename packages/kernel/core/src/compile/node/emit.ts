@@ -4,7 +4,7 @@ import { RAD_TO_DEG } from '@retikz/math';
 import type { ScenePrimitive } from '../../contract';
 import type { CanonicalNode } from '../../resolve';
 import { hasPreparedOverall, partitionGroupElementAnimations } from '../_shared';
-import { emitCompiledNodeText, buildNodeTextStyle } from './content';
+import { emitCompiledNodeText } from './content';
 import { emitNodeLabelPrimitives, calculateNodeLabelExtentPoints } from './label';
 import { emitNodeShapePrimitives } from './shape';
 import type { CompiledNode, NodeCompileContext, NodeEmitOutput, PreparedNodeEmit } from './types';
@@ -92,7 +92,7 @@ export const emitNode = (
   const drawing = {
     frame:
       prepared?.frame ?? emitNodeShapePrimitives(overall.geometry.rect, canon.style, canon.shape, round, registerPaint),
-    content: prepared?.content ?? emitCompiledNodeText(overall, buildNodeTextStyle(canon), context),
+    content: prepared?.content ?? emitCompiledNodeText(overall, canon, context),
     labels: (overall.labels ?? []).map(
       (_, index) => prepared?.labels?.[index]?.overall ?? emitNodeLabelPrimitives(overall, canon, index, context),
     ),

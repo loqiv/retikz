@@ -78,11 +78,11 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
       registry,
       positionScalePolicies,
     });
-    expect(position.coordinate(5)).toBe(50);
+    expect(position.map(5)).toBe(50);
     expect(position.ticks(2).values).toEqual([0, 5, 10]);
     const resized = rebuildPositionScale(position, [0, 200]);
-    expect(position.coordinate(5)).toBe(50);
-    expect(resized.coordinate(5)).toBe(100);
+    expect(position.map(5)).toBe(50);
+    expect(resized.map(5)).toBe(100);
     expect(mathematical.resolve({ values: [], range: [0, 1] }, { maximum: 10 }).map(5)).toBe(0.5);
   });
 
@@ -95,6 +95,12 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
       assertBaselineScaleCompatible('scaled-unit', [{ type: 'point', encodings: {} }], {
         registry,
         positionScalePolicies,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], {
+        registry,
+        positionScalePolicies: { 'scaled-unit': { continuity: 'continuous' } },
       }),
     ).not.toThrow();
   });
@@ -112,7 +118,7 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
       registry,
       positionScalePolicies,
     });
-    expect(positionY.coordinate(5)).toBe(50);
+    expect(positionY.map(5)).toBe(50);
     expect(() =>
       resolvePositionScale({ type: 'linear', name: 'x' }, [0, 10], [0, 100], {
         registry,
@@ -142,7 +148,7 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
       registry,
       positionScalePolicies,
     });
-    expect(position.coordinate(5)).toBe(50);
+    expect(position.map(5)).toBe(50);
     expect(() => position.ticks(5)).toThrow(/does not provide ticks/);
   });
 
@@ -160,8 +166,8 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
       registry,
       positionScalePolicies,
     });
-    expect(position.coordinate(null)).toBeNaN();
-    expect(() => position.coordinate(5)).toThrow(/must produce finite numbers/);
+    expect(position.map(null)).toBeNaN();
+    expect(() => position.map(5)).toThrow(/must produce finite numbers/);
   });
 });
 
@@ -311,7 +317,7 @@ describe('比例尺注册表与通道/位置分派契约', () => {
       registry,
       positionScalePolicies: dualPolicies,
     });
-    expect(pos.coordinate(0.5)).toBe(50);
+    expect(pos.map(0.5)).toBe(50);
     const col = resolveChannelScale({ type: 'dual-cap', name: 'c' }, ['a', 'b'], channelCtx(), {
       registry,
       positionScalePolicies: dualPolicies,

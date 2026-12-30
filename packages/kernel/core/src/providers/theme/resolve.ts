@@ -23,16 +23,16 @@ import type {
 } from '../../shared';
 import {
   BACKGROUND_COLOR_KEYS,
-  BUILTIN_COLOR_TOKEN_REFS,
   DEFAULT_SHADOW_COLOR,
   EMPHASIS_COLOR_KEYS,
   FOREGROUND_COLOR_KEYS,
   SHADOW_TOKEN_KEYS,
   STATUS_COLOR_KEYS,
   ThemeMode,
-  formatInvalidPaletteTokenMessage,
+  collectColorTokenCandidates,
   formatInvalidTokenMessage,
-  parsePaletteTokenRef,
+  lookupResolvedColorToken,
+  resolvePaletteTokenRef,
 } from '../../shared';
 import { BUILTIN_DARK_TOKENS, BUILTIN_LIGHT_TOKENS, FULL_CORNER_RADIUS } from './builtin';
 
@@ -172,35 +172,8 @@ const freezePalettes = (
   return Object.freeze(out) as ResolvedThemePaletteTokens;
 };
 
-const resolvePaletteRef = (ref: string, palettes: ResolvedThemePaletteTokens, fieldPath: PropertyPath): string => {
-  const parsed = parsePaletteTokenRef(ref);
-  if (parsed === null) {
-    const paletteNames = Object.keys(palettes).sort();
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Resolve,
-      `Invalid palette token '${ref}' at '${formatPropertyPath(fieldPath)}'. Expected '$palette.<name>.<index>' with a non-negative integer index. Available palettes: ${paletteNames.join(', ')}.`,
-      { details: { fieldPath, token: ref, availablePalettes: paletteNames } },
-    );
-  }
-  const { name, index, indexText } = parsed;
-  if (!Object.hasOwn(palettes, name)) {
-    const paletteNames = Object.keys(palettes).sort();
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Resolve,
-      formatInvalidPaletteTokenMessage(ref, name, indexText, paletteNames, { location: formatPropertyPath(fieldPath) }),
-      { details: { fieldPath, token: ref, availablePalettes: paletteNames } },
-    );
-  }
-  const list = palettes[name];
-  if (index >= list.length) {
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Resolve,
-      `Palette index out of range for '${ref}' at '${formatPropertyPath(fieldPath)}': palette '${name}' has ${list.length} color(s) (valid indices: 0..${list.length - 1}).`,
-      { details: { fieldPath, token: ref, palette: name, index, length: list.length } },
-    );
-  }
-  return list[index];
-};
+const resolvePaletteRef = (ref: string, palettes: ResolvedThemePaletteTokens, fieldPath: PropertyPath): string =>
+  resolvePaletteTokenRef(ref, ref, palettes, fieldPath, RetikzCoreErrorCode.Resolve);
 
 /** 合并全部 light/dark/来源层后，一次性展开 color 域内的别名引用与循环依赖检测 */
 const expandMergedColors = (
@@ -257,12 +230,7 @@ const expandMergedColors = (
 
     const raw = rawMap.get(tokenKey);
     if (raw === undefined) {
-      const allColorCandidates = [
-        ...BUILTIN_COLOR_TOKEN_REFS,
-        ...Object.keys(mergedColor.custom ?? {})
-          .sort()
-          .map(key => `$color.custom.${key}`),
-      ];
+      const allColorCandidates = collectColorTokenCandidates(mergedColor.custom);
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Resolve,
         formatInvalidTokenMessage('color', tokenKey, allColorCandidates, { location: formatPropertyPath(originPath) }),
@@ -331,29 +299,10 @@ const lookupExpandedColor = (
   if (!trimmed.startsWith('$')) return ref;
   if (trimmed.startsWith('$palette.')) return resolvePaletteRef(trimmed, palettes, fieldPath);
 
-  if (trimmed.startsWith('$color.foreground.')) {
-    const key = trimmed.slice('$color.foreground.'.length) as ThemeForegroundColorKey;
-    if (Object.hasOwn(colors.foreground, key)) return colors.foreground[key];
-  } else if (trimmed.startsWith('$color.background.')) {
-    const key = trimmed.slice('$color.background.'.length) as ThemeBackgroundColorKey;
-    if (Object.hasOwn(colors.background, key)) return colors.background[key];
-  } else if (trimmed.startsWith('$color.emphasis.')) {
-    const key = trimmed.slice('$color.emphasis.'.length) as ThemeEmphasisColorKey;
-    if (Object.hasOwn(colors.emphasis, key)) return colors.emphasis[key];
-  } else if (trimmed.startsWith('$color.status.')) {
-    const key = trimmed.slice('$color.status.'.length) as ThemeStatusColorKey;
-    if (Object.hasOwn(colors.status, key)) return colors.status[key];
-  } else if (trimmed.startsWith('$color.custom.')) {
-    const key = trimmed.slice('$color.custom.'.length);
-    if (Object.hasOwn(colors.custom, key)) return colors.custom[key];
-  }
+  const found = lookupResolvedColorToken(trimmed, colors);
+  if (found !== undefined) return found;
 
-  const candidates = [
-    ...BUILTIN_COLOR_TOKEN_REFS,
-    ...Object.keys(colors.custom)
-      .sort()
-      .map(key => `$color.custom.${key}`),
-  ];
+  const candidates = collectColorTokenCandidates(colors.custom);
   throw new RetikzCoreError(
     RetikzCoreErrorCode.Resolve,
     formatInvalidTokenMessage('color', ref, candidates, { location: formatPropertyPath(fieldPath) }),

@@ -7,7 +7,7 @@ import {
 } from '@retikz/core';
 import { DataTransformDeclarationSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
-import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
+import { JsonObjectSchema, NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, ZodType } from 'zod';
 import { array, boolean, strictObject, string, union } from 'zod';
 
@@ -49,6 +49,19 @@ export const AnchorIdSchema = union([
   }),
 ]).describe('Mark-scoped stable anchor id rule for generated core Node / Coordinate ids');
 
+/** 图元下沉器引用：可为注册名称简写，或带 JSON 静态参数的严格对象 */
+export const MarkLowerReferenceSchema = union([
+  NonBlankStringSchema,
+  strictObject({
+    name: NonBlankStringSchema.describe('Registered MarkLowerDefinition name'),
+    params: JsonObjectSchema.optional().describe(
+      'Optional JSON-serializable parameters passed to custom MarkLowerDefinition; rejected for built-in mark lower names',
+    ),
+  }),
+]).describe(
+  'Optional mark lowering definition reference resolved from definitions.markLowers (built-in names: point, interval, path, link)',
+);
+
 /** 构造宿主图元标签的单条/多条联合校验器（支持字符串简写与非空标签列表） */
 export const createMarkLabelListSchema = <TSchema extends ZodType>(entrySchema: TSchema, description: string) =>
   union([string(), entrySchema, array(union([string(), entrySchema])).min(1)]).describe(description);
@@ -73,6 +86,9 @@ export const markBase = {
   ),
   coordinateView: NonBlankStringSchema.optional().describe(
     'Coordinate view id this mark is projected through; omit to use the plot composition default view',
+  ),
+  lower: MarkLowerReferenceSchema.optional().describe(
+    'Optional registered mark lowering definition name or { name, params } reference; defaults to the built-in lowerer for mark.type',
   ),
   transforms: array(DataTransformDeclarationSchema)
     .optional()
@@ -127,6 +143,9 @@ export const MarkPathLabelListSchema = createMarkLabelListSchema(
 
 /** 图元锚点标识规则配置 */
 export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;
+
+/** 图元下沉器序列化引用（字符串名称或 `{ name, params? }` 对象） */
+export type IRPlotMarkLowerReference = ZodInfer<typeof MarkLowerReferenceSchema>;
 
 /** 与 Core NodeLabelSchema 对齐的宿主数据项标签配置 */
 export type IRPlotMarkNodeLabel = ZodInfer<typeof MarkNodeLabelSchema>;

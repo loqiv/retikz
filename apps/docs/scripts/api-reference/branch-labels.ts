@@ -101,16 +101,40 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'point', field: 'type', type: "'point'", label: { zh: '分类点位', en: 'Category points' } },
     { value: 'custom', field: 'params', label: { zh: '自定义', en: 'Custom' } },
   ],
+  '@retikz/plot#CoordinateRoles': [
+    {
+      value: '1d',
+      field: 'x',
+      label: { zh: '一维（x）', en: '1D (x)' },
+      and: [
+        { field: 'y', type: 'never' },
+        { field: 'z', type: 'never' },
+      ],
+    },
+    {
+      value: '2d',
+      field: 'y',
+      type: 'CoordinateRoleCapability',
+      label: { zh: '二维（x, y）', en: '2D (x, y)' },
+      and: [{ field: 'z', type: 'never' }],
+    },
+    {
+      value: '3d',
+      field: 'z',
+      type: 'CoordinateRoleCapability',
+      label: { zh: '三维（x, y, z）', en: '3D (x, y, z)' },
+    },
+  ],
   '@retikz/plot#CellGeometry': [
     { value: 'rect', field: 'kind', type: "'rect'", label: { zh: '矩形', en: 'Rectangle' } },
     { value: 'sector', field: 'kind', type: "'sector'", label: { zh: '环形扇区', en: 'Annular sector' } },
     { value: 'contour', field: 'kind', type: "'contour'", label: { zh: '轮廓', en: 'Contour' } },
   ],
-  '@retikz/plot#PositionAdjustmentDefinition': [
+  '@retikz/plot#AdjustmentDefinition': [
     { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
     { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
   ],
-  '@retikz/plot#AnyPositionAdjustmentDefinition': [
+  '@retikz/plot#AnyAdjustmentDefinition': [
     { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
     { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
   ],
@@ -166,6 +190,41 @@ export const apiReferenceBranchLabels: Readonly<
       required: true,
       label: { zh: '通用视觉通道', en: 'General visual channel' },
     },
+  ],
+  '@retikz/plot#PatchMarkLowerDefinition': [
+    {
+      value: 'node',
+      field: 'marks',
+      type: 'NonEmptyReadonlyArray<NodePlotMark>',
+      label: { zh: '节点宿主', en: 'Node host' },
+    },
+    {
+      value: 'path',
+      field: 'marks',
+      type: 'NonEmptyReadonlyArray<PathPlotMark>',
+      label: { zh: '路径宿主', en: 'Path host' },
+    },
+    {
+      value: 'all',
+      field: 'marks',
+      type: 'NonEmptyReadonlyArray<PlotMark>',
+      label: { zh: '节点与路径双宿主', en: 'Node and path hosts' },
+    },
+  ],
+  '@retikz/plot#ReplaceMarkLowerDefinition': [
+    { value: 'point', field: 'mark', type: 'typeof PlotMark.Point', label: { zh: '点图元', en: 'Point mark' } },
+    {
+      value: 'interval',
+      field: 'mark',
+      type: 'typeof PlotMark.Interval',
+      label: { zh: '区间图元', en: 'Interval mark' },
+    },
+    { value: 'path', field: 'mark', type: 'typeof PlotMark.Path', label: { zh: '路径图元', en: 'Path mark' } },
+    { value: 'link', field: 'mark', type: 'typeof PlotMark.Link', label: { zh: '链接图元', en: 'Link mark' } },
+  ],
+  '@retikz/plot#MarkLowerPathPatchContext': [
+    { value: 'path', field: 'segmentIndex', required: true, label: { zh: '路径分段', en: 'Path segment' } },
+    { value: 'link', field: 'itemIndex', required: true, label: { zh: '连线数据项', en: 'Link datum' } },
   ],
   '@retikz/plot#FieldChannel': [
     { value: 'binding', field: 'value', required: false, label: { zh: '编码绑定', en: 'Encoding binding' } },

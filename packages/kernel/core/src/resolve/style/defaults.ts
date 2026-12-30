@@ -44,7 +44,13 @@ export const resolveDefaultPositionDistance = (
   return resolveSpacingToken(raw, (theme?.tokens ?? getDefaultCoreThemeTokens(ThemeMode.Light)).spacing, fieldPath);
 };
 
-const applyStyleDefaults = (
+/**
+ * 将一份稀疏 `IRStyleDefaults` 补丁按通道合并到规范化 `MergedStyleDefaults` 上
+ * @param base 基础规范化默认样式通道
+ * @param patch 稀疏图元默认样式覆写（不含 `reset`）
+ * @returns 合并后的规范化默认样式通道；`patch` 省略时返回 `base ?? EMPTY_STYLE_DEFAULTS`
+ */
+export const mergeStyleDefaults = (
   base: MergedStyleDefaults | undefined,
   patch: IRStyleDefaults | undefined,
 ): MergedStyleDefaults => {
@@ -124,27 +130,14 @@ const freezeDefaults = (defaults: MergedStyleDefaults): MergedStyleDefaults => {
 };
 
 const DEFAULT_CORE_THEME_DEFAULTS: MergedStyleDefaults = freezeDefaults(
-  applyStyleDefaults(EMPTY_STYLE_DEFAULTS, BUILTIN_DEFAULTS),
+  mergeStyleDefaults(EMPTY_STYLE_DEFAULTS, BUILTIN_DEFAULTS),
 );
-
-/**
- * 将一份稀疏 `IRStyleDefaults` 补丁按通道合并到规范化 `MergedStyleDefaults` 上
- * @param base 基础规范化默认样式通道
- * @param patch 稀疏图元默认样式覆写（不含 `reset`）
- * @returns 合并后的规范化默认样式通道；`patch` 省略时返回 `base ?? EMPTY_STYLE_DEFAULTS`
- */
-export const mergeStyleDefaults = (
-  base: MergedStyleDefaults | undefined,
-  patch: IRStyleDefaults | undefined,
-): MergedStyleDefaults => applyStyleDefaults(base, patch);
 
 /** 将两份已规范化的 `MergedStyleDefaults` 合并（如 `theme.defaults` + `scopeDefaults`），无覆写通道零拷贝复用 */
 export const mergeMergedStyleDefaults = (
   base: MergedStyleDefaults,
   override: MergedStyleDefaults,
-  reusableNode?: MergedStyleDefaults['node'],
-  reusablePath?: MergedStyleDefaults['path'],
-  reusablePosition?: MergedStyleDefaults['position'],
+  reusable?: MergedStyleDefaults,
 ): MergedStyleDefaults => {
   if (
     override === EMPTY_STYLE_DEFAULTS ||
@@ -158,8 +151,8 @@ export const mergeMergedStyleDefaults = (
     return override;
 
   const position =
-    reusablePosition !== undefined
-      ? reusablePosition
+    reusable?.position !== undefined
+      ? reusable.position
       : override.position === undefined
         ? base.position
         : base.position === undefined
@@ -167,8 +160,8 @@ export const mergeMergedStyleDefaults = (
           : mergeDefinedProperties([base.position, override.position]);
 
   const node =
-    reusableNode !== undefined
-      ? reusableNode
+    reusable?.node !== undefined
+      ? reusable.node
       : override.node === undefined
         ? base.node
         : base.node === undefined
@@ -192,8 +185,8 @@ export const mergeMergedStyleDefaults = (
             })();
 
   const path =
-    reusablePath !== undefined
-      ? reusablePath
+    reusable?.path !== undefined
+      ? reusable.path
       : override.path === undefined
         ? base.path
         : base.path === undefined
@@ -349,8 +342,8 @@ export const getDefaultCoreThemeDefaults = (): MergedStyleDefaults => DEFAULT_CO
 export const resolveCoreThemeDefaults = (external?: IRStyleDefaults, inline?: IRStyleDefaults): MergedStyleDefaults => {
   if (external === undefined && inline === undefined) return DEFAULT_CORE_THEME_DEFAULTS;
   let merged = DEFAULT_CORE_THEME_DEFAULTS;
-  if (external !== undefined) merged = applyStyleDefaults(merged, external);
-  if (inline !== undefined) merged = applyStyleDefaults(merged, inline);
+  if (external !== undefined) merged = mergeStyleDefaults(merged, external);
+  if (inline !== undefined) merged = mergeStyleDefaults(merged, inline);
   return freezeDefaults(merged);
 };
 
@@ -388,5 +381,5 @@ export const mergeScopeDefaults = (
       : trimmedParent;
   }
 
-  return applyStyleDefaults(trimmedParent, stylePatch);
+  return mergeStyleDefaults(trimmedParent, stylePatch);
 };

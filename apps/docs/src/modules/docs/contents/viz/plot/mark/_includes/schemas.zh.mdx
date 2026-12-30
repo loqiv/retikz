@@ -14,17 +14,14 @@
   }}
 />
 
-## PositionAdjustmentOperationSchema
+## AdjustmentOperationSchema
+
+<ZodSchema name="AdjustmentOperationSchema" description="内置 jitter 或运行时 Definition 校验的自定义位置调整联合。" />
+
+## JitterAdjustmentSchema
 
 <ZodSchema
-  name="PositionAdjustmentOperationSchema"
-  description="内置 jitter 或运行时 Definition 校验的自定义位置调整联合。"
-/>
-
-## JitterPositionAdjustmentSchema
-
-<ZodSchema
-  name="JitterPositionAdjustmentSchema"
+  name="JitterAdjustmentSchema"
   description="位置比例尺映射后、坐标投影前执行的确定性 role-space jitter。"
   descriptions={{
     kind: '内置位置调整判别值 jitter。',
@@ -56,11 +53,11 @@
   descriptions={{ kind: '比例形式判别值 ratio。', value: '离散 step 的 0 到 1 比例。' }}
 />
 
-## CustomPositionAdjustmentSchema
+## CustomAdjustmentSchema
 
 <ZodSchema
-  name="CustomPositionAdjustmentSchema"
-  description="由运行时 PositionAdjustmentDefinition 校验与执行的开放 JSON operation。"
+  name="CustomAdjustmentSchema"
+  description="由运行时 AdjustmentDefinition 校验与执行的开放 JSON operation。"
   descriptions={{ kind: '已注册的自定义 adjustment key，不得与内置 jitter 冲突。' }}
 />
 

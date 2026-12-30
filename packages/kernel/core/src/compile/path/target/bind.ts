@@ -7,24 +7,16 @@ import type { CanonicalPathStep, PathResolution } from '../../../resolve';
 import type { IRPosition, IRTarget } from '../../../schemas';
 import type { BoundPathResolution, PathCompileContext, PathTargetResolver, TargetResolution } from '../types';
 
-/** 通过调用方提供的解析器读取目标的局部坐标，无法解析时返回 null */
-const pointOfTarget = (
-  target: IRTarget,
-  resolver: PathTargetResolver | undefined,
-  scopeChain: ReadonlyArray<Transform>,
-): IRPosition | null => resolver?.pointOfTarget(target, scopeChain) ?? null;
-
 /** 优先获取目标的完整绑定；未提供绑定时读取坐标 */
 const bindTarget = (
   target: IRTarget,
   resolver: PathTargetResolver | undefined,
   scopeChain: ReadonlyArray<Transform>,
-): TargetResolution => {
-  const bound = resolver?.bindTarget?.(target, scopeChain);
-  if (bound !== null && bound !== undefined) return bound;
-
-  return { target, point: pointOfTarget(target, resolver, scopeChain) };
-};
+): TargetResolution =>
+  resolver?.bindTarget?.(target, scopeChain) ?? {
+    target,
+    point: resolver?.pointOfTarget(target, scopeChain) ?? null,
+  };
 
 /** 叠加相对目标偏移并拦截非有限结果 */
 const addFiniteRelativeOffset = (base: IRPosition, delta: IRPosition): IRPosition => {
@@ -34,6 +26,14 @@ const addFiniteRelativeOffset = (base: IRPosition, delta: IRPosition): IRPositio
     throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Relative path target evaluated to a non-finite position.');
   }
   return [x, y];
+};
+
+/** 展开非延迟阶段的相对目标，否则原样保留 */
+const resolveRelativeStepTarget = (target: IRTarget, base: IRPosition | null, deferRelative: boolean): IRTarget => {
+  if (deferRelative || Array.isArray(target)) return target;
+  if ('relative' in target) return addFiniteRelativeOffset(base ?? [0, 0], target.relative);
+  if ('relativeAccumulate' in target) return addFiniteRelativeOffset(base ?? [0, 0], target.relativeAccumulate);
+  return target;
 };
 
 /** 解析路径步骤中可确定的目标坐标并按字段路径登记；普通相对目标不更新基点、累积相对目标更新基点，经过轴向线或平滑步骤后保留给游标处理 */
@@ -51,16 +51,12 @@ const bindPathStepTargets = (
   let deferRelative = false;
   const out: Array<CanonicalPathStep> = [];
 
-  const bindStepTarget = (target: IRTarget, key: string): { value: IRTarget; binding: TargetResolution } => {
-    let value = target;
-    if (!deferRelative && !Array.isArray(target)) {
-      if ('relative' in target) {
-        value = addFiniteRelativeOffset(previous ?? [0, 0], target.relative);
-      } else if ('relativeAccumulate' in target) {
-        value = addFiniteRelativeOffset(previous ?? [0, 0], target.relativeAccumulate);
-      }
-    }
-
+  const bindStepTarget = (
+    target: IRTarget,
+    key: string,
+    base: IRPosition | null = previous,
+  ): { value: IRTarget; binding: TargetResolution } => {
+    const value = resolveRelativeStepTarget(target, base, deferRelative);
     const binding = bindTarget(value, resolver, scopeChain);
     targets.set(key, binding);
 
@@ -94,21 +90,8 @@ const bindPathStepTargets = (
       let smoothPrevious: IRPosition | null = previous;
       const pointsKey = `${childrenKey},${index},"points",`;
       const points = step.points.map((target, pointIndex) => {
-        const key = `${pointsKey}${pointIndex}]`;
-        let value: IRTarget = target;
-        if (!deferRelative && !Array.isArray(target)) {
-          if ('relative' in target) {
-            value = addFiniteRelativeOffset(smoothPrevious ?? [0, 0], target.relative);
-          } else if ('relativeAccumulate' in target) {
-            value = addFiniteRelativeOffset(smoothPrevious ?? [0, 0], target.relativeAccumulate);
-          }
-        }
-
-        const binding = bindTarget(value, resolver, scopeChain);
-        targets.set(key, binding);
-        const point = binding.point;
-        if (point && (Array.isArray(target) || !('relative' in target))) smoothPrevious = point;
-
+        const { value, binding } = bindStepTarget(target, `${pointsKey}${pointIndex}]`, smoothPrevious);
+        if (binding.point && (Array.isArray(target) || !('relative' in target))) smoothPrevious = binding.point;
         return value;
       });
       previous = smoothPrevious;

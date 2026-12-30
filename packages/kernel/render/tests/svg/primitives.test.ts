@@ -2,8 +2,8 @@ import type { GroupPrimitive, PathPrimitive, RectPrimitive, Scene, ScenePrimitiv
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../src/svg';
-import { buildSvgDocument, renderToSvgString } from '../../src/svg';
-import { buildPrimitive } from '../../src/svg/emit/primitives';
+import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../../src/svg';
+import { buildPrimitiveNode } from '../../src/svg/emit/primitives';
 
 describe('buildPrimitive：基础几何图元', () => {
   const baseRect: RectPrimitive = {
@@ -20,7 +20,7 @@ describe('buildPrimitive：基础几何图元', () => {
   };
 
   it('rect 映射为 kebab/SVG 真名属性，等圆角简写为 rx，不泄露 React camelCase', () => {
-    const el = buildPrimitive(baseRect);
+    const el = buildPrimitiveNode(baseRect);
 
     expect(el.tag).toBe('rect');
     expect(el.attrs).toMatchObject({
@@ -40,15 +40,15 @@ describe('buildPrimitive：基础几何图元', () => {
   });
 
   it('ellipse 缺省或零角度 rotate 时不写 transform，显式非零 rotate 按精度围绕中心旋转', () => {
-    const plain = buildPrimitive({ type: 'ellipse', cx: 0, cy: 0, rx: 10, ry: 5 });
+    const plain = buildPrimitiveNode({ type: 'ellipse', cx: 0, cy: 0, rx: 10, ry: 5 });
     expect(plain.tag).toBe('ellipse');
     expect(plain.attrs.transform).toBeUndefined();
     expect(plain.attrs.fill).toBe('none');
 
-    const zero = buildPrimitive({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 0.001 });
+    const zero = buildPrimitiveNode({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 0.001 });
     expect(zero.attrs.transform).toBeUndefined();
 
-    const rotated = buildPrimitive({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 45.126 });
+    const rotated = buildPrimitiveNode({ type: 'ellipse', cx: 50, cy: 30, rx: 10, ry: 5, rotate: 45.126 });
     expect(rotated.attrs.transform).toBe('rotate(45.13 50 30)');
   });
 
@@ -62,7 +62,7 @@ describe('buildPrimitive：基础几何图元', () => {
       stroke: '#000',
       strokeWidth: 1,
     };
-    const el = buildPrimitive(path);
+    const el = buildPrimitiveNode(path);
 
     expect(el.tag).toBe('path');
     expect(el.attrs).toMatchObject({ d: 'M 0 0 L 10 10', fill: 'none', stroke: '#000' });
@@ -84,32 +84,37 @@ describe('buildPrimitive：文本基线与行级样式', () => {
   };
 
   it('多行块按 baseline 推导首行 dy，其余行按 lineHeight 递进', () => {
-    const middle = buildPrimitive(baseText);
+    const middle = buildPrimitiveNode(baseText);
     const middleSpans = middle.children as Array<SvgNode>;
     expect(middle.attrs['text-anchor']).toBe('middle');
     expect(middle.attrs['dominant-baseline']).toBe('central');
     expect(middleSpans.map(s => s.attrs.dy)).toEqual([-16, 16, 16]);
     expect(middleSpans[0].children).toEqual(['L1']);
 
-    const top = buildPrimitive({ ...baseText, align: 'start', baseline: 'top' });
+    const top = buildPrimitiveNode({ ...baseText, align: 'start', baseline: 'top' });
     expect(top.attrs['text-anchor']).toBe('start');
     expect(top.attrs['dominant-baseline']).toBe('text-before-edge');
     expect((top.children as Array<SvgNode>)[0].attrs.dy).toBeUndefined();
 
-    const bottom = buildPrimitive({ ...baseText, baseline: 'bottom' });
+    const bottom = buildPrimitiveNode({ ...baseText, baseline: 'bottom' });
     expect((bottom.children as Array<SvgNode>)[0].attrs.dy).toBe(-32);
 
-    const singleMiddle = buildPrimitive({ ...baseText, lines: [{ text: 'only' }] });
+    const singleMiddle = buildPrimitiveNode({ ...baseText, lines: [{ text: 'only' }] });
     expect(singleMiddle.children).toEqual(['only']);
 
-    const alphabetic = buildPrimitive({ ...baseText, align: 'end', baseline: 'alphabetic', lines: [{ text: 'only' }] });
+    const alphabetic = buildPrimitiveNode({
+      ...baseText,
+      align: 'end',
+      baseline: 'alphabetic',
+      lines: [{ text: 'only' }],
+    });
     expect(alphabetic.attrs['text-anchor']).toBe('end');
     expect(alphabetic.attrs['dominant-baseline']).toBe('alphabetic');
     expect(alphabetic.children).toEqual(['only']);
   });
 
   it('行级 opacity 落到 tspan 的 fill-opacity，显式文本颜色原样透传', () => {
-    const node = buildPrimitive({
+    const node = buildPrimitiveNode({
       ...baseText,
       fill: '#ffffff',
       lines: [{ text: 'a', opacity: 0.5 }, { text: 'b' }],
@@ -149,7 +154,10 @@ describe('buildPrimitive：组递归、变换与裁剪', () => {
         { type: 'ellipse', cx: 0, cy: 0, rx: 2, ry: 2 },
       ],
     };
-    const el = buildPrimitive(nested, { clipRefUrl: id => `url(#cp-${id})` });
+    const el = buildPrimitiveNode(nested, {
+      env: { mode: SvgOutputMode.Hydratable, animate: true },
+      store: { clipRefUrl: id => `url(#cp-${id})` },
+    });
     expect(el.tag).toBe('g');
     expect(el.attrs.transform).toBe('translate(10 20) rotate(45)');
     expect(el.attrs['clip-path']).toBe('url(#cp-c1)');
@@ -163,7 +171,7 @@ describe('buildPrimitive：组递归、变换与裁剪', () => {
 
   it('group 缺省 transforms 时不输出 transform 属性', () => {
     const group: GroupPrimitive = { type: 'group', children: [{ type: 'rect', x: 0, y: 0, width: 5, height: 5 }] };
-    expect(buildPrimitive(group).attrs.transform).toBeUndefined();
+    expect(buildPrimitiveNode(group).attrs.transform).toBeUndefined();
   });
 });
 
@@ -200,13 +208,13 @@ describe('SVG 身份挂点与 meta 不可见契约', () => {
 
     for (const base of items) {
       const withMeta = { ...base, meta: { source: 'plot', datum: 3 } } as ScenePrimitive;
-      const node = buildPrimitive(withMeta);
-      expect(node).toEqual(buildPrimitive(base));
+      const node = buildPrimitiveNode(withMeta);
+      expect(node).toEqual(buildPrimitiveNode(base));
       expect(node.attrs['data-retikz-id']).toBe(base.id);
       expect('meta' in node.attrs).toBe(false);
     }
 
-    const anonymous = buildPrimitive({ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#f00' });
+    const anonymous = buildPrimitiveNode({ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#f00' });
     expect('data-retikz-id' in anonymous.attrs).toBe(false);
   });
 

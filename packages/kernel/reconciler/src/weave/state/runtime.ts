@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import type { IdAllocator, PropertyPath } from '@retikz/foundation';
 
-import type { ExecuteOptions, SceneCompilationSnapshot, SharedCompileContext } from '../../execute';
+import type { ExecuteOptions, SceneCompilationSnapshot } from '../../execute';
 import type { WeaveEntry, WeaveRoot } from '../shared';
 import type { WeaveAddressIndex } from './address';
 import { WeaveEditor } from './editor';
@@ -16,15 +16,13 @@ export type WeaveCompilation<TComposite extends AnyCompositeDefinition = AnyComp
   visited: number;
 };
 
-/** 会话期间稳定的编译配置 */
-export type WeaveCompileContext = {
-  /** 与 Core 共用的定义、配置与宿主能力 */
-  shared: SharedCompileContext;
+/** 会话期间稳定的执行与输出配置（只读根环境由 `WeaveManager.env` 同级持有） */
+export type WeaveCompileContext = Readonly<{
   /** 最终 Scene 组装选项 */
   output: { padding?: number };
   /** 调用方注入的执行选项 */
   execution: ExecuteOptions;
-};
+}>;
 
 /** 跨批次保留的声明身份与已完成结果 */
 type WeavePersistentState<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> = {
@@ -62,8 +60,6 @@ export type WeaveBatchState = {
   addresses?: WeaveAddressIndex;
   /** 结构或命名声明变化，需要重建派生索引 */
   indexesChanged: boolean;
-  /** 实际执行的元素编译次数 */
-  visited: number;
 };
 
 /** 会话可变状态，批次关闭后释放临时计算环境 */
@@ -92,6 +88,5 @@ export const createWeaveBatchState = (
     previousEntryIrPaths: persistent.addresses?.paths ?? new Map(),
     addresses: persistent.addresses,
     indexesChanged: !updating,
-    visited: 0,
   };
 };

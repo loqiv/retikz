@@ -90,7 +90,7 @@ export class WeaveLookup<TKey extends string | object, TValue> extends Map<TKey,
       branch = direction < 0 ? branch.left : branch.right;
     }
   }
-  private create(
+  private buildBranch(
     key: TKey,
     value: TValue,
     left?: LookupBranch<TKey, TValue>,
@@ -110,35 +110,35 @@ export class WeaveLookup<TKey extends string | object, TValue> extends Map<TKey,
     if ((left?.height ?? 0) - (right?.height ?? 0) > 1) {
       const pivot = left!;
       if ((pivot.left?.height ?? 0) >= (pivot.right?.height ?? 0))
-        return this.create(
+        return this.buildBranch(
           pivot.key,
           pivot.value,
           pivot.left,
-          this.create(branch.key, branch.value, pivot.right, right),
+          this.buildBranch(branch.key, branch.value, pivot.right, right),
         );
       const middle = pivot.right!;
-      return this.create(
+      return this.buildBranch(
         middle.key,
         middle.value,
-        this.create(pivot.key, pivot.value, pivot.left, middle.left),
-        this.create(branch.key, branch.value, middle.right, right),
+        this.buildBranch(pivot.key, pivot.value, pivot.left, middle.left),
+        this.buildBranch(branch.key, branch.value, middle.right, right),
       );
     }
     if ((right?.height ?? 0) - (left?.height ?? 0) > 1) {
       const pivot = right!;
       if ((pivot.right?.height ?? 0) >= (pivot.left?.height ?? 0))
-        return this.create(
+        return this.buildBranch(
           pivot.key,
           pivot.value,
-          this.create(branch.key, branch.value, left, pivot.left),
+          this.buildBranch(branch.key, branch.value, left, pivot.left),
           pivot.right,
         );
       const middle = pivot.left!;
-      return this.create(
+      return this.buildBranch(
         middle.key,
         middle.value,
-        this.create(branch.key, branch.value, left, middle.left),
-        this.create(pivot.key, pivot.value, middle.right, pivot.right),
+        this.buildBranch(branch.key, branch.value, left, middle.left),
+        this.buildBranch(pivot.key, pivot.value, middle.right, pivot.right),
       );
     }
     return branch;
@@ -149,19 +149,23 @@ export class WeaveLookup<TKey extends string | object, TValue> extends Map<TKey,
     key: TKey,
     entry?: { value: TValue },
   ): LookupBranch<TKey, TValue> | undefined {
-    if (branch === undefined) return entry === undefined ? undefined : this.create(key, entry.value);
+    if (branch === undefined) return entry === undefined ? undefined : this.buildBranch(key, entry.value);
     const direction = this.compare(key, branch.key);
     if (direction < 0)
-      return this.balance(this.create(branch.key, branch.value, this.change(branch.left, key, entry), branch.right));
+      return this.balance(
+        this.buildBranch(branch.key, branch.value, this.change(branch.left, key, entry), branch.right),
+      );
     if (direction > 0)
-      return this.balance(this.create(branch.key, branch.value, branch.left, this.change(branch.right, key, entry)));
-    if (entry !== undefined) return this.create(key, entry.value, branch.left, branch.right);
+      return this.balance(
+        this.buildBranch(branch.key, branch.value, branch.left, this.change(branch.right, key, entry)),
+      );
+    if (entry !== undefined) return this.buildBranch(key, entry.value, branch.left, branch.right);
     if (branch.left === undefined) return branch.right;
     if (branch.right === undefined) return branch.left;
     let successor = branch.right;
     while (successor.left !== undefined) successor = successor.left;
     return this.balance(
-      this.create(successor.key, successor.value, branch.left, this.change(branch.right, successor.key)),
+      this.buildBranch(successor.key, successor.value, branch.left, this.change(branch.right, successor.key)),
     );
   }
 }

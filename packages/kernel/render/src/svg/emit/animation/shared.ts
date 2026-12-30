@@ -3,8 +3,8 @@ import { AnimationProperty } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import {
-  animationSkipReason,
   calculateTransformOrigin,
+  findAnimationSkipReason,
   isTransformTrack,
   sampleAnimationTrack,
 } from '../../../_animation';
@@ -48,7 +48,7 @@ export type ExpandedTrack = {
 };
 
 /** 将变换通道的单个数值格式化为绕支点生效的 SVG 变换函数表达式 */
-export const transformValue = (property: AnimationTransformProperty, value: number): string => {
+export const formatTransformValue = (property: AnimationTransformProperty, value: number): string => {
   switch (property) {
     case AnimationProperty.TranslateX:
       return `translate(${value}px, 0)`;
@@ -66,7 +66,7 @@ export const transformValue = (property: AnimationTransformProperty, value: numb
 };
 
 /** 默认 SVG 动画降级告警输出（仅开发环境写入 `console.warn`） */
-export const defaultSvgAnimationWarn = (message: string): void => {
+export const warnSvgAnimationDefault = (message: string): void => {
   if (__DEV__) console.warn(`[retikz/svg] ${message}`);
 };
 
@@ -82,7 +82,7 @@ export const iterationsToCss = (iterations: number | 'infinite' | undefined): st
 
 /** 将动画轨道展开为归一化帧序列；不适用于当前图元时返回跳过原因 */
 export const expandTrack = (track: CanonicalAnimationTrack, prim: ScenePrimitive): ExpandedTrack | ExpandSkip => {
-  const reason = animationSkipReason(prim, track);
+  const reason = findAnimationSkipReason(prim, track);
   if (reason !== undefined) return { skip: reason };
 
   if (isTransformTrack(track)) {
@@ -91,7 +91,7 @@ export const expandTrack = (track: CanonicalAnimationTrack, prim: ScenePrimitive
       const easing = kf.easing ?? track.easing;
       return {
         offset: kf.at,
-        value: transformValue(track.property, kf.value),
+        value: formatTransformValue(track.property, kf.value),
         // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
         easing: Array.isArray(easing) ? `cubic-bezier(${easing.join(', ')})` : (easing ?? 'linear'),
       };

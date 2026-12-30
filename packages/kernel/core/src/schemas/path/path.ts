@@ -3,7 +3,7 @@ import { PositiveNumberSchema, createOpenStringSchema, JsonObjectSchema } from '
 import { strictObject, union, literal, number, array, never } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { createExcludedNameSchema } from '../_shared';
+import { buildExcludedNameSchema } from '../_shared';
 import { DrawableInstanceSchema } from '../scene/drawable';
 import {
   GraphicStrokeSchema,
@@ -132,7 +132,7 @@ export const StrokePathSchema = PathBaseSchema.extend({
 
 /** 自定义路径提供者配置 */
 export const CustomPathSchema = PathBaseSchema.extend({
-  kind: createExcludedNameSchema(
+  kind: buildExcludedNameSchema(
     Object.values(BuiltinPath),
     "Built-in path kind 'stroke' must match the built-in stroke path schema.",
   ).describe('Custom path provider name registered via CompileOptions.paths.'),

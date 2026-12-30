@@ -1470,10 +1470,10 @@ export declare const boundsToRect: ({ maxX, maxY, minX, minY }: AxisAlignedBound
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                         | 类型 / 签名         | 说明           |
-| ------ | ---------------------------- | ------------------- | -------------- |
-| 参数   | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | 轴对齐外接范围 |
-| 返回值 | —                            | `Position`          | —              |
+| 类别   | 名称                         | 类型 / 签名         | 说明               |
+| ------ | ---------------------------- | ------------------- | ------------------ |
+| 参数   | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | 轴对齐外接范围     |
+| 返回值 | —                            | `Position`          | 外接范围的中心坐标 |
 
 </ApiTable>
 
@@ -1528,7 +1528,7 @@ export declare const cornersOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBo
 | ------ | ------------------------------ | ------------------- | ------------------------------ |
 | 参数   | `{ maxX, maxY, minX, minY }`   | `AxisAlignedBounds` | 轴对齐外接范围                 |
 |        | `{ bottom, left, right, top }` | `BoundsInsets`      | 各边外扩距离；负值表示向内收缩 |
-| 返回值 | —                              | `AxisAlignedBounds` | —                              |
+| 返回值 | —                              | `AxisAlignedBounds` | 外扩后的新外接范围             |
 
 </ApiTable>
 
@@ -1558,7 +1558,7 @@ export declare const expandBounds: (
 | 类别   | 名称                         | 类型 / 签名         | 说明           |
 | ------ | ---------------------------- | ------------------- | -------------- |
 | 参数   | `{ maxX, maxY, minX, minY }` | `AxisAlignedBounds` | 轴对齐外接范围 |
-| 返回值 | —                            | `BoundsHalfAxes`    | —              |
+| 返回值 | —                            | `BoundsHalfAxes`    | 半宽与半高对象 |
 
 </ApiTable>
 
@@ -2433,7 +2433,7 @@ export const AFFINE_IDENTITY: AffineMatrix = Object.freeze([1, 0, 0, 1, 0, 0]);
 export const DEFAULT_EPSILON = 1e-9;
 ```
 
-#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={88}>point</ApiSourceLink>
+#### <ApiSourceLink label={"point"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={90}>point</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2488,6 +2488,7 @@ export declare const point: {
 | `normalize`        | `(a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2` | 将向量单位化；长度小于容差时返回兜底向量<br />`a`: 待单位化的向量<br />`fallback?`: 向量退化时返回的兜底向量（原样返回引用），默认 `[1, 0]`<br />`epsilon?`: 判定为零向量的长度阈值，默认 `DEFAULT_EPSILON`<br />返回值: 单位向量或 `fallback` |
 | `normalizeOrNull`  | `(a: Vector2, epsilon?: number) => Vector2 \| null`             | 将向量单位化；长度为非有限数或不大于容差时返回 `null`<br />`a`: 待单位化的向量<br />`epsilon?`: 判定为零向量的长度阈值，默认 `0`<br />返回值: 单位向量；退化时返回 `null`                                                                      |
 | `fromAngleDegrees` | `(angle: number) => Vector2`                                    | 将角度（度）转换为单位方向向量                                                                                                                                                                                                                 |
+| `toAngleDegrees`   | `(a: Readonly<Vector2>) => number`                              | 计算二维向量的角度（度，`0° = +x`，顺时针向 `+y`，范围 `(-180, 180]`）                                                                                                                                                                         |
 | `normal`           | `(a: Vector2) => Vector2`                                       | 垂直法向量 `[-y, x]`，不改变向量长度                                                                                                                                                                                                           |
 
 </ApiTable>
@@ -2507,6 +2508,7 @@ export declare const vector2: {
   normalize: (a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2;
   normalizeOrNull: (a: Vector2, epsilon?: number) => Vector2 | null;
   fromAngleDegrees: (angle: number) => Vector2;
+  toAngleDegrees: (a: Readonly<Vector2>) => number;
   normal: (a: Vector2) => Vector2;
 };
 ```
@@ -2600,7 +2602,7 @@ export declare const isFinitePoint: (value: unknown) => value is Position;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={126}>lerp</ApiSourceLink>
+#### <ApiSourceLink label={"lerp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={128}>lerp</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

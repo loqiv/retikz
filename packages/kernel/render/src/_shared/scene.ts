@@ -68,12 +68,6 @@ export const prepareSceneContent = (scene: Scene): PreparedSceneContent => {
   return content;
 };
 
-/** 准备 Runtime 借用的稳定场景或私有副本 */
-export const prepareRuntimeSceneContent = (scene: Scene): Scene => {
-  prepareSceneContent(scene);
-  return scene;
-};
-
 /** 访问动画使用处，Runtime 内容复用已校验的归属，直接 Scene 保持实时读取 */
 export const visitSceneAnimations = (
   scene: Scene,

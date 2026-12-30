@@ -1,14 +1,14 @@
-import type { PaintValue, PathCommand, Scene, ScenePrimitive } from '@retikz/core';
+import type { PathCommand, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../../_shared';
+import { getSceneResourceMap, reportFullRenderTrace } from '../../_shared';
 import type { RenderWarning } from '../../_shared';
 import { SvgOutputMode, toSafeSvgToken } from './_shared';
 import type { SvgNode } from './_shared';
 import { bakeCameraSnapshot, bakePrimitiveSnapshot, SvgAnimationCollector } from './animation';
 import { SvgDefinitionCollector } from './defs';
-import { buildPathArrowNodes, buildPrimitive, buildPrimitiveNodes } from './primitives';
-import type { SvgPrimitiveBuildContext } from './primitives';
+import { buildPrimitiveNode, buildPrimitiveNodes } from './primitives';
+import type { SvgEmitRuntime } from './primitives';
 import { optimizeStaticGroups, shareSvgPaths, SvgStaticFontCollector } from './static';
 
 /** `buildSvgDocument` 的构建配置 */
@@ -64,22 +64,12 @@ const EMPTY_CSS_ANIMATED_NODES: Readonly<{ has: (node: SvgNode) => boolean }> = 
   has: () => false,
 });
 
-/** 将场景构建为 SVG 内容节点列表与构建期结构边界（不含外层 `<svg>`），同时统计主树访问图元数与静态提升字体 */
-const buildSvgFragment = (
+/** 包内专用：构建完整 `<svg>` 描述树与构建期结构边界；`collectPlanMetadata` 为 `false` 时跳过运行时元数据集合分配 */
+export const buildSvgDocumentPlan = (
   scene: Scene,
   options: SvgDocumentOptions,
-  collectPlanMetadata: boolean,
-): {
-  children: Array<SvgNode>;
-  head: Array<SvgNode>;
-  wrappers: Array<SvgNode>;
-  primitives: Array<SvgNode>;
-  transformWrapperCounts: Readonly<{ get: (node: SvgNode) => number | undefined }>;
-  hasAnimations: boolean;
-  cssAnimatedNodes: Readonly<{ has: (node: SvgNode) => boolean }>;
-  visited: number;
-  rootFontFamily: string | undefined;
-} => {
+  collectPlanMetadata = true,
+): SvgDocumentPlan => {
   // 1. 准备模式、资源收集器、动画收集器与静态主字体收集器（静态截帧优先，其次按 animate 开关收集实时动画）
   const mode = options.mode ?? SvgOutputMode.Hydratable;
   const isStatic = mode === SvgOutputMode.Static;
@@ -122,61 +112,30 @@ const buildSvgFragment = (
           fontCollector.record(node, fontFamily, blocksAutoHoist)
       : undefined;
 
-  // 2. ⚡构建图元树：单份可变上下文原地保存/恢复 hostId 与资源态，消除逐节点 context + 闭包分配
+  // 2. 构建图元树：稳态桶 runtime（env / state / store）一次装配，遍历期仅整体传递不可变 context
   let visited = 0;
   const pathDCache = new Map<ReadonlyArray<PathCommand>, string>();
-  const createBuildContext = (
-    initialHostId?: string,
-    initialIsResourceContent = false,
-    initialContextStroke?: PaintValue,
-  ): SvgPrimitiveBuildContext => {
-    const ctx: SvgPrimitiveBuildContext = {
+  const runtime: SvgEmitRuntime = {
+    env: {
       mode,
-      animate: options.animate,
+      animate: options.animate !== false,
       snapshotAt,
+    },
+    state: {
+      decorate,
       onTextFont,
-      hostId: initialHostId,
-      contextStroke: initialContextStroke,
-      isResourceContent: initialIsResourceContent,
-      pathDCache,
       onVisitPrimitive: () => {
         visited += 1;
       },
-      decorate,
+    },
+    store: {
+      pathDCache,
       clipRefUrl: id => defsCollector.clipRefUrl(id),
-      paintRefUrl: resourceId =>
-        defsCollector.paintRefUrl(resourceId, ctx.hostId, capturedHostId =>
-          createBuildContext(capturedHostId, true, 'currentColor'),
-        ),
+      paintRefUrl: (resourceId, hostId) => defsCollector.paintRefUrl(resourceId, hostId),
       shadowIdFor: (shadow, primitive) => defsCollector.shadowIdFor(shadow, primitive),
-      arrowContentFor: primitive => {
-        const arrowHostId = ctx.isResourceContent ? ctx.hostId : (primitive.id ?? ctx.hostId);
-        return buildPathArrowNodes(primitive, {
-          contextStroke: ctx.contextStroke,
-          animate: options.animate !== false,
-          isStatic,
-          snapshotAt,
-          buildMarkerNode: (child, stroke) => {
-            const prevHostId = ctx.hostId;
-            const prevIsResource = ctx.isResourceContent;
-            const prevStroke = ctx.contextStroke;
-            ctx.hostId = arrowHostId;
-            ctx.isResourceContent = true;
-            ctx.contextStroke = stroke;
-            try {
-              return buildPrimitive(child, ctx);
-            } finally {
-              ctx.hostId = prevHostId;
-              ctx.isResourceContent = prevIsResource;
-              ctx.contextStroke = prevStroke;
-            }
-          },
-        });
-      },
-    };
-    return ctx;
+    },
   };
-  const rawPrimitives = buildPrimitiveNodes(scene.primitives, createBuildContext());
+  const rawPrimitives = buildPrimitiveNodes(scene.primitives, runtime);
 
   // 3. 应用镜头动画或截帧，并按精确数组引用提取外层镜头包装链
   let primitives = rawPrimitives;
@@ -195,8 +154,14 @@ const buildSvgFragment = (
   }
 
   // 4. 先展开全部资源定义（触发图案子图元的动画与字体收集），再读取完整 <style>，按 <style> → <defs> → 正文拼装
-  const defs = defsCollector.buildDefsNode(scene);
-  const style = animationCollector?.styleNode();
+  const defs = defsCollector.buildDefsNode(scene, (primitive, hostId) =>
+    buildPrimitiveNode(primitive, runtime, {
+      hostId,
+      isResourceContent: true,
+      contextStroke: 'currentColor',
+    }),
+  );
+  const style = animationCollector?.buildStyleNode();
   const head: Array<SvgNode> = [];
   if (style) head.push(style);
   if (defs) head.push(defs);
@@ -219,26 +184,6 @@ const buildSvgFragment = (
   const children = head.length > 0 ? [...head, ...primitives] : primitives;
   if (isStatic) shareSvgPaths(children, safeIdPrefix, defs);
 
-  return {
-    children,
-    head,
-    wrappers,
-    primitives: rawPrimitives,
-    transformWrapperCounts,
-    hasAnimations: animationCollector?.hasAnimations ?? false,
-    cssAnimatedNodes,
-    visited,
-    rootFontFamily,
-  };
-};
-
-const assembleSvgDocument = (
-  scene: Scene,
-  options: SvgDocumentOptions,
-  children: Array<SvgNode>,
-  visited: number,
-  rootFontFamily: string | undefined,
-): SvgNode => {
   const { layout } = scene;
   const document: SvgNode = {
     tag: 'svg',
@@ -248,41 +193,17 @@ const assembleSvgDocument = (
     },
     children,
   };
-  if (options.trace !== undefined) {
-    try {
-      options.trace({
-        owner: 'kernel/render/svg',
-        phase: RenderTracePhase.Commit,
-        unit: RenderTraceUnit.ScenePrimitive,
-        outcome: 'full',
-        visited,
-        reused: 0,
-        changed: visited,
-      });
-    } catch {
-      /* 观测失败不影响绘制结果 */
-    }
-  }
+  reportFullRenderTrace(options.trace, 'kernel/render/svg', visited);
 
-  return document;
-};
-
-/** 包内专用：构建完整 `<svg>` 描述树并返回头节点、镜头包装链、变换包装层数、动画存在性与 CSS 动画节点集合，供运行时直接消费 */
-export const buildSvgDocumentPlan = (scene: Scene, options: SvgDocumentOptions): SvgDocumentPlan => {
-  const {
-    children,
+  return {
+    document,
     head,
     wrappers,
-    primitives,
+    primitives: rawPrimitives,
     transformWrapperCounts,
-    hasAnimations,
+    hasAnimations: animationCollector?.hasAnimations ?? false,
     cssAnimatedNodes,
-    visited,
-    rootFontFamily,
-  } = buildSvgFragment(scene, options, true);
-  const document = assembleSvgDocument(scene, options, children, visited, rootFontFamily);
-
-  return { document, head, wrappers, primitives, transformWrapperCounts, hasAnimations, cssAnimatedNodes };
+  };
 };
 
 /**
@@ -292,7 +213,5 @@ export const buildSvgDocumentPlan = (scene: Scene, options: SvgDocumentOptions):
  * @param options ID 前缀、输出模式、字体、动画与性能追踪等构建配置
  * @returns 根 `<svg>` 描述节点
  */
-export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {
-  const { children, visited, rootFontFamily } = buildSvgFragment(scene, options, false);
-  return assembleSvgDocument(scene, options, children, visited, rootFontFamily);
-};
+export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode =>
+  buildSvgDocumentPlan(scene, options, false).document;

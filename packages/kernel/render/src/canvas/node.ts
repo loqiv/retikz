@@ -1,7 +1,12 @@
 import type { Scene } from '@retikz/core';
 import type { Awaitable } from '@retikz/foundation';
 
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
+import {
+  assertCanvasPositiveNumber,
+  assertCanvasSceneLayout,
+  calculateSceneFitMatrix,
+  getCanvasPixelRatio,
+} from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import { drawScene, resolveColor } from './emit';
 import type { DrawOptions } from './emit';
@@ -175,7 +180,7 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
     }
   }
 
-  context2d.setTransform(...sceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
+  context2d.setTransform(...calculateSceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
   drawScene(context2d, scene, {
     ...options,
     currentColor,

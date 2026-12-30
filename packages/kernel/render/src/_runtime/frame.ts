@@ -50,7 +50,7 @@ const keyOf = (identity: SceneIdentity) => encodePropertyPath(identity.path);
 
 const rootKey = keyOf(SCENE_ROOT_IDENTITY);
 
-const invalid = (message: string): never => {
+const throwScenePatchInvalidError = (message: string): never => {
   throw new RetikzRenderError(RetikzRenderErrorCode.RuntimeScenePatchInvalid, message);
 };
 
@@ -66,7 +66,7 @@ class FrameSiblingOrder {
 
   /** 移除指定兄弟键 */
   remove(key: string): void {
-    const link = this.links.get(key) ?? invalid('Missing sibling');
+    const link = this.links.get(key) ?? throwScenePatchInvalidError('Missing sibling');
     if (link.previous) this.links.get(link.previous)!.next = link.next;
     else this.first = link.next;
     if (link.next) this.links.get(link.next)!.previous = link.previous;
@@ -76,7 +76,10 @@ class FrameSiblingOrder {
 
   /** 将键插入指定锚点之前；省略锚点时追加至末尾 */
   insert(key: string, before?: string): void {
-    const anchor = before === undefined ? undefined : (this.links.get(before) ?? invalid('Invalid sibling anchor'));
+    const anchor =
+      before === undefined
+        ? undefined
+        : (this.links.get(before) ?? throwScenePatchInvalidError('Invalid sibling anchor'));
     const previous = anchor ? anchor.previous : this.last;
     this.links.set(key, { previous, next: before });
     if (previous) this.links.get(previous)!.next = key;
@@ -91,7 +94,7 @@ class FrameSiblingOrder {
   }
 }
 
-const groupWithChildren = (
+const buildGroupWithChildren = (
   own: Omit<GroupPrimitive, 'children'>,
   children: ReadonlyArray<FrameNode>,
 ): GroupPrimitive => {
@@ -245,7 +248,7 @@ class SceneFrameTransaction {
   }
 
   private requireLocation(key: string): Location {
-    return this.get(key) ?? invalid('Scene patch target is absent');
+    return this.get(key) ?? throwScenePatchInvalidError('Scene patch target is absent');
   }
 
   private bind(
@@ -255,34 +258,34 @@ class SceneFrameTransaction {
   ): Array<FrameNode> {
     let cursor = 0;
     const visit = (primitive: ScenePrimitive, parentKey: string): FrameNode => {
-      if (cursor >= identities.length) return invalid('Missing scene binding');
+      if (cursor >= identities.length) return throwScenePatchInvalidError('Missing scene binding');
       const binding = identities[cursor++];
       const key = keyOf(binding.identity);
-      if (key === rootKey || this.get(key)) invalid('Duplicate scene identity');
+      if (key === rootKey || this.get(key)) throwScenePatchInvalidError('Duplicate scene identity');
 
       const node: FrameNode = {
         binding,
         primitive,
         children: primitive.type === 'group' ? primitive.children.map(child => visit(child, key)) : [],
       };
-      if (primitive.type === 'group' && this.get(key)) invalid('Duplicate descendant identity');
+      if (primitive.type === 'group' && this.get(key)) throwScenePatchInvalidError('Duplicate descendant identity');
       this.edits.set(key, { node, parent: parentKey });
       return node;
     };
 
     const result = primitives.map(primitive => visit(primitive, parent));
-    if (cursor !== identities.length) invalid('Excess scene bindings');
+    if (cursor !== identities.length) throwScenePatchInvalidError('Excess scene bindings');
     return result;
   }
 
   private childrenOf(key: string): ReadonlyArray<FrameNode> {
     if (key === rootKey) return this.roots;
     const { node } = this.requireLocation(key);
-    if (node.primitive.type !== 'group') invalid('Scene parent must be a group');
+    if (node.primitive.type !== 'group') throwScenePatchInvalidError('Scene parent must be a group');
     return node.children;
   }
 
-  private dirtyAncestors(start: string): void {
+  private markDirtyAncestors(start: string): void {
     for (let key = start; !this.dirty.has(key); key = this.requireLocation(key).parent) {
       this.dirty.add(key);
       if (key === rootKey) break;
@@ -305,7 +308,7 @@ class SceneFrameTransaction {
   private detach(key: string): void {
     const location = this.requireLocation(key);
     this.getOrCreateSiblingOrder(location.parent).remove(key);
-    this.dirtyAncestors(location.parent);
+    this.markDirtyAncestors(location.parent);
   }
 
   private insert(
@@ -317,7 +320,7 @@ class SceneFrameTransaction {
     const key = keyOf(node.binding.identity);
     order.insert(key, before && keyOf(before));
     this.edits.set(key, { node, parent });
-    this.dirtyAncestors(parent);
+    this.markDirtyAncestors(parent);
   }
 
   private forgetSubtree(nodeKey: string): void {
@@ -352,7 +355,7 @@ class SceneFrameTransaction {
           const { node } = this.requireLocation(key);
           const destination = keyOf(patch.parent);
           for (let ancestor = destination; ancestor !== rootKey; ancestor = this.requireLocation(ancestor).parent) {
-            if (ancestor === key) invalid('Cannot move a group into its own subtree');
+            if (ancestor === key) throwScenePatchInvalidError('Cannot move a group into its own subtree');
           }
           this.detach(key);
           this.insert(node, destination, patch.before);
@@ -361,14 +364,15 @@ class SceneFrameTransaction {
         case 'update': {
           const key = keyOf(patch.identity);
           const { node, parent } = this.requireLocation(key);
-          if (node.primitive.type !== patch.primitive.type) invalid('Cannot change primitive type in place');
+          if (node.primitive.type !== patch.primitive.type)
+            throwScenePatchInvalidError('Cannot change primitive type in place');
           const primitive: ScenePrimitive =
-            patch.primitive.type === 'group' ? groupWithChildren(patch.primitive, node.children) : patch.primitive;
+            patch.primitive.type === 'group' ? buildGroupWithChildren(patch.primitive, node.children) : patch.primitive;
           this.edits.set(key, {
             node: { ...node, binding: { identity: patch.identity, semanticOwner: patch.semanticOwner }, primitive },
             parent,
           });
-          this.dirtyAncestors(parent);
+          this.markDirtyAncestors(parent);
           break;
         }
       }
@@ -383,7 +387,7 @@ class SceneFrameTransaction {
     const node = {
       ...location.node,
       children,
-      primitive: groupWithChildren(location.node.primitive as GroupPrimitive, children),
+      primitive: buildGroupWithChildren(location.node.primitive as GroupPrimitive, children),
     };
     this.edits.set(key, { node, parent: location.parent });
     return node;

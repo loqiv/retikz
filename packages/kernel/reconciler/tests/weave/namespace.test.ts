@@ -2,7 +2,7 @@ import { projectNodeGeometry, resolveScopeInheritance } from '@retikz/core';
 import type { CompileWarning } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { createSharedCompileContext } from '../../src/execute';
+import { buildSharedCompileEnv } from '../../src/execute';
 import { compileWeaveNode, compileWeaveCoordinate } from '../helpers/atomic-elements';
 import { createWeaveNamespaceRegistry } from '../helpers/atomic-namespace';
 import { lookupWeaveBinding, runWeaveCompilation } from '../helpers/atomic-runtime';
@@ -11,7 +11,7 @@ import { compileTestResult } from '../helpers/compilation';
 
 describe('版本内名称与读取', () => {
   it('保留未命中 frame，pending 就绪后使用新结果，祖先引用不放宽', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const context = { shared, style: resolveScopeInheritance({}), irPath: [] };
     const outer = createWeaveNamespaceRegistry();
     const inner = createWeaveNamespaceRegistry(outer.namespace);
@@ -58,7 +58,7 @@ describe('版本内名称与读取', () => {
   });
 
   it('等待丢弃尝试内资源和诊断，重试只发布本次产物', () => {
-    const shared = createSharedCompileContext();
+    const shared = buildSharedCompileEnv();
     const bindings = new Map<string, WeaveBinding>([['a', { state: 'pending', binding: {} }]]);
     const options = {
       shared,

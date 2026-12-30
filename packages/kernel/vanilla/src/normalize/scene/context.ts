@@ -3,19 +3,30 @@ import type { CompositeInputBinding, CoreProviderContribution } from '@retikz/co
 import type { AnyInputEmbed } from '../element';
 import type { InputAuthoringSite } from './types';
 
-/** 规范化过程共享的上下文；路径栈原地推进，只在 embed 或 authoring 命中时格式化 */
-export type SceneNormalizeContext = {
-  runtimePath: Array<string | number>;
+/** 规范化单次遍历累积的 L3 收集状态 */
+export type SceneNormalizeState = Readonly<{
   runtimeInputs: Array<CompositeInputBinding>;
-  path: Array<string>;
   contributions: Array<CoreProviderContribution>;
-  sourcePrefix: string;
-  sourceSegments: Array<string | number>;
   authoringSites: Array<InputAuthoringSite>;
-};
+}>;
 
-/** 仅在 embed 或 authoring 需要路径时将当前栈段拼成源路径字符串 */
-export const formatSourcePath = (context: SceneNormalizeContext): string => {
+/** 当前容器层不可变的局部路径上下文；子项下标由遍历循环显式传入，避免原地 push/pop */
+export type SceneNormalizeContext = Readonly<{
+  runtimePath: ReadonlyArray<string | number>;
+  path: ReadonlyArray<string>;
+  sourcePrefix: string;
+  sourceSegments: ReadonlyArray<string | number>;
+}>;
+
+/** 创建单次场景或嵌入槽位规范化的收集状态 */
+export const createSceneNormalizeState = (): SceneNormalizeState => ({
+  runtimeInputs: [],
+  contributions: [],
+  authoringSites: [],
+});
+
+/** 仅在 embed 或 authoring 命中时将父层路径段与当前子项下标拼成源路径字符串 */
+export const formatSourcePath = (context: SceneNormalizeContext, index: number): string => {
   let result = context.sourcePrefix;
   for (const segment of context.sourceSegments) {
     if (typeof segment === 'number') {
@@ -24,7 +35,7 @@ export const formatSourcePath = (context: SceneNormalizeContext): string => {
       result += segment;
     }
   }
-  return result;
+  return result.length === 0 ? `children[${index}]` : `${result}.children[${index}]`;
 };
 
 /** 读取或为匿名 InputEmbed 确定仅运行时可见的稳定身份 */

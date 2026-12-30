@@ -4,11 +4,11 @@ import type {
   CoordinateArrangementKind,
   CoordinateViewPlacementKind,
   IRPlot,
+  IRPlotAxisGrid,
   IRPlotCoordinateOperation,
   IRPlotCoordinateViewPlacement,
   PlotPartitionScalar,
 } from '../../schemas';
-import type { AxisGridConfig } from '../guide';
 
 /** Plot view schema 的消费态 */
 export type PlotView = NonNullable<IRPlot['view']>;
@@ -53,7 +53,7 @@ export type ViewPolicyContext = {
 export type ResolvedViewAxisMode = 'perScope' | 'outerShared' | 'none';
 
 /** axis grid 显式目标选择器 */
-export type GridTargetSelector = Extract<AxisGridConfig, { select: unknown }>['select'];
+export type GridTargetSelector = Extract<IRPlotAxisGrid, { select: unknown }>['select'];
 
 /** facet header label 样式消费态 */
 export type FacetHeaderLabelStyle = Exclude<NonNullable<NonNullable<FacetGrid['header']>['row']>, boolean>;

@@ -9,6 +9,7 @@ keywords: ChannelDefinition、ChannelBindingContext、CoordinateDefinition、Coo
 - 决策日期：2026-12-25
 - 关联：[版本规划](../../../roadmaps/plot/v0.2.md)、[可视化能力边界](../../../architecture/plot-visualization-complete.md)、[坐标语法设计](../../../architecture/plot-design.md)、[ADR-032](./032-scale-reverse.md)、[ADR-033](./033-channel-data-diagnostics-and-fallback.md)、[ADR-034](./034-coordinate-contract-decoupling.md)、[ADR-035](./035-plot-lowering-contract-decoupling.md)、[ADR-036](./036-unified-coordinate-curve-projection.md)、[ADR-037](./037-plot-geometry-layer-and-core-boundary.md)
 - 修订：[ADR-032](./032-scale-reverse.md) 的 `PositionScale.setRange` 可变接口、[ADR-033](./033-channel-data-diagnostics-and-fallback.md) 的通道诊断归属，以及 [ADR-034](./034-coordinate-contract-decoupling.md) 与 [ADR-035](./035-plot-lowering-contract-decoupling.md) 的坐标系、视觉通道与位置调整扩展契约
+- 后续瘦身（2026-12-28）：移除 `CoordinateRolePolicy` 与 `CoordinateDefinition.rolePolicies`，将路径闭合基线归属收回 `resolve/coordinate`（按 `roles[1]` 判定），范围默认方向由屏幕轴推导（`'y'` 递减、其余递增），仅保留屏幕正交轴映射为 `CoordinateDomainPaddingCapability.screenAxes`。
 
 ## 背景与目标
 

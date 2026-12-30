@@ -1343,26 +1343,13 @@ describe('类型化点 Chart React 声明', () => {
         <BubbleEncodings x="x" y="y" size="size" />
       </BubbleChart>
     );
-    const markup = renderToStaticMarkup(bubbleElement);
+    const markup = renderMountedChart(bubbleElement);
     expect(markup).toContain('<svg');
     expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'size' }]);
 
     // 挂载渲染验证异常行回退（两个数据点均渲染为椭圆，未因负 size 丢点）
-    const mounted = renderMountedChart(
-      <BubbleChart lowerOptions={{ warnings: [] }}>
-        <ChartData
-          rows={[
-            { x: 1, y: 2, size: -3 },
-            { x: 2, y: 4, size: 5 },
-          ]}
-        />
-        <BubbleEncodings x="x" y="y" size="size" />
-      </BubbleChart>,
-    );
-    expect((mounted.match(/<ellipse\b[^>]*fill-opacity="0\.7"/g) ?? []).length).toBe(2);
-
     const silenced: Array<unknown> = [];
-    renderToStaticMarkup(
+    const mounted = renderMountedChart(
       <BubbleChart lowerOptions={{ warnings: [], onWarning: warning => silenced.push(warning) }}>
         <ChartData
           rows={[
@@ -1373,6 +1360,7 @@ describe('类型化点 Chart React 声明', () => {
         <BubbleEncodings x="x" y="y" size="size" />
       </BubbleChart>,
     );
+    expect((mounted.match(/<ellipse\b[^>]*fill-opacity="0\.7"/g) ?? []).length).toBe(2);
     expect(silenced).toEqual([]);
   });
 });

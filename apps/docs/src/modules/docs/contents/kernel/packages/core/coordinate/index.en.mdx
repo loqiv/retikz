@@ -85,7 +85,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ## Compilation: dual-space `localPoint` and `worldPoint`
 
-During compilation, the caller builds <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={46}>`PositionEvaluateContext`</ApiSourceLink> via <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={35}>`createPositionEvaluateContext`</ApiSourceLink>, injecting four narrow capabilities into Core:
+During compilation, the caller builds <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={46}>`PositionEvaluateContext`</ApiSourceLink> via <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={47}>`createPositionEvaluateContext`</ApiSourceLink>, injecting four narrow capabilities into Core:
 
 - `lookupReference`: queries a registered reference's geometry and readiness within the visible namespace;
 - `toLocal` / `toWorld`: projects coordinates between the current Scope's local space and world space;
@@ -107,7 +107,7 @@ Implemented by the outer host over the visible namespace, `lookupReference(id, k
 
 ### `toLocal` and `toWorld`: local/world dual-space conversion
 
-The factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={35}>`createPositionEvaluateContext`</ApiSourceLink> wraps the accumulated Scope transform into inverse projections: `toLocal` maps world coordinates back into the enclosing Scope's local space, and `toWorld` projects local coordinates out to world space.
+The factory <ApiSourceLink label="createPositionEvaluateContext" path="packages/kernel/core/src/compile/reference/context.ts" startLine={47}>`createPositionEvaluateContext`</ApiSourceLink> wraps the accumulated Scope transform into inverse projections: `toLocal` maps world coordinates back into the enclosing Scope's local space, and `toWorld` projects local coordinates out to world space.
 
 - Tuples, polar positions, directional positions, and local offsets compute `localPoint` in the enclosing Scope first, then derive `worldPoint` via `toWorld`;
 - Top-level string references (used by Node/Scope callers sharing `evaluatePosition`, e.g. `position: 'A'`) and `between` preserve their world coordinate directly and compute `localPoint` via `toLocal`, avoiding round-trip distortion.

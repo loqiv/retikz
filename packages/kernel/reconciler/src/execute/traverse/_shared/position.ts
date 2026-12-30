@@ -31,7 +31,7 @@ export const createTreePositionContext = (
   inheritance?: CanonicalScopeInheritance,
 ): PositionTargetEvaluateContext => {
   const { boundaryStore } = runtime.state.workspace;
-  const { shapeRegistry, boundaryRegistry } = runtime.context.registries;
+  const { shapeRegistry, boundaryRegistry } = runtime.env.registries;
   const theme = inheritance?.theme ?? runtime.context.theme;
   const composedTransform = runtime.state.execution.scopeTransformComposer.compose(scopeChain);
   return createPositionEvaluateContext({
@@ -50,6 +50,7 @@ export const createTreePositionContext = (
         theme,
       }),
     composedTransform,
+    onWarn: runtime.state.workspace.diagnosticCollector.collect,
   });
 };
 

@@ -23,12 +23,12 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { literal } from 'zod';
 
-import { createSharedCompileContext, createWorkspaceCompileState } from '../../src/execute';
+import { buildSharedCompileEnv, createWorkspaceCompileState } from '../../src/execute';
 
 const fixture = (
   produce: (context: PathDefinitionLayoutContext) => PathLayoutPart<'stroke' | 'labels'> | null = context =>
     context.layoutStroke(),
-  options: Parameters<typeof createSharedCompileContext>[0] = {},
+  options: Parameters<typeof buildSharedCompileEnv>[0] = {},
   emit: (context: PathDefinitionEmitContext, part: PathLayoutPart<'stroke' | 'labels'>) => Iterable<ScenePrimitive> = (
     context,
     part,
@@ -44,7 +44,7 @@ const fixture = (
     layout: compile,
     emit,
   });
-  const shared = createSharedCompileContext({ ...options, paths: [definition, ...(options.paths ?? [])] });
+  const shared = buildSharedCompileEnv({ ...options, paths: [definition, ...(options.paths ?? [])] });
   const workspace = createWorkspaceCompileState(shared);
   const pointOfTarget = vi.fn(
     (target: Parameters<PathCompileContext['targetResolver']['pointOfTarget']>[0]): IRPosition | null =>

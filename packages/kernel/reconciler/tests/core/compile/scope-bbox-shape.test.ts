@@ -11,7 +11,7 @@ import type { CompiledReferenceGeometry } from '../../../../core/src/compile/ref
 import { layoutScopeEnvelope } from '../../../../core/src/compile/scope/envelope';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { resolveScope, resolveScopeInheritance } from '../../../../core/src/resolve';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 
 const scopeLayout = (
@@ -19,7 +19,7 @@ const scopeLayout = (
   layouts: ReadonlyArray<CompiledReferenceGeometry>,
   offset: [number, number] = [0, 0],
 ) => {
-  const shared = createSharedCompileContext();
+  const shared = buildSharedCompileEnv();
   const canon = resolveScope(
     { type: 'scope', boundingShape: shape },
     {

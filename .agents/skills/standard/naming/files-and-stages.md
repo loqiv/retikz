@@ -28,10 +28,14 @@
 
 ## 上下文、状态与运行时
 
-- `<Domain><Stage>Context` 声明阶段所需的只读条件与能力，如 `NodeLayoutContext`、`PathEmitContext`；只读成员可包含显式受控操作，不表示回调无副作用
-- `<Domain><Stage>State` 表示该计算维护的可变工作状态；`<Domain><Stage>Runtime` 仅在 context 与 state 确需共同传递时组合二者，生命周期由调用方管理
-- 按实际职责省略不必要的领域或阶段部分；没有跨阶段共享状态时保留函数局部变量，不为每个领域配齐 Context / State / Runtime，不新增无区分价值的纯类型别名
-- 共享能力按能力本身命名，领域上下文按需求组合；具体边界见 [pipeline / compile](../layers/pipeline-compile.md#原子阶段与驱动)
+函数式管线固定使用 **`env` / `context` / `state` / `store`** 四个核心角色与形参名（完整分层边界、稳态分桶 `runtime` 规则与异步安全约束见[代码结构范式](../patterns.md#四层生命周期与固定传参命名)）：
+
+- `<Domain>Env` / `<Domain>Index`（形参 / 分桶名 `env`）：单次编译或渲染周期内恒定的只读根环境与只读预计算查询索引
+- `<Domain>Context` / `<Domain><Stage>Context`（形参名 `context`）：随树遍历、作用域局部覆写或收敛迭代变化的不可变局部上下文，以及公开扩展 / Provider 回调窄契约
+- `<Domain>State` / `<Domain>Collector` / `<Domain>Workspace` / `<Domain>Transaction`（形参 / 分桶名 `state`）：单次编译或单帧执行期的过程可变工作状态与收集器；不挂在不可变 `*Plan` / `*Resolution` 产物上
+- `<Domain>Store` / `<Domain>Registry` / `<Domain>Cache`（形参 / 分桶名 `store`）：按键读写、去重登记或跨节点 / 跨帧复用的存储、注册表与缓存池
+- `<Domain>Runtime`（形参名 `runtime`）：按 `{ env, state?, store? }` 分桶的周期稳态组合桶（严禁混入 L2 `context`），或 L4 跨帧长期运行时实例（如 `*Reconciler` / `*Renderer` / `*Controller` / `*Session`）
+- 按实际职责省略不必要的领域或阶段部分；无跨阶段共享状态时保留函数局部变量，不为凑齐角色词新增空壳别名；阶段与驱动边界见 [pipeline / compile](../layers/pipeline-compile.md#原子阶段与驱动)
 
 ## 按语义阶段命名符号
 

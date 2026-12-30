@@ -5,7 +5,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { Side } from '../../shared';
 import { SpacingScalarSchema } from '../style/primitives';
-import { createLabelVisualStyleShape } from '../text/label';
+import { buildLabelVisualStyleShape } from '../text/label';
 import { TextBlockSchema } from '../text/text';
 import { PathPositionGeometrySchema, PathPositionModeSchema } from './position';
 
@@ -32,7 +32,7 @@ export type PathLabelPosition = ValueOf<typeof PathLabelPosition>;
 
 /** 附着于路径的文本标签配置 */
 export const PathLabelSchema = strictObject({
-  ...createLabelVisualStyleShape({
+  ...buildLabelVisualStyleShape({
     textColor: 'Label text color; falls back to theme/scope label defaults, path color, then currentColor.',
     opacity: 'Label-only opacity, multiplied with the owning path opacity.',
     font: 'Label font overrides. Missing fields inherit from theme/scope label defaults.',

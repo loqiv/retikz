@@ -5,7 +5,7 @@ import type { PathPrimitive, RectPrimitive, ScenePrimitive } from '../../../../c
 import { definePattern } from '../../../../core/src/contract';
 import { resolvePaint } from '../../../../core/src/resolve/resource/paint';
 import type { IRPaint, IRScene } from '../../../../core/src/schemas';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 import { pathArrows } from '../../helpers/path-arrows';
@@ -60,7 +60,7 @@ describe('绘制资源内容身份', () => {
   it('导入相同声明的图案后，仍按本地 provider 生成内容身份', () => {
     const spec: IRPaint = { kind: 'pattern', shape: 'custom' };
     const resolve = (fill: string) => {
-      const shared = createSharedCompileContext({
+      const shared = buildSharedCompileEnv({
         patterns: [
           definePattern({ name: 'custom', emit: () => [{ type: 'rect', x: 0, y: 0, width: 1, height: 1, fill }] }),
         ],

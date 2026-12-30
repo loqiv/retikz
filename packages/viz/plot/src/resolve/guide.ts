@@ -6,38 +6,31 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
-import { defaultOriginAxisTickSideOf } from '../geometry';
 import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit, isValidCssColor } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
 import { createScalarFormatter } from '../shared';
 
-/** 将 guide 维度映射为坐标角色（polar 将 x/y 分别映射为 angular/radial 以防止同角色重复轴） */
-export type AxisRoleOf = (dimension: string) => string;
-
 /** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
-const formatAxisPlacementKey = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
-  const role = roleOf(guide.dimension);
+const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
+  const role = guide.dimension;
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
   switch (placement.kind) {
     case AxisPlacementKind.Side:
       return `${role}:side:${placement.side}`;
     case AxisPlacementKind.Origin:
-      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
     default:
       return `${role}:edge:${placement.edge}`;
   }
 };
 
 /** 校验同一坐标角色与放置位置上至多只声明一根坐标轴（按 `formatAxisPlacementKey` 判重），重复时抛出 `RetikzPlotError` */
-export const assertUniqueAxisPlacement = (
-  guides: ReadonlyArray<IRPlotAxisGuide>,
-  roleOf: AxisRoleOf = dimension => dimension,
-): void => {
+export const assertUniqueAxisPlacement = (guides: ReadonlyArray<IRPlotAxisGuide>): void => {
   const seen = new Set<string>();
 
   for (const guide of guides) {
-    const key = formatAxisPlacementKey(guide, roleOf);
+    const key = formatAxisPlacementKey(guide);
     if (seen.has(key)) {
       throw new RetikzPlotError(
         `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
@@ -77,9 +70,6 @@ export const resolveOpacityLegendColor = (
   return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
 };
 
-/** 坐标轴网格启用且以对象配置时可用的字段 */
-export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
-
 const MAX_INTERVAL_TICKS = 10_000;
 
 type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
@@ -105,7 +95,7 @@ const parseExplicitTick = (scale: PositionScale, value: string | number): IRData
   return value;
 };
 
-const createLabelFormatter = (
+const makeLabelFormatter = (
   scale: PositionScale,
   format: string | undefined,
 ): ((value: IRDataScalarValue, fallback: string) => string) => {
@@ -122,7 +112,7 @@ const createLabelFormatter = (
 };
 
 const requireIntervalDomain = (scale: PositionScale): NumericRange => {
-  const domain = scale.domain();
+  const domain = scale.domain;
   const start = Number(domain[0]);
   const end = Number(domain[domain.length - 1]);
   if (!Number.isFinite(start) || !Number.isFinite(end)) {
@@ -205,6 +195,35 @@ const addUtcMonthsFromAnchor = (anchorDate: Date, totalMonths: number): number =
   return result.getTime();
 };
 
+const collectSteppedTimeTicks = (
+  lo: number,
+  hi: number,
+  initialStepIndex: number,
+  valueAtStep: (stepIndex: number) => number,
+): Array<number> => {
+  const values: Array<number> = [];
+  let stepIndex = initialStepIndex;
+
+  for (;;) {
+    const value = valueAtStep(stepIndex);
+    if (!Number.isFinite(value) || value > hi) break;
+    if (values.length >= MAX_INTERVAL_TICKS) {
+      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
+    }
+    if (values.length > 0 && value === values[values.length - 1]) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+    if (value >= lo) values.push(value);
+    const nextIndex = stepIndex + 1;
+    if (nextIndex === stepIndex) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+    stepIndex = nextIndex;
+  }
+
+  return values;
+};
+
 const calculateTimeIntervalTicks = (
   scale: PositionScale,
   unit: GuideTickTimeUnit,
@@ -224,8 +243,6 @@ const calculateTimeIntervalTicks = (
       `plot: time guide tick interval anchor must be an epoch millisecond or ISO-like string (got "${anchor}")`,
     );
   }
-
-  const values: Array<number> = [];
 
   if (unit in TIME_UNIT_MS) {
     const unitMs = TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
@@ -252,26 +269,7 @@ const calculateTimeIntervalTicks = (
       stepIndex = next;
     }
 
-    for (;;) {
-      const value = anchorStamp + stepIndex * unitMs;
-      if (!Number.isFinite(value) || value > hi) break;
-      if (values.length >= MAX_INTERVAL_TICKS) {
-        throw new RetikzPlotError(
-          `plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-        );
-      }
-      if (values.length > 0 && value === values[values.length - 1]) {
-        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-      }
-      if (value >= lo) values.push(value);
-      const nextIndex = stepIndex + 1;
-      if (nextIndex === stepIndex) {
-        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-      }
-      stepIndex = nextIndex;
-    }
-
-    return values;
+    return collectSteppedTimeTicks(lo, hi, stepIndex, index => anchorStamp + index * unitMs);
   }
 
   const anchorDate = new Date(anchorStamp);
@@ -299,24 +297,7 @@ const calculateTimeIntervalTicks = (
     stepIndex = nextIndex;
   }
 
-  for (;;) {
-    const value = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
-    if (!Number.isFinite(value) || value > hi) break;
-    if (values.length >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
-    }
-    if (values.length > 0 && value === values[values.length - 1]) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-    if (value >= lo) values.push(value);
-    const nextIndex = stepIndex + 1;
-    if (nextIndex === stepIndex) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-    stepIndex = nextIndex;
-  }
-
-  return values;
+  return collectSteppedTimeTicks(lo, hi, stepIndex, index => addUtcMonthsFromAnchor(anchorDate, index * monthStep));
 };
 
 const calculateCategoryIntervalTicks = (
@@ -330,8 +311,7 @@ const calculateCategoryIntervalTicks = (
     );
   }
 
-  const values = scale
-    .domain()
+  const values = scale.domain
     .filter((value): value is string | number => typeof value === 'string' || typeof value === 'number')
     .filter((_, index) => index >= (offset ?? 0) && (index - (offset ?? 0)) % step === 0);
   if (values.length > MAX_INTERVAL_TICKS) {
@@ -361,7 +341,7 @@ export const resolveGuideTicks = (
   source?: IRPlotGuideTickSource,
   labelFormat?: IRPlotGuideTickLabelFormat,
 ): TickSet => {
-  const format = createLabelFormatter(scale, labelFormat?.format);
+  const format = makeLabelFormatter(scale, labelFormat?.format);
 
   if (source?.values !== undefined) {
     const values = source.values.map(value => parseExplicitTick(scale, value));
