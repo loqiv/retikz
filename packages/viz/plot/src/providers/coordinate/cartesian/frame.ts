@@ -9,7 +9,7 @@ import type { Cartesian1DCoordinateFrame, CartesianCoordinateFrame } from './typ
 const UNIT_X: Readonly<Vector2> = [1, 0];
 const UNIT_Y: Readonly<Vector2> = [0, 1];
 
-const createCartesianCurveProjectors = (
+const makeCartesianCurveProjectors = (
   projectPoint: (mappedValues: ReadonlyArray<number>) => Position | null,
 ): {
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
@@ -75,7 +75,7 @@ export const createCartesianCoordinate = (
     },
     mapRoles,
     projectPoint,
-    ...createCartesianCurveProjectors(projectPoint),
+    ...makeCartesianCurveProjectors(projectPoint),
     projectCell: (cell, cellOptions) => {
       const [px0, px1] = requireCellInterval(cell, 'x');
       const [sy0, sy1] = requireCellInterval(cell, 'y');
@@ -128,6 +128,6 @@ export const createCartesian1DCoordinate = (
     origin: [origin[0], origin[1]],
     mapRoles,
     projectPoint,
-    ...createCartesianCurveProjectors(projectPoint),
+    ...makeCartesianCurveProjectors(projectPoint),
   };
 };

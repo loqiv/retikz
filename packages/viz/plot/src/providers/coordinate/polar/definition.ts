@@ -9,6 +9,7 @@ import type {
   CoordinateAxisLayoutContext,
   CoordinateGridProjectionContext,
   CoordinateLayout,
+  CoordinateRoleCapability,
   PositionScale,
   TickSet,
 } from '../../../contract';
@@ -181,6 +182,37 @@ const polar1DGuideFrameOf = (
   });
 };
 
+const measurePolarScreenExtent = (
+  roleCapability: Pick<CoordinateRoleCapability, 'screenExtentToRoleUnits'>,
+  role: DimensionRole,
+  mappedValues: ReadonlyArray<number>,
+  screenExtent: number,
+): number => {
+  if (screenExtent === 0) return 0;
+
+  const measured = roleCapability.screenExtentToRoleUnits!(mappedValues, screenExtent);
+  if (measured === null || !Number.isFinite(measured)) {
+    throw new RetikzPlotError(`polar domainPadding cannot contain glyph extent ${screenExtent} on role "${role}"`);
+  }
+
+  return measured;
+};
+
+const layoutPolarFromContext = (ctx: Parameters<NonNullable<typeof polar2DCoordinateDefinition.layout>>[1]) => {
+  const angleScale = ctx.scales.x!;
+  const layoutAngularLabels = ctx.axes.flatMap(axis =>
+    polarAngularLayoutLabelsOf(axis.guide, angleScale, axis.visibleTicks),
+  );
+  return layoutPolarCoordinate({
+    size: ctx.size,
+    bounds: ctx.plotAreaOverride,
+    angularLabels: layoutAngularLabels,
+    text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
+    reserve: ctx.reserve,
+    margin: ctx.margin,
+  });
+};
+
 /** Polar2D 伴生通道：扇区径向外拉距离，按非负数值解析后由 `projectCell` 消费 */
 const polarPullChannel: ChannelDefinition<number> = defineChannel<number>({
   channel: 'polar.pull',
@@ -212,18 +244,8 @@ const polar2DCoordinateDefinition = defineCoordinate({
       if (roleCapability.cyclic === true) return null;
 
       const range = roleCapability.scale!.range;
-
-      const measure = (screenExtent: number): number => {
-        if (screenExtent === 0) return 0;
-
-        const measured = roleCapability.screenExtentToRoleUnits!(mappedValues, screenExtent);
-        if (measured === null || !Number.isFinite(measured))
-          throw new RetikzPlotError(
-            `polar domainPadding cannot contain glyph extent ${screenExtent} on role "${role}"`,
-          );
-
-        return measured;
-      };
+      const measure = (screenExtent: number): number =>
+        measurePolarScreenExtent(roleCapability, role, mappedValues, screenExtent);
 
       if (role === 'y') {
         const angularRange = frame.roles.x.scale!.range;
@@ -251,18 +273,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
   },
   layout: (source, ctx): Polar2DLayout => {
     const { startAngle, endAngle, innerRadius } = source;
-    const angleScale = ctx.scales.x!;
-    const layoutAngularLabels = ctx.axes.flatMap(axis =>
-      polarAngularLayoutLabelsOf(axis.guide, angleScale, axis.visibleTicks),
-    );
-    const layout = layoutPolarCoordinate({
-      size: ctx.size,
-      bounds: ctx.plotAreaOverride,
-      angularLabels: layoutAngularLabels,
-      text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-      reserve: ctx.reserve,
-      margin: ctx.margin,
-    });
+    const layout = layoutPolarFromContext(ctx);
     const innerRadiusUnits = innerRadius * layout.outerRadius;
     return {
       plotArea: layout.plotArea,
@@ -368,39 +379,15 @@ const polar1DCoordinateDefinition = defineCoordinate({
       const roleCapability = frame.roles[role]!;
       if (roleCapability.cyclic === true) return null;
 
-      const measure = (screenExtent: number): number => {
-        if (screenExtent === 0) return 0;
-
-        const measured = roleCapability.screenExtentToRoleUnits!(mappedValues, screenExtent);
-        if (measured === null || !Number.isFinite(measured)) {
-          throw new RetikzPlotError(
-            `polar domainPadding cannot contain glyph extent ${screenExtent} on role "${role}"`,
-          );
-        }
-
-        return measured;
-      };
-
       return {
-        lower: measure(extent + clearance.lower),
-        upper: measure(extent + clearance.upper),
+        lower: measurePolarScreenExtent(roleCapability, role, mappedValues, extent + clearance.lower),
+        upper: measurePolarScreenExtent(roleCapability, role, mappedValues, extent + clearance.upper),
       };
     },
   },
   layout: (coordinate, ctx): Polar1DLayout => {
     const { startAngle, endAngle } = coordinate;
-    const angleScale = ctx.scales.x!;
-    const layoutAngularLabels = ctx.axes.flatMap(axis =>
-      polarAngularLayoutLabelsOf(axis.guide, angleScale, axis.visibleTicks),
-    );
-    const layout = layoutPolarCoordinate({
-      size: ctx.size,
-      bounds: ctx.plotAreaOverride,
-      angularLabels: layoutAngularLabels,
-      text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-      reserve: ctx.reserve,
-      margin: ctx.margin,
-    });
+    const layout = layoutPolarFromContext(ctx);
     const primaryAngularTicks = ctx.axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks;
     return {
       plotArea: layout.plotArea,

@@ -9,7 +9,7 @@ import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
-import { createMarkPaddingContext, resolveCoordinateFrame } from '../../src/resolve';
+import { createMarkPaddingState, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import type { DimensionRole } from '../../src/shared';
@@ -2491,7 +2491,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       { name: 'x', type: 'continuous' as const },
       { name: 'y', type: 'continuous' as const },
     ];
-    const markPadding = createMarkPaddingContext({
+    const markPadding = createMarkPaddingState({
       markRegistry: MARK_REGISTRY,
       getMarkChannels: () => ({}),
     });

@@ -50,9 +50,7 @@ export const createRoleDataAccess = (
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
   isExplicitDiscreteScale: (role: DimensionRole) => boolean | undefined,
 ) => {
-  const valuesCache = new Map<string, Array<unknown>>();
   const fieldTypesCache = new Map<DimensionRole, Array<FieldMeasurementType>>();
-  const roleOrderCache = new Map<DimensionRole, NonNullable<IRDataFieldDefinition['order']> | undefined>();
 
   // 某角色（跨所有 mark）绑定字段的全部类型——多 mark 共用一角色时须校验 / 派生全部，不能只看首个
   const roleFieldTypes = (role: DimensionRole): Array<FieldMeasurementType> => {
@@ -98,10 +96,6 @@ export const createRoleDataAccess = (
   // 收集指定角色下所有图元的通道原始值（不预过滤）：
   // 连续比例尺内部过滤为有限数求极值，分类比例尺按数据出现顺序去重推断定义域
   const collectValues = (role: DimensionRole, includeBaseline: boolean): Array<unknown> => {
-    const cacheKey = `${role}|${includeBaseline ? 1 : 0}`;
-    const cached = valuesCache.get(cacheKey);
-    if (cached !== undefined) return cached;
-
     const out: Array<unknown> = [];
     const sourceViews = markDataViewsForRole(role);
 
@@ -150,7 +144,6 @@ export const createRoleDataAccess = (
       }
     }
 
-    valuesCache.set(cacheKey, out);
     return out;
   };
 
@@ -185,8 +178,6 @@ export const createRoleDataAccess = (
   // 解析某角色的有效排序并检查绑定字段之间的顺序冲突：
   // 收集该角色各绑定字段的非默认 order（非 'appearance'），多于 1 个不同排序时报错，恰好 1 个时返回，否则返回 undefined
   const resolveRoleOrder = (role: DimensionRole): NonNullable<IRDataFieldDefinition['order']> | undefined => {
-    if (roleOrderCache.has(role)) return roleOrderCache.get(role);
-
     const found: Array<NonNullable<IRDataFieldDefinition['order']>> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
@@ -199,10 +190,7 @@ export const createRoleDataAccess = (
       }
     }
 
-    if (found.length === 0) {
-      roleOrderCache.set(role, undefined);
-      return undefined;
-    }
+    if (found.length === 0) return undefined;
 
     if (found.some(order => !isSameRoleOrder(order, found[0]))) {
       throw new RetikzPlotError(
@@ -210,7 +198,6 @@ export const createRoleDataAccess = (
       );
     }
 
-    roleOrderCache.set(role, found[0]);
     return found[0];
   };
 

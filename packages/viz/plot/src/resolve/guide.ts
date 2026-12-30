@@ -95,7 +95,7 @@ const parseExplicitTick = (scale: PositionScale, value: string | number): IRData
   return value;
 };
 
-const createLabelFormatter = (
+const makeLabelFormatter = (
   scale: PositionScale,
   format: string | undefined,
 ): ((value: IRDataScalarValue, fallback: string) => string) => {
@@ -195,6 +195,35 @@ const addUtcMonthsFromAnchor = (anchorDate: Date, totalMonths: number): number =
   return result.getTime();
 };
 
+const collectSteppedTimeTicks = (
+  lo: number,
+  hi: number,
+  initialStepIndex: number,
+  valueAtStep: (stepIndex: number) => number,
+): Array<number> => {
+  const values: Array<number> = [];
+  let stepIndex = initialStepIndex;
+
+  for (;;) {
+    const value = valueAtStep(stepIndex);
+    if (!Number.isFinite(value) || value > hi) break;
+    if (values.length >= MAX_INTERVAL_TICKS) {
+      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
+    }
+    if (values.length > 0 && value === values[values.length - 1]) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+    if (value >= lo) values.push(value);
+    const nextIndex = stepIndex + 1;
+    if (nextIndex === stepIndex) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+    stepIndex = nextIndex;
+  }
+
+  return values;
+};
+
 const calculateTimeIntervalTicks = (
   scale: PositionScale,
   unit: GuideTickTimeUnit,
@@ -214,8 +243,6 @@ const calculateTimeIntervalTicks = (
       `plot: time guide tick interval anchor must be an epoch millisecond or ISO-like string (got "${anchor}")`,
     );
   }
-
-  const values: Array<number> = [];
 
   if (unit in TIME_UNIT_MS) {
     const unitMs = TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
@@ -242,26 +269,7 @@ const calculateTimeIntervalTicks = (
       stepIndex = next;
     }
 
-    for (;;) {
-      const value = anchorStamp + stepIndex * unitMs;
-      if (!Number.isFinite(value) || value > hi) break;
-      if (values.length >= MAX_INTERVAL_TICKS) {
-        throw new RetikzPlotError(
-          `plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
-        );
-      }
-      if (values.length > 0 && value === values[values.length - 1]) {
-        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-      }
-      if (value >= lo) values.push(value);
-      const nextIndex = stepIndex + 1;
-      if (nextIndex === stepIndex) {
-        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-      }
-      stepIndex = nextIndex;
-    }
-
-    return values;
+    return collectSteppedTimeTicks(lo, hi, stepIndex, index => anchorStamp + index * unitMs);
   }
 
   const anchorDate = new Date(anchorStamp);
@@ -289,24 +297,7 @@ const calculateTimeIntervalTicks = (
     stepIndex = nextIndex;
   }
 
-  for (;;) {
-    const value = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
-    if (!Number.isFinite(value) || value > hi) break;
-    if (values.length >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
-    }
-    if (values.length > 0 && value === values[values.length - 1]) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-    if (value >= lo) values.push(value);
-    const nextIndex = stepIndex + 1;
-    if (nextIndex === stepIndex) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-    stepIndex = nextIndex;
-  }
-
-  return values;
+  return collectSteppedTimeTicks(lo, hi, stepIndex, index => addUtcMonthsFromAnchor(anchorDate, index * monthStep));
 };
 
 const calculateCategoryIntervalTicks = (
@@ -350,7 +341,7 @@ export const resolveGuideTicks = (
   source?: IRPlotGuideTickSource,
   labelFormat?: IRPlotGuideTickLabelFormat,
 ): TickSet => {
-  const format = createLabelFormatter(scale, labelFormat?.format);
+  const format = makeLabelFormatter(scale, labelFormat?.format);
 
   if (source?.values !== undefined) {
     const values = source.values.map(value => parseExplicitTick(scale, value));

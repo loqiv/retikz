@@ -39,7 +39,7 @@ const selectJitterRole = (
 };
 
 /** 计算当轮 jitter 总宽；`ratio` 只允许正离散 `step` */
-const computeJitterSpan = (
+const calculateJitterSpan = (
   span: IRPlotJitterSpan,
   roleScales: Readonly<Partial<Record<DimensionRole, PositionScale>>>,
   role: DimensionRole,
@@ -62,7 +62,7 @@ const jitterDefinition = {
   measure: (operation, { roles, roleScales }) => {
     const span: IRPlotJitterSpan = operation.span ?? { kind: JitterSpanKind.Ratio, value: 0.3 };
     const role = selectJitterRole(operation.role, roles, roleScales);
-    const halfSpan = computeJitterSpan(span, roleScales, role) / 2;
+    const halfSpan = calculateJitterSpan(span, roleScales, role) / 2;
     return { [role]: { lower: halfSpan, upper: halfSpan } };
   },
   adjust: (operation, { roles, roleScales, targets }) => {
@@ -71,7 +71,7 @@ const jitterDefinition = {
     const seed = operation.seed ?? 0;
     const role = selectJitterRole(operation.role, roles, roleScales);
     const roleIndex = roles.indexOf(role);
-    const spanSize = computeJitterSpan(span, roleScales, role);
+    const spanSize = calculateJitterSpan(span, roleScales, role);
     const random = createDeterministicRandom(seed);
 
     return targets.map(target => {

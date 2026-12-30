@@ -16,7 +16,7 @@ export type CoordinateProjectionBinding = Readonly<{
   cellProjectionChannels?: Readonly<Record<string, string>>;
 }>;
 
-const createProjectionParser =
+const makeProjectionParser =
   (
     schema: ZodType<JsonObject>,
     coordinateType: string,
@@ -33,7 +33,7 @@ const createProjectionParser =
   };
 
 /** 从 `CoordinateDefinition` 派生独立投影元数据绑定，不附着到运行时 `CoordinateFrame` */
-export const createCoordinateProjectionBinding = (
+export const buildCoordinateProjectionBinding = (
   definition: Pick<AnyCoordinateDefinition, 'type' | 'projection'>,
 ): CoordinateProjectionBinding => {
   const cellSchema = definition.projection?.cell;
@@ -46,9 +46,9 @@ export const createCoordinateProjectionBinding = (
       : Object.fromEntries(cellChannelEntries.map(([paramKey, channelDef]) => [channelDef.channel, paramKey]));
   return {
     coordinateType: definition.type,
-    ...(cellSchema !== undefined ? { parseCell: createProjectionParser(cellSchema, definition.type, 'cell') } : {}),
+    ...(cellSchema !== undefined ? { parseCell: makeProjectionParser(cellSchema, definition.type, 'cell') } : {}),
     ...(segmentSchema !== undefined
-      ? { parseSegment: createProjectionParser(segmentSchema, definition.type, 'segment') }
+      ? { parseSegment: makeProjectionParser(segmentSchema, definition.type, 'segment') }
       : {}),
     ...(cellProjectionChannels !== undefined ? { cellProjectionChannels } : {}),
   };

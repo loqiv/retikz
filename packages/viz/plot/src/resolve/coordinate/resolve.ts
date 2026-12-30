@@ -49,7 +49,7 @@ import {
   resolvePositionScalePolicy,
 } from '../scale';
 import { assertValidGuideDimensions, resolveCoordinateAxes, resolveCoordinateAxisInputs } from './axis';
-import { createCoordinateProjectionBinding } from './projection';
+import { buildCoordinateProjectionBinding } from './projection';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
 
@@ -65,8 +65,6 @@ type CoordinateResolveRuntime = {
   readonly markDataViews: Array<MarkDataView>;
   readonly roleAccess: RoleDataAccess;
   readonly automaticPadding: Map<string, PointPaddingResolution>;
-  readonly builtScales: Map<DimensionRole, PositionScale>;
-  readonly paddedScales: Map<DimensionRole, PositionScale>;
   readonly mappingsByRole: Map<string, DomainPaddingScale>;
   readonly paddingFrameRef: { current?: CoordinateFrame };
 };
@@ -518,7 +516,7 @@ const hasExplicitNumericRange = (
   operation.range.length === 2 &&
   operation.range.every(value => typeof value === 'number' && Number.isFinite(value));
 
-/** 构造不可变位置比例尺；跨收敛轮次复用基底定义并通过内部 `rebuildPositionScale` 派生新实例，绝不原地修改旧实例 */
+/** 构造不可变位置比例尺（普通或 mark domainPadding，每个角色在单次解析中仅构造一次） */
 const buildPaddedPositionScale = (
   runtime: CoordinateResolveRuntime,
   role: DimensionRole,
@@ -526,26 +524,13 @@ const buildPaddedPositionScale = (
   values: Array<unknown>,
   range: NumericRange,
 ): PositionScale => {
-  const { context, builtScales, paddedScales, mappingsByRole, automaticPadding } = runtime;
-  const explicitRange = hasExplicitNumericRange(operation);
+  const { context, mappingsByRole, automaticPadding } = runtime;
   const padding = markDomainPaddingOf(operation);
   if (padding === undefined) {
-    const cached = builtScales.get(role);
-    if (cached !== undefined) {
-      return explicitRange ? cached : rebuildPositionScale(cached, [range[0], range[1]]);
-    }
-
-    const created = resolvePositionScale(operation, values, range, {
+    return resolvePositionScale(operation, values, range, {
       registry: context.registries.scales,
       positionScalePolicies: context.positionScalePolicies,
     });
-    builtScales.set(role, created);
-    return created;
-  }
-
-  const existing = paddedScales.get(role);
-  if (existing !== undefined) {
-    return explicitRange ? existing : rebuildPositionScale(existing, [range[0], range[1]]);
   }
 
   const mapping = mappingsByRole.get(role);
@@ -554,9 +539,10 @@ const buildPaddedPositionScale = (
     throw new RetikzPlotError(`scale "${operation.name}" has no padding role`);
   }
 
+  const explicitRange = hasExplicitNumericRange(operation);
   const automatic = automaticPadding.get(role);
   const group = markPadding.groupOf(operation.name, role, markDataViewsForRole(runtime, role));
-  const scale = markPadding.scaleOf(
+  return markPadding.scaleOf(
     { groupKey: group, scopeKey: context.domainPaddingScope ?? 'root' },
     padding,
     () => collectPaddingConstraints(runtime, operation.name, role, padding, mapping),
@@ -568,9 +554,6 @@ const buildPaddedPositionScale = (
       participants: automatic?.points.map(({ view }) => view.mark),
     },
   );
-  paddedScales.set(role, scale);
-
-  return scale;
 };
 
 /** 查找当前 coordinate operation 对应的 definition，并集中报告未注册坐标系 */
@@ -684,8 +667,6 @@ export const resolveCoordinateFrame = (
     markDataViews,
     roleAccess,
     automaticPadding: new Map(),
-    builtScales: new Map(),
-    paddedScales: new Map(),
     mappingsByRole: new Map(),
     paddingFrameRef: {},
   };
@@ -724,7 +705,7 @@ export const resolveCoordinateFrame = (
     if (ticks !== undefined) axisTicksByRole[role] = ticks;
   }
 
-  const projection = createCoordinateProjectionBinding(coordinateDefinition);
+  const projection = buildCoordinateProjectionBinding(coordinateDefinition);
 
   const declaredInitialRanges = coordinateDefinition.initialRanges?.(parsedCoordinateOperation as never, {
     width,
