@@ -9,7 +9,7 @@ Core separates capability assembly into three distinct concepts: a **Definition*
 
 ## Five-step pipeline: from contributions to frozen definitions
 
-Each <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> declares two things: the required entry keys (`roots`) for this scene and the lookup catalog (`providers`). Calling <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={349}>`resolveCoreProviderDependencies`</ApiSourceLink> turns them into frozen compile definitions in five steps:
+Each <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> declares two things: the required entry keys (`roots`) for this scene and the lookup catalog (`providers`). Calling <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={317}>`resolveCoreProviderDependencies`</ApiSourceLink> turns them into frozen compile definitions in five steps:
 
 <ComponentPreview files="provider-overview" mode="simple" type="flow" />
 

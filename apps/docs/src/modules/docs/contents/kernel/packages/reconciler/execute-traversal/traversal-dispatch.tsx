@@ -27,7 +27,7 @@ const TraversalDispatch: FC<TraversalDispatchProps> = props => {
             sectionFieldDirections={{ body: 'column' }}
             params={[
               { name: 'child', type: 'IRChild' },
-              { name: 'frame', type: 'SubtreeCompileRuntime' },
+              { name: 'frame', type: 'SubtreeCompileFrame' },
             ]}
             body={[...t.execBody]}
           />

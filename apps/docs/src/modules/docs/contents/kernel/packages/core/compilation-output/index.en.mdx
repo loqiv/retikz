@@ -81,7 +81,7 @@ At compile time, <ApiSourceLink label="createPaintRegistry" path="packages/kerne
 
 ### Consumer-side traversal and integrity checks
 
-Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={24}>`visitSceneContent`</ApiSourceLink> to index resources or walk the primitive tree. It returns a read-only `Map` of all declared `paints` and `clips` (including unreferenced ones), recurses into Pattern `tile.motif` and Path arrow `marker` trees (propagating `hostId` and `isResourceContent`), and enforces three checks:
+Call <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={21}>`visitSceneContent`</ApiSourceLink> to index resources or walk the primitive tree. It returns a read-only `Map` of all declared `paints` and `clips` (including unreferenced ones), recurses into Pattern `tile.motif` and Path arrow `marker` trees (propagating `hostId` and `isResourceContent`), and enforces three checks:
 
 1. Rejects duplicate resource IDs;
 2. Rejects missing references or `paint` / `clip` category mismatches;

@@ -85,7 +85,7 @@ Custom kinds may call `layoutStroke` during layout and pass the resulting part t
 
 ## Resolution: policy assertions, kind binding, and lazy decorations
 
-Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={628}>`resolvePath`</ApiSourceLink> executes a four-stage dependency chain: mix style/decoration colors and assert policies upfront, bind `PathDefinition` (re-mixing colors only if a custom schema transforms fields), normalize steps and paints, and eagerly bind arrow/mark providers only for built-in `stroke`:
+Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={634}>`resolvePath`</ApiSourceLink> executes a four-stage dependency chain: mix style/decoration colors and assert policies upfront, bind `PathDefinition` (re-mixing colors only if a custom schema transforms fields), normalize steps and paints, and eagerly bind arrow/mark providers only for built-in `stroke`:
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
@@ -93,11 +93,11 @@ The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/ke
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 
-| Resolution step               | Core behavior                                                                                                                                                                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Colors & feature checks**   | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only to unfilled built-in `stroke`                                                                                           |
-| **Kind binding & fast path**  | Looks up the path definition by `kind` (default `'stroke'`), stripping outer `paintOnly` / `pointerEvents` via `providerElementPayload` before schema parsing; built-in strokes reuse prior colors, while custom kinds that rewrite fields run a second pass |
-| **Normalization & lazy bind** | Normalizes `label` / `marks` arrays and resolves fill/stroke paints; **only built-in `stroke`** eagerly binds arrow and mark definitions, keeping custom kinds lightweight                                                                                   |
+| Resolution step               | Core behavior                                                                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Colors & feature checks**   | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only to unfilled built-in `stroke`                                                                                                  |
+| **Kind binding & fast path**  | Looks up the path definition by `kind` (default `'stroke'`), stripping outer `paintOnly` / `pointerEvents` via `extractProviderElementPayload` before schema parsing; built-in strokes reuse prior colors, while custom kinds that rewrite fields run a second pass |
+| **Normalization & lazy bind** | Normalizes `label` / `marks` arrays and resolves fill/stroke paints; **only built-in `stroke`** eagerly binds arrow and mark definitions, keeping custom kinds lightweight                                                                                          |
 
 ## Compilation: target binding, host contract, and slice skipping
 
@@ -123,7 +123,7 @@ The layout context provides `strokeGeometry`, `materializePath`, `layoutStroke`,
 
 ### `bindPathTargets`: `PropertyPath` indexing and deferred cursor expansion
 
-Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={173}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={129}>`BoundPathResolution`</ApiSourceLink>:
+Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={156}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={129}>`BoundPathResolution`</ApiSourceLink>:
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 
@@ -132,7 +132,7 @@ Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/c
 
 ### `emitDefinedPath`: host isolation and output snapshotting
 
-Function <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={45}>`emitDefinedPath`</ApiSourceLink> provides a single controlled execution boundary for both built-in `stroke` and custom path kinds, then packages the output:
+Function <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={46}>`emitDefinedPath`</ApiSourceLink> provides a single controlled execution boundary for both built-in `stroke` and custom path kinds, then packages the output:
 
 <ComponentPreview files="path-emit-defined" mode="simple" type="flow" />
 The host applies path rotation, scale and metadata once for built-in and custom primitives. A null layout is a computed

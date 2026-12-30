@@ -69,7 +69,7 @@ CompositeOutput
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
 1. **两级键查表**（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={9}>`bindComposite`</ApiSourceLink>）：按 `namespace` 和 `type` 在注册表中查找组件定义；找不到时返回未注册状态，交给上层按正常编译或试算场景分别处理。
-2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={33}>`resolveComposite`</ApiSourceLink>）：找到定义后，先经 `providerElementPayload` 剥离由编译器消费的外层 `paintOnly` / `pointerEvents`，再用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
+2. **载荷校验**（<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={33}>`resolveComposite`</ApiSourceLink>）：找到定义后，先经 `extractProviderElementPayload` 剥离由编译器消费的外层 `paintOnly` / `pointerEvents`，再用组件自带的校验规则解析领域配置；若载荷不合法，按可恢复试算失败处理，避免一次坏候选打断父容器的整体布局试算。
 
 ## 声明、布局和输出
 

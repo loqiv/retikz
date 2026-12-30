@@ -60,7 +60,7 @@ When deciding whether `resolveNode` must re-run, Weave narrows the work across t
 
 1. **Full short-circuit**: Compares the node's own input and its narrow resolve context (theme mode and node defaults, ignoring unrelated Path/Scope defaults). When both match, the prior resolution is reused directly without calling `resolveNode`.
 2. **Label preservation**: When the resolve context is unchanged and the edit only touches fields that do not affect labels (such as changing the background fill), Weave resolves only the node body and carries the existing label results forward, skipping label re-resolution.
-3. **Reference retention**: After `resolveNode` runs, <ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={73}>`retainCanonicalNode`</ApiSourceLink> compares canonical sub-fields against the previous result and keeps prior object references for unchanged parts, enabling fast reference checks during compilation and slice reuse.
+3. **Reference retention**: After `resolveNode` runs, <ApiSourceLink label="retainCanonicalNode" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={78}>`retainCanonicalNode`</ApiSourceLink> compares canonical sub-fields against the previous result and keeps prior object references for unchanged parts, enabling fast reference checks during compilation and slice reuse.
 
 ### Full Compile Stage Reuse
 
@@ -69,7 +69,7 @@ Once `canon` is ready (reused or freshly resolved), `executeWeaveNode` checks fo
 1. **Diagnostic guard**: Zero prior diagnostics and no new diagnostics emitted during this pass's `resolve` (`!observation?.diagnostics.length`).
 2. **Compile context match (`canRetain`)**: Structurally equal `proposal`, plus structurally equal `scopeChain`—with transform tolerance for nodes using literal numeric coordinates and zero external reference reads (world projection is applied during assembly and publication).
 3. **Reference validity (`referencesValid`)**: `doReferencesMatch` confirms every previously recorded name read still resolves to equivalent geometry.
-4. **Canonical equality (<ApiSourceLink label="isCanonicalNodeEqual" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={38}>`isCanonicalNodeEqual`</ApiSourceLink>)**: Domain-aware comparison across shape, boundary, layout, style (`fill`/`stroke` via `isPaintResolutionEqual`), text, labels, and metadata.
+4. **Canonical equality (<ApiSourceLink label="isCanonicalNodeEqual" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={48}>`isCanonicalNodeEqual`</ApiSourceLink>)**: Domain-aware comparison across shape, boundary, layout, style (`fill`/`stroke` via `isPaintResolutionEqual`), text, labels, and metadata.
 
 When all four hold, `restoreWeaveResources` re-imports cached paints and clips into the active workspace and returns the cached `CompiledNode` with `reused: true`, bypassing `compileNode` completely.
 
@@ -126,7 +126,7 @@ Scope computation naturally splits into two phases—before visiting children (m
 ### Pre-Child Resolve & Post-Child Compile / Prepare Reuse
 
 1. **Pre-child `resolve` reuse**: Before traversing descendants, <ApiSourceLink label="resolveWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={27}>`resolveWeaveScope`</ApiSourceLink> checks the Scope's own configuration and parent inherited styles, reusing the cached resolution when unchanged (and retaining unchanged sub-object references on recompute) so descendants receive stable inheritance context.
-2. **Post-child `compile` & partial slice reuse**: After children finish, <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={63}>`executeWeaveScope`</ApiSourceLink> first checks whether own settings, child geometries, outer transforms, clipping, and external reads all match for a full short-circuit; on a miss, it independently checks two partial slices:
+2. **Post-child `compile` & partial slice reuse**: After children finish, <ApiSourceLink label="executeWeaveScope" path="packages/kernel/reconciler/src/weave/element/scope/compile.ts" startLine={56}>`executeWeaveScope`</ApiSourceLink> first checks whether own settings, child geometries, outer transforms, clipping, and external reads all match for a full short-circuit; on a miss, it independently checks two partial slices:
    - **Envelope geometry reuse (`layout`)**: When no external reference reads are involved and envelope shape, transform, identity settings, and child geometries are unchanged, the cached container envelope and placement are reused directly.
    - **Clip primitive reuse (`emit.clip`)**: When clip settings and the pre-resolved clip path are unchanged, the cached clip output is reused and its clip resources are restored on demand.
 

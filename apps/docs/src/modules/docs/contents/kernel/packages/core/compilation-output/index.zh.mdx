@@ -80,7 +80,7 @@ const group: GroupPrimitive = {
 
 ### 消费期统一遍历与完整性校验
 
-需要按 ID 查找资源或遍历整棵图元树时，调用 <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={24}>`visitSceneContent`</ApiSourceLink>。它返回包含全部 `paints` 与 `clips` 的只读 `Map`（含未被图元引用的声明项），并递归进入 Pattern `tile.motif` 与 Path 箭头 `marker`（自动传递 `hostId` 与 `isResourceContent`），同时执行三项校验：
+需要按 ID 查找资源或遍历整棵图元树时，调用 <ApiSourceLink label="visitSceneContent" path="packages/kernel/core/src/contract/scene/content.ts" startLine={21}>`visitSceneContent`</ApiSourceLink>。它返回包含全部 `paints` 与 `clips` 的只读 `Map`（含未被图元引用的声明项），并递归进入 Pattern `tile.motif` 与 Path 箭头 `marker`（自动传递 `hostId` 与 `isResourceContent`），同时执行三项校验：
 
 1. 拦截重复资源 ID；
 2. 拦截引用缺失或 `paint` / `clip` 类别错配；

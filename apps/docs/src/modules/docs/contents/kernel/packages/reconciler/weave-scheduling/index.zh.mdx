@@ -85,11 +85,11 @@ const centerStart = { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center
 const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 ```
 
-首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={213}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
+首次编译时，路径是**消费者**，节点 `A` 是**生产者**。两条路径都按名字 `a` 经 `NamespaceStack.lookupReference` 查名称（在增量模式下由后文 `BindingFlow.lookup` 接管），但传入的读取粒度（`ReferenceReadKind`）不同：显式中心锚点传 `{ anchor: 'center', boundary: undefined }`，隐式边界连接传 `'boundary'`。Weave 不靠静态扫描路径声明来猜测依赖，而是用 <ApiSourceLink label="NamespaceStack.observeReferences" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={215}>`observeReferences`</ApiSourceLink> 包裹编译过程，把**真实发生过的每一次名称读取**原样录制下来。
 
 <ComponentPreview files="path-starts" mode="simple" type="illustration" />
 
-编译完成后，<ApiSourceLink label="WeaveTracker.updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={71}>`updateEntryReadDependencies`</ApiSourceLink> 同步刷新三处索引（当路径改连其他节点时，也会自动摘除不再存在的旧边）：
+编译完成后，<ApiSourceLink label="WeaveTracker.updateEntryReadDependencies" path="packages/kernel/reconciler/src/weave/state/tracker.ts" startLine={66}>`updateEntryReadDependencies`</ApiSourceLink> 同步刷新三处索引（当路径改连其他节点时，也会自动摘除不再存在的旧边）：
 
 | 状态字段                  | 写入内容                                                                                                            | 调度阶段的用途                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -101,7 +101,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ## 同步任务队列与按需拉起
 
-调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={9}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={191}>`lookupWeaveReference`</ApiSourceLink> 与 <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink> 之间的协作契约：
+调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={9}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={185}>`lookupWeaveReference`</ApiSourceLink> 与 <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={137}>`notifyWeaveConsumers`</ApiSourceLink> 之间的协作契约：
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
@@ -114,7 +114,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | `require(address)`    | 同步拉起未完成的上游生产者：已完成直接返回；未完成则在当前调用栈立即执行；若命中 `active` 活动栈说明形成真实依赖环，立刻抛出 `cycle` 编译错误 |
 | `flush()`             | 按游标顺序推进 `ready` 队列，包括执行过程中新追加的任务；已被 `require` 提前完成的任务出队时直接跳过；任一阶段失败即封闭整批候选              |
 
-如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={191}>`lookupWeaveReference`</ApiSourceLink> 会先调用 `prepareWeaveEntry(run, A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接执行 `A` 的准备阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
+如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={185}>`lookupWeaveReference`</ApiSourceLink> 会先调用 `prepareWeaveEntry(run, A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接执行 `A` 的准备阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
 
 ## 按读取粒度精准止停传播
 

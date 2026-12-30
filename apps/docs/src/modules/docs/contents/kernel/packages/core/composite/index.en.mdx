@@ -69,7 +69,7 @@ A domain node enters through <ApiSourceLink label="CompositeNodeSchema" path="pa
 <ComponentPreview files="composite-resolve" mode="simple" type="code" />
 
 1. **Two-level lookup (<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={9}>`bindComposite`</ApiSourceLink>)**: Looks up the component definition by `namespace` and `type`; when unregistered, returns an unregistered binding so the caller decides how to handle it in compilation vs. probing.
-2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={33}>`resolveComposite`</ApiSourceLink>)**: Strips compiler-owned outer `paintOnly` / `pointerEvents` via `providerElementPayload`, then parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
+2. **Payload parsing (<ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={33}>`resolveComposite`</ApiSourceLink>)**: Strips compiler-owned outer `paintOnly` / `pointerEvents` via `extractProviderElementPayload`, then parses the domain payload with the component's own schema; invalid payloads surface as recoverable probe failures instead of aborting parent layout probes.
 
 ## Declaration, layout and output
 
