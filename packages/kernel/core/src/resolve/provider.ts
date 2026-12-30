@@ -3,7 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { core, ZodType } from 'zod';
 import { ZodError } from 'zod';
 
-import type { IRElementParticipation } from '../schemas';
+import type { IRClassValue, IRElementParticipation } from '../schemas';
 import {
   createLayoutProbeRecoverableError,
   safeThrownDetail,
@@ -77,8 +77,10 @@ export const guardProviderOutput = <T>(owner: string, validate: () => T): T => {
 };
 
 /** 外层策略由编译器消费，不进入第三方严格的领域 schema */
-export const extractProviderElementPayload = <TElement extends IRElementParticipation>(source: TElement) => {
-  if (!('paintOnly' in source) && !('pointerEvents' in source)) return source;
-  const { paintOnly: _paintOnly, pointerEvents: _pointerEvents, ...payload } = source;
+export const extractProviderElementPayload = <TElement extends IRElementParticipation & { class?: IRClassValue }>(
+  source: TElement,
+) => {
+  if (!('paintOnly' in source) && !('pointerEvents' in source) && !('class' in source)) return source;
+  const { class: _class, paintOnly: _paintOnly, pointerEvents: _pointerEvents, ...payload } = source;
   return payload;
 };

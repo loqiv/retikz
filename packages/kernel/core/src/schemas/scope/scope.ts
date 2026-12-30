@@ -13,6 +13,7 @@ import { ElementAnimationTrackSchema } from '../scene/animation';
 import type { IRComposite } from '../scene/composite';
 import { ElementParticipationSchema } from '../scene/participation';
 import { requireRecursiveChildSchema } from '../scene/recursive';
+import { ClassValueSchema } from '../theme/class';
 import { ClipSchema } from './clip';
 import { ScopeDefaultsSchema } from './defaults';
 import { ScopeSelfPointSchema } from './self-point';
@@ -52,6 +53,9 @@ export const ScopePositionSchema = union([PositionSchema, ScopeAnchorPositionSch
 
 /** 作用域容器属性配置 */
 export const ScopePropertiesSchema = strictObject({
+  class: ClassValueSchema.optional().describe(
+    'Scope classes: matched styles cascade after reset and before defaults; tags apply only to this Scope group.',
+  ),
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   id: NonBlankStringSchema.optional().describe(
     'Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.',
@@ -81,7 +85,9 @@ export const ScopePropertiesSchema = strictObject({
   animations: array(ElementAnimationTrackSchema)
     .optional()
     .describe('Animate the group without affecting layout or propagating tracks to children.'),
-  defaults: ScopeDefaultsSchema.optional().describe('Named descendant defaults and their inheritance barrier.'),
+  defaults: ScopeDefaultsSchema.optional().describe(
+    'Descendant defaults and Scope-chain reset barrier (overrides this Scope class).',
+  ),
   ...ElementParticipationSchema.shape,
 });
 

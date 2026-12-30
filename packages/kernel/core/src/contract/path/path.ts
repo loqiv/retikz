@@ -74,7 +74,7 @@ type ProviderLabelOf<TLabel> =
  * @template TPath 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`
  */
 export type PathDefinitionConfig<TPath extends IRPathBase = IRPathBase> = TPath extends unknown
-  ? Omit<TPath, 'style' | 'children' | 'label' | 'animations' | 'cornerRadius'> & {
+  ? Omit<TPath, 'class' | 'style' | 'children' | 'label' | 'animations' | 'cornerRadius'> & {
       /** 已物化的路径几何圆角半径 */
       cornerRadius?: number;
       /** 已校验并物化 Token 的路径动画 */

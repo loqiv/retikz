@@ -31,23 +31,23 @@ export type LabelPlacement = {
   hostIndex?: number;
 };
 
-type PathLabelResolveContext = Pick<PathLayoutContext, 'scopeDefaults' | 'theme' | 'lowerTex'>;
+type PathLabelResolveContext = Pick<PathLayoutContext, 'theme' | 'lowerTex'>;
 
 /** 按宿主路径默认样式与主题解析单条路径标签 */
 const resolveHostPathLabel = (
-  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath'>,
+  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath' | 'labelDefaults'>,
   label: IRPathLabel,
   context: PathLabelResolveContext,
   warn?: (code: string, message: string) => void,
 ) => {
-  const { scopeDefaults, theme, lowerTex } = context;
+  const { theme, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
-  const rawMaster = scopeDefaults.path?.label?.color ?? canonicalPath.color;
+  const rawMaster = resolution.labelDefaults?.color ?? canonicalPath.color;
   const labelMaster =
     rawMaster === undefined ? undefined : resolveColorToken(rawMaster, theme.tokens, [...irPath, 'label', 'color']);
   return resolvePathLabelContent(
     resolvePathLabelColors(
-      mergePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
+      mergePathLabel(label, resolution.labelDefaults ?? {}, canonicalPath.color),
       labelMaster,
       theme,
       [...irPath, 'label'],
@@ -59,14 +59,14 @@ const resolveHostPathLabel = (
 
 /** 按宿主路径默认样式与主题解析边界标签 */
 const resolveBoundaryPathLabel = (
-  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath'>,
+  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath' | 'labelDefaults'>,
   request: InputPathBoundaryLabel,
   context: PathLabelResolveContext,
   warn?: (code: string, message: string) => void,
 ) => {
-  const { scopeDefaults, theme, lowerTex } = context;
+  const { theme, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
-  const defaults = scopeDefaults.path?.label ?? {};
+  const defaults = resolution.labelDefaults ?? {};
   const rawMaster = defaults.color ?? canonicalPath.color;
   const labelMaster =
     rawMaster === undefined
@@ -146,9 +146,9 @@ export const createPathLabelCallbacks = (
 
 /** 依据布局期记录的标签位置直接发射图元，不依赖目标视图或文本测量器 */
 export const emitPathHostLabels = (
-  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath'>,
+  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath' | 'labelDefaults'>,
   items: ReadonlyArray<LabelPlacement>,
-  context: Pick<PathCompileContext, 'scopeDefaults' | 'theme' | 'round' | 'lowerTex' | 'registerClipPath'>,
+  context: Pick<PathCompileContext, 'theme' | 'round' | 'lowerTex' | 'registerClipPath'>,
 ): Array<ScenePrimitive> => {
   const { canonicalPath } = resolution;
   const { round, registerClipPath } = context;

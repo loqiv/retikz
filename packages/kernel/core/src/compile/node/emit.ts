@@ -20,6 +20,7 @@ const emitNodeOutput = (
   const { geometry, text } = overall;
   const { style, animations } = canon;
   const metadata = {
+    ...(canon.classes === undefined ? {} : { classes: canon.classes }),
     ...(canon.id === undefined ? {} : { id: canon.id }),
     ...(canon.meta === undefined ? {} : { meta: canon.meta }),
   };

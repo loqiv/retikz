@@ -1,12 +1,15 @@
 import { NonBlankStringSchema, JsonValueSchema } from '@retikz/foundation';
 import { core, strictObject, object, string } from 'zod';
 
+import { ClassValueSchema } from '../theme/class';
+import type { IRClassValue } from '../theme/class';
 import type { IRElementParticipation } from './participation';
 import { ElementParticipationSchema } from './participation';
 
 /** 组合节点共用的命名空间和类型字段 */
 const compositeBaseShape = {
   id: NonBlankStringSchema.optional().describe('Scene-wide declaration address; does not publish composite geometry.'),
+  class: ClassValueSchema.optional(),
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   namespace: NonBlankStringSchema.describe('Tier 2 domain namespace that selects the registered definition.'),
   type: NonBlankStringSchema.describe('Composite type name within the namespace.'),
@@ -100,6 +103,8 @@ export const CompositeNodeSchema = object(compositeBaseShape).catchall(Composite
 
 /** 开放复合组件 IR 基类型（宽松形态；各具体组件的精确类型由对应领域 schema 推导） */
 export type IRComposite = IRElementParticipation & {
+  /** 实例自身的语义类与继承入口样式 */
+  class?: IRClassValue;
   /** 同父声明身份 */
   key?: string;
   /** 声明的场景操作地址，不发布几何 */

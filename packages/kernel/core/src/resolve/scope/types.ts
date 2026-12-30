@@ -3,6 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { CanonicalTheme, ClipDefinition, ShapeDefinition } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type { IRAnimationTrack, IRScope, IRScopePosition, IRTransform, ScopeBoundingShape } from '../../schemas';
+import type { CompositeRegistry } from '../composite';
 import type { CanonicalNodeShape } from '../node';
 import type {
   CanonicalAtPosition,
@@ -40,7 +41,10 @@ export type CanonicalScopeTransform = {
 };
 
 /** Scope 自身分组身份与绘制排序 */
-export type CanonicalScopeStyle = Pick<IRScope, 'id' | 'meta' | 'zIndex'>;
+export type CanonicalScopeStyle = Pick<IRScope, 'id' | 'meta' | 'zIndex'> & {
+  /** 当前分组自己的语义标签，不向下传递 */
+  classes?: ReadonlyArray<string>;
+};
 
 /** 已确定的作用域包络配置 */
 export type CanonicalScopeEnvelope = {
@@ -74,6 +78,8 @@ export type ScopeResolveContext = {
   parent: CanonicalScopeInheritance;
   /** 包络查询能力 */
   shapeRegistry: ProviderRegistry<ShapeDefinition>;
+  /** 编译时校验局部复合默认通道，离线解析可省略 */
+  compositeRegistry?: CompositeRegistry;
   /** 裁剪能力 */
   clipRegistry: ProviderRegistry<ClipDefinition>;
   /** 声明来源 */

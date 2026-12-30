@@ -1,5 +1,5 @@
 import { NonBlankStringSchema, NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
-import { array, literal, record, strictObject, union, enum as zodEnum } from 'zod';
+import { array, literal, preprocess, record, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { ThemeMode } from '../../shared';
@@ -11,6 +11,7 @@ import {
   PlainCssColorSchema,
   PlainFontFamilySchema,
 } from '../style/tokens';
+import { ClassNameSchema, rejectPrototypeKey } from './class';
 import { StyleDefaultsSchema } from './defaults';
 
 const NonEmptyStaticPaletteSchema = array(PlainCssColorSchema).min(1);
@@ -117,6 +118,13 @@ export const ThemeTokensSchema = strictObject({
   shadow: ThemeShadowTokensSchema.optional(),
 }).describe('Closed 7-domain abstract visual tokens.');
 
+const ClassesRecordSchema = record(ClassNameSchema, StyleDefaultsSchema);
+
+/** 具名稀疏样式，按元素声明顺序叠加 */
+export const ThemeClassesSchema = preprocess(rejectPrototypeKey<IRThemeClasses>, ClassesRecordSchema).describe(
+  'Named style defaults shared by nodes, paths, scopes and composites.',
+);
+
 /** 全局场景主题配置（挂在 `IRScene.theme`） */
 export const ThemeSchema = strictObject({
   name: NonBlankStringSchema.optional().describe('Registered external theme name; omitted uses the built-in baseline.'),
@@ -125,11 +133,12 @@ export const ThemeSchema = strictObject({
   dark: ThemeTokensSchema.optional().describe(
     'Inline dark-mode abstract visual token overrides; validated in all modes and layered when mode is "dark".',
   ),
+  classes: ThemeClassesSchema.optional(),
   defaults: StyleDefaultsSchema.optional().describe(
-    'Scene-root default styles (forbids reset); layered over built-in/external defaults and preserved across Scope.defaults.reset.',
+    'Scene-root default styles (Core channels plus opt-in namespace:type composite channels, forbids reset); preserved across Scope.defaults.reset.',
   ),
 }).describe(
-  'Global scene theme configuration: external name/mode selection with optional inline tokens, dark, and defaults overrides.',
+  'Global scene theme configuration: external name/mode selection with optional inline tokens, dark, defaults, and classes overrides.',
 );
 
 export type IRThemeForegroundColors = ZodInfer<typeof ThemeForegroundColorsSchema>;
@@ -141,4 +150,5 @@ export type IRThemePaletteTokens = ZodInfer<typeof ThemePaletteTokensSchema>;
 export type IRThemeFontTokens = ZodInfer<typeof ThemeFontTokensSchema>;
 export type IRThemeShadowTokens = ZodInfer<typeof ThemeShadowTokensSchema>;
 export type IRThemeTokens = ZodInfer<typeof ThemeTokensSchema>;
+export type IRThemeClasses = ZodInfer<typeof ClassesRecordSchema>;
 export type IRTheme = ZodInfer<typeof ThemeSchema>;

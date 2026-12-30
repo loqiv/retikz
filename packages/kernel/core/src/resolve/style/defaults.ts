@@ -1,17 +1,19 @@
 import { mergeDefinedProperties } from '@retikz/foundation';
-import type { PropertyPath } from '@retikz/foundation';
+import type { JsonObject, PropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
 import { BUILTIN_DEFAULTS, DEFAULT_POSITION_DISTANCE, getDefaultCoreThemeTokens } from '../../providers';
-import { StyleChannel } from '../../schemas';
+import { isValidCompositeDefaultKey } from '../../schemas';
 import type {
+  CompositeDefaultKey,
   IRNodeDefault,
   IRNodeStyle,
   IRPathDefault,
   IRPathStyle,
   IRPositionDefault,
-  IRScope,
+  IRScopeDefaults,
   IRStyleDefaults,
+  IRThemeClasses,
 } from '../../schemas';
 import { ThemeMode } from '../../shared';
 import { resolveSpacingToken } from '../theme-tokens';
@@ -27,41 +29,65 @@ export const EMPTY_STYLE_DEFAULTS: Readonly<MergedStyleDefaults> = Object.freeze
 
 const DEFAULT_POSITION_DISTANCE_PATH: PropertyPath = Object.freeze(['defaults', 'position', 'distance']);
 
-/**
- * 解析当前生效的方向定位缺省距离（支持有限数值与 `$spacing.*` Token）
- * @param defaults 当前生效的合并默认配置；省略时回退 `theme.defaults`
- * @param theme 当前场景主题（用于解析 `$spacing.*` 与兜底根级默认）
- * @param fieldPath 诊断定位路径
- * @returns 解析后的数值距离
- */
-export const resolveDefaultPositionDistance = (
-  defaults: MergedStyleDefaults | undefined,
-  theme?: CanonicalTheme,
-  fieldPath: PropertyPath = DEFAULT_POSITION_DISTANCE_PATH,
-): number => {
-  const raw = defaults?.position?.distance ?? theme?.defaults.position?.distance ?? DEFAULT_POSITION_DISTANCE;
-  if (typeof raw === 'number') return raw;
-  return resolveSpacingToken(raw, (theme?.tokens ?? getDefaultCoreThemeTokens(ThemeMode.Light)).spacing, fieldPath);
+const EMPTY_COMPOSITE_DEFAULTS: ReadonlyArray<never> = Object.freeze([]);
+
+type CompositeLayers = Record<CompositeDefaultKey, ReadonlyArray<Readonly<JsonObject>>>;
+
+const readOwnClassEntry = <TDefaults>(
+  classes: Readonly<Record<string, TDefaults>> | undefined,
+  name: string,
+): TDefaults | undefined => (classes !== undefined && Object.hasOwn(classes, name) ? classes[name] : undefined);
+
+const readOwnCompositeLayers = (
+  composites: MergedStyleDefaults['composites'],
+  key: CompositeDefaultKey | undefined,
+): ReadonlyArray<Readonly<JsonObject>> =>
+  key !== undefined && composites !== undefined && Object.hasOwn(composites, key)
+    ? composites[key]
+    : EMPTY_COMPOSITE_DEFAULTS;
+
+/** 只复制增加覆写的表和同键层列表，保留其它组件的列表引用 */
+const mergeCompositeLayers = (base?: CompositeLayers, override?: CompositeLayers): CompositeLayers | undefined => {
+  if (override === undefined) return base;
+  if (base === undefined) return override;
+  const result = { ...base };
+  for (const key of Object.keys(override) as Array<CompositeDefaultKey>) {
+    const previous = readOwnCompositeLayers(base, key);
+    const layers = override[key];
+    result[key] = previous.length === 0 ? layers : [...previous, ...layers];
+  }
+  return result;
 };
 
-/**
- * 将一份稀疏 `IRStyleDefaults` 补丁按通道合并到规范化 `MergedStyleDefaults` 上
- * @param base 基础规范化默认样式通道
- * @param patch 稀疏图元默认样式覆写（不含 `reset`）
- * @returns 合并后的规范化默认样式通道；`patch` 省略时返回 `base ?? EMPTY_STYLE_DEFAULTS`
- */
-export const mergeStyleDefaults = (
+const isEmptyDefaults = (defaults: MergedStyleDefaults): boolean =>
+  defaults === EMPTY_STYLE_DEFAULTS ||
+  (defaults.position === undefined &&
+    defaults.node === undefined &&
+    defaults.path === undefined &&
+    defaults.composites === undefined);
+
+const applyStyleDefaults = (
   base: MergedStyleDefaults | undefined,
   patch: IRStyleDefaults | undefined,
 ): MergedStyleDefaults => {
   if (patch === undefined) return base ?? EMPTY_STYLE_DEFAULTS;
 
+  let additions: CompositeLayers | undefined;
+  for (const key in patch) {
+    if (!Object.hasOwn(patch, key) || !key.includes(':') || !isValidCompositeDefaultKey(key)) continue;
+    const layer: unknown = patch[key];
+    if (layer === undefined) continue;
+    additions ??= { ...base?.composites };
+    additions[key] = [...readOwnCompositeLayers(base?.composites, key), layer as Readonly<JsonObject>];
+  }
+  const composites = additions ?? base?.composites;
   const { style, position: positionDefaults, node: nodeDefaults, path: pathDefaults } = patch;
   if (
     style === undefined &&
     positionDefaults === undefined &&
     nodeDefaults === undefined &&
-    pathDefaults === undefined
+    pathDefaults === undefined &&
+    composites === base?.composites
   ) {
     return base ?? EMPTY_STYLE_DEFAULTS;
   }
@@ -99,6 +125,7 @@ export const mergeStyleDefaults = (
   }
 
   return {
+    ...(composites === undefined ? {} : { composites }),
     ...(position === undefined ? {} : { position }),
     ...(node === undefined ? {} : { node }),
     ...(path === undefined ? {} : { path }),
@@ -106,6 +133,10 @@ export const mergeStyleDefaults = (
 };
 
 const freezeDefaults = (defaults: MergedStyleDefaults): MergedStyleDefaults => {
+  if (defaults.composites !== undefined) {
+    for (const layers of Object.values(defaults.composites)) Object.freeze(layers);
+    Object.freeze(defaults.composites);
+  }
   if (defaults.position !== undefined) Object.freeze(defaults.position);
   if (defaults.node !== undefined) {
     Object.freeze(defaults.node.geometry);
@@ -129,9 +160,123 @@ const freezeDefaults = (defaults: MergedStyleDefaults): MergedStyleDefaults => {
   return Object.freeze(defaults);
 };
 
+/** 仅裁切外层作用域的累积值，未命中的通道保持引用 */
+const trimScopeDefaults = (parent: MergedStyleDefaults, reset: IRScopeDefaults['reset']): MergedStyleDefaults => {
+  if (!reset || parent === EMPTY_STYLE_DEFAULTS) return parent;
+  if (reset === true) return EMPTY_STYLE_DEFAULTS;
+  let trimmed = parent;
+  let remainingComposites: CompositeLayers | undefined;
+  let compositesTouched = false;
+  for (const channel of reset) {
+    if (channel.includes(':') && isValidCompositeDefaultKey(channel)) {
+      const currentComposites = compositesTouched ? remainingComposites : trimmed.composites;
+      if (currentComposites === undefined || !Object.hasOwn(currentComposites, channel)) continue;
+      if (!compositesTouched) {
+        remainingComposites = { ...currentComposites };
+        compositesTouched = true;
+      }
+      delete remainingComposites![channel];
+    } else if ((channel === 'position' || channel === 'node' || channel === 'path') && trimmed[channel] !== undefined) {
+      if (trimmed === parent) trimmed = { ...parent };
+      delete trimmed[channel];
+    }
+  }
+  if (compositesTouched) {
+    if (trimmed === parent) trimmed = { ...parent };
+    if (Object.keys(remainingComposites!).length > 0) trimmed.composites = remainingComposites;
+    else delete trimmed.composites;
+  }
+  return isEmptyDefaults(trimmed) ? EMPTY_STYLE_DEFAULTS : trimmed;
+};
+
 const DEFAULT_CORE_THEME_DEFAULTS: MergedStyleDefaults = freezeDefaults(
-  mergeStyleDefaults(EMPTY_STYLE_DEFAULTS, BUILTIN_DEFAULTS),
+  applyStyleDefaults(EMPTY_STYLE_DEFAULTS, BUILTIN_DEFAULTS),
 );
+
+/** 只查询类表自身声明，避免误用原型方法 */
+export const readOwnClassDefaults = readOwnClassEntry;
+
+/**
+ * 从当前有效继承态提取一个复合组件的有序覆写层
+ * @param composites 已规范化的复合组件默认通道
+ * @param key 以冒号分隔的命名空间与组件类型；省略时直接返回冻结空数组
+ * @returns 自有键对应的全部覆写层，无命中时复用冻结空数组
+ */
+export const readOwnCompositeDefaults = readOwnCompositeLayers;
+
+/** 合并两份已规范化的节点默认通道 */
+export const mergeNodeChannel = (
+  base: MergedStyleDefaults['node'],
+  override: MergedStyleDefaults['node'],
+): MergedStyleDefaults['node'] => {
+  if (override === undefined) return base;
+  if (base === undefined) return override;
+  const mergedFont = mergeFont(base.style.font, override.style.font);
+  const mergedStyle = mergeGraphicStyle(base.style, override.style);
+  if (mergedFont !== undefined) mergedStyle.font = mergedFont;
+  const mergedLabel =
+    override.label === undefined
+      ? base.label
+      : base.label === undefined
+        ? override.label
+        : mergeNodeLabelDefaults(base.label, override.label);
+  return {
+    geometry: mergeDefinedProperties([base.geometry, override.geometry]),
+    style: mergedStyle,
+    ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
+    layout: mergeDefinedProperties([base.layout, override.layout]),
+  };
+};
+
+/** 合并两份已规范化的路径默认通道 */
+export const mergePathChannel = (
+  base: MergedStyleDefaults['path'],
+  override: MergedStyleDefaults['path'],
+): MergedStyleDefaults['path'] => {
+  if (override === undefined) return base;
+  if (base === undefined) return override;
+  const mergedLabel =
+    override.label === undefined
+      ? base.label
+      : base.label === undefined
+        ? override.label
+        : mergePathLabelDefaults(base.label, override.label);
+  return {
+    geometry: mergeDefinedProperties([base.geometry, override.geometry]),
+    style: mergeGraphicStyle(base.style, override.style),
+    ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
+    arrow: override.arrow === undefined ? base.arrow : mergeArrowDefaults(base.arrow ?? {}, override.arrow),
+    mark: override.mark === undefined ? base.mark : mergeMarkDefaults(base.mark ?? {}, override.mark),
+  };
+};
+
+/**
+ * 解析当前生效的方向定位缺省距离（支持有限数值与 `$spacing.*` Token）
+ * @param defaults 当前生效的合并默认配置；省略时回退 `theme.defaults`
+ * @param theme 当前场景主题（用于解析 `$spacing.*` 与兜底根级默认）
+ * @param fieldPath 诊断定位路径
+ * @returns 解析后的数值距离
+ */
+export const resolveDefaultPositionDistance = (
+  defaults: MergedStyleDefaults | undefined,
+  theme?: CanonicalTheme,
+  fieldPath: PropertyPath = DEFAULT_POSITION_DISTANCE_PATH,
+): number => {
+  const raw = defaults?.position?.distance ?? theme?.defaults.position?.distance ?? DEFAULT_POSITION_DISTANCE;
+  if (typeof raw === 'number') return raw;
+  return resolveSpacingToken(raw, (theme?.tokens ?? getDefaultCoreThemeTokens(ThemeMode.Light)).spacing, fieldPath);
+};
+
+/**
+ * 将一份稀疏 `IRStyleDefaults` 补丁按通道合并到规范化 `MergedStyleDefaults` 上
+ * @param base 基础规范化默认样式通道
+ * @param patch 稀疏图元默认样式覆写（不含 `reset`）
+ * @returns 合并后的规范化默认样式通道；`patch` 省略时返回 `base ?? EMPTY_STYLE_DEFAULTS`
+ */
+export const mergeStyleDefaults = (
+  base: MergedStyleDefaults | undefined,
+  patch: IRStyleDefaults | undefined,
+): MergedStyleDefaults => applyStyleDefaults(base, patch);
 
 /** 将两份已规范化的 `MergedStyleDefaults` 合并（如 `theme.defaults` + `scopeDefaults`），无覆写通道零拷贝复用 */
 export const mergeMergedStyleDefaults = (
@@ -139,17 +284,10 @@ export const mergeMergedStyleDefaults = (
   override: MergedStyleDefaults,
   reusable?: MergedStyleDefaults,
 ): MergedStyleDefaults => {
-  if (
-    override === EMPTY_STYLE_DEFAULTS ||
-    (override.position === undefined && override.node === undefined && override.path === undefined)
-  )
-    return base;
-  if (
-    base === EMPTY_STYLE_DEFAULTS ||
-    (base.position === undefined && base.node === undefined && base.path === undefined)
-  )
-    return override;
+  if (isEmptyDefaults(override)) return base;
+  if (isEmptyDefaults(base)) return override;
 
+  const composites = reusable?.composites ?? mergeCompositeLayers(base.composites, override.composites);
   const position =
     reusable?.position !== undefined
       ? reusable.position
@@ -158,62 +296,11 @@ export const mergeMergedStyleDefaults = (
         : base.position === undefined
           ? override.position
           : mergeDefinedProperties([base.position, override.position]);
-
-  const node =
-    reusable?.node !== undefined
-      ? reusable.node
-      : override.node === undefined
-        ? base.node
-        : base.node === undefined
-          ? override.node
-          : (() => {
-              const mergedFont = mergeFont(base.node.style.font, override.node.style.font);
-              const mergedStyle = mergeGraphicStyle(base.node.style, override.node.style);
-              if (mergedFont !== undefined) mergedStyle.font = mergedFont;
-              const mergedLabel =
-                override.node.label === undefined
-                  ? base.node.label
-                  : base.node.label === undefined
-                    ? override.node.label
-                    : mergeNodeLabelDefaults(base.node.label, override.node.label);
-              return {
-                geometry: mergeDefinedProperties([base.node.geometry, override.node.geometry]),
-                style: mergedStyle,
-                ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
-                layout: mergeDefinedProperties([base.node.layout, override.node.layout]),
-              };
-            })();
-
-  const path =
-    reusable?.path !== undefined
-      ? reusable.path
-      : override.path === undefined
-        ? base.path
-        : base.path === undefined
-          ? override.path
-          : (() => {
-              const mergedLabel =
-                override.path.label === undefined
-                  ? base.path.label
-                  : base.path.label === undefined
-                    ? override.path.label
-                    : mergePathLabelDefaults(base.path.label, override.path.label);
-              return {
-                geometry: mergeDefinedProperties([base.path.geometry, override.path.geometry]),
-                style: mergeGraphicStyle(base.path.style, override.path.style),
-                ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
-                arrow:
-                  override.path.arrow === undefined
-                    ? base.path.arrow
-                    : mergeArrowDefaults(base.path.arrow ?? {}, override.path.arrow),
-                mark:
-                  override.path.mark === undefined
-                    ? base.path.mark
-                    : mergeMarkDefaults(base.path.mark ?? {}, override.path.mark),
-              };
-            })();
+  const node = reusable?.node ?? mergeNodeChannel(base.node, override.node);
+  const path = reusable?.path ?? mergePathChannel(base.path, override.path);
 
   return {
+    ...(composites === undefined ? {} : { composites }),
     ...(position === undefined ? {} : { position }),
     ...(node === undefined ? {} : { node }),
     ...(path === undefined ? {} : { path }),
@@ -324,12 +411,23 @@ export const mergeRawStyleDefaults = (
         ? base.position
         : mergeDefinedProperties([base.position, override.position]);
 
-  return {
+  const result: IRStyleDefaults = {
     ...(style === undefined ? {} : { style }),
     ...(position === undefined ? {} : { position }),
     ...(node === undefined ? {} : { node }),
     ...(path === undefined ? {} : { path }),
   };
+  for (const key in base) {
+    if (!Object.hasOwn(base, key) || !key.includes(':') || !isValidCompositeDefaultKey(key)) continue;
+    const layer: unknown = base[key];
+    if (layer !== undefined) result[key] = layer as JsonObject;
+  }
+  for (const key in override) {
+    if (!Object.hasOwn(override, key) || !key.includes(':') || !isValidCompositeDefaultKey(key)) continue;
+    const layer: unknown = override[key];
+    if (layer !== undefined) result[key] = layer as JsonObject;
+  }
+  return result;
 };
 
 /**
@@ -342,44 +440,31 @@ export const getDefaultCoreThemeDefaults = (): MergedStyleDefaults => DEFAULT_CO
 export const resolveCoreThemeDefaults = (external?: IRStyleDefaults, inline?: IRStyleDefaults): MergedStyleDefaults => {
   if (external === undefined && inline === undefined) return DEFAULT_CORE_THEME_DEFAULTS;
   let merged = DEFAULT_CORE_THEME_DEFAULTS;
-  if (external !== undefined) merged = mergeStyleDefaults(merged, external);
-  if (inline !== undefined) merged = mergeStyleDefaults(merged, inline);
+  if (external !== undefined) merged = applyStyleDefaults(merged, external);
+  if (inline !== undefined) merged = applyStyleDefaults(merged, inline);
   return freezeDefaults(merged);
 };
 
-/** 按 `reset` 清除 Scope 链路指定通道后合并当前作用域与父级 Scope 默认配置；不影响全局 `theme.defaults` */
-export const mergeScopeDefaults = (
-  defaults: IRScope['defaults'],
-  parent: MergedStyleDefaults = EMPTY_STYLE_DEFAULTS,
-): MergedStyleDefaults => {
-  if (defaults === undefined) return parent;
-
-  const { reset, ...stylePatch } = defaults;
-  const cutsStyleChannel = (channel: StyleChannel): boolean =>
-    reset === undefined || reset === false ? false : reset === true || reset.includes(channel);
-
-  const cutsPosition = cutsStyleChannel(StyleChannel.Position) && parent.position !== undefined;
-  const cutsNode = cutsStyleChannel(StyleChannel.Node) && parent.node !== undefined;
-  const cutsPath = cutsStyleChannel(StyleChannel.Path) && parent.path !== undefined;
-  const trimmedParent: MergedStyleDefaults =
-    !cutsPosition && !cutsNode && !cutsPath
-      ? parent
-      : {
-          ...(cutsPosition || parent.position === undefined ? {} : { position: parent.position }),
-          ...(cutsNode || parent.node === undefined ? {} : { node: parent.node }),
-          ...(cutsPath || parent.path === undefined ? {} : { path: parent.path }),
-        };
-
-  if (
-    stylePatch.style === undefined &&
-    stylePatch.position === undefined &&
-    stylePatch.node === undefined &&
-    stylePatch.path === undefined
-  ) {
-    return trimmedParent.position === undefined && trimmedParent.node === undefined && trimmedParent.path === undefined
-      ? EMPTY_STYLE_DEFAULTS
-      : trimmedParent;
+/** 合并并冻结类表，同名类的复合通道保留外部与内联两层 */
+export const resolveCoreThemeClasses = (
+  external?: IRThemeClasses,
+  inline?: IRThemeClasses,
+): CanonicalTheme['classes'] => {
+  const classes: Record<string, MergedStyleDefaults> = {};
+  for (const layer of [external, inline]) {
+    if (layer === undefined) continue;
+    for (const name of Object.keys(layer)) {
+      classes[name] = applyStyleDefaults(readOwnClassEntry(classes, name), layer[name]);
+    }
   }
-
-  return mergeStyleDefaults(trimmedParent, stylePatch);
+  for (const entry of Object.values(classes)) freezeDefaults(entry);
+  return Object.freeze(classes);
 };
+
+/** 先截断 Scope 继承，再应用当前类样式与局部默认值 */
+export const mergeScopeDefaults = (
+  defaults: IRScopeDefaults | undefined,
+  parent: MergedStyleDefaults = EMPTY_STYLE_DEFAULTS,
+  classDefaults: MergedStyleDefaults = EMPTY_STYLE_DEFAULTS,
+): MergedStyleDefaults =>
+  applyStyleDefaults(mergeMergedStyleDefaults(trimScopeDefaults(parent, defaults?.reset), classDefaults), defaults);

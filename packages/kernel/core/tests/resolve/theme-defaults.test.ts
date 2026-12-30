@@ -613,7 +613,7 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
       }
     };
 
-    assertInvalidDefaults('bad-reset', { reset: true }, ['theme', 'defaults']);
+    assertInvalidDefaults('bad-reset', { reset: true }, ['theme', 'defaults', 'reset'], 'Scope.defaults');
     assertInvalidDefaults('bad-width', { node: { style: { strokeWidth: -1 } } }, [
       'theme',
       'defaults',

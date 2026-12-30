@@ -1,13 +1,21 @@
+import type { PropertyPath } from '@retikz/foundation';
+
 import type { CanonicalTheme } from '../../contract';
 import type { IRScope } from '../../schemas';
 import { ScopePropertiesSchema, ScopeBoundingShape } from '../../schemas';
+import type { CompositeRegistry } from '../composite';
 import { resolveNodeShape } from '../node';
 import { resolveAbsoluteTarget, resolveAtDistance, resolvePolarPosition } from '../position';
 import { resolveClip } from '../resource';
 import {
   EMPTY_STYLE_DEFAULTS,
+  assertClassValue,
+  assertInlineDefaultsKeys,
+  dedupeClassNames,
   mergeMergedStyleDefaults,
   mergeScopeDefaults,
+  resolveClassStyleDefaults,
+  resolveCompositeDefaultsMap,
   resolveDefaultPositionDistance,
 } from '../style';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
@@ -44,20 +52,44 @@ export const createRootScopeInheritance = (
   return created;
 };
 
-/** 确定作用域向子元素传递的默认配置与全局主题，不编译子元素或聚合几何；`Scope.defaults.reset` 仅重置 Scope 链路并保留 `theme.defaults` */
+/**
+ * 按继承屏障、当前类、局部默认值的顺序确定后代样式
+ * @param scope 局部默认配置与类声明
+ * @param parent 父级有效继承态
+ * @param composites 当前场景复合注册表，省略时跳过领域校验
+ * @param irPath 作用域的源路径
+ * @returns 保留全局主题与局部覆写的有效继承态
+ * @throws 非法类名或复合默认配置触发 RetikzCoreError
+ */
 export const resolveScopeInheritance = (
-  scope: Pick<IRScope, 'defaults'>,
+  scope: Pick<IRScope, 'defaults' | 'class'>,
   parent?: CanonicalScopeInheritance,
+  composites?: CompositeRegistry,
+  irPath: PropertyPath = [],
 ): CanonicalScopeInheritance => {
   const theme = parent?.theme ?? DEFAULT_CANONICAL_THEME;
   const parentScopeDefaults = parent?.scopeDefaults ?? EMPTY_STYLE_DEFAULTS;
-  if (scope.defaults === undefined) {
+  if (scope.defaults === undefined && scope.class === undefined) {
     return parent ?? createRootScopeInheritance(theme);
   }
-  const scopeDefaults = mergeScopeDefaults(scope.defaults, parentScopeDefaults);
+  let local = scope.defaults;
+  if (local !== undefined) {
+    const path = [...irPath, 'defaults'];
+    const hasCompositeKeys = assertInlineDefaultsKeys(local, path, true);
+    if (hasCompositeKeys && composites !== undefined) {
+      local = resolveCompositeDefaultsMap(local, { path, composites, kind: 'inline' });
+    }
+  }
+  if (scope.class !== undefined) assertClassValue(scope.class, [...irPath, 'class']);
+  const classDefaults = resolveClassStyleDefaults(scope.class, theme.classes);
+  const scopeDefaults = mergeScopeDefaults(local, parentScopeDefaults, classDefaults);
   if (parent !== undefined && scopeDefaults === parentScopeDefaults) return parent;
   if (scopeDefaults === EMPTY_STYLE_DEFAULTS) return createRootScopeInheritance(theme);
   const defaults = mergeMergedStyleDefaults(theme.defaults, scopeDefaults, {
+    composites:
+      parent !== undefined && scopeDefaults.composites === parentScopeDefaults.composites
+        ? parent.defaults.composites
+        : undefined,
     node: parent !== undefined && scopeDefaults.node === parentScopeDefaults.node ? parent.defaults.node : undefined,
     path: parent !== undefined && scopeDefaults.path === parentScopeDefaults.path ? parent.defaults.path : undefined,
     position:
@@ -97,7 +129,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
     irPath,
   });
   return {
-    inheritance: resolveScopeInheritance(input, parent),
+    inheritance: resolveScopeInheritance(input, parent, context.compositeRegistry, irPath),
     localNamespace,
     envelope: { kind: boundingShape, shape },
     transform: {
@@ -146,7 +178,7 @@ export const resolveScope = (input: Omit<IRScope, 'children'>, context: ScopeRes
         }
       }),
     },
-    style: { id, meta, zIndex },
+    style: { id, meta, zIndex, classes: dedupeClassNames(input.class) },
     clip: clip === undefined ? undefined : resolveClip(clip, { clipRegistry, irPath: [...irPath, 'clip'] }),
     animations,
   };

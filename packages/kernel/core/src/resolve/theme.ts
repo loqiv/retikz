@@ -1,7 +1,6 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 import { ZodError, strictObject } from 'zod';
-import type { core as zodCore } from 'zod';
 
 import type { CanonicalTheme, ThemeDefinition, ThemeOverrides } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
@@ -11,16 +10,28 @@ import {
   resolveCoreThemeTokens,
   resolveThemeRegistry,
 } from '../providers';
-import type { IRStyleDefaults, IRTheme, IRThemeTokens } from '../schemas';
-import { StyleDefaultsSchema, ThemeTokensSchema } from '../schemas';
+import type { IRStyleDefaults, IRTheme, IRThemeClasses, IRThemeTokens } from '../schemas';
+import { StyleDefaultsSchema, ThemeClassesSchema, ThemeTokensSchema } from '../schemas';
 import { ThemeMode } from '../shared';
-import { getDefaultCoreThemeDefaults, mergeRawStyleDefaults, resolveCoreThemeDefaults } from './style/defaults';
+import type { CompositeRegistry } from './composite';
+import { registerFatalProbeError, unwrapZodIssue } from './diagnostics';
+import { assertClassValue, assertInlineDefaultsKeys, resolveCompositeDefaultsMap } from './style/class';
+import {
+  getDefaultCoreThemeDefaults,
+  mergeRawStyleDefaults,
+  readOwnClassDefaults,
+  resolveCoreThemeClasses,
+  resolveCoreThemeDefaults,
+} from './style/defaults';
 
 const ThemeOverridesRuntimeSchema = strictObject({
   tokens: ThemeTokensSchema.optional(),
   dark: ThemeTokensSchema.optional(),
   defaults: StyleDefaultsSchema.optional(),
+  classes: ThemeClassesSchema.optional(),
 });
+
+const EMPTY_THEME_CLASSES = resolveCoreThemeClasses();
 
 const DEFAULT_THEME_PATH: PropertyPath = Object.freeze(['theme']);
 
@@ -29,6 +40,7 @@ export const DEFAULT_CANONICAL_THEME: CanonicalTheme = Object.freeze({
   mode: ThemeMode.Light,
   tokens: getDefaultCoreThemeTokens(ThemeMode.Light),
   defaults: getDefaultCoreThemeDefaults(),
+  classes: EMPTY_THEME_CLASSES,
 });
 
 /** 仅指定 `mode: 'dark'` 时复用的默认暗色主题单例 */
@@ -36,68 +48,8 @@ const DEFAULT_DARK_CANONICAL_THEME: CanonicalTheme = Object.freeze({
   mode: ThemeMode.Dark,
   tokens: getDefaultCoreThemeTokens(ThemeMode.Dark),
   defaults: getDefaultCoreThemeDefaults(),
+  classes: EMPTY_THEME_CLASSES,
 });
-
-type UnwrappedZodIssue = Readonly<{
-  issue: zodCore.$ZodIssue;
-  path: ReadonlyArray<PropertyKey>;
-}>;
-
-const isDiscriminatorField = (key: PropertyKey): boolean => key === 'type' || key === 'kind';
-
-const isRootTypeMismatch = (issue: zodCore.$ZodIssue): boolean => {
-  if (issue.path.length === 0 && issue.code === 'invalid_type') return true;
-  if (
-    issue.path.length === 1 &&
-    isDiscriminatorField(issue.path[0]) &&
-    (issue.code === 'invalid_value' || issue.code === 'invalid_type' || issue.code === 'custom')
-  ) {
-    return true;
-  }
-  if (issue.code === 'invalid_union') {
-    return (
-      issue.errors.length > 0 && issue.errors.every(branch => branch.length > 0 && branch.every(isRootTypeMismatch))
-    );
-  }
-  return false;
-};
-
-/** 递归解包嵌套 `invalid_union` 错误并累积完整路径，保留内置自愈 Token 拼写建议与精确子路径 */
-const unwrapZodIssue = (issue: zodCore.$ZodIssue, prefix: ReadonlyArray<PropertyKey> = []): UnwrappedZodIssue => {
-  const currentPath = issue.path.length > 0 ? [...prefix, ...issue.path] : prefix;
-  if (issue.code !== 'invalid_union') {
-    return { issue, path: currentPath };
-  }
-
-  const candidates: Array<UnwrappedZodIssue> = [];
-  for (const branch of issue.errors) {
-    if (branch.length === 0 || branch.every(isRootTypeMismatch)) continue;
-    candidates.push(unwrapZodIssue(branch[0], currentPath));
-  }
-
-  if (candidates.length === 0) return { issue, path: currentPath };
-  if (candidates.length === 1) return candidates[0];
-
-  let best = candidates[0];
-  for (let index = 1; index < candidates.length; index += 1) {
-    const next = candidates[index];
-    if (next.path.length > best.path.length) {
-      best = next;
-      continue;
-    }
-    if (next.path.length === best.path.length) {
-      const nextConcrete = next.issue.code !== 'invalid_union';
-      const bestConcrete = best.issue.code !== 'invalid_union';
-      if (
-        (nextConcrete && !bestConcrete) ||
-        (nextConcrete && bestConcrete && next.issue.message.includes('Did you mean'))
-      ) {
-        best = next;
-      }
-    }
-  }
-  return best;
-};
 
 const validateExternalOverrides = (name: string, raw: ThemeOverrides, fieldPath: PropertyPath): ThemeOverrides => {
   try {
@@ -109,14 +61,58 @@ const validateExternalOverrides = (name: string, raw: ThemeOverrides, fieldPath:
         ...fieldPath,
         ...rawPath.filter((segment): segment is string | number => typeof segment !== 'symbol'),
       ];
-      throw new RetikzCoreError(
+      const error = new RetikzCoreError(
         RetikzCoreErrorCode.Contract,
         `Theme definition '${name}' returned invalid theme overrides at '${formatPropertyPath(issuePath)}': ${detail.message}`,
         { details: { fieldPath: issuePath, name }, cause },
       );
+      registerFatalProbeError(error);
+      throw error;
     }
     throw cause;
   }
+};
+
+/** 原始合并或编译前拦截非法自有键，避免在聚合时静默丢弃；返回是否存在复合默认通道键 */
+const assertInlineThemeKeys = (theme: IRTheme, path: PropertyPath): boolean => {
+  let hasCompositeKeys = false;
+  if (theme.defaults !== undefined && assertInlineDefaultsKeys(theme.defaults, [...path, 'defaults'], false)) {
+    hasCompositeKeys = true;
+  }
+  if (theme.classes === undefined) return hasCompositeKeys;
+  for (const key in theme.classes) {
+    if (!Object.hasOwn(theme.classes, key)) continue;
+    const fieldPath = [...path, 'classes', key];
+    assertClassValue(key, fieldPath);
+    if (assertInlineDefaultsKeys(theme.classes[key], fieldPath, false)) hasCompositeKeys = true;
+  }
+  return hasCompositeKeys;
+};
+
+/** 先按来源独立校验全部复合通道，包括未被任何元素引用的类 */
+const resolveThemeStyleSource = (
+  source: ThemeOverrides,
+  path: PropertyPath,
+  composites: CompositeRegistry | undefined,
+  name?: string,
+): ThemeOverrides => {
+  if (composites === undefined) return source;
+  const origin = name === undefined ? ({ kind: 'inline' } as const) : ({ kind: 'external', name } as const);
+  const defaults =
+    source.defaults === undefined
+      ? undefined
+      : resolveCompositeDefaultsMap(source.defaults, { ...origin, composites, path: [...path, 'defaults'] });
+  let classes = source.classes;
+  if (classes !== undefined) {
+    for (const key of Object.keys(classes)) {
+      const entry = classes[key];
+      const validated = resolveCompositeDefaultsMap(entry, { ...origin, composites, path: [...path, 'classes', key] });
+      if (validated === entry) continue;
+      if (classes === source.classes) classes = { ...classes };
+      classes[key] = validated;
+    }
+  }
+  return defaults === source.defaults && classes === source.classes ? source : { ...source, defaults, classes };
 };
 
 /**
@@ -129,6 +125,7 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
   let definedCount = 0;
   for (const layer of layers) {
     if (layer === undefined) continue;
+    assertInlineThemeKeys(layer, DEFAULT_THEME_PATH);
     first ??= layer;
     definedCount += 1;
   }
@@ -140,6 +137,7 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
   let tokens: IRThemeTokens | undefined;
   let dark: IRThemeTokens | undefined;
   let defaults: IRStyleDefaults | undefined;
+  let classes: IRThemeClasses | undefined;
 
   for (const layer of layers) {
     if (layer === undefined) continue;
@@ -148,6 +146,14 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
     if (layer.tokens !== undefined) tokens = mergeThemeTokens(tokens, layer.tokens);
     if (layer.dark !== undefined) dark = mergeThemeTokens(dark, layer.dark);
     if (layer.defaults !== undefined) defaults = mergeRawStyleDefaults(defaults, layer.defaults);
+    if (layer.classes !== undefined) {
+      classes ??= {};
+      for (const key of Object.keys(layer.classes)) {
+        const entry = layer.classes[key];
+        const previous = readOwnClassDefaults(classes, key);
+        classes[key] = mergeRawStyleDefaults(previous, entry) ?? entry;
+      }
+    }
   }
 
   if (
@@ -155,7 +161,8 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
     mode === undefined &&
     tokens === undefined &&
     dark === undefined &&
-    defaults === undefined
+    defaults === undefined &&
+    classes === undefined
   ) {
     return undefined;
   }
@@ -166,6 +173,7 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
     ...(tokens === undefined ? {} : { tokens }),
     ...(dark === undefined ? {} : { dark }),
     ...(defaults === undefined ? {} : { defaults }),
+    ...(classes === undefined ? {} : { classes }),
   };
 };
 
@@ -175,6 +183,7 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
  * @param sparse 场景根级稀疏主题配置；省略时返回默认浅色主题
  * @param path 主题配置路径（用于结构化诊断定位，默认 `['theme']`）
  * @param definitions 可用的外部主题定义注册表；省略时使用默认空注册表
+ * @param composites 当前场景复合组件注册表，省略时跳过领域校验
  * @returns 合并、展开别名与档位并冻结后的全局 `CanonicalTheme`
  * @throws 主题名称未注册、定义返回值非法或颜色别名存在环/悬空引用时抛出 `RetikzCoreError`
  */
@@ -182,6 +191,7 @@ export const resolveTheme = (
   sparse: IRTheme | undefined,
   path: PropertyPath = DEFAULT_THEME_PATH,
   definitions?: ReadonlyMap<string, ThemeDefinition>,
+  composites?: CompositeRegistry,
 ): CanonicalTheme => {
   if (sparse === undefined) return DEFAULT_CANONICAL_THEME;
 
@@ -189,7 +199,8 @@ export const resolveTheme = (
   const mode = sparse.mode ?? ThemeMode.Light;
   const isDark = mode === ThemeMode.Dark;
   const hasActiveInlineTokens = sparse.tokens !== undefined || (isDark && sparse.dark !== undefined);
-  const hasInlineDefaults = sparse.defaults !== undefined;
+  const hasInlineDefaults = sparse.defaults !== undefined || sparse.classes !== undefined;
+  const hasInlineCompositeKeys = hasInlineDefaults && assertInlineThemeKeys(sparse, path);
 
   if (name === undefined && !hasActiveInlineTokens && !hasInlineDefaults) {
     return isDark ? DEFAULT_DARK_CANONICAL_THEME : DEFAULT_CANONICAL_THEME;
@@ -220,29 +231,27 @@ export const resolveTheme = (
       );
     }
 
-    external = validateExternalOverrides(name, rawExternal, path);
+    external = resolveThemeStyleSource(validateExternalOverrides(name, rawExternal, path), path, composites, name);
   }
 
-  const inline: ThemeOverrides | undefined =
-    hasActiveInlineTokens || hasInlineDefaults
-      ? {
-          ...(sparse.tokens === undefined ? {} : { tokens: sparse.tokens }),
-          ...(isDark && sparse.dark !== undefined ? { dark: sparse.dark } : {}),
-          ...(sparse.defaults === undefined ? {} : { defaults: sparse.defaults }),
-        }
-      : undefined;
+  const inline = hasInlineCompositeKeys ? resolveThemeStyleSource(sparse, path, composites) : sparse;
 
   const hasActiveExternalTokens = external?.tokens !== undefined || (isDark && external?.dark !== undefined);
   const tokens =
     !hasActiveExternalTokens && !hasActiveInlineTokens
       ? getDefaultCoreThemeTokens(mode)
       : resolveCoreThemeTokens(mode, external, inline, path);
-  const defaults = resolveCoreThemeDefaults(external?.defaults, inline?.defaults);
+  const defaults = resolveCoreThemeDefaults(external?.defaults, inline.defaults);
+  const classes =
+    external?.classes === undefined && inline.classes === undefined
+      ? EMPTY_THEME_CLASSES
+      : resolveCoreThemeClasses(external?.classes, inline.classes);
 
   return Object.freeze({
     ...(name === undefined ? {} : { name }),
     mode,
     tokens,
     defaults,
+    classes,
   });
 };

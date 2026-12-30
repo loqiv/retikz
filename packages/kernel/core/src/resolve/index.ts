@@ -2,7 +2,7 @@ export { resolveAnimations } from './animation';
 export * from './composite';
 export * from './coordinate';
 export * from './diagnostics';
-export { boundaryKey, resolveNode, resolveNodeBoundary } from './node';
+export { boundaryKey, resolveEffectiveNodeDefaults, resolveNode, resolveNodeBoundary } from './node';
 export type {
   CanonicalNode,
   CanonicalNodeBoundary,
@@ -30,7 +30,9 @@ export * from './spacing';
 export {
   DEFAULT_POSITION_DISTANCE,
   EMPTY_STYLE_DEFAULTS,
+  assertClassValue,
   combineOpacity,
+  dedupeClassNames,
   getDefaultCoreThemeDefaults,
   mergeArrowDefaults,
   mergeFont,
@@ -43,6 +45,7 @@ export {
   mergeRawStyleDefaults,
   mergeScopeDefaults,
   mergeStyleDefaults,
+  readOwnCompositeDefaults,
   resolveContextualColor,
   resolveCoreThemeDefaults,
   resolveDefaultPositionDistance,

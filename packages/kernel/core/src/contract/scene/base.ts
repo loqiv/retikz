@@ -46,6 +46,8 @@ export type ScenePrimitiveBase = {
   pointerEvents?: 'none';
   /** 稳定的图元标识，编译时从 IR 元素的 `id` 复制，供渲染器输出命中标识 */
   id?: string;
+  /** 当前元素自身的语义标签，按首次出现顺序去重，不写入 DOM class */
+  classes?: ReadonlyArray<string>;
   /** 透传的业务元数据，编译时从 IR 元素的 `meta` 原样保留，供交互层或工具链读取，渲染器不写入 DOM */
   meta?: JsonObject;
   /** 声明式动画轨道列表，编译时从 IR 元素的 `animations` 解析并物化 Token 后保留；不支持播放的渲染器按最终静态态渲染并发出警告 */

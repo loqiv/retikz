@@ -9,11 +9,15 @@ import type { PlainCssColorValue } from '../../shared';
 import { resolveAnimations } from '../animation';
 import { resolveStructuredPaint } from '../resource';
 import {
+  assertClassValue,
+  dedupeClassNames,
+  mergeMergedStyleDefaults,
   mergePathStyle,
   resolveContextualColor,
   resolveContextualPaintValue,
   resolveDropShadow,
   resolveGraphicOpacity,
+  resolvePathClassDefaults,
 } from '../style';
 import { createTextBlockResolver, resolveTextLineColors } from '../text';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
@@ -328,7 +332,7 @@ const canonicalizePath = (
   let cachedTextResolver: ReturnType<typeof createLabelTextResolver> | undefined;
   const resolveText = () => (cachedTextResolver ??= createLabelTextResolver({ ...context, theme, irPath }));
   const stepContext: PathCanonicalizeContext = { ...canonicalizeContext, resolveText };
-  const { style, cornerRadius, animations, ...source } = path;
+  const { class: _class, style, cornerRadius, animations, ...source } = path;
   const { children, label: pathLabel, marks } = source;
   const { opacity, strokeWidth, ...visual } = style ?? {};
   const resolvedCornerRadius =
@@ -633,11 +637,16 @@ const resolvePathContextualColors = (path: IRPathBase, context: PathContextualCo
  */
 export const resolvePath = (path: IRPathBase, context: PathResolveContext): PathResolution => {
   const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
-  const effectiveDefaults = context.scopeDefaults ?? theme.defaults;
-  const styled = mergePathStyle(path, effectiveDefaults);
   const irPath = context.irPath ?? [];
+  if (path.class !== undefined) assertClassValue(path.class, [...irPath, 'class']);
+  const classDefaults = resolvePathClassDefaults(path.class, theme.classes);
+  const effectiveDefaults =
+    classDefaults.path === undefined
+      ? (context.scopeDefaults ?? theme.defaults)
+      : mergeMergedStyleDefaults(context.scopeDefaults ?? theme.defaults, classDefaults);
+  const styled = mergePathStyle(path, effectiveDefaults);
   const labelDefaultColor = effectiveDefaults.path?.label?.color;
-  const hasInstanceColor = path.style?.color !== undefined;
+  const hasInstanceColor = path.style?.color !== undefined || classDefaults.path?.style.color !== undefined;
   const isStrokeEnabled =
     styled.style?.stroke === 'none'
       ? false
@@ -645,7 +654,9 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
         ? styled.style?.stroke !== undefined ||
           styled.style?.color !== undefined ||
           styled.style?.strokeWidth !== undefined
-        : styled.style?.stroke !== undefined || path.style?.strokeWidth !== undefined;
+        : styled.style?.stroke !== undefined ||
+          path.style?.strokeWidth !== undefined ||
+          classDefaults.path?.style.strokeWidth !== undefined;
   const colorContext: PathContextualColorContext = { theme, irPath, labelDefaultColor, hasInstanceColor };
   const colorsResolved = resolvePathContextualColors(styled, colorContext);
   const canAutomaticallyInterrupt = isBuiltinStrokePath(colorsResolved) && !hasPathFill(colorsResolved);
@@ -672,11 +683,13 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   const fill = resolveStructuredPaint(canonicalPath.fill, paintContext, 'fill');
   const stroke = resolveStructuredPaint(canonicalPath.stroke, paintContext, 'stroke');
 
+  const classes = dedupeClassNames(path.class);
   const result: PathResolution = {
     irPath,
     ...(Array.isArray(providerColorsResolved.label) ? { isHostLabelArray: true } : {}),
     canonicalPath: {
       ...canonicalPath,
+      ...(classes === undefined ? {} : { classes }),
       kind: pathDefinition.kind,
       fill,
       stroke,
@@ -685,6 +698,7 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
     ...(pathDefinition.kind === BuiltinPath.Stroke
       ? {}
       : {
+          ...(effectiveDefaults.path?.label === undefined ? {} : { labelDefaults: effectiveDefaults.path.label }),
           definitionPath: (() => {
             const {
               style: _style,
