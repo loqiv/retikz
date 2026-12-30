@@ -1418,7 +1418,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['GridLayoutArtifact', 'IRGridPlacement', 'GridAutoFlow', 'GridOverlap', 'calculateGridLayout'],
+      members: ['GridLayoutArtifact', 'IRGridPlacement', 'GridAutoFlow', 'GridOverlapPolicy', 'calculateGridLayout'],
       schemas: [],
     },
     {
@@ -1756,7 +1756,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '持久化契约', en: 'Persistent contracts' },
       members: [
         'IRBlock',
-        'BlockOptions',
+        'InputBlockConfig',
         'blockProviderContribution',
         'BlockPartSchema',
         'BlockSchema',
@@ -2039,7 +2039,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['array / InputArray', 'arrayInputEmbedAdapter'],
+      members: ['array / ArrayOptions', 'arrayInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2047,7 +2047,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '持久化配置',
         en: 'Persistent configuration',
       },
-      members: ['IRArray', 'IRArrayCell', 'IRArrayIndexOptions', 'IRArrayIndexStyle'],
+      members: ['IRArray', 'IRArrayCell', 'IRArrayIndex', 'IRArrayIndexStyle'],
       schemas: ['ArraySchema'],
     },
     {
@@ -2086,7 +2086,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['chain / InputChain', 'chainInputEmbedAdapter'],
+      members: ['chain / ChainOptions', 'chainInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2128,7 +2128,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['map / InputMap', 'mapInputEmbedAdapter'],
+      members: ['map / MapOptions', 'mapInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2170,7 +2170,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['matrix / InputMatrix', 'matrixInputEmbedAdapter'],
+      members: ['matrix / MatrixOptions', 'matrixInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2212,7 +2212,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['queue / InputQueue', 'queueInputEmbedAdapter'],
+      members: ['queue / QueueOptions', 'queueInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2254,7 +2254,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['stack / InputStack', 'stackInputEmbedAdapter'],
+      members: ['stack / StackOptions', 'stackInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2296,7 +2296,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['tree / InputTree', 'treeInputEmbedAdapter'],
+      members: ['tree / TreeOptions', 'treeInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2346,7 +2346,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['axes', 'InputAxes', 'createAxes'],
+      members: ['axes', 'AxesOptions', 'InputAxesConfig', 'createAxes'],
       schemas: [],
     },
     {
@@ -2388,7 +2388,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['grid', 'InputGrid', 'IRGridLine', 'createGrid'],
+      members: ['grid', 'GridOptions', 'InputGridConfig', 'IRGridLine', 'createGrid'],
       schemas: [],
     },
     {
@@ -2428,7 +2428,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputLegend', 'legendInputEmbedAdapter'],
+      members: ['LegendOptions', 'legendInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2470,7 +2470,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['InputSurface', 'surfaceInputEmbedAdapter'],
+      members: ['SurfaceOptions', 'surfaceInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2512,7 +2512,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['arc', 'sector', 'InputArc', 'InputSector', 'arcInputEmbedAdapter', 'sectorInputEmbedAdapter'],
+      members: ['arc', 'sector', 'ArcOptions', 'SectorOptions', 'arcInputEmbedAdapter', 'sectorInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2557,8 +2557,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'circle',
         'ellipse',
-        'InputCircle',
-        'InputEllipse',
+        'CircleOptions',
+        'EllipseOptions',
         'circleInputEmbedAdapter',
         'ellipseInputEmbedAdapter',
       ],
@@ -2603,7 +2603,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['polygon', 'InputPolygon', 'polygonInputEmbedAdapter'],
+      members: ['polygon', 'PolygonOptions', 'polygonInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2645,7 +2645,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['rectangle', 'InputRectangle', 'rectangleInputEmbedAdapter'],
+      members: ['rectangle', 'RectangleOptions', 'rectangleInputEmbedAdapter'],
       schemas: [],
     },
     {
@@ -2687,7 +2687,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '直接调用',
         en: 'Direct calls',
       },
-      members: ['star', 'InputStar', 'starInputEmbedAdapter'],
+      members: ['star', 'StarOptions', 'starInputEmbedAdapter'],
       schemas: [],
     },
     {

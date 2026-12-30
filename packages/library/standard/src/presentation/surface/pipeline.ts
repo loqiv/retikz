@@ -18,7 +18,7 @@ import type { CanonicalSurface } from './resolve';
 import { resolveSurface } from './resolve';
 import type { IRSurface } from './schema';
 
-type InputSurfaceOutput = { content: LayoutChildHandle; frame: SurfaceFrame };
+type SurfaceLayoutOutput = { content: LayoutChildHandle; frame: SurfaceFrame };
 
 type Box = Omit<CanonicalSurface, 'namespace' | 'type' | 'child'>;
 
@@ -159,7 +159,7 @@ export const surfaceContribution = (
   };
 };
 
-type SurfaceComposite = CompositeDefinition<IRSurface, SurfaceStructure, InputSurfaceOutput>;
+type SurfaceComposite = CompositeDefinition<IRSurface, SurfaceStructure, SurfaceLayoutOutput>;
 
 /** 解析面板配置并准备唯一内容子项的结构句柄 */
 export const prepareSurface: SurfaceComposite['prepare'] = (source, context) => {

@@ -9,17 +9,17 @@ import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
-import { CollectionIndexOptionsSchema } from '../_index';
+import { CollectionIndexConfigSchema } from '../_index';
 import { CollectionCellIdMode, StandardCollectionType } from '../constants';
 
 /** 矩阵行列索引显示配置 */
 const MatrixIndexSchema = union([
   boolean(),
   strictObject({
-    row: union([boolean(), CollectionIndexOptionsSchema])
+    row: union([boolean(), CollectionIndexConfigSchema])
       .optional()
       .describe('Row labels on the left or right; omitted hides this axis.'),
-    column: union([boolean(), CollectionIndexOptionsSchema])
+    column: union([boolean(), CollectionIndexConfigSchema])
       .optional()
       .describe('Column labels above or below; omitted hides this axis.'),
   }),
@@ -145,7 +145,7 @@ export const MatrixSchema = union([
   );
 
 /** 矩阵单条轴（行轴或列轴）的外侧索引配置，支持自动编号或显式标签数组 */
-export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;
+export type IRMatrixAxisIndex = input<typeof CollectionIndexConfigSchema>;
 
 /** 矩阵（Matrix）组件的声明式输入类型，支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRMatrix = Omit<

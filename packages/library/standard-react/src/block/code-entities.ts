@@ -15,7 +15,7 @@ import {
   packageBlockInputEmbedAdapter,
   typeBlockInputEmbedAdapter,
 } from '@retikz/standard-vanilla/block';
-import type { CodeEntityKind, CodeEntityOptions, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
+import type { CodeEntityKind, InputCodeEntityConfig, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 import { isValidElement } from 'react';
 import type { FC, ReactElement } from 'react';
@@ -23,22 +23,22 @@ import type { FC, ReactElement } from 'react';
 import { StandardDisplayName } from '../display-name';
 
 /** 代码实体 React 组件的通用属性，移除底层 IR 的 `key` 并补充 React 侧 `itemKey` */
-type CodeEntityReactProps<TKind extends CodeEntityKind> = WithReactItemKey<CodeEntityOptions<TKind>>;
+type CodeEntityReactProps<TKind extends CodeEntityKind> = WithReactItemKey<InputCodeEntityConfig<TKind>>;
 
 /**
  * 函数结构块组件 `FunctionBlock` 的属性配置
- * @description 基于 `@retikz/standard/block` 的 `CodeEntityOptions<'functionBlock'>`，并扩展 `body` 字段以支持在逻辑区中直接嵌入 React 绘图元素
+ * @description 基于 `@retikz/standard/block` 的 `InputCodeEntityConfig<'functionBlock'>`，并扩展 `body` 字段以支持在逻辑区中直接嵌入 React 绘图元素
  */
-export type FunctionBlockProps = WithReactItemKey<Omit<CodeEntityOptions<'functionBlock'>, 'body'>> & {
+export type FunctionBlockProps = WithReactItemKey<Omit<InputCodeEntityConfig<'functionBlock'>, 'body'>> & {
   /** 可选的函数逻辑区内容，支持纯文本、混合行项数组或分组子区，行项内可直接嵌入 React 绘图元素 */
   body?: FunctionBody<ReactElement>;
 };
 
 /**
  * 逻辑结构块组件 `LogicBlock` 的属性配置
- * @description 基于 `@retikz/standard/block` 的 `CodeEntityOptions<'logicBlock'>`，并扩展 `body` 字段以支持在逻辑区中直接嵌入 React 绘图元素
+ * @description 基于 `@retikz/standard/block` 的 `InputCodeEntityConfig<'logicBlock'>`，并扩展 `body` 字段以支持在逻辑区中直接嵌入 React 绘图元素
  */
-export type LogicBlockProps = WithReactItemKey<Omit<CodeEntityOptions<'logicBlock'>, 'body'>> & {
+export type LogicBlockProps = WithReactItemKey<Omit<InputCodeEntityConfig<'logicBlock'>, 'body'>> & {
   /** 可选的逻辑区内容，支持纯文本、混合行项数组或分组子区，行项内可直接嵌入 React 绘图元素 */
   body?: FunctionBody<ReactElement>;
 };

@@ -45,7 +45,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputSurface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={13}>InputSurface</ApiSourceLink>
+#### <ApiSourceLink label={"SurfaceOptions"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={13}>SurfaceOptions</ApiSourceLink>
 
 Specifies the background, border, padding, clipping and single child. An explicit ID can be persisted on the node and its underlying scope.
 
@@ -69,7 +69,7 @@ The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
+export type SurfaceOptions = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   id?: string;
   child: InputChild;
 };
@@ -87,7 +87,7 @@ Normalizes the single child during normalizeScene, generates the composite and c
 export declare const surfaceInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputSurface,
+    props: SurfaceOptions,
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -105,10 +105,10 @@ The embed is expanded by surfaceInputEmbedAdapter during scene normalization.
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature           | Description                                        |
-| ---------- | ------- | -------------------------- | -------------------------------------------------- |
-| Parameters | `input` | `InputSurface`             | Appearance, clipping, padding and the single child |
-| Returns    | —       | `InputEmbed<InputSurface>` | Surface embed usable as a Vanilla scene child      |
+| Category   | Name      | Type / signature             | Description                                        |
+| ---------- | --------- | ---------------------------- | -------------------------------------------------- |
+| Parameters | `options` | `SurfaceOptions`             | Appearance, clipping, padding and the single child |
+| Returns    | —         | `InputEmbed<SurfaceOptions>` | Surface embed usable as a Vanilla scene child      |
 
 </ApiTable>
 
@@ -117,7 +117,7 @@ The embed is expanded by surfaceInputEmbedAdapter during scene normalization.
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
+export declare const surface: (options: SurfaceOptions) => InputEmbed<SurfaceOptions>;
 ```
 
 </DocTab>
@@ -203,12 +203,13 @@ export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'ba
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature    | Description                                                             |
-| ---------- | ---------- | ------------------- | ----------------------------------------------------------------------- |
-| Parameters | `frame`    | `InputSurfaceFrame` | Panel box model and decoration (only padding is read)                   |
-|            | `proposal` | `LayoutProposal`    | Outer constraints on both axes                                          |
-| Returns    | —          | `LayoutProposal`    | Both axes with padding removed                                          |
-| Throws     | —          | —                   | Throws a panel error when padding exceeds an exact size or upper bound. |
+| Category   | Name       | Type / signature        | Description                                                             |
+| ---------- | ---------- | ----------------------- | ----------------------------------------------------------------------- |
+| Parameters | `frame`    | `InputSurfaceFrame`     | Panel box model and decoration (only padding is read)                   |
+|            | `proposal` | `LayoutProposal`        | Outer constraints on both axes                                          |
+|            | `spacing?` | `CanonicalSpacingScale` | —                                                                       |
+| Returns    | —          | `LayoutProposal`        | Both axes with padding removed                                          |
+| Throws     | —          | —                       | Throws a panel error when padding exceeds an exact size or upper bound. |
 
 </ApiTable>
 
@@ -220,6 +221,7 @@ export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'ba
 export declare const calculateSurfaceContentProposal: (
   frame: InputSurfaceFrame,
   proposal: LayoutProposal,
+  spacing?: CanonicalSpacingScale,
 ) => LayoutProposal;
 ```
 
@@ -240,6 +242,7 @@ export declare const calculateSurfaceContentProposal: (
 | Parameters | `frame`    | `InputSurfaceFrame`                                                                                                                                       | Box model and decoration                                                                                               |
 |            | `proposal` | `LayoutProposal`                                                                                                                                          | Outer proposal before subtracting padding                                                                              |
 |            | `content`  | `Readonly<{`<br />`allocationBounds: Readonly<BoundsRect>;`<br />`slotSize: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>;`<br />`}>` | Actual allocation and slot size of selected content                                                                    |
+|            | `spacing?` | `CanonicalSpacingScale`                                                                                                                                   | —                                                                                                                      |
 | Returns    | —          | `SurfaceFrame`                                                                                                                                            | Frame with top-left origin, content translation and optional decorations                                               |
 | Throws     | —          | —                                                                                                                                                         | Throws `RetikzStandardError` (`PipelineInvariant`) when an exact proposal or range upper bound is smaller than padding |
 
@@ -260,6 +263,7 @@ export declare const layoutSurfaceFrame: (
       height: number;
     }>;
   }>,
+  spacing?: CanonicalSpacingScale,
 ) => SurfaceFrame;
 ```
 

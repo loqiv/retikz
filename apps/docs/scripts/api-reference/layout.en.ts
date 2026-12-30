@@ -148,6 +148,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'React does not create Core Computations, Runtimes, or renderers; Vanilla owns all processing state',
   子图元列表或完整场景作者配置: 'List of child primitives or full scene authoring configuration',
   '带 scene 类别且未带 IR 版本号的作者场景输入': 'Authoring scene input with type `scene` and without an IR version',
+  '可选主题间距比例尺，供 `$spacing.*` 令牌解析': 'Optional theme spacing scale for `$spacing.*` token resolution',
 };
 
 /** 新增说明缺少翻译时阻止生成 */

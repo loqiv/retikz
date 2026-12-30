@@ -33,7 +33,7 @@ import {
   translateLayoutRect,
 } from '../_layout';
 import { declareItems, itemPlacements, visualItems } from '../_layout/layout-session';
-import type { LayoutRun, SelectedItem } from '../_layout/layout-session';
+import type { LayoutEvaluationContext, SelectedItem } from '../_layout/layout-session';
 import type { OverlayArtifactPlacedItem } from './artifact';
 import { createOverlayLayoutArtifact } from './artifact';
 import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './layout';
@@ -59,7 +59,7 @@ type OverlayYResult = SelectedItem | number;
 /** 叠放容器单次编译内的测量上下文与结果缓存 */
 type OverlayMeasureState = Readonly<{
   /** 核心编译器传入的求值上下文 */
-  context: LayoutRun;
+  context: LayoutEvaluationContext;
   /** 已补齐默认值的规范化叠放容器配置 */
   node: CanonicalOverlayLayout;
   /** 容器内容区域的有限水平宽度上限 */
@@ -438,7 +438,7 @@ export type OverlayLayoutOutput = {
   alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
 };
 
-const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: LayoutRun) => {
+const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: LayoutEvaluationContext) => {
   const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
 

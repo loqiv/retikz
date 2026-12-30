@@ -8,8 +8,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Stacks `BlockHeader`, `BlockContent`, `BlockFooter`, or other drawings vertically in author order. Use `color` for the direct header’s accent and `note` for a note beside its title.',
   '卡片主体内容区域组件，对应 `@retikz/standard/block` 的 `blockContent` 部件':
     'Card body for the `blockContent` part of `@retikz/standard/block`',
-  '按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置':
-    'Stacks `BlockSection`, `BlockField`, or other drawings vertically in author order. Accepts the appearance and flex layout settings in `BlockRegionOptions`.',
+  '按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `InputBlockRegionConfig` 中的外观与弹性布局配置':
+    'Stacks `BlockSection`, `BlockField`, or other drawings vertically in author order. Accepts the appearance and flex layout settings in `InputBlockRegionConfig`.',
   '卡片辅助说明文本组件，对应 `@retikz/standard/block` 的 `blockDescription` 部件':
     'Supporting text for the `blockDescription` part of `@retikz/standard/block`',
   '默认采用淡化小字号并支持自动换行，通常紧随 `BlockTitle` 之后；说明内容可通过 `text` 属性或字符串 `children` 提供，两者互斥':
@@ -20,8 +20,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Places an optional `label` and required `value` in two columns or a vertical stack. An `id` enables `in` and `out` anchors at the left and right edges of the first line.',
   '卡片底部区域组件，对应 `@retikz/standard/block` 的 `blockFooter` 部件':
     'Card footer for the `blockFooter` part of `@retikz/standard/block`',
-  '默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置':
-    'Places actions, status indicators, or drawings in an end-aligned row by default. Accepts appearance and flex layout settings from `BlockRegionOptions`.',
+  '默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `InputBlockRegionConfig` 中的外观与弹性布局配置':
+    'Places actions, status indicators, or drawings in an end-aligned row by default. Accepts appearance and flex layout settings from `InputBlockRegionConfig`.',
   '卡片头部区域组件，对应 `@retikz/standard/block` 的 `blockHeader` 部件':
     'Card header for the `blockHeader` part of `@retikz/standard/block`',
   '横向排布可选的 `prefix` 前置装饰、中间纵向堆叠的标题与说明 `children`，以及可选的 `suffix` 后置装饰；`prefix` 与 `suffix` 插槽各须解析为单个绘图元素':
@@ -35,8 +35,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '默认采用加粗与单行省略样式；标题内容可通过 `text` 属性或字符串 `children` 提供，两者互斥':
     'Defaults to bold text with single-line ellipsis. Supply either `text` or string `children`, not both.',
   '键值字段行组件 `BlockField` 的属性配置': 'Props for the `BlockField` key-value row',
-  '直接对应 `@retikz/standard/block` 的 `BlockFieldOptions`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离':
-    'Maps to `BlockFieldOptions` from `@retikz/standard/block`: required `value`, optional `label`, column ratio, direction, and first-line anchor outsets.',
+  '直接对应 `@retikz/standard/block` 的 `InputBlockFieldConfig`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离':
+    'Maps to `InputBlockFieldConfig` from `@retikz/standard/block`: required `value`, optional `label`, column ratio, direction, and first-line anchor outsets.',
   '可选的背景填充配置，绘制在内容层之下': 'Optional background fill behind the content',
   '可选的边框描边配置，绘制在内容层之上': 'Optional border stroke above the content',
   '面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半':
@@ -48,11 +48,11 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   面板外边界与内部子元素之间的内边距: 'Padding between the outer panel edge and its children',
   '必填字段值（纯文本或完整文本节点配置）': 'Required value as text or a full text node',
   '卡片外壳组件 `Block` 的属性配置': 'Props for the `Block` card shell',
-  '继承 `@retikz/standard/block` 的 `BlockOptions`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`':
-    'Extends `BlockOptions` from `@retikz/standard/block`. Use `color` for the header accent and `note` beside the direct header title. React `children` support `Fragment` expansion.',
+  '继承 `@retikz/standard/block` 的 `InputBlockConfig`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`':
+    'Extends `InputBlockConfig` from `@retikz/standard/block`. Use `color` for the header accent and `note` beside the direct header title. React `children` support `Fragment` expansion.',
   '卡片分区组件 `BlockSection` 及各预设分区组件共用的属性配置': 'Props shared by `BlockSection` and preset sections',
-  '继承 `@retikz/standard/block` 的 `BlockSectionOptions`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`':
-    'Extends `BlockSectionOptions` from `@retikz/standard/block` with a heading, inline `summary`, `footnote`, default layout for direct fields, and React `children`.',
+  '继承 `@retikz/standard/block` 的 `InputBlockSectionConfig`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`':
+    'Extends `InputBlockSectionConfig` from `@retikz/standard/block` with a heading, inline `summary`, `footnote`, default layout for direct fields, and React `children`.',
   '显示在分区标题行末端的行内摘要，可传入纯文本或自定义子节点':
     'Text or a custom child at the end of the section heading row',
   '展示类定义的结构块组件，对应 `@retikz/standard/block` 的 `classBlock` 复合图元':

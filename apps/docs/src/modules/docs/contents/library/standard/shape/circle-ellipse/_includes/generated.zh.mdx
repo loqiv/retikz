@@ -10,14 +10,14 @@
 
 | 成员              | 类型                                       | 默认值 | 说明                                                                                         |
 | ----------------- | ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputCircle['animations']`                | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
+| `animations?`     | `CircleOptions['animations']`              | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                                               |
 | `closed?`         | `"chord" \| "open" \| "sector"`            | —      | 局部轮廓的闭合方式：开放、弦闭合或扇形闭合                                                   |
 | `cornerRadius?`   | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                               |
 | `endAngle?`       | `number`                                   | —      | 终止角度，单位为度                                                                           |
 | `id?`             | `string`                                   | —      | 显式路径身份                                                                                 |
-| `label?`          | `InputCircle['label']`                     | —      | 附着于路径的标签                                                                             |
-| `marks?`          | `InputCircle['marks']`                     | —      | 沿路径按归一化位置放置的标记                                                                 |
+| `label?`          | `CircleOptions['label']`                   | —      | 附着于路径的标签                                                                             |
+| `marks?`          | `CircleOptions['marks']`                   | —      | 沿路径按归一化位置放置的标记                                                                 |
 | `meta?`           | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                              |
 | `onClick?`        | `HydrationHandler`                         | —      | 单击该图元（DOM `click`）                                                                    |
 | `onDoubleClick?`  | `HydrationHandler`                         | —      | 双击该图元（DOM `dblclick`）                                                                 |
@@ -31,7 +31,7 @@
 | `rotate?`         | `number`                                   | —      | 绕图形包络中心旋转的角度                                                                     |
 | `scale?`          | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                                                           |
 | `startAngle?`     | `number`                                   | —      | 起始角度，单位为度                                                                           |
-| `style?`          | `InputCircle['style']`                     | —      | 路径的稀疏视觉覆盖                                                                           |
+| `style?`          | `CircleOptions['style']`                   | —      | 路径的稀疏视觉覆盖                                                                           |
 | `sweepAngle?`     | `number`                                   | —      | 有符号扫过角度；三个角度字段恰好指定两个                                                     |
 | `zIndex?`         | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                                                           |
 
@@ -118,7 +118,7 @@ export declare const Circle: {
   (props: CircleProps, context?: any): React.ReactNode;
 };
 
-export type CircleProps = InputCircle &
+export type CircleProps = CircleOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -136,14 +136,14 @@ export type CircleProps = InputCircle &
 
 | 成员              | 类型                                       | 默认值 | 说明                                                                                         |
 | ----------------- | ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputEllipse['animations']`               | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
+| `animations?`     | `EllipseOptions['animations']`             | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                                               |
 | `closed?`         | `"chord" \| "open" \| "sector"`            | —      | 局部轮廓的闭合方式：开放、弦闭合或扇形闭合                                                   |
 | `cornerRadius?`   | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                               |
 | `endAngle?`       | `number`                                   | —      | 终止角度，单位为度                                                                           |
 | `id?`             | `string`                                   | —      | 显式路径身份                                                                                 |
-| `label?`          | `InputEllipse['label']`                    | —      | 附着于路径的标签                                                                             |
-| `marks?`          | `InputEllipse['marks']`                    | —      | 沿路径按归一化位置放置的标记                                                                 |
+| `label?`          | `EllipseOptions['label']`                  | —      | 附着于路径的标签                                                                             |
+| `marks?`          | `EllipseOptions['marks']`                  | —      | 沿路径按归一化位置放置的标记                                                                 |
 | `meta?`           | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                              |
 | `onClick?`        | `HydrationHandler`                         | —      | 单击该图元（DOM `click`）                                                                    |
 | `onDoubleClick?`  | `HydrationHandler`                         | —      | 双击该图元（DOM `dblclick`）                                                                 |
@@ -157,7 +157,7 @@ export type CircleProps = InputCircle &
 | `rotate?`         | `number`                                   | —      | 绕图形包络中心旋转的角度                                                                     |
 | `scale?`          | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                                                           |
 | `startAngle?`     | `number`                                   | —      | 起始角度，单位为度                                                                           |
-| `style?`          | `InputEllipse['style']`                    | —      | 路径的稀疏视觉覆盖                                                                           |
+| `style?`          | `EllipseOptions['style']`                  | —      | 路径的稀疏视觉覆盖                                                                           |
 | `sweepAngle?`     | `number`                                   | —      | 有符号扫过角度；三个角度字段恰好指定两个                                                     |
 | `zIndex?`         | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                                                           |
 
@@ -230,7 +230,7 @@ export declare const Ellipse: {
   (props: EllipseProps, context?: any): React.ReactNode;
 };
 
-export type EllipseProps = InputEllipse &
+export type EllipseProps = EllipseOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -242,7 +242,7 @@ export type EllipseProps = InputEllipse &
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputCircle"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={14}>InputCircle</ApiSourceLink>
+#### <ApiSourceLink label={"CircleOptions"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={14}>CircleOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -250,19 +250,19 @@ export type EllipseProps = InputEllipse &
 
 | 成员            | 类型                                       | 默认值 | 说明                                                           |
 | --------------- | ------------------------------------------ | ------ | -------------------------------------------------------------- |
-| `animations?`   | `InputCircle["animations"]`                | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `animations?`   | `CircleOptions["animations"]`              | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                 |
 | `closed?`       | `"chord" \| "open" \| "sector"`            | —      | 局部轮廓的闭合方式：开放、弦闭合或扇形闭合                     |
 | `cornerRadius?` | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
 | `endAngle?`     | `number`                                   | —      | 终止角度，单位为度                                             |
 | `id?`           | `string`                                   | —      | 图形的可选引用身份                                             |
-| `label?`        | `InputCircle["label"]`                     | —      | 附着于路径的标签                                               |
-| `marks?`        | `InputCircle["marks"]`                     | —      | 沿路径按归一化位置放置的标记                                   |
+| `label?`        | `CircleOptions["label"]`                   | —      | 附着于路径的标签                                               |
+| `marks?`        | `CircleOptions["marks"]`                   | —      | 沿路径按归一化位置放置的标记                                   |
 | `meta?`         | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
 | `rotate?`       | `number`                                   | —      | 绕图形包络中心旋转的角度                                       |
 | `scale?`        | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                             |
 | `startAngle?`   | `number`                                   | —      | 起始角度，单位为度                                             |
-| `style?`        | `InputCircle["style"]`                     | —      | 路径的稀疏视觉覆盖                                             |
+| `style?`        | `CircleOptions["style"]`                   | —      | 路径的稀疏视觉覆盖                                             |
 | `sweepAngle?`   | `number`                                   | —      | 有符号扫过角度；三个角度字段恰好指定两个                       |
 | `zIndex?`       | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                             |
 
@@ -345,14 +345,14 @@ export type EllipseProps = InputEllipse &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputCircle = InputShape<IRCircle>;
+export type CircleOptions = ShapeOptions<IRCircle>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputEllipse"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={14}>InputEllipse</ApiSourceLink>
+#### <ApiSourceLink label={"EllipseOptions"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={14}>EllipseOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -360,19 +360,19 @@ export type InputCircle = InputShape<IRCircle>;
 
 | 成员            | 类型                                       | 默认值 | 说明                                                           |
 | --------------- | ------------------------------------------ | ------ | -------------------------------------------------------------- |
-| `animations?`   | `InputEllipse["animations"]`               | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `animations?`   | `EllipseOptions["animations"]`             | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                 |
 | `closed?`       | `"chord" \| "open" \| "sector"`            | —      | 局部轮廓的闭合方式：开放、弦闭合或扇形闭合                     |
 | `cornerRadius?` | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
 | `endAngle?`     | `number`                                   | —      | 终止角度，单位为度                                             |
 | `id?`           | `string`                                   | —      | 图形的可选引用身份                                             |
-| `label?`        | `InputEllipse["label"]`                    | —      | 附着于路径的标签                                               |
-| `marks?`        | `InputEllipse["marks"]`                    | —      | 沿路径按归一化位置放置的标记                                   |
+| `label?`        | `EllipseOptions["label"]`                  | —      | 附着于路径的标签                                               |
+| `marks?`        | `EllipseOptions["marks"]`                  | —      | 沿路径按归一化位置放置的标记                                   |
 | `meta?`         | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
 | `rotate?`       | `number`                                   | —      | 绕图形包络中心旋转的角度                                       |
 | `scale?`        | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                             |
 | `startAngle?`   | `number`                                   | —      | 起始角度，单位为度                                             |
-| `style?`        | `InputEllipse["style"]`                    | —      | 路径的稀疏视觉覆盖                                             |
+| `style?`        | `EllipseOptions["style"]`                  | —      | 路径的稀疏视觉覆盖                                             |
 | `sweepAngle?`   | `number`                                   | —      | 有符号扫过角度；三个角度字段恰好指定两个                       |
 | `zIndex?`       | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                             |
 
@@ -441,7 +441,7 @@ export type InputCircle = InputShape<IRCircle>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputEllipse = InputShape<IREllipse>;
+export type EllipseOptions = ShapeOptions<IREllipse>;
 ```
 
 </DocTab>
@@ -451,13 +451,13 @@ export type InputEllipse = InputShape<IREllipse>;
 #### <ApiSourceLink label={"circleInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={20}>circleInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const circleInputEmbedAdapter: InputEmbedAdapter<InputCircle & { id?: string }>;
+export declare const circleInputEmbedAdapter: InputEmbedAdapter<CircleOptions & { id?: string }>;
 ```
 
 #### <ApiSourceLink label={"ellipseInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={20}>ellipseInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const ellipseInputEmbedAdapter: InputEmbedAdapter<InputEllipse & { id?: string }>;
+export declare const ellipseInputEmbedAdapter: InputEmbedAdapter<EllipseOptions & { id?: string }>;
 ```
 
 **持久化配置**
@@ -736,10 +736,10 @@ export const ellipseProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                 | 说明 |
-| ------ | ------- | --------------------------- | ---- |
-| 参数   | `input` | `ShapeProperties<IRCircle>` | —    |
-| 返回值 | —       | `IRCircle`                  | —    |
+| 类别   | 名称    | 类型 / 签名                  | 说明 |
+| ------ | ------- | ---------------------------- | ---- |
+| 参数   | `input` | `InputShapeConfig<IRCircle>` | —    |
+| 返回值 | —       | `IRCircle`                   | —    |
 
 </ApiTable>
 
@@ -748,7 +748,7 @@ export const ellipseProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircle;
+export declare const createCircle: (input: InputShapeConfig<IRCircle>) => IRCircle;
 ```
 
 </DocTab>
@@ -763,10 +763,10 @@ export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircl
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                  | 说明 |
-| ------ | ------- | ---------------------------- | ---- |
-| 参数   | `input` | `ShapeProperties<IREllipse>` | —    |
-| 返回值 | —       | `IREllipse`                  | —    |
+| 类别   | 名称    | 类型 / 签名                   | 说明 |
+| ------ | ------- | ----------------------------- | ---- |
+| 参数   | `input` | `InputShapeConfig<IREllipse>` | —    |
+| 返回值 | —       | `IREllipse`                   | —    |
 
 </ApiTable>
 
@@ -775,7 +775,7 @@ export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircl
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createEllipse: (input: ShapeProperties<IREllipse>) => IREllipse;
+export declare const createEllipse: (input: InputShapeConfig<IREllipse>) => IREllipse;
 ```
 
 </DocTab>

@@ -1,7 +1,7 @@
 import type { CompositeCompileScopeProperties, resolveBoxSpacing } from '@retikz/core';
 
 import { measureCell } from './pipeline';
-import type { CellPlacement, CellRun } from './pipeline';
+import type { CellPlacement, CellLayoutState } from './pipeline';
 import type { CanonicalCell } from './resolve';
 
 /** 线性排列一组单元格所需的物理布局参数 */
@@ -21,7 +21,7 @@ export const layoutLinearCells = (
   items: Array<CanonicalCell>,
   options: LinearCellLayoutOptions,
   scope: CompositeCompileScopeProperties,
-  context: CellRun,
+  state: CellLayoutState,
 ) => {
   const { direction, gap, padding, role } = options;
   const horizontal = direction === 'left' || direction === 'right';
@@ -29,7 +29,7 @@ export const layoutLinearCells = (
   let mainSize = 0;
   let crossSize = 0;
   const measured = items.map(cell => {
-    const result = measureCell(cell, context, scope);
+    const result = measureCell(cell, state, scope);
     mainSize += horizontal ? result.width : result.height;
     crossSize = Math.max(crossSize, horizontal ? result.height : result.width);
     return result;
@@ -37,7 +37,7 @@ export const layoutLinearCells = (
   mainSize += Math.max(0, items.length - 1) * gap;
   const width = (horizontal ? mainSize : crossSize) + padding.left + padding.right;
   const height = (horizontal ? crossSize : mainSize) + padding.top + padding.bottom;
-  if (context.request.kind === 'contribution') return { cells: [], width, height };
+  if (state.request.kind === 'contribution') return { cells: [], width, height };
   let cursor = 0;
   const cells: Array<CellPlacement> = measured.map(value => {
     const cellWidth = horizontal || typeof value.cell.layout.width === 'number' ? value.width : crossSize;

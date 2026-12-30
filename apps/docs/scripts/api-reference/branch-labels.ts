@@ -309,7 +309,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'corner1-3', field: 'corner1', required: true, label: { zh: '包围框角点', en: 'Bounding corners' } },
     { value: 'box-4', field: 'box', required: true, label: { zh: '包围框', en: 'Bounding box' } },
   ],
-  '@retikz/standard-vanilla/shape#InputCircle': [
+  '@retikz/standard-vanilla/shape#CircleOptions': [
     { value: 'radius-0', field: 'radius', required: true, label: { zh: '半径', en: 'Radius' } },
     { value: 'diameter-1', field: 'diameter', required: true, label: { zh: '直径', en: 'Diameter' } },
     { value: 'from-2', field: 'from', required: true, label: { zh: '直径端点', en: 'Diameter endpoints' } },
@@ -329,7 +329,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'corner1-2', field: 'corner1', required: true, label: { zh: '包围框角点', en: 'Bounding corners' } },
     { value: 'box-3', field: 'box', required: true, label: { zh: '包围框', en: 'Bounding box' } },
   ],
-  '@retikz/standard-vanilla/shape#InputEllipse': [
+  '@retikz/standard-vanilla/shape#EllipseOptions': [
     { value: 'radius-0', field: 'radius', required: true, label: { zh: '轴半径', en: 'Axis radii' } },
     { value: 'diameterX-1', field: 'diameterX', required: true, label: { zh: '轴直径', en: 'Axis diameters' } },
     { value: 'corner1-2', field: 'corner1', required: true, label: { zh: '包围框角点', en: 'Bounding corners' } },
@@ -359,7 +359,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '角点与宽高', en: 'Corner and dimensions' },
     },
   ],
-  '@retikz/standard-vanilla/shape#InputRectangle': [
+  '@retikz/standard-vanilla/shape#RectangleOptions': [
     { value: 'corner2-0', field: 'corner2', required: true, label: { zh: '对角点', en: 'Opposite corners' } },
     {
       value: 'center-1',
@@ -431,7 +431,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '终止角与扫角', en: 'End and sweep angles' },
     },
   ],
-  '@retikz/standard-vanilla/shape#InputArc': [
+  '@retikz/standard-vanilla/shape#ArcOptions': [
     {
       value: 'start-end',
       field: 'startAngle',
@@ -493,7 +493,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '椭圆环扇区', en: 'Elliptical annular sector' },
     },
   ],
-  '@retikz/standard-vanilla/shape#InputSector': [
+  '@retikz/standard-vanilla/shape#SectorOptions': [
     { value: 'innerRadius-0', field: 'innerRadius', type: '0', label: { zh: '圆形扇区', en: 'Circular sector' } },
     {
       value: 'innerRadius-1',
@@ -727,7 +727,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'aligned', field: 'kind', type: '"aligned"', label: { zh: '对齐', en: 'Aligned' } },
     { value: 'positioned', field: 'kind', type: '"positioned"', label: { zh: '局部定位', en: 'Positioned' } },
   ],
-  '@retikz/standard-vanilla/shape#InputStar': [
+  '@retikz/standard-vanilla/shape#StarOptions': [
     { value: 'radius', field: 'innerRadius', type: 'number', label: { zh: '内半径', en: 'Inner radius' } },
     { value: 'ratio', field: 'innerRatio', type: 'number', label: { zh: '内半径比例', en: 'Inner radius ratio' } },
   ],
@@ -735,7 +735,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'radius', field: 'innerRadius', type: 'number', label: { zh: '内半径', en: 'Inner radius' } },
     { value: 'ratio', field: 'innerRatio', type: 'number', label: { zh: '内半径比例', en: 'Inner radius ratio' } },
   ],
-  '@retikz/standard-vanilla/shape#InputPolygon': [
+  '@retikz/standard-vanilla/shape#PolygonOptions': [
     { value: 'radius', field: 'radius', type: 'number', label: { zh: '外接半径', en: 'Circumradius' } },
     { value: 'side-length', field: 'sideLength', type: 'number', label: { zh: '边长', en: 'Side length' } },
   ],
@@ -796,7 +796,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '示意骨架', en: 'Skeleton' },
     },
   ],
-  '@retikz/standard-vanilla/collection#InputChain': [
+  '@retikz/standard-vanilla/collection#ChainOptions': [
     {
       value: 'items',
       field: 'items',
@@ -836,7 +836,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '示意骨架', en: 'Skeleton' },
     },
   ],
-  '@retikz/standard-vanilla/collection#InputMatrix': [
+  '@retikz/standard-vanilla/collection#MatrixOptions': [
     {
       value: 'items',
       field: 'items',
@@ -856,7 +856,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '示意骨架', en: 'Skeleton' },
     },
   ],
-  '@retikz/standard/collection#IRArrayIndexOptions': [
+  '@retikz/standard/collection#IRArrayIndex': [
     { value: 'automatic', field: 'start', type: 'number', label: { zh: '自动编号', en: 'Automatic numbering' } },
     { value: 'labels', field: 'start', type: 'never', label: { zh: '显式标号', en: 'Explicit labels' } },
   ],
@@ -883,7 +883,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '示意骨架', en: 'Skeleton' },
     },
   ],
-  '@retikz/standard-vanilla/collection#InputMap': [
+  '@retikz/standard-vanilla/collection#MapOptions': [
     {
       value: 'entries',
       field: 'entries',
@@ -909,7 +909,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'text', field: 'text', type: 'string', label: { zh: '文本或空格', en: 'Text or empty cell' } },
     { value: 'drawable', field: 'text', type: 'never', label: { zh: '图形内容', en: 'Drawable content' } },
   ],
-  '@retikz/standard-vanilla/collection#InputArray': [
+  '@retikz/standard-vanilla/collection#ArrayOptions': [
     { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
     { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
     { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
@@ -1033,7 +1033,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
     { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
   ],
-  '@retikz/standard-vanilla/collection#InputQueue': [
+  '@retikz/standard-vanilla/collection#QueueOptions': [
     {
       value: 'items',
       field: 'items',
@@ -1063,7 +1063,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
     { value: 'skeleton', field: 'skeleton', required: true, label: { zh: '示意骨架', en: 'Skeleton' } },
   ],
-  '@retikz/standard-vanilla/collection#InputStack': [
+  '@retikz/standard-vanilla/collection#StackOptions': [
     {
       value: 'items',
       field: 'items',

@@ -44,7 +44,7 @@ describe('Block 公共 API 参考', () => {
         for (const name of [component, kind, 'create' + component]) {
           const section = source.split('>' + name + '</ApiSourceLink>')[1]?.split('#### ')[0];
           expect(section).toBeDefined();
-          expect(section).toMatch(/CodeEntityOptions<|CodeEntityReactProps<|FunctionBlock(?:Options|Props)/);
+          expect(section).toMatch(/InputCodeEntityConfig<|CodeEntityReactProps<|FunctionBlock(?:Options|Props)/);
           expect(section).not.toContain('dashOffset');
         }
       }

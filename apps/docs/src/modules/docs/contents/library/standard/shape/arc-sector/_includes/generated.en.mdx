@@ -6,7 +6,7 @@
 
 Supports a scalar radius (circular arc) or `{ x, y }` semi-axes (elliptical arc), controls open/chord/sector closure via `closed`, and supports path labels and host interaction events
 
-Combines `InputArc` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`
+Combines `ArcOptions` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`
 
 **Common members**
 
@@ -95,7 +95,7 @@ export declare const Arc: {
   (props: ArcProps, context?: any): React.ReactNode;
 };
 
-export type ArcProps = WithReactItemKey<InputArc> &
+export type ArcProps = WithReactItemKey<ArcOptions> &
   HydrationEventProps & {
     id?: string;
   };
@@ -109,7 +109,7 @@ export type ArcProps = WithReactItemKey<InputArc> &
 
 Supports circular and elliptical outlines; omitting `innerRadius` or setting it to zero draws a solid sector, while a positive `innerRadius` draws an annular sector (requiring a literal Cartesian `center`), with path labels and host interaction events
 
-Combines `InputSector` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`
+Combines `SectorOptions` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`
 
 <DocTabs defaultValue="members">
 
@@ -133,7 +133,7 @@ export declare const Sector: {
   (props: SectorProps, context?: any): React.ReactNode;
 };
 
-export type SectorProps = WithReactItemKey<InputSector> &
+export type SectorProps = WithReactItemKey<SectorOptions> &
   HydrationEventProps & {
     id?: string;
   };
@@ -155,10 +155,10 @@ When `input.id` is provided, it is used as both the embed identifier and the com
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature       | Description                                                                     |
-| ---------- | ------- | ---------------------- | ------------------------------------------------------------------------------- |
-| Parameters | `input` | `InputArc`             | Arc center target, radius, angles, closure mode, style, and optional identifier |
-| Returns    | —       | `InputEmbed<InputArc>` | Embeddable arc element for Vanilla scene children                               |
+| Category   | Name    | Type / signature         | Description                                                                     |
+| ---------- | ------- | ------------------------ | ------------------------------------------------------------------------------- |
+| Parameters | `input` | `ArcOptions`             | Arc center target, radius, angles, closure mode, style, and optional identifier |
+| Returns    | —       | `InputEmbed<ArcOptions>` | Embeddable arc element for Vanilla scene children                               |
 
 </ApiTable>
 
@@ -167,7 +167,7 @@ When `input.id` is provided, it is used as both the embed identifier and the com
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const arc: (input: InputArc) => InputEmbed<InputArc>;
+export declare const arc: (options: ArcOptions) => InputEmbed<ArcOptions>;
 ```
 
 </DocTab>
@@ -184,10 +184,10 @@ When `input.id` is provided, it is used as both the embed identifier and the com
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature          | Description                                                              |
-| ---------- | ------- | ------------------------- | ------------------------------------------------------------------------ |
-| Parameters | `input` | `InputSector`             | Sector center, outer/inner radii, angles, style, and optional identifier |
-| Returns    | —       | `InputEmbed<InputSector>` | Embeddable sector element for Vanilla scene children                     |
+| Category   | Name    | Type / signature            | Description                                                              |
+| ---------- | ------- | --------------------------- | ------------------------------------------------------------------------ |
+| Parameters | `input` | `SectorOptions`             | Sector center, outer/inner radii, angles, style, and optional identifier |
+| Returns    | —       | `InputEmbed<SectorOptions>` | Embeddable sector element for Vanilla scene children                     |
 
 </ApiTable>
 
@@ -196,14 +196,14 @@ When `input.id` is provided, it is used as both the embed identifier and the com
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const sector: (input: InputSector) => InputEmbed<InputSector>;
+export declare const sector: (options: SectorOptions) => InputEmbed<SectorOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputArc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={14}>InputArc</ApiSourceLink>
+#### <ApiSourceLink label={"ArcOptions"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={14}>ArcOptions</ApiSourceLink>
 
 Derived from `IRArc` without fixed `namespace` and `type` fields, allowing Vanilla shorthands for `center` and `arrow`, used by `arc` and `arcInputEmbedAdapter`
 
@@ -213,22 +213,22 @@ Derived from `IRArc` without fixed `namespace` and `type` fields, allowing Vanil
 
 | Member           | Type                                  | Default  | Description                                                                                                                                           |
 | ---------------- | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`    | `InputArc["animations"]`              | —        | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
+| `animations?`    | `ArcOptions["animations"]`            | —        | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                         |
 | `arrow?`         | `InputPathArrow`                      | —        | Endpoint arrows shorten the path. Set each arrowhead’s shape and fillRule on its start or end entry, independently of path style.                     |
 | `center`         | `InputTarget`                         | —        | Arc center target.                                                                                                                                    |
 | `closed?`        | `"chord" \| "open" \| "sector"`       | `"open"` | Arc closure: open, chord, or sector.                                                                                                                  |
 | `cornerRadius?`  | `number`                              | —        | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `id?`            | `string`                              | —        | Stable reference ID for the emitted primitive.                                                                                                        |
 | `key?`           | `string`                              | —        | Sibling identity for reconciliation, defaulting to the string index.                                                                                  |
-| `label?`         | `InputArc["label"]`                   | —        | Text positioned from a sample on the host centerline.                                                                                                 |
-| `marks?`         | `InputArc["marks"]`                   | —        | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                             |
+| `label?`         | `ArcOptions["label"]`                 | —        | Text positioned from a sample on the host centerline.                                                                                                 |
+| `marks?`         | `ArcOptions["marks"]`                 | —        | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                             |
 | `meta?`          | `Record<string, JsonValue>`           | —        | Copied unchanged to Scene primitives without affecting compilation.                                                                                   |
 | `paintOnly?`     | `true`                                | —        | Draw without publishing names or layout contributions.                                                                                                |
 | `pointerEvents?` | `"none"`                              | —        | Disable pointer targeting without changing layout.                                                                                                    |
 | `radius`         | `number \| { x: number; y: number; }` | —        | Radius in user units; an object specifies the two ellipse axes.                                                                                       |
 | `rotate?`        | `number`                              | —        | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                 |
 | `scale?`         | `number \| { x: number; y: number; }` | —        | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                      |
-| `style?`         | `InputArc["style"]`                   | —        | Path visual overrides; fields independently override inherited defaults.                                                                              |
+| `style?`         | `ArcOptions["style"]`                 | —        | Path visual overrides; fields independently override inherited defaults.                                                                              |
 | `zIndex?`        | `number`                              | —        | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                   |
 
 </ApiTable>
@@ -279,19 +279,19 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputArc = InputShape<IRArc>;
+export type ArcOptions = ShapeOptions<IRArc>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={14}>InputSector</ApiSourceLink>
+#### <ApiSourceLink label={"SectorOptions"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={14}>SectorOptions</ApiSourceLink>
 
 Derived from `IRSector` preserving circular, elliptical, solid, and annular branches without `namespace` and `type`; supports `arrow` shorthands and `center` target shorthands on solid branches (annular branches keep literal coordinates)
 
 ```ts
-export type InputSector = InputShape<IRSector>;
+export type SectorOptions = ShapeOptions<IRSector>;
 ```
 
 #### <ApiSourceLink label={"arcInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={20}>arcInputEmbedAdapter</ApiSourceLink>
@@ -302,7 +302,7 @@ Expands target and arrow shorthands during scene normalization, lowering input t
 export declare const arcInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputArc & { id?: string },
+    props: ArcOptions & { id?: string },
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -316,7 +316,7 @@ Expands target and arrow shorthands during scene normalization, lowering input t
 export declare const sectorInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputSector & { id?: string },
+    props: SectorOptions & { id?: string },
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -479,10 +479,10 @@ export const sectorProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature         | Description                                                     |
-| ---------- | ------- | ------------------------ | --------------------------------------------------------------- |
-| Parameters | `input` | `ShapeProperties<IRArc>` | Arc geometry and path properties without `namespace` and `type` |
-| Returns    | —       | `IRArc`                  | `IRArc` object ready for Core compilation                       |
+| Category   | Name    | Type / signature          | Description                                                     |
+| ---------- | ------- | ------------------------- | --------------------------------------------------------------- |
+| Parameters | `input` | `InputShapeConfig<IRArc>` | Arc geometry and path properties without `namespace` and `type` |
+| Returns    | —       | `IRArc`                   | `IRArc` object ready for Core compilation                       |
 
 </ApiTable>
 
@@ -491,7 +491,7 @@ export const sectorProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
+export declare const createArc: (input: InputShapeConfig<IRArc>) => IRArc;
 ```
 
 </DocTab>
@@ -506,10 +506,10 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature            | Description                                                        |
-| ---------- | ------- | --------------------------- | ------------------------------------------------------------------ |
-| Parameters | `input` | `ShapeProperties<IRSector>` | Sector geometry and path properties without `namespace` and `type` |
-| Returns    | —       | `IRSector`                  | `IRSector` object ready for Core compilation                       |
+| Category   | Name    | Type / signature             | Description                                                        |
+| ---------- | ------- | ---------------------------- | ------------------------------------------------------------------ |
+| Parameters | `input` | `InputShapeConfig<IRSector>` | Sector geometry and path properties without `namespace` and `type` |
+| Returns    | —       | `IRSector`                   | `IRSector` object ready for Core compilation                       |
 
 </ApiTable>
 
@@ -518,7 +518,7 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createSector: (input: ShapeProperties<IRSector>) => IRSector;
+export declare const createSector: (input: InputShapeConfig<IRSector>) => IRSector;
 ```
 
 </DocTab>

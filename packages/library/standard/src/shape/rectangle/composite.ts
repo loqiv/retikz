@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { StandardShapeType } from '../_shared';
-import type { ShapeProperties } from '../_shared';
+import type { InputShapeConfig } from '../_shared';
 import { lowerRectangle } from './pipeline';
 import { RectangleSchema } from './schema';
 import type { IRRectangle } from './schema';
@@ -24,7 +24,7 @@ export const rectangleDefinition = defineComposite({
  * @param input 省略 `namespace` 与 `type` 的矩形几何与路径属性
  * @returns 可直接用于 Core 编译的 `IRRectangle` 对象
  */
-export const createRectangle = (input: ShapeProperties<IRRectangle>): IRRectangle => ({
+export const createRectangle = (input: InputShapeConfig<IRRectangle>): IRRectangle => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
   type: StandardShapeType.Rectangle,

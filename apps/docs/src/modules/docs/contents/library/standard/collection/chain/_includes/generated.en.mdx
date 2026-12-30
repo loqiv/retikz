@@ -12,19 +12,19 @@ Source retains the selected input form. Factories neither expand skeletons nor f
 
 | Member               | Type                                                                                                                                                                                                                                                                                                | Default | Description                                                                                                                                     |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`        | `InputChain['animations']`                                                                                                                                                                                                                                                                          | —       | Declarative animation tracks for this scope as a group. They do not affect layout and are not propagated to child elements.                     |
+| `animations?`        | `ChainOptions['animations']`                                                                                                                                                                                                                                                                        | —       | Declarative animation tracks for this scope as a group. They do not affect layout and are not propagated to child elements.                     |
 | `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                                                                                                                                                                           | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                           |
 | `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                                                                                                       | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                             |
-| `defaultCell?`       | `InputChain['defaultCell']`                                                                                                                                                                                                                                                                         | —       | Sparse shared cell style and layout defaults; explicit cell fields take precedence.                                                             |
+| `defaultCell?`       | `ChainOptions['defaultCell']`                                                                                                                                                                                                                                                                       | —       | Sparse shared cell style and layout defaults; explicit cell fields take precedence.                                                             |
 | `defaultConnection?` | `InputChainConnection`                                                                                                                                                                                                                                                                              | —       | Default connection settings for the chain                                                                                                       |
-| `defaults?`          | `InputChain['defaults']`                                                                                                                                                                                                                                                                            | —       | Named descendant defaults and their inheritance barrier.                                                                                        |
+| `defaults?`          | `ChainOptions['defaults']`                                                                                                                                                                                                                                                                          | —       | Named descendant defaults and their inheritance barrier.                                                                                        |
 | `id?`                | `string`                                                                                                                                                                                                                                                                                            | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                             |
-| `label?`             | `InputChain['label']`                                                                                                                                                                                                                                                                               | —       | Extra label or labels attached around the node border. Each label is positioned by `position` and `distance`.                                   |
+| `label?`             | `ChainOptions['label']`                                                                                                                                                                                                                                                                             | —       | Extra label or labels attached around the node border. Each label is positioned by `position` and `distance`.                                   |
 | `layout?`            | `{ direction?: "right" \| "down" \| undefined; gap?: number \| undefined; branchGap?: number \| undefined; branchAlign?: "center" \| "start" \| "end" \| { branch: number; } \| undefined; spacing?: "independent" \| "steps" \| undefined; justify?: "center" \| "start" \| "end" \| undefined; }` | —       | Chain direction, branch placement and spacing.                                                                                                  |
 | `localNamespace?`    | `false \| true`                                                                                                                                                                                                                                                                                     | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
 | `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                                                                                                         | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `position?`          | `IRScopePosition`                                                                                                                                                                                                                                                                                   | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `transforms?`        | `InputChain['transforms']`                                                                                                                                                                                                                                                                          | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
+| `transforms?`        | `ChainOptions['transforms']`                                                                                                                                                                                                                                                                        | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`            | `number`                                                                                                                                                                                                                                                                                            | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
 </ApiTable>
@@ -37,13 +37,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member        | Type                    | Default | Description                                                                                  |
-| ------------- | ----------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `children?`   | `never`                 | —       | —                                                                                            |
-| `data?`       | `never`                 | —       | —                                                                                            |
-| `dataExpand?` | `never`                 | —       | —                                                                                            |
-| `items`       | `Array<ChainItemProps>` | —       | Explicit sequential items and nested parallel branches, mutually exclusive with other inputs |
-| `skeleton?`   | `never`                 | —       | —                                                                                            |
+| Member        | Type                         | Default | Description                                                                                  |
+| ------------- | ---------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `children?`   | `never`                      | —       | —                                                                                            |
+| `data?`       | `never`                      | —       | —                                                                                            |
+| `dataExpand?` | `never`                      | —       | —                                                                                            |
+| `items`       | `Array<ChainCollectionItem>` | —       | Explicit sequential items and nested parallel branches, mutually exclusive with other inputs |
+| `skeleton?`   | `never`                      | —       | —                                                                                            |
 
 </ApiTable>
 
@@ -53,13 +53,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member        | Type                              | Default | Description                                                                           |
-| ------------- | --------------------------------- | ------- | ------------------------------------------------------------------------------------- |
-| `children?`   | `never`                           | —       | —                                                                                     |
-| `data`        | `NonNullable<InputChain['data']>` | —       | Data expanded into chain cells, mutually exclusive with items, skeleton, and children |
-| `dataExpand?` | `InputChain['dataExpand']`        | —       | Data expansion policy used only by the data input                                     |
-| `items?`      | `never`                           | —       | —                                                                                     |
-| `skeleton?`   | `never`                           | —       | —                                                                                     |
+| Member        | Type                                | Default | Description                                                                           |
+| ------------- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| `children?`   | `never`                             | —       | —                                                                                     |
+| `data`        | `NonNullable<ChainOptions['data']>` | —       | Data expanded into chain cells, mutually exclusive with items, skeleton, and children |
+| `dataExpand?` | `ChainOptions['dataExpand']`        | —       | Data expansion policy used only by the data input                                     |
+| `items?`      | `never`                             | —       | —                                                                                     |
+| `skeleton?`   | `never`                             | —       | —                                                                                     |
 
 </ApiTable>
 
@@ -69,13 +69,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member        | Type                                  | Default | Description                                                     |
-| ------------- | ------------------------------------- | ------- | --------------------------------------------------------------- |
-| `children?`   | `never`                               | —       | —                                                               |
-| `data?`       | `never`                               | —       | —                                                               |
-| `dataExpand?` | `never`                               | —       | —                                                               |
-| `items?`      | `never`                               | —       | —                                                               |
-| `skeleton`    | `NonNullable<InputChain['skeleton']>` | —       | Schematic chain structure, mutually exclusive with other inputs |
+| Member        | Type                                    | Default | Description                                                     |
+| ------------- | --------------------------------------- | ------- | --------------------------------------------------------------- |
+| `children?`   | `never`                                 | —       | —                                                               |
+| `data?`       | `never`                                 | —       | —                                                               |
+| `dataExpand?` | `never`                                 | —       | —                                                               |
+| `items?`      | `never`                                 | —       | —                                                               |
+| `skeleton`    | `NonNullable<ChainOptions['skeleton']>` | —       | Schematic chain structure, mutually exclusive with other inputs |
 
 </ApiTable>
 
@@ -104,24 +104,24 @@ export declare const Chain: {
   (props: ChainProps, context?: any): ReactNode;
 };
 
-export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataExpand'> &
+export type ChainProps = Omit<ChainOptions, 'items' | 'data' | 'skeleton' | 'dataExpand'> &
   (
     | {
-        items: Array<ChainItemProps>;
+        items: Array<ChainCollectionItem>;
         data?: never;
         skeleton?: never;
         children?: never;
         dataExpand?: never;
       }
     | {
-        data: NonNullable<InputChain['data']>;
+        data: NonNullable<ChainOptions['data']>;
         items?: never;
         skeleton?: never;
         children?: never;
-        dataExpand?: InputChain['dataExpand'];
+        dataExpand?: ChainOptions['dataExpand'];
       }
     | {
-        skeleton: NonNullable<InputChain['skeleton']>;
+        skeleton: NonNullable<ChainOptions['skeleton']>;
         items?: never;
         data?: never;
         children?: never;
@@ -263,7 +263,7 @@ export type ChainBranchProps = {
 
 **Direct calls**
 
-#### <ApiSourceLink label={"chain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={159}>chain</ApiSourceLink> / <ApiSourceLink label={"InputChain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={42}>InputChain</ApiSourceLink>
+#### <ApiSourceLink label={"chain"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={159}>chain</ApiSourceLink> / <ApiSourceLink label={"ChainOptions"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={42}>ChainOptions</ApiSourceLink>
 
 **Common members**
 
@@ -340,9 +340,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const chain: (input: InputChain) => InputEmbed<InputChain>;
+export declare const chain: (options: ChainOptions) => InputEmbed<ChainOptions>;
 
-export type InputChain = Omit<
+export type ChainOptions = Omit<
   IRChain,
   'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand' | 'defaultConnection'
 > & {
@@ -376,7 +376,7 @@ export type InputChain = Omit<
 #### <ApiSourceLink label={"chainInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/chain.ts"} startLine={95}>chainInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const chainInputEmbedAdapter: InputEmbedAdapter<InputChain>;
+export declare const chainInputEmbedAdapter: InputEmbedAdapter<ChainOptions>;
 ```
 
 **Persistent configuration**
@@ -500,7 +500,7 @@ export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProperties | 
 export const chainDefinition: CompositeDefinition<
   IRChain,
   ChainStructure,
-  CellOutput,
+  CellLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardCollectionType.Chain
 > = defineComposite({

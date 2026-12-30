@@ -40,7 +40,7 @@ import {
   FlexLayoutDirection,
   FlexLayoutWrap,
   GridAutoFlow,
-  GridOverlap,
+  GridOverlapPolicy,
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
   LayoutDistribution,
@@ -173,8 +173,8 @@ export const API_VALUE_REGISTRY = {
   GridAutoFlow: {
     values: Object.values(GridAutoFlow),
   },
-  GridOverlap: {
-    values: Object.values(GridOverlap),
+  GridOverlapPolicy: {
+    values: Object.values(GridOverlapPolicy),
   },
   JitterAxis: {
     values: Object.values(JitterAxis),

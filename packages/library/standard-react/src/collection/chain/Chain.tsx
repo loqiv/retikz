@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputChain, InputChainItem } from '@retikz/standard-vanilla/collection';
+import type { ChainOptions, InputChainItem } from '@retikz/standard-vanilla/collection';
 import { chainInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC, ReactNode, ReactElement } from 'react';
 import { isValidElement } from 'react';
@@ -19,7 +19,7 @@ import type { ChainParallelProps } from './ChainParallel';
  * 通过 `Chain` 的 `items` 属性声明单个链式单元或并行块时使用的递归输入项
  * @description 支持纯文本字符串简写、带局部配置的文本单元格（`kind: 'cell'`），以及包含多条有序分支的并行块（`kind: 'parallel'`）；单元格内需要绘制自定义图形时，改用 `children` 搭配 `ChainCell` 声明
  */
-export type ChainItemProps =
+export type ChainCollectionItem =
   | string
   | (Omit<Extract<InputChainItem, { kind: 'cell' }>, 'content'> & {
       /** 单元格内显示的纯文本内容，省略时生成空单元格 */
@@ -29,7 +29,7 @@ export type ChainItemProps =
       /** 并行块中按顺序排列的分支列表，至少包含两条非空支路，每条支路递归包含串行项或嵌套并行块 */
       branches: Array<{
         /** 当前分支内按连接顺序排列的链式项列表 */
-        items: Array<ChainItemProps>;
+        items: Array<ChainCollectionItem>;
       }>;
     });
 
@@ -37,12 +37,12 @@ export type ChainItemProps =
  * 串并联链式容器 `Chain` 的组件属性，用于配置单元格样式、默认连线、布局方向及链式结构来源
  * @description 内容来源在 `items`、`data`、`skeleton` 与由 `ChainCell`、`ChainParallel`、`ChainBranch` 组成的 `children` 四者间互斥；四者全部省略时生成空链，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataExpand' | 'key'> &
+export type ChainProps = Omit<ChainOptions, 'items' | 'data' | 'skeleton' | 'dataExpand' | 'key'> &
   ReactItemKeyProps &
   (
     | {
         /** 显式声明的串行单元与嵌套并行分支列表，与 `data`、`skeleton`、`children` 互斥 */
-        items: Array<ChainItemProps>;
+        items: Array<ChainCollectionItem>;
         data?: never;
         skeleton?: never;
         children?: never;
@@ -50,7 +50,7 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
       }
     | {
         /** 用于依次展开为线性单元格的 JSON 数据数组，与 `items`、`skeleton`、`children` 互斥 */
-        data: NonNullable<InputChain['data']>;
+        data: NonNullable<ChainOptions['data']>;
         items?: never;
         skeleton?: never;
         children?: never;
@@ -58,11 +58,11 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
          * 仅在使用 `data` 入口时生效的嵌套 JSON 数据展开策略，设为 `true` 时展开全部非空嵌套对象与数组，设为 `false` 时渲染为纯文本，也可传入数组仅展开指定类型
          * @default true
          */
-        dataExpand?: InputChain['dataExpand'];
+        dataExpand?: ChainOptions['dataExpand'];
       }
     | {
         /** 不含真实数据的链式示意骨架，支持指定空格数量、文本标签序列或递归并行分支结构，与 `items`、`data`、`children` 互斥 */
-        skeleton: NonNullable<InputChain['skeleton']>;
+        skeleton: NonNullable<ChainOptions['skeleton']>;
         items?: never;
         data?: never;
         children?: never;
@@ -78,13 +78,13 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
       }
   );
 
-/** 将 `Chain` 组件属性转换为 Vanilla `InputChain`（`skeleton`/`data`/`items` 直接透传，JSX `children` 扁平收集单元格统一转换后按原序回填以保证嵌入索引唯一）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
+/** 将 `Chain` 组件属性转换为 Vanilla `ChainOptions`（`skeleton`/`data`/`items` 直接透传，JSX `children` 扁平收集单元格统一转换后按原序回填以保证嵌入索引唯一）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createChainInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { children, items, data, skeleton, dataExpand, ...rest } = mapReactItemKey(props as ChainProps);
-  if (skeleton !== undefined) return { ...rest, skeleton } satisfies InputChain;
+  if (skeleton !== undefined) return { ...rest, skeleton } satisfies ChainOptions;
   if (data !== undefined)
-    return { ...rest, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputChain;
-  if (items !== undefined) return { ...rest, items } satisfies InputChain;
+    return { ...rest, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies ChainOptions;
+  if (items !== undefined) return { ...rest, items } satisfies ChainOptions;
 
   const input = rest;
   const cells: Array<DrawableCell> = [];
@@ -129,7 +129,7 @@ const createChainInput = (props: Readonly<Record<string, unknown>>, context: Rea
           : { ...item, branches: item.branches.map(branch => ({ items: populate(branch.items) })) },
     );
 
-  return { ...input, items: populate(structure) } satisfies InputChain;
+  return { ...input, items: populate(structure) } satisfies ChainOptions;
 };
 
 const ChainComponent: FC<ChainProps> = () => null;
