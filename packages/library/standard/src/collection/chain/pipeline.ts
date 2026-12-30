@@ -1,7 +1,7 @@
 import type { CompositeContext, IRPath, IRStep } from '@retikz/core';
 
 import { cellReferenceNode, layoutCells, measureCell } from '../_cell';
-import type { CellLayout, CellPlacement, CellRun } from '../_cell';
+import type { CellLayout, CellPlacement, CellLayoutState } from '../_cell';
 import { layoutChainItems } from './layout';
 import { resolveChain } from './resolve';
 import type { CanonicalChain, CanonicalChainItem } from './resolve';
@@ -19,7 +19,7 @@ export const prepareChain = (source: IRChain, context?: CompositeContext): Chain
 
 /** 计算链式集合的尺寸贡献或单元格排布与分支连线布局 */
 export const layoutChain: CellLayout<ChainStructure> = (structure, request, base) => {
-  const context: CellRun = { context: base, request, ordinal: 0 };
+  const state: CellLayoutState = { context: base, request, ordinal: 0 };
 
   const { source, resolved } = structure;
   const {
@@ -49,12 +49,12 @@ export const layoutChain: CellLayout<ChainStructure> = (structure, request, base
   const measureItems = (items: Array<CanonicalChainItem>): Array<MeasuredChainItem> =>
     items.map(item =>
       item.kind === 'cell'
-        ? { kind: 'cell', measured: measureCell(item.cell, context, scope) }
+        ? { kind: 'cell', measured: measureCell(item.cell, state, scope) }
         : { ...item, branches: item.branches.map(measureItems) },
     );
   const measured = measureItems(resolved.items);
   const block = layoutChainItems(measured, resolved.layout.gap, resolved.connection, down);
-  if (context.request.kind === 'contribution')
+  if (state.request.kind === 'contribution')
     return layoutCells(
       [],
       { width: down ? block.height : block.width, height: down ? block.width : block.height, scope },

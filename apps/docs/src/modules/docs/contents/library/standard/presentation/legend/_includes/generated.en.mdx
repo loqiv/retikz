@@ -233,7 +233,7 @@ export type LegendTickProps = Readonly<{
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>InputLegend</ApiSourceLink>
+#### <ApiSourceLink label={"LegendOptions"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>LegendOptions</ApiSourceLink>
 
 The title, samples, item labels, and tick labels accept Vanilla children (the title and labels also accept plain text strings). Scene normalization converts each non-string slot to one serializable child.
 
@@ -257,7 +257,7 @@ The remaining members are inherited from `InputLegendConfig`, with `'title'`, `'
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
+export type LegendOptions = Omit<InputLegendConfig, 'title' | 'content'> & {
   title?: string | InputChild;
   content: InputLegendItemsContent | InputLegendRampContent;
 };
@@ -275,7 +275,7 @@ During `normalizeScene`, the adapter normalizes the title and body slots in a ba
 export declare const legendInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputLegend,
+    props: LegendOptions,
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -285,7 +285,7 @@ export declare const legendInputEmbedAdapter: {
 
 #### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={256}>legend</ApiSourceLink>
 
-The `legendInputEmbedAdapter` lowers the embed to a legend composite during scene normalization. If supplied, `input.id` also identifies the embed.
+The `legendInputEmbedAdapter` lowers the embed to a legend composite during scene normalization. If supplied, `options.id` also identifies the embed.
 
 <DocTabs defaultValue="members">
 
@@ -293,10 +293,10 @@ The `legendInputEmbedAdapter` lowers the embed to a legend composite during scen
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature          | Description                                                   |
-| ---------- | ------- | ------------------------- | ------------------------------------------------------------- |
-| Parameters | `input` | `InputLegend`             | Layout, title, discrete items or continuous ramp, and styling |
-| Returns    | —       | `InputEmbed<InputLegend>` | A legend embed ready to use as a Vanilla scene child          |
+| Category   | Name      | Type / signature            | Description                                                   |
+| ---------- | --------- | --------------------------- | ------------------------------------------------------------- |
+| Parameters | `options` | `LegendOptions`             | Layout, title, discrete items or continuous ramp, and styling |
+| Returns    | —         | `InputEmbed<LegendOptions>` | A legend embed ready to use as a Vanilla scene child          |
 
 </ApiTable>
 
@@ -305,7 +305,7 @@ The `legendInputEmbedAdapter` lowers the embed to a legend composite during scen
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const legend: (input: InputLegend) => InputEmbed<InputLegend>;
+export declare const legend: (options: LegendOptions) => InputEmbed<LegendOptions>;
 ```
 
 </DocTab>

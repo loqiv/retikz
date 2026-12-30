@@ -12,7 +12,7 @@ import { literal, object } from 'zod';
 
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { decodeFacetAddressValue, encodeFacetAddressValue } from '../../src/pipeline/locator';
 import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
@@ -21,7 +21,7 @@ import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const doubleDefinition = defineDataTransform({
   kind: 'double',
@@ -80,10 +80,10 @@ const SALES = [
   { month: 2, revenue: 9 },
 ];
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
 const datumNodes = (layer: IRScope): Array<IRNode> => {
@@ -170,7 +170,7 @@ const PIE_ROWS = [
   { k: 'B', v: 7 },
 ];
 
-const squareOpts: PlotsLoweringOptions = { layout: { width: 400, height: 400 } };
+const squareOpts: PlotLowerOptions = { layout: { width: 400, height: 400 } };
 
 describe('基准定位器 - 快乐路径', () => {
   it.each([
@@ -511,7 +511,7 @@ describe('基准定位器——交互与变换等价性', () => {
       { month: 1, revenue: 14, q: 'Q2' },
       { month: 2, revenue: 9, q: 'Q3' },
     ];
-    const options: PlotsLoweringOptions = { ...opts, datumIdField: 'q' };
+    const options: PlotLowerOptions = { ...opts, datumIdField: 'q' };
     const spec = barSpec({ id: 'sales' });
     const locator = createPlotLocator(spec, { sales: rows }, { ...options, environment: {} });
     const nodeIds = datumNodes(firstLayer(spec, { sales: rows }, options)).map(n => n.id);
@@ -541,7 +541,7 @@ describe('基准定位器——交互与变换等价性', () => {
       marks: [{ type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } }],
     });
     const datasets = { sales: SALES };
-    const options: PlotsLoweringOptions = { ...opts, provenance: true, datumProvenance: true };
+    const options: PlotLowerOptions = { ...opts, provenance: true, datumProvenance: true };
     const nodes = datumNodes(firstLayer(spec, datasets, options));
     const locator = createPlotLocator(spec, datasets, { ...options, environment: {} });
 
@@ -583,7 +583,7 @@ describe('基准定位器——交互与变换等价性', () => {
         { x: 3, y: 4 },
       ],
     };
-    const options: PlotsLoweringOptions = {
+    const options: PlotLowerOptions = {
       definitions: { dataTransforms: [doubleDefinition] },
       implementations: { dataTransforms: [doubleDefinitionImplementation] },
       ...opts,
@@ -618,7 +618,7 @@ describe('基准定位器——交互与变换等价性', () => {
       ],
     });
     const datasets = { sales: SALES };
-    const options: PlotsLoweringOptions = { ...opts, provenance: true, datumProvenance: true };
+    const options: PlotLowerOptions = { ...opts, provenance: true, datumProvenance: true };
     const nodes = datumNodes(firstLayer(spec, datasets, options));
     const locator = createPlotLocator(spec, datasets, { ...options, environment: {} });
 
@@ -979,7 +979,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         { type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
       ],
     });
-    const options: PlotsLoweringOptions = { ...opts, datumIdField: 'q' };
+    const options: PlotLowerOptions = { ...opts, datumIdField: 'q' };
 
     expect(() => expandOf(spec, { d: rows }, options)).toThrow();
     expect(() => createPlotLocator(spec, { d: rows }, { ...options, environment: {} })).toThrow();

@@ -305,16 +305,16 @@ export type MarkLowerDefinition<TMarkType extends PlotMark = PlotMark> =
 export type AnyMarkLowerDefinition = MarkLowerDefinition<PlotMark>;
 
 /** 内部统一补丁处理器形态 */
-export type ResolvedPatchHandlers = Partial<{
+export type MarkLowerPatchHandlers = Partial<{
   node: (node: IRNode, context: MarkLowerNodePatchContext) => void;
   nodeLabel: (label: IRNodeLabel, context: MarkLowerNodePatchContext & Readonly<{ labelIndex: number }>) => void;
   path: (path: IRPath, context: MarkLowerPathPatchContext) => void;
   pathLabel: (label: IRPathLabel, context: MarkLowerPathPatchContext & Readonly<{ labelIndex: number }>) => void;
 }>;
 
-type ParsedHandlerMeta<TKey extends keyof ResolvedPatchHandlers = keyof ResolvedPatchHandlers> = Readonly<{
+type ParsedHandlerMeta<TKey extends keyof MarkLowerPatchHandlers = keyof MarkLowerPatchHandlers> = Readonly<{
   parseParams: (raw: RawMarkLowerParams) => unknown;
-  bind: (parsed: unknown) => NonNullable<ResolvedPatchHandlers[TKey]>;
+  bind: (parsed: unknown) => NonNullable<MarkLowerPatchHandlers[TKey]>;
 }>;
 
 const PARSED_HANDLER_META = new WeakMap<(...args: Array<never>) => void, ParsedHandlerMeta>();
@@ -329,12 +329,12 @@ const PARSED_HANDLER_META = new WeakMap<(...args: Array<never>) => void, ParsedH
 export const bindMarkLowerPatchHandlers = (
   definition: PatchMarkLowerDefinition,
   rawParams: RawMarkLowerParams,
-): ResolvedPatchHandlers => {
-  const source = definition.patch as ResolvedPatchHandlers;
+): MarkLowerPatchHandlers => {
+  const source = definition.patch as MarkLowerPatchHandlers;
   let parsedByParser: Map<(raw: RawMarkLowerParams) => unknown, unknown> | undefined;
-  let bound: ResolvedPatchHandlers | undefined;
+  let bound: MarkLowerPatchHandlers | undefined;
 
-  const bindSlot = <TKey extends keyof ResolvedPatchHandlers>(key: TKey): void => {
+  const bindSlot = <TKey extends keyof MarkLowerPatchHandlers>(key: TKey): void => {
     const handler = source[key];
     if (handler === undefined) return;
     const meta = PARSED_HANDLER_META.get(handler);
@@ -438,10 +438,10 @@ export function defineMarkLower(
 
   // Fallback closures ensure even unwrapped invocations run original `parseParams` safely,
   // while `PARSED_HANDLER_META` preserves once-per-mark parsing even across outer or nested `{ ...def, patch: { ...def.patch } }` spreads.
-  const fallbackPatch: ResolvedPatchHandlers = {};
+  const fallbackPatch: MarkLowerPatchHandlers = {};
   if (originalPatch.node) {
     const handler = originalPatch.node;
-    const wrappedNode: NonNullable<ResolvedPatchHandlers['node']> = (node, context) =>
+    const wrappedNode: NonNullable<MarkLowerPatchHandlers['node']> = (node, context) =>
       handler(node, { ...context, params: parseParams(context.params) });
     fallbackPatch.node = wrappedNode;
     PARSED_HANDLER_META.set(wrappedNode, {
@@ -452,7 +452,7 @@ export function defineMarkLower(
   }
   if (originalPatch.nodeLabel) {
     const handler = originalPatch.nodeLabel;
-    const wrappedNodeLabel: NonNullable<ResolvedPatchHandlers['nodeLabel']> = (label, context) =>
+    const wrappedNodeLabel: NonNullable<MarkLowerPatchHandlers['nodeLabel']> = (label, context) =>
       handler(label, { ...context, params: parseParams(context.params) });
     fallbackPatch.nodeLabel = wrappedNodeLabel;
     PARSED_HANDLER_META.set(wrappedNodeLabel, {
@@ -463,7 +463,7 @@ export function defineMarkLower(
   }
   if (originalPatch.path) {
     const handler = originalPatch.path;
-    const wrappedPath: NonNullable<ResolvedPatchHandlers['path']> = (path, context) =>
+    const wrappedPath: NonNullable<MarkLowerPatchHandlers['path']> = (path, context) =>
       handler(path, { ...context, params: parseParams(context.params) });
     fallbackPatch.path = wrappedPath;
     PARSED_HANDLER_META.set(wrappedPath, {
@@ -474,7 +474,7 @@ export function defineMarkLower(
   }
   if (originalPatch.pathLabel) {
     const handler = originalPatch.pathLabel;
-    const wrappedPathLabel: NonNullable<ResolvedPatchHandlers['pathLabel']> = (label, context) =>
+    const wrappedPathLabel: NonNullable<MarkLowerPatchHandlers['pathLabel']> = (label, context) =>
       handler(label, { ...context, params: parseParams(context.params) });
     fallbackPatch.pathLabel = wrappedPathLabel;
     PARSED_HANDLER_META.set(wrappedPathLabel, {

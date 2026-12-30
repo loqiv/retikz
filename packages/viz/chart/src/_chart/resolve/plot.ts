@@ -20,7 +20,7 @@ import { ZodError } from 'zod';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import type {
   ChartEncodingResolution,
-  ChartEncodingRuntime,
+  ChartEncodingRegistries,
   ChartRecipeDefinition,
   ChartRecipeScaffold,
 } from '../contract';
@@ -273,7 +273,7 @@ export const resolveChartPlot = (
   scaffold: ChartRecipeScaffold,
   encodings: ChartEncodingResolution,
   chartMarks: ReadonlyArray<IRPlotMark>,
-  runtime: ChartEncodingRuntime,
+  registries: ChartEncodingRegistries,
   themePlotDefaults: IRPlotDefaults | undefined,
 ): IRPlot => {
   const extension = source.plotExtension;
@@ -282,7 +282,7 @@ export const resolveChartPlot = (
     encodings,
     source.coordinate,
     extension?.view,
-    runtime.coordinates,
+    registries.coordinates,
   );
   const mergedGuides = resolveChartPlotGuides(scaffold.guides, extension?.guides);
   const mergedScales = resolveChartPlotScales(scaffold.scales, encodings, extension?.scales);
@@ -312,7 +312,7 @@ export const resolveChartPlot = (
 
   const scales =
     definition.resolveScaleDefaults?.({
-      runtime,
+      registries,
       identifyMark,
       source,
       encodings,
@@ -328,7 +328,7 @@ export const resolveChartPlot = (
       scales,
       spatial,
       guides: mergedGuides ?? [],
-      runtime,
+      registries,
     }) ?? mergedGuides;
   const marks = [...chartMarks.map((mark, index) => identifiedMarks.get(index) ?? mark), ...(extension?.marks ?? [])];
   const transforms = [

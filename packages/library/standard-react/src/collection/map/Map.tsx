@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputMap } from '@retikz/standard-vanilla/collection';
+import type { MapOptions } from '@retikz/standard-vanilla/collection';
 import { mapInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRMap } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
@@ -60,12 +60,12 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
       }
   );
 
-/** 将 `Map` 组件属性转换为 Vanilla `InputMap`（透传 `skeleton`/`data`，或收集 `entries`/`MapEntry` 并保留 `entries` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
+/** 将 `Map` 组件属性转换为 Vanilla `MapOptions`（透传 `skeleton`/`data`，或收集 `entries`/`MapEntry` 并保留 `entries` 纯字符串简写）；结构或单元格图形数非法时抛出 `AuthoringInvalid` 错误 */
 const createMapInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { data, entries: dataEntries, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as MapProps);
-  if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMap;
+  if (skeleton !== undefined) return { ...input, skeleton } satisfies MapOptions;
   if (data !== undefined)
-    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputMap;
+    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies MapOptions;
 
   const entries = dataEntries ?? collectMapEntries(children);
   return {
@@ -75,7 +75,7 @@ const createMapInput = (props: Readonly<Record<string, unknown>>, context: React
       value:
         typeof entry.value === 'string' ? entry.value : convertDrawableCell(entry.value, index * 2 + 1, context.id),
     })),
-  } satisfies InputMap;
+  } satisfies MapOptions;
 };
 
 const MapComponent: FC<MapProps> = () => null;

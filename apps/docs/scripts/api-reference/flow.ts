@@ -113,7 +113,7 @@ export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
     symbols: [
       'defineFlowLayout',
       'FlowLayoutDefinition',
-      'FlowLayoutRouting',
+      'CanonicalFlowRouting',
       'FlowLayoutRoute',
       'FlowBendRoute',
       'FlowBezierRoute',
@@ -125,7 +125,7 @@ export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'FlowRoutingCapability',
       'FlowLayoutLabelPlacement',
       'IRFlowEndpoint',
-      'FlowLayoutEndpoint',
+      'CanonicalFlowEndpoint',
       'FlowEndpointTarget',
       'InputFlowLayoutEdge',
       'FlowLayoutEdgeOutput',

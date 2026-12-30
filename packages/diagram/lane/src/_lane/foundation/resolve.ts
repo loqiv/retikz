@@ -51,7 +51,7 @@ type CanonicalLaneFrame = Readonly<{
 }>;
 
 /** Lane 共享外框与展示区下沉所需的完整解析结果 */
-export type LaneFoundationResolution = Readonly<{
+export type CanonicalLaneFoundation = Readonly<{
   /** 待装配的标题、说明与显式图例内容 */
   presentation?: IRLanePresentation;
   /** 已补全默认值与主题覆盖的完整外框配置 */
@@ -64,7 +64,7 @@ export type LaneFoundationResolution = Readonly<{
 export const resolveLaneFoundation = (
   source: LaneFoundationSource,
   context: LaneFoundationResolveContext,
-): LaneFoundationResolution => {
+): CanonicalLaneFoundation => {
   const explicitFrame = source.frame;
   if (
     source.presentation?.legend === undefined &&

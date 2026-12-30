@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { TableDisplayName } from './display-name';
 import { RetikzTableReactError } from './error';
-import type { ReactTableRuntime } from './table-runtime';
+import type { InputReactTableView } from './table-runtime';
 import { mergeTableThemeDefinitions, useTableThemeDefinitions } from './theme-context';
 
 const CAPTURE_ARTIFACTS_RECONCILER = Object.freeze({ shouldCaptureArtifacts: true });
@@ -36,9 +36,8 @@ TableRuntimeEmbed.isTier2Embeddable = true;
 TableRuntimeEmbed.inputEmbedAdapter = tableInputEmbedAdapter;
 
 /** 三个表格组件复用的独立渲染视图，负责接线 `<Layout>`、环境主题定义与清单变更通知 */
-export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({ runtime }) => {
-  const { table, lowerOptions, composites, onManifest, display, datasetReference, datasetSource, preparedData } =
-    runtime;
+export const TableRuntimeView: FC<Readonly<{ input: InputReactTableView }>> = ({ input }) => {
+  const { table, lowerOptions, composites, onManifest, display, datasetReference, datasetSource, preparedData } = input;
   const { lowerTex, shapes, boundaries, clips, arrows, patterns, paths, themeDefinitions, ...hostProps } = display;
   const [tableSnapshot, setTableSnapshot] = useState<{
     source: InputTableEmbed['table'];
@@ -131,7 +130,7 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
     ],
   );
 
-  const input = useMemo<InputTableEmbed>(
+  const embedInput = useMemo<InputTableEmbed>(
     () => ({
       table: stableTable,
       ...(preparedData === undefined ? { datasets: stableDatasets } : { preparedData }),
@@ -140,7 +139,7 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
     }),
     [composites, stableDatasets, stableLowerOptions, stableTable, preparedData],
   );
-  const inputChild = useMemo(() => <TableRuntimeEmbed {...input} />, [input]);
+  const inputChild = useMemo(() => <TableRuntimeEmbed {...embedInput} />, [embedInput]);
 
   const onManifestRef = useRef(onManifest);
   useEffect(() => {

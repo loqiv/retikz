@@ -1,11 +1,11 @@
-import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import { DEG_TO_RAD } from '@retikz/math';
 
+import type { AxisTickLabelPlacement, AxisTickLabelPlacementContext } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { assertNonNegativeMargins } from '../../../geometry';
+import { assertNonNegativeMargins, normalHalfExtentOf } from '../../../geometry';
 import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
-import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
+import type { PolarLayout, PolarLayoutContext } from './types';
 
 /** 极坐标方向分量视为轴向的误差阈值 */
 const POLAR_AXIS_EPSILON = 1e-9;
@@ -16,43 +16,21 @@ const polarDirectionSign = (component: number): -1 | 0 | 1 => {
   return component < 0 ? -1 : 1;
 };
 
-/** 标签矩形沿给定径向单位向量的支撑距离 */
-const polarLabelRadialSupport = (horizontal: number, vertical: number, width: number, height: number): number =>
-  Math.abs(horizontal) * (width / 2) + Math.abs(vertical) * (height / 2);
-
-/** 计算角向标签在极坐标环外侧（`direction = 1`）或环内侧（`direction = -1`）的屏幕中心位置与水平对齐方式 */
+/** 使用已测量尺寸按象限定位角轴标签，内侧标签最多移至圆心 */
 export const layoutPolarAngularLabel = (
-  { center, outerRadius }: { center: Readonly<Position>; outerRadius: number },
-  label: PolarAngularLabel,
-  options: {
-    fontSize: number;
-    measure: TextBlockMeasurer;
-    radialOffset?: number;
-    direction?: 1 | -1;
-  },
-): PolarAngularLabelLayout => {
-  const {
-    fontSize,
-    measure,
-    radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
-    direction = 1,
-  } = options;
-  const radians = label.angle * DEG_TO_RAD;
-  const horizontal = Math.cos(radians);
-  const vertical = Math.sin(radians);
-  const horizontalSign = polarDirectionSign(horizontal);
-  const verticalSign = polarDirectionSign(vertical);
-  const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
-  const projectedVertical = verticalSign === 0 ? 0 : vertical;
-  const { width, height } = measure(buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize));
-  const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, width, height);
-  const labelRadius = Math.max(0, outerRadius + direction * (radialOffset + support));
-  const effectiveHorizontalSign = horizontalSign * direction;
-
+  center: Position,
+  radius: number,
+  direction: 1 | -1,
+  { frame: { normal }, size, tickLength, tickLabelGap }: AxisTickLabelPlacementContext,
+): AxisTickLabelPlacement => {
+  const horizontalSign = polarDirectionSign(normal[0]);
+  const horizontal = horizontalSign === 0 ? 0 : normal[0];
+  const vertical = polarDirectionSign(normal[1]) === 0 ? 0 : normal[1];
+  const support = normalHalfExtentOf([horizontal, vertical], size.width, size.height);
+  const labelRadius = Math.max(0, radius + direction * (tickLength + tickLabelGap + support));
   return {
-    position: [center[0] + projectedHorizontal * labelRadius, center[1] + projectedVertical * labelRadius],
-    align: effectiveHorizontalSign < 0 ? 'end' : effectiveHorizontalSign > 0 ? 'start' : 'middle',
-    size: { width, height },
+    position: [center[0] + direction * horizontal * labelRadius, center[1] + direction * vertical * labelRadius],
+    textAlign: horizontalSign < 0 ? 'end' : horizontalSign > 0 ? 'start' : 'middle',
   };
 };
 
@@ -106,7 +84,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     const { width: labelWidth, height: labelHeight } = measure(
       buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize),
     );
-    const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, labelWidth, labelHeight);
+    const support = normalHalfExtentOf([projectedHorizontal, projectedVertical], labelWidth, labelHeight);
 
     if (horizontalSign === 0) {
       if (center[0] - labelWidth / 2 < minX || center[0] + labelWidth / 2 > maxX) outerRadius = 0;

@@ -4,7 +4,7 @@ import { literal, strictObject } from 'zod';
 
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { DEFAULT_CURVE_SAMPLES } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { pointsToCompiledPathCurve } from '../../src/pipeline/compile';
 import { compiledPathCurveToSteps, lowerPlotCandidate } from '../../src/pipeline/lower';
@@ -18,20 +18,20 @@ const pointsToCurveSteps = (points: ReadonlyArray<[number, number]>, closed: boo
   return compiled === null ? null : compiledPathCurveToSteps(compiled);
 };
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const cartOpts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
-const polarOpts: PlotsLoweringOptions = { layout: { width: 400, height: 400 } };
+const polarOpts: PlotLowerOptions = { layout: { width: 400, height: 400 } };
 
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
 
 const collectPaths = (layer: IRScope): Array<IRPath> => {
@@ -628,7 +628,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
 
     const chordOverride = collectPaths(
       firstLayer(
-        polarLineSpec({ properties: { closed: true, projection: { interpolation: 'chord' } } }),
+        polarLineSpec({ properties: { closed: true, projectionOptions: { interpolation: 'chord' } } }),
         { d: POLAR },
         polarOpts,
       ),
@@ -637,7 +637,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     expect(chordOverride.children.filter(step => step.kind === 'move' || step.kind === 'line')).toHaveLength(2);
 
     const polarOverrideSpec = PlotSchema.parse({
-      ...polarLineSpec({ properties: { closed: false, projection: { interpolation: 'polar' } } }),
+      ...polarLineSpec({ properties: { closed: false, projectionOptions: { interpolation: 'polar' } } }),
       coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'chord' },
     });
     const polarOverride = collectPaths(firstLayer(polarOverrideSpec, { d: POLAR }, polarOpts))[0];
@@ -687,7 +687,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     expect(200 + radius * Math.sin(midRad)).toBeLessThan(200);
   });
 
-  it('笛卡尔路径与 from/to 链接拒绝 projection 覆盖，polar2D 下 from/to 遵循标记插值覆盖', () => {
+  it('笛卡尔路径与 from/to 链接拒绝 projectionOptions 覆盖，polar2D 下 from/to 遵循标记插值覆盖', () => {
     const cartPath = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -701,7 +701,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } },
-          properties: { projection: { interpolation: 'polar' } },
+          properties: { projectionOptions: { interpolation: 'polar' } },
         },
       ],
     });
@@ -734,7 +734,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
             from: { x: { field: 'x0' }, y: { field: 'y0' } },
             to: { x: { field: 'x1' }, y: { field: 'y1' } },
           },
-          properties: { projection: { interpolation: 'chord' } },
+          properties: { projectionOptions: { interpolation: 'chord' } },
         },
       ],
     });
@@ -760,7 +760,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
             },
             ...(markInterpolation === undefined
               ? {}
-              : { properties: { projection: { interpolation: markInterpolation } } }),
+              : { properties: { projectionOptions: { interpolation: markInterpolation } } }),
           },
         ],
       });
@@ -950,7 +950,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
-          properties: { closed: false, projection: { interpolation: 'polar' } },
+          properties: { closed: false, projectionOptions: { interpolation: 'polar' } },
         },
       ],
     });
@@ -1206,8 +1206,8 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     expect(hugePaths).toHaveLength(1);
   });
 
-  it('path projection 覆写与有效曲线能力联动：monotoneX 不再按坐标系静默降级，在 polar2D 与自定义坐标下均报错', () => {
-    const polarMonotoneWithProjection = PlotSchema.parse({
+  it('path projectionOptions 与有效曲线能力联动：monotoneX 在 Schema 与编译期均 fail-loud，projection: screen 走屏幕直连', () => {
+    const polarMonotoneWithProjection = PlotSchema.safeParse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -1220,13 +1220,32 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
-          properties: { closed: false, curve: 'monotoneX', projection: { interpolation: 'chord' } },
+          properties: { closed: false, curve: 'monotoneX', projectionOptions: { interpolation: 'chord' } },
         },
       ],
     });
+    expect(polarMonotoneWithProjection.success).toBe(false);
+
+    // 即使绕过 Schema 校验直传未解析 IR，编译期也会 fail-loud 拒绝屏幕样条上的 projectionOptions
     expect(() =>
       firstLayer(
-        polarMonotoneWithProjection,
+        {
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
+          scales: [
+            { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+            { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+          ],
+          marks: [
+            {
+              type: 'path',
+              encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+              properties: { closed: false, curve: 'monotoneX', projectionOptions: { interpolation: 'chord' } },
+            },
+          ],
+        },
         {
           d: [
             { a: 30, r: 6 },
@@ -1235,7 +1254,39 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         },
         polarOpts,
       ),
-    ).toThrow(/path projection override is not supported with effective curve "monotoneX"/);
+    ).toThrow(/path projectionOptions override is not supported with effective curve "monotoneX"/);
+
+    // polar2D 下显式 projection: 'screen' 直接在屏幕空间连接投影后的顶点（不产生极坐标圆弧）
+    const polarScreenLine = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { closed: false, curve: 'linear', projection: 'screen' },
+        },
+      ],
+    });
+    const screenSteps = collectPaths(
+      firstLayer(
+        polarScreenLine,
+        {
+          d: [
+            { a: 30, r: 6 },
+            { a: 150, r: 6 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0].children;
+    expect(screenSteps.map(step => step.kind)).toEqual(['move', 'line']);
 
     const customCoordinate = defineCoordinate({
       type: 'custom-axis-monotone',
@@ -1269,7 +1320,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         );
       },
     });
-    const customOpts: PlotsLoweringOptions = {
+    const customOpts: PlotLowerOptions = {
       layout: { width: 200, height: 200 },
       definitions: { coordinates: [customCoordinate] },
     };
@@ -1294,13 +1345,13 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { curve: 'linear', projection: { mode: 'arc' } },
+          properties: { curve: 'linear', projectionOptions: { mode: 'arc' } },
         },
       ],
     });
     expect(collectPaths(firstLayer(customLinear, rows, customOpts))).toHaveLength(1);
 
-    const customMonotone = PlotSchema.parse({
+    const customMonotone = PlotSchema.safeParse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -1313,13 +1364,11 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { curve: 'monotoneX', projection: { mode: 'arc' } },
+          properties: { curve: 'monotoneX', projectionOptions: { mode: 'arc' } },
         },
       ],
     });
-    expect(() => firstLayer(customMonotone, rows, customOpts)).toThrow(
-      /path projection override is not supported with effective curve "monotoneX"/,
-    );
+    expect(customMonotone.success).toBe(false);
   });
 
   it('T03: connectNulls: true 允许配合闭合/填充，对象型 connectNulls 在动态填充下同样 fail-loud', () => {

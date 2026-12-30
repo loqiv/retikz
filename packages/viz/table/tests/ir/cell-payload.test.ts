@@ -33,14 +33,14 @@ describe('Table Cell 有效负载 schema', () => {
     expect(() => TableCellPayloadSchema.parse({ kind: 'content', content: { type: 'unknown' } })).toThrow();
   });
 
-  it('需要非空表示名称和 JSON 对象选项', () => {
-    expect(TablePresentationReferenceSchema.parse({ name: 'text', options: {} })).toEqual({
+  it('需要非空表示名称和 JSON 对象参数', () => {
+    expect(TablePresentationReferenceSchema.parse({ name: 'text', params: {} })).toEqual({
       name: 'text',
-      options: {},
+      params: {},
     });
     expect(TablePresentationReferenceSchema.parse({ name: ' text ' })).toEqual({ name: ' text ' });
     expect(() => TablePresentationReferenceSchema.parse({ name: '' })).toThrow();
     expect(() => TablePresentationReferenceSchema.parse({ name: '   ' })).toThrow();
-    expect(() => TablePresentationReferenceSchema.parse({ name: 'text', options: { format: () => 'x' } })).toThrow();
+    expect(() => TablePresentationReferenceSchema.parse({ name: 'text', params: { format: () => 'x' } })).toThrow();
   });
 });

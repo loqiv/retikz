@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { readSourceIndex } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
@@ -18,7 +18,7 @@ import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 /**
@@ -29,7 +29,7 @@ const contentScope = (outer: IRScope): IRScope =>
   outer.id !== undefined && outer.localNamespace !== true ? (outer.children[0] as IRScope) : outer;
 
 /** 取第一个 mark 图层 scope（内容 scope 的第一个子 scope） */
-const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   contentScope(expandOf(spec, datasets, options)).children[0] as IRScope;
 
 /** 递归收集 IRChild 树里所有带 meta 的元素（id 一并带出，便于断言） */
@@ -72,7 +72,7 @@ const collectSceneMeta = (
   return out;
 };
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const SALES = [
   { month: 0, revenue: 10 },

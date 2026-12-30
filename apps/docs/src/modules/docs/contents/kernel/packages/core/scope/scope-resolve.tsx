@@ -24,7 +24,7 @@ const ScopeResolve: FC<ScopeResolveProps> = props => {
               <TypeBlock
                 id="sr-ir"
                 size={{ x: { kind: 'fixed', value: 270 } }}
-                name="InputScopeCompile"
+                name="InputScopeCompilation"
                 description={t.irDesc}
                 sectionTitles={{ attributes: 'Attributes (part)' }}
                 attributes={[
@@ -62,7 +62,7 @@ const ScopeResolve: FC<ScopeResolveProps> = props => {
             sectionIds={{ returns: 'sr-ret-sec' }}
             sectionFieldDirections={{ body: 'column' }}
             params={[
-              { id: 'rs-in', name: 'input', type: 'InputScopeCompile' },
+              { id: 'rs-in', name: 'input', type: 'InputScopeCompilation' },
               { id: 'rs-ctx', name: 'context', type: 'ScopeResolveContext' },
             ]}
             body={[...t.rsBody]}

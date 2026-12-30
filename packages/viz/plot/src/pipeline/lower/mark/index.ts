@@ -18,6 +18,6 @@ export type {
 export { defineMarkLower } from './contract';
 export { lowerCompiledMark } from './lower';
 export { compiledPathCurveToSteps } from './path';
-export { BUILTIN_MARK_LOWERS, buildMarkLowerRegistry } from './registry';
+export { BUILTIN_MARK_LOWERS, resolveMarkLowerRegistry } from './registry';
 export { buildCellGeometryNode } from './shared';
 export { collectDeclaredMarkLowers } from './validate';

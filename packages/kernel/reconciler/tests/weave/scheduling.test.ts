@@ -281,7 +281,7 @@ describe('Weave 更新调度', () => {
     const visited: Array<number> = [];
     const session = new SceneReconciler(
       {},
-      { mode: ReconcilerMode.Incremental, updateStrategy: 'full', trace: event => visited.push(event.visited) },
+      { mode: ReconcilerMode.Incremental, updatePolicy: 'full', trace: event => visited.push(event.visited) },
     );
     const mounted = session.mount({ type: 'scene', version: 1, children: [{ type: 'node', position: [0, 0] }] });
     const updated = session.update({ patched: [] });

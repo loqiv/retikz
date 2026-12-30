@@ -10,12 +10,12 @@
 
 | Member            | Type                                       | Default | Description                                                                                                                                                                  |
 | ----------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputRectangle['animations']`             | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`     | `RectangleOptions['animations']`           | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `cornerRadius?`   | `number`                                   | `0`     | Corner radius; clamped to half the shorter rectangle side.                                                                                                                   |
 | `id?`             | `string`                                   | —       | Explicit path identity                                                                                                                                                       |
-| `label?`          | `InputRectangle['label']`                  | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`          | `InputRectangle['marks']`                  | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`          | `RectangleOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`          | `RectangleOptions['marks']`                | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`           | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `onClick?`        | `HydrationHandler`                         | —       | Click on this element (DOM `click`)                                                                                                                                          |
 | `onDoubleClick?`  | `HydrationHandler`                         | —       | Double-click on this element (DOM `dblclick`)                                                                                                                                |
@@ -28,7 +28,7 @@
 | `onWheel?`        | `HydrationHandler`                         | —       | Wheel input over this element (DOM `wheel`)                                                                                                                                  |
 | `rotate?`         | `number`                                   | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                                        |
 | `scale?`          | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
-| `style?`          | `InputRectangle['style']`                  | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`          | `RectangleOptions['style']`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `zIndex?`         | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
 </ApiTable>
@@ -98,7 +98,7 @@ export declare const Rectangle: {
   (props: RectangleProps, context?: any): React.ReactNode;
 };
 
-export type RectangleProps = InputRectangle &
+export type RectangleProps = RectangleOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -110,7 +110,7 @@ export type RectangleProps = InputRectangle &
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputRectangle"} path={"packages/library/standard-vanilla/src/shape/rectangle.ts"} startLine={14}>InputRectangle</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleOptions"} path={"packages/library/standard-vanilla/src/shape/rectangle.ts"} startLine={14}>RectangleOptions</ApiSourceLink>
 
 **Common members**
 
@@ -118,16 +118,16 @@ export type RectangleProps = InputRectangle &
 
 | Member          | Type                                       | Default | Description                                                                                                                                                                  |
 | --------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`   | `InputRectangle["animations"]`             | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`   | `RectangleOptions["animations"]`           | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `cornerRadius?` | `number`                                   | `0`     | Corner radius; clamped to half the shorter rectangle side.                                                                                                                   |
 | `id?`           | `string`                                   | —       | Optional stable id used as a reference target for the Scene primitive emitted by this drawable element.                                                                      |
-| `label?`        | `InputRectangle["label"]`                  | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`        | `InputRectangle["marks"]`                  | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`        | `RectangleOptions["label"]`                | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`        | `RectangleOptions["marks"]`                | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`         | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `rotate?`       | `number`                                   | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                                        |
 | `scale?`        | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
-| `style?`        | `InputRectangle["style"]`                  | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`        | `RectangleOptions["style"]`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `zIndex?`       | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
 </ApiTable>
@@ -193,7 +193,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputRectangle = InputShape<IRRectangle>;
+export type RectangleOptions = ShapeOptions<IRRectangle>;
 ```
 
 </DocTab>
@@ -203,7 +203,7 @@ export type InputRectangle = InputShape<IRRectangle>;
 #### <ApiSourceLink label={"rectangleInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/rectangle.ts"} startLine={20}>rectangleInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const rectangleInputEmbedAdapter: InputEmbedAdapter<InputRectangle & { id?: string }>;
+export declare const rectangleInputEmbedAdapter: InputEmbedAdapter<RectangleOptions & { id?: string }>;
 ```
 
 **Persistent configuration**
@@ -338,10 +338,10 @@ export const rectangleProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature               | Description |
-| ---------- | ------- | ------------------------------ | ----------- |
-| Parameters | `input` | `ShapeProperties<IRRectangle>` | —           |
-| Returns    | —       | `IRRectangle`                  | —           |
+| Category   | Name    | Type / signature                | Description |
+| ---------- | ------- | ------------------------------- | ----------- |
+| Parameters | `input` | `InputShapeConfig<IRRectangle>` | —           |
+| Returns    | —       | `IRRectangle`                   | —           |
 
 </ApiTable>
 
@@ -350,7 +350,7 @@ export const rectangleProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createRectangle: (input: ShapeProperties<IRRectangle>) => IRRectangle;
+export declare const createRectangle: (input: InputShapeConfig<IRRectangle>) => IRRectangle;
 ```
 
 </DocTab>

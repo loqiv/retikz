@@ -257,20 +257,28 @@ describe('buildPlotIR 装配', () => {
     });
   });
 
-  it('区间 projection.padAngle 转发到区间标记', () => {
-    const spec = buildPlotIR(<IntervalMark angle="value" properties={{ projection: { padAngle: 4 } }} />, '__plot', {
-      coordinate: 'polar2D',
-    });
+  it('区间 projectionOptions.padAngle 转发到区间标记', () => {
+    const spec = buildPlotIR(
+      <IntervalMark angle="value" properties={{ projectionOptions: { padAngle: 4 } }} />,
+      '__plot',
+      {
+        coordinate: 'polar2D',
+      },
+    );
 
-    expect(spec.marks[0]).toMatchObject({ type: 'interval', properties: { projection: { padAngle: 4 } } });
+    expect(spec.marks[0]).toMatchObject({ type: 'interval', properties: { projectionOptions: { padAngle: 4 } } });
   });
 
-  it('区间 projection.pull 与通道绑定转发到区间标记', () => {
-    const numeric = buildPlotIR(<IntervalMark angle="value" properties={{ projection: { pull: 12 } }} />, '__plot', {
-      coordinate: 'polar2D',
-    });
+  it('区间 projectionOptions.pull 与通道绑定转发到区间标记', () => {
+    const numeric = buildPlotIR(
+      <IntervalMark angle="value" properties={{ projectionOptions: { pull: 12 } }} />,
+      '__plot',
+      {
+        coordinate: 'polar2D',
+      },
+    );
 
-    expect(numeric.marks[0]).toMatchObject({ type: 'interval', properties: { projection: { pull: 12 } } });
+    expect(numeric.marks[0]).toMatchObject({ type: 'interval', properties: { projectionOptions: { pull: 12 } } });
 
     const field = buildPlotIR(
       <IntervalMark angle="value" encodings={{ channels: { 'polar.pull': 'offset' } }} />,

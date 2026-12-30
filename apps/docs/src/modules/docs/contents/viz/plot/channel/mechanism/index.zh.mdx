@@ -25,7 +25,7 @@ description: 跟踪 Plot 通道从字段绑定、纯通道注册、逐图元解�
 Plot 把通道解析与 Core 图元发射拆成两张职责独立的注册表，且均采用“内置与外部一等公民”合并规则：
 
 1. **纯通道注册表**（`resolveChannelRegistry`）：按通道名 1:1 唯一注册，收集颜色、大小、形状、透明度、标签、坐标系伴生通道（如 `polar.pull`）以及宿主传入的 `definitions.channels`。每份 `ChannelDefinition` 只包含 `channel` 与 `bind`，完全不接触 Core 节点或路径类型。
-2. **图元下沉注册表**（`buildMarkLowerRegistry`）：汇合内置的 `BUILTIN_MARK_LOWERS`（`'point'`、`'interval'`、`'path'`、`'link'`）与宿主传入的 `definitions.markLowers`。所有定义都经 `defineMarkLower` 构建，分为完全接管的 `replace` 与基于内置结果的 `patch` 两类。
+2. **图元下沉注册表**（`resolveMarkLowerRegistry`）：汇合内置的 `BUILTIN_MARK_LOWERS`（`'point'`、`'interval'`、`'path'`、`'link'`）与宿主传入的 `definitions.markLowers`。所有定义都经 `defineMarkLower` 构建，分为完全接管的 `replace` 与基于内置结果的 `patch` 两类。
 
 由于非颜色通道的描述符（`ValueChannelScaleDescriptor`）自带 `legendForm`（如 `size` 产出 `LegendForm.Size`，`opacity` 产出 `LegendForm.Ramp`，`shape` 产出 `LegendForm.Symbol`），颜色通道则由 `ColorChannelScaleDescriptor` 从颜色比例尺取得形态，图例编译阶段只需消费描述符即可确定图例形态，不再依赖通道注册表。
 
@@ -108,7 +108,7 @@ Plot 的位置编码使用 `x / y / z`；极坐标改变这些角色的解释方
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-阅读源码时，先从 `resolveChannelRegistry` 看纯通道定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels`、`labelEvaluators` 与 `descriptors` 如何产出（图例、自动留白与位置调整复用编译计划内缓存的 `getOrCreateMarkChannelResolution` / `getMarkChannels`）。接着阅读 `pipeline/lower/mark/registry.ts` 与 `pipeline/lower/mark/index.ts` 的 `buildMarkLowerRegistry`、`validateDeclaredMarkLowersAndWarnings` 与 `lowerCompiledMark`，以及 `point.ts` / `interval.ts` / `path.ts` / `link.ts` 四个一等公民内置下沉定义；最后阅读 `collectChannelDescriptors`、`compileLegends` 与 `emitCompiledLegendScope` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入。
+阅读源码时，先从 `resolveChannelRegistry` 看纯通道定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels`、`labelEvaluators` 与 `descriptors` 如何产出（图例、自动留白与位置调整复用编译计划内缓存的 `getOrCreateMarkChannelResolution` / `getMarkChannels`）。接着阅读 `pipeline/lower/mark/registry.ts` 与 `pipeline/lower/mark/index.ts` 的 `resolveMarkLowerRegistry`、`validateDeclaredMarkLowersAndWarnings` 与 `lowerCompiledMark`，以及 `point.ts` / `interval.ts` / `path.ts` / `link.ts` 四个一等公民内置下沉定义；最后阅读 `collectChannelDescriptors`、`compileLegends` 与 `emitCompiledLegendScope` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入。
 
 ## 延伸阅读
 

@@ -6,7 +6,7 @@
 
 支持配置共享原点与原点标签、横纵双轴的正负方向长度、端点箭头、规则或显式刻度、刻度标签以及轻量投影网格
 
-直接对应 `@retikz/standard/presentation` 的 `InputAxes`，用于配置共享原点、横纵双轴长度、基线箭头、刻度、辅助网格与静态标签
+直接对应 `@retikz/standard-vanilla/presentation` 的 `AxesOptions`，用于配置共享原点、横纵双轴长度、基线箭头、刻度、辅助网格与静态标签
 
 <DocTabs defaultValue="members">
 
@@ -43,10 +43,10 @@
 
 ```ts
 export declare const Axes: {
-  (props: Omit<InputAxes, 'key'> & { readonly itemKey?: string | undefined }, context?: any): React.ReactNode;
+  (props: Omit<InputAxesConfig, 'key'> & { readonly itemKey?: string | undefined }, context?: any): React.ReactNode;
 };
 
-export type AxesProps = WithReactItemKey<InputAxes>;
+export type AxesProps = WithReactItemKey<AxesOptions>;
 ```
 
 </DocTab>
@@ -55,15 +55,15 @@ export type AxesProps = WithReactItemKey<InputAxes>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"axesInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={12}>axesInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"axesInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={15}>axesInputEmbedAdapter</ApiSourceLink>
 
-在场景归一化阶段将 `InputAxes` 转为坐标轴复合节点，并自动附带坐标轴编译能力所需的依赖提供器
+在场景归一化阶段将 `AxesOptions` 转为坐标轴复合节点，并自动附带坐标轴编译能力所需的依赖提供器
 
 ```ts
 export declare const axesInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputAxes,
+    props: InputAxesConfig,
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -71,9 +71,9 @@ export declare const axesInputEmbedAdapter: {
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"axes"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={26}>axes</ApiSourceLink>
+#### <ApiSourceLink label={"axes"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={29}>axes</ApiSourceLink>
 
-返回的嵌入对象在场景归一化阶段通过 `axesInputEmbedAdapter` 下沉为坐标轴复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
+返回的嵌入对象在场景归一化阶段通过 `axesInputEmbedAdapter` 下沉为坐标轴复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识
 
 <DocTabs defaultValue="members">
 
@@ -81,10 +81,10 @@ export declare const axesInputEmbedAdapter: {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名             | 说明                                          |
-| ------ | ------- | ----------------------- | --------------------------------------------- |
-| 参数   | `input` | `InputAxes`             | 坐标轴的原点、双轴刻度及作用域配置            |
-| 返回值 | —       | `InputEmbed<InputAxes>` | 可直接作为 Vanilla 场景子节点的坐标轴嵌入对象 |
+| 类别   | 名称      | 类型 / 签名               | 说明                                          |
+| ------ | --------- | ------------------------- | --------------------------------------------- |
+| 参数   | `options` | `AxesOptions`             | 坐标轴的原点、双轴刻度及作用域配置            |
+| 返回值 | —         | `InputEmbed<AxesOptions>` | 可直接作为 Vanilla 场景子节点的坐标轴嵌入对象 |
 
 </ApiTable>
 
@@ -93,17 +93,58 @@ export declare const axesInputEmbedAdapter: {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const axes: (input: InputAxes) => InputEmbed<InputAxes>;
+export declare const axes: (options: AxesOptions) => InputEmbed<AxesOptions>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputAxes"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={17}>InputAxes</ApiSourceLink>
+#### <ApiSourceLink label={"AxesOptions"} path={"packages/library/standard-vanilla/src/presentation/axes.ts"} startLine={9}>AxesOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员              | 类型                                                                                                                                          | 默认值                             | 说明                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `animations?`     | `InputAxesConfig['animations']`                                                                                                               | —                                  | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —                                  | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
+| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —                                  | 以 scope 局部坐标描述的裁剪区域                                                      |
+| `defaults?`       | `InputAxesConfig['defaults']`                                                                                                                 | —                                  | 后代默认值通道及继承屏障                                                             |
+| `id?`             | `string`                                                                                                                                      | —                                  | 可选引用 id；非纯绘制时注册到父级命名空间                                            |
+| `key?`            | `string`                                                                                                                                      | —                                  | 同级子项协调身份，缺省时使用字符串索引                                               |
+| `localNamespace?` | `false \| true`                                                                                                                               | —                                  | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —                                  | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
+| `origin?`         | `InputAxesConfig['origin']`                                                                                                                   | `{"position":[0,0],"label":false}` | 坐标轴、网格、刻度与文字共用的原点                                                   |
+| `paintOnly?`      | `true`                                                                                                                                        | —                                  | 绘制子树但不发布名称或布局贡献                                                       |
+| `pointerEvents?`  | `"none"`                                                                                                                                      | —                                  | 禁用子树命中，独立于布局                                                             |
+| `position?`       | `InputAxesConfig['position']`                                                                                                                 | `[0,0]`                            | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                          |
+| `transforms?`     | `InputAxesConfig['transforms']`                                                                                                               | —                                  | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `x`               | `InputAxesConfig['x']`                                                                                                                        | —                                  | 水平轴与垂直网格配置                                                                 |
+| `y`               | `InputAxesConfig['y']`                                                                                                                        | —                                  | 垂直轴与水平网格配置                                                                 |
+| `zIndex?`         | `number`                                                                                                                                      | —                                  | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
+export type AxesOptions = InputAxesConfig;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"InputAxesConfig"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={17}>InputAxesConfig</ApiSourceLink>
+
+```ts
+export type InputAxesConfig = Omit<IRAxes, 'namespace' | 'type'>;
 ```
 
 #### <ApiSourceLink label={"createAxes"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={40}>createAxes</ApiSourceLink>
@@ -114,10 +155,10 @@ export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名 | 说明                                                 |
-| ------ | ------- | ----------- | ---------------------------------------------------- |
-| 参数   | `input` | `InputAxes` | 坐标轴的原点、双轴及作用域配置                       |
-| 返回值 | —       | `IRAxes`    | 附带标准命名空间与 `'axes'` 类型标识的坐标轴复合图元 |
+| 类别   | 名称    | 类型 / 签名       | 说明                                                 |
+| ------ | ------- | ----------------- | ---------------------------------------------------- |
+| 参数   | `input` | `InputAxesConfig` | 坐标轴的原点、双轴及作用域配置                       |
+| 返回值 | —       | `IRAxes`          | 附带标准命名空间与 `'axes'` 类型标识的坐标轴复合图元 |
 
 </ApiTable>
 
@@ -126,7 +167,7 @@ export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createAxes: (input: InputAxes) => IRAxes;
+export declare const createAxes: (input: InputAxesConfig) => IRAxes;
 ```
 
 </DocTab>

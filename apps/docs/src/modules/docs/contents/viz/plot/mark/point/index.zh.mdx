@@ -260,7 +260,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ### 形状
 
-节点默认保持屏幕方向。`orientation={{ kind: 'coordinate', role: 'x', align: 'tangent' }}` 让节点沿当前位置的 x 坐标曲线定向；`normal` 改为其正法向。`role` 是坐标角色，不是可见坐标轴的 ID。极坐标中 x 表示角向、y 表示径向，自定义曲线坐标沿用同一规则。
+节点默认保持屏幕方向。`orientation={{ role: 'x', align: 'tangent' }}` 让节点沿当前位置的 x 坐标曲线定向；`normal` 改为其正法向。`role` 是坐标角色，不是可见坐标轴的 ID。极坐标中 x 表示角向、y 表示径向，自定义曲线坐标沿用同一规则。
 
 在下方示例中选择极坐标和矩形，再切换“方向对齐”。`rotate` 是在对齐角度上追加的旋转偏移；圆形自身旋转没有可见差异。方向跟随角色空间的位置调整，屏幕偏移只移动节点，不重新计算方向。
 
@@ -269,7 +269,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 | 属性          | 含义       | 说明                                                                                                                                  |
 | ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `shape`       | 节点形状   | 支持已注册的形状名或 `{ type, params }` 引用（如矩形圆角通过 `params.cornerRadius` 配置）；字段绑定要求分类字段，连续和时间字段不支持 |
-| `orientation` | 方向参考   | 图元级配置；默认 `{ kind: 'screen' }`，或 `{ kind: 'coordinate', role, align: 'tangent' / 'normal' }`；不绑定字段                     |
+| `orientation` | 方向参考   | 图元级配置；默认 `'screen'`，或 `{ role, align: 'tangent' / 'normal' }`；不绑定字段                                                   |
 | `rotate`      | 旋转角度   | 以度为单位叠加到方向对齐角；支持常量与字段通道，圆形旋转没有可见差异                                                                  |
 | `scale`       | 节点缩放   | 支持统一倍数或 `{ x, y, default }` 轴向配置，不改变数据位置                                                                           |
 | `padding`     | 内边距     | 从内容到边框的间距；支持数字或按方向设置的间距对象                                                                                    |

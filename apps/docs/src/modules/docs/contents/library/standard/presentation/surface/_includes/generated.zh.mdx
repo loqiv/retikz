@@ -45,7 +45,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputSurface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={13}>InputSurface</ApiSourceLink>
+#### <ApiSourceLink label={"SurfaceOptions"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={13}>SurfaceOptions</ApiSourceLink>
 
 定义面板的背景、边框、内边距与裁剪等表现属性以及所包裹的唯一子内容，可显式指定持久化到节点与底层作用域上的标识
 
@@ -69,7 +69,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
+export type SurfaceOptions = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   id?: string;
   child: InputChild;
 };
@@ -87,7 +87,7 @@ export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'
 export declare const surfaceInputEmbedAdapter: {
   kind: string;
   lower: (
-    props: InputSurface,
+    props: SurfaceOptions,
     context: import('@retikz/vanilla').InputEmbedContext,
   ) => import('@retikz/vanilla').InputEmbedContribution;
 };
@@ -97,7 +97,7 @@ export declare const surfaceInputEmbedAdapter: {
 
 #### <ApiSourceLink label={"surface"} path={"packages/library/standard-vanilla/src/presentation/surface.ts"} startLine={78}>surface</ApiSourceLink>
 
-返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
+返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识
 
 <DocTabs defaultValue="members">
 
@@ -105,10 +105,10 @@ export declare const surfaceInputEmbedAdapter: {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                | 说明                                            |
-| ------ | ------- | -------------------------- | ----------------------------------------------- |
-| 参数   | `input` | `InputSurface`             | 承托面板的外观、裁剪、内边距配置与唯一子内容    |
-| 返回值 | —       | `InputEmbed<InputSurface>` | 可直接作为 Vanilla 场景子节点的承托面板嵌入对象 |
+| 类别   | 名称      | 类型 / 签名                  | 说明                                            |
+| ------ | --------- | ---------------------------- | ----------------------------------------------- |
+| 参数   | `options` | `SurfaceOptions`             | 承托面板的外观、裁剪、内边距配置与唯一子内容    |
+| 返回值 | —         | `InputEmbed<SurfaceOptions>` | 可直接作为 Vanilla 场景子节点的承托面板嵌入对象 |
 
 </ApiTable>
 
@@ -117,7 +117,7 @@ export declare const surfaceInputEmbedAdapter: {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const surface: (input: InputSurface) => InputEmbed<InputSurface>;
+export declare const surface: (options: SurfaceOptions) => InputEmbed<SurfaceOptions>;
 ```
 
 </DocTab>
@@ -203,12 +203,13 @@ export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'ba
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名         | 说明                                         |
-| ------ | ---------- | ------------------- | -------------------------------------------- |
-| 参数   | `frame`    | `InputSurfaceFrame` | 面板盒模型与装饰配置（仅读取内边距参与扣减） |
-|        | `proposal` | `LayoutProposal`    | 外框的双轴约束                               |
-| 返回值 | —          | `LayoutProposal`    | 扣除内边距后的双轴约束                       |
-| 错误   | —          | —                   | 当精确尺寸或上限不能容纳内边距时抛出面板错误 |
+| 类别   | 名称       | 类型 / 签名             | 说明                                         |
+| ------ | ---------- | ----------------------- | -------------------------------------------- |
+| 参数   | `frame`    | `InputSurfaceFrame`     | 面板盒模型与装饰配置（仅读取内边距参与扣减） |
+|        | `proposal` | `LayoutProposal`        | 外框的双轴约束                               |
+|        | `spacing?` | `CanonicalSpacingScale` | —                                            |
+| 返回值 | —          | `LayoutProposal`        | 扣除内边距后的双轴约束                       |
+| 错误   | —          | —                       | 当精确尺寸或上限不能容纳内边距时抛出面板错误 |
 
 </ApiTable>
 
@@ -220,6 +221,7 @@ export type InputSurfaceFrame = Pick<IRSurface, 'padding' | 'cornerRadius' | 'ba
 export declare const calculateSurfaceContentProposal: (
   frame: InputSurfaceFrame,
   proposal: LayoutProposal,
+  spacing?: CanonicalSpacingScale,
 ) => LayoutProposal;
 ```
 
@@ -240,6 +242,7 @@ export declare const calculateSurfaceContentProposal: (
 | 参数   | `frame`    | `InputSurfaceFrame`                                                                                                                                       | 面板盒模型与装饰                                                                             |
 |        | `proposal` | `LayoutProposal`                                                                                                                                          | 外框提案，不是已扣除内边距的内容提案                                                         |
 |        | `content`  | `Readonly<{`<br />`allocationBounds: Readonly<BoundsRect>;`<br />`slotSize: Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>;`<br />`}>` | 已选内容的实际占位及其槽尺寸                                                                 |
+|        | `spacing?` | `CanonicalSpacingScale`                                                                                                                                   | —                                                                                            |
 | 返回值 | —          | `SurfaceFrame`                                                                                                                                            | 原点在左上角的外框、内容平移以及可选装饰声明                                                 |
 | 错误   | —          | —                                                                                                                                                         | 当精确提案或范围上限小于面板内边距时抛出 `RetikzStandardError`（错误码 `PipelineInvariant`） |
 
@@ -260,6 +263,7 @@ export declare const layoutSurfaceFrame: (
       height: number;
     }>;
   }>,
+  spacing?: CanonicalSpacingScale,
 ) => SurfaceFrame;
 ```
 

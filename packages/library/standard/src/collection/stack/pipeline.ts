@@ -2,7 +2,7 @@ import type { CompositeContext, IRPath } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import { LINEAR_DIRECTION_VECTOR, layoutCells, createOperationArrow, layoutLinearCells } from '../_cell';
-import type { CellExtra, CellLayout, CellRun } from '../_cell';
+import type { CellExtra, CellLayout, CellLayoutState } from '../_cell';
 import type { CanonicalStack } from './resolve';
 import { resolveStack } from './resolve';
 import type { IRStack } from './schema';
@@ -13,15 +13,15 @@ export const prepareStack = (source: IRStack, context?: CompositeContext): Canon
 
 /** 计算栈集合的尺寸贡献或单元格、三边开口边框与出入栈箭头布局 */
 export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base) => {
-  const context: CellRun = { context: base, request, ordinal: 0 };
+  const state: CellLayoutState = { context: base, request, ordinal: 0 };
 
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = structure;
   const { input, output } = arrow;
   void namespace;
   void type;
   const { direction, reverseArrows } = layout;
-  const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'stack-cell' }, scope, context);
-  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, request);
+  const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'stack-cell' }, scope, state);
+  if (state.request.kind === 'contribution') return layoutCells([], { width, height, scope }, request);
   const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     // 从开放端一侧开始，连续经过封闭端两角，再到另一侧

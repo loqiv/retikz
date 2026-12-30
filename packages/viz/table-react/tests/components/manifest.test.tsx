@@ -65,8 +65,8 @@ describe('Table React 明显观察', () => {
     const manifests: Array<TableLayoutManifest> = [];
     const visualScale = defineCellVisualScale({
       name: 'react-manifest-palette',
-      optionsSchema: strictObject({}),
-      resolve: (_options, _values, context) => ({
+      paramsSchema: strictObject({}),
+      resolve: (_params, _values, context) => ({
         of: () => context.categoricalColors?.[0] ?? '#000000',
         legendForm: 'swatch',
         domain: [1],
@@ -142,7 +142,7 @@ describe('Table React 明显观察', () => {
     });
     const presentation = defineCellPresentation({
       name: 'observer-stability',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present,
     });
     const presentationDefinitions = [presentation];
@@ -209,7 +209,7 @@ describe('Table React 明显观察', () => {
     const manifests: Array<TableLayoutManifest> = [];
     const inspect = defineCellPresentation({
       name: 'rule-inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: input => {
         observed.push(input);
         return { type: 'node', position: [0, 0], text: String(input.value) };
@@ -226,7 +226,7 @@ describe('Table React 明显观察', () => {
           rules={[
             {
               selector: { cellIds: ['ruled'], value: { kind: 'compare', operator: 'gt', value: 1 } },
-              formatter: { name: 'number', options: { specifier: '.1f' } },
+              formatter: { name: 'number', params: { specifier: '.1f' } },
               presentation: { name: 'rule-inspect' },
               style: {
                 background: { fill: '#f3f4f6' },

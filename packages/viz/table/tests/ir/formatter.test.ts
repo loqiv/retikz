@@ -9,7 +9,7 @@ import {
 } from '../../src';
 
 describe('Table 格式化程序 IR', () => {
-  it('解析严格的 JSON 格式化程序引用，而不具体化选项', () => {
+  it('解析严格的 JSON 格式化程序引用，而不具体化参数', () => {
     const reference = TableFormatterReferenceSchema.parse({ name: 'number' });
 
     expect(reference).toEqual({ name: 'number' });
@@ -17,7 +17,7 @@ describe('Table 格式化程序 IR', () => {
     expect(() => TableFormatterReferenceSchema.parse({ name: '  ' })).toThrow(
       'String must contain at least one non-whitespace character.',
     );
-    expect(() => TableFormatterReferenceSchema.parse({ name: 'number', options: [] })).toThrow();
+    expect(() => TableFormatterReferenceSchema.parse({ name: 'number', params: [] })).toThrow();
     expect(() => TableFormatterReferenceSchema.parse({ name: 'number', unknown: true })).toThrow();
   });
 
@@ -25,14 +25,14 @@ describe('Table 格式化程序 IR', () => {
     const payload = TableCellValuePayloadSchema.parse({
       kind: 'value',
       value: 12.5,
-      formatter: { name: 'number', options: { specifier: '$,.2f' } },
+      formatter: { name: 'number', params: { specifier: '$,.2f' } },
       presentation: { name: 'text' },
     });
 
     expect(payload).toEqual({
       kind: 'value',
       value: 12.5,
-      formatter: { name: 'number', options: { specifier: '$,.2f' } },
+      formatter: { name: 'number', params: { specifier: '$,.2f' } },
       presentation: { name: 'text' },
     });
     expect(() => TableCellValuePayloadSchema.parse({ kind: 'value', value: 1, presentation: { name: '  ' } })).toThrow(
@@ -56,7 +56,7 @@ describe('Table 格式化程序 IR', () => {
     const column = TableDetailColumnSchema.parse({
       id: 'revenue',
       field: 'revenue',
-      formatter: { name: 'number', options: { specifier: ',.2f' } },
+      formatter: { name: 'number', params: { specifier: ',.2f' } },
       header: { kind: 'value', value: 'Revenue', formatter: { name: 'identity' } },
     });
 

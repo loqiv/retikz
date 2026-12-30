@@ -16,7 +16,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { createPlotLocator } from '../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { prepareRows } from '../../src/pipeline/compile';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
@@ -26,14 +26,10 @@ import { compileTestResult } from '../helpers/compilation';
 import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 const sharedCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
 
-const compile = (
-  spec: IRPlot,
-  datasets: Record<string, Array<Record<string, unknown>>>,
-  options?: PlotsLoweringOptions,
-) =>
+const compile = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>, options?: PlotLowerOptions) =>
   compileTestResult(
     { version: 1, type: 'scene', children: [spec] },
     { composites: createPlotCompositeDefinitions(datasets, options) },
@@ -42,13 +38,13 @@ const compile = (
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions = opts,
+  options: PlotLowerOptions = opts,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions = opts,
+  options: PlotLowerOptions = opts,
 ): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
 
 const ownRecord = <T>(key: string, value: T): Record<string, T> => {
@@ -367,7 +363,7 @@ describe('Plot 数据接入 — resolveField 与 definitions.formats 集成', ()
     spec: IRPlot,
     datasets: Record<string, Array<Record<string, unknown>>>,
     logical: string,
-    options: PlotsLoweringOptions = {},
+    options: PlotLowerOptions = {},
   ): unknown => {
     const ingested = tagSourceIndex(datasets.d);
     return prepareRows(spec, datasets, options, ingested).normalized[0][logical];

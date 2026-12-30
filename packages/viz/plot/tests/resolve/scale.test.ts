@@ -524,14 +524,14 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
         return build(range);
       },
     });
-    const positionScalePolicies = {
+    const positionScaleDescriptors = {
       'custom-linear': { continuity: 'continuous' as const, allowsBaseline: true },
       'clamped-invert': { continuity: 'continuous' as const, allowsBaseline: true },
       'bad-range': { continuity: 'continuous' as const, allowsBaseline: true },
     };
     const definitions = {
       scales: [customLinearScale, clampedInvertScale, badRangeScale],
-      positionScalePolicies,
+      positionScaleDescriptors,
     };
     const rows = [
       { x: 0, y: 5 },

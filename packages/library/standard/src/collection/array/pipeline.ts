@@ -1,7 +1,14 @@
 import type { CompositeContext } from '@retikz/core';
 
 import { layoutCells, measureCell } from '../_cell';
-import type { CellExtra, CellLayout, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
+import type {
+  CellExtra,
+  CellLayout,
+  CellPlacement,
+  CellLayoutState,
+  MeasuredCell,
+  SelectedCellContent,
+} from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
 import type { CanonicalArray } from './resolve';
 import { resolveArray } from './resolve';
@@ -14,7 +21,7 @@ export const prepareArray = (source: IRArray, context?: CompositeContext): Canon
 
 /** 计算数组集合的尺寸贡献或单元格与索引标签的最终布局 */
 export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base) => {
-  const context: CellRun = { context: base, request, ordinal: 0 };
+  const state: CellLayoutState = { context: base, request, ordinal: 0 };
 
   const {
     namespace: _namespace,
@@ -38,13 +45,13 @@ export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base
   let height = 0;
 
   for (const item of items) {
-    const cell = measureCell(item, context, scope);
+    const cell = measureCell(item, state, scope);
     measured.push(cell);
     width = Math.max(width, cell.width);
     height = Math.max(height, cell.height);
   }
 
-  if (context.request.kind === 'contribution') {
+  if (state.request.kind === 'contribution') {
     let hasIndices = false;
     let indexStripSize = 0;
     if (indexOptions) {

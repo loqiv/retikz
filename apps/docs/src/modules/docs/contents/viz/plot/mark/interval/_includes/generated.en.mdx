@@ -20,6 +20,7 @@
 | `encodings?`          | `InputPlotIntervalMark['encodings']`                                                                                                | —       | —                                                                                    |
 | `group?`              | `string`                                                                                                                            | —       | Grouping field used by the arrangement                                               |
 | `id?`                 | `string`                                                                                                                            | —       | —                                                                                    |
+| `lower?`              | `string \| { name: string; params?: Record<string, JsonValue> \| undefined; }`                                                      | —       | —                                                                                    |
 | `percent?`            | `boolean`                                                                                                                           | —       | Percentage stacking shorthand                                                        |
 | `properties?`         | `InputPlotIntervalMark['properties']`                                                                                               | —       | —                                                                                    |
 | `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime function computing the label text for the current row. Requires a mark `id`. |
@@ -127,7 +128,7 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={83}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={72}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={85}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={74}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -147,8 +148,8 @@ export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={44}>IntervalBoundEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={46}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="IntervalBoundEncodingSchema" />
 
-`properties.projection` is validated and consumed by the active `CoordinateDefinition`; for `polar2D` cell projection fields see [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema).
+`properties.projectionOptions` is validated and consumed by the active `CoordinateDefinition`; for `polar2D` cell projection fields see [Polar2DCellProjectionOptionsSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojectionoptions--polar2dcellprojectionoptionsschema).

@@ -1,4 +1,4 @@
-import type { IRPath, ResolvedSpacingScale } from '@retikz/core';
+import type { IRPath, CanonicalSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 import type { output } from 'zod';
 
@@ -31,7 +31,7 @@ export type CanonicalQueue = Omit<
 };
 
 /** 将队列声明解析为规范化队列模型，展开显式单元格、JSON 数据或骨架输入，合并单元格默认样式并补齐布局、内边距与边框默认值 */
-export const resolveQueue = (source: IRQueue, spacing?: ResolvedSpacingScale): CanonicalQueue => {
+export const resolveQueue = (source: IRQueue, spacing?: CanonicalSpacingScale): CanonicalQueue => {
   const { items, data, dataExpand, skeleton, layout, border = DEFAULT_BORDER, padding, ...common } = source;
   const { defaultCell } = common;
   const borderOptions = typeof border === 'object' ? border : {};

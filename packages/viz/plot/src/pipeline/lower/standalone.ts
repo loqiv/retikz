@@ -8,7 +8,7 @@ import type { PreparedPlotData } from '../../contract';
 import type { IRPlot } from '../../schemas';
 import { PLOT_NAMESPACE, PlotSchema, PlotType } from '../../schemas';
 import { lowerPlotCandidate } from './lower';
-import type { LoweredPlotCandidate, PlotsLoweringOptions } from './types';
+import type { LoweredPlotCandidate, PlotLowerOptions } from './types';
 
 /** 独立下沉所用的 Core 环境，调用方应与实际绘制保持一致 */
 export type PlotCompileEnvironment = {
@@ -21,13 +21,13 @@ export type PlotCompileEnvironment = {
 };
 
 /** 独立入口必须显式选择 Core 环境，空对象表示采用 Core 默认环境 */
-export type PlotStandaloneOptions = PlotsLoweringOptions & {
+export type PlotStandaloneOptions = PlotLowerOptions & {
   /** 本次下沉的 Core 环境 */
   environment: PlotCompileEnvironment;
 };
 
-/** 独立编译与下沉的可选运行时参数 */
-export type LowerStandalonePlotRuntime = Readonly<{
+/** 独立编译与下沉的数据和事实收集选项 */
+export type LowerStandalonePlotOptions = Readonly<{
   lineageOptions?: DataLineageOptions;
   preparedData?: PreparedPlotData;
   collectFacts?: boolean;
@@ -38,9 +38,9 @@ export const lowerStandalonePlot = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotStandaloneOptions,
-  runtime: LowerStandalonePlotRuntime = {},
+  lowerOptions: LowerStandalonePlotOptions = {},
 ): LoweredPlotCandidate => {
-  const { lineageOptions, preparedData, collectFacts = false } = runtime;
+  const { lineageOptions, preparedData, collectFacts = false } = lowerOptions;
   let lowered!: LoweredPlotCandidate;
   const definition = defineComposite({
     namespace: PLOT_NAMESPACE,

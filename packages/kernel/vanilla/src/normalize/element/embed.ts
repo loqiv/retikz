@@ -85,11 +85,11 @@ export type AnyInputEmbed = InputEmbed<unknown>;
 /**
  * 绑定当前作者位置的 adapter 与 props，不执行领域逻辑
  * @template TProps 领域属性对象类型
- * @param config 嵌入适配器、领域属性及可选身份与参与配置
+ * @param options 嵌入适配器、领域属性及可选身份与参与配置
  * @returns 已冻结且带名义保护的作者嵌入输入
  */
 export const embed = <TProps>(
-  config: Readonly<{
+  options: Readonly<{
     adapter: InputEmbedAdapter<NoInfer<TProps>>;
     props: TProps;
     id?: string;
@@ -102,12 +102,12 @@ export const embed = <TProps>(
     'type' | 'id' | 'authoring' | 'adapter' | 'props' | 'paintOnly' | 'pointerEvents'
   > = {
     type: 'embed',
-    adapter: config.adapter,
-    props: config.props,
-    ...(config.id === undefined ? {} : { id: config.id }),
-    ...(config.authoring === undefined ? {} : { authoring: config.authoring }),
-    ...(config.paintOnly === undefined ? {} : { paintOnly: config.paintOnly }),
-    ...(config.pointerEvents === undefined ? {} : { pointerEvents: config.pointerEvents }),
+    adapter: options.adapter,
+    props: options.props,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    ...(options.authoring === undefined ? {} : { authoring: options.authoring }),
+    ...(options.paintOnly === undefined ? {} : { paintOnly: options.paintOnly }),
+    ...(options.pointerEvents === undefined ? {} : { pointerEvents: options.pointerEvents }),
   };
   // 名义标记只在类型层封闭构造入口
   return Object.freeze(node) as InputEmbed<TProps>;

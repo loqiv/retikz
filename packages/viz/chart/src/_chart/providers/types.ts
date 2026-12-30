@@ -4,7 +4,7 @@ import type { ZodType } from 'zod';
 
 import type {
   AnyChartRecipeDefinition,
-  ChartEncodingRuntime,
+  ChartEncodingRegistries,
   ChartRecipeDefinition,
   ChartThemeDefinition,
 } from '../contract';
@@ -20,7 +20,7 @@ export type ChartRuntimeDefinitionOptions = Readonly<
     | 'dataRegressions'
     | 'dataSelectors'
     | 'scales'
-    | 'positionScalePolicies'
+    | 'positionScaleDescriptors'
   >
 >;
 
@@ -57,7 +57,7 @@ export type ChartProviderRegistry = Readonly<{
   /** 由 active recipe schema 派生的临时 Source schema */
   schema: ZodType<IRChartSource>;
   /** 当前编译边界解析得到的编码运行期定义注册表 */
-  runtime: ChartEncodingRuntime;
+  registries: ChartEncodingRegistries;
 }>;
 
 /** Chart composite 解析阶段使用的主题上下文 */

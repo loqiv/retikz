@@ -9,7 +9,7 @@ import type { InputMarkInstance } from '../../../providers';
 import { expandMarkInstances, mapPositionInput } from '../../../providers';
 import { parseCoordinateProjection } from '../../../resolve';
 import type { IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
-import { LinkMarkKind } from '../../../schemas';
+import { LinkMarkKind, ProjectionMode } from '../../../schemas';
 import type {
   CompiledLinkCommandsItem,
   CompiledLinkEndpoint,
@@ -24,23 +24,28 @@ export const assertLinkMarkDeclaration = (mark: IRPlotLinkMark, markIndex?: numb
   const hasSteps = 'steps' in mark.encodings;
   const endpoints = 'steps' in mark.encodings ? undefined : mark.encodings;
   const hasMarkTargets = endpoints !== undefined && ('mark' in endpoints.from || 'mark' in endpoints.to);
-  if (mark.properties?.projection !== undefined) {
+  if (hasSteps && mark.properties?.projection !== undefined) {
+    throw new RetikzPlotError('Explicit steps cannot use projection');
+  }
+  if (mark.properties?.projectionOptions !== undefined) {
     if (hasSteps) {
-      throw new RetikzPlotError('Explicit steps cannot use projection');
+      throw new RetikzPlotError('Explicit steps cannot use projectionOptions');
     }
     if (hasMarkTargets) {
-      throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use projection with mark targets`);
+      throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use projectionOptions with mark targets`);
     }
-    if (mark.properties.connection === 'straight') {
-      throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use projection with straight connection`);
+    if (mark.properties.projection === ProjectionMode.Screen) {
+      throw new RetikzPlotError(
+        `Link mark "${mark.id ?? markIndex}" cannot use projectionOptions with screen projection`,
+      );
     }
   }
-  if (hasMarkTargets && mark.properties?.connection === 'coordinate') {
-    throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use coordinate connection with mark targets`);
+  if (hasMarkTargets && mark.properties?.projection === ProjectionMode.Coordinate) {
+    throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use coordinate projection with mark targets`);
   }
 };
 
-/** 编译链接图元：执行静态投影/连接方式校验、坐标段投影及丝带拓扑检查，保留混合符号端点至下沉阶段解析 */
+/** 编译链接图元：执行静态投影模式/选项校验、坐标段投影及丝带拓扑检查，保留混合符号端点至下沉阶段解析 */
 export const compileLinkMark = (
   mark: IRPlotLinkMark,
   input: InputMarkInstance,
@@ -52,19 +57,19 @@ export const compileLinkMark = (
   const endpoints = 'steps' in mark.encodings ? undefined : mark.encodings;
   const hasMarkTargets = endpoints !== undefined && ('mark' in endpoints.from || 'mark' in endpoints.to);
 
-  const projection = parseCoordinateProjection(
-    mark.properties?.projection,
+  const projectionOptions = parseCoordinateProjection(
+    mark.properties?.projectionOptions,
     ctx?.coordinateProjection,
     frame.type,
     'segment',
   );
-  const segmentOptions = projection === undefined ? undefined : { params: projection };
-  const connection = mark.properties?.connection;
+  const segmentOptions = projectionOptions === undefined ? undefined : { params: projectionOptions };
+  const projectionMode = mark.properties?.projection;
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
 
-  if (!hasSteps && !hasMarkTargets && connection !== 'straight' && !canProjectSegment(frame)) {
+  if (!hasSteps && !hasMarkTargets && projectionMode !== ProjectionMode.Screen && !canProjectSegment(frame)) {
     throw new RetikzPlotError(
-      `plot: coordinate "${frame.type}" does not support coordinate connection (enable segment projection or provide projectSegment)`,
+      `plot: coordinate "${frame.type}" does not support coordinate projection (enable segment projection or provide projectSegment)`,
     );
   }
 
@@ -167,7 +172,7 @@ export const compileLinkMark = (
     }
 
     let commands: ReadonlyArray<PathCommand>;
-    if (connection === 'straight') {
+    if (projectionMode === ProjectionMode.Screen) {
       const fromPoint = frame.projectPoint(start);
       const toPoint = frame.projectPoint(end);
       if (

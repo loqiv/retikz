@@ -3,7 +3,7 @@ import type {
   CompiledScope,
   CompileWarning,
   GroupPrimitive,
-  ResolvedThemeTokens,
+  CanonicalThemeTokens,
   ScenePrimitive,
   ScopeCompileContext,
 } from '@retikz/core';
@@ -63,7 +63,7 @@ export const bindScopeOutputAnimations = (
   compiled: CompiledScope,
   childCount: number,
   context: ScopeCompileContext,
-  tokens?: ResolvedThemeTokens,
+  tokens?: CanonicalThemeTokens,
 ): { compiled: CompiledScope; diagnostics: Array<CompileWarning> } => {
   const diagnostics: Array<CompileWarning> = [];
   const animations = shouldEmitScopeGroup(childCount, compiled.emit.overall)

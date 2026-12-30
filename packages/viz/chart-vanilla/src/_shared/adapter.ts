@@ -6,11 +6,11 @@ import { createPlotProviderContribution } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 import type { InputEmbedContribution } from '@retikz/vanilla';
 
-import type { InputChartRuntime } from './types';
+import type { InputChartEmbed } from './types';
 
 /** 组合 Chart 配方 provider、Plot provider 与路径裁剪扩展，生成统一的 Core 依赖贡献 */
 export const buildChartProviderContribution = <TSource extends IRChartSource>(
-  input: InputChartRuntime<TSource>,
+  input: InputChartEmbed<TSource>,
 ): CoreProviderContribution => {
   const { warnings: _warnings, onWarning: _onWarning, ...sharedLowerOptions } = input.lowerOptions ?? {};
   const plot = createPlotProviderContribution(input.datasets, sharedLowerOptions);
@@ -28,24 +28,24 @@ export const wrapChartPanel = (chart: IRChild, panel: InputPlotPanel | undefined
   return Object.keys(fields).length === 0 ? chart : { type: 'scope', ...fields, children: [chart] };
 };
 
-/** 将 Chart 运行时输入组装为 `InputEmbedContribution`，并按节点路径绑定已准备好的 Plot 数据与实例级诊断选项 */
-export const lowerChartInput = (runtime: InputChartRuntime): InputEmbedContribution => {
-  const node = wrapChartPanel(runtime.source, runtime.panel);
-  const lowerOptions = runtime.lowerOptions;
+/** 将 Chart 嵌入输入组装为 `InputEmbedContribution`，并按节点路径绑定已准备好的 Plot 数据与实例级诊断选项 */
+export const lowerChartInput = (input: InputChartEmbed): InputEmbedContribution => {
+  const node = wrapChartPanel(input.source, input.panel);
+  const lowerOptions = input.lowerOptions;
   const hasWarnings = lowerOptions !== undefined && Object.hasOwn(lowerOptions, 'warnings');
   const hasEnvelope = hasWarnings || lowerOptions?.onWarning !== undefined;
-  const input = hasEnvelope
+  const runtimeInput = hasEnvelope
     ? {
-        ...(runtime.preparedData === undefined ? {} : { preparedData: runtime.preparedData }),
+        ...(input.preparedData === undefined ? {} : { preparedData: input.preparedData }),
         ...(hasWarnings ? { hasWarnings: true, warnings: lowerOptions.warnings } : {}),
         ...(lowerOptions.onWarning === undefined ? {} : { onWarning: lowerOptions.onWarning }),
       }
-    : runtime.preparedData;
+    : input.preparedData;
   return {
     node,
-    providerDependencies: buildChartProviderContribution(runtime),
-    ...(input === undefined
+    providerDependencies: buildChartProviderContribution(input),
+    ...(runtimeInput === undefined
       ? {}
-      : { runtimeInputs: [{ path: node === runtime.source ? [] : ['children', 0], input }] }),
+      : { runtimeInputs: [{ path: node === input.source ? [] : ['children', 0], input: runtimeInput }] }),
   };
 };

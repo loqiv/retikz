@@ -5,7 +5,7 @@ import { PlotGuide } from '@retikz/plot';
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
-import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
+import type { ChartEncodingSlotDescriptor } from '../../_chart/resolve';
 import {
   chartAxisGuidesOf,
   chartCartesian2DOf,
@@ -15,7 +15,7 @@ import {
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
-import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
+import { pointPositionSlotDescriptorsOf, resolvePointScaleDefaults } from '../_shared';
 import { PointChartType } from '../constants';
 import { rangedDotMarkDefinition, resolveRangedDotMarkGroup } from './mark';
 import type { IRRangedDotChart } from './schema';
@@ -34,13 +34,13 @@ const yScaleName = chartRecipeId(PointChartType.RangedDot, 'scale.y');
 
 const colorScaleName = chartRecipeId(PointChartType.RangedDot, 'scale.color');
 
-const [xConsumer, yConsumer] = pointPositionFieldConsumersOf(PointChartType.RangedDot);
+const [xDescriptor, yDescriptor] = pointPositionSlotDescriptorsOf(PointChartType.RangedDot);
 
 type RangedDotEncodingSlot = (typeof rangedDotChartEncodingSlots)[number];
 
-const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncodingSlot>> = [
+const slotDescriptors: ReadonlyArray<ChartEncodingSlotDescriptor<RangedDotEncodingSlot>> = [
   {
-    ...yConsumer,
+    ...yDescriptor,
     slot: 'category',
     scale: {
       family: 'position',
@@ -49,7 +49,7 @@ const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncoding
     },
   },
   {
-    ...xConsumer,
+    ...xDescriptor,
     slot: 'start',
     scale: {
       family: 'position',
@@ -58,7 +58,7 @@ const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncoding
     },
   },
   {
-    ...xConsumer,
+    ...xDescriptor,
     slot: 'end',
     scale: {
       family: 'position',
@@ -90,7 +90,7 @@ export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> =
     },
   ],
   resolveEncodings: context => {
-    const resolution = resolveChartEncodingMappings(context, rangedDotChartEncodingSlots, fieldConsumers);
+    const resolution = resolveChartEncodingMappings(context, rangedDotChartEncodingSlots, slotDescriptors);
     const spatial = chartSpatialResolutionOf(PointChartType.RangedDot, {
       row: context.encodings.row,
       column: context.encodings.column,

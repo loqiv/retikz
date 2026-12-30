@@ -2,7 +2,7 @@ import type { PropertyPath } from '@retikz/foundation';
 
 import type { ThemeOverrides } from '../../contract';
 import type { IRThemeTokens } from '../../schemas';
-import type { ResolvedThemeFontTokens, ResolvedThemeTokens, ThemeShadowTier } from '../../shared';
+import type { CanonicalThemeFontTokens, CanonicalThemeTokens, ThemeShadowTier } from '../../shared';
 import { SHADOW_TOKEN_KEYS, ThemeMode } from '../../shared';
 import { BUILTIN_DARK_TOKENS, BUILTIN_LIGHT_TOKENS } from './builtin';
 import type { ScalarTokenKey, TokenOrigin } from './expand';
@@ -148,7 +148,7 @@ export const resolveCoreThemeTokens = (
   inline?: ThemeOverrides,
   themePath: PropertyPath = ['theme'],
   externalName?: string,
-): ResolvedThemeTokens => {
+): CanonicalThemeTokens => {
   const colorOrigins = new Map<string, TokenOrigin>();
   const paletteOrigins = new Map<string, TokenOrigin>();
   const shadowOrigins = new Map<ThemeShadowTier, TokenOrigin>();
@@ -189,7 +189,7 @@ export const resolveCoreThemeTokens = (
 
   const palettes = freezePalettes(merged.palette!, themePath, paletteOrigins);
   const colors = expandMergedColors(merged.color!, palettes, themePath, colorOrigins);
-  const font: ResolvedThemeFontTokens = Object.freeze({
+  const font: CanonicalThemeFontTokens = Object.freeze({
     sans: merged.font!.sans!,
     serif: merged.font!.serif!,
     mono: merged.font!.mono!,
@@ -209,7 +209,7 @@ export const resolveCoreThemeTokens = (
   });
 };
 
-const CORE_TOKEN_PRESETS: Readonly<Record<ThemeMode, ResolvedThemeTokens>> = Object.freeze({
+const CORE_TOKEN_PRESETS: Readonly<Record<ThemeMode, CanonicalThemeTokens>> = Object.freeze({
   [ThemeMode.Light]: resolveCoreThemeTokens(ThemeMode.Light),
   [ThemeMode.Dark]: resolveCoreThemeTokens(ThemeMode.Dark),
 });
@@ -219,4 +219,4 @@ const CORE_TOKEN_PRESETS: Readonly<Record<ThemeMode, ResolvedThemeTokens>> = Obj
  * @param mode 明暗模式（`'light'` 或 `'dark'`）
  * @returns 冻结的完整默认 Token 集
  */
-export const getDefaultCoreThemeTokens = (mode: ThemeMode): ResolvedThemeTokens => CORE_TOKEN_PRESETS[mode];
+export const getDefaultCoreThemeTokens = (mode: ThemeMode): CanonicalThemeTokens => CORE_TOKEN_PRESETS[mode];

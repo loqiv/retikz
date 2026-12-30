@@ -92,7 +92,7 @@ const preparePresentationCarriers = (
 export const presentTable = (model: FormattedTableModel, options: PresentTableOptions = {}): PresentedTableModel => {
   const registry = resolveCellPresentationRegistry(options.presentationDefinitions);
   const carriers = preparePresentationCarriers(model, options.cells);
-  const optionsCache = new Map<string, WeakMap<object, unknown>>();
+  const paramsCache = new Map<string, WeakMap<object, unknown>>();
   const cells: ReadonlyArray<PresentedTableCell> = model.cells.map((formatted, index) => {
     const semantic = model.semantic.cells[index];
     const carrier = carriers[index];
@@ -125,7 +125,7 @@ export const presentTable = (model: FormattedTableModel, options: PresentTableOp
         },
         carrier.presentation,
         registry,
-        optionsCache,
+        paramsCache,
       ),
       appearance.content,
     );

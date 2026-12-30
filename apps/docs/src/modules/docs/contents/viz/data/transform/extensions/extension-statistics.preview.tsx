@@ -40,7 +40,7 @@ export const ExtensionStatisticsPreview: FC<ExtensionStatisticsPreviewProps> = p
           id: field,
           field,
           header: field,
-          ...(field === 'midpoint' ? { formatter: { name: 'number' as const, options: { specifier: '.2~f' } } } : {}),
+          ...(field === 'midpoint' ? { formatter: { name: 'number' as const, params: { specifier: '.2~f' } } } : {}),
         })),
         caption: isSelector ? i18n.selectorCaption : i18n.reducerCaption,
         columnWidth: 76,

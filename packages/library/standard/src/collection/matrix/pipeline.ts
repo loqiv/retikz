@@ -1,7 +1,14 @@
 import type { CompositeContext } from '@retikz/core';
 
 import { layoutCells, measureCell } from '../_cell';
-import type { CellExtra, CellLayout, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
+import type {
+  CellExtra,
+  CellLayout,
+  CellPlacement,
+  CellLayoutState,
+  MeasuredCell,
+  SelectedCellContent,
+} from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
 import type { CanonicalMatrix } from './resolve';
 import { resolveMatrix } from './resolve';
@@ -13,7 +20,7 @@ export const prepareMatrix = (source: IRMatrix, context?: CompositeContext): Can
 
 /** 计算矩阵集合的尺寸贡献或二维网格单元格与行列索引布局 */
 export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, base) => {
-  const context: CellRun = { context: base, request, ordinal: 0 };
+  const state: CellLayoutState = { context: base, request, ordinal: 0 };
 
   const { namespace: _namespace, type: _type, items, layout, index, defaultCell, label, ...scope } = structure;
   void _namespace;
@@ -32,7 +39,7 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
     const row: Array<MeasuredCell> = [];
 
     for (let c = 0; c < columns; c++) {
-      const cell = measureCell(items[r][c], context, scope);
+      const cell = measureCell(items[r][c], state, scope);
       row.push(cell);
       widths[c] = Math.max(widths[c], cell.width);
       heights[r] = Math.max(heights[r], cell.height);
@@ -41,7 +48,7 @@ export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, ba
     measured.push(row);
   }
 
-  if (context.request.kind === 'contribution') {
+  if (state.request.kind === 'contribution') {
     const contributionStrips = { row: 0, column: 0 };
     for (const axis of ['row', 'column'] as const) {
       const options = index[axis];

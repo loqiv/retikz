@@ -9,7 +9,7 @@ import { strictObject } from 'zod';
 
 import { prepareChartData } from '../../src';
 import type {
-  ChartEncodingRuntime,
+  ChartEncodingRegistries,
   ChartRecipeDefinition,
   ChartScaleDefaultsResolveContext,
 } from '../../src/_chart/contract';
@@ -18,8 +18,8 @@ import { resolveChartContent } from '../../src/_chart/resolve';
 import type { IRChartSource } from '../../src/_chart/schemas';
 import { createStripChartProviderContribution } from '../../src/point';
 import {
-  pointFieldConsumersOf,
-  pointPositionFieldConsumersOf,
+  pointSlotDescriptorsOf,
+  pointPositionSlotDescriptorsOf,
   resolvePointScaleDefaults,
 } from '../../src/point/_shared';
 import { bubbleMarkDefinition } from '../../src/point/bubble/mark';
@@ -37,29 +37,29 @@ import { ScatterChartSchema } from '../../src/point/scatter/schema';
 import { stripChartDefinition } from '../../src/point/strip/recipe';
 import { StripChartSchema } from '../../src/point/strip/schema';
 
-const runtime = resolveChartProviderRegistry([
+const registries = resolveChartProviderRegistry([
   { family: 'point', recipe: scatterChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
-const bubbleRuntime = resolveChartProviderRegistry([
+const bubbleRegistries = resolveChartProviderRegistry([
   { family: 'point', recipe: bubbleChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
-const regressionRuntime = resolveChartProviderRegistry([
+const regressionRegistries = resolveChartProviderRegistry([
   { family: 'point', recipe: regressionChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
-const connectedScatterRuntime = resolveChartProviderRegistry([
+const connectedScatterRegistries = resolveChartProviderRegistry([
   { family: 'point', recipe: connectedScatterChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
-const rangedDotRuntime = resolveChartProviderRegistry([
+const rangedDotRegistries = resolveChartProviderRegistry([
   { family: 'point', recipe: rangedDotChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
-const stripRuntime = resolveChartProviderRegistry([
+const stripRegistries = resolveChartProviderRegistry([
   { family: 'point', recipe: stripChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
 const resolve = <TSource extends IRChartSource>(
   definition: ChartRecipeDefinition<TSource>,
@@ -75,13 +75,13 @@ const resolve = <TSource extends IRChartSource>(
 const resolveChart = <TSource extends IRChartSource>(
   source: TSource,
   definition: ChartRecipeDefinition<TSource>,
-  activeRuntime: ChartEncodingRuntime,
+  activeRegistries: ChartEncodingRegistries,
 ) =>
   resolveChartContent(source, {
     theme: DEFAULT_CANONICAL_THEME,
     recipe: definition,
     chartThemeDefinitions: [],
-    runtime: activeRuntime,
+    registries: activeRegistries,
   });
 
 const scaleDefaultsContextOf = (
@@ -89,7 +89,7 @@ const scaleDefaultsContextOf = (
   chartMarks: ReadonlyArray<IRPlotMark>,
   scales: ReadonlyArray<IRPlotScaleOperation>,
 ): ChartScaleDefaultsResolveContext => ({
-  runtime,
+  registries,
   identifyMark: index => `__chart.mark.${index}`,
   source,
   encodings: {
@@ -123,7 +123,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(source, stripChartDefinition, stripRuntime);
+    const result = resolveChart(source, stripChartDefinition, stripRegistries);
 
     expect(result.plot.scales).toEqual([
       { type: 'point', name: '__chart.strip.scale.x' },
@@ -146,7 +146,7 @@ describe('点 Chart 配方定义', () => {
         },
       },
     });
-    expect(resolveChart(bandOnly, stripChartDefinition, stripRuntime).plot.scales).toEqual([
+    expect(resolveChart(bandOnly, stripChartDefinition, stripRegistries).plot.scales).toEqual([
       { type: 'linear', name: '__chart.strip.scale.y' },
       { type: 'band', name: 'category' },
     ]);
@@ -165,7 +165,7 @@ describe('点 Chart 配方定义', () => {
         },
       },
     });
-    const facetedResult = resolveChart(faceted, stripChartDefinition, stripRuntime);
+    const facetedResult = resolveChart(faceted, stripChartDefinition, stripRegistries);
     expect(facetedResult.plot.view).toBeDefined();
     expect(facetedResult.plot.coordinate).toBeUndefined();
     expect(facetedResult.plot.guides).toEqual([
@@ -188,7 +188,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(source, stripChartDefinition, stripRuntime);
+    const result = resolveChart(source, stripChartDefinition, stripRegistries);
 
     expect(result.plot.marks).toEqual([
       expect.objectContaining({
@@ -224,14 +224,14 @@ describe('点 Chart 配方定义', () => {
       recipe: { ...horizontal.recipe, guides: { grid: true } },
     });
 
-    expect(resolveChart(horizontal, stripChartDefinition, stripRuntime).plot.guides).toEqual([
+    expect(resolveChart(horizontal, stripChartDefinition, stripRegistries).plot.guides).toEqual([
       { type: 'axis', dimension: 'x' },
       { type: 'axis', dimension: 'y', grid: false },
     ]);
-    expect(resolveChart(explicit, stripChartDefinition, stripRuntime).plot.guides).toEqual([
+    expect(resolveChart(explicit, stripChartDefinition, stripRegistries).plot.guides).toEqual([
       { type: 'axis', dimension: 'y', grid: true },
     ]);
-    expect(resolveChart(forcedGrid, stripChartDefinition, stripRuntime).plot.guides).toEqual([
+    expect(resolveChart(forcedGrid, stripChartDefinition, stripRegistries).plot.guides).toEqual([
       { type: 'axis', dimension: 'x', grid: true },
       { type: 'axis', dimension: 'y', grid: false },
     ]);
@@ -269,17 +269,17 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    expect(resolveChart(themed, scatterChartDefinition, runtime).plot.guides).toEqual([
+    expect(resolveChart(themed, scatterChartDefinition, registries).plot.guides).toEqual([
       { type: 'axis', dimension: 'x' },
       { type: 'axis', dimension: 'y' },
     ]);
-    expect(resolveChart(forcedGrid, scatterChartDefinition, runtime).plot.guides).toEqual([
+    expect(resolveChart(forcedGrid, scatterChartDefinition, registries).plot.guides).toEqual([
       { type: 'axis', dimension: 'x' },
       { type: 'axis', dimension: 'y', grid: true },
     ]);
     expect(hidden.recipe.guides).toEqual({ axis: false, grid: false, legend: false });
-    expect(resolveChart(hidden, scatterChartDefinition, runtime).plot.guides).toEqual([]);
-    expect(resolveChart(noGridOrLegend, scatterChartDefinition, runtime).plot.guides).toEqual([
+    expect(resolveChart(hidden, scatterChartDefinition, registries).plot.guides).toEqual([]);
+    expect(resolveChart(noGridOrLegend, scatterChartDefinition, registries).plot.guides).toEqual([
       { type: 'axis', dimension: 'x', grid: false },
       { type: 'axis', dimension: 'y', grid: false },
     ]);
@@ -301,7 +301,7 @@ describe('点 Chart 配方定义', () => {
     });
 
     expect(source.recipe.guides).toEqual({ grid: false });
-    expect(resolveChart(source, stripChartDefinition, stripRuntime).plot.guides).toEqual([
+    expect(resolveChart(source, stripChartDefinition, stripRegistries).plot.guides).toEqual([
       { type: 'axis', dimension: 'x', grid: false },
       { type: 'axis', dimension: 'y', grid: false },
     ]);
@@ -322,10 +322,10 @@ describe('点 Chart 配方定义', () => {
         },
       });
 
-    expect(() => resolveChart(sourceWith('linear', 'linear'), stripChartDefinition, stripRuntime)).toThrowError(
+    expect(() => resolveChart(sourceWith('linear', 'linear'), stripChartDefinition, stripRegistries)).toThrowError(
       expect.objectContaining({ details: expect.objectContaining({ path: ['recipe', 'encodings'] }) }),
     );
-    expect(() => resolveChart(sourceWith('point', 'band'), stripChartDefinition, stripRuntime)).toThrowError(
+    expect(() => resolveChart(sourceWith('point', 'band'), stripChartDefinition, stripRegistries)).toThrowError(
       expect.objectContaining({ details: expect.objectContaining({ path: ['recipe', 'encodings'] }) }),
     );
   });
@@ -342,7 +342,7 @@ describe('点 Chart 配方定义', () => {
     const contribution = createStripChartProviderContribution([], {
       definitions: {
         scales: [customDiscreteScale],
-        positionScalePolicies: {
+        positionScaleDescriptors: {
           'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true },
         },
       },
@@ -397,7 +397,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(source, stripChartDefinition, stripRuntime);
+    const result = resolveChart(source, stripChartDefinition, stripRegistries);
 
     expect(result.plot.marks).toHaveLength(2);
     expect(result.plot.marks[0]).toMatchObject({
@@ -428,7 +428,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    expect(resolveChart(source, stripChartDefinition, stripRuntime).plot.scales).toEqual([
+    expect(resolveChart(source, stripChartDefinition, stripRegistries).plot.scales).toEqual([
       { type: 'band', name: 'category' },
       {
         type: 'linear',
@@ -447,7 +447,7 @@ describe('点 Chart 配方定义', () => {
         recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
       }),
       scatterChartDefinition,
-      runtime,
+      registries,
     );
     const bubble = resolveChart(
       BubbleChartSchema.parse({
@@ -457,7 +457,7 @@ describe('点 Chart 配方定义', () => {
         recipe: { chartType: 'bubble', encodings: { x: 'x', y: 'y', size: 'size' } },
       }),
       bubbleChartDefinition,
-      bubbleRuntime,
+      bubbleRegistries,
     );
     const regression = resolveChart(
       RegressionChartSchema.parse({
@@ -467,7 +467,7 @@ describe('点 Chart 配方定义', () => {
         recipe: { chartType: 'regression', encodings: { x: 'x', y: 'y' } },
       }),
       regressionChartDefinition,
-      regressionRuntime,
+      regressionRegistries,
     );
     const connectedScatter = resolveChart(
       ConnectedScatterChartSchema.parse({
@@ -477,7 +477,7 @@ describe('点 Chart 配方定义', () => {
         recipe: { chartType: 'connected-scatter', encodings: { x: 'x', y: 'y', order: 'order' } },
       }),
       connectedScatterChartDefinition,
-      connectedScatterRuntime,
+      connectedScatterRegistries,
     );
     const rangedDot = resolveChart(
       RangedDotChartSchema.parse({
@@ -490,7 +490,7 @@ describe('点 Chart 配方定义', () => {
         },
       }),
       rangedDotChartDefinition,
-      rangedDotRuntime,
+      rangedDotRegistries,
     );
 
     for (const chart of [scatter, regression, connectedScatter, rangedDot]) {
@@ -545,7 +545,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(source, scatterChartDefinition, runtime);
+    const result = resolveChart(source, scatterChartDefinition, registries);
 
     expect(result.plot.marks[0]).toMatchObject({ properties: { autoPadding: 'max-radius' } });
     if (options.properties !== undefined) {
@@ -591,8 +591,8 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const additionResult = resolveChart(addition, scatterChartDefinition, runtime);
-    const overrideResult = resolveChart(override, scatterChartDefinition, runtime);
+    const additionResult = resolveChart(addition, scatterChartDefinition, registries);
+    const overrideResult = resolveChart(override, scatterChartDefinition, registries);
 
     expect(additionResult.plot.marks).toMatchObject([
       { properties: { size: 3, autoPadding: 'max-radius' } },
@@ -621,7 +621,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(source, scatterChartDefinition, runtime);
+    const result = resolveChart(source, scatterChartDefinition, registries);
 
     expect(result.plot.marks[0]).toMatchObject({
       encodings: { size: { field: 'size', scale: 'sizeScale' } },
@@ -643,7 +643,7 @@ describe('点 Chart 配方定义', () => {
         },
       }),
       regressionChartDefinition,
-      regressionRuntime,
+      regressionRegistries,
     );
     const connected = resolveChart(
       ConnectedScatterChartSchema.parse({
@@ -657,7 +657,7 @@ describe('点 Chart 配方定义', () => {
         },
       }),
       connectedScatterChartDefinition,
-      connectedScatterRuntime,
+      connectedScatterRegistries,
     );
     const ranged = resolveChart(
       RangedDotChartSchema.parse({
@@ -671,7 +671,7 @@ describe('点 Chart 配方定义', () => {
         },
       }),
       rangedDotChartDefinition,
-      rangedDotRuntime,
+      rangedDotRegistries,
     );
 
     expect(regression.plot.marks[0]).toMatchObject({ properties: { autoPadding: 'max-radius', size: 11 } });
@@ -725,15 +725,15 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    expect(resolveChart(rangeSource, scatterChartDefinition, runtime).plot.scales.slice(0, 2)).toEqual([
+    expect(resolveChart(rangeSource, scatterChartDefinition, registries).plot.scales.slice(0, 2)).toEqual([
       expect.objectContaining({ domainPadding: { kind: 'range', lower: 2, upper: 8 } }),
       expect.objectContaining({ domainPadding: { kind: 'range', lower: 7, upper: 3 } }),
     ]);
-    expect(resolveChart(ratioSource, scatterChartDefinition, runtime).plot.scales.slice(0, 2)).toEqual([
+    expect(resolveChart(ratioSource, scatterChartDefinition, registries).plot.scales.slice(0, 2)).toEqual([
       expect.objectContaining({ domainPadding: { kind: 'ratio', lower: 0.02, upper: 0.1 } }),
       expect.objectContaining({ domainPadding: { kind: 'ratio', lower: 0, upper: 0 } }),
     ]);
-    expect(resolveChart(reversedSource, scatterChartDefinition, runtime).plot.scales).toEqual([
+    expect(resolveChart(reversedSource, scatterChartDefinition, registries).plot.scales).toEqual([
       expect.objectContaining({ name: 'xScale', domainPadding: { kind: 'range', lower: 8, upper: 2 } }),
       expect.objectContaining({ name: 'yScale', domainPadding: { kind: 'range', lower: 3, upper: 9 } }),
     ]);
@@ -760,7 +760,7 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(source, scatterChartDefinition, runtime);
+    const result = resolveChart(source, scatterChartDefinition, registries);
 
     expect(result.plot.scales).toEqual([
       { type: 'log', name: '__chart.scatter.scale.y' },
@@ -789,9 +789,9 @@ describe('点 Chart 配方定义', () => {
     );
     const scales = resolvePointScaleDefaults({
       ...context,
-      runtime: {
-        ...runtime,
-        positionScalePolicies: {
+      registries: {
+        ...registries,
+        positionScaleDescriptors: {
           'custom-continuous': { continuity: PositionScaleContinuity.Continuous, allowsBaseline: true },
         },
       },
@@ -824,13 +824,13 @@ describe('点 Chart 配方定义', () => {
       },
     });
 
-    const result = resolveChart(axisPadding, scatterChartDefinition, runtime);
+    const result = resolveChart(axisPadding, scatterChartDefinition, registries);
 
     expect(result.plot.scales.slice(0, 2)).toEqual([
       expect.objectContaining({ domainPadding: { kind: 'range', lower: 2, upper: 2 } }),
       expect.objectContaining({ domainPadding: { kind: 'range', lower: 3, upper: 3 } }),
     ]);
-    expect(() => resolveChart(sidePadding, scatterChartDefinition, runtime)).toThrowError(
+    expect(() => resolveChart(sidePadding, scatterChartDefinition, registries)).toThrowError(
       expect.objectContaining({
         details: expect.objectContaining({ path: ['recipe', 'properties', 'domainPadding', 'left'] }),
       }),
@@ -890,7 +890,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: scatterChartDefinition,
       chartThemeDefinitions: [],
-      runtime,
+      registries,
     });
 
     expect(result.plot.scales).toContainEqual({
@@ -1028,7 +1028,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
-      runtime: rangedDotRuntime,
+      registries: rangedDotRegistries,
     });
 
     expect(result.plot.marks).toEqual([
@@ -1057,7 +1057,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
-      runtime: rangedDotRuntime,
+      registries: rangedDotRegistries,
     });
 
     expect(result.plot.scales.map(scale => scale.name)).toEqual(['__chart.ranged-dot.scale.y', 'rangeScale']);
@@ -1085,7 +1085,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: rangedDotChartDefinition,
       chartThemeDefinitions: [],
-      runtime: rangedDotRuntime,
+      registries: rangedDotRegistries,
     });
 
     expect(result.plot.marks).toHaveLength(3);
@@ -1097,14 +1097,14 @@ describe('点 Chart 配方定义', () => {
     });
   });
 
-  it('由可重用的 x/y 原子组成未更改的 Point 消费者', () => {
-    const positionConsumers = pointPositionFieldConsumersOf('scatter');
-    const allConsumers = pointFieldConsumersOf('scatter');
+  it('Point 槽位描述符复用 x/y 位置槽位描述符', () => {
+    const positionDescriptors = pointPositionSlotDescriptorsOf('scatter');
+    const allDescriptors = pointSlotDescriptorsOf('scatter');
 
-    expect(positionConsumers.map(consumer => consumer.slot)).toEqual(['x', 'y']);
-    expect(allConsumers.slice(0, 2)).toEqual(positionConsumers);
-    expect(allConsumers.map(consumer => consumer.slot)).toEqual(['x', 'y', 'color', 'size', 'opacity', 'shape']);
-    expect(positionConsumers.map(consumer => consumer.scale?.recipeFallback)).toEqual([
+    expect(positionDescriptors.map(descriptor => descriptor.slot)).toEqual(['x', 'y']);
+    expect(allDescriptors.slice(0, 2)).toEqual(positionDescriptors);
+    expect(allDescriptors.map(descriptor => descriptor.slot)).toEqual(['x', 'y', 'color', 'size', 'opacity', 'shape']);
+    expect(positionDescriptors.map(descriptor => descriptor.scale?.recipeFallback)).toEqual([
       { name: '__chart.scatter.scale.x', type: 'linear' },
       { name: '__chart.scatter.scale.y', type: 'linear' },
     ]);
@@ -1204,7 +1204,7 @@ describe('点 Chart 配方定义', () => {
           ],
         },
       });
-      const result = resolveChart(source, regressionChartDefinition, regressionRuntime);
+      const result = resolveChart(source, regressionChartDefinition, regressionRegistries);
 
       expect(result.plot.marks.map(mark => mark.type)).toEqual(
         extraMethods?.length === 0 ? ['path'] : ['path', 'path'],
@@ -1289,7 +1289,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
-      runtime: regressionRuntime,
+      registries: regressionRegistries,
     });
 
     expect(result.plot.marks).toHaveLength(2);
@@ -1311,7 +1311,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
-      runtime: regressionRuntime,
+      registries: regressionRegistries,
     });
     const [point, path] = result.plot.marks;
 
@@ -1341,7 +1341,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: connectedScatterChartDefinition,
       chartThemeDefinitions: [],
-      runtime: connectedScatterRuntime,
+      registries: connectedScatterRegistries,
     });
 
     expect(result.plot.marks).toHaveLength(2);
@@ -1409,7 +1409,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
-      runtime: regressionRuntime,
+      registries: regressionRegistries,
     });
 
     expect(result.plot.marks).toHaveLength(4);
@@ -1458,7 +1458,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: regressionChartDefinition,
       chartThemeDefinitions: [],
-      runtime: regressionRuntime,
+      registries: regressionRegistries,
     });
 
     expect(result.plot.scales.map(scale => scale.name)).toEqual([
@@ -1528,7 +1528,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: bubbleChartDefinition,
       chartThemeDefinitions: [],
-      runtime: bubbleRuntime,
+      registries: bubbleRegistries,
     });
 
     expect(result.plot.scales).toEqual([
@@ -1560,7 +1560,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: bubbleChartDefinition,
       chartThemeDefinitions: [],
-      runtime: bubbleRuntime,
+      registries: bubbleRegistries,
     });
 
     expect(result.plot.marks).toHaveLength(2);
@@ -1609,7 +1609,7 @@ describe('点 Chart 配方定义', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe: scatterChartDefinition,
       chartThemeDefinitions: [],
-      runtime,
+      registries,
     });
 
     expect(result.plot.marks).toHaveLength(2);
@@ -1706,7 +1706,7 @@ describe('点 autoPadding 策略', () => {
         data: { reference: 'rows' },
         recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' }, properties: { size: 10, autoPadding } },
       });
-      const plot = resolveChart(source, scatterChartDefinition, runtime).plot;
+      const plot = resolveChart(source, scatterChartDefinition, registries).plot;
       const result = lowerPlotWithLineage(
         { ...plot, width: 200, height: 200, guides: [] },
         { rows: data },
@@ -1726,14 +1726,14 @@ describe('点 autoPadding 策略', () => {
       data: { reference: 'rows' },
       recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' }, properties: { size: 10 } },
     };
-    const original = resolveChart(ScatterChartSchema.parse(source), scatterChartDefinition, runtime).plot;
+    const original = resolveChart(ScatterChartSchema.parse(source), scatterChartDefinition, registries).plot;
     const explicit = resolveChart(
       ScatterChartSchema.parse({
         ...source,
         recipe: { ...source.recipe, properties: { size: 10, autoPadding: 'max-radius' } },
       }),
       scatterChartDefinition,
-      runtime,
+      registries,
     ).plot;
 
     expect(explicit).toEqual(original);
@@ -1744,7 +1744,7 @@ describe('点 autoPadding 策略', () => {
         recipe: { ...source.recipe, properties: { autoPadding: 'point-aware', domainPadding: { left: 0 } } },
       }),
       scatterChartDefinition,
-      runtime,
+      registries,
     ).plot;
 
     expect(aware.scales[0]).toMatchObject({ domainPadding: { kind: 'range', lower: 0 } });
@@ -1763,7 +1763,7 @@ describe('点 autoPadding 策略', () => {
         properties: { autoPadding: 'point-aware', domainPadding: 0 },
       },
     });
-    const result = resolveChart(source, scatterChartDefinition, runtime).plot;
+    const result = resolveChart(source, scatterChartDefinition, registries).plot;
 
     expect(result.marks[0].id).toBeUndefined();
     expect(result.scales).toEqual(expect.arrayContaining([expect.objectContaining({ domainPadding: 0 })]));
@@ -1823,7 +1823,7 @@ describe('点感知最终标记选择', () => {
           return scales;
         },
       },
-      runtime,
+      registries,
     );
     expect(result.plot.marks.map(mark => mark.id)).toEqual(['__chart.mark.0:2', '__chart.mark.0', '__chart.mark.0:1']);
   });
@@ -1853,7 +1853,7 @@ describe('点感知最终标记选择', () => {
         ],
       },
     });
-    const result = resolveChart(source, scatterChartDefinition, runtime).plot;
+    const result = resolveChart(source, scatterChartDefinition, registries).plot;
     const ids = result.marks.map(mark => mark.id);
 
     expect(ids).toEqual([undefined, undefined, '__chart.mark.0']);
@@ -1881,7 +1881,7 @@ describe('点 autoPadding 间隙', () => {
         },
       }),
       scatterChartDefinition,
-      runtime,
+      registries,
     ).plot;
   it.each(['max-radius', 'point-aware'])('转发 %s 简写和对象策略', kind => {
     expect(resolvePadding(kind).marks[0]).toMatchObject({ properties: { autoPadding: kind } });
@@ -1933,7 +1933,7 @@ describe('回归观测点显示', () => {
         },
       }),
       regressionChartDefinition,
-      runtime,
+      registries,
     ).plot;
   it('显式开启时生成观测点和全部趋势', () => {
     expect(plotOf(true).marks.map(mark => mark.type)).toEqual(['point', 'path', 'path']);

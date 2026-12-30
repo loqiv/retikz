@@ -394,4 +394,6 @@ export type CodeEntityKind = IRCodeEntity['type'];
  * 指定内置代码实体类型的创建配置，省略固定的 `namespace` 与 `type` 字段
  * @template TKind 目标代码实体的类型判别标识
  */
-export type CodeEntityOptions<TKind extends CodeEntityKind> = WithoutIdentity<Extract<IRCodeEntity, { type: TKind }>>;
+export type InputCodeEntityConfig<TKind extends CodeEntityKind> = WithoutIdentity<
+  Extract<IRCodeEntity, { type: TKind }>
+>;

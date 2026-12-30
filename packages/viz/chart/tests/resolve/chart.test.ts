@@ -83,7 +83,7 @@ const resolve = (input = source) => {
     theme: { ...DEFAULT_CANONICAL_THEME, name: 'clean' },
     recipe,
     chartThemeDefinitions: [registry.themes.get('clean')!],
-    runtime: registry.runtime,
+    registries: registry.registries,
   });
   return { ...content, presentation: resolveChartPresentation(input, content.plot, content.theme.defaults) };
 };
@@ -148,14 +148,14 @@ describe('Chart 解析', () => {
         theme: DEFAULT_CANONICAL_THEME,
         recipe: failingRecipe,
         chartThemeDefinitions: [],
-        runtime: registry.runtime,
+        registries: registry.registries,
       }),
     ).toThrow(expect.objectContaining({ cause, details: { chartType: 'demo', stage: 'resolve' } }));
   });
 
   it('Chart 写回坐标 Source 时不物化自定义字段转换', () => {
     const registry = resolveChartProviderRegistry([{ family: 'point', recipe, chartThemeDefinitions: [] }]);
-    const cartesian = registry.runtime.coordinates.get('cartesian2D')!;
+    const cartesian = registry.registries.coordinates.get('cartesian2D')!;
     const schema = strictObject({ type: literal('offset'), height: number().transform(v => v + 10) });
     const coordinates = resolveCoordinateRegistry([{ ...cartesian, type: 'offset', schema }]);
     const coordinate = { type: 'offset', height: 20 };
@@ -163,7 +163,7 @@ describe('Chart 解析', () => {
       theme: DEFAULT_CANONICAL_THEME,
       recipe,
       chartThemeDefinitions: [],
-      runtime: { ...registry.runtime, coordinates },
+      registries: { ...registry.registries, coordinates },
     });
     expect(result.plot.coordinate).toEqual(coordinate);
     expect(schema.parse(JSON.parse(JSON.stringify(result.plot.coordinate)))).toEqual({ type: 'offset', height: 30 });

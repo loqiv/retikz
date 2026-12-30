@@ -18,11 +18,11 @@ import { createPlotWarningCollector } from '../diagnostics';
 import { PlotLayerZIndex } from '../layer';
 import type { DatumIdRegistrar } from '../provenance';
 import { buildRootMeta, createDatumIdRegistrar } from '../provenance';
-import type { AnchorRegistry, MarkTargetResolution } from './anchors';
+import type { AnchorRegistry, MarkTargetRegistry } from './anchors';
 import { createAnchorRegistry, createMarkTargetRegistry } from './anchors';
 import { emitCompiledLegendScope, emitCoordinateAxisLayers, emitCoordinateGridLayers } from './guide';
 import type { AnyMarkLowerDefinition } from './mark';
-import { buildMarkLowerRegistry, collectDeclaredMarkLowers, lowerCompiledMark } from './mark';
+import { resolveMarkLowerRegistry, collectDeclaredMarkLowers, lowerCompiledMark } from './mark';
 import {
   buildFacetHeaderScope,
   buildPlotAreaBorderNode,
@@ -103,7 +103,7 @@ export const lowerPlotToCore = (
     return reporter;
   };
 
-  const markLowerRegistry = buildMarkLowerRegistry(markLowers);
+  const markLowerRegistry = resolveMarkLowerRegistry(markLowers);
   const validatedMarkLowers = collectDeclaredMarkLowers(
     plan.declaredMarks,
     markLowerRegistry,
@@ -123,7 +123,7 @@ export const lowerPlotToCore = (
 
   type MarkLayerContext = Readonly<{
     anchors: AnchorRegistry;
-    targets: MarkTargetResolution | undefined;
+    targets: MarkTargetRegistry | undefined;
     containerMeta: JsonObject;
     scopeContext: JsonObject | undefined;
     offset: Vector2;
@@ -158,7 +158,7 @@ export const lowerPlotToCore = (
     return scopedLayer.type === 'coordinate' ? scopedLayer : { ...scopedLayer, zIndex };
   };
 
-  type PlotSurfaceChildrenInput = Readonly<{
+  type InputPlotSurfaceChildren = Readonly<{
     plotArea: BoundsRect;
     frame: CoordinateFrame | undefined;
     gridLayers: ReadonlyArray<IRScope>;
@@ -176,7 +176,7 @@ export const lowerPlotToCore = (
     axisLayers,
     extraLayers = [],
     decorateGuide = layer => withGuideMasterColor(layer, guideMasterColor),
-  }: PlotSurfaceChildrenInput): Array<IRChild> => {
+  }: InputPlotSurfaceChildren): Array<IRChild> => {
     const backgroundNode = buildPlotBackgroundNode(plotArea, frame, resolvedTheme.plotArea?.fill, guideMasterColor);
     const borderNode = buildPlotAreaBorderNode(plotArea, frame, resolvedTheme.plotArea?.border, guideMasterColor);
     return [

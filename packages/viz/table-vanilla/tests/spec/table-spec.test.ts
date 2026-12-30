@@ -18,7 +18,7 @@ describe('Table Vanilla 简单编写', () => {
           id: 'score',
           selector: { locations: ['body' as const] },
           channel: 'backgroundFill' as const,
-          scale: { name: 'ordinal-color', options: { domain: [98], range: ['#123456' as const] } },
+          scale: { name: 'ordinal-color', params: { domain: [98], range: ['#123456' as const] } },
         },
       ],
       rows: [

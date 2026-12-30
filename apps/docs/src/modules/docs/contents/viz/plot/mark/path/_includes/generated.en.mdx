@@ -16,6 +16,7 @@
 | `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                   |
 | `encodings`           | `InputPlotPathMark['encodings']`                                                                                                    | —       | —                                                                                   |
 | `id?`                 | `string`                                                                                                                            | —       | —                                                                                   |
+| `lower?`              | `string \| { name: string; params?: Record<string, JsonValue> \| undefined; }`                                                      | —       | —                                                                                   |
 | `properties?`         | `InputPlotPathMark['properties']`                                                                                                   | —       | —                                                                                   |
 | `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime callback computing label text from the current data row; requires mark `id` |
 | `transforms?`         | `InputPlotPathMark['transforms']`                                                                                                   | —       | —                                                                                   |
@@ -117,7 +118,7 @@ export type PathMarkProps = InputPlotPathMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={174}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={137}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={189}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={146}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -137,14 +138,14 @@ export type IRPlotPathMark = ZodInput<typeof PathMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={97}>PathPropertiesSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={99}>PathPropertiesSchema</ApiSourceLink>
 
 <ZodSchema name="PathPropertiesSchema" />
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={89}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={91}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema name="PathClosureSchema" />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={112}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={128}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkPathLabelSchema" />

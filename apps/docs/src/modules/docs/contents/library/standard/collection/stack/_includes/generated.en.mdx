@@ -205,7 +205,7 @@ export type StackItemProps = CellMarkerProps<IRCell['layout']>;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"stack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={88}>stack</ApiSourceLink> / <ApiSourceLink label={"InputStack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={15}>InputStack</ApiSourceLink>
+#### <ApiSourceLink label={"stack"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={88}>stack</ApiSourceLink> / <ApiSourceLink label={"StackOptions"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={15}>StackOptions</ApiSourceLink>
 
 Choose items, data, or skeleton; dataExpand applies only to data. Other fields follow IRStack, and the adapter supplies namespace and type
 
@@ -231,8 +231,8 @@ Choose items, data, or skeleton; dataExpand applies only to data. Other fields f
 | `position?`         | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
 | `transforms?`       | `IRStack['transforms']`                                                                                                                                                                                            | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`           | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
-| `input` (Parameter) | `InputStack`                                                                                                                                                                                                       | —       | Stack input using explicit cells, a JSON array, or a skeleton                                                                                   |
-| Returns             | `InputEmbed<InputStack>`                                                                                                                                                                                           | —       | An embed retaining the original input reference; content normalization and validation occur during subsequent adaptation and compilation        |
+| `input` (Parameter) | `StackOptions`                                                                                                                                                                                                     | —       | Stack input using explicit cells, a JSON array, or a skeleton                                                                                   |
+| Returns             | `InputEmbed<StackOptions>`                                                                                                                                                                                         | —       | An embed retaining the original input reference; content normalization and validation occur during subsequent adaptation and compilation        |
 
 </ApiTable>
 
@@ -288,9 +288,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const stack: (input: InputStack) => InputEmbed<InputStack>;
+export declare const stack: (options: StackOptions) => InputEmbed<StackOptions>;
 
-export type InputStack = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
+export type StackOptions = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         items: Array<string | InputCell<IRCell>>;
@@ -320,7 +320,7 @@ export type InputStack = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' |
 #### <ApiSourceLink label={"stackInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/stack.ts"} startLine={50}>stackInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const stackInputEmbedAdapter: InputEmbedAdapter<InputStack>;
+export declare const stackInputEmbedAdapter: InputEmbedAdapter<StackOptions>;
 ```
 
 **Persistent configuration**

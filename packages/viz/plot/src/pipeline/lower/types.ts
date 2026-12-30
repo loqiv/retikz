@@ -7,7 +7,7 @@ import type { MarkChannelResolution, MarkDataView, PlotWarningReporter } from '.
 import type { PlotMark } from '../../schemas';
 import type { CompiledPlotPlan, PlotCompileDefinitions, PlotCompileOptions } from '../compile';
 import type { MarkProvenance } from '../provenance';
-import type { AnchorRegistry, MarkTargetResolution } from './anchors';
+import type { AnchorRegistry, MarkTargetRegistry } from './anchors';
 import type { AnyMarkLowerDefinition, ValidatedMarkLower } from './mark/contract';
 
 /** Plot 运行时完整扩展定义集合（扩展纯编译定义，在下沉层新增 `markLowers`） */
@@ -17,13 +17,13 @@ export type PlotDefinitions = PlotCompileDefinitions & {
 };
 
 /** `createPlotCompositeDefinitions` 及各下沉入口的完整运行时选项 */
-export type PlotsLoweringOptions = Omit<PlotCompileOptions, 'definitions'> & {
+export type PlotLowerOptions = Omit<PlotCompileOptions, 'definitions'> & {
   /** 本次运行注入的扩展定义（含纯编译扩展与下沉层 `markLowers`） */
   definitions?: PlotDefinitions;
 };
 
 /** 下沉入口使用的布局环境选项（不写入 Plot IR） */
-export type PlotLayoutOptions = PlotsLoweringOptions & {
+export type PlotLayoutOptions = PlotLowerOptions & {
   /** 当前 Core 编译环境的文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
 };
@@ -136,7 +136,7 @@ export type CoreMarkLoweringContext = Readonly<{
   /** 当前下沉过程共享的锚点注册与引用能力 */
   anchors?: AnchorRegistry;
   /** 当前实际视图的 Mark 身份引用 */
-  targets?: MarkTargetResolution;
+  targets?: MarkTargetRegistry;
   /** 已合并的内置与外部 Mark 下沉器注册表 */
   markLowerRegistry?: ReadonlyMap<string, AnyMarkLowerDefinition>;
   /** 已通过声明级校验的当前图元下沉定义与参数（省略时按 `markLowerRegistry` 现场查找校验） */

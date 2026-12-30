@@ -11,7 +11,7 @@ export type {
   CanonicalPathLabelPlacement,
   CanonicalPathMark,
   CanonicalPathStep,
-  PathLabelGeometryOptions,
+  InputPathLabelPlacement,
   PathResolution,
   PathResolveContext,
   StrokePathResolution,

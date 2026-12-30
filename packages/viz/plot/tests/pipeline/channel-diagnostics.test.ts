@@ -5,7 +5,7 @@ import { createDataTransformExecutor, FieldMeasurementType } from '@retikz/data'
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import type { IRPlot, PlotsLoweringOptions, PlotWarning } from '../../src';
+import type { IRPlot, PlotLowerOptions, PlotWarning } from '../../src';
 import {
   createPlotCompositeDefinitions,
   createPlotLocator,
@@ -52,7 +52,7 @@ const makeSpec = (marks: Array<unknown>, extra: Record<string, unknown> = {}): I
     ...extra,
   });
 
-const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotsLoweringOptions = {}) =>
+const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotLowerOptions = {}) =>
   lowerPlotCandidate(spec, { d: rows }, { ...options, textMeasurer: measureLabel });
 
 describe('ADR-033 通道数据异常诊断与回退契约', () => {

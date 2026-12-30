@@ -41,7 +41,7 @@ for (const count of [100, 1000, 10000])
           const sourceBefore = JSON.stringify(workload.states);
           const session = new SceneReconciler(benchmarkCompileOptions, {
             mode: ReconcilerMode.Incremental,
-            updateStrategy: strategy,
+            updatePolicy: strategy,
           });
           let result = session.mount(first);
           const batches = workload.batches(session.getScopeId(), path => session.getScopeId(path));

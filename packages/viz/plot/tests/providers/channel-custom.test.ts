@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defineChannel } from '../../src/contract';
 import type { AnyChannelDefinition } from '../../src/contract';
 import { RetikzPlotErrorCode } from '../../src/error';
-import type { AnyMarkLowerDefinition, PlotsLoweringOptions } from '../../src/pipeline';
+import type { AnyMarkLowerDefinition, PlotLowerOptions } from '../../src/pipeline';
 import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -135,7 +135,7 @@ const symbolLegendPatch = defineMarkLower({
 const opts = (
   channels?: Array<AnyChannelDefinition>,
   markLowers?: ReadonlyArray<AnyMarkLowerDefinition>,
-): PlotsLoweringOptions => ({
+): PlotLowerOptions => ({
   layout: { width: 480, height: 300 },
   definitions: {
     channels,
@@ -200,7 +200,7 @@ const scopesOf = (scope: IRScope): Array<IRScope> => {
 const firstLayer = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope =>
   (lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope)
     .children[0] as IRScope;
@@ -208,7 +208,7 @@ const firstLayer = (
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options: PlotsLoweringOptions,
+  options: PlotLowerOptions,
 ): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 describe('自定义节点通道与图例扩展', () => {

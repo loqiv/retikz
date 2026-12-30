@@ -14,7 +14,7 @@ import {
   LAYOUT_MAX_TRACKS_PER_AXIS,
   GridAutoFlow,
   GridLayoutSchema,
-  GridOverlap,
+  GridOverlapPolicy,
   LayoutAlignmentWithBaseline,
   LayoutDistribution,
   LayoutItemKind,
@@ -174,12 +174,12 @@ describe('GridLayout schema 和工厂', () => {
   it('保持对齐子集、流量值和公共轨道防护准确', () => {
     expect(LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
     expect(Object.values(GridAutoFlow)).toEqual(['row', 'column']);
-    expect(Object.values(GridOverlap)).toEqual(['reject', 'allow']);
+    expect(Object.values(GridOverlapPolicy)).toEqual(['reject', 'allow']);
     expect(
       parseGridLayout({
         columns: [{ kind: 'content', mode: 'natural' }],
         autoFlow: GridAutoFlow.Column,
-        overlap: GridOverlap.Allow,
+        overlap: GridOverlapPolicy.Allow,
         alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         justifyContent: LayoutDistribution.SpaceEvenly,
         children: [],

@@ -10,32 +10,32 @@ import { PLOT_NAMESPACE, PlotSchema, PlotType } from '../../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { buildPlotWarningSubPath } from '../diagnostics';
 import { lowerPlotCandidate } from './lower';
-import type { PlotsLoweringOptions } from './types';
+import type { PlotLowerOptions } from './types';
 
 /** Plot 组合节点在 layout 阶段向 compose 阶段传递的内部产物 */
-type PlotCompositeOutputInput = Readonly<{
+type InputPlotCompositeOutput = Readonly<{
   /** 已完成布局的下沉子图句柄 */
   layout: LayoutChildHandle;
   /** 本次候选封存后的不可变聚合告警列表 */
   warnings: ReadonlyArray<PlotWarning>;
   /** 告警发布时触发的外部回调 */
-  onWarning?: PlotsLoweringOptions['onWarning'];
+  onWarning?: PlotLowerOptions['onWarning'];
 }>;
 
 /** 与 `CompositeChildHandle` 关联的不可变封存诊断记录 */
 type SealedCandidateDiagnostics = Readonly<{
   warnings: ReadonlyArray<PlotWarning>;
-  onWarning?: PlotsLoweringOptions['onWarning'];
+  onWarning?: PlotLowerOptions['onWarning'];
 }>;
 
-type PlotCompositeRuntimeInput =
+type InputPlotCompositeRuntime =
   | PreparedPlotData
   | Readonly<{
       preparedData?: PreparedPlotData;
-      resolveLabel?: PlotsLoweringOptions['resolveLabel'];
+      resolveLabel?: PlotLowerOptions['resolveLabel'];
       hasWarnings?: boolean;
-      warnings?: PlotsLoweringOptions['warnings'];
-      onWarning?: PlotsLoweringOptions['onWarning'];
+      warnings?: PlotLowerOptions['warnings'];
+      onWarning?: PlotLowerOptions['onWarning'];
     }>;
 
 /** 根据父级 proposal 解析 Plot 单轴的最终下沉尺寸 */
@@ -57,9 +57,9 @@ const calculatePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal):
  */
 export const createPlotCompositeDefinitions = (
   datasets: Datasets,
-  options: PlotsLoweringOptions = {},
+  options: PlotLowerOptions = {},
 ): [
-  CompositeDefinition<IRPlot, IRPlot, PlotCompositeOutputInput, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
+  CompositeDefinition<IRPlot, IRPlot, InputPlotCompositeOutput, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
   typeof legendDefinition,
   typeof trackLayoutDefinition,
 ] => {
@@ -84,7 +84,7 @@ export const createPlotCompositeDefinitions = (
           };
         }
         const loweredNode: IRPlot = { ...node, width, height };
-        const input = context.runtimeInput as PlotCompositeRuntimeInput | undefined;
+        const input = context.runtimeInput as InputPlotCompositeRuntime | undefined;
         const isEnvelope = input !== undefined && !('marks' in input);
         const effectiveWarnings = isEnvelope && input.hasWarnings ? input.warnings : options.warnings;
         const effectiveOnWarning = (isEnvelope ? input.onWarning : undefined) ?? options.onWarning;

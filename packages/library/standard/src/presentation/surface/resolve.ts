@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -21,7 +21,7 @@ export type CanonicalSurfaceFrame = Required<Pick<IRSurface, 'overflow' | 'corne
 /** 数值入口与完整面板共用同一套默认值 */
 export const resolveSurfaceFrame = (
   source: InputSurfaceFrame,
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): CanonicalSurfaceFrame => ({
   padding: resolveBoxSpacing(source.padding ?? DEFAULT_PADDING, 0, spacing),
   overflow: source.overflow ?? DEFAULT_OVERFLOW,
@@ -36,7 +36,7 @@ export type CanonicalSurface = Omit<IRSurface, 'padding' | 'overflow' | 'cornerR
   };
 
 /** 补齐承托面板的默认盒模型属性，并将内边距简写展开为四边数值对象 */
-export const resolveSurface = (source: IRSurface, spacing?: ResolvedSpacingScale): CanonicalSurface => ({
+export const resolveSurface = (source: IRSurface, spacing?: CanonicalSpacingScale): CanonicalSurface => ({
   ...source,
   ...resolveSurfaceFrame(source, spacing),
 });

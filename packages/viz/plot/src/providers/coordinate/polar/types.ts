@@ -1,7 +1,7 @@
-import type { TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, CoordinateRoleCapability, TickSet } from '../../../contract';
+import type { CoordinateFrame, CoordinateRoleCapability } from '../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../schemas';
 
 type RequiredPolarRoleCapability = Required<CoordinateRoleCapability>;
@@ -16,16 +16,6 @@ export type PolarAngularLabel = {
   style?: IRPlotGuideTextStyle;
   /** 从基准半径到标签内边界的径向偏移（含轴外移、刻度长与标签间距）；省略时采用默认刻度长加间距 */
   radialOffset?: number;
-};
-
-/** 极坐标角向标签的屏幕空间布局结果 */
-export type PolarAngularLabelLayout = {
-  /** 标签视觉盒中心 */
-  position: Position;
-  /** 随象限变化的默认文字对齐 */
-  align: 'start' | 'middle' | 'end';
-  /** 未旋转文本块逻辑尺寸 */
-  size: TextBlockMetrics;
 };
 
 /** layoutPolarCoordinate 输入：角向刻度的实际角度与标签文本 */
@@ -95,12 +85,3 @@ export type Polar1DCoordinateFrame = CoordinateFrame & {
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };
-
-/** 极坐标轴布局上下文（provider 内部使用） */
-export type PolarGuideContext = Readonly<{
-  textMeasurer: TextBlockMeasurer;
-  fontSize: number;
-  labelGap?: number;
-  angularTicks: TickSet;
-  radialTicks: TickSet;
-}>;

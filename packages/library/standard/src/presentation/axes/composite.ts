@@ -14,7 +14,7 @@ import { AxesSchema } from './schema';
 import type { IRAxes } from './schema';
 
 /** 创建坐标轴复合图元时的作者输入类型，省略固定的 `namespace` 与 `type` 标识字段 */
-export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
+export type InputAxesConfig = Omit<IRAxes, 'namespace' | 'type'>;
 
 /** 坐标轴复合图元的核心能力定义，关联校验模式与下沉编译入口 */
 export const axesDefinition = defineComposite({
@@ -37,7 +37,7 @@ export const axesDefinition = defineComposite({
  * @param input 坐标轴的原点、双轴及作用域配置
  * @returns 附带标准命名空间与 `'axes'` 类型标识的坐标轴复合图元
  */
-export const createAxes = (input: InputAxes): IRAxes => ({
+export const createAxes = (input: InputAxesConfig): IRAxes => ({
   namespace: STANDARD_NAMESPACE,
   type: StandardPresentationType.Axes,
   ...input,

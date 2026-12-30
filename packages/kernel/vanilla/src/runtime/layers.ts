@@ -51,10 +51,10 @@ export type InputLayer = {
 
 /**
  * 创建作者侧分层输入
- * @param config 分层名称、排序、计算配置与场景
+ * @param options 分层名称、排序、计算配置与场景
  * @returns 带 layer 类别的输入，不编译或复制场景
  */
-export const layer = (config: Omit<InputLayer, 'type'>): InputLayer => ({ ...config, type: 'layer' });
+export const layer = (options: Omit<InputLayer, 'type'>): InputLayer => ({ ...options, type: 'layer' });
 
 /** 创建图层时将作者输入一次转换为 IR，并保留其嵌入绑定 */
 export const layerFromInput = (
@@ -92,10 +92,10 @@ const mergeLayerOptions = (
     inputLayer.name === BuiltinLayerName.Background ? { mode: ReconcilerMode.Full } : undefined,
     inputLayer.config?.reconciler,
   ]);
-  const { mode = ReconcilerMode.Full, updateStrategy, ...shared } = reconciler;
+  const { mode = ReconcilerMode.Full, updatePolicy, ...shared } = reconciler;
   return {
     compile: mergeDefinedProperties([options.compile, inputLayer.config?.compile]),
-    reconciler: mode === ReconcilerMode.Incremental ? { ...shared, mode, updateStrategy } : { ...shared, mode },
+    reconciler: mode === ReconcilerMode.Incremental ? { ...shared, mode, updatePolicy } : { ...shared, mode },
   };
 };
 

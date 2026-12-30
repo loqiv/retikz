@@ -44,7 +44,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 <ComponentAlert
   type="warn"
   title="挂载时固化的配置"
-  description="compile、renderer、reconciler（包含 mode 与 updateStrategy）、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
+  description="compile、renderer、reconciler（包含 mode 与 updatePolicy）、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
 />
 
 ## 视图生命周期与事务更新

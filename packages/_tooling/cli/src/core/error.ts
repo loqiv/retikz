@@ -1,8 +1,8 @@
 import { RetikzError } from '@retikz/foundation';
 import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 
-/** 机器诊断；path 缺省表示没有可靠的 IR 位置，空串指根 */
-export interface Diagnostic {
+/** CLI 输出的结构化诊断，path 缺省表示没有可靠的 IR 位置，空串指根 */
+export interface CliDiagnostic {
   /** 稳定诊断码 */
   code: string;
   /** 面向调用方的诊断消息 */
@@ -35,7 +35,7 @@ export type RetikzCliErrorCode = ValueOf<typeof RetikzCliErrorCode>;
 /** CLI 错误附带的结构化详情 */
 export type RetikzCliErrorDetails = Readonly<{
   /** 输入或编译失败对应的结构化诊断列表 */
-  diagnostics?: ReadonlyArray<Diagnostic>;
+  diagnostics?: ReadonlyArray<CliDiagnostic>;
   /** 对应的命令行退出码 */
   exitCode?: number;
   /** 面向机器回执的短错误码 */

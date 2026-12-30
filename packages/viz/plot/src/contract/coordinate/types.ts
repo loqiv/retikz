@@ -2,7 +2,7 @@ import type { IRBoxSize, IRShapeValue, PathCommand } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateConnection } from '../../schemas';
+import type { ProjectionMode } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MappedRoleValue, PositionScale } from '../scale';
 
@@ -57,17 +57,17 @@ export type CellGeometry = {
 
 /** 坐标单元投影选项 */
 export type CellProjectionOptions = {
-  /** 默认沿坐标几何连接；straight 直接连接投影后的角点 */
-  connection?: CoordinateConnection;
+  /** 默认沿坐标几何投影；`screen` 直接连接投影后的角点 */
+  mode?: ProjectionMode;
   /** 作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费 */
   cornerRadius?: number;
-  /** 当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖） */
+  /** 当前坐标系接受并已校验的单元投影覆写选项（含静态 `properties.projectionOptions` 与伴生通道逐行覆盖） */
   params?: JsonObject;
 };
 
 /** 坐标线段投影选项 */
 export type SegmentProjectionOptions = {
-  /** 当前坐标系接受并已校验的线段投影覆盖参数 */
+  /** 当前坐标系接受并已校验的线段投影覆写选项 */
   params?: JsonObject;
 };
 
@@ -75,7 +75,7 @@ export type SegmentProjectionOptions = {
 export type PolylineProjectionOptions = {
   /** 是否将末点回连首点闭合 */
   closed?: boolean;
-  /** 当前坐标系接受并已校验的轨迹投影覆盖参数 */
+  /** 当前坐标系接受并已校验的轨迹投影覆写选项 */
   params?: JsonObject;
 };
 

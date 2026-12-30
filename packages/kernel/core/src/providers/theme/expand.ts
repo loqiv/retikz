@@ -4,14 +4,14 @@ import { formatPropertyPath } from '@retikz/foundation';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRDropShadow, IRThemeTokens } from '../../schemas';
 import type {
+  CanonicalRadiusScale,
+  CanonicalSpacingScale,
+  CanonicalStrokeScale,
+  CanonicalThemeColorTokens,
+  CanonicalThemePaletteTokens,
+  CanonicalThemeShadow,
+  CanonicalThemeShadowTokens,
   PlainCssColorValue,
-  ResolvedRadiusScale,
-  ResolvedSpacingScale,
-  ResolvedStrokeScale,
-  ResolvedThemeColorTokens,
-  ResolvedThemePaletteTokens,
-  ResolvedThemeShadow,
-  ResolvedThemeShadowTokens,
   ThemeBackgroundColorKey,
   ThemeEmphasisColorKey,
   ThemeForegroundColorKey,
@@ -68,7 +68,7 @@ export const deriveSpacingScale = (
   base: number,
   themePath: PropertyPath,
   origin: TokenOrigin | undefined,
-): ResolvedSpacingScale => {
+): CanonicalSpacingScale => {
   const xl = base * 4;
   assertFiniteDerivedScale('spacing', base, xl, themePath, origin);
   return Object.freeze({
@@ -85,7 +85,7 @@ export const deriveRadiusScale = (
   base: number,
   themePath: PropertyPath,
   origin: TokenOrigin | undefined,
-): ResolvedRadiusScale => {
+): CanonicalRadiusScale => {
   const lg = base * 1.5;
   assertFiniteDerivedScale('radius', base, lg, themePath, origin);
   return Object.freeze({
@@ -102,7 +102,7 @@ export const deriveStrokeScale = (
   base: number,
   themePath: PropertyPath,
   origin: TokenOrigin | undefined,
-): ResolvedStrokeScale => {
+): CanonicalStrokeScale => {
   const thick = base * 1.5;
   assertFiniteDerivedScale('stroke', base, thick, themePath, origin);
   return Object.freeze({
@@ -117,7 +117,7 @@ export const freezePalettes = (
   palette: NonNullable<IRThemeTokens['palette']>,
   themePath: PropertyPath,
   paletteOrigins: ReadonlyMap<string, TokenOrigin>,
-): ResolvedThemePaletteTokens => {
+): CanonicalThemePaletteTokens => {
   const out: Record<string, NonEmptyReadonlyArray<PlainCssColorValue>> = {};
   for (const [key, colors] of Object.entries(palette)) {
     const minLength = key === 'sequential' || key === 'diverging' ? 2 : 1;
@@ -134,13 +134,13 @@ export const freezePalettes = (
     }
     out[key] = Object.freeze([...colors]) as NonEmptyReadonlyArray<PlainCssColorValue>;
   }
-  return Object.freeze(out) as ResolvedThemePaletteTokens;
+  return Object.freeze(out) as CanonicalThemePaletteTokens;
 };
 
 const resolvePaletteRef = (
   rawRef: string,
   trimmedRef: string,
-  palettes: ResolvedThemePaletteTokens,
+  palettes: CanonicalThemePaletteTokens,
   fieldPath: PropertyPath,
   origin?: TokenOrigin,
 ): string => {
@@ -160,10 +160,10 @@ const resolvePaletteRef = (
 /** 合并全部 light/dark/来源层后，一次性展开 color 域内的别名引用与循环依赖检测 */
 export const expandMergedColors = (
   mergedColor: NonNullable<IRThemeTokens['color']>,
-  palettes: ResolvedThemePaletteTokens,
+  palettes: CanonicalThemePaletteTokens,
   themePath: PropertyPath,
   colorOrigins: ReadonlyMap<string, TokenOrigin>,
-): ResolvedThemeColorTokens => {
+): CanonicalThemeColorTokens => {
   const rawMap = new Map<string, string>();
   const pathMap = new Map<string, PropertyPath>();
 
@@ -279,8 +279,8 @@ export const expandMergedColors = (
 
 const lookupExpandedColor = (
   ref: string,
-  colors: ResolvedThemeColorTokens,
-  palettes: ResolvedThemePaletteTokens,
+  colors: CanonicalThemeColorTokens,
+  palettes: CanonicalThemePaletteTokens,
   fieldPath: PropertyPath,
   origin?: TokenOrigin,
 ): string => {
@@ -301,12 +301,12 @@ const lookupExpandedColor = (
 
 export const resolveShadowTiers = (
   mergedShadow: NonNullable<IRThemeTokens['shadow']>,
-  colors: ResolvedThemeColorTokens,
-  palettes: ResolvedThemePaletteTokens,
+  colors: CanonicalThemeColorTokens,
+  palettes: CanonicalThemePaletteTokens,
   themePath: PropertyPath,
   shadowOrigins: ReadonlyMap<ThemeShadowTier, TokenOrigin>,
-): ResolvedThemeShadowTokens => {
-  const out = {} as Record<ThemeShadowTier, ResolvedThemeShadow | null>;
+): CanonicalThemeShadowTokens => {
+  const out = {} as Record<ThemeShadowTier, CanonicalThemeShadow | null>;
   for (const tier of SHADOW_TOKEN_KEYS) {
     const entry = mergedShadow[tier];
     if (entry === undefined || entry === 'none') {

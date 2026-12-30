@@ -9,9 +9,9 @@ import { resolveChartContent } from '../../src/_chart/resolve';
 import { slopeChartDefinition } from '../../src/line/slope/recipe';
 import { SlopeChartSchema } from '../../src/line/slope/schema';
 
-const runtime = resolveChartProviderRegistry([
+const registries = resolveChartProviderRegistry([
   { family: 'line', recipe: slopeChartDefinition, chartThemeDefinitions: [] },
-]).runtime;
+]).registries;
 
 const plotOf = (
   properties: Record<string, unknown> = {},
@@ -31,7 +31,7 @@ const plotOf = (
         guides: { axis: false },
       },
     }),
-    { theme: DEFAULT_CANONICAL_THEME, recipe: slopeChartDefinition, chartThemeDefinitions: [], runtime },
+    { theme: DEFAULT_CANONICAL_THEME, recipe: slopeChartDefinition, chartThemeDefinitions: [], registries },
   ).plot;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';

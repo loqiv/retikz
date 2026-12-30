@@ -891,12 +891,12 @@ describe('分面网格数据路由下沉', () => {
             from: { x: { value: 0 }, y: { value: 0 } },
             to: { x: { value: 1 }, y: { value: 1 } },
           },
-          properties: { connection: 'straight', projection: { mode: 'arc' } },
+          properties: { projection: 'screen', projectionOptions: { mode: 'arc' } },
         },
       ],
     };
     expect(() => expandOf(invalidStaticLinkSpec, { width: 420, height: 220 }, { sales: [] })).toThrow(
-      /cannot use projection with straight connection/,
+      /cannot use projectionOptions with screen projection/,
     );
   });
 });

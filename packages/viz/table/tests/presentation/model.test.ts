@@ -16,7 +16,7 @@ const formattedModel = () =>
           {
             id: 'cell.r0.c0',
             value: 12.5,
-            formatter: { name: 'number', options: { specifier: '.2f' } },
+            formatter: { name: 'number', params: { specifier: '.2f' } },
             presentation: { name: 'inspect' },
             layout: { borders: { bottom: { kind: 'line', width: 2 } } },
           },
@@ -35,7 +35,7 @@ describe('推出 Table 型号', () => {
     let observed: InputCellPresentation | undefined;
     const inspect = defineCellPresentation({
       name: 'inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: input => {
         observed = input;
         return { type: 'node', position: [0, 0], text: String(input.value) };
@@ -78,7 +78,7 @@ describe('推出 Table 型号', () => {
     let observed: InputCellPresentation | undefined;
     const inspect = defineCellPresentation({
       name: 'inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: input => {
         observed = input;
         return { type: 'node', position: [0, 0], text: String(input.value) };
@@ -119,7 +119,7 @@ describe('推出 Table 型号', () => {
     ];
     const inspect = defineCellPresentation({
       name: 'inspect',
-      optionsSchema: strictObject({}),
+      paramsSchema: strictObject({}),
       present: ({ value }) => ({ type: 'node', position: [0, 0], text: String(value) }),
     });
 

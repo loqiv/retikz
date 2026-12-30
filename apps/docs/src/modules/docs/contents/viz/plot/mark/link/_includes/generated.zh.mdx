@@ -36,7 +36,7 @@ export type IRPlotLinkMark = ZodInput<typeof LinkMarkSchema>;
     transforms: '在根级 transform 之后执行，仅影响该图元。',
     encodings: '成对端点（from / to）或显式步骤（steps），以及可选的流带宽度与外观编码。',
     properties:
-      '按链接形态区分的静态配置：stroke（描边连线）或 ribbon（流带），含连接方式、坐标系投影覆盖（projection）与标签。',
+      '按链接形态区分的静态配置：stroke（描边连线）或 ribbon（流带），含投影模式（projection）、坐标系投影选项（projectionOptions）与标签。',
   }}
 />
 
@@ -48,7 +48,7 @@ export type IRPlotLinkMark = ZodInput<typeof LinkMarkSchema>;
 
 <ZodSchema
   name="StrokeLinkPropertiesSchema"
-  description="描边连线与构造路径的静态属性（kind 可省略或为 'stroke'）；properties.projection 由当前坐标系定义校验。"
+  description="描边连线与构造路径的静态属性（kind 可省略或为 'stroke'）；properties.projectionOptions 由当前坐标系定义校验。"
 />
 
 #### <ApiSourceLink label={"RibbonLinkPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={72}>RibbonLinkPropertiesSchema</ApiSourceLink>

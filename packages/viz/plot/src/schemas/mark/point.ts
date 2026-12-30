@@ -6,6 +6,7 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { MarkPlacementSchema } from '../adjustment';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../channel';
+import { ProjectionMode } from '../coordinate';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 /** 点图元自动留白策略常量 */
@@ -18,17 +19,6 @@ export const PointAutoPaddingKind = {
 
 /** 点图元自动留白策略取值 */
 export type PointAutoPaddingKind = ValueOf<typeof PointAutoPaddingKind>;
-
-/** 点图元朝向参考类型常量 */
-export const MarkOrientationKind = {
-  /** 使用屏幕绝对方向 */
-  Screen: 'screen',
-  /** 沿指定坐标角色的局部切法向定向 */
-  Coordinate: 'coordinate',
-} as const;
-
-/** 点图元朝向参考类型取值 */
-export type MarkOrientationKind = ValueOf<typeof MarkOrientationKind>;
 
 /** 点图元坐标朝向对齐基准常量 */
 export const MarkOrientationAlign = {
@@ -80,15 +70,14 @@ export const PointAutoPaddingSchema = union([
   }),
 ]).describe('Automatic point padding strategy; false disables implicit contributions from this mark');
 
-/** 点图元朝向参考（屏幕方向或坐标切法向） */
+/** 点图元朝向参考（屏幕绝对方向或沿坐标角色切法向对齐） */
 export const MarkOrientationSchema = union([
-  strictObject({ kind: literal(MarkOrientationKind.Screen) }),
+  literal(ProjectionMode.Screen).describe('Screen-space orientation without coordinate rotation'),
   strictObject({
-    kind: literal(MarkOrientationKind.Coordinate),
     role: NonBlankStringSchema.describe('Coordinate role whose mapped parameter defines the local curve'),
     align: zodEnum(MarkOrientationAlign).describe('Align local positive x with the tangent or its positive normal'),
-  }),
-]).describe('Node orientation reference; omitted means screen orientation');
+  }).describe('Coordinate-aligned orientation along a role tangent or positive normal'),
+]).describe('Node orientation reference; omitted or "screen" uses screen orientation');
 
 /** 点图元特有的尺寸、朝向、排布与标签属性 */
 const PointPlotPropertiesSchema = strictObject({

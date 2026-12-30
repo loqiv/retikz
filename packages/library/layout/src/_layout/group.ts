@@ -15,7 +15,7 @@ import { isFiniteBoundsRect } from '@retikz/math';
 import type { IRFlexLayoutItem } from '../flex/schema';
 import type { IRGridLayoutItem } from '../grid/schema';
 import { translateLayoutRect } from './artifact';
-import type { LayoutRun, SelectedItem } from './layout-session';
+import type { LayoutEvaluationContext, SelectedItem } from './layout-session';
 import { requireAxisMeasurement, requireSourceChildProbe } from './measurement';
 
 /** 槽位、实际外框和放置均使用父容器局部坐标，按来源顺序提供 */
@@ -131,7 +131,10 @@ const createGroupFactAccessor = ({
 };
 
 /** Definition 提供真实子项与查询，不参与数值算法的实现 */
-export const createDefinitionDemand = (context: LayoutRun, groupKey: string): GroupDemand<SelectedItem> => ({
+export const createDefinitionDemand = (
+  context: LayoutEvaluationContext,
+  groupKey: string,
+): GroupDemand<SelectedItem> => ({
   proposal: context.proposal,
   evaluation: { ...context.evaluation, proposal: context.proposal },
   fact: createGroupFactAccessor({ groupKey, inputs: [], getOrCreateLayoutFact: context.context.getOrCreateLayoutFact }),

@@ -1,33 +1,33 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing, safeThrownDetail } from '@retikz/core';
 
-import type { SemanticTableModel, TableStructureOutput } from '../../contract';
-import { TableStructureOutputSchema } from '../../contract/structure';
+import type { SemanticTableModel, TableStructureDescriptor } from '../../contract';
+import { TableStructureDescriptorSchema } from '../../contract/structure';
 import { RetikzTableError } from '../../error';
 import { resolveTableStructureRegistry, requireTableStructureDefinition } from '../../providers/structure';
 import type { IRManualTableStructure, IRTableStructureOperation } from '../../schemas';
 import {
-  TableCellFit,
-  TableCellOverflow,
+  TableCellFitPolicy,
+  TableCellOverflowPolicy,
   TableHorizontalAlignment,
   TableStructureKind,
   TableVerticalAlignment,
 } from '../../schemas';
-import { assertTableStructureOutput } from './assert';
+import { assertTableStructureDescriptor } from './assert';
 import { createTableStructureContext } from './context';
 import type { TableStructureResolveOptions } from './types';
 
 const createSemanticTableModel = (
-  output: TableStructureOutput,
+  descriptor: TableStructureDescriptor,
   defaultCellLayout: TableStructureResolveOptions['defaultCellLayout'],
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): SemanticTableModel => ({
-  rows: output.rows.map((row, index) => ({ ...row, index })),
-  columns: output.columns.map((column, index) => ({ ...column, index })),
-  cells: output.cells.map(cell => ({
+  rows: descriptor.rows.map((row, index) => ({ ...row, index })),
+  columns: descriptor.columns.map((column, index) => ({ ...column, index })),
+  cells: descriptor.cells.map(cell => ({
     ...(cell.id === undefined ? {} : { id: cell.id }),
-    ...(output.rows[cell.row].id === undefined ? {} : { rowId: output.rows[cell.row].id }),
-    ...(output.columns[cell.column].id === undefined ? {} : { columnId: output.columns[cell.column].id }),
+    ...(descriptor.rows[cell.row].id === undefined ? {} : { rowId: descriptor.rows[cell.row].id }),
+    ...(descriptor.columns[cell.column].id === undefined ? {} : { columnId: descriptor.columns[cell.column].id }),
     rowIndex: cell.row,
     columnIndex: cell.column,
     location: cell.location,
@@ -46,15 +46,15 @@ const createSemanticTableModel = (
       horizontalAlign: cell.layout?.horizontalAlign ?? TableHorizontalAlignment.Center,
       verticalAlign: cell.layout?.verticalAlign ?? TableVerticalAlignment.Center,
       wrap: cell.layout?.wrap ?? false,
-      fit: cell.layout?.fit ?? TableCellFit.None,
-      overflow: cell.layout?.overflow ?? TableCellOverflow.Visible,
+      fit: cell.layout?.fit ?? TableCellFitPolicy.None,
+      overflow: cell.layout?.overflow ?? TableCellOverflowPolicy.Visible,
       ...(cell.layout?.borders === undefined ? {} : { borders: cell.layout.borders }),
     },
     ...(cell.source === undefined ? {} : { source: cell.source }),
   })),
 });
 
-/** 通过结构注册表解析表格结构操作并输出补全默认值的规范语义表格模型；结构未注册、操作或输出校验失败或构建抛错时抛出错误 */
+/** 通过结构注册表解析表格结构操作并输出补全默认值的规范语义表格模型；结构未注册、操作或描述符校验失败或构建抛错时抛出错误 */
 export const resolveTableStructure = (
   operation: IRTableStructureOperation,
   options: TableStructureResolveOptions = {},
@@ -71,12 +71,14 @@ export const resolveTableStructure = (
         ? operation
         : (definition.schema.parse(operation) as IRTableStructureOperation);
     const context = createTableStructureContext(options.data, options.datasets ?? {}, options.preparedData);
-    const rawOutput = definition.build(preciseOperation as never, context);
-    const output = isBuiltin ? rawOutput : (TableStructureOutputSchema.parse(rawOutput) as TableStructureOutput);
+    const rawDescriptor = definition.build(preciseOperation as never, context);
+    const descriptor = isBuiltin
+      ? rawDescriptor
+      : (TableStructureDescriptorSchema.parse(rawDescriptor) as TableStructureDescriptor);
     const manualRows =
       operation.kind === TableStructureKind.Manual ? (operation as IRManualTableStructure).rows : undefined;
-    assertTableStructureOutput(
-      output,
+    assertTableStructureDescriptor(
+      descriptor,
       {
         kind: preciseOperation.kind,
         ...(manualRows === undefined ? {} : { manualRows }),
@@ -84,7 +86,7 @@ export const resolveTableStructure = (
       context.data,
     );
 
-    return createSemanticTableModel(output, options.defaultCellLayout, options.spacing);
+    return createSemanticTableModel(descriptor, options.defaultCellLayout, options.spacing);
   } catch (error) {
     throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }

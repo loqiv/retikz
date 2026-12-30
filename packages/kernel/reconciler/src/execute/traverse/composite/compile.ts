@@ -9,7 +9,6 @@ import { buildCompileChildPath, formatCompileOccurrence } from '../../shared';
 import type { PreparedChildContext } from '../_shared';
 import type { NestedIdsPublisher, SubtreeCompileOptions, SubtreeCompileFrame } from '../subtree';
 import { canCachePage } from './declarations';
-import type { CompositeCompileSnapshot } from './evaluate';
 import { evaluateCompositeCallback, prepareCompositeMeasurement, resolveCompositeEntry } from './evaluate';
 import { createCompositeBoundChild, createCompositeScopeChild } from './handle';
 import { compileCompositeOutputChildren } from './output';
@@ -17,7 +16,12 @@ import type { CompositeOutputList, Declaration } from './output-list';
 import { attachNestedIds, compositePageSize, nestedOwnerAt, opaqueDescendantIds } from './output-list';
 import { preflightCompositeOutputs } from './preflight';
 import type { CompositeProbeContext } from './probe';
-import type { CompositeExecutionContext, CompositeMemoSlot, CompositeOutputTarget } from './types';
+import type {
+  CompositeCompileSnapshot,
+  CompositeExecutionContext,
+  CompositeMemoSlot,
+  CompositeOutputTarget,
+} from './types';
 
 /** 当前组件的执行模式及增量槽位 */
 type CompositeCompileOptions = Pick<SubtreeCompileOptions, 'probe'> & {

@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 
 import { createDataCell, DEFAULT_DATA_EXPAND } from '../_cell/data';
 import { resolveCell } from '../_cell/resolve';
@@ -30,7 +30,7 @@ export type CanonicalMap = Omit<IRMap, 'data' | 'entries' | 'layout' | 'dataExpa
 };
 
 /** 将键值映射源声明规范化为完整编译模型，展开 `entries`/`data`/`skeleton` 并按整体、键值角色与单元格优先级合并样式布局，同时将间距归一化为 `{ row, column }` */
-export const resolveMap = (source: IRMap, spacing?: ResolvedSpacingScale): CanonicalMap => {
+export const resolveMap = (source: IRMap, spacing?: CanonicalSpacingScale): CanonicalMap => {
   const { data, entries, skeleton, dataExpand, ...input } = source;
   const { defaultCell, layout: sourceLayout } = input;
   const expansion = dataExpand ?? DEFAULT_DATA_EXPAND;

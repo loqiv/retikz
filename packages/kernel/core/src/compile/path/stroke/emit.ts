@@ -54,22 +54,22 @@ export const emitStrokePath = (
     { round: context.round, getOrCreateAppearance, registerPaint },
     prepared?.marks,
   );
-  const arrows =
+  const arrowOutput =
     prepared?.body === undefined
       ? emitStrokeArrows(resolution, layout.body.contacts, context.round, registerPaint, prepared?.arrows)
       : undefined;
   const body =
     prepared?.body ??
     (layout.body.kind === 'continuous'
-      ? splitSubPathsForEndpointArrows(layout.body.commands, getOrCreateAppearance(), arrows!.specs)
-      : emitInterruptedPathFragments(layout.body.fragments, getOrCreateAppearance(), arrows!.specs));
+      ? splitSubPathsForEndpointArrows(layout.body.commands, getOrCreateAppearance(), arrowOutput!.arrows)
+      : emitInterruptedPathFragments(layout.body.fragments, getOrCreateAppearance(), arrowOutput!.arrows));
   const overall = { primitives: [body, ...marks.primitives, ...labels.primitives], boundsPoints: layout.boundsPoints };
   return {
     ...prepared,
     body,
     labels: labels.slots,
     marks: marks.slots,
-    ...(arrows === undefined ? {} : { arrows: arrows.slots }),
+    ...(arrowOutput === undefined ? {} : { arrows: arrowOutput.slots }),
     overall,
   };
 };

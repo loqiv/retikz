@@ -7,12 +7,12 @@ import { requireCellVisualScaleDefinition } from '../../src/providers/encoding/r
 const customScale = (name: string) =>
   defineCellVisualScale({
     name,
-    optionsSchema: strictObject({ color: string().default('#123456') }),
-    resolve: (options, values) => ({
-      of: () => options.color,
+    paramsSchema: strictObject({ color: string().default('#123456') }),
+    resolve: (params, values) => ({
+      of: () => params.color,
       legendForm: 'swatch',
       domain: [...new Set(values)],
-      range: [...new Set(values)].map(() => options.color),
+      range: [...new Set(values)].map(() => params.color),
     }),
   });
 

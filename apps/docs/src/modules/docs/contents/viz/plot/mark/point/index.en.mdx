@@ -260,7 +260,7 @@ Choose a fixed radius, population-based size mapping, or minimum size. Minimum s
 
 ### Shape
 
-Nodes keep their screen orientation by default. `orientation={{ kind: 'coordinate', role: 'x', align: 'tangent' }}` aligns a node with the local x coordinate curve; `normal` selects its positive normal. The role names a coordinate parameter, not a visible axis ID. In polar coordinates, x is angular and y is radial. Custom curved coordinates use the same contract.
+Nodes keep their screen orientation by default. `orientation={{ role: 'x', align: 'tangent' }}` aligns a node with the local x coordinate curve; `normal` selects its positive normal. The role names a coordinate parameter, not a visible axis ID. In polar coordinates, x is angular and y is radial. Custom curved coordinates use the same contract.
 
 In the demo below, select polar coordinates and a rectangle, then change Orientation. `rotate` adds an angular offset to that alignment; rotating a circle has no visible effect. Orientation follows role-space position adjustments. Screen offsets move the node without recomputing its direction.
 
@@ -269,7 +269,7 @@ In the demo below, select polar coordinates and a rectangle, then change Orienta
 | Property      | Meaning               | Description                                                                                                                                                                         |
 | ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `shape`       | Node shape            | A registered name or `{ type, params }` reference (configure rectangle corners via `params.cornerRadius`); field bindings require categorical data, not continuous or temporal data |
-| `orientation` | Orientation reference | Mark-level configuration: `{ kind: 'screen' }` by default, or `{ kind: 'coordinate', role, align: 'tangent' / 'normal' }`; not a field channel                                      |
+| `orientation` | Orientation reference | Mark-level configuration: `'screen'` by default, or `{ role, align: 'tangent' / 'normal' }`; not a field channel                                                                    |
 | `rotate`      | Rotation angle        | Adds a constant or field-bound angle to the orientation in degrees; rotating a circle has no visible effect                                                                         |
 | `scale`       | Node scale            | A uniform factor or `{ x, y, default }` axis configuration; does not change the data position                                                                                       |
 | `padding`     | Inner spacing         | Spacing from content to border; a number or a directional spacing object                                                                                                            |

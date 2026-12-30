@@ -213,7 +213,7 @@ Layout uses `full` replacement mode by default and does not retain incremental c
 
 ```tsx
 <Layout><Node /></Layout>
-<Layout ir={sceneIR} reconciler={{ mode: 'incremental', updateStrategy: 'auto' }} />
+<Layout ir={sceneIR} reconciler={{ mode: 'incremental', updatePolicy: 'auto' }} />
 <Layout ir={sceneIR} onDiagnostic={diagnostic => console.warn(diagnostic.message)} />
 ```
 

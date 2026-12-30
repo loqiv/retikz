@@ -7,14 +7,14 @@ import { BuiltinTableCellFormatter } from '../../schemas';
 /** 将布尔值与空值映射为指定文案的内置单元格格式化器 */
 export const BOOLEAN_CELL_FORMATTER = defineCellFormatter({
   name: BuiltinTableCellFormatter.Boolean,
-  optionsSchema: strictObject({
+  paramsSchema: strictObject({
     trueText: string().optional(),
     falseText: string().optional(),
     nullText: string().optional(),
   }),
-  format: ({ value }, options) => {
-    if (value === null) return options.nullText ?? null;
+  format: ({ value }, params) => {
+    if (value === null) return params.nullText ?? null;
     if (typeof value !== 'boolean') throw new RetikzTableError('boolean formatter requires a boolean or null value');
-    return value ? (options.trueText ?? 'true') : (options.falseText ?? 'false');
+    return value ? (params.trueText ?? 'true') : (params.falseText ?? 'false');
   },
 });

@@ -1,2 +1,2 @@
 export * from './adapter';
-export type { InputChartHostTheme, InputChartRuntime } from './types';
+export type { InputChartEmbed, InputChartHostTheme } from './types';

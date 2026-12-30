@@ -4,7 +4,7 @@ import { convertReactToInputScene, Node } from '@retikz/react';
 import { drawScene } from '@retikz/render/canvas';
 import { renderToSvgString } from '@retikz/render/svg';
 import { Legend, LegendItem, LegendTitle } from '@retikz/standard-react/presentation';
-import type { InputLegend } from '@retikz/standard-vanilla/presentation';
+import type { LegendOptions } from '@retikz/standard-vanilla/presentation';
 import { legend } from '@retikz/standard-vanilla/presentation';
 import { createLegend, LegendContentKind, legendDefinition, LegendSchema } from '@retikz/standard/presentation';
 import { normalizeScene, scene } from '@retikz/vanilla';
@@ -74,7 +74,7 @@ describe('Standard Legend 渲染器边界', () => {
         kind: LegendContentKind.Items,
         items: [{ key: 'line', sample: { type: 'node', position: [0, 0], text: 'A' } }],
       },
-    } satisfies InputLegend;
+    } satisfies LegendOptions;
     const direct = LegendSchema.parse(createLegend(input));
     const reactInput = convertReactToInputScene(
       createElement(Legend, {

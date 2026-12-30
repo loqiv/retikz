@@ -15,9 +15,6 @@ import type { WayDSL, InputPath } from '@retikz/vanilla';
 
 import type { PlotViewBinding } from './input';
 
-/** 字段路径，直接保留为 Source 字符串 */
-export type InputPlotFieldName = string;
-
 /** 工厂的视图绑定糖，不进入 Plot Source */
 type InputPlotCoordinateScope = PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 

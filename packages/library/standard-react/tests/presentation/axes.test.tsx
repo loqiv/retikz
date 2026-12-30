@@ -1,5 +1,5 @@
 import { convertReactToInputScene } from '@retikz/react';
-import type { InputAxes } from '@retikz/standard/presentation';
+import type { InputAxesConfig } from '@retikz/standard/presentation';
 import { axesDefinition, axesProvider, createAxes, gridProvider } from '@retikz/standard/presentation';
 import { normalizeScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ const normalizeReactInput = (children: Parameters<typeof convertReactToInputScen
   return normalizeScene(input);
 };
 
-const input: InputAxes = {
+const input: InputAxesConfig = {
   origin: { position: [100, 80], label: '0' },
   x: {
     extent: 40,

@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputStack } from '@retikz/standard-vanilla/collection';
+import type { StackOptions } from '@retikz/standard-vanilla/collection';
 import { stackInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
 
@@ -13,17 +13,17 @@ import { StackItem } from './StackItem';
  * 栈容器 `Stack` 的组件属性，用于配置栈底到栈顶的堆叠方向、三边开放边框、单元格默认样式及元素来源
  * @description 内容来源在 `data`、`items`、`skeleton` 与由 `StackItem` 组成的 `children` 四者间互斥；四者全部省略时生成空栈，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type StackProps = LinearCollectionProps<InputStack>;
+export type StackProps = LinearCollectionProps<StackOptions>;
 
-/** 将 `Stack` 组件属性转换为 Vanilla `InputStack`（透传 `skeleton`/`data`，或收集 `items`/`StackItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
+/** 将 `Stack` 组件属性转换为 Vanilla `StackOptions`（透传 `skeleton`/`data`，或收集 `items`/`StackItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 const createStackInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { data, items, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as StackProps);
-  if (skeleton !== undefined) return { ...input, skeleton } satisfies InputStack;
+  if (skeleton !== undefined) return { ...input, skeleton } satisfies StackOptions;
   if (data !== undefined)
-    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputStack;
+    return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies StackOptions;
 
   const collected = createLinearCellsInput(items, children, StackItem, 'Stack', context.id);
-  const result: InputStack = {
+  const result: StackOptions = {
     ...input,
     items: collected.cells,
   };

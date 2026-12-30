@@ -3,7 +3,7 @@ import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { PolarCoordinateFrame } from '../../src/providers';
 import type { IRPlot } from '../../src/schemas';
@@ -13,10 +13,10 @@ import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
 const positionsOf = (layer: IRScope): Array<[number, number]> =>
@@ -26,13 +26,9 @@ const isNode = (child: IRChild): child is IRNode => child.type === 'node';
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
-const resolvedInterpolationOf = (
-  spec: IRPlot,
-  datasets: Datasets,
-  options?: PlotsLoweringOptions,
-): string | undefined => {
+const resolvedInterpolationOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): string | undefined => {
   const { plan } = lowerPlotCandidate(spec, datasets, {
     ...opts,
     ...options,
@@ -133,7 +129,7 @@ describe('polar2D 投影与插值几何', () => {
         {
           definitions: {
             scales: [customScale],
-            positionScalePolicies: {
+            positionScaleDescriptors: {
               [customScale.kind]: { continuity, allowsBaseline: true },
             },
           },

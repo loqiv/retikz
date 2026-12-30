@@ -1,2 +1,2 @@
 export { resolveChartEncodingMappings } from './resolve';
-export type { ChartEncodingFieldConsumer } from './types';
+export type { ChartEncodingSlotDescriptor } from './types';

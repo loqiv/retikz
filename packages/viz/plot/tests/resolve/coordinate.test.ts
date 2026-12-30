@@ -4,7 +4,7 @@ import { literal, object } from 'zod';
 
 import type { CoordinateFrame } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -13,7 +13,7 @@ import { measureLabel } from '../helpers/text-measurement';
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
-  options?: PlotsLoweringOptions,
+  options?: PlotLowerOptions,
 ): IRScope =>
   lowerPlotCandidate(spec, datasets, {
     layout: { width: 480, height: 300 },

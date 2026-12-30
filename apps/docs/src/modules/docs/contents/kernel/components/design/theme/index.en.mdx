@@ -41,11 +41,11 @@ The default `palette.categorical` contains 16 colors preserving category index a
 
 Theme has two representations: `IRTheme` persists at the scene root (`IRScene.theme`), while `CanonicalTheme` is the globally frozen compile-time snapshot.
 
-| Data                  | Fields                                                        | Meaning                                                                                            |
-| --------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `IRTheme`             | `name?`, `mode?`, `tokens?`, `dark?`, `defaults?`, `classes?` | Sparse scene-root theme configuration (100% JSON-serializable)                                     |
-| `CanonicalTheme`      | `name?`, `mode`, `tokens`, `defaults`, `classes`              | Frozen result after cascading external definitions, inline overrides, aliases, defaults, & classes |
-| `ResolvedThemeTokens` | All 7 resolved Token domains                                  | Consumed by Core `$token` materialization and higher-level Composites                              |
+| Data                   | Fields                                                        | Meaning                                                                                            |
+| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `IRTheme`              | `name?`, `mode?`, `tokens?`, `dark?`, `defaults?`, `classes?` | Sparse scene-root theme configuration (100% JSON-serializable)                                     |
+| `CanonicalTheme`       | `name?`, `mode`, `tokens`, `defaults`, `classes`              | Frozen result after cascading external definitions, inline overrides, aliases, defaults, & classes |
+| `CanonicalThemeTokens` | All 7 resolved Token domains                                  | Consumed by Core `$token` materialization and higher-level Composites                              |
 
 ```text
 IRTheme
@@ -59,7 +59,7 @@ IRTheme
 CanonicalTheme
   name?: string
   mode: 'light' | 'dark'
-  tokens: ResolvedThemeTokens
+  tokens: CanonicalThemeTokens
   defaults: MergedStyleDefaults
   classes: Readonly<Record<string, MergedStyleDefaults>>
 ```

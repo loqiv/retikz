@@ -13,7 +13,7 @@ import type {
   MarkLowerEmittedGroup,
   MarkLowerOutput,
   PatchMarkLowerDefinition,
-  ResolvedPatchHandlers,
+  MarkLowerPatchHandlers,
   ValidatedMarkLower,
 } from './contract';
 import { BUILTIN_MARK_LOWER_NAMES } from './registry';
@@ -43,7 +43,7 @@ const getPatchHostHandlers = (
   definition: PatchMarkLowerDefinition,
   host: 'node' | 'path',
 ): Readonly<{ mark: boolean; label: boolean }> => {
-  const patch = definition.patch as ResolvedPatchHandlers;
+  const patch = definition.patch as MarkLowerPatchHandlers;
   return host === 'node'
     ? { mark: patch.node !== undefined, label: patch.nodeLabel !== undefined }
     : { mark: patch.path !== undefined, label: patch.pathLabel !== undefined };

@@ -26,7 +26,7 @@ const pages = {
       'LegendTick',
       'LegendTickProps',
     ],
-    vanilla: ['legend', 'InputLegend', 'legendInputEmbedAdapter'],
+    vanilla: ['legend', 'LegendOptions', 'legendInputEmbedAdapter'],
     core: [
       'InputLegendConfig',
       'IRLegend',
@@ -42,7 +42,7 @@ const pages = {
   },
   Surface: {
     react: ['Surface', 'SurfaceProps'],
-    vanilla: ['surface', 'InputSurface', 'surfaceInputEmbedAdapter'],
+    vanilla: ['surface', 'SurfaceOptions', 'surfaceInputEmbedAdapter'],
     core: [
       'InputSurfaceConfig',
       'IRSurface',
@@ -57,13 +57,13 @@ const pages = {
   },
   Axes: {
     react: ['Axes', 'AxesProps'],
-    vanilla: ['axes', 'axesInputEmbedAdapter'],
-    core: ['InputAxes', 'IRAxes', 'createAxes', 'axesDefinition', 'axesProvider'],
+    vanilla: ['axes', 'AxesOptions', 'axesInputEmbedAdapter'],
+    core: ['InputAxesConfig', 'IRAxes', 'createAxes', 'axesDefinition', 'axesProvider'],
   },
   Grid: {
     react: ['Grid', 'GridProps'],
-    vanilla: ['grid', 'gridInputEmbedAdapter'],
-    core: ['InputGrid', 'IRGridLine', 'IRGrid', 'createGrid', 'gridDefinition', 'gridProvider'],
+    vanilla: ['grid', 'GridOptions', 'gridInputEmbedAdapter'],
+    core: ['InputGridConfig', 'IRGridLine', 'IRGrid', 'createGrid', 'gridDefinition', 'gridProvider'],
   },
 } as const;
 
@@ -82,13 +82,15 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '静态笛卡尔参考坐标轴组件 `Axes` 的属性配置': 'Props for the Axes component',
   '支持配置共享原点与原点标签、横纵双轴的正负方向长度、端点箭头、规则或显式刻度、刻度标签以及轻量投影网格':
     'Configure a shared origin and label, positive and negative axis lengths, arrows and regular or custom ticks.',
-  '直接对应 `@retikz/standard/presentation` 的 `InputAxes`，用于配置共享原点、横纵双轴长度、基线箭头、刻度、辅助网格与静态标签':
-    'Maps directly to the Axes input from @retikz/standard/presentation.',
+  '直接对应 `@retikz/standard-vanilla/presentation` 的 `AxesOptions`，用于配置共享原点、横纵双轴长度、基线箭头、刻度、辅助网格与静态标签':
+    'Maps directly to `AxesOptions` from `@retikz/standard-vanilla/presentation` for configuring the shared origin, axis lengths, arrows, ticks, grid, and labels.',
+  'Vanilla 坐标轴工厂的选项，直接使用 Standard 的复合图元配置':
+    'Options for the Vanilla axes factory, directly reusing the Standard composite config.',
   '坐标轴在 Vanilla 场景中的嵌入适配器': 'Axes embed adapter for Vanilla scenes',
-  '在场景归一化阶段将 `InputAxes` 转为坐标轴复合节点，并自动附带坐标轴编译能力所需的依赖提供器':
-    'Converts InputAxes into a composite and collects dependencies during normalization.',
+  '在场景归一化阶段将 `AxesOptions` 转为坐标轴复合节点，并自动附带坐标轴编译能力所需的依赖提供器':
+    'Converts `AxesOptions` into a composite and collects dependencies during normalization.',
   '创建可嵌入 Vanilla 场景的坐标轴图元': 'Creates Cartesian axes for embedding in a Vanilla scene.',
-  '返回的嵌入对象在场景归一化阶段通过 `axesInputEmbedAdapter` 下沉为坐标轴复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
+  '返回的嵌入对象在场景归一化阶段通过 `axesInputEmbedAdapter` 下沉为坐标轴复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识':
     'The embed is expanded by axesInputEmbedAdapter during normalization.',
   '坐标轴的原点、双轴刻度及作用域配置': 'Origin, axis ticks and scope options',
   '可直接作为 Vanilla 场景子节点的坐标轴嵌入对象': 'Axes embed usable as a Vanilla scene child',
@@ -106,13 +108,15 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '规则笛卡尔网格组件 `Grid` 的属性配置': 'Props for the Grid component',
   '支持通过双角点或中心点加宽高定义网格范围，并可分别配置横纵网格线间距、对齐基准、主网格线以及外框绘制顺序':
     'Define a rectangle by two corners or by center and size. Set horizontal and vertical line spacing and styles separately.',
-  '直接对应 `@retikz/standard/presentation` 的 `InputGrid`，用于配置网格边界、横纵线间距、主网格线覆盖与可选外框':
-    'Maps directly to the Grid input from @retikz/standard/presentation.',
+  '直接对应 `@retikz/standard-vanilla/presentation` 的 `GridOptions`，用于配置网格边界、横纵线间距、主网格线覆盖与可选外框':
+    'Maps directly to `GridOptions` from `@retikz/standard-vanilla/presentation` for configuring grid bounds, spacing, major lines, and optional border.',
+  'Vanilla 网格工厂的选项，直接使用 Standard 的复合图元配置':
+    'Options for the Vanilla grid factory, directly reusing the Standard composite config.',
   '网格在 Vanilla 场景中的嵌入适配器': 'Grid embed adapter for Vanilla scenes',
-  '在场景归一化阶段将 `InputGrid` 转为网格复合节点，并自动附带网格编译能力所需的依赖提供器':
-    'Converts InputGrid into a composite and collects dependencies during normalization.',
+  '在场景归一化阶段将 `GridOptions` 转为网格复合节点，并自动附带网格编译能力所需的依赖提供器':
+    'Converts `GridOptions` into a composite and collects dependencies during normalization.',
   '创建可嵌入 Vanilla 场景的网格图元': 'Creates a grid for embedding in a Vanilla scene.',
-  '返回的嵌入对象在场景归一化阶段通过 `gridInputEmbedAdapter` 下沉为网格复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
+  '返回的嵌入对象在场景归一化阶段通过 `gridInputEmbedAdapter` 下沉为网格复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识':
     'The embed is expanded by gridInputEmbedAdapter during normalization.',
   '网格的边界范围、网格线、可选外框及作用域配置': 'Grid bounds, lines, optional border and scope settings',
   '可直接作为 Vanilla 场景子节点的网格嵌入对象': 'Grid embed usable as a Vanilla scene child',
@@ -148,7 +152,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '在 `normalizeScene` 阶段归一化唯一子内容，生成承托面板复合节点，并自动附带承托面板、路径裁剪及子内容所需的编译依赖提供器、重映射路径后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或子内容未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`':
     'Normalizes the single child during normalizeScene, generates the composite and collects dependencies and runtime inputs.',
   '创建可嵌入 Vanilla 场景的承托面板图元': 'Creates a Surface for embedding in a Vanilla scene.',
-  '返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
+  '返回的嵌入对象在场景归一化阶段通过 `surfaceInputEmbedAdapter` 下沉为承托面板复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识':
     'The embed is expanded by surfaceInputEmbedAdapter during scene normalization.',
   '承托面板的外观、裁剪、内边距配置与唯一子内容': 'Appearance, clipping, padding and the single child',
   '可直接作为 Vanilla 场景子节点的承托面板嵌入对象': 'Surface embed usable as a Vanilla scene child',
@@ -174,6 +178,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '构造标准承托面板的 IR 节点对象，返回输入配置的浅拷贝': 'Creates Surface IR as a shallow copy of its configuration.',
   '完整的承托面板 IR 配置': 'Complete Surface IR configuration',
   '可用于文档树或序列化的承托面板 IR 对象': 'Surface IR for serialization or use in a document tree',
+  '由内容的局部占位与槽尺寸求外框，不查询子项或生成图元':
+    'Computes the frame from local allocation and slot size without querying children or emitting primitives.',
   '由内容的局部占位与槽尺寸求外框，不查询子项或生成图元。':
     'Computes the frame from local allocation and slot size without querying children or emitting primitives.',
   面板盒模型与装饰: 'Box model and decoration',
@@ -240,8 +246,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`':
     'During `normalizeScene`, the adapter normalizes the title and body slots in a batch, creates the legend composite, and collects providers, remapped runtime bindings, and authoring locations. It throws `RetikzStandardError` if `normalizeChildren` is unavailable or any slot fails to produce exactly one child.',
   '创建可嵌入 Vanilla 场景的图例图元': 'Creates a legend for a Vanilla scene',
-  '返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识':
-    'The `legendInputEmbedAdapter` lowers the embed to a legend composite during scene normalization. If supplied, `input.id` also identifies the embed.',
+  '返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `options.id` 已指定，会同步作为该嵌入对象的标识':
+    'The `legendInputEmbedAdapter` lowers the embed to a legend composite during scene normalization. If supplied, `options.id` also identifies the embed.',
   '图例的布局、标题、离散项或连续色带内容及样式配置': 'Layout, title, discrete items or continuous ramp, and styling',
   '可直接作为 Vanilla 场景子节点的图例嵌入对象': 'A legend embed ready to use as a Vanilla scene child',
   '调用 `createLegend` 创建图例时的输入配置，省略固定的 `namespace` 与 `type` 标识字段':

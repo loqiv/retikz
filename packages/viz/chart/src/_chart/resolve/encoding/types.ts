@@ -1,7 +1,7 @@
 import type { FieldMeasurementType, IRDataTransform } from '@retikz/data';
 
-/** Chart encoding mapping 允许连接的 scale capability */
-type ChartEncodingScaleConsumer = Readonly<{
+/** Chart 编码槽位允许连接的比例尺描述符 */
+type ChartEncodingScaleDescriptor = Readonly<{
   /** 允许的位置或视觉通道尺度族 */
   family: 'position' | 'channel';
   /** 可选的精确尺度类型限制 */
@@ -17,20 +17,14 @@ type ChartEncodingScaleConsumer = Readonly<{
   }>;
 }>;
 
-/** exact recipe 中一个普通字段 slot 允许的 mapping 能力 */
-export type ChartEncodingFieldConsumer<TSlot extends string = string> = Readonly<{
+/** 精确配方中单个字段槽位的映射能力描述符 */
+export type ChartEncodingSlotDescriptor<TSlot extends string = string> = Readonly<{
   /** 当前 recipe 中被消费的字段映射槽位 */
   slot: TSlot;
   /** 该槽位要求的输出字段类型 */
   outputType?: FieldMeasurementType;
   /** 该槽位允许连接的尺度能力 */
-  scale?: ChartEncodingScaleConsumer;
-}>;
-
-/** 已验证比例尺操作的类型信息 */
-export type CanonicalScaleSource = Readonly<{
-  /** 已验证的比例尺操作类型 */
-  type: string;
+  scale?: ChartEncodingScaleDescriptor;
 }>;
 
 /** 聚合映射生成的数据操作与输出字段 */

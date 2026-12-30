@@ -9,7 +9,7 @@ import { STANDARD_NAMESPACE } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
 import type { CollectionIndexStyleSchema } from '../_index';
-import { CollectionIndexOptionsSchema } from '../_index';
+import { CollectionIndexConfigSchema } from '../_index';
 import { CollectionCellIdMode, CollectionIndexPosition, StandardCollectionType } from '../constants';
 
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
@@ -74,7 +74,7 @@ const ArrayBaseSchema = CompositeBaseSchema.extend({
     .optional()
     .describe('JSON array rendered recursively without inferred cell ids; mutually exclusive with items.'),
   label: NodeSchema.shape.label,
-  index: union([boolean(), CollectionIndexOptionsSchema])
+  index: union([boolean(), CollectionIndexConfigSchema])
     .default(false)
     .describe('False hides indices; true or an object enables the index strip.'),
   layout: ArrayLayoutSchema.optional(),
@@ -162,7 +162,7 @@ export const ArraySchema: typeof ArraySourcesSchema &
 type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
 
 /** 启用数组外置索引带时的配置类型，包含放置位置、文本样式及自动编号或显式标签设置 */
-export type IRArrayIndexOptions = input<typeof CollectionIndexOptionsSchema>;
+export type IRArrayIndex = input<typeof CollectionIndexConfigSchema>;
 
 /** 数组外置索引文本的样式覆盖类型，仅作用于索引文本而不受单元格样式影响 */
 export type IRArrayIndexStyle = input<typeof CollectionIndexStyleSchema>;

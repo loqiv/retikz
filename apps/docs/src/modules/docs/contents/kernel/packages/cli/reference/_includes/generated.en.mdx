@@ -161,12 +161,12 @@ export interface PrepareDiagramOptions {
 
 <ApiTable>
 
-| Member     | Type                | Default | Description                                     |
-| ---------- | ------------------- | ------- | ----------------------------------------------- |
-| `measurer` | `TextMeasurerKind`  | —       | Active text measurer identifier                 |
-| `scene`    | `Scene`             | —       | Renderer-agnostic Scene produced by compilation |
-| `theme`    | `ThemeMode`         | —       | Effective theme mode                            |
-| `warnings` | `Array<Diagnostic>` | —       | Structured warnings emitted during compilation  |
+| Member     | Type                   | Default | Description                                     |
+| ---------- | ---------------------- | ------- | ----------------------------------------------- |
+| `measurer` | `TextMeasurerKind`     | —       | Active text measurer identifier                 |
+| `scene`    | `Scene`                | —       | Renderer-agnostic Scene produced by compilation |
+| `theme`    | `ThemeMode`            | —       | Effective theme mode                            |
+| `warnings` | `Array<CliDiagnostic>` | —       | Structured warnings emitted during compilation  |
 
 </ApiTable>
 
@@ -177,7 +177,7 @@ export interface PrepareDiagramOptions {
 ```ts
 export interface PreparedDiagram {
   scene: Scene;
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
   theme: ThemeMode;
   measurer: TextMeasurerKind;
 }
@@ -195,11 +195,11 @@ export interface PreparedDiagram {
 
 <ApiTable>
 
-| Member      | Type                | Default | Description                                  |
-| ----------- | ------------------- | ------- | -------------------------------------------- |
-| `content`   | `string`            | —       | Complete SVG markup                          |
-| `mediaType` | `'image/svg+xml'`   | —       | Output media type                            |
-| `warnings`  | `Array<Diagnostic>` | —       | Fallback warnings collected during rendering |
+| Member      | Type                   | Default | Description                                  |
+| ----------- | ---------------------- | ------- | -------------------------------------------- |
+| `content`   | `string`               | —       | Complete SVG markup                          |
+| `mediaType` | `'image/svg+xml'`      | —       | Output media type                            |
+| `warnings`  | `Array<CliDiagnostic>` | —       | Fallback warnings collected during rendering |
 
 </ApiTable>
 
@@ -211,7 +211,7 @@ export interface PreparedDiagram {
 export interface RenderedSvg {
   mediaType: 'image/svg+xml';
   content: string;
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
 }
 ```
 
@@ -227,11 +227,11 @@ export interface RenderedSvg {
 
 <ApiTable>
 
-| Member      | Type                | Default | Description                                  |
-| ----------- | ------------------- | ------- | -------------------------------------------- |
-| `content`   | `Uint8Array`        | —       | Encoded PNG binary payload                   |
-| `mediaType` | `'image/png'`       | —       | Output media type                            |
-| `warnings`  | `Array<Diagnostic>` | —       | Fallback warnings collected during rendering |
+| Member      | Type                   | Default | Description                                  |
+| ----------- | ---------------------- | ------- | -------------------------------------------- |
+| `content`   | `Uint8Array`           | —       | Encoded PNG binary payload                   |
+| `mediaType` | `'image/png'`          | —       | Output media type                            |
+| `warnings`  | `Array<CliDiagnostic>` | —       | Fallback warnings collected during rendering |
 
 </ApiTable>
 
@@ -243,7 +243,7 @@ export interface RenderedSvg {
 export interface RenderedPng {
   mediaType: 'image/png';
   content: Uint8Array;
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
 }
 ```
 
@@ -687,7 +687,7 @@ export interface SchemaBatchEntry {
 
 ## Diagnostics and errors
 
-#### <ApiSourceLink label={"Diagnostic"} path={"packages/\_tooling/cli/src/core/error.ts"} startLine={5}>Diagnostic</ApiSourceLink>
+#### <ApiSourceLink label={"CliDiagnostic"} path={"packages/\_tooling/cli/src/core/error.ts"} startLine={5}>CliDiagnostic</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -709,7 +709,7 @@ export interface SchemaBatchEntry {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export interface Diagnostic {
+export interface CliDiagnostic {
   code: string;
   message: string;
   path?: string;
@@ -777,11 +777,11 @@ export type RetikzCliErrorCode = ValueOf<typeof RetikzCliErrorCode>;
 
 <ApiTable>
 
-| Member                  | Type                        | Default | Description                                              |
-| ----------------------- | --------------------------- | ------- | -------------------------------------------------------- |
-| `readonly diagnostics?` | `ReadonlyArray<Diagnostic>` | —       | Structured diagnostics for input or compilation failures |
-| `readonly exitCode?`    | `number`                    | —       | Corresponding process exit code                          |
-| `readonly receiptCode?` | `string`                    | —       | Short error code for machine receipts                    |
+| Member                  | Type                           | Default | Description                                              |
+| ----------------------- | ------------------------------ | ------- | -------------------------------------------------------- |
+| `readonly diagnostics?` | `ReadonlyArray<CliDiagnostic>` | —       | Structured diagnostics for input or compilation failures |
+| `readonly exitCode?`    | `number`                       | —       | Corresponding process exit code                          |
+| `readonly receiptCode?` | `string`                       | —       | Short error code for machine receipts                    |
 
 </ApiTable>
 
@@ -791,7 +791,7 @@ export type RetikzCliErrorCode = ValueOf<typeof RetikzCliErrorCode>;
 
 ```ts
 export type RetikzCliErrorDetails = Readonly<{
-  diagnostics?: ReadonlyArray<Diagnostic>;
+  diagnostics?: ReadonlyArray<CliDiagnostic>;
   exitCode?: number;
   receiptCode?: string;
 }>;

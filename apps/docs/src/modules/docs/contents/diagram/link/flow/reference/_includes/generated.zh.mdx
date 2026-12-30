@@ -1774,7 +1774,7 @@ export type FlowEdgesProps = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const flowDiagram: (input: FlowDiagramOptions) => InputEmbed<FlowDiagramOptions>;
+export declare const flowDiagram: (options: FlowDiagramOptions) => InputEmbed<FlowDiagramOptions>;
 
 export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions;
 ```
@@ -2094,7 +2094,7 @@ export type FlowEndpointTarget = ZodInfer<typeof FlowEndpointTargetSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowLayoutEndpoint"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={409}>FlowLayoutEndpoint</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFlowEndpoint"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={409}>CanonicalFlowEndpoint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2116,7 +2116,7 @@ export type FlowEndpointTarget = ZodInfer<typeof FlowEndpointTargetSchema>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type FlowLayoutEndpoint = Readonly<{
+export type CanonicalFlowEndpoint = Readonly<{
   id: string;
   overlap: 'allow' | 'separate';
   side?: Side;
@@ -2185,9 +2185,9 @@ export type FlowLayoutLabelPlacement = Readonly<Omit<IRPathLabel, 'text' | 'text
 | `readonly direction`       | `FlowEdgeDirection`        | —      | 已解析的语义箭头方向                             |
 | `readonly labelPlacement?` | `FlowLayoutLabelPlacement` | —      | 完整标签对象的几何定位配置；紧凑文本标签省略此项 |
 | `readonly labelSize?`      | `FlowLayoutSize`           | —      | 测量得到的关系标签尺寸；无标签时省略             |
-| `readonly routing`         | `FlowLayoutRouting`        | —      | 已补全参数的有效路由配置                         |
-| `readonly source`          | `FlowLayoutEndpoint`       | —      | 起点实体或分组的连接约束                         |
-| `readonly target`          | `FlowLayoutEndpoint`       | —      | 终点实体或分组的连接约束                         |
+| `readonly routing`         | `CanonicalFlowRouting`     | —      | 已补全参数的有效路由配置                         |
+| `readonly source`          | `CanonicalFlowEndpoint`    | —      | 起点实体或分组的连接约束                         |
+| `readonly target`          | `CanonicalFlowEndpoint`    | —      | 终点实体或分组的连接约束                         |
 
 </ApiTable>
 
@@ -2197,10 +2197,10 @@ export type FlowLayoutLabelPlacement = Readonly<Omit<IRPathLabel, 'text' | 'text
 
 ```ts
 export type InputFlowLayoutEdge = Readonly<{
-  source: FlowLayoutEndpoint;
-  target: FlowLayoutEndpoint;
+  source: CanonicalFlowEndpoint;
+  target: CanonicalFlowEndpoint;
   direction: FlowEdgeDirection;
-  routing: FlowLayoutRouting;
+  routing: CanonicalFlowRouting;
   labelSize?: FlowLayoutSize;
   labelPlacement?: FlowLayoutLabelPlacement;
 }>;
@@ -2392,10 +2392,10 @@ export type FlowLayoutRoute =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowLayoutRouting"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={116}>FlowLayoutRouting</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFlowRouting"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={116}>CanonicalFlowRouting</ApiSourceLink>
 
 ```ts
-export type FlowLayoutRouting =
+export type CanonicalFlowRouting =
   | FlowSmoothRouting
   | FlowBezierRouting
   | Readonly<{

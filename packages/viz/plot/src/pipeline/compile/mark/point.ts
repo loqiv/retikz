@@ -7,7 +7,6 @@ import type { InputMarkInstance } from '../../../providers';
 import { expandMarkInstances, formatMarkInstanceKey, mapMarkRoles, readRoleValues } from '../../../providers';
 import { assertFixedRolesMapped, projectRoleAnchor } from '../../../resolve';
 import type { IRPlotPointMark } from '../../../schemas';
-import { MarkOrientationKind } from '../../../schemas';
 import { isDimensionRole } from '../../../shared';
 import type { CompiledPointItem, CompiledPointMark, MarkCompileContext } from './types';
 
@@ -19,20 +18,21 @@ export const compilePointMark = (
   ctx?: MarkCompileContext,
 ): CompiledPointMark | null => {
   const orientation = mark.properties?.orientation;
+  const coordinateOrientation = typeof orientation === 'object' ? orientation : undefined;
   const orientationRole =
-    orientation?.kind === MarkOrientationKind.Coordinate && isDimensionRole(orientation.role)
-      ? orientation.role
+    coordinateOrientation !== undefined && isDimensionRole(coordinateOrientation.role)
+      ? coordinateOrientation.role
       : undefined;
-  if (orientation?.kind === MarkOrientationKind.Coordinate) {
+  if (coordinateOrientation !== undefined) {
     const roleCapability = orientationRole !== undefined ? frame.roles[orientationRole] : undefined;
     if (orientationRole === undefined || roleCapability === undefined) {
       throw new RetikzPlotError(
-        `PointMark orientation role "${orientation.role}" is not supported by coordinate "${frame.type}"`,
+        `PointMark orientation role "${coordinateOrientation.role}" is not supported by coordinate "${frame.type}"`,
       );
     }
     if (!roleCapability.tangentAt) {
       throw new RetikzPlotError(
-        `PointMark orientation role "${orientation.role}" requires frame.roles.${orientation.role}.tangentAt on coordinate "${frame.type}"`,
+        `PointMark orientation role "${coordinateOrientation.role}" requires frame.roles.${coordinateOrientation.role}.tangentAt on coordinate "${frame.type}"`,
       );
     }
   }

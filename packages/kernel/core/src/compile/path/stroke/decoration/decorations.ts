@@ -16,7 +16,7 @@ import type {
   StrokePathLayout,
 } from '../types';
 import { placeEndpointArrow } from './endpoint-contact';
-import type { EndpointArrowSpecs, StrokeEndpointPlacements } from './endpoint-contact';
+import type { CompiledEndpointArrows, StrokeEndpointPlacements } from './endpoint-contact';
 import { emitMarkPrimitives, emitLocalMarkVisual, bindMarkVisual, placeMarkPrimitives, placeStrokeMark } from './marks';
 import { calculateEndpointArrowContact, emitEndpointArrowMark } from './shrink';
 
@@ -96,7 +96,7 @@ export const emitStrokeArrows = (
   prepared?: PreparedStrokePathEmit['arrows'],
 ) => {
   const slots: NonNullable<PreparedStrokePathEmit['arrows']> = {};
-  const specs: EndpointArrowSpecs = {};
+  const arrows: CompiledEndpointArrows = {};
   for (const endpoint of ['start', 'end'] as const) {
     const bound = endpointResolutionOf(resolution, endpoint);
     if (bound === undefined) continue;
@@ -107,16 +107,16 @@ export const emitStrokeArrows = (
         providerKey: `arrow:${bound.binding.mark.shape}`,
       });
     slots[endpoint] = { content };
-    const spec = placeEndpointArrow(
+    const arrow = placeEndpointArrow(
       emitEndpointArrowMark(bound.binding, bound.arrow.endpointOverlap ?? 0, content),
       contacts[endpoint],
     );
-    if (spec !== undefined) {
-      if (endpoint === 'start') specs.arrowStart = spec;
-      else specs.arrowEnd = spec;
+    if (arrow !== undefined) {
+      if (endpoint === 'start') arrows.arrowStart = arrow;
+      else arrows.arrowEnd = arrow;
     }
   }
-  return { slots, specs };
+  return { slots, arrows };
 };
 
 /** 复用标记内容或整体输出，补齐宿主外观与放置 */

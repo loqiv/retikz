@@ -19,7 +19,7 @@ import {
 } from '../../shared';
 import { applyPrimitiveParticipation } from '../_shared';
 import type { SubtreeOutputContribution } from '../subtree';
-import type { CompositeOutputContext, CompositeOutputTarget } from './types';
+import type { CompositeOutputMaterializeContext, CompositeOutputTarget } from './types';
 
 /** 将试编译内的出现位置重定位到最终重放位置，保留内部展开后缀 */
 const replayOccurrence = (
@@ -38,7 +38,7 @@ const replayOccurrence = (
 
 /** 消费已预检的重放事务并应用放置变换与裁剪，同步提交图元、引用几何、边界、资源、诊断及领域产物；继承默认值或主题不匹配时抛出契约错误 */
 export const commitCompositeReplay = (
-  { execution, prepared: preparedOutputs }: Pick<CompositeOutputContext, 'execution' | 'prepared'>,
+  { execution, prepared: preparedOutputs }: Pick<CompositeOutputMaterializeContext, 'execution' | 'prepared'>,
   output: Extract<CompositeRuntimeOutputChild, { kind: 'replay' }>,
   outputIndex: number,
   target: CompositeOutputTarget,

@@ -10,7 +10,7 @@ import type {
 import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
-import type { IRPlot, PlotsLoweringOptions, PlotLineageOptions, PlotLineageRun, PreparedPlotData } from '@retikz/plot';
+import type { IRPlot, PlotLowerOptions, PlotLineageOptions, PlotLineageRun, PreparedPlotData } from '@retikz/plot';
 import type {
   InputPlotCoordinate,
   InputPlotEmbed,
@@ -61,7 +61,7 @@ void plotStandalonePropKeysCheck;
 export type PlotCommonProps = PlotStandaloneProps &
   InputPlotPanel &
   Pick<IRPlot, 'width' | 'height'> &
-  PlotsLoweringOptions & {
+  PlotLowerOptions & {
     /** 根级数据执行配置；`spec` 已声明时不能重复提供 */
     dataExecution?: IRPlot['dataExecution'];
   };

@@ -55,14 +55,14 @@ const assertJsonSafeLeaves = (value: unknown, path: string): void => {
   throw new RetikzTableError(`table: presentation output at ${path} must be JSON-serializable`);
 };
 
-const EMPTY_PRESENTATION_OPTIONS = Object.freeze({});
+const EMPTY_PRESENTATION_PARAMS = Object.freeze({});
 
-/** 通过单元格呈现器注册表将格式化后的标量值转换为 Core 内容子节点；呈现器未注册、选项校验失败或执行失败时抛出错误 */
+/** 通过单元格呈现器注册表将格式化后的标量值转换为 Core 内容子节点；呈现器未注册、参数校验失败或执行失败时抛出错误 */
 export const presentCellValue = (
   input: InputCellPresentation,
   presentation: DeepReadonly<IRTablePresentationReference>,
   registry: ReadonlyMap<string, AnyCellPresentationDefinition>,
-  optionsCache?: Map<string, WeakMap<object, unknown>>,
+  paramsCache?: Map<string, WeakMap<object, unknown>>,
 ): IRChild => {
   const name = presentation.name;
   const cellLabel =
@@ -73,24 +73,24 @@ export const presentCellValue = (
 
   try {
     const definition = requireCellPresentationDefinition(name, registry);
-    const rawOptions = presentation.options ?? EMPTY_PRESENTATION_OPTIONS;
-    let parsedOptions: unknown;
-    if (optionsCache !== undefined) {
-      let byOptions = optionsCache.get(name);
-      if (byOptions === undefined) {
-        byOptions = new WeakMap();
-        optionsCache.set(name, byOptions);
+    const rawParams = presentation.params ?? EMPTY_PRESENTATION_PARAMS;
+    let parsedParams: unknown;
+    if (paramsCache !== undefined) {
+      let byParams = paramsCache.get(name);
+      if (byParams === undefined) {
+        byParams = new WeakMap();
+        paramsCache.set(name, byParams);
       }
-      if (byOptions.has(rawOptions)) {
-        parsedOptions = byOptions.get(rawOptions);
+      if (byParams.has(rawParams)) {
+        parsedParams = byParams.get(rawParams);
       } else {
-        parsedOptions = definition.optionsSchema.parse(rawOptions);
-        byOptions.set(rawOptions, parsedOptions);
+        parsedParams = definition.paramsSchema.parse(rawParams);
+        byParams.set(rawParams, parsedParams);
       }
     } else {
-      parsedOptions = definition.optionsSchema.parse(rawOptions);
+      parsedParams = definition.paramsSchema.parse(rawParams);
     }
-    const output = definition.present(input, parsedOptions as never);
+    const output = definition.present(input, parsedParams as never);
     if (name === BuiltinTableCellPresentation.Text) return output;
 
     assertPlainDataContainers(output, 'presentationOutput');

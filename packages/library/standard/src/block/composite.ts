@@ -12,10 +12,10 @@ import { blockFieldShapeProvider } from './field-shape';
 import { prepareBlock, layoutBlock, composeBlock } from './pipeline';
 import type { BlockLayoutOutput, BlockStructure } from './pipeline';
 import { BlockPartSchema } from './schema';
-import type { BlockPart, BlockTextOptions, IRBlock } from './schema';
+import type { BlockPart, InputBlockTextConfig, IRBlock } from './schema';
 
 /** 递归移除文本配置及其嵌套样式、字体和布局对象中值为 `undefined` 的字段 */
-const sparseText = <TText extends BlockTextOptions>(input: TText): TText => {
+const sparseText = <TText extends InputBlockTextConfig>(input: TText): TText => {
   const text = mergeDefinedProperties([input]) as TText;
   if (text.style) {
     text.style = mergeDefinedProperties([text.style]);
