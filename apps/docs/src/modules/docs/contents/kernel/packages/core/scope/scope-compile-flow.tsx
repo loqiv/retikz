@@ -16,7 +16,7 @@ export type ScopeCompileFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 compileScope 的 layout 三步切片、emit 裁剪与分组属性组装及 prepared 命中语义 */

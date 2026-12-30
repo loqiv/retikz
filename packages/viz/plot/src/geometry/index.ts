@@ -1,4 +1,4 @@
 export * from './axis';
-export * from './coordinate';
 export * from './jitter';
+export * from './math';
 export * from './projection';

@@ -45,13 +45,7 @@ export const layoutTree: TreeComposite['layout'] = ({ root, emptyNode, scope, la
   const horizontal = layout.direction === 'right' || layout.direction === 'left';
   const reverse = layout.direction === 'up' || layout.direction === 'left';
   const isContribution = request.kind === 'contribution';
-  const scopedContext =
-    scope.theme === undefined && scope.defaults === undefined
-      ? context
-      : context.withScope({
-          ...(scope.theme === undefined ? {} : { theme: scope.theme }),
-          ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
-        });
+  const scopedContext = scope.defaults === undefined ? context : context.withScope({ defaults: scope.defaults });
   const levels: Array<number> = [];
   const placed: Array<{ measured: MeasuredTreeItem; x: number; y: number }> = [];
   const explicitIds = new Set<string>();

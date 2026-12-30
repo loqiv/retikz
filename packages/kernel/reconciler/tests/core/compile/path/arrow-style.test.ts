@@ -23,7 +23,7 @@ describe('箭头有效样式', () => {
     });
   });
 
-  it('Scope 主色覆盖公共与端点颜色，保留端点具体 paint', () => {
+  it('显式箭头颜色优先于 Scope 主色，未设颜色时继承 Scope 主色，具体填充仍优先', () => {
     const scene = compileTestResult({
       type: 'scene',
       version: 1,
@@ -46,13 +46,14 @@ describe('箭头有效样式', () => {
     }).scene;
     const group = scene.primitives[0];
     const path = findPathPrim(group.type === 'group' ? group.children : scene.primitives);
-    expect(path.arrowStart?.marker[0]).toMatchObject({ fill: 'blue' });
+    expect(path.arrowStart?.marker[0]).toMatchObject({ fill: 'purple' });
     expect(path.arrowEnd?.marker[0]).toMatchObject({ fill: 'orange' });
   });
 
-  it('Path 主色覆盖 mark 主色，具体填充仍然优先', () => {
-    const style = { color: 'blue', stroke: 'red' };
-    expect(compileArrow({ color: 'green' }, style)[0]).toMatchObject({ fill: 'blue' });
+  it('显式 mark 主色优先于 Path 主色，具体填充仍然优先，未设 mark 主色时继承 Path 主色', () => {
+    const style = { color: 'blue' as const, stroke: 'red' as const };
+    expect(compileArrow({}, style)[0]).toMatchObject({ fill: 'blue' });
+    expect(compileArrow({ color: 'green' }, style)[0]).toMatchObject({ fill: 'green' });
     expect(compileArrow({ color: 'green', fill: 'orange' }, style)[0]).toMatchObject({ fill: 'orange' });
     expect(compileArrow({ color: 'green' }, { stroke: 'red' })[0]).toMatchObject({ fill: 'green' });
   });

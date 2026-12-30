@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { BuiltinShape } from '@retikz/core';
 import { Plot, PlotScale, PointMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -15,7 +16,7 @@ export type BuiltinLabelPreviewValues = {
   /** 是否绘制引线 */
   labelPin: boolean;
   /** 标签文字颜色 */
-  labelTextColor: string;
+  labelTextColor: CssColorValue;
 };
 
 /** 固定节点主体，只改变外侧标签 */

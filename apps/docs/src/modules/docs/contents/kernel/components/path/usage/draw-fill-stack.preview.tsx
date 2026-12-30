@@ -1,12 +1,13 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import { DrawWay } from '@retikz/vanilla';
 
 /** 图形参数 */
 export type DrawFillStackPreviewValues = {
   zIndexA: number;
-  fillA: string;
+  fillA: CssColorValue;
   fillOpacity: number;
-  fillB: string;
+  fillB: CssColorValue;
 };
 
 /** 绘制示例图形 */

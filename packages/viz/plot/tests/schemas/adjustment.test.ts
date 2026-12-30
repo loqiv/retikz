@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { CustomPositionAdjustmentSchema, PointMarkSchema } from '../../src/schemas';
+import { CustomAdjustmentSchema, PointMarkSchema } from '../../src/schemas';
 
 const point = { type: 'point', encodings: { position: { x: { field: 'category' }, y: { field: 'value' } } } };
 
-describe('PositionAdjustmentOperationSchema 扩展与联合边界', () => {
+describe('AdjustmentOperationSchema 扩展与联合边界', () => {
   it('内置 jitter 非法比率与多余字段仍走精确 schema 校验，不被自定义操作吞掉', () => {
     expect(
       PointMarkSchema.safeParse({
@@ -36,7 +36,7 @@ describe('PositionAdjustmentOperationSchema 扩展与联合边界', () => {
   });
 
   it('自定义操作的嵌套非 JSON 叶子定位到实际字段路径', () => {
-    const result = CustomPositionAdjustmentSchema.safeParse({
+    const result = CustomAdjustmentSchema.safeParse({
       kind: 'screen-nudge',
       payload: { nested: [0, { bad: BigInt(1) }] },
     });

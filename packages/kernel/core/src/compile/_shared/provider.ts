@@ -2,12 +2,7 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 
 import type { PathPrimitiveAppearance, ScenePrimitive } from '../../contract';
-import {
-  guardProviderOutput,
-  createContractViolationError,
-  isContractViolationError,
-  isFatalProbeError,
-} from '../../resolve';
+import { guardProviderOutput, createContractViolationError, isFatalProbeError } from '../../resolve';
 
 const ARROW_FIELDS = ['arrowStart', 'arrowEnd'] as const;
 
@@ -155,7 +150,7 @@ export const snapshotProviderPosition = (owner: string | (() => string), value: 
     const [x, y] = value;
     if (Number.isFinite(x) && Number.isFinite(y)) return [x, y];
   } catch (cause) {
-    if (isContractViolationError(cause) || isFatalProbeError(cause)) throw cause;
+    if (isFatalProbeError(cause)) throw cause;
     const label = typeof owner === 'function' ? owner() : owner;
     throw createContractViolationError(`${label} output validation failed.`, { cause });
   }

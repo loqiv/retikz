@@ -192,7 +192,7 @@ export type SchemaRegistryEntry = {
   localizations?: Partial<Record<'zh' | 'en', SchemaRegistryLocalization>>;
 };
 
-const ThemeSchema = IR.SceneSchema.shape.theme.unwrap();
+const ThemeSchema = IR.ThemeSchema;
 const ViewBoxSchema = IR.SceneSchema.shape.viewBox.unwrap();
 const CompositeNodeSchema = (
   IR.ChildSchema as unknown as { unwrap: () => { options: readonly [z.ZodType, z.ZodType] } }
@@ -201,7 +201,7 @@ const TransformSchema = IR.ScopePropertiesSchema.shape.transforms.unwrap().eleme
 const ScopePositionSchema = IR.ScopePropertiesSchema.shape.position.unwrap();
 const ScopeAnchorPositionSchema = ScopePositionSchema.options[1];
 const ScopeSelfPointSchema = ScopeAnchorPositionSchema.shape.selfAnchor.unwrap();
-const ScopeDefaultsSchema = IR.ScopePropertiesSchema.shape.defaults.unwrap();
+const ScopeDefaultsSchema = IR.ScopeDefaultsSchema;
 const RectClipSchema = IR.ClipSchema.options[0];
 const NodeStyleSchema = IR.NodeSchema.shape.style.unwrap();
 const NodePositionSchema = IR.NodeSchema.shape.position.unwrap();
@@ -613,10 +613,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
 
     localizations: {
       zh: {
-        description: 'Scene 或 Scope 的稀疏 Theme 环境选择；name 与 mode 分别继承',
+        description: 'Scene 全局抽象 Theme 配置，包含外部主题名、明暗模式与内联 Token 覆盖',
         descriptions: {
-          name: '显式主题名称；省略时继承外层值，根级省略时使用 owner 默认 baseline',
-          mode: '明暗环境：light 或 dark；省略时继承外层值',
+          name: '引用的外部主题定义名称；省略时使用默认内置基线',
+          mode: '明暗模式：light 或 dark；省略时默认为 light',
+          tokens: '内联默认态（浅色）抽象视觉 Token 稀疏覆盖',
+          dark: '暗色模式（mode: "dark"）下叠加的抽象视觉 Token 稀疏覆盖',
         },
       },
     },
@@ -732,6 +734,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'ScopeSelfPoint',
     url: '/kernel/components/scope/reference#scopeselfpointschema',
   },
+  PositionDefaultSchema: {
+    schema: IR.PositionDefaultSchema,
+    label: 'PositionDefault',
+  },
   NodeDefaultSchema: {
     schema: IR.NodeDefaultSchema,
     label: 'NodeDefault',
@@ -745,6 +751,14 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   PathDefaultSchema: {
     schema: IR.PathDefaultSchema,
     label: 'PathDefault',
+  },
+  PathMarkDefaultSchema: {
+    schema: IR.PathMarkDefaultSchema,
+    label: 'PathMarkDefault',
+  },
+  StyleDefaultsSchema: {
+    schema: IR.StyleDefaultsSchema,
+    label: 'StyleDefaults',
   },
   NodeLabelDefaultSchema: {
     schema: IR.NodeLabelDefaultSchema,
@@ -2345,15 +2359,15 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'MarkPlacement',
     url: '/viz/plot/mark#markplacementschema',
   },
-  PositionAdjustmentOperationSchema: {
-    schema: IRPlot.PositionAdjustmentOperationSchema,
-    label: 'PositionAdjustmentOperation',
-    url: '/viz/plot/mark#positionadjustmentoperationschema',
+  AdjustmentOperationSchema: {
+    schema: IRPlot.AdjustmentOperationSchema,
+    label: 'AdjustmentOperation',
+    url: '/viz/plot/mark#adjustmentoperationschema',
   },
-  JitterPositionAdjustmentSchema: {
-    schema: IRPlot.JitterPositionAdjustmentSchema,
-    label: 'JitterPositionAdjustment',
-    url: '/viz/plot/mark#jitterpositionadjustmentschema',
+  JitterAdjustmentSchema: {
+    schema: IRPlot.JitterAdjustmentSchema,
+    label: 'JitterAdjustment',
+    url: '/viz/plot/mark#jitteradjustmentschema',
   },
   PlotRandomDistributionSchema: {
     schema: IRPlot.PlotRandomDistributionSchema,
@@ -2365,10 +2379,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'JitterRatioSpan',
     url: '/viz/plot/mark#jitterratiospanschema',
   },
-  CustomPositionAdjustmentSchema: {
-    schema: IRPlot.CustomPositionAdjustmentSchema,
-    label: 'CustomPositionAdjustment',
-    url: '/viz/plot/mark#custompositionadjustmentschema',
+  CustomAdjustmentSchema: {
+    schema: IRPlot.CustomAdjustmentSchema,
+    label: 'CustomAdjustment',
+    url: '/viz/plot/mark#customadjustmentschema',
   },
   AnchorIdSchema: {
     schema: IRPlot.AnchorIdSchema,

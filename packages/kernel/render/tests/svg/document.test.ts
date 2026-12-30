@@ -44,7 +44,7 @@ describe('buildSvgDocument — viewBox 格式化', () => {
 });
 
 describe('buildSvgDocument', () => {
-  it('默认字体写入根属性，省略时不强制；空场景不含 <defs>', () => {
+  it('空场景不强制写入根字体与 <defs>', () => {
     const empty: Scene = { resources: { paints: [], clips: [] }, animations: [], primitives: [], layout };
     const doc = buildSvgDocument(empty, { idPrefix: 'd1' });
 
@@ -52,11 +52,7 @@ describe('buildSvgDocument', () => {
     expect(doc.attrs.viewBox).toBe('0 0 10 10');
     expect(doc.attrs).not.toHaveProperty('font-family');
     expect(childByTag(doc, 'defs')).toBeUndefined();
-
-    expect(buildSvgDocument(empty, { idPrefix: 'font', defaultFontFamily: 'serif' }).attrs['font-family']).toBe(
-      'serif',
-    );
-    expect(renderToSvgString(empty, { idPrefix: 'font', defaultFontFamily: 'serif' })).toContain('font-family="serif"');
+    expect(renderToSvgString(empty, { idPrefix: 'd1' })).not.toContain('font-family');
   });
 
   it('将箭头两端放置在所属路径容器中', () => {
@@ -121,5 +117,41 @@ describe('buildSvgDocument', () => {
     expect(id).toMatch(/^[A-Za-z_][A-Za-z0-9_-]*$/);
     expect(safeOut).toContain(`url(#${id})`);
     expect(safeOut).not.toContain(unsafePrefix);
+  });
+
+  it('序列化快速路径正确转义特殊 XML 属性与文本字符，并保持缩放轴 6 位有效数字语义', () => {
+    const scene: Scene = {
+      animations: [],
+      layout,
+      resources: { paints: [], clips: [] },
+      primitives: [
+        {
+          type: 'group',
+          id: 'g&"<1>',
+          transforms: [{ kind: 'scale', x: 1.234567, y: 0.9999999 }],
+          children: [
+            {
+              type: 'text',
+              x: 10,
+              y: 20,
+              lines: [{ text: 'a < b & c > d' }],
+              fontSize: 12,
+              fontFamily: '"Inter", sans-serif',
+              align: 'start',
+              baseline: 'alphabetic',
+              lineHeight: 14,
+              measuredWidth: 40,
+              measuredHeight: 14,
+            },
+          ],
+        },
+      ],
+    };
+
+    const svg = renderToSvgString(scene, { idPrefix: 'esc' });
+    expect(svg).toContain('data-retikz-id="g&amp;&quot;&lt;1>"');
+    expect(svg).toContain('font-family="&quot;Inter&quot;, sans-serif"');
+    expect(svg).toContain('>a &lt; b &amp; c &gt; d</text>');
+    expect(svg).toContain('transform="scale(1.23457 0.9999999)"');
   });
 });

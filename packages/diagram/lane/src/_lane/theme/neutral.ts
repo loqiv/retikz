@@ -23,7 +23,7 @@ export const getDefaultLaneTheme = (theme: CanonicalTheme): IRLaneDefaults => ({
     },
     description: {
       style: {
-        textColor: theme.colors.semantic.guide,
+        textColor: theme.tokens.color.foreground.muted,
         opacity: 1,
         font: { size: 14, weight: 400 },
       },

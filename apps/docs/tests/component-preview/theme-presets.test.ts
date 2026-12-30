@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 
 import * as corePackage from '@retikz/core';
-import { ThemeMode } from '@retikz/core';
+import { resolveTheme, resolveThemeRegistry, ThemeMode } from '@retikz/core';
 import { resolvePlotTheme } from '@retikz/plot';
 import { resolveTableThemeDefaults } from '@retikz/table';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ import {
   PreviewThemeOptions,
 } from '@/modules/docs/components/component-preview/theme';
 
-import { resolveCoreThemeColors } from '../../../../packages/kernel/core/src/providers';
+const previewCoreThemeRegistry = resolveThemeRegistry(PreviewCoreThemeDefinitions);
 
 describe('文档拥有的主题预设', () => {
   it('发布包不公开命名 Theme，docs 维持四个闭合选择项', () => {
@@ -48,14 +48,9 @@ describe('文档拥有的主题预设', () => {
   });
 
   it.each([ThemeMode.Light, ThemeMode.Dark])('Plot reference definitions 保留关键 Axis 与 shape 视觉值：%s', mode => {
-    const coreByName = new Map(PreviewCoreThemeDefinitions.map(definition => [definition.name, definition]));
-
     for (const definition of PreviewPlotThemeDefinitions) {
-      const core = coreByName.get(definition.name);
-      if (core === undefined) throw new Error(`missing Core definition for ${definition.name}`);
-
-      const colors = resolveCoreThemeColors(mode, core.resolve({ mode }));
-      const resolved = resolvePlotTheme({ name: definition.name, mode, colors }, {}, [definition]);
+      const canonicalTheme = resolveTheme({ name: definition.name, mode }, undefined, previewCoreThemeRegistry);
+      const resolved = resolvePlotTheme(canonicalTheme, {}, [definition]);
 
       expect(resolved.defaults.axis?.line !== false).toBe(definition.name === PreviewTheme.Academic);
 
@@ -63,11 +58,9 @@ describe('文档拥有的主题预设', () => {
         expect(resolved.defaults.axis?.grid).toBe(false);
         expect(resolved.defaults.plotArea?.border).toEqual({ stroke: 'currentColor', strokeWidth: 1, opacity: 1 });
 
-        const sourceOverride = resolvePlotTheme(
-          { name: definition.name, mode, colors },
-          { defaultPlot: { plotArea: { border: false } } },
-          [definition],
-        );
+        const sourceOverride = resolvePlotTheme(canonicalTheme, { defaultPlot: { plotArea: { border: false } } }, [
+          definition,
+        ]);
 
         expect(sourceOverride.defaults.plotArea?.border).toBe(false);
       }
@@ -125,14 +118,10 @@ describe('文档拥有的主题预设', () => {
   });
 
   it.each([ThemeMode.Light, ThemeMode.Dark])('Table reference definitions 保留关键视觉值：%s', mode => {
-    const coreByName = new Map(PreviewCoreThemeDefinitions.map(definition => [definition.name, definition]));
     const tableByName = new Map(PreviewTableThemeDefinitions.map(definition => [definition.name, definition]));
 
-    const themeOf = (style: Exclude<(typeof PreviewTheme)[keyof typeof PreviewTheme], 'default'>) => {
-      const core = coreByName.get(style);
-      if (core === undefined) throw new Error(`missing Core definition for ${style}`);
-      return { name: style, mode, colors: resolveCoreThemeColors(mode, core.resolve({ mode })) };
-    };
+    const themeOf = (style: Exclude<(typeof PreviewTheme)[keyof typeof PreviewTheme], 'default'>) =>
+      resolveTheme({ name: style, mode }, undefined, previewCoreThemeRegistry);
 
     const academic = tableByName.get(PreviewTheme.Academic);
     const vibrant = tableByName.get(PreviewTheme.Vibrant);

@@ -1,25 +1,32 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { ThemeDefinition, ShapeDefinition, ClipDefinition } from '../../contract';
+import type { CanonicalTheme, ClipDefinition, ShapeDefinition } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
-import type { IRScope, IRScopePosition, IRTransform, ScopeBoundingShape, IRAnimationTrack } from '../../schemas';
-import type { CanonicalTheme } from '../../shared';
+import type { IRAnimationTrack, IRScope, IRScopePosition, IRTransform, ScopeBoundingShape } from '../../schemas';
 import type { CanonicalNodeShape } from '../node';
-import type { CanonicalPolarPosition, CanonicalBetweenPosition, CanonicalOffsetPosition } from '../position';
+import type {
+  CanonicalAtPosition,
+  CanonicalBetweenPosition,
+  CanonicalOffsetPosition,
+  CanonicalPolarPosition,
+} from '../position';
 import type { ClipResolution } from '../resource';
-import type { MergedScopeDefaults } from '../style';
+import type { MergedStyleDefaults } from '../style';
 
-/** Scope 向下传递的已确定默认配置与主题 */
+/** Scope 向下传递的已确定默认配置与全局主题（分离 `theme.defaults` 与 Scope 链路覆写） */
 export type CanonicalScopeInheritance = {
-  /** 合并后的子元素默认配置 */
-  defaults: MergedScopeDefaults;
-  /** 当前作用域生效的主题 */
+  /** 合并 `theme.defaults` 与 `scopeDefaults` 后的当前有效子元素默认配置 */
+  defaults: MergedStyleDefaults;
+  /** 仅累积 Scope 链路自身的局部默认覆写（受 `Scope.defaults.reset` 隔离） */
+  scopeDefaults: MergedStyleDefaults;
+  /** 场景全局生效的主题（含不可被 `Scope.defaults.reset` 清空的 `theme.defaults`） */
   theme: CanonicalTheme;
 };
 
 /** 静态默认值及嵌套位置均已补全的作用域变换步骤 */
 export type CanonicalScopeTransformStep =
-  | Required<Extract<IRTransform, { kind: 'rotate' | 'scale' | 'translate' | 'at-translate' }>>
+  | Required<Extract<IRTransform, { kind: 'rotate' | 'scale' | 'translate' }>>
+  | ({ kind: 'at-translate' } & CanonicalAtPosition)
   | ({ kind: 'polar-translate' } & CanonicalPolarPosition)
   | ({ kind: 'offset-translate' } & CanonicalOffsetPosition)
   | ({ kind: 'between-translate' } & CanonicalBetweenPosition);
@@ -63,18 +70,12 @@ export type CanonicalScope = {
 
 /** Scope 确定化所需的能力与继承环境 */
 export type ScopeResolveContext = {
-  /** 方向平移的缺省距离 */
-  nodeDistance: number;
   /** 父作用域环境 */
   parent: CanonicalScopeInheritance;
-  /** 主题能力 */
-  themeRegistry: ProviderRegistry<ThemeDefinition>;
   /** 包络查询能力 */
   shapeRegistry: ProviderRegistry<ShapeDefinition>;
   /** 裁剪能力 */
   clipRegistry: ProviderRegistry<ClipDefinition>;
   /** 声明来源 */
   irPath: PropertyPath;
-  /** 主题错误定位 */
-  themePath?: string;
 };

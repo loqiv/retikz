@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { definePattern } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
@@ -12,7 +13,7 @@ export type CustomPatternSizePreviewValues = {
   background: 'transparent' | '#fef3c7' | '#0f172a';
   size: number;
   rotation: number;
-  color: string;
+  color: CssColorValue;
 };
 
 /** 绘制示例图形 */

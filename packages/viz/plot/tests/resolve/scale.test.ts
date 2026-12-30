@@ -28,9 +28,9 @@ describe('resolvePositionScale 线性与连续家族', () => {
   it('线性映射坐标与零带宽契约', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 2] }, [], [0, 480]);
 
-    expect(scale.coordinate(0)).toBe(0);
-    expect(scale.coordinate(1)).toBe(240);
-    expect(scale.coordinate(2)).toBe(480);
+    expect(scale.map(0)).toBe(0);
+    expect(scale.map(1)).toBe(240);
+    expect(scale.map(2)).toBe(480);
     expect(scale.bandwidth).toBe(0);
   });
 
@@ -47,32 +47,32 @@ describe('resolvePositionScale 线性与连续家族', () => {
     (_family, operation, values) => {
       const scale = resolvePositionScale(operation, values, [0, 100]);
 
-      expect(scale.coordinate(values[0])).toBeCloseTo(0, 6);
-      expect(scale.coordinate(values.at(-1))).toBeCloseTo(100, 6);
+      expect(scale.map(values[0])).toBeCloseTo(0, 6);
+      expect(scale.map(values.at(-1))).toBeCloseTo(100, 6);
     },
   );
 
   it('退化单值域映射到值域中点', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 480]);
 
-    expect(scale.coordinate(5)).toBe(240);
+    expect(scale.map(5)).toBe(240);
   });
 
   it('空数据回退默认域 [0, 1]', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [], [0, 100]);
 
-    expect(scale.coordinate(0)).toBe(0);
-    expect(scale.coordinate(1)).toBe(100);
+    expect(scale.map(0)).toBe(0);
+    expect(scale.map(1)).toBe(100);
   });
 
   it('nice 开关控制域取整', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7], nice: true }, [], [0, 100]);
 
-    expect(scale.domain()).toEqual([0, 10]);
+    expect(scale.domain).toEqual([0, 10]);
 
     const plain = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7] }, [], [0, 100]);
 
-    expect(plain.domain()).toEqual([0, 9.7]);
+    expect(plain.domain).toEqual([0, 9.7]);
   });
 
   it('clamp 开关控制域外输入钳位', () => {
@@ -82,11 +82,11 @@ describe('resolvePositionScale 线性与连续家族', () => {
       [0, 1],
     );
 
-    expect(clamped.coordinate(20)).toBe(100);
+    expect(clamped.map(20)).toBe(100);
 
     const open = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 10], range: [0, 100] }, [], [0, 1]);
 
-    expect(open.coordinate(20)).toBe(200);
+    expect(open.map(20)).toBe(200);
   });
 
   it('遵循显式值域', () => {
@@ -96,16 +96,16 @@ describe('resolvePositionScale 线性与连续家族', () => {
       [0, 480],
     );
 
-    expect(scale.coordinate(0)).toBe(50);
-    expect(scale.coordinate(10)).toBe(150);
+    expect(scale.map(0)).toBe(50);
+    expect(scale.map(10)).toBe(150);
   });
 
   it('linear 跳过非数值，推断域过滤非数值', () => {
     const pos = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 10] }, [], [0, 100]);
 
-    expect(Number.isNaN(pos.coordinate('5'))).toBe(true);
-    expect(Number.isNaN(pos.coordinate(undefined))).toBe(true);
-    expect(pos.coordinate(5)).toBe(50);
+    expect(Number.isNaN(pos.map('5'))).toBe(true);
+    expect(Number.isNaN(pos.map(undefined))).toBe(true);
+    expect(pos.map(5)).toBe(50);
 
     const inferred = resolvePositionScale(
       { type: 'linear', name: 'x', domainPadding: 0 },
@@ -113,8 +113,8 @@ describe('resolvePositionScale 线性与连续家族', () => {
       [0, 100],
     );
 
-    expect(inferred.coordinate(3)).toBe(0);
-    expect(inferred.coordinate(7)).toBe(100);
+    expect(inferred.map(3)).toBe(0);
+    expect(inferred.map(7)).toBe(100);
   });
 });
 
@@ -135,11 +135,11 @@ describe('resolvePositionScale 域填充单元', () => {
         [],
         fallbackRange,
       );
-      const [rangeStart, rangeEnd] = scale.range();
+      const [rangeStart, rangeEnd] = scale.range;
       const direction = Math.sign(rangeEnd - rangeStart);
 
-      expect(scale.coordinate(lowerValue)).toBeCloseTo(rangeStart + direction * 10, 6);
-      expect(scale.coordinate(upperValue)).toBeCloseTo(rangeEnd - direction * 20, 6);
+      expect(scale.map(lowerValue)).toBeCloseTo(rangeStart + direction * 10, 6);
+      expect(scale.map(upperValue)).toBeCloseTo(rangeEnd - direction * 20, 6);
     },
   );
 
@@ -150,8 +150,8 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.coordinate(10)).toBeCloseTo(0.25, 6);
-    expect(scale.coordinate(20)).toBeCloseTo(99.75, 6);
+    expect(scale.map(10)).toBeCloseTo(0.25, 6);
+    expect(scale.map(20)).toBeCloseTo(99.75, 6);
   });
 
   it('保留显式的源域跨度比率', () => {
@@ -161,7 +161,7 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.domain()).toEqual([7.5, 20]);
+    expect(scale.domain).toEqual([7.5, 20]);
   });
 
   it('值域反转时 lower 与 upper 仍对应定义域端点', () => {
@@ -176,8 +176,8 @@ describe('resolvePositionScale 域填充单元', () => {
       [100, 0],
     );
 
-    expect(scale.coordinate(10)).toBeCloseTo(90, 6);
-    expect(scale.coordinate(20)).toBeCloseTo(20, 6);
+    expect(scale.map(10)).toBeCloseTo(90, 6);
+    expect(scale.map(20)).toBeCloseTo(20, 6);
   });
 
   it('使用显式比例范围而不是坐标回退范围', () => {
@@ -193,14 +193,14 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 500],
     );
 
-    expect(scale.coordinate(0)).toBeCloseTo(60, 6);
-    expect(scale.coordinate(10)).toBeCloseTo(130, 6);
+    expect(scale.map(0)).toBeCloseTo(60, 6);
+    expect(scale.map(10)).toBeCloseTo(130, 6);
   });
 
   it('将零填充保留为折叠范围的无操作', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 }, [], [5, 5]);
 
-    expect(scale.domain()).toEqual([0, 10]);
+    expect(scale.domain).toEqual([0, 10]);
   });
 
   it.each([
@@ -248,7 +248,7 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.domain()).toEqual([3.75, 6.25]);
+    expect(scale.domain).toEqual([3.75, 6.25]);
   });
 
   it('反转域的非负比例尺按比例留白时同时钳位上端至 0，线性比例尺仍允许负向扩展', () => {
@@ -257,21 +257,21 @@ describe('resolvePositionScale 域填充单元', () => {
       [],
       [0, 100],
     );
-    expect(sqrtScale.domain()).toEqual([10, 0]);
+    expect(sqrtScale.domain).toEqual([10, 0]);
 
     const radialScale = resolvePositionScale(
       { type: 'radial', name: 'r', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.2 } },
       [],
       [0, 100],
     );
-    expect(radialScale.domain()).toEqual([10, 0]);
+    expect(radialScale.domain).toEqual([10, 0]);
 
     const linearScale = resolvePositionScale(
       { type: 'linear', name: 'y', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.1 } },
       [],
       [0, 100],
     );
-    expect(linearScale.domain()).toEqual([10, -1]);
+    expect(linearScale.domain).toEqual([10, -1]);
   });
 
   it('先在未限幅的原始映射上反算留白，再对最终定义域取整并限幅', () => {
@@ -288,9 +288,9 @@ describe('resolvePositionScale 域填充单元', () => {
       [0, 100],
     );
 
-    expect(scale.domain()).toEqual([0, 11]);
-    expect(scale.coordinate(-1)).toBe(0);
-    expect(scale.coordinate(12)).toBe(100);
+    expect(scale.domain).toEqual([0, 11]);
+    expect(scale.map(-1)).toBe(0);
+    expect(scale.map(12)).toBe(100);
   });
 });
 
@@ -323,9 +323,9 @@ describe('scaleTicks（契约）', () => {
 describe('resolvePositionScale 波段与点比例尺', () => {
   it('band 坐标中心按顺序等距排列且带宽为正', () => {
     const scale = resolvePositionScale({ type: 'band', name: 'x', domain: ['a', 'b', 'c'] }, [], [0, 300]);
-    const ca = scale.coordinate('a');
-    const cb = scale.coordinate('b');
-    const cc = scale.coordinate('c');
+    const ca = scale.map('a');
+    const cb = scale.map('b');
+    const cc = scale.map('c');
 
     expect(scale.bandwidth).toBeGreaterThan(0);
     expect(ca).toBeLessThan(cb);
@@ -341,7 +341,7 @@ describe('resolvePositionScale 波段与点比例尺', () => {
     );
 
     expect(scale.bandwidth).toBeCloseTo(300, 6);
-    expect(scale.coordinate('only')).toBeCloseTo(150, 6);
+    expect(scale.map('only')).toBeCloseTo(150, 6);
   });
 
   it('band 从值推断域并返回对应刻度与未知类别 NaN', () => {
@@ -349,14 +349,14 @@ describe('resolvePositionScale 波段与点比例尺', () => {
 
     expect(inferred.ticks().values).toEqual(['x', 'y']);
     expect(inferred.ticks().labels).toEqual(['x', 'y']);
-    expect(Number.isNaN(inferred.coordinate('zzz'))).toBe(true);
+    expect(Number.isNaN(inferred.map('zzz'))).toBe(true);
   });
 
   it('point 坐标带宽为零且按序递增', () => {
     const scale = resolvePositionScale({ type: 'point', name: 'x', domain: ['a', 'b'] }, [], [0, 100]);
 
     expect(scale.bandwidth).toBe(0);
-    expect(scale.coordinate('a')).toBeLessThan(scale.coordinate('b'));
+    expect(scale.map('a')).toBeLessThan(scale.map('b'));
   });
 });
 
@@ -367,8 +367,8 @@ describe('resolvePositionScale 时间比例尺（UTC）', () => {
     const pos = resolvePositionScale({ type: 'time', name: 'x', domain: [lo, hi] }, [], [0, 200]);
 
     expect(pos.bandwidth).toBe(0);
-    expect(pos.coordinate('2024-01-02T00:00:00Z')).toBeCloseTo(100, 6);
-    expect(Number.isNaN(pos.coordinate('nope'))).toBe(true);
+    expect(pos.map('2024-01-02T00:00:00Z')).toBeCloseTo(100, 6);
+    expect(Number.isNaN(pos.map('nope'))).toBe(true);
   });
 
   it('UTC 月份边界刻度确定性', () => {
@@ -390,8 +390,8 @@ describe('resolvePositionScale 时间比例尺（UTC）', () => {
       [0, 100],
     );
 
-    expect(pos.coordinate('2024-01-01')).toBeCloseTo(0, 6);
-    expect(pos.coordinate('2024-12-31')).toBeCloseTo(100, 6);
+    expect(pos.map('2024-01-01')).toBeCloseTo(0, 6);
+    expect(pos.map('2024-12-31')).toBeCloseTo(100, 6);
   });
 });
 
@@ -446,9 +446,9 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
     for (const op of ops) {
       const padded = resolvePositionScale(op, [], [0, 100]);
       const resized = rebuildPositionScale(padded, [20, 70]);
-      expect(padded.coordinate(0)).toBeCloseTo(10, 6);
-      expect(resized.coordinate(0)).toBeCloseTo(30, 6);
-      expect(resized.coordinate(100)).toBeCloseTo(60, 6);
+      expect(padded.map(0)).toBeCloseTo(10, 6);
+      expect(resized.map(0)).toBeCloseTo(30, 6);
+      expect(resized.map(100)).toBeCloseTo(60, 6);
     }
   });
 

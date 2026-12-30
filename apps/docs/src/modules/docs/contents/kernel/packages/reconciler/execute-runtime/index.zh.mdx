@@ -3,19 +3,19 @@ title: 执行 / 运行环境
 description: 理解 CompileRuntime 如何把跨次共享配置、单次场景输入与隔离可变状态组织为完整的编译环境
 ---
 
-[执行 / 编译调度](/kernel/packages/reconciler/execute-scheduling)决定了各步骤何时执行，而**运行环境**（<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>）负责给这些步骤提供统一规则、宿主能力与状态容器。其中 `context` 描述编译期间保持只读的配置与服务，`state` 记录遍历和试算过程中产生的中间结果。
+[执行 / 编译调度](/kernel/packages/reconciler/execute-scheduling)决定了各步骤何时执行，而**运行环境**（<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>）负责给这些步骤提供统一规则、宿主能力与状态容器。其中 `env` 描述跨次复用的只读根环境与宿主服务，`context` 描述本次执行及隔离试算的输入上下文，`state` 记录遍历和试算过程中产生的可变中间结果。
 
-## 运行环境全景：CompileContext 与 CompileState
+## 运行环境全景：env、context 与 CompileState
 
-收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读的 <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={204}>`CompileContext`</ApiSourceLink> 与可变的 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink> 两部分：
+收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={33}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读根环境 <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink>、单次执行上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> 与可变状态 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={24}>`CompileState`</ApiSourceLink> 三部分：
 
 <DocColumns cols={2}>
-<DocColumn title="CompileContext" description="编译期间保持只读的规则、宿主服务与单次场景输入">
+<DocColumn title="env & context" description="编译期间保持只读的根环境、宿主服务与单次场景输入">
 
 ```text showLineNumbers={false}
-CompileContext (= Shared & Execution)
-├── SharedCompileContext (会话内跨次复用的配置与宿主)
-└── ExecutionCompileContext (当前场景入口解析出的单次输入)
+env & context
+├── env: SharedCompileEnv (会话内跨次复用的配置与宿主)
+└── context: ExecutionCompileContext (当前场景入口解析出的单次输入)
 ```
 
 </DocColumn>
@@ -23,7 +23,7 @@ CompileContext (= Shared & Execution)
 
 ```text showLineNumbers={false}
 CompileState
-├── execution (单次树遍历独占的名称栈、变换缓存与来源)
+├── execution (单次树遍历独占的名称栈、变换缓存、诊断来源与来源追踪)
 ├── workspace (单次全量、增量单元素或试算独占的工作区)
 └── composite (一次根编译及其全部子试算共享的复合状态)
 ```
@@ -39,18 +39,18 @@ CompileState
 
 <ComponentPreview files="runtime-contract" mode="simple" type="code" />
 
-### CompileContext 的组成
+### env 与 context 的组成
 
-`CompileContext` 把跨次稳定的会话能力与随当前场景变化的单次输入拆成两层：
+`CompileRuntime` 将跨次稳定的只读根环境 `env` 与随当前场景变化的单次输入 `context` 拆成同级两层：
 
 <DocColumns cols={2}>
-<DocColumn title="SharedCompileContext" description="会话内跨次复用的只读配置与宿主服务">
+<DocColumn title="SharedCompileEnv" description="会话内跨次复用的只读配置与宿主服务">
 
 ```text showLineNumbers={false}
-SharedCompileContext
+SharedCompileEnv
 ├── registries (9 类已合并定义表)
 ├── host (measureText / lowerTex)
-├── layout (round / distance / rootFontSize)
+├── layout (round)
 └── limits (maxCompositeDepth / maxClipDepth)
 ```
 
@@ -79,7 +79,7 @@ ExecutionCompileContext
 state.execution
 ├── namespaceStack (作用域名称栈)
 ├── scopeTransformComposer (变换链缓存)
-├── withWarningOccurrence (警告来源栈)
+├── warningOccurrence? (显式只读诊断来源)
 └── provenanceTracker? (可选来源追踪)
 ```
 
@@ -108,41 +108,38 @@ state.composite
 </DocColumn>
 </DocColumns>
 
-## 共享上下文：跨次复用的能力与规则
+## 共享环境：跨次复用的能力与规则
 
-共享上下文 <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> 由入口工厂 <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={107}>`createSharedCompileContext`</ApiSourceLink> 构造，一次性完成参数校验、默认值补齐与注册表合并。若 `precision`、`nodeDistance`、`labelDistance`、`fontSize` 或两个深度上限不合法，会在此直接抛出契约错误，避免错误配置穿透到遍历深处。
+共享环境 <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink> 由入口工厂 <ApiSourceLink label="buildSharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={98}>`buildSharedCompileEnv`</ApiSourceLink> 构造，一次性完成参数校验、默认值补齐与注册表合并。若 `precision` 或两个深度上限不合法，会在此直接抛出契约错误，避免错误配置穿透到遍历深处（默认字号与方向定位间距已归口主题 `theme.tokens.font.size` 与 `defaults.position.distance`）。
 
 ```ts showLineNumbers={false}
-type SharedCompileContext = {
-  registries: CompileContextRegistries;
-  host: CompileContextHost;
-  layout: CompileContextLayout;
-  limits: CompileContextLimits;
-};
+type SharedCompileEnv = Readonly<{
+  registries: CompileEnvRegistries;
+  host: CompileEnvHost;
+  layout: CompileEnvLayout;
+  limits: CompileEnvLimits;
+}>;
 ```
 
-其中 <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={76}>`layout`</ApiSourceLink> 与 <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={84}>`limits`</ApiSourceLink> 结构直接，分别固化默认几何尺度与展开上限，另外两项在下文分别展开：
+其中 <ApiSourceLink label="CompileEnvLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={69}>`layout`</ApiSourceLink> 与 <ApiSourceLink label="CompileEnvLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={75}>`limits`</ApiSourceLink> 结构直接，分别固化默认几何尺度与展开上限，另外两项在下文分别展开：
 
 <DocColumns cols={2}>
-<DocColumn title="CompileContextLayout" description="相对定位与标签默认间距（24 / 12）、根字号与输出舍入">
+<DocColumn title="CompileEnvLayout" description="输出坐标舍入函数（由 precision 生成）">
 
 ```ts showLineNumbers={false}
-type CompileContextLayout = {
-  nodeDistance: number;
-  labelDistance: number;
+type CompileEnvLayout = Readonly<{
   round: (n: number) => number;
-  rootFontSize: number;
-};
+}>;
 ```
 
 </DocColumn>
-<DocColumn title="CompileContextLimits" description="复合嵌套深度上限（默认 32）与裁剪转换遍历上限">
+<DocColumn title="CompileEnvLimits" description="复合嵌套深度上限（默认 32）与裁剪转换遍历上限">
 
 ```ts showLineNumbers={false}
-type CompileContextLimits = {
+type CompileEnvLimits = Readonly<{
   maxCompositeDepth: number;
   maxClipDepth: number;
-};
+}>;
 ```
 
 </DocColumn>
@@ -150,10 +147,10 @@ type CompileContextLimits = {
 
 ### registries：按声明标识查找实现
 
-定义索引集合 <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={46}>`CompileContextRegistries`</ApiSourceLink> 把内置定义与调用方扩展合并为九张只读索引表，遍历时直接按标识查找：
+定义索引集合 <ApiSourceLink label="CompileEnvRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={39}>`CompileEnvRegistries`</ApiSourceLink> 把内置定义与调用方扩展合并为九张只读索引表，遍历时直接按标识查找：
 
 ```ts showLineNumbers={false}
-type CompileContextRegistries = {
+type CompileEnvRegistries = Readonly<{
   shapeRegistry: ReadonlyMap<string, ShapeDefinition>;
   boundaryRegistry: ReadonlyMap<string, BoundaryDefinition>;
   clipRegistry: ReadonlyMap<string, ClipDefinition>;
@@ -163,7 +160,7 @@ type CompileContextRegistries = {
   pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
   compositeRegistry: CompositeRegistry;
   themeRegistry: ReadonlyMap<string, ThemeDefinition>;
-};
+}>;
 ```
 
 - **图形与样式定义**：[`shapeRegistry`](/kernel/components/node/custom-shape)、[`boundaryRegistry`](/kernel/components/node/custom)、[`clipRegistry`](/kernel/components/scope/custom)、[`arrowRegistry`](/kernel/components/path/custom-arrow)、[`markRegistry`](/kernel/components/path/custom-mark)、[`patternRegistry`](/kernel/visual/style/custom-pattern)、[`pathRegistry`](/kernel/components/path/custom-path)。由于路径标记可以直接复用箭头形状作为装饰，因此 `markRegistry` 与 `arrowRegistry` 共享同一份已解析的箭头定义。
@@ -173,13 +170,13 @@ type CompileContextRegistries = {
 
 ### host：把宿主服务接入单次缓存
 
-宿主能力接口 <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={68}>`CompileContextHost`</ApiSourceLink> 接入两项宿主服务：`measureText`（未提供时回退到 Core 的 `fallbackMeasurer`）与可选的 `lowerTex`（TeX 表达式降级钩子）。
+宿主能力接口 <ApiSourceLink label="CompileEnvHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={61}>`CompileEnvHost`</ApiSourceLink> 接入两项宿主服务：`measureText`（未提供时回退到 Core 的 `fallbackMeasurer`）与可选的 `lowerTex`（TeX 表达式降级钩子）。
 
 ```ts showLineNumbers={false}
-type CompileContextHost = {
+type CompileEnvHost = Readonly<{
   measureText: TextMeasurer;
   lowerTex?: TexLowerer;
-};
+}>;
 ```
 
 在 `createCompileRuntime` 创建根运行环境时，Reconciler 用 <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={11}>`createCachedTextMeasurer`</ApiSourceLink> 为 `host.measureText` 包一层**单次编译内共享、跨编译重置**的缓存。缓存键由字号、字体族、字重、字形样式和文本内容拼接而成，不含节点坐标或名称；写入缓存前还会对宿主返回的度量对象做浅拷贝与合法性守护。
@@ -193,7 +190,7 @@ type CompileContextHost = {
 
 ## 执行上下文：当前场景带来的输入
 
-单次上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={188}>`ExecutionCompileContext`</ApiSourceLink> 与 `SharedCompileContext` 一起组合成完整的 `CompileContext`，描述当前这棵 `IRScene` 带来的四项输入：
+单次上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> 与 `SharedCompileEnv` 同级挂载在 `CompileRuntime` 上，描述当前这棵 `IRScene` 带来的执行输入：
 
 ```ts showLineNumbers={false}
 type ExecutionCompileContext = {
@@ -208,26 +205,19 @@ type ExecutionCompileContext = {
 
 ### theme：来源、数据结构与注入机制
 
-当前作用域生效的完整只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={38}>`CanonicalTheme`</ApiSourceLink> 包含主题风格名、明暗模式以及解析后的语义色与分类调色板：
+全局只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={33}>`CanonicalTheme`</ApiSourceLink> 包含可选外部主题名、明暗模式、完整解析后的 7 大抽象 Token 域与已合并的根级默认样式：
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
   name?: string;
   mode: 'light' | 'dark';
-  colors: Readonly<{
-    semantic: Readonly<{
-      error: string;
-      success: string;
-      warning: string;
-      guide: string;
-    }>;
-    categorical: readonly [string, ...Array<string>];
-  }>;
+  tokens: ResolvedThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
+  defaults: MergedStyleDefaults; // builtin < external < inline
 }>;
 ```
 
-- **根入口解析**：`createCompileRuntime` 以内置浅色默认主题 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={8}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> 为父级，结合根场景声明的 `ir.theme` 与共享上下文中的 `themeRegistry`，经 <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={23}>`resolveTheme`</ApiSourceLink> 生成并冻结根级 `ExecutionCompileContext.theme`。
-- **沿树注入与 Scope 派生**：根遍历创建初始执行帧时将 `runtime.context.theme` 写入帧的 `inheritance.theme`；向下进入声明了局部 `theme` 的 Scope 时，`resolveScope` 以父帧主题为父级再次调用 `resolveTheme`——若 `name` 与 `mode` 与父级一致则直接复用父级对象引用，发生变化时才查 `themeRegistry` 重算 `colors` 并冻结出新对象传给子帧。叶子节点与路径解析颜色时直接读取当前帧主题，外层帧与共享上下文保持不变。
+- **根入口解析**：`createCompileRuntime` 结合根场景声明的 `ir.theme`（`name` / `mode` / `tokens` / `dark` / `defaults`）与共享上下文中的 `themeRegistry`，经 <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> 生成并冻结全局 `ExecutionCompileContext.theme`（未声明时直接复用 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>）。
+- **整树共享与局部 defaults 分工**：`IRScope` 不再承载局部 `theme`，整棵场景树共享同一份冻结的 `runtime.context.theme`；所有叶子节点、路径、动画轨道与复合组件均直接读取该全局主题来物化 `$token` 引用与消费色板，局部样式覆盖统一由 `Scope.defaults` 承担。
 
 <ComponentPreview files="theme-injection" mode="simple" type="flow" />
 
@@ -257,22 +247,22 @@ type CompositeInputScope = Readonly<{
 
 ## 执行状态：名称栈、变换缓存与警告来源
 
-进入树遍历前，<ApiSourceLink label="createCompileEnvironment" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={43}>`createCompileEnvironment`</ApiSourceLink> 为当前执行组装 <ApiSourceLink label="ExecutionCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={11}>`ExecutionCompileState`</ApiSourceLink>，并把诊断收集器与当前声明位置绑定起来：
+进入树遍历前，<ApiSourceLink label="createCompileEnvironment" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={70}>`createCompileEnvironment`</ApiSourceLink> 为当前执行组装 <ApiSourceLink label="ExecutionCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={12}>`ExecutionCompileState`</ApiSourceLink>：
 
 ```ts showLineNumbers={false}
 type ExecutionCompileState = {
   namespaceStack: NamespaceStack;
   scopeTransformComposer: ScopeTransformComposer;
-  withWarningOccurrence: <T>(occurrence: CompileOccurrenceLocator, execute: () => T) => T;
+  readonly warningOccurrence?: CompileOccurrenceLocator;
   provenanceTracker?: CompileProvenanceTracker;
 };
 ```
 
-其中后两项职责简单：<ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> 维护一条声明位置栈，进入节点、Scope 或延后路径回调时压入对应 `CompileOccurrenceLocator`，期间收集的警告自动附带该来源，退出或抛错时在 `finally` 中恢复父来源；`provenanceTracker` 仅在 `executeOptions.shouldCaptureProvenance === true` 时实例化，用于记录声明与最终图元的映射（详见后文[执行 / 产物来源](/kernel/packages/reconciler/execute-artifacts)）。下面重点展开 `namespaceStack` 与 `scopeTransformComposer`。
+其中后两项职责简单：进入节点、Scope 或延后路径回调时，调用 <ApiSourceLink label="withRuntimeOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={42}>`withRuntimeOccurrence`</ApiSourceLink> 派生一份绑定该 `CompileOccurrenceLocator` 的不可变 `CompileRuntime` 视图（包装 `diagnosticCollector.collect` 自动附带来源，不维护隐式同步栈）；`provenanceTracker` 仅在 `executeOptions.shouldCaptureProvenance === true` 时实例化，用于记录声明与最终图元的映射（详见后文[执行 / 产物来源](/kernel/packages/reconciler/execute-artifacts)）。下面重点展开 `namespaceStack` 与 `scopeTransformComposer`。
 
 ### namespaceStack：作用域遮蔽与阶段保护
 
-名称栈 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={146}>`NamespaceStack`</ApiSourceLink> 同时维护两套栈与一个阶段标志，下图展示其核心状态、对外方法以及每层名称帧与绑定条目的结构：
+名称栈 <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={154}>`NamespaceStack`</ApiSourceLink> 同时维护两套栈与一个阶段标志，下图展示其核心状态、对外方法以及每层名称帧与绑定条目的结构：
 
 <ComponentPreview files="namespace-stack" mode="simple" type="code" />
 
@@ -323,7 +313,7 @@ type WorkspaceCompileState = {
 
 ### boundaryStore：连接轮廓与锚点缓存
 
-路径查到目标节点的几何后，还要结合连接方式求出精确锚点。<ApiSourceLink label="createBoundaryStore" path="packages/kernel/core/src/compile/boundary/store.ts" startLine={9}>`createBoundaryStore`</ApiSourceLink> 在工作区内提供以下查询契约，内部由两级 `WeakMap` 缓存支撑：
+路径查到目标节点的几何后，还要结合连接方式求出精确锚点。<ApiSourceLink label="createBoundaryStore" path="packages/kernel/core/src/compile/boundary/store.ts" startLine={15}>`createBoundaryStore`</ApiSourceLink> 在工作区内提供以下查询契约，内部由两级 `WeakMap` 缓存支撑：
 
 ```ts showLineNumbers={false}
 type BoundaryStore = {
@@ -359,7 +349,7 @@ type BoundaryStore = {
 
 ## 复合状态：跨试算共享的会话状态
 
-复合状态 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={172}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
+复合状态 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={166}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

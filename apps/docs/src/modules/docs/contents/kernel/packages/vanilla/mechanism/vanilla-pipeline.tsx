@@ -15,7 +15,7 @@ export type VanillaPipelineProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 InputScene、IRScene、Scene 三类输入如何在 Vanilla 归一化、会话编译与双输出间分流 */

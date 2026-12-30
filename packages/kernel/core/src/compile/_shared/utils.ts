@@ -1,8 +1,7 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
 import type { CurveSegment, Position } from '@retikz/math';
 
-import type { PathCommand } from '../../contract';
-import type { IRAnimationTrack } from '../../schemas';
+import type { CanonicalAnimationTrack, PathCommand } from '../../contract';
 import { AnimationProperty, AnimationTransformProperty } from '../../schemas';
 
 type CurvedCommand = Exclude<PathCommand, { kind: 'move' | 'line' | 'close' }>;
@@ -14,13 +13,13 @@ const GROUP_ANIMATION_PROPERTIES: ReadonlySet<string> = new Set([
 
 /** 按组级（变换与整体不透明度）与图元绘制通道拆分元素动画轨道，避免绘制属性挂到 `group` 后被渲染器跳过 */
 export const partitionGroupElementAnimations = (
-  animations: ReadonlyArray<IRAnimationTrack> | undefined,
+  animations: ReadonlyArray<CanonicalAnimationTrack> | undefined,
 ): {
-  group: Array<IRAnimationTrack>;
-  primitive: Array<IRAnimationTrack>;
+  group: Array<CanonicalAnimationTrack>;
+  primitive: Array<CanonicalAnimationTrack>;
 } => {
-  const group: Array<IRAnimationTrack> = [];
-  const primitive: Array<IRAnimationTrack> = [];
+  const group: Array<CanonicalAnimationTrack> = [];
+  const primitive: Array<CanonicalAnimationTrack> = [];
   if (animations === undefined) return { group, primitive };
   for (const track of animations) {
     if (GROUP_ANIMATION_PROPERTIES.has(track.property)) group.push(track);

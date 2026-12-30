@@ -102,9 +102,10 @@ describe('Happy: 主色级联 / 四通道', () => {
     };
     const rect = rectOf(ir);
 
-    expect(rect?.stroke).toBe('blue');
-    expect(rect?.fill).toBe('blue');
-    expect(textWith(ir, 'A')?.fill).toBe('blue');
+    // Node.style.color 与 fill/stroke/textColor 正交；Path 仍由 color 驱动描边/箭头/标签
+    expect(rect?.stroke).toBe('#09090b');
+    expect(rect?.fill).toBe('transparent');
+    expect(textWith(ir, 'A')?.fill).toBe('#09090b');
 
     const path = linePathOf(ir);
 
@@ -192,7 +193,7 @@ describe('Happy: 主色级联 / 四通道', () => {
 // ===========================================================================
 
 describe('边界: 缺省 / 显式 / 内置', () => {
-  it('同一来源的具体颜色覆盖通用颜色：描边为红色且填充和文本为蓝色', () => {
+  it('同一来源的具体颜色覆盖通道，主色与默认 fill/textColor 保持正交', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -207,11 +208,11 @@ describe('边界: 缺省 / 显式 / 内置', () => {
     };
 
     expect(rectOf(ir)?.stroke).toBe('red');
-    expect(rectOf(ir)?.fill).toBe('blue');
-    expect(textWith(ir, 'x')?.fill).toBe('blue');
+    expect(rectOf(ir)?.fill).toBe('transparent');
+    expect(textWith(ir, 'x')?.fill).toBe('#09090b');
   });
 
-  it('missing_falls_through_to_outer：外层 color=white ⊃ 内层无 → 继承 white', () => {
+  it('missing_falls_through_to_outer：外层具体通道属性穿透内层无覆写 Scope', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -219,7 +220,7 @@ describe('边界: 缺省 / 显式 / 内置', () => {
         {
           type: 'scope',
           children: [{ type: 'node', position: [0, 0], text: 'x' }],
-          defaults: { style: { color: 'white' } },
+          defaults: { style: { stroke: 'white', fill: 'white' }, node: { style: { textColor: 'white' } } },
         },
       ],
     };
@@ -229,19 +230,19 @@ describe('边界: 缺省 / 显式 / 内置', () => {
     expect(textWith(ir, 'x')?.fill).toBe('white');
   });
 
-  it('whole_chain_silent_builtin：全链无色 → 内置（currentColor / transparent，零破坏）', () => {
+  it('whole_chain_silent_builtin：全链无覆写 → 走 Token 驱动内置默认样式', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
       children: [{ type: 'node', position: [0, 0], text: 'x' }],
     };
 
-    expect(rectOf(ir)?.stroke).toBe('currentColor');
+    expect(rectOf(ir)?.stroke).toBe('#09090b');
     expect(rectOf(ir)?.fill).toBe('transparent');
-    expect(textWith(ir, 'x')?.fill).toBe('currentColor');
+    expect(textWith(ir, 'x')?.fill).toBe('#09090b');
   });
 
-  it('empty_default_no_effect：nodeDefault={{}} → 无变化（内置）', () => {
+  it('empty_default_no_effect：nodeDefault={{}} → 无变化（保持内置默认样式）', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -254,7 +255,7 @@ describe('边界: 缺省 / 显式 / 内置', () => {
       ],
     };
 
-    expect(rectOf(ir)?.stroke).toBe('currentColor');
+    expect(rectOf(ir)?.stroke).toBe('#09090b');
     expect(rectOf(ir)?.fill).toBe('transparent');
   });
 });
@@ -264,7 +265,7 @@ describe('边界: 缺省 / 显式 / 内置', () => {
 // ===========================================================================
 
 describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
-  it('explicit_none_overrides_outer：外 color=white ⊃ node stroke="none" → stroke none（显式截断），fill 仍 white', () => {
+  it('explicit_none_overrides_outer：外 fill/stroke=white ⊃ node stroke="none" → stroke none（显式截断），fill 仍 white', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -279,7 +280,7 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
               style: { stroke: 'none' },
             },
           ],
-          defaults: { style: { color: 'white' } },
+          defaults: { style: { stroke: 'white', fill: 'white' } },
         },
       ],
     };
@@ -288,7 +289,7 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
     expect(rectOf(ir)?.fill).toBe('white');
   });
 
-  it('nested_inner_color_beats_outer：S1 color=red ⊃ S2 color=blue ⊃ node → blue（就近）', () => {
+  it('nested_inner_color_beats_outer：S1 stroke=red ⊃ S2 stroke=blue ⊃ node → blue（就近）', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -299,10 +300,10 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
             {
               type: 'scope',
               children: [{ type: 'node', position: [0, 0], text: 'x' }],
-              defaults: { style: { color: 'blue' } },
+              defaults: { style: { stroke: 'blue' } },
             },
           ],
-          defaults: { style: { color: 'red' } },
+          defaults: { style: { stroke: 'red' } },
         },
       ],
     };
@@ -332,7 +333,7 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
     expect(rectOf(ir)?.stroke).toBe('green');
   });
 
-  it('reset_style_cuts_outer_keeps_own：S1 color=red ⊃ S2 resetStyle color=white → node white、其余回内置', () => {
+  it('reset_style_cuts_outer_keeps_own：S1 stroke/fill=red ⊃ S2 reset + stroke=white → stroke white、fill 回内置默认', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -344,16 +345,16 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
               type: 'scope',
               children: [{ type: 'node', position: [0, 0], text: 'x' }],
 
-              defaults: { style: { color: 'white' }, reset: true },
+              defaults: { style: { stroke: 'white' }, reset: true },
             },
           ],
-          defaults: { style: { color: 'red' } },
+          defaults: { style: { stroke: 'red', fill: 'red' } },
         },
       ],
     };
 
     expect(rectOf(ir)?.stroke).toBe('white');
-    expect(rectOf(ir)?.fill).toBe('white');
+    expect(rectOf(ir)?.fill).toBe('transparent');
   });
 
   it('reset_style_arrow_keeps_host_color：resetStyle=[arrow] 切外层 arrowDefault，箭头仍跟宿主 path 主色', () => {
@@ -460,7 +461,7 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
     expect(rectOf(ir)?.strokeWidth).toBe(3);
   });
 
-  it('style_orthogonal_to_local_namespace：<Scope localNamespace color="red"> → 样式照常级联', () => {
+  it('style_orthogonal_to_local_namespace：<Scope localNamespace stroke="red"> → 样式照常级联', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -469,7 +470,7 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
           type: 'scope',
           localNamespace: true,
           children: [{ type: 'node', position: [0, 0], text: 'x' }],
-          defaults: { style: { color: 'red' } },
+          defaults: { style: { stroke: 'red' } },
         },
       ],
     };
@@ -477,7 +478,7 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
     expect(rectOf(ir)?.stroke).toBe('red');
   });
 
-  it('Path 主色覆盖箭头公共默认与实例主色', () => {
+  it('显式箭头公共默认色与实例色优先于 Path 主色', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -512,11 +513,11 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
       .filter((p): p is PathPrimitive => p.type === 'path' && !p.commands.some(c => c.kind === 'close'))
       .map(p => markerPaintColor(p.arrowEnd));
 
-    // 宿主主色同时覆盖公共默认与实例上的宏颜色
-    expect(arrowColors).toEqual(['red', 'blue']);
+    // 显式箭头默认与实例颜色优先于宿主主色
+    expect(arrowColors).toEqual(['green', 'purple']);
   });
 
-  it('Path 主色覆盖箭头端点默认与端点实例主色', () => {
+  it('显式箭头端点默认色与端点实例色优先于 Path 主色', () => {
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -551,8 +552,8 @@ describe('交互: 优先级 / resetStyle / opacity / 正交', () => {
       .filter((p): p is PathPrimitive => p.type === 'path' && !p.commands.some(c => c.kind === 'close'))
       .map(p => markerPaintColor(p.arrowEnd));
 
-    // 端点配置形成 mark 后仍由宿主主色覆盖宏颜色
-    expect(arrowColors).toEqual(['red', 'blue']);
+    // 显式端点默认色与端点实例色优先于宿主主色
+    expect(arrowColors).toEqual(['green', 'purple']);
   });
 
   it('arrow_default_nested_end_per_field_merge：内层 arrowDefault.end 只改 shape，保留外层 end.color（nested per-field 合并）', () => {

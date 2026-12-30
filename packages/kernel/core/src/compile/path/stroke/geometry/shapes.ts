@@ -10,8 +10,8 @@ import {
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../_shared';
-import { clipTarget, isSamePoint, isAutoBoundaryTarget } from '../../target';
-import type { StrokeLoweringContext } from '../types';
+import { clipTarget, isAutoBoundaryTarget, isPointWithinTolerance } from '../../target';
+import type { StrokeLoweringContext, StrokeLoweringState } from '../types';
 import { nodeIdFromResolvableTarget, STROKE_SHAPE_STEP_KINDS } from './utils';
 
 /** 由几何形状产生路径命令的 shape step */
@@ -25,8 +25,14 @@ export const isStrokeShapeStep = (canon: CanonicalPathStep): canon is StrokeShap
   STROKE_SHAPE_STEP_KINDS.has(canon.kind);
 
 /** 将 shape family step 降级为路径命令，返回 `false` 表示 target clipping 或 provider 解析失败且应跳过整个路径 */
-export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: StrokeLoweringContext): boolean => {
-  const { targetView, scopeChain, warn, commandEmitter, cursor } = context;
+export const lowerShapeStep = (
+  step: StrokeShapeStep,
+  index: number,
+  context: StrokeLoweringContext,
+  state: StrokeLoweringState,
+): boolean => {
+  const { targetView, scopeChain, warn } = context;
+  const { commandEmitter, cursor } = state;
   const { boundsPoints } = commandEmitter;
 
   if (step.kind === 'cycle') {
@@ -38,12 +44,8 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     const moveAnchor = targetView.pointOfTarget(moveTo, scopeChain);
     if (!moveAnchor) return false;
 
-    const fromClip =
-      usedOverride ?? (previous ? clipTarget(previous.step.to, moveAnchor, { targetView, scopeChain }) : null);
-    const toClip = clipTarget(moveTo, fromClip ?? previous?.anchor ?? moveAnchor, {
-      targetView,
-      scopeChain,
-    });
+    const fromClip = usedOverride ?? (previous ? clipTarget(previous.step.to, moveAnchor, context) : null);
+    const toClip = clipTarget(moveTo, fromClip ?? previous?.anchor ?? moveAnchor, context);
     if (!fromClip || !toClip) return false;
 
     if (commandEmitter.hasPendingSubPath()) {
@@ -51,13 +53,16 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
         fromClip,
         usedOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to),
       );
-      if (isSamePoint(fromClip, toClip)) commandEmitter.emitClose();
+      if (isPointWithinTolerance(fromClip, toClip)) commandEmitter.emitClose();
       else commandEmitter.emitLine(toClip, isAutoBoundaryTarget(moveTo));
       cursor.setPenOverride(commandEmitter.getLastEnd());
       return true;
     }
 
-    if (isSamePoint(fromClip, commandEmitter.getLastEnd()) && isSamePoint(toClip, commandEmitter.getSubPathStart())) {
+    if (
+      isPointWithinTolerance(fromClip, commandEmitter.getLastEnd()) &&
+      isPointWithinTolerance(toClip, commandEmitter.getSubPathStart())
+    ) {
       commandEmitter.emitClose();
       cursor.setPenOverride(commandEmitter.getLastEnd());
       return true;
@@ -302,7 +307,7 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     resolvedPoints.push(resolved);
   }
 
-  const fromClip = usedOverride ?? clipTarget(previous!.step.to, resolvedPoints[0], { targetView, scopeChain });
+  const fromClip = usedOverride ?? clipTarget(previous!.step.to, resolvedPoints[0], context);
   if (!fromClip) return false;
 
   const segments = curve.catmullRomToCubic([fromClip, ...resolvedPoints], step.tension);
@@ -313,8 +318,9 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     // 端点重复 knot 可使一阶导数为零，沿首个非零控制差向量确定极限入射方向
     const from = finalIndex === 0 ? fromClip : segments[finalIndex - 1].to;
     const toward =
-      [finalSegment.control2, finalSegment.control1, from].find(point => !isSamePoint(point, finalSegment.to)) ??
-      finalSegment.to;
+      [finalSegment.control2, finalSegment.control1, from].find(
+        point => !isPointWithinTolerance(point, finalSegment.to),
+      ) ?? finalSegment.to;
     const distance = Math.hypot(toward[0] - finalSegment.to[0], toward[1] - finalSegment.to[1]);
     const boundaryToward: IRPosition =
       distance === 0
@@ -323,7 +329,7 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
             finalSegment.to[0] + (toward[0] - finalSegment.to[0]) / distance,
             finalSegment.to[1] + (toward[1] - finalSegment.to[1]) / distance,
           ];
-    const to = clipTarget(finalTarget, boundaryToward, { targetView, scopeChain });
+    const to = clipTarget(finalTarget, boundaryToward, context);
     if (!to) return false;
 
     // 自动连接只平移终端控制臂，保持入射方向，避免端点裁剪后箭头反向

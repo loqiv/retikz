@@ -16,7 +16,7 @@ export type LeafPathFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Path 占位入队、退帧前切只读阶段访问 runtime 求值（含字面量快路径）与原位回填的完整流程 */

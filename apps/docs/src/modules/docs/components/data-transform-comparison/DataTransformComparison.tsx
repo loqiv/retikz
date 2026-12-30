@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { Draw, Layout, Node, Scope } from '@retikz/react';
 import type { DetailColumnProps, DetailTableProps } from '@retikz/table-react';
@@ -44,7 +45,7 @@ export type DataTransformComparisonProps = {
 /** 将 demo 提供的标记位置转换为 Table 的主色规则 */
 const createHighlightRules = (
   highlight: DataTransformComparisonTable['highlight'],
-  color: string,
+  color: CssColorValue,
 ): DetailTableProps['rules'] =>
   !highlight || highlight.columnIds.length === 0 || highlight.rowIndices?.length === 0
     ? []
@@ -68,8 +69,22 @@ export const DataTransformComparison: FC<DataTransformComparisonProps> = props =
   const resultHeight = showEmptyResult ? 78 : (result.rows.length + 1) * 26;
   const maxTableHeight = Math.max(sourceHeight, resultHeight);
   const tables = [
-    { id: 'source', config: source, x: -95 - sourceWidth, height: sourceHeight, color: 'darkorange', showEmpty: false },
-    { id: 'result', config: result, x: 95, height: resultHeight, color: 'dodgerblue', showEmpty: showEmptyResult },
+    {
+      id: 'source',
+      config: source,
+      x: -95 - sourceWidth,
+      height: sourceHeight,
+      color: 'darkorange' as const,
+      showEmpty: false,
+    },
+    {
+      id: 'result',
+      config: result,
+      x: 95,
+      height: resultHeight,
+      color: 'dodgerblue' as const,
+      showEmpty: showEmptyResult,
+    },
   ];
 
   return (

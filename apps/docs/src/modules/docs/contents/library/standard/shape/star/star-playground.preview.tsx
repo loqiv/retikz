@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout } from '@retikz/react';
 import { Circle, Star } from '@retikz/standard-react/shape';
 
@@ -7,8 +8,8 @@ export type StarPlaygroundPreviewValues = {
   innerRatio: number;
   points: number;
   rotate: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
 };
 

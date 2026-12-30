@@ -1,6 +1,6 @@
 import {
   categoricalColorAt,
-  getDefaultCoreThemeColors,
+  getDefaultCoreThemeTokens,
   resolveCoreProviderDependencies,
   ThemeMode,
 } from '@retikz/core';
@@ -27,7 +27,7 @@ const hasSvgText = (svg: string, text: string): boolean => svgTextPattern(text).
 const countSvgText = (svg: string, text: string): number => svg.match(svgTextPattern(text))?.length ?? 0;
 
 describe('Standard-backed code entities', () => {
-  const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+  const lightCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
   const blue = categoricalColorAt(lightCategorical, 0);
   const orange = categoricalColorAt(lightCategorical, 1);
   const green = categoricalColorAt(lightCategorical, 2);

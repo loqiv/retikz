@@ -82,7 +82,8 @@ export const nodeSchemas = {
       align: '标签视觉框沿附着点切线的对齐方式，缺省 middle',
       position: '缺省为 top；取 center 时，placement、distance 和 align 不影响标签摆放',
       placement: '缺省为 outside',
-      distance: '节点边框到旋转后标签框的净距，以用户单位计；缺省时使用 labelDistance',
+      distance:
+        '节点边框到旋转后标签框的净距，支持数值或 $spacing.* Token；缺省继承 theme/scope 的 node.label.distance（内置 $spacing.lg = 12）',
       rotate: '标签绕自身中心旋转；radial 沿附着点的外向方向，tangent 在此基础上加 90°',
       keepUpright: '若旋转会使标签倒置，则将其翻转 180°',
       pin: '设为 true 或传入样式对象时绘制引线；placement 为 inside 时不能启用',
@@ -146,8 +147,8 @@ export const writeNodeSchemaReferenceMdx = (outputDirectory: string): void => {
   for (const lang of ['zh', 'en'] as const) {
     const zh = lang === 'zh';
     const intro = zh
-      ? '本页仅收录节点家族拥有的输入 Schema，来自 `@retikz/core`。共享的位置、形状、文字、字体、颜色和几何 Schema 只保留引用名称，不递归展开。React 的 Text 是行级语法糖，没有独立持久化 Schema。首次使用见[基础用法](/kernel/components/node/usage)。\n\nNode.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schema parse 会物化此默认值。Node 的 style / layout 和标签配置按需提供；字段省略时继续参与继承与编译默认值解析，不代表已写入固定值。显式字段覆盖继承值；label 的实际距离还取决于编译配置 labelDistance。Schema 表中的默认值只展示源码声明的默认。'
-      : 'This page includes only input schemas owned by the node family, exported by `@retikz/core`. Shared position, shape, text, font, paint, and geometry schemas remain named references. React Text is line syntax with no separate persistent schema. Start with [Basic usage](/kernel/components/node/usage).\n\nNode.position is optional and resolves to the local origin [0, 0] in Core; direct schema parsing materializes this default. Provide Node style / layout and label options as needed. Omitted fields remain subject to inheritance and compile defaults; they are not materialized fixed values. Explicit fields override inherited values, and label distance also depends on compile labelDistance. Default columns show only defaults declared by the schema.';
+      ? '本页仅收录节点家族拥有的输入 Schema，来自 `@retikz/core`。共享的位置、形状、文字、字体、颜色和几何 Schema 只保留引用名称，不递归展开。React 的 Text 是行级语法糖，没有独立持久化 Schema。首次使用见[基础用法](/kernel/components/node/usage)。\n\nNode.position 可省略，Core 解析时使用局部原点 [0, 0]；直接 schema parse 会物化此默认值。Node 的 style / layout 和标签配置按需提供；字段省略时继续参与主题与作用域默认值继承，不代表已写入固定值。显式字段覆盖继承值；label 的实际距离可通过 `theme.defaults.node.label.distance` 或 `Scope.defaults.node.label.distance` 覆盖（内置 `$spacing.lg` = 12）。Schema 表中的默认值只展示源码声明的默认。'
+      : 'This page includes only input schemas owned by the node family, exported by `@retikz/core`. Shared position, shape, text, font, paint, and geometry schemas remain named references. React Text is line syntax with no separate persistent schema. Start with [Basic usage](/kernel/components/node/usage).\n\nNode.position is optional and resolves to the local origin [0, 0] in Core; direct schema parsing materializes this default. Provide Node style / layout and label options as needed. Omitted fields remain subject to theme and scope default inheritance; they are not materialized fixed values. Explicit fields override inherited values, and label distance can be overridden via `theme.defaults.node.label.distance` or `Scope.defaults.node.label.distance` (built-in `$spacing.lg` = 12). Default columns show only defaults declared by the schema.';
     const sections = Object.entries(nodeSchemas)
       .filter(([name]) => name in SCHEMA_REGISTRY)
       .map(

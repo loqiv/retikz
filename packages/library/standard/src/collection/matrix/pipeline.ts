@@ -1,3 +1,5 @@
+import type { CompositeContext } from '@retikz/core';
+
 import { layoutCells, measureCell } from '../_cell';
 import type { CellExtra, CellLayout, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
@@ -6,7 +8,8 @@ import { resolveMatrix } from './resolve';
 import type { IRMatrix } from './schema';
 
 /** 规范化矩阵集合配置并生成稳定的布局结构输入 */
-export const prepareMatrix = (source: IRMatrix): CanonicalMatrix => resolveMatrix(source);
+export const prepareMatrix = (source: IRMatrix, context?: CompositeContext): CanonicalMatrix =>
+  resolveMatrix(source, context?.theme.tokens.spacing);
 
 /** 计算矩阵集合的尺寸贡献或二维网格单元格与行列索引布局 */
 export const layoutMatrix: CellLayout<CanonicalMatrix> = (structure, request, base) => {

@@ -1,11 +1,12 @@
 # 代码质量
 
-- 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md) 与 [声明组织](../../standard/organization/declarations.md) 检查泛型命名、export 顺序、顶层声明成块与依赖顺序（含伴生配对一致性、非互递归前向引用与导出/私有分区）、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）、禁用箭头函数类字段、函数参数数量（一般 ≤ 3、> 5 判 BLOCKING）与互连闭包回调袋、巨型有状态闭包/超长内联 `.superRefine`、barrel 混入逻辑、裸导出可变容器及同模块重复 `import`；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类与异常包装遵循[错误契约](../../standard/organization/boundaries.md#调试与错误边界)
+- 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md)、[代码结构范式](../../standard/patterns.md) 与 [声明组织](../../standard/organization/declarations.md) 检查泛型命名、export 顺序、顶层声明成块与依赖顺序（含伴生配对一致性、非互递归前向引用与导出/私有分区）、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）、禁用箭头函数类字段、生命周期分层与异步安全红线、函数参数数量（一般 ≤ 3、> 5 判 BLOCKING）与互连闭包回调袋、巨型有状态闭包/超长内联 `.superRefine`、barrel 混入逻辑、裸导出可变容器及同模块重复 `import`；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类与异常包装遵循[错误契约](../../standard/organization/boundaries.md#调试与错误边界)
 - 核查公开 API 抛出 `Retikz<Package>Error` 时包根是否导出该错误类与错误码；错误缺省 `details` 复用共享空对象，不重复写入 `code`
 - 核查热路径比较与缓存键：已有专用比较器或编码器时禁止手写 `JSON.stringify` / `isJsonStructurallyEqual`；固定结构高频比较禁止 `new Set([...Object.keys(...)])` 与仅为计数分配临时数组
 - 改动涉及 React Compiler 配置或 gating 时，核对官方配置契约、gating 函数的导入和布尔返回语义；不以 lint 通过代替此项审查
 - 删除泛型前追踪输入输出关联、推断返回类型和调用方约束，不按名称或出现次数判冗余；简化 key 泛型时同步检查残留名称类型、取键分支和集合表示，不用 `Record<string, T>` 假定任意键都存在
 - 对照输入声明与消费分支：类型是否放行了实现随后忽略、告警或拒绝的字段组合？按 [分层规范](../../standard/layers/SKILL.md) 核对互斥、分支专属字段与空输入是否表达准确；不将外部数据入口校验误报为冗余。
+- **属性值收敛与同功能属性合并**：审查接口、配置与 Schema 是否将单一能力拆成多个关联属性导致矛盾态或表达受限；1:1 对应的布尔开关与配置值（如 `supportsX` + `xConfig`）应合并为单一三态字段（`T | null` / `T | false`），同功能重叠/互补属性应收敛合并，本质为数量/枚举却写死常量的布尔项应收敛为数值或联合，全量显式提供且省略无独立语义的可选字段应收紧为必填；一对多能力开关（同时控制多个独立路径）不强行合并。
 - 审查 `T['field']` 等取型时，按[类型引用规范](../../standard/naming/types.md#类型引用与参数形态)查找可直接引用的具名类型；指出替代类型，或说明需要保留的泛型关联。
 - 审查条件类型、映射类型、收窄包装或注释声称用于绕过上游限制（如 `preprocess` / `unknown` / 宽输入）的辅助类型时，必须回查上游真实类型定义，核实分支在当前代码下是否仍会触发；已退化为恒等包装的历史补丁类型直接判删，不凭注释合理或被多处引用放行。
 - **校验与快照取证**：按[数据边界](../../standard/organization/boundaries.md)定位输入来源、上游保证和下游检查；中间变换能否破坏保证？对冻结操作指出对象归谁、谁需要运行时隔离。记录位置和失效条件，不仅凭字段类型或公开可见性下结论。

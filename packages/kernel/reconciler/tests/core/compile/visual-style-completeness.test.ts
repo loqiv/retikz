@@ -67,7 +67,7 @@ it('共享效果和描边几何体到达范围节点', () => {
     children: [
       {
         type: 'scope',
-        defaults: { style: { shadow: 'sm', blendMode: 'multiply', lineCap: 'round', lineJoin: 'bevel' } },
+        defaults: { style: { shadow: '$shadow.sm', blendMode: 'multiply', lineCap: 'round', lineJoin: 'bevel' } },
         children: [{ type: 'node', position: [0, 0] }],
       },
     ],
@@ -259,7 +259,7 @@ it('共享效果到达路径，同时显式节点重置获胜', () => {
       children: [
         {
           type: 'scope',
-          defaults: { style: { shadow: 'sm', blendMode: 'multiply', lineCap: 'round' } },
+          defaults: { style: { shadow: '$shadow.sm', blendMode: 'multiply', lineCap: 'round' } },
           children: [
             { type: 'node', style: { shadow: 'none', blendMode: 'normal', lineCap: 'butt' } },
             {

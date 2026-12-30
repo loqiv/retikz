@@ -5,7 +5,6 @@ export const treeSchemaLocalization = {
     '/field/"namespace"': '命名空间，固定 standard',
     '/field/"type"': '组件类型，固定 tree',
     '/field/"frame"': '绘制在容器内容下方的可选外框',
-    '/field/"theme"': '由后代继承的稀疏主题覆盖',
     '/field/"id"': '可选命名引用 id，注册在父命名空间',
     '/field/"localNamespace"': '将后代节点、坐标及嵌套作用域的 id 限定在本地；容器自身 id 仍注册在父命名空间',
     '/field/"transforms"': '作用于全部内容的局部变换，数组末项先作用；平移在编译时展开',

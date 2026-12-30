@@ -1,15 +1,24 @@
-import type { IRContextualColor, IRFont, IRShapeValue, NodeLabelPlacement } from '@retikz/core';
-import {
-  ContextualColorSchema,
-  CssColorSchema,
-  FontSchema,
+import type {
+  CssColorValue,
+  IRContextualColor,
+  IRFont,
+  IRNodeLabelSidePosition,
+  IRShapeValue,
   NodeLabelSchema,
   PathLabelSchema,
-  ShapeValueSchema,
 } from '@retikz/core';
-import type { JsonValue } from '@retikz/foundation';
+import {
+  CssColorSchema,
+  FontWeightKeyword,
+  NodeLabelPlacement,
+  NodeLabelPosition,
+  PathLabelPosition,
+  ShapeValueSchema,
+  Side,
+} from '@retikz/core';
+import { isRecord } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
-import type { infer as ZodInfer, ZodType } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 /** Core 节点标签位置叶子值类型 */
 export type PlotNodeLabelPositionValue = ZodInfer<typeof NodeLabelSchema.shape.position>;
@@ -20,71 +29,71 @@ export type PlotPathLabelPositionValue = ZodInfer<typeof PathLabelSchema.shape.p
 /** Core 节点标签旋转叶子值类型 */
 export type PlotNodeLabelRotateValue = ZodInfer<typeof NodeLabelSchema.shape.rotate>;
 
-const createSchemaParser =
-  <T>(schema: ZodType<T>) =>
-  (value: unknown): T | undefined => {
-    const parsed = schema.safeParse(value);
-    return parsed.success && parsed.data !== undefined ? parsed.data : undefined;
-  };
+const PLAIN_CSS_COLOR_PATTERN = /^\s*[^$\s]/u;
+const FONT_WEIGHT_KEYWORDS: ReadonlySet<string> = new Set(Object.values(FontWeightKeyword));
+const NODE_LABEL_POSITIONS: ReadonlySet<string> = new Set(Object.values(NodeLabelPosition));
+const PATH_LABEL_POSITIONS: ReadonlySet<string> = new Set(Object.values(PathLabelPosition));
+const NODE_LABEL_PLACEMENTS: ReadonlySet<string> = new Set(Object.values(NodeLabelPlacement));
+const NODE_LABEL_ROTATE_KEYWORDS: ReadonlySet<string> = new Set(['none', 'radial', 'tangent']);
+const NODE_LABEL_SIDES: ReadonlySet<string> = new Set(Object.values(Side));
 
-/** 解析 Core 字体粗细叶子值（数字或字重关键字），非法时返回 `undefined` */
-export const parsePlotFontWeight: (value: unknown) => IRFont['weight'] | undefined = createSchemaParser(
-  FontSchema.shape.weight,
-);
+const isNormalizedFraction = (value: unknown): value is number => isFiniteNumber(value) && value >= 0 && value <= 1;
 
-/** 解析 Core 节点标签位置叶子值，非法时返回 `undefined` */
-export const parsePlotNodeLabelPosition: (value: unknown) => PlotNodeLabelPositionValue | undefined =
-  createSchemaParser(NodeLabelSchema.shape.position);
-
-/** 解析 Core 路径标签位置叶子值，非法时返回 `undefined` */
-export const parsePlotPathLabelPosition: (value: unknown) => PlotPathLabelPositionValue | undefined =
-  createSchemaParser(PathLabelSchema.shape.position);
-
-/** 解析 Core 节点标签内外放置叶子值，非法时返回 `undefined` */
-export const parsePlotNodeLabelPlacement: (value: unknown) => NodeLabelPlacement | undefined = createSchemaParser(
-  NodeLabelSchema.shape.placement,
-);
-
-/** 解析 Core 节点标签旋转叶子值，非法时返回 `undefined` */
-export const parsePlotNodeLabelRotate: (value: unknown) => PlotNodeLabelRotateValue | undefined = createSchemaParser(
-  NodeLabelSchema.shape.rotate,
-);
-
-/** 解析 Core 上下文颜色叶子值（支持 CSS 颜色串与上下文色），非法时返回 `undefined` */
-export const parsePlotContextualColor: (value: unknown) => IRContextualColor | undefined =
-  createSchemaParser(ContextualColorSchema);
-
-/** 解析 Core 标签文本颜色叶子值，非法时返回 `undefined` */
-export const parsePlotNodeLabelTextColor: (value: unknown) => IRContextualColor | undefined = createSchemaParser(
-  NodeLabelSchema.shape.textColor,
-);
-
-/** 将布尔值或布尔字符串分类值解析为绘图布尔属性，无法识别时返回 `undefined` */
-export const parseBooleanChannelValue = (value: unknown): boolean | undefined => {
-  if (typeof value === 'boolean') return value;
-  switch (value) {
-    case 'true':
-      return true;
-    case 'false':
-      return false;
-    default:
-      return undefined;
+const parseNodeLabelSidePosition = (value: unknown): IRNodeLabelSidePosition | undefined => {
+  if (!isRecord(value)) return undefined;
+  for (const key of Object.keys(value)) {
+    if (key !== 'side' && key !== 'fraction') return undefined;
   }
+  const { side, fraction } = value;
+  if (typeof side !== 'string' || !NODE_LABEL_SIDES.has(side)) return undefined;
+  if (fraction === undefined) return { side: side as Side };
+  if (!isNormalizedFraction(fraction)) return undefined;
+  return { side: side as Side, fraction };
 };
 
-/** 解析非空、各项有限且非负的虚线序列，非法值返回 `undefined` */
-export const parseDashPatternValue = (value: unknown): Array<number> | undefined =>
-  Array.isArray(value) && value.length > 0 && value.every(item => isFiniteNumber(item) && item >= 0)
-    ? value
+/** 校验值是否为合法 Core CSS 颜色字符串或颜色 Token 引用（等价于 `CssColorSchema`） */
+export const isValidCssColor = (value: unknown): value is CssColorValue => {
+  if (typeof value !== 'string') return false;
+  if (PLAIN_CSS_COLOR_PATTERN.test(value)) return true;
+  return value.startsWith('$') && CssColorSchema.safeParse(value).success;
+};
+
+/** 解析 Core 字体粗细叶子值（数字或字重关键字），非法时返回 `undefined` */
+export const parsePlotFontWeight = (value: unknown): IRFont['weight'] | undefined => {
+  if (isFiniteNumber(value)) return value;
+  return typeof value === 'string' && FONT_WEIGHT_KEYWORDS.has(value) ? (value as FontWeightKeyword) : undefined;
+};
+
+/** 解析 Core 节点标签位置叶子值，非法时返回 `undefined` */
+export const parsePlotNodeLabelPosition = (value: unknown): PlotNodeLabelPositionValue | undefined => {
+  if (isFiniteNumber(value)) return value;
+  if (typeof value === 'string') {
+    return NODE_LABEL_POSITIONS.has(value) ? (value as NodeLabelPosition) : undefined;
+  }
+  return parseNodeLabelSidePosition(value);
+};
+
+/** 解析 Core 路径标签位置叶子值，非法时返回 `undefined` */
+export const parsePlotPathLabelPosition = (value: unknown): PlotPathLabelPositionValue | undefined => {
+  if (isNormalizedFraction(value)) return value;
+  return typeof value === 'string' && PATH_LABEL_POSITIONS.has(value) ? (value as PathLabelPosition) : undefined;
+};
+
+/** 解析 Core 节点标签内外放置叶子值，非法时返回 `undefined` */
+export const parsePlotNodeLabelPlacement = (value: unknown): NodeLabelPlacement | undefined =>
+  typeof value === 'string' && NODE_LABEL_PLACEMENTS.has(value) ? (value as NodeLabelPlacement) : undefined;
+
+/** 解析 Core 节点标签旋转叶子值，非法时返回 `undefined` */
+export const parsePlotNodeLabelRotate = (value: unknown): PlotNodeLabelRotateValue | undefined => {
+  if (isFiniteNumber(value)) return value;
+  return typeof value === 'string' && NODE_LABEL_ROTATE_KEYWORDS.has(value)
+    ? (value as PlotNodeLabelRotateValue)
     : undefined;
+};
 
-/** 解析有限正字号数值，非法时返回 `undefined` */
-export const parsePositiveFontSize = (value: unknown): JsonValue | undefined =>
-  isFiniteNumber(value) && value > 0 ? value : undefined;
-
-/** 校验值是否为合法 Core CSS 颜色字符串 */
-export const isValidCssColor = (value: unknown): value is string =>
-  typeof value === 'string' && CssColorSchema.safeParse(value).success;
+/** 解析 Core 上下文颜色叶子值（支持 CSS 颜色串与 `[0, 1]` 归一化权重），非法时返回 `undefined` */
+export const parsePlotContextualColor = (value: unknown): IRContextualColor | undefined =>
+  isValidCssColor(value) || isNormalizedFraction(value) ? value : undefined;
 
 /** 校验值是否为合法 Core 节点形状值 */
 export const isValidShapeValue = (value: unknown): value is IRShapeValue => ShapeValueSchema.safeParse(value).success;

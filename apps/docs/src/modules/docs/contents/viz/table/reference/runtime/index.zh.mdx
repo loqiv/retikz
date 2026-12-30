@@ -94,7 +94,7 @@ standalone runtime 构造 canonical `children[0]` 根 Scene；在传入 `onManif
 | `themeDefinitions?` | `ReadonlyArray<ThemeDefinition>` | `[]`   | standalone Core theme definitions；embedded 时由外层提供                                            |
 | `defaultTable?`     | `IRTable['defaultTable']`        | `{}`   | 稀疏 defaults 片段（`defaultCellStyle` / `defaultCellLayout` / `layout.borders` / `defaultVisual`） |
 
-`theme.name` / `theme.mode` 选择当前 Core 环境和同名 Table theme definition。Core 的 `colors.categorical` 投影为 Table 的 `defaultVisual.categorical`，再按 Source defaults 与显式 layout 字段覆盖；host `containerStyle` 仍只是 CSS，不进入这一 cascade。自定义 style 在 standalone 模式分别通过 `themeDefinitions` 与 `tableThemeDefinitions` 注入，也可在 React 子树中组合 Core `ThemeProvider` 与 `TableThemeProvider` ambient 注入；embedded 模式的 Core definition 由外层 Layout 提供。
+`theme.name` / `theme.mode` 选择当前 Core 环境和同名 Table theme definition。Core 的 `tokens.palette.categorical` 投影为 Table 的 `defaultVisual.categorical`，再按 Source defaults 与显式 layout 字段覆盖；host `containerStyle` 仍只是 CSS，不进入这一 cascade。自定义 style 在 standalone 模式分别通过 `themeDefinitions` 与 `tableThemeDefinitions` 注入，也可在 React 子树中组合 Core `ThemeProvider` 与 `TableThemeProvider` ambient 注入；embedded 模式的 Core definition 由外层 Layout 提供。
 
 ### Embedded
 

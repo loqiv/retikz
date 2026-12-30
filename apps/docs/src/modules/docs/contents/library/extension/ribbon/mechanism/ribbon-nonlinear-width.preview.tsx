@@ -65,7 +65,7 @@ export const renderRibbonNonlinearWidthPreview = (values: RibbonNonlinearWidthPr
           <Node
             position={[index * 180, 70]}
             text={[
-              { text: `offset = ${index / 2}`, fill: 'gray', font: { size: 12 } },
+              { text: `offset = ${index / 2}`, fill: 'gray' as const, font: { size: 12 } },
               { text: `w = ${width}`, font: { size: 14 } },
             ]}
             style={{ stroke: 'none' }}

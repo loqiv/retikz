@@ -57,8 +57,8 @@ describe('集合共享单元格、操作箭头与 runtimeInput 透传契约', ()
     }
 
     const content = nested[nested.length - 1];
-    const overall = { overallStyle: { fill: 'red' }, overallLayout: { padding: 6 } };
-    const role = { ...overall, roleStyle: { fill: 'blue' }, roleLayout: { padding: 4 } };
+    const overall = { overallStyle: { fill: 'red' as const }, overallLayout: { padding: 6 } };
+    const role = { ...overall, roleStyle: { fill: 'blue' as const }, roleLayout: { padding: 4 } };
     expect(resolveCell({ content }, overall)).toMatchObject({
       style: { fill: 'red' },
       layout: { padding: { left: 6 } },

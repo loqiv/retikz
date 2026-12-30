@@ -97,10 +97,10 @@ export const defineFlowThemeControlContract = (copy: FlowThemeControlCopy) => {
   return {
     controls,
     canonicalValues: {
-      nodeColor: '#334155',
+      nodeColor: '#334155' as const,
       nodeFillOpacity: 1,
       nodeStrokeWidth: 1,
-      edgeStroke: '#64748b',
+      edgeStroke: '#64748b' as const,
       edgeStrokeWidth: 1,
       edgeStrokeOpacity: 0.9,
     },

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Plot, PlotScale, PointMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 
@@ -6,7 +7,7 @@ import { textRows } from './builtin-text.data';
 /** 图形参数 */
 export type BuiltinTextPreviewValues = {
   /** 文字颜色 */
-  textColor: string;
+  textColor: CssColorValue;
   /** 文字水平对齐 */
   align: 'start' | 'middle' | 'end';
   /** 字号 */

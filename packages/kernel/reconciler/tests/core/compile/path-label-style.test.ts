@@ -93,11 +93,11 @@ describe('Happy: StepLabel 样式字段落地', () => {
 // ===========================================================================
 
 describe('边界: 回退链 / 不跟 stroke', () => {
-  it('step_label_no_text_color_falls_to_current_color：无 textColor + path 无 color → currentColor（零破坏）', () => {
-    expect(labelOf(pathWithLabel({}, {}))?.fill).toBe('currentColor');
+  it('step_label_no_text_color_falls_to_theme_primary：无 textColor + path 无 color → 继承内置前景色 #09090b', () => {
+    expect(labelOf(pathWithLabel({}, {}))?.fill).toBe('#09090b');
   });
 
-  it('step_label_stroke_only_does_not_follow：<Path stroke="crimson">（只 stroke）→ label currentColor（不跟 stroke）', () => {
+  it('step_label_stroke_only_does_not_follow：<Path stroke="crimson">（只 stroke）→ label 继承主题前景色 #09090b（不跟 stroke）', () => {
     expect(
       labelOf(
         pathWithLabel(
@@ -107,14 +107,14 @@ describe('边界: 回退链 / 不跟 stroke', () => {
           {},
         ),
       )?.fill,
-    ).toBe('currentColor');
+    ).toBe('#09090b');
   });
 
-  it('step_label_font_partial_fallback：font.size=10 无 family → size=10、family 走 renderer 默认（undefined）', () => {
+  it('step_label_font_partial_fallback：font.size=10 无 family → size=10、family 走主题默认 $font.sans', () => {
     const t = labelOf(pathWithLabel({}, { font: { size: 10 } }));
 
     expect(t?.fontSize).toBe(10);
-    expect(t?.fontFamily).toBeUndefined();
+    expect(t?.fontFamily).toBe('system-ui, -apple-system, sans-serif');
   });
 
   it('step_label_opacity_omitted：标签和宿主省略 opacity 时保持完全不透明', () => {
@@ -213,10 +213,10 @@ describe('交互: labelDefault / 相乘 / 零破坏', () => {
     ).toBe(0.25);
   });
 
-  it('step_label_zero_break：既有无样式 label → currentColor + 默认字号 16', () => {
+  it('step_label_zero_break：既有无样式 label → 主题前景色 #09090b + 默认字号 16', () => {
     const t = labelOf(pathWithLabel({}, {}));
 
-    expect(t?.fill).toBe('currentColor');
+    expect(t?.fill).toBe('#09090b');
     expect(t?.fontSize).toBe(16);
   });
 });

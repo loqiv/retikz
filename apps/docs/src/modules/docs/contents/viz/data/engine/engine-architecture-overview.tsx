@@ -16,7 +16,7 @@ export type EngineArchitectureOverviewProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示静态变换链解析 + 纯同步算子内核与松耦合比例尺内核的职责边界 */

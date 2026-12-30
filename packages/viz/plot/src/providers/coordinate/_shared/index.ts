@@ -1,2 +1,2 @@
-export * from './axis-shared';
-export * from './tick-label';
+export * from './axis';
+export * from './tick';

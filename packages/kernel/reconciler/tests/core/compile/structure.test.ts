@@ -20,11 +20,11 @@ describe('编译源结构', () => {
     for (const name of [
       'resolveSceneTopology',
       'CompileProvenanceTracker',
-      'createSharedCompileContext',
+      'buildSharedCompileEnv',
       'createWorkspaceCompileState',
       'formatCompileWarning',
       'formatCompileOccurrence',
-      'createCompileChildPath',
+      'buildCompileChildPath',
       'freezeOccurrence',
       'freezeCompileArtifact',
       'orderCompileArtifacts',

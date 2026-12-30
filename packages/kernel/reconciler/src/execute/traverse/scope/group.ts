@@ -3,6 +3,7 @@ import type {
   CompiledScope,
   CompileWarning,
   GroupPrimitive,
+  ResolvedThemeTokens,
   ScenePrimitive,
   ScopeCompileContext,
   Transform,
@@ -68,6 +69,7 @@ export const bindScopeOutputAnimations = (
   compiled: CompiledScope,
   childCount: number,
   context: ScopeCompileContext,
+  tokens?: ResolvedThemeTokens,
 ): { compiled: CompiledScope; diagnostics: Array<CompileWarning> } => {
   const diagnostics: Array<CompileWarning> = [];
   const animations = shouldEmitScopeGroup(
@@ -80,6 +82,7 @@ export const bindScopeOutputAnimations = (
         target: 'element',
         irPath: context.irPath,
         onWarn: warning => diagnostics.push(warning),
+        tokens,
       }) ?? [])
     : [];
   return {

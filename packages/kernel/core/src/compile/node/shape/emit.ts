@@ -11,28 +11,10 @@ import {
 import { snapshotScenePrimitives } from '../../_shared';
 import type { RegisterPaint } from '../../resource';
 
-/** 节点形状绘制使用的有效样式 */
-type NodeShapeProperties = Pick<
-  CanonicalNodeStyle,
-  | 'fill'
-  | 'fillRule'
-  | 'fillOpacity'
-  | 'stroke'
-  | 'strokeOpacity'
-  | 'strokeWidth'
-  | 'dashPattern'
-  | 'dashOffset'
-  | 'lineCap'
-  | 'lineJoin'
-  | 'opacity'
-  | 'shadow'
-  | 'blendMode'
->;
-
 type Round = (n: number) => number;
 
 /** 从有效节点外观收敛 shape emit 所需的视觉样式 */
-const toShapeStyle = (properties: NodeShapeProperties, registerPaint: RegisterPaint): CompiledShapeStyle => ({
+const toShapeStyle = (properties: CanonicalNodeStyle, registerPaint: RegisterPaint): CompiledShapeStyle => ({
   fill: registerPaint(properties.fill),
   fillRule: properties.fillRule,
   fillOpacity: properties.fillOpacity,
@@ -51,7 +33,7 @@ const toShapeStyle = (properties: NodeShapeProperties, registerPaint: RegisterPa
 /** 发出节点 shape 主体图元 */
 export const emitNodeShapePrimitives = (
   rect: CenteredBox,
-  properties: NodeShapeProperties,
+  properties: CanonicalNodeStyle,
   shape: CanonicalNodeShape,
   round: Round,
   registerPaint: RegisterPaint,

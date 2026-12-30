@@ -1,4 +1,4 @@
-import type { CanonicalTheme } from '@retikz/core';
+import type { CanonicalTheme, CssColorValue } from '@retikz/core';
 import type { IRTableDefaults } from '@retikz/table';
 import { defineTableTheme, TableDefaultsSchema } from '@retikz/table';
 
@@ -7,7 +7,7 @@ import { PreviewTheme } from '../constants';
 
 type ReferenceStyle = Exclude<(typeof PreviewTheme)[keyof typeof PreviewTheme], 'default'>;
 
-const line = (stroke: string, width: number) => ({ kind: 'line' as const, stroke, width });
+const line = (stroke: Exclude<CssColorValue, 'none'>, width: number) => ({ kind: 'line' as const, stroke, width });
 
 const styles = {
   academic: {

@@ -104,7 +104,7 @@ describe('Array / Map 容器标签契约', () => {
   });
 
   it('继承标签 defaults 与容器文本样式，不继承单元格角色样式', () => {
-    const defaults = { node: { label: { font: { size: 21 }, textColor: 'green' } } };
+    const defaults = { node: { label: { font: { size: 21 }, textColor: 'green' as const } } };
     const label = { text: 'label inherited' };
     const expected = labelsOf([{ type: 'scope', defaults, children: [host(label)] }]);
 

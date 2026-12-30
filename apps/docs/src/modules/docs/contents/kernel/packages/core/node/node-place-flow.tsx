@@ -16,7 +16,7 @@ export type NodePlaceFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 placeNode 的非锚点直通路径与锚点定位双空间投影逆变换流程 */

@@ -216,29 +216,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
         cursor = to;
         break;
       }
-      case 'arc': {
-        const arc = calculateArcCommandGeometry(command);
-        if (arc === null) return null;
-        if (isZeroSweepArc(arc)) break;
-        if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {
-          ops.push({ kind: 'line', from: cursor, to: arc.start });
-        }
-        if (subpathStart === null) subpathStart = arc.start;
-        subpathStarted = true;
-        ops.push({
-          kind: 'arc',
-          command: {
-            kind: 'arc',
-            center: arc.center,
-            radius: arc.radiusX,
-            startAngle: arc.startAngle,
-            endAngle: arc.endAngle,
-            counterClockwise: arc.endAngle < arc.startAngle,
-          },
-        });
-        cursor = arc.end;
-        break;
-      }
+      case 'arc':
       case 'ellipseArc': {
         const arc = calculateArcCommandGeometry(command);
         if (arc === null) return null;
@@ -248,19 +226,33 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
         }
         if (subpathStart === null) subpathStart = arc.start;
         subpathStarted = true;
-        ops.push({
-          kind: 'ellipseArc',
-          command: {
+        if (command.kind === 'arc') {
+          ops.push({
+            kind: 'arc',
+            command: {
+              kind: 'arc',
+              center: arc.center,
+              radius: arc.radiusX,
+              startAngle: arc.startAngle,
+              endAngle: arc.endAngle,
+              counterClockwise: arc.endAngle < arc.startAngle,
+            },
+          });
+        } else {
+          ops.push({
             kind: 'ellipseArc',
-            center: arc.center,
-            radiusX: arc.radiusX,
-            radiusY: arc.radiusY,
-            ...(command.rotation !== undefined ? { rotation: command.rotation } : {}),
-            startAngle: arc.startAngle,
-            endAngle: arc.endAngle,
-            counterClockwise: arc.endAngle < arc.startAngle,
-          },
-        });
+            command: {
+              kind: 'ellipseArc',
+              center: arc.center,
+              radiusX: arc.radiusX,
+              radiusY: arc.radiusY,
+              ...(command.rotation !== undefined ? { rotation: command.rotation } : {}),
+              startAngle: arc.startAngle,
+              endAngle: arc.endAngle,
+              counterClockwise: arc.endAngle < arc.startAngle,
+            },
+          });
+        }
         cursor = arc.end;
         break;
       }

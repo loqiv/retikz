@@ -100,8 +100,11 @@ export const resolveRegisteredDefaults = <TDefaults>(
   }
 };
 
-const resolveLinkThemeFrame = (frame: LinkDefaultsFrame | undefined): CanonicalLinkThemeFrame => ({
-  padding: resolveBoxSpacing(frame?.padding ?? 16, 0),
+const resolveLinkThemeFrame = (
+  frame: LinkDefaultsFrame | undefined,
+  spacing: CanonicalTheme['tokens']['spacing'],
+): CanonicalLinkThemeFrame => ({
+  padding: resolveBoxSpacing(frame?.padding ?? 16, 0, spacing),
   titleDescriptionGap: frame?.titleDescriptionGap ?? 6,
   headingMainGap: frame?.headingMainGap ?? 16,
   drawingLegendGap: frame?.drawingLegendGap ?? 16,
@@ -130,7 +133,7 @@ export const resolveLinkTheme = (
   const defaults = mergeLinkDefaults(mergeLinkDefaults(neutral, registered), inline);
 
   return Object.freeze({
-    frame: resolveLinkThemeFrame(defaults.frame),
+    frame: resolveLinkThemeFrame(defaults.frame, theme.tokens.spacing),
     presentation: {
       title: resolveLinkThemeText(defaults.presentation?.title),
       description: resolveLinkThemeText(defaults.presentation?.description),

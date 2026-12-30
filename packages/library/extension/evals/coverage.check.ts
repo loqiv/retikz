@@ -197,7 +197,11 @@ for (const suite of suites) {
             e => e.kind === 'property' && e.pointer === pointer + '/properties/' + field,
           );
           if (!entry || entry.status !== 'gap') continue;
-          const item = suite.cases.find(c => c.mustOmit?.includes(field) && branch.safeParse(c.expected).success);
+          const item = suite.cases.find(
+            c =>
+              c.mustOmit?.includes(field) &&
+              (branch as { safeParse: (input: unknown) => { success: boolean } }).safeParse(c.expected).success,
+          );
           expect(item, entry.pointer).toBeDefined();
           if (!item || !isJsonObject(item.expected)) continue;
           const path = '$.' + field;

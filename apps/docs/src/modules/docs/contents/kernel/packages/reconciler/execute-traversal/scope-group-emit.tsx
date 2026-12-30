@@ -16,7 +16,7 @@ export type ScopeGroupEmitProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Scope 发布阶段的空分组省略判定、动画绑定、GroupPrimitive 发射与可见边界投影 */

@@ -202,7 +202,7 @@ describe('Composite 产物交付', () => {
   });
 
   it('通过 context.shouldCaptureArtifacts 向回调透传收集状态，并在 paintOnly 作用域内置为 false', () => {
-    const observed: Array<Readonly<{ role: string; direct: boolean; scoped: boolean; themed: boolean }>> = [];
+    const observed: Array<Readonly<{ role: string; direct: boolean; scoped: boolean }>> = [];
     const probe = defineComposite({
       namespace: 'test',
       type: 'capture-flag',
@@ -216,12 +216,10 @@ describe('Composite 产物交付', () => {
       layout: emptyFixtureLayout,
       compose: (node, _layout, context) => {
         const scoped = context.withScope({ defaults: { style: { stroke: '#111111' } } });
-        const themed = context.withTheme({ mode: 'dark' });
         observed.push({
           role: node.role,
           direct: context.shouldCaptureArtifacts,
           scoped: scoped.shouldCaptureArtifacts,
-          themed: themed.shouldCaptureArtifacts,
         });
         return {
           children: [],
@@ -251,23 +249,23 @@ describe('Composite 产物交付', () => {
     const disabled = compileTestResult(scene, { composites: [probe, host] });
     expect(disabled.artifacts).toBeUndefined();
     expect(observed).toEqual([
-      { role: 'normal', direct: false, scoped: false, themed: false },
-      { role: 'paint-only', direct: false, scoped: false, themed: false },
+      { role: 'normal', direct: false, scoped: false },
+      { role: 'paint-only', direct: false, scoped: false },
     ]);
 
     observed.length = 0;
     const explicitFalse = compileTestResult(scene, { composites: [probe, host] }, { shouldCaptureArtifacts: false });
     expect(explicitFalse.artifacts).toBeUndefined();
     expect(observed).toEqual([
-      { role: 'normal', direct: false, scoped: false, themed: false },
-      { role: 'paint-only', direct: false, scoped: false, themed: false },
+      { role: 'normal', direct: false, scoped: false },
+      { role: 'paint-only', direct: false, scoped: false },
     ]);
 
     observed.length = 0;
     const enabled = compileTestResultWithArtifacts(scene, { composites: [probe, host] });
     expect(observed).toEqual([
-      { role: 'normal', direct: true, scoped: true, themed: true },
-      { role: 'paint-only', direct: false, scoped: false, themed: false },
+      { role: 'normal', direct: true, scoped: true },
+      { role: 'paint-only', direct: false, scoped: false },
     ]);
     expect(enabled.artifacts).toEqual([
       {

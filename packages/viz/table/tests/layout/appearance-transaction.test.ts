@@ -1,5 +1,5 @@
 import type { CompositeLayout, LayoutChildHandle } from '@retikz/core';
-import type { IRChild, ScenePrimitive } from '@retikz/core';
+import type { CssColorValue, IRChild, ScenePrimitive } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +16,7 @@ const flattenScenePrimitives = (primitives: ReadonlyArray<ScenePrimitive>): Read
     primitive.type === 'group' ? [primitive, ...flattenScenePrimitives(primitive.children)] : [primitive],
   );
 
-const contentNode = (id: string, fill: string, text = id): IRChild => ({
+const contentNode = (id: string, fill: CssColorValue, text = id): IRChild => ({
   type: 'node',
   id,
   position: [0, 0],

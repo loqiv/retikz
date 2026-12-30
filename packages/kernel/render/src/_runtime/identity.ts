@@ -82,7 +82,7 @@ export class SceneIdentityMap<TValue> {
 }
 
 /** 按语义归属者聚合可供匿名图元继承的唯一公开 ID；相同 ID 重复出现视为唯一，冲突时不提供回退 */
-export const createSemanticOwnerPublicIdMap = (
+export const buildSemanticOwnerPublicIdMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; publicId?: string }>>,
 ): SceneIdentityMap<string> => {
   const publicIdByOwner = new SceneIdentityMap<string>();
@@ -104,7 +104,7 @@ export const createSemanticOwnerPublicIdMap = (
 };
 
 /** 按有效公开 ID 聚合拓扑中的全部图元属性路径 */
-export const createPublicIdPrimitivePathMap = (
+export const buildPublicIdPrimitivePathMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; primitivePath: PropertyPath; publicId?: string }>>,
   publicIdByOwner: SceneIdentityMap<string>,
 ): ReadonlyMap<string, ReadonlyArray<PropertyPath>> => {

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { diamondArrowDefinition, openDiamondArrowDefinition } from '@retikz/extension';
 import { Draw, Layout, Node } from '@retikz/react';
 
@@ -5,16 +6,16 @@ import { Draw, Layout, Node } from '@retikz/react';
 export type ArrowAppearancePreviewValues = {
   direction: '<->' | 'none' | '->' | '<-';
   shape: 'stealth' | 'normal' | 'open' | 'openStealth' | 'diamond' | 'openDiamond' | 'circle' | 'openCircle';
-  color: string;
+  color: CssColorValue;
   scale: number;
   length: number;
   width: number;
   opacity: number;
   separateEnds: boolean;
   startShape: 'stealth' | 'normal' | 'open' | 'openStealth' | 'diamond' | 'openDiamond' | 'circle' | 'openCircle';
-  startColor: string;
+  startColor: CssColorValue;
   endShape: 'stealth' | 'normal' | 'open' | 'openStealth' | 'diamond' | 'openDiamond' | 'circle' | 'openCircle';
-  endColor: string;
+  endColor: CssColorValue;
 };
 
 /** 绘制示例图形 */

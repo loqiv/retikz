@@ -1,11 +1,12 @@
-import { compileCoordinate, resolveCoordinate } from '@retikz/core';
+import { compileCoordinate } from '@retikz/core';
 import type { CanonicalCoordinate, IRCoordinate } from '@retikz/core';
-import { isObjectPropertiesEqual } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
+import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
-import { createTreePositionContext, doReferencesMatch } from '../../../execute';
+import { createTreePositionContext, doReferencesMatch, resolveCoordinateInput } from '../../../execute';
 import { createWeaveObservation, restoreWeaveResources } from '../../shared';
-import type { WeaveStages, WeaveCoordinateState } from '../../shared';
+import type { WeaveExecutionResult, WeaveStages, WeaveCoordinateState } from '../../shared';
 
 /** ⚡只展开坐标字段与位置顶层属性；嵌套位置引用变化时保守重算 */
 export const isCanonicalCoordinateEqual = (left: CanonicalCoordinate, right: CanonicalCoordinate): boolean =>
@@ -15,25 +16,33 @@ export const isCanonicalCoordinateEqual = (left: CanonicalCoordinate, right: Can
 export const executeWeaveCoordinate = (
   runtime: CompileRuntime,
   child: IRCoordinate,
+  path: PropertyPath,
   context: SubtreeCompileContext,
   previous?: WeaveStages<WeaveCoordinateState>,
-) => {
-  // 仅记录各阶段实际消费的输入通道
-  const resolveInputs = { child, nodeDistance: runtime.context.layout.nodeDistance };
+): WeaveExecutionResult<WeaveCoordinateState> => {
+  // 仅记录各阶段实际消费的输入通道，缓存命中路径不做额外对象包装或间距展开
+  const { theme, defaults } = context.inheritance;
+  const positionDefaults = defaults.position;
+  const spacing = theme.tokens.spacing;
   const compileInputs = { scopeChain: context.transformChains };
   const previousCompile = previous?.compile;
   const previousReads = previous?.referenceReads ?? [];
-  const before = previous?.resolve?.value;
+  const priorResolve = previous?.resolve;
+  const before = priorResolve?.value;
+
+  const sameResolve =
+    before != null &&
+    priorResolve !== undefined &&
+    previousCompile?.diagnostics.length === 0 &&
+    (priorResolve.context.positionDefaults === positionDefaults ||
+      isJsonStructurallyEqual(priorResolve.context.positionDefaults, positionDefaults)) &&
+    (priorResolve.context.spacing === spacing ||
+      isObjectPropertiesEqual(priorResolve.context.spacing, spacing, { depth: 1 })) &&
+    (priorResolve.input === child || isJsonStructurallyEqual(priorResolve.input, child));
 
   // 1. 输入与解析上下文相同时复用 canon，否则重新解析
-  const canon =
-    before != null &&
-    previousCompile?.diagnostics.length === 0 &&
-    isObjectPropertiesEqual({ child: previous!.resolve!.input, ...previous!.resolve!.context }, resolveInputs, {
-      depth: 2,
-    })
-      ? before
-      : resolveCoordinate(child, runtime.context.layout);
+  const canon = sameResolve ? before : resolveCoordinateInput(child, path, context.inheritance);
+  const resolve = { input: child, context: { positionDefaults, spacing }, value: canon };
 
   // 2. 解析结果、编译上下文与引用均有效时恢复资源并复用编译产物
   if (
@@ -46,7 +55,7 @@ export const executeWeaveCoordinate = (
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {
-      resolve: { input: child, context: { nodeDistance: resolveInputs.nodeDistance }, value: canon },
+      resolve,
       compile: { ...previousCompile, context: compileInputs },
       referenceReads: previousReads,
       reused: true,
@@ -56,10 +65,13 @@ export const executeWeaveCoordinate = (
   // 3. 重新编译并记录本轮实际使用的资源、诊断与引用
   const observation = createWeaveObservation(runtime);
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
-    compileCoordinate(canon, createTreePositionContext(observation.runtime, context.transformChains)),
+    compileCoordinate(
+      canon,
+      createTreePositionContext(observation.runtime, context.transformChains, undefined, context.inheritance),
+    ),
   );
   return {
-    resolve: { input: child, context: { nodeDistance: resolveInputs.nodeDistance }, value: canon },
+    resolve,
     compile: { ...observation.facts(), context: compileInputs, value: compiled },
     referenceReads: observation.reads,
     reused: false,

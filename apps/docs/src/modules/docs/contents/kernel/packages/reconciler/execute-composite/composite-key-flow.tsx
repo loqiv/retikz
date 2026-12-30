@@ -12,7 +12,7 @@ export type CompositeKeyFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示复合组件输出 key 的解析规则、两类结构索引以及对增量复用与 patches 寻址的支撑 */

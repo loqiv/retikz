@@ -4,15 +4,15 @@ import type { StrokePathResolution } from '../../../resolve';
 import { hasPreparedOverall } from '../../_shared';
 import { lowerStrokeBody } from './body';
 import {
+  buildStrokeInterruptionIntervals,
   calculateStrokeEndpointContact,
-  createStrokeInterruptionIntervals,
   layoutStrokeLabels,
   layoutStrokeMarks,
   measureStrokeMarkBounds,
   visitStrokeLabels,
 } from './decoration';
 import type { StrokeInterruptionLabel, StrokeInterruptionProtectedRange } from './decoration';
-import { createStrokePathGeometry, createStrokePositionModel, lowerStrokePathGeometry } from './geometry';
+import { buildStrokePathGeometry, buildStrokePositionModel, lowerStrokePathGeometry } from './geometry';
 import type { PreparedStrokePathLayout, StrokePathCompileContext, StrokePathLayout } from './types';
 
 /** 复用调用方提供的布局原子产物，补算完整标准描边布局 */
@@ -36,10 +36,10 @@ export const layoutStrokePath = (
       (path.label?.some(label => label.interrupt) ||
         path.children?.some(step => 'label' in step && step.label?.interrupt)));
   const metrics =
-    prepared?.metrics ?? (needsMetrics ? createStrokePathGeometry(geometry.commands, geometry.stepIndexes) : undefined);
+    prepared?.metrics ?? (needsMetrics ? buildStrokePathGeometry(geometry.commands, geometry.stepIndexes) : undefined);
   const positions =
     prepared?.positions ??
-    (metrics === undefined ? undefined : createStrokePositionModel(geometry, metrics, prepared?.originalMetrics));
+    (metrics === undefined ? undefined : buildStrokePositionModel(geometry, metrics, prepared?.originalMetrics));
   const interruptions: Array<StrokeInterruptionLabel> = [];
   const labels = layoutStrokeLabels(
     resolution,
@@ -71,7 +71,7 @@ export const layoutStrokePath = (
     body = lowerStrokeBody({
       commands: geometry.commands,
       metrics,
-      intervals: createStrokeInterruptionIntervals(interruptions, strokeWidth, protectedRanges),
+      intervals: buildStrokeInterruptionIntervals(interruptions, strokeWidth, protectedRanges),
       contact,
       strokeWidth,
       round: context.round,

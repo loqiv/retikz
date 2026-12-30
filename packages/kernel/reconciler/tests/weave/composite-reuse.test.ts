@@ -1,16 +1,17 @@
 import * as core from '@retikz/core';
-import type { IRCoordinate, IRNode, IRPath, IRScene } from '@retikz/core';
-import { CompositeBaseSchema, defineComposite } from '@retikz/core';
+import type { CssColorValue, IRCoordinate, IRNode, IRPath, IRScene } from '@retikz/core';
+import { BuiltinCompileWarningCode, CompositeBaseSchema, defineComposite, defineShape } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
-import { boolean, literal, string } from 'zod';
+import { boolean, literal, strictObject, string } from 'zod';
 
+import { SceneReconciler } from '../../src';
 import { WeaveManager } from '../../src/weave';
 import { compileTestSnapshot } from '../helpers/compilation';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 describe('Composite 增量贡献', () => {
   it('生成 Path 保留引用时只编译变化项，目标移动仍使同一条 Path 失效', () => {
-    const makePath = (color: string): IRPath => ({
+    const makePath = (color: CssColorValue): IRPath => ({
       type: 'path',
       style: { stroke: color },
       children: [
@@ -594,5 +595,516 @@ describe('Composite 增量贡献', () => {
     expect(retry.compilation.result).toEqual(snapshot);
     expect(initial.compilation.result).toEqual(snapshot);
     retry.rollback();
+  });
+
+  it('增量复用 Composite 贡献时，旧诊断携带的 onPublish 钩子不重复触发', () => {
+    let publishCount = 0;
+    let composeCount = 0;
+    const definition = defineComposite({
+      namespace: 'test',
+      type: 'warnOnce',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('warnOnce'), label: string() }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: ({ label }, _layout, context) => {
+        composeCount++;
+        context.warn('TEST_WARN_ONCE', `warn:${label}`, undefined, {
+          onPublish: () => {
+            publishCount++;
+          },
+        });
+        return { children: [{ type: 'node', position: [0, 0], text: label }] };
+      },
+    });
+    const sibling: IRNode = { type: 'node', id: 'sibling', position: [100, 0], text: 'v1' };
+    const source: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [{ namespace: 'test', type: 'warnOnce', label: 'initial' }, sibling],
+    };
+    const reconciler = new SceneReconciler({ composites: [definition], onWarn: () => {} }, { mode: 'incremental' });
+    const mounted = reconciler.mount(source);
+    expect(composeCount).toBe(1);
+    expect(publishCount).toBe(1);
+    expect(mounted.compilation.diagnostics).toHaveLength(1);
+
+    const rootScopeId = reconciler.getScopeId();
+    // 仅更新无关兄弟节点：Composite 复用旧贡献，诊断保留但 onPublish 不得再次触发
+    const updatedSibling = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'id', scopeId: rootScopeId, id: 'sibling' },
+            input: { ...sibling, text: 'v2' },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(composeCount).toBe(1);
+    expect(publishCount).toBe(1);
+    expect(updatedSibling.compilation.diagnostics).toHaveLength(1);
+
+    // 更新 Composite 自身产生新诊断时，新的 onPublish 仍正常触发一次
+    reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'child', scopeId: rootScopeId, index: 0 },
+            input: { namespace: 'test', type: 'warnOnce', label: 'changed' },
+          },
+        ],
+      },
+      updatedSibling,
+    );
+    expect(composeCount).toBe(2);
+    expect(publishCount).toBe(2);
+  });
+
+  it('首个 onPublish 抛错时仍消费其余已采纳钩子，不延迟到后续版本再触发', () => {
+    let secondPublishCount = 0;
+    const definition = defineComposite({
+      namespace: 'test',
+      type: 'warnMultiHook',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('warnMultiHook') }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_source, _layout, context) => {
+        context.warn('TEST_HOOK_FIRST', 'first', undefined, {
+          onPublish: () => {
+            throw new Error('first hook failed');
+          },
+        });
+        context.warn('TEST_HOOK_SECOND', 'second', undefined, {
+          onPublish: () => {
+            secondPublishCount++;
+          },
+        });
+        return { children: [{ type: 'node', position: [0, 0], text: 'ok' }] };
+      },
+    });
+    const sibling: IRNode = { type: 'node', id: 'sibling', position: [100, 0], text: 'v1' };
+    const reconciler = new SceneReconciler({ composites: [definition], onWarn: () => {} }, { mode: 'incremental' });
+    expect(() =>
+      reconciler.mount({
+        type: 'scene',
+        version: 1,
+        children: [{ namespace: 'test', type: 'warnMultiHook' }, sibling],
+      }),
+    ).toThrow('first hook failed');
+    expect(secondPublishCount).toBe(1);
+
+    // 后续更新无关兄弟时，第二个钩子不会再次触发
+    const rootScopeId = reconciler.getScopeId();
+    reconciler.update({
+      patched: [
+        {
+          kind: 'update',
+          target: { kind: 'id', scopeId: rootScopeId, id: 'sibling' },
+          input: { ...sibling, text: 'v2' },
+        },
+      ],
+    });
+    expect(secondPublishCount).toBe(1);
+  });
+
+  it('延迟边界回退告警归属引用 Path 贡献，更新无关节点后不丢失', () => {
+    const rectangle = core.resolveShapeRegistry().get('rectangle')!;
+    const customShape = defineShape({
+      name: 'custom-no-envelope-weave',
+      paramsSchema: strictObject({}),
+      computeCircumscribedGeometry: rectangle.computeCircumscribedGeometry,
+      computeBoundaryPoint: rectangle.computeBoundaryPoint,
+      resolveAnchor: rectangle.resolveAnchor,
+      emit: rectangle.emit,
+    });
+    const nodeA: IRNode = {
+      type: 'node',
+      id: 'A',
+      position: [0, 0],
+      text: 'A',
+      shape: 'custom-no-envelope-weave',
+      boundary: { type: 'circle', params: { fit: 'tight' } },
+    };
+    const nodeB: IRNode = { type: 'node', id: 'B', position: [100, 0], text: 'B1' };
+    const reconciler = new SceneReconciler({ shapes: [customShape], onWarn: () => {} }, { mode: 'incremental' });
+    const mounted = reconciler.mount({
+      type: 'scene',
+      version: 1,
+      children: [
+        nodeA,
+        nodeB,
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: { id: 'A' } },
+            { type: 'step', kind: 'line', to: [50, 0] },
+          ],
+        },
+      ],
+    });
+    expect(
+      mounted.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toEqual([
+      expect.objectContaining({ code: BuiltinCompileWarningCode.BoundaryTightFallback, path: ['children', 0] }),
+    ]);
+
+    const updated = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'id', scopeId: reconciler.getScopeId(), id: 'B' },
+            input: { ...nodeB, text: 'B2' },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(
+      updated.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toEqual([
+      expect.objectContaining({ code: BuiltinCompileWarningCode.BoundaryTightFallback, path: ['children', 0] }),
+    ]);
+  });
+
+  it('Composite 绑定含重复 sibling key 的 Scope 时，更新无关兄弟后诊断不丢失', () => {
+    const definition = defineComposite({
+      namespace: 'test',
+      type: 'boundDupKey',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('boundDupKey') }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: (_source, _layout, context) => ({
+        children: [
+          context.bindChild(
+            {
+              type: 'scope',
+              children: [
+                { type: 'node', key: 'dup', position: [0, 0], text: '1' },
+                { type: 'node', key: 'dup', position: [20, 0], text: '2' },
+              ],
+            },
+            [],
+          ),
+        ],
+      }),
+    });
+    const sibling: IRNode = { type: 'node', id: 'sibling', position: [100, 0], text: 'v1' };
+    const reconciler = new SceneReconciler({ composites: [definition], onWarn: () => {} }, { mode: 'incremental' });
+    const mounted = reconciler.mount({
+      type: 'scene',
+      version: 1,
+      children: [{ namespace: 'test', type: 'boundDupKey' }, sibling],
+    });
+    expect(
+      mounted.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.DuplicateSiblingKey),
+    ).toHaveLength(1);
+
+    const updated = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'id', scopeId: reconciler.getScopeId(), id: 'sibling' },
+            input: { ...sibling, text: 'v2' },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(
+      updated.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.DuplicateSiblingKey),
+    ).toHaveLength(1);
+  });
+
+  it('Composite 输出 localNamespace Scope 内的重复 id 诊断在贡献复用时不丢失', () => {
+    const definition = defineComposite({
+      namespace: 'test',
+      type: 'localDupId',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('localDupId') }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
+        children: [
+          {
+            type: 'scope',
+            localNamespace: true,
+            children: [
+              { type: 'node', id: 'inner', position: [0, 0], text: '1' },
+              { type: 'node', id: 'inner', position: [20, 0], text: '2' },
+            ],
+          },
+        ],
+      }),
+    });
+    const sibling: IRNode = { type: 'node', id: 'sibling', position: [100, 0], text: 'v1' };
+    const reconciler = new SceneReconciler({ composites: [definition], onWarn: () => {} }, { mode: 'incremental' });
+    const mounted = reconciler.mount({
+      type: 'scene',
+      version: 1,
+      children: [{ namespace: 'test', type: 'localDupId' }, sibling],
+    });
+    expect(
+      mounted.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.DuplicateNodeId),
+    ).toHaveLength(1);
+
+    const updated = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'id', scopeId: reconciler.getScopeId(), id: 'sibling' },
+            input: { ...sibling, text: 'v2' },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(
+      updated.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.DuplicateNodeId),
+    ).toHaveLength(1);
+  });
+
+  it('缓存命中的 Composite resolvePathTargets 试算查询不向正式工作区泄漏边界回退告警', () => {
+    const rectangle = core.resolveShapeRegistry().get('rectangle')!;
+    const customShape = defineShape({
+      name: 'custom-no-envelope-probe-cache',
+      paramsSchema: strictObject({}),
+      computeCircumscribedGeometry: rectangle.computeCircumscribedGeometry,
+      computeBoundaryPoint: rectangle.computeBoundaryPoint,
+      resolveAnchor: rectangle.resolveAnchor,
+      emit: rectangle.emit,
+    });
+    const definition = defineComposite({
+      namespace: 'test',
+      type: 'probeQueryOnly',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('test'),
+        type: literal('probeQueryOnly'),
+        tag: string(),
+      }),
+      prepare: (source, context) => ({
+        tag: source.tag,
+        child: context.getOrCreateChild('anon', () => ({ type: 'node', position: [10, 10], text: 'probe' })),
+      }),
+      layout: (prepared, _request, context) => {
+        const laid = context.tryLayoutChild(prepared.child, {
+          x: { kind: 'intrinsic', mode: 'natural' },
+          y: { kind: 'intrinsic', mode: 'natural' },
+        });
+        if (laid.kind === 'resolved') {
+          context.resolvePathTargets(laid.result, { source: { id: 'A', anchor: 'right' }, points: [[50, 0]] });
+        }
+        return {
+          kind: 'layout',
+          layout: {
+            outputInput: prepared.tag,
+            allocationBounds: { x: 0, y: 0, width: 10, height: 10 },
+          },
+        };
+      },
+      compose: (_prepared, layout) => ({
+        children: [{ type: 'node', position: [0, 0], text: String(layout.outputInput) }],
+      }),
+    });
+    const nodeA: IRNode = {
+      type: 'node',
+      id: 'A',
+      position: [0, 0],
+      text: 'A',
+      shape: 'custom-no-envelope-probe-cache',
+      boundary: { type: 'circle', params: { fit: 'tight' } },
+    };
+    const reconciler = new SceneReconciler(
+      { shapes: [customShape], composites: [definition], onWarn: () => {} },
+      { mode: 'incremental' },
+    );
+    const mounted = reconciler.mount({
+      type: 'scene',
+      version: 1,
+      children: [nodeA, { namespace: 'test', type: 'probeQueryOnly', tag: 'v1' }],
+    });
+    expect(
+      mounted.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toHaveLength(0);
+
+    // 仅更新 Composite 无关属性：试算命中缓存但未放置，不得向正式结果泄漏告警
+    const updated = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'child', scopeId: reconciler.getScopeId(), index: 1 },
+            input: { namespace: 'test', type: 'probeQueryOnly', tag: 'v2' },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(
+      updated.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toHaveLength(0);
+  });
+
+  it('多个 Path 共享同一节点边界回退告警时，增删改任一 Path 均保持恰好 1 条告警', () => {
+    const rectangle = core.resolveShapeRegistry().get('rectangle')!;
+    const customShape = defineShape({
+      name: 'custom-no-envelope-multi-path',
+      paramsSchema: strictObject({}),
+      computeCircumscribedGeometry: rectangle.computeCircumscribedGeometry,
+      computeBoundaryPoint: rectangle.computeBoundaryPoint,
+      resolveAnchor: rectangle.resolveAnchor,
+      emit: rectangle.emit,
+    });
+    const nodeA: IRNode = {
+      type: 'node',
+      id: 'A',
+      position: [0, 0],
+      text: 'A',
+      shape: 'custom-no-envelope-multi-path',
+      boundary: { type: 'circle', params: { fit: 'tight' } },
+    };
+    const nodeB: IRNode = { type: 'node', id: 'B', position: [100, 0], text: 'B' };
+    const path1: IRPath = {
+      type: 'path',
+      id: 'p1',
+      children: [
+        { type: 'step', kind: 'move', to: { id: 'A' } },
+        { type: 'step', kind: 'line', to: [40, 0] },
+      ],
+    };
+    const path2: IRPath = {
+      type: 'path',
+      id: 'p2',
+      children: [
+        { type: 'step', kind: 'move', to: { id: 'A' } },
+        { type: 'step', kind: 'line', to: [0, 40] },
+      ],
+    };
+    const reconciler = new SceneReconciler({ shapes: [customShape], onWarn: () => {} }, { mode: 'incremental' });
+    const mounted = reconciler.mount({
+      type: 'scene',
+      version: 1,
+      children: [nodeA, nodeB, path1, path2],
+    });
+    const rootScopeId = reconciler.getScopeId();
+    expect(
+      mounted.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toHaveLength(1);
+
+    // 更新第二个 Path 终点（仍引用 A）：两个 Path 共存时仍去重为 1 条
+    const updatedSecond = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'id', scopeId: rootScopeId, id: 'p2' },
+            input: {
+              ...path2,
+              children: [
+                { type: 'step', kind: 'move', to: { id: 'A' } },
+                { type: 'step', kind: 'line', to: [0, 60] },
+              ],
+            },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(
+      updatedSecond.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toHaveLength(1);
+
+    // 将第一个 Path 改为引用正常节点 B：第二个 Path 仍引用 A，告警不丢失且保持 1 条
+    const redirectedFirst = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'id', scopeId: rootScopeId, id: 'p1' },
+            input: {
+              ...path1,
+              children: [
+                { type: 'step', kind: 'move', to: { id: 'B' } },
+                { type: 'step', kind: 'line', to: [40, 0] },
+              ],
+            },
+          },
+        ],
+      },
+      updatedSecond,
+    );
+    expect(
+      redirectedFirst.compilation.diagnostics.filter(w => w.code === BuiltinCompileWarningCode.BoundaryTightFallback),
+    ).toHaveLength(1);
+  });
+
+  it('外层作者 Scope 切换 localNamespace 后，复用 Composite 局部重名诊断的消息深度同步更新', () => {
+    const definition = defineComposite({
+      namespace: 'test',
+      type: 'localDupDepth',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('localDupDepth') }),
+      prepare: source => source,
+      layout: emptyFixtureLayout,
+      compose: () => ({
+        children: [
+          {
+            type: 'scope',
+            localNamespace: true,
+            children: [
+              { type: 'node', id: 'inner', position: [0, 0], text: '1' },
+              { type: 'node', id: 'inner', position: [20, 0], text: '2' },
+            ],
+          },
+        ],
+      }),
+    });
+    const reconciler = new SceneReconciler({ composites: [definition], onWarn: () => {} }, { mode: 'incremental' });
+    const mounted = reconciler.mount({
+      type: 'scene',
+      version: 1,
+      children: [
+        {
+          type: 'scope',
+          localNamespace: true,
+          children: [{ namespace: 'test', type: 'localDupDepth' }],
+        },
+      ],
+    });
+    const outerScopeId = reconciler.getScopeId([0]);
+    expect(mounted.compilation.diagnostics[0].message).toContain('frame depth: 2');
+
+    // 外层 localNamespace: true -> false，复用诊断深度须降为 1
+    const unwrapped = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'scope', scopeId: outerScopeId },
+            input: { type: 'scope', localNamespace: false },
+          },
+        ],
+      },
+      mounted,
+    );
+    expect(unwrapped.compilation.diagnostics[0].message).toContain('frame depth: 1');
+
+    // 再切回 localNamespace: true，复用诊断深度须升回 2
+    const rewrapped = reconciler.update(
+      {
+        patched: [
+          {
+            kind: 'update',
+            target: { kind: 'scope', scopeId: outerScopeId },
+            input: { type: 'scope', localNamespace: true },
+          },
+        ],
+      },
+      unwrapped,
+    );
+    expect(rewrapped.compilation.diagnostics[0].message).toContain('frame depth: 2');
   });
 });

@@ -11,8 +11,7 @@ import type {
   PlotLocatorOptions,
   PreparedPlotData,
 } from '../contract';
-import { projectRoleAnchor } from '../providers';
-import { doesFacetValueMatch } from '../resolve';
+import { doesFacetValueMatch, projectRoleAnchor } from '../resolve';
 import type { IRPlot } from '../schemas';
 import { PlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
@@ -240,6 +239,7 @@ export const createPlotLocatorFromCandidate = (
 
       const rows = markDataView.dataView.rows;
       if (!Number.isInteger(transformedIndex) || transformedIndex < 0 || transformedIndex >= rows.length) continue;
+      if (scope.emittedRowIndices !== undefined && !scope.emittedRowIndices.has(transformedIndex)) continue;
 
       const row = rows[transformedIndex];
       const seriesField = mark.encodings.series;
@@ -355,7 +355,9 @@ export const createPlotLocatorFromCandidate = (
       }
       const scopeMeta = { markType: mark.type, markIndex: markDataView.markIndex, scopeContext };
 
-      for (const row of markDataView.dataView.rows) {
+      for (let rowIndex = 0; rowIndex < markDataView.dataView.rows.length; rowIndex += 1) {
+        if (fact.emittedRowIndices !== undefined && !fact.emittedRowIndices.has(rowIndex)) continue;
+        const row = markDataView.dataView.rows[rowIndex];
         const fieldValue = readFieldPath(row, mark.encodings.series);
         if (!matchesSeriesValue(fieldValue, value) || !isRenderedSeriesHit(fact.renderedSeries, fieldValue)) continue;
 
@@ -438,6 +440,18 @@ export const getPlotLocatorAvailability = (
   return { width, height, valid: hasDataset && sizeValid };
 };
 
+/** 组装开启完整数据项溯源的独立定位下沉选项（供普通定位器与血缘定位器共用） */
+export const buildProvenanceLocatorOptions = <TOptions extends PlotStandaloneOptions>(
+  options: TOptions,
+  width: number,
+  height: number,
+): TOptions => ({
+  ...options,
+  layout: { ...options.layout, width, height },
+  provenance: true,
+  datumProvenance: true,
+});
+
 /**
  * 使用与 Plot 编译相同的 `spec`、`datasets` 和 `options` 创建场景锚点定位器
  * @description 定位器直接消费一次完整编译与下沉正向产出的定位事实；未传入 `preparedData` 且数据集缺失，或画布尺寸非法时返回恒返回 `null` 的空定位器
@@ -465,19 +479,10 @@ export const createPlotLocator = (
     };
   }
 
-  const lowered = lowerStandalonePlot(
-    spec,
-    datasets,
-    {
-      ...options,
-      layout: { ...options.layout, width, height },
-      provenance: true,
-      datumProvenance: true,
-    },
-    undefined,
+  const lowered = lowerStandalonePlot(spec, datasets, buildProvenanceLocatorOptions(options, width, height), {
     preparedData,
-    { collectFacts: true },
-  );
+    collectFacts: true,
+  });
 
   return createPlotLocatorFromCandidate(spec, lowered.loweredFacts);
 };

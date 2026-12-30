@@ -354,8 +354,8 @@ describe('<Layout> 的 Vanilla Input processing', () => {
 
     await act(() =>
       root.render(
-        <Layout theme={{ name: 'academic', mode: ThemeMode.Light }} compile={{ themeDefinitions: [testTheme] }}>
-          <Scope theme={{ mode: ThemeMode.Dark }}>
+        <Layout theme={{ name: 'academic', mode: ThemeMode.Dark }} compile={{ themeDefinitions: [testTheme] }}>
+          <Scope>
             <ThemeProbe />
           </Scope>
         </Layout>,

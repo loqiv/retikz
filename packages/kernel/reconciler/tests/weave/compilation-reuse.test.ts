@@ -155,8 +155,8 @@ describe('Weave 编译产物复用', () => {
       kind: 'linearGradient' as const,
       angle: 0,
       stops: [
-        { offset: 0, color: 'red' },
-        { offset: 1, color: 'blue' },
+        { offset: 0, color: 'red' as const },
+        { offset: 1, color: 'blue' as const },
       ],
     };
     const source: IRScene = {

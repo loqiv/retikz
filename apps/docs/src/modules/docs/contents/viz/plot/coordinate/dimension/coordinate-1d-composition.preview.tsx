@@ -1,4 +1,5 @@
-﻿import { LinkMark, Plot, PlotAxis, PlotLinkStep, PlotScale, PointMark } from '@retikz/plot-react';
+import type { CssColorValue } from '@retikz/core';
+import { LinkMark, Plot, PlotAxis, PlotLinkStep, PlotScale, PointMark } from '@retikz/plot-react';
 
 import { coordinate1DCompositionOperation } from './coordinate-1d-composition.controls';
 import { coordinate1DCompositionRows } from './coordinate-1d-composition.zh.data';
@@ -20,7 +21,7 @@ export type Coordinate1dCompositionPreviewValues = {
   relationOpacity: number;
   relationStrokeWidth: number;
   axisVisible: boolean;
-  axisStroke: string;
+  axisStroke: CssColorValue;
   axisStrokeWidth: number;
 };
 

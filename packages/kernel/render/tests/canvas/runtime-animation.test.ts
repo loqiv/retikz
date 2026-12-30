@@ -695,8 +695,17 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     const alphas: Array<number> = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const alphaStack: Array<number> = [];
       return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
         get: (target, key) => {
+          if (key === 'save') return () => alphaStack.push((target as { globalAlpha: number }).globalAlpha);
+          if (key === 'restore')
+            return () => {
+              const prev = alphaStack.pop();
+              if (prev !== undefined) (target as { globalAlpha: number }).globalAlpha = prev;
+            };
+          if (key === 'fillRect' || key === 'fill')
+            return () => alphas.push((target as { globalAlpha: number }).globalAlpha);
           if (key === 'measureText') return () => ({ width: 0 });
           if (key === 'createLinearGradient' || key === 'createRadialGradient') {
             return () => ({ addColorStop: vi.fn() });
@@ -706,10 +715,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
           return vi.fn();
         },
-        set: (target, key, value) => {
-          if (key === 'globalAlpha' && typeof value === 'number') alphas.push(value);
-          return Reflect.set(target, key, value);
-        },
+        set: (target, key, value) => Reflect.set(target, key, value),
       });
     });
     const host = document.createElement('canvas');
@@ -1691,7 +1697,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
   });
 
   it('F-09：移除静态图元时候选状态同步裁剪已退役 token，不在 timelineEndByToken 或 clockStore 中残留', async () => {
-    const { CanvasSceneIndex } = await import('../../src/canvas/runtime/state/scene-index');
+    const { buildCanvasSceneIndex } = await import('../../src/canvas/runtime/state/scene-index');
     const { prepareCandidateOccurrenceState, refreshOccurrenceTimelineEnds } =
       await import('../../src/canvas/runtime/animation/timeline');
     const { IdClockStore } = await import('../../src/_animation');
@@ -1747,40 +1753,36 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
 
     let seq = 0;
     const alloc = () => `t-${seq++}`;
-    const index0 = CanvasSceneIndex.build({ snapshot: snap0, allocateToken: alloc, trackAnimations: true });
+    const index0 = buildCanvasSceneIndex({ snapshot: snap0, allocateToken: alloc, trackAnimations: true });
     const clockStore = new IdClockStore();
     const staticToken = index0.tokenByIdentity.get(staticId)!;
     const animToken = index0.tokenByIdentity.get(animId)!;
     clockStore.play(staticToken, 0);
 
     const timelineEnds = new Map<string, number | null>();
-    refreshOccurrenceTimelineEnds({
-      sceneIndex: index0,
-      clockStore,
-      timelineEndByToken: timelineEnds,
-      currentTime: 0,
-      includeManual: false,
-    });
+    refreshOccurrenceTimelineEnds({ sceneIndex: index0, clockStore, timelineEndByToken: timelineEnds }, 0, false);
     // 静态图元不写入 timelineEnds
     expect([...timelineEnds.keys()]).toEqual([animToken]);
 
     const candidate = prepareCandidateOccurrenceState({
       nextSnapshot: snap1,
       diff: { rootChanged: false, changes: [] },
-      committedIndex: index0,
-      committedClockStore: clockStore,
-      committedTimelineEnds: timelineEnds,
-      committedConsumedVisibleTokens: new Set([staticToken]),
-      committedRootStart: 0,
+      committed: {
+        sceneIndex: index0,
+        clockStore,
+        timelineEndByToken: timelineEnds,
+        consumedVisibleTokens: new Set([staticToken]),
+        rootTimelineStart: 0,
+      },
       candidateTime: 50,
       includeManual: false,
       allocateToken: alloc,
     });
 
-    expect(candidate.clockStore.isActive(staticToken)).toBe(false);
-    expect(candidate.clockStore.capture()).toEqual([]);
-    expect([...candidate.timelineEndByToken.keys()]).toEqual([animToken]);
-    expect(candidate.consumedVisibleTokens.has(staticToken)).toBe(false);
+    expect(candidate.state.clockStore.isActive(staticToken)).toBe(false);
+    expect(candidate.state.clockStore.capture()).toEqual([]);
+    expect([...candidate.state.timelineEndByToken.keys()]).toEqual([animToken]);
+    expect(candidate.state.consumedVisibleTokens.has(staticToken)).toBe(false);
   });
 
   it('D-07 & F-12：Canvas 捕获的按 ID 控制器跨提交后仍操作当前 committed 时钟，且实时帧透传最新 onWarn', () => {
@@ -2059,16 +2061,21 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     const observedScales: Array<readonly [number, number]> = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
       const state = { canvas: this, globalAlpha: 1 };
+      const alphaStack: Array<number> = [];
       return new Proxy(state as unknown as CanvasRenderingContext2D, {
         get: (target, key) => {
+          if (key === 'save') return () => alphaStack.push(target.globalAlpha);
+          if (key === 'restore')
+            return () => {
+              const prev = alphaStack.pop();
+              if (prev !== undefined) target.globalAlpha = prev;
+            };
+          if (key === 'fillRect' || key === 'fill') return () => observedAlphas.push(target.globalAlpha);
           if (key === 'scale') return (sx: number, sy: number) => observedScales.push([sx, sy]);
           if (key in target) return Reflect.get(target, key);
           return vi.fn();
         },
-        set: (target, key, value) => {
-          if (key === 'globalAlpha' && typeof value === 'number') observedAlphas.push(value);
-          return Reflect.set(target, key, value);
-        },
+        set: (target, key, value) => Reflect.set(target, key, value),
       });
     });
 

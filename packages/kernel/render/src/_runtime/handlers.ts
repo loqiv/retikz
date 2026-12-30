@@ -1,3 +1,6 @@
+import { isObjectPropertiesEqual } from '@retikz/foundation';
+import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
+
 import { HydrationController } from '../_hydration';
 import type {
   HydrationContext,
@@ -7,7 +10,9 @@ import type {
   HydrationUpdateInput,
   Locate,
 } from '../_hydration';
-import type { RenderHandlerContribution } from './config';
+import type { InputRenderRuntimeConfig, RenderHandlerContribution } from './config';
+import type { SceneRuntimeSnapshot } from './frame';
+import { runBestEffortCleanup } from './renderer';
 import type { RenderMode } from './renderer';
 
 const EMPTY_HYDRATION_LOCATE: Locate = () => null;
@@ -82,6 +87,97 @@ export class RuntimeHydrationTransaction {
     existing.update(previousBinding ?? EMPTY_HYDRATION_UPDATE);
   }
 }
+
+/** 判断前后两份运行时配置的事件处理器贡献列表是否在结构上完全一致（用于跳过 `mergeRenderHandlers`） */
+export const hasSameHandlerContributions = (
+  previousConfig: InputRenderRuntimeConfig | undefined,
+  nextConfig: InputRenderRuntimeConfig,
+): boolean =>
+  isObjectPropertiesEqual(previousConfig?.handlerContributions, nextConfig.handlerContributions, { depth: 4 });
+
+/** 准备仅推进 `snapshot` 的轻量空补丁提交事务，供双后端渲染器共用 */
+export const prepareSnapshotCommit = (
+  committed: { snapshot: SceneRuntimeSnapshot | undefined },
+  snapshot: SceneRuntimeSnapshot,
+): ReconcilerPreparedCommit => {
+  const previousSnapshot = committed.snapshot;
+  let didCommit = false;
+  return {
+    commit: () => {
+      committed.snapshot = snapshot;
+      didCommit = true;
+    },
+    rollback: () => {
+      if (didCommit) committed.snapshot = previousSnapshot;
+    },
+    dispose: () => undefined,
+  };
+};
+
+type HydrationCommittedState<TBinding extends RuntimeHydrationBinding> = {
+  snapshot: SceneRuntimeSnapshot | undefined;
+  hydration: HydrationController | undefined;
+  hydrationBinding: TBinding | undefined;
+  config: InputRenderRuntimeConfig | undefined;
+};
+
+type InputPrepareHydrationOnlyCommit<TBinding extends RuntimeHydrationBinding, TExtra> = Readonly<{
+  host: EventTarget;
+  renderer: RenderMode;
+  committed: HydrationCommittedState<TBinding>;
+  snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
+  createBinding: () => Readonly<{ binding: TBinding | undefined; extra?: TExtra }>;
+  applyExtra?: (extra: TExtra | undefined) => () => void;
+}>;
+
+/** 准备仅更新水合绑定与配置的轻量提交事务（不触碰 DOM / 位图，回滚时严格保持 `disposeCandidate → 还原字段 → restorePrevious` 顺序） */
+export const prepareHydrationOnlyCommit = <TBinding extends RuntimeHydrationBinding, TExtra = undefined>(
+  input: InputPrepareHydrationOnlyCommit<TBinding, TExtra>,
+): ReconcilerPreparedCommit => {
+  const { host, renderer, committed, snapshot, config, createBinding, applyExtra } = input;
+  const previousSnapshot = committed.snapshot;
+  const previousHydration = committed.hydration;
+  const previousBinding = committed.hydrationBinding;
+  const previousConfig = committed.config;
+  const hydrationTx = new RuntimeHydrationTransaction({
+    host,
+    renderer,
+    existing: previousHydration,
+    previousBinding,
+  });
+
+  let didCommit = false;
+  let rollbackExtra: (() => void) | undefined;
+
+  return {
+    commit: () => {
+      const prepared = createBinding();
+      const hydration = hydrationTx.apply(prepared.binding);
+      committed.snapshot = snapshot;
+      committed.hydration = hydration;
+      committed.hydrationBinding = prepared.binding;
+      committed.config = config;
+      rollbackExtra = applyExtra?.(prepared.extra);
+      didCommit = true;
+    },
+    rollback: () => {
+      runBestEffortCleanup([
+        () => hydrationTx.disposeCandidate(),
+        () => {
+          if (!didCommit) return;
+          committed.snapshot = previousSnapshot;
+          committed.hydration = previousHydration;
+          committed.hydrationBinding = previousBinding;
+          committed.config = previousConfig;
+          rollbackExtra?.();
+        },
+        () => hydrationTx.restorePrevious(),
+      ]);
+    },
+    dispose: () => undefined,
+  };
+};
 
 /**
  * 按注册序号合并事件处理器贡献列表

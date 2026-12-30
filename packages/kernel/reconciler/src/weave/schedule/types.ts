@@ -9,18 +9,19 @@ import type {
   NamespaceFrameChange,
   SceneProvenanceCapture,
   ScopeExecutionSteps,
-  SubtreeCompileRuntime,
+  SubtreeCompileFrame,
   SubtreeCompileState,
 } from '../../execute';
-import type { WeaveScopeExecutionResult } from '../element';
 import type { ReadScopeGroup } from '../output';
 import type {
   WeaveContribution,
   WeaveContributionOutput,
   WeaveEntry,
+  WeaveExecutionResult,
   WeaveReferenceRead,
   WeaveRoot,
   WeaveScopeEntry,
+  WeaveScopeState,
 } from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';
 import type { WeaveTaskQueue } from './queue';
@@ -38,7 +39,7 @@ export type WeaveUpdateRequest = {
 export type WeaveElementExecution = {
   runtime: CompileRuntime;
   executor: CompileElementExecutor;
-  frame: SubtreeCompileRuntime;
+  frame: SubtreeCompileFrame;
   bindings: ReadonlyArray<NamespaceFrameChange>;
   /** Composite 准备和延迟路径的实际读取 */
   reads?: Array<WeaveReferenceRead>;
@@ -52,7 +53,7 @@ export type WeaveElementExecution = {
   /** 仅裁剪变化，子状态已在准备边界核验 */
   retainedChildren?: boolean;
   /** 包络已就绪但尚未与最终输出一起提交的 Scope 结果 */
-  scopeResult?: WeaveScopeExecutionResult;
+  scopeResult?: WeaveExecutionResult<WeaveScopeState>;
   /** 后代计算前的确定化与准备诊断 */
   scopeDiagnostics?: ReadonlyArray<CompileWarning>;
   /** Scope 准备阶段消费的引用，只保存在 Weave 候选中 */
@@ -76,9 +77,7 @@ export type WeaveExecutionContext = {
   /** 记录基础元素阶段结果 */
   recordComputed: <TEntry extends Exclude<WeaveEntry, { type: 'composite' }>>(
     entry: TEntry,
-    metadata: NoInfer<NonNullable<NonNullable<TEntry['current']>['compile']>>,
-    reused: boolean,
-    referenceReads: ReadonlyArray<WeaveReferenceRead>,
+    result: NoInfer<WeaveExecutionResult<NonNullable<TEntry['current']>>>,
   ) => void;
   /** 保存已完成作者输出 */
   writeContribution: (
@@ -102,8 +101,6 @@ export type WeaveExecutionContext = {
 export type WeaveExecutionSelection = {
   /** 判断该条目是否允许使用旧阶段产物 */
   canReuse: (entry: WeaveEntry) => boolean;
-  /** 驱动选定的清洁贡献 */
-  retained: ReadonlyMap<WeaveEntry, WeaveContribution>;
   /** 待计算或待验证的声明 */
   pending: Map<WeaveEntry, WeaveUpdateRequest>;
 };
@@ -121,7 +118,7 @@ export type WeaveExecutionRuntime = {
   /** 根元素执行器 */
   readonly rootExecutor: CompileElementExecutor;
   /** 根输出帧 */
-  readonly rootFrame: SubtreeCompileRuntime;
+  readonly rootFrame: SubtreeCompileFrame;
   /** 局部作用域 ID 分配器 */
   readonly scopeIds: IdAllocator;
   /** 本批已初始化的条目执行记录 */

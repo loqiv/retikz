@@ -39,7 +39,7 @@ export type AxisLinePreviewValues = {
 export const AxisLinePreview = (values: AxisLinePreviewValues) => (
   <Layout
     viewBox={{ x: -150, y: -100, width: 300, height: 200 }}
-    rootScope={{
+    theme={{
       defaults: {
         node: {
           shape: 'rectangle',

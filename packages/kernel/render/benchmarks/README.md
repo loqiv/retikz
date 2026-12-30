@@ -1,14 +1,39 @@
 # Render 性能基准
 
-主矩阵在 Chromium 中按 **SVG / Canvas → 全量 / 更新 → 场景 → 变化 → 主体数** 展开。相同配方使用相同的 A/B 输入；解读时先看相同场景随背景或变化量增长的趋势。Node 字符串输出和 Canvas 命中是后端专项，不和整帧提交混比。
+Render 基准分为**静态性能套件**（与 `core`、`vanilla` 及 [Kernel 共享整图配方](../../_benchmarks/README.md) 对齐）和**既有 Chromium 宿主渲染矩阵**两部分；所有入口统一经 `scripts/benchmarks/native-esm.ts` 加载构建后的原生 ESM `dist/` 产物（`artifact: 'native-esm'`）。
 
 ```sh
-pnpm --filter @retikz/render exec playwright install chromium
-pnpm --filter @retikz/render bench:browser
+# 1. Node 静态性能套件（对齐 core/vanilla 3 列维度，支持 --memory 与路径过滤）
 pnpm bench --workspace packages/kernel/render
+
+# 2. Chromium 静态 Canvas 绘制与命中测试（DPR 1）
+pnpm --filter @retikz/render exec playwright install chromium
+pnpm --filter @retikz/render exec vitest bench --run --config vitest.browser.bench.config.ts benchmarks/canvas/draw.bench.ts benchmarks/canvas/hit.bench.ts
+
+# 3. Chromium 完整宿主矩阵（含既有 full / update / draw / hit）
+pnpm --filter @retikz/render bench:browser
 ```
 
-命令分别串行执行，运行前须先构建目标包及工作区依赖的最新 `dist/`。两套入口通过 `scripts/benchmarks/native-esm.ts` 加载构建后的 ESM `dist/` 产物（`artifact: 'native-esm'`）及共享采样、预算和报告工具；Node 专项同时包含 `svg/string.bench.ts` 与 `canvas/node-image.bench.ts`（`@retikz/render/canvas-node` PNG 编码）。Markdown 和 JSON 在包内 `_notes/reports/benchmarks/`。常规每场景 10 次预热、100 次正式采样。万级档不预热、仅 3 次正式调用，观察可完成性，不作稳定延迟结论。报告不代表浏览器屏幕实际呈现时间，不启用 CI 耗时阻断。
+命令分别串行执行；运行前先构建 `@retikz/foundation`、`@retikz/math`、`@retikz/core`、`@retikz/reconciler`、`@retikz/render` 最新 `dist/`，结束后清除本次临时构建的 `dist/` 目录。报告保存在包内 ignored 目录 `_notes/reports/benchmarks/`，不启用 CI 耗时阻断。
+
+## 一、静态性能套件（无增量渲染）
+
+整图静态输出复用 [Kernel 共享整图档位](../../_benchmarks/scene-scales.ts)：`100` 与 `1,000` 各预热 10 次、正式采样 100 次；`10,000` 不预热、限测 10 次；`100,000` 不预热、单次观测（`/single`，仅报告不判预算）。每次采样前对只读 `Scene` 浅拷贝以绕开 `prepareSceneContent` 的 `WeakMap` 跨样本缓存，保持冷静态调用边界。
+
+| 目录 / 文件                                                        | 环境     | 覆盖范围                                                                                                                                                | 预算归属（[_budgets.ts](./_budgets.ts)）                                          |
+| ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [svg/string.bench.ts](./svg/string.bench.ts)                       | Node     | `renderToSvgString`：共享 5 配方 × 4 档（`hydratable`）+ `SvgOutputMode.Static`（`flow` 100/1k/10k 与空组拍平/字体提升/`<defs>/<use>` 优化专项 100/1k） | `sceneFrameBudget`（≤100: 8/16.6ms，≤1k: 50/100ms，10k: 200/500ms，100k: 仅报告） |
+| [svg/document.bench.ts](./svg/document.bench.ts)                   | Node     | `buildSvgDocument`：剥离序列化的代表配方（`node`/`path`/`flow` × 100/1k/10k）、`static` 优化专项与 `snapshotAt: 100` 静态动画截帧                       | ≤100: 4/8ms，≤1k: 25/50ms，10k: 100/250ms                                         |
+| [canvas/node-image.bench.ts](./canvas/node-image.bench.ts)         | Node     | `renderSceneToImage`：`sparse`/`flow` × 100/1k/10k PNG (DPR 1) + `flow` 100 的 PNG DPR 2 / JPEG / WebP 对照                                             | ≤100: 25/50ms，≤1k 或 DPR 2: 50/100ms，10k: 200/500ms                             |
+| [_animation/evaluate.bench.ts](./_animation/evaluate.bench.ts)     | Node     | `evaluateTrack`（标量/贝塞尔/16 关键帧/`viewBox`/OKLCH）、`lerpColorOklch` vs 预解析插值器、`sampleAnimationTrack`                                      | 单次求值 10/50μs；离线采样 2kf 50/200μs、16kf 0.5/2ms                             |
+| [_hydration/geometry.bench.ts](./_hydration/geometry.bench.ts)     | Node     | `calculateHydrationGeometry` 全树扫描 vs `calculateGeometryAtPaths` 预索引聚合（100/1k/10k 含嵌套变换与曲线）                                           | 预索引 20/100μs；全扫 ≤100: 50/200μs，1k: 0.5/2ms，10k: 4/16.6ms                  |
+| [_shared/scene-content.bench.ts](./_shared/scene-content.bench.ts) | Node     | `prepareSceneContent` 冷建索引（`node`/`flow`/动画 × 100/1k/10k）+ `resolveColor`（直通/`currentColor`/1 & 3 层 `var()`）                               | `resolveColor` 10/50μs；`prepare` ≤100: 0.1/0.5ms，1k: 1/4ms，10k: 8/16.6ms       |
+| [canvas/draw.bench.ts](./canvas/draw.bench.ts)                     | Chromium | `renderToCanvas` 共享 5 配方 × 4 档（900×450 DPR 1）+ `drawScene` 裸 2D context 对照、动画截帧与 CSS `var()` 绘制                                       | `sceneFrameBudget`（同 `svg/string`）                                             |
+| [canvas/hit.bench.ts](./canvas/hit.bench.ts)                       | Chromium | `hitTest`：平铺矩形 100/1k/10k + `flow` 混合流程图 100/1k（顶层/底层/未命中）及显式 `context2d` 对照                                                    | ≤1k: 1/4ms；10k: 16.6/50ms                                                        |
+
+## 二、既有 Chromium 宿主渲染矩阵
+
+保留原有 `svg/{full,update}.bench.ts` 与 `canvas/{full,update}.bench.ts`（`full` 首帧与 `update` 宿主快照提交对照，当前未引入增量渲染改造）。常规每场景 10 次预热、100 次正式采样；10,000 矩形仅参考（3 次无预热）。
 
 | 场景 | 规模与变化                                                                                                                                 |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -19,9 +44,3 @@ pnpm bench --workspace packages/kernel/render
 | 资源 | 共享/独立渐变、最后一个渐变消费者、图案、组裁剪；更换颜色、移除最后引用、移动图案宿主、改裁剪宽度                                          |
 | 混合 | 复用 [Reconciler 两层流程图](../../reconciler/benchmarks/reconcile/_workload.ts)，每 10 节点另有 12 条边；移动一个节点、10% 改色、组内插删 |
 | 动画 | 固定 100 ms 采样态；改变轨道或修改无轨道的相邻节点，不测持续播放帧率                                                                       |
-
-全量计时从创建 Render target 到成功 prepare、commit、dispose 提交令牌。空宿主入树、编译、生成带来源的候选、场景校验和销毁 target 均在计时外。每轮使用新的 Scene 对象以避免命中上轮的 Scene 缓存，几何和来源可只读共享。Canvas 900×450，DPR 1。
-
-更新从已有 target 提交候选开始，不计 Reconciler 生成候选的时间。真实变化按 A→B→A 往返；空提交沿用上一 compilation，只推进 revision。A/B 是分别完整编译的快照，不宣称测到了上游增量编译或局部对象复用。当前目标对新 compilation 走整图替换；模式名“更新”指宿主状态，而不是后端执行策略。校验正反方向的 DOM/像素与独立首帧是否一致，不在计时内读回位图。JSON 的 observations 记录 B 状态主体、宿主叶图元、路径指令及资源数量；changedSubjects 表示逻辑改动数，不是被重绘或遍历的图元数。
-
-常规 P50 黄/红预算（ms）：全量及字符串，百级及以下 4/8，千级 25/50；真实更新分别 4/8 和 8/16.6；空提交与命中均为 1/4；Node `canvas-node` PNG 编码为百级 25/50、千级 50/100。这是分给 Render 的交互预算假设，不按本机采样倒推。

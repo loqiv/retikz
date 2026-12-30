@@ -1307,6 +1307,25 @@ describe('类型化点 Chart React 声明', () => {
     expect(input.source.layout).toEqual({ width: 320, height: 180 });
   });
 
+  it('仅 standalone 图表允许声明 theme 并透传至外层 Layout，embedded 场景显式传 theme 直接报错', () => {
+    expect(() =>
+      inputFromProps(ScatterChart, {
+        theme: { mode: 'dark' },
+        children: requiredDeclarations,
+      }),
+    ).toThrow(/embedded Chart.*theme.*outer.*Layout/i);
+
+    expect(() =>
+      inputFromProps(ScatterChart, {
+        theme: undefined,
+        children: requiredDeclarations,
+      }),
+    ).toThrow(/embedded Chart.*theme.*outer.*Layout/i);
+
+    const mounted = renderMountedChart(<ScatterChart theme={{ mode: 'dark' }}>{requiredDeclarations}</ScatterChart>);
+    expect(mounted).toContain('<svg');
+  });
+
   it('通过 lowerOptions 透传 Plot warnings 与 onWarning 并验证同目标回退', () => {
     const received: Array<{ code: string; channel: string }> = [];
     const bubbleElement = (
@@ -1324,26 +1343,13 @@ describe('类型化点 Chart React 声明', () => {
         <BubbleEncodings x="x" y="y" size="size" />
       </BubbleChart>
     );
-    const markup = renderToStaticMarkup(bubbleElement);
+    const markup = renderMountedChart(bubbleElement);
     expect(markup).toContain('<svg');
     expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'size' }]);
 
     // 挂载渲染验证异常行回退（两个数据点均渲染为椭圆，未因负 size 丢点）
-    const mounted = renderMountedChart(
-      <BubbleChart lowerOptions={{ warnings: [] }}>
-        <ChartData
-          rows={[
-            { x: 1, y: 2, size: -3 },
-            { x: 2, y: 4, size: 5 },
-          ]}
-        />
-        <BubbleEncodings x="x" y="y" size="size" />
-      </BubbleChart>,
-    );
-    expect((mounted.match(/<ellipse\b[^>]*fill-opacity="0\.7"/g) ?? []).length).toBe(2);
-
     const silenced: Array<unknown> = [];
-    renderToStaticMarkup(
+    const mounted = renderMountedChart(
       <BubbleChart lowerOptions={{ warnings: [], onWarning: warning => silenced.push(warning) }}>
         <ChartData
           rows={[
@@ -1354,6 +1360,7 @@ describe('类型化点 Chart React 声明', () => {
         <BubbleEncodings x="x" y="y" size="size" />
       </BubbleChart>,
     );
+    expect((mounted.match(/<ellipse\b[^>]*fill-opacity="0\.7"/g) ?? []).length).toBe(2);
     expect(silenced).toEqual([]);
   });
 });

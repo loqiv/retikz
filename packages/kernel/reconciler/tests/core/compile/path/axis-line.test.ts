@@ -54,7 +54,7 @@ describe('编译路径：轴线', () => {
       ],
     };
 
-    expect(findPathPrim(compileTestResult(ir).scene.primitives).commands).toEqual([move([8, 0]), line([100, 0])]);
+    expect(findPathPrim(compileTestResult(ir).scene.primitives).commands).toEqual([move([12, 0]), line([100, 0])]);
   });
 
   it('target NodeTarget 的隐式边界与 arrow inset 始终禁用', () => {

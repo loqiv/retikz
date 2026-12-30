@@ -40,9 +40,10 @@ export const lowerScopePlacementTransforms = (
   child: Pick<IRScope, 'position' | 'transforms'>,
   context: Pick<ScopeCompileContext, 'positionContext' | 'irPath' | 'onWarn'>,
   intrinsicContext: CompiledBoundaryGeometry,
-  positionTarget: IRPosition | undefined,
-  preliminaryTransforms: Array<Transform> | undefined,
+  preparation?: ScopePlacementPreparation,
 ): Array<Transform> => {
+  const positionTarget = preparation?.positionTarget;
+  const preliminaryTransforms = preparation?.preliminaryTransforms;
   const scopeIrPath = context.irPath;
   let warningCode: BuiltinCompileWarningCode = BuiltinCompileWarningCode.UnresolvedNodeReference;
   const loweredOwn =

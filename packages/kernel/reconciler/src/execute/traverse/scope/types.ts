@@ -10,18 +10,9 @@ import type {
 } from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
+import type { CompileRuntime } from '../../runtime';
 import type { InternalScenePrimitive } from '../_shared';
-import type { SubtreeCompileOptions, SubtreeCompileRuntime, SubtreeCompileState } from '../subtree';
-
-/** 创建 Scope 布局占位项所需的遍历位置与父帧 */
-export type ScopeLayoutPlaceholderContext = {
-  /** 本次 Scope 实例的内部身份 */
-  scopeId: string;
-  /** 当前作用域在父层子项中的索引 */
-  index: number;
-  /** 登记占位布局所使用的父遍历帧 */
-  frame: SubtreeCompileRuntime;
-};
+import type { SubtreeCompileOptions, SubtreeCompileFrame, SubtreeCompileState } from '../subtree';
 
 /** 将已编译的 Scope 子树封装为场景分组所需的坐标、裁剪与身份上下文 */
 export type EmitScopeGroupContext = {
@@ -34,21 +25,29 @@ export type EmitScopeGroupContext = {
   /** 子图元数组已在上次发布时排序，不能原地修改旧快照 */
   ordered?: boolean;
   /** 接收作用域输出和布局贡献的父遍历帧 */
-  frame: SubtreeCompileRuntime;
+  frame: SubtreeCompileFrame;
   /** Scope child 的 semantic owner */
   semanticOwner?: CompileOwnerKey;
+};
+
+/** 遍历子元素列表时的可选层级、来源与嵌套深度选项 */
+export type CompileChildrenOptions = {
+  /** 是否处于本次子树编译的根层，不一定是 Scene 根层 */
+  isRoot?: boolean;
+  /** 由生成 Scope 继承的父出现位置 */
+  scopeOccurrence?: CompileOccurrenceLocator;
+  /** 当前组件嵌套深度 */
+  compositeDepth?: number;
 };
 
 /** Scope 后代递归所需的窄调度入口 */
 export type ScopeVisitHost = {
   /** 按当前帧遍历后代，来源和深度沿用当前编译 */
   compileChildren: (
+    runtime: CompileRuntime,
     children: ReadonlyArray<IRChild>,
-    frame: SubtreeCompileRuntime,
-    /** 是否处于本次子树编译的根层，不一定是 Scene 根层 */
-    isRoot: boolean,
-    occurrence: CompileOccurrenceLocator | undefined,
-    compositeDepth: number,
+    frame: SubtreeCompileFrame,
+    options?: CompileChildrenOptions,
   ) => void;
 };
 
@@ -63,7 +62,7 @@ export type ScopeExecutionOptions = Pick<SubtreeCompileOptions, 'captureScopeTar
   /** 当前 Scope 的编译溯源归属 */
   semanticOwner?: CompileOwnerKey;
   /** 替代普通后代遍历，用于提交已预检的组件输出句柄 */
-  compileNested?: (frame: SubtreeCompileRuntime, preliminaryTransforms: ReadonlyArray<Transform> | undefined) => void;
+  compileNested?: (frame: SubtreeCompileFrame, preliminaryTransforms: ReadonlyArray<Transform> | undefined) => void;
   /** 已解析的 Scope 裁剪路径 */
   preResolvedClipPath?: SceneClipPath;
   /** 已确定的 Scope 配置，省略时由执行入口解析 */
@@ -73,7 +72,7 @@ export type ScopeExecutionOptions = Pick<SubtreeCompileOptions, 'captureScopeTar
 /** Scope 准备后的候选操作；依赖与推进顺序由驱动持有 */
 export type ScopeExecutionSteps = {
   /** 本次准备直接产出的子级输入与收集容器，不依赖后代遍历 */
-  childFrame: SubtreeCompileRuntime;
+  childFrame: SubtreeCompileFrame;
   /** 包络计算完成后的当前变换 */
   readonly transforms: ReadonlyArray<Transform>;
   /** 包络阶段完成后的 Core 产物 */

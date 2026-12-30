@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { buildSvgDocument } from '../../src/svg';
 import type { SvgNode } from '../../src/svg';
-import { buildPrimitive } from '../../src/svg/emit/primitives';
+import { SvgOutputMode } from '../../src/svg';
+import { buildPrimitiveNode } from '../../src/svg/emit/primitives';
 
 const layout = { x: 0, y: 0, width: 100, height: 100 };
 
@@ -134,32 +135,34 @@ describe('SVG clipPath 定义构建', () => {
   });
 });
 
-describe('buildPrimitive — GroupPrimitive.clipRef 引用边界', () => {
+describe('buildPrimitiveNode — GroupPrimitive.clipRef 引用边界', () => {
+  const hydratableEnv = { mode: SvgOutputMode.Hydratable, animate: true } as const;
+
   it('支持自定义 clipRefUrl、缺省回退、空字符串 clipRef、省略及嵌套 group', () => {
-    const withResolver = buildPrimitive(
+    const withResolver = buildPrimitiveNode(
       {
         type: 'group',
         clipRef: 'clip-1',
         children: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'red' }],
       },
-      { clipRefUrl: id => `url(#C-${id})` },
+      { env: hydratableEnv, store: { clipRefUrl: id => `url(#C-${id})` } },
     );
     expect(withResolver.attrs['clip-path']).toBe('url(#C-clip-1)');
 
-    const defaultResolver = buildPrimitive({
+    const defaultResolver = buildPrimitiveNode({
       type: 'group',
       clipRef: 'clip-2',
       children: [],
     });
     expect(defaultResolver.attrs['clip-path']).toBe('url(#clip-2)');
 
-    const emptyClipRef = buildPrimitive(
+    const emptyClipRef = buildPrimitiveNode(
       { type: 'group', clipRef: '', children: [] },
-      { clipRefUrl: id => `url(#C-${id})` },
+      { env: hydratableEnv, store: { clipRefUrl: id => `url(#C-${id})` } },
     );
     expect(emptyClipRef.attrs['clip-path']).toBe('url(#C-)');
 
-    const absent = buildPrimitive({ type: 'group', children: [] });
+    const absent = buildPrimitiveNode({ type: 'group', children: [] });
     expect(absent.attrs['clip-path']).toBeUndefined();
 
     const nested: GroupPrimitive = {
@@ -173,7 +176,7 @@ describe('buildPrimitive — GroupPrimitive.clipRef 引用边界', () => {
         },
       ],
     };
-    const outer = buildPrimitive(nested, { clipRefUrl: id => `url(#${id})` });
+    const outer = buildPrimitiveNode(nested, { env: hydratableEnv, store: { clipRefUrl: id => `url(#${id})` } });
     expect(outer.attrs['clip-path']).toBe('url(#clip-1)');
     expect((outer.children as Array<SvgNode>)[0].attrs['clip-path']).toBe('url(#clip-2)');
   });

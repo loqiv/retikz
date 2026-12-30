@@ -3,19 +3,19 @@ title: Execute / Runtime Environment
 description: How CompileRuntime organizes cross-pass configuration, per-run scene inputs, and isolated mutable state
 ---
 
-[Execute / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling) decides when each compilation step runs, while the **runtime environment** (<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>) supplies shared rules, host services, and state containers for those steps. `context` holds configuration and services treated as read-only during a run, while `state` records mutable intermediate results produced during traversal and probing.
+[Execute / Compilation Scheduling](/kernel/packages/reconciler/execute-scheduling) decides when each compilation step runs, while the **runtime environment** (<ApiSourceLink label="CompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={13}>`CompileRuntime`</ApiSourceLink>) supplies shared rules, host services, and state containers for those steps. `env` holds cross-pass read-only configuration and host services, `context` holds per-run and probe-scoped execution inputs, and `state` records mutable intermediate results produced during traversal and probing.
 
-## Runtime Overview: CompileContext & CompileState
+## Runtime Overview: env, context & CompileState
 
-Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={204}>`CompileContext`</ApiSourceLink> and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink>:
+Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={33}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only root environment <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink>, per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink>, and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={24}>`CompileState`</ApiSourceLink>:
 
 <DocColumns cols={2}>
-<DocColumn title="CompileContext" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
+<DocColumn title="env & context" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
 
 ```text showLineNumbers={false}
-CompileContext (= Shared & Execution)
-├── SharedCompileContext (config & host services reused across runs)
-└── ExecutionCompileContext (per-run inputs resolved from the current scene)
+env & context
+├── env: SharedCompileEnv (config & host services reused across runs)
+└── context: ExecutionCompileContext (per-run inputs resolved from the current scene)
 ```
 
 </DocColumn>
@@ -23,7 +23,7 @@ CompileContext (= Shared & Execution)
 
 ```text showLineNumbers={false}
 CompileState
-├── execution (namespace stack, transform cache & origin for one traversal)
+├── execution (namespace stack, transform cache, warning origin & provenance)
 ├── workspace (isolated workspace for one full pass, element pass, or probe)
 └── composite (composite state shared by a root compile and all its probes)
 ```
@@ -39,18 +39,18 @@ The contract diagram below expands how the two top-level slices of `CompileRunti
 
 <ComponentPreview files="runtime-contract" mode="simple" type="code" />
 
-### Inside CompileContext
+### Inside env and context
 
-`CompileContext` separates cross-pass session capabilities from inputs that vary with the current scene:
+`CompileRuntime` separates cross-pass read-only environment `env` from per-scene execution inputs `context` as sibling top-level fields:
 
 <DocColumns cols={2}>
-<DocColumn title="SharedCompileContext" description="Read-only config & host services reused across runs in a session">
+<DocColumn title="SharedCompileEnv" description="Read-only config & host services reused across runs in a session">
 
 ```text showLineNumbers={false}
-SharedCompileContext
+SharedCompileEnv
 ├── registries (9 merged definition maps)
 ├── host (measureText / lowerTex)
-├── layout (round / distance / rootFontSize)
+├── layout (round)
 └── limits (maxCompositeDepth / maxClipDepth)
 ```
 
@@ -79,7 +79,7 @@ ExecutionCompileContext
 state.execution
 ├── namespaceStack (scoped name frames)
 ├── scopeTransformComposer (transform-chain cache)
-├── withWarningOccurrence (warning origin stack)
+├── warningOccurrence? (explicit read-only warning origin)
 └── provenanceTracker? (optional provenance tracker)
 ```
 
@@ -108,41 +108,38 @@ state.composite
 </DocColumn>
 </DocColumns>
 
-## Shared Context: Reusable Capabilities & Rules
+## Shared Environment: Reusable Capabilities & Rules
 
-The shared context <ApiSourceLink label="SharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={92}>`SharedCompileContext`</ApiSourceLink> is built by <ApiSourceLink label="createSharedCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={107}>`createSharedCompileContext`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision`, `nodeDistance`, `labelDistance`, `fontSize`, or depth limits throw a contract error immediately rather than failing deep inside traversal.
+The shared environment <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink> is built by <ApiSourceLink label="buildSharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={98}>`buildSharedCompileEnv`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision` or depth limits throw a contract error immediately rather than failing deep inside traversal (root font size and default node distance now live in `theme.tokens.font.size` and `defaults.position.distance`).
 
 ```ts showLineNumbers={false}
-type SharedCompileContext = {
-  registries: CompileContextRegistries;
-  host: CompileContextHost;
-  layout: CompileContextLayout;
-  limits: CompileContextLimits;
-};
+type SharedCompileEnv = Readonly<{
+  registries: CompileEnvRegistries;
+  host: CompileEnvHost;
+  layout: CompileEnvLayout;
+  limits: CompileEnvLimits;
+}>;
 ```
 
-Among these four fields, <ApiSourceLink label="CompileContextLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={76}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileContextLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={84}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
+Among these four fields, <ApiSourceLink label="CompileEnvLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={69}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileEnvLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={75}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
 
 <DocColumns cols={2}>
-<DocColumn title="CompileContextLayout" description="Default spacing (24 / 12), root font size & rounding">
+<DocColumn title="CompileEnvLayout" description="Output coordinate rounding function derived from precision">
 
 ```ts showLineNumbers={false}
-type CompileContextLayout = {
-  nodeDistance: number;
-  labelDistance: number;
+type CompileEnvLayout = Readonly<{
   round: (n: number) => number;
-  rootFontSize: number;
-};
+}>;
 ```
 
 </DocColumn>
-<DocColumn title="CompileContextLimits" description="Composite depth cap (default 32) & clip traversal cap">
+<DocColumn title="CompileEnvLimits" description="Composite depth cap (default 32) & clip traversal cap">
 
 ```ts showLineNumbers={false}
-type CompileContextLimits = {
+type CompileEnvLimits = Readonly<{
   maxCompositeDepth: number;
   maxClipDepth: number;
-};
+}>;
 ```
 
 </DocColumn>
@@ -150,10 +147,10 @@ type CompileContextLimits = {
 
 ### registries: Resolving Declarations to Definitions
 
-The registry container <ApiSourceLink label="CompileContextRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={46}>`CompileContextRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
+The registry container <ApiSourceLink label="CompileEnvRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={39}>`CompileEnvRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
 
 ```ts showLineNumbers={false}
-type CompileContextRegistries = {
+type CompileEnvRegistries = Readonly<{
   shapeRegistry: ReadonlyMap<string, ShapeDefinition>;
   boundaryRegistry: ReadonlyMap<string, BoundaryDefinition>;
   clipRegistry: ReadonlyMap<string, ClipDefinition>;
@@ -163,7 +160,7 @@ type CompileContextRegistries = {
   pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
   compositeRegistry: CompositeRegistry;
   themeRegistry: ReadonlyMap<string, ThemeDefinition>;
-};
+}>;
 ```
 
 - **Geometry & style definitions**: [`shapeRegistry`](/kernel/components/node/custom-shape), [`boundaryRegistry`](/kernel/components/node/custom), [`clipRegistry`](/kernel/components/scope/custom), [`arrowRegistry`](/kernel/components/path/custom-arrow), [`markRegistry`](/kernel/components/path/custom-mark), [`patternRegistry`](/kernel/visual/style/custom-pattern), and [`pathRegistry`](/kernel/components/path/custom-path). Because path marks can reuse arrow geometries as decorations, `markRegistry` shares the same resolved arrow registry as `arrowRegistry`.
@@ -173,13 +170,13 @@ Note the distinction between `registries.clipRegistry` and `workspace.clipRegist
 
 ### host: Wrapping Host Services with a Per-Run Cache
 
-The host contract <ApiSourceLink label="CompileContextHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={68}>`CompileContextHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
+The host contract <ApiSourceLink label="CompileEnvHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={61}>`CompileEnvHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
 
 ```ts showLineNumbers={false}
-type CompileContextHost = {
+type CompileEnvHost = Readonly<{
   measureText: TextMeasurer;
   lowerTex?: TexLowerer;
-};
+}>;
 ```
 
 When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measureText` with <ApiSourceLink label="createCachedTextMeasurer" path="packages/kernel/reconciler/src/execute/runtime/text-cache.ts" startLine={11}>`createCachedTextMeasurer`</ApiSourceLink>. The cache is **shared across subtrees and probes within one root compilation, and reset on the next run**. Its key combines font size, family, weight, style, and text string—excluding node names or coordinates—and guards/copies the returned metrics snapshot.
@@ -193,7 +190,7 @@ When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measu
 
 ## Execution Context: Per-Run Scene Inputs
 
-Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={188}>`ExecutionCompileContext`</ApiSourceLink> combines with `SharedCompileContext` to form `CompileContext`, describing four per-scene inputs:
+Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> sits alongside `SharedCompileEnv` on `CompileRuntime`, describing the inputs supplied by the current `IRScene`:
 
 ```ts showLineNumbers={false}
 type ExecutionCompileContext = {
@@ -208,26 +205,19 @@ type ExecutionCompileContext = {
 
 ### theme: Origin, Data Structure & Injection Flow
 
-The active read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={38}>`CanonicalTheme`</ApiSourceLink> holds the style name, color mode, and resolved semantic/categorical palettes:
+The global read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={33}>`CanonicalTheme`</ApiSourceLink> holds the optional external theme name, color mode, all 7 resolved abstract Token domains, and the merged scene-wide defaults:
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
   name?: string;
   mode: 'light' | 'dark';
-  colors: Readonly<{
-    semantic: Readonly<{
-      error: string;
-      success: string;
-      warning: string;
-      guide: string;
-    }>;
-    categorical: readonly [string, ...Array<string>];
-  }>;
+  tokens: ResolvedThemeTokens; // color, palette, spacing, radius, stroke, font, shadow
+  defaults: MergedStyleDefaults; // builtin < external < inline
 }>;
 ```
 
-- **Root entry resolution**: `createCompileRuntime` starts from the built-in light fallback <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={8}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>, combines `ir.theme` with `themeRegistry` from shared context via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={23}>`resolveTheme`</ApiSourceLink>, and freezes the root `ExecutionCompileContext.theme`.
-- **Tree injection & Scope derivation**: Root traversal seeds the initial frame's `inheritance.theme` from `runtime.context.theme`. Whenever a Scope declares a local `theme` override, `resolveScope` invokes `resolveTheme` against the parent frame's theme—reusing the exact parent object reference if neither `name` nor `mode` changed, or recomputing `colors` from `themeRegistry` and freezing a new theme for the child frame. Leaves and paths read the current frame's theme directly while outer frames and shared context remain untouched.
+- **Root entry resolution**: `createCompileRuntime` resolves `ir.theme` (`name` / `mode` / `tokens` / `dark` / `defaults`) against `themeRegistry` via <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> and freezes the global `ExecutionCompileContext.theme` (reusing <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> when omitted).
+- **Scene-wide sharing & local defaults**: `IRScope` no longer carries a local `theme`; the entire scene tree shares the single frozen `runtime.context.theme`. Leaves, paths, animation tracks, and composites read this global theme directly to materialize `$token` references and palettes, while local visual overrides belong to `Scope.defaults`.
 
 <ComponentPreview files="theme-injection" mode="simple" type="flow" />
 
@@ -257,22 +247,22 @@ type CompositeInputScope = Readonly<{
 
 ## Execution State: Namespaces, Transforms & Warning Origin
 
-Before traversal begins, <ApiSourceLink label="createCompileEnvironment" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={43}>`createCompileEnvironment`</ApiSourceLink> assembles <ApiSourceLink label="ExecutionCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={11}>`ExecutionCompileState`</ApiSourceLink> and wraps the workspace diagnostic collector with occurrence tracking:
+Before traversal begins, <ApiSourceLink label="createCompileEnvironment" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={70}>`createCompileEnvironment`</ApiSourceLink> assembles <ApiSourceLink label="ExecutionCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={12}>`ExecutionCompileState`</ApiSourceLink>:
 
 ```ts showLineNumbers={false}
 type ExecutionCompileState = {
   namespaceStack: NamespaceStack;
   scopeTransformComposer: ScopeTransformComposer;
-  withWarningOccurrence: <T>(occurrence: CompileOccurrenceLocator, execute: () => T) => T;
+  readonly warningOccurrence?: CompileOccurrenceLocator;
   provenanceTracker?: CompileProvenanceTracker;
 };
 ```
 
-The latter two members are straightforward: <ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> maintains a stack of `CompileOccurrenceLocator` frames—pushing the active node, Scope, or deferred path locator so collected warnings carry that origin, then restoring the parent locator in `finally`; `provenanceTracker` is instantiated only when `executeOptions.shouldCaptureProvenance === true` to map declarations to emitted primitives (covered in [Execute / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
+The latter two members are straightforward: when entering a node, Scope, or deferred path callback, <ApiSourceLink label="withRuntimeOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={42}>`withRuntimeOccurrence`</ApiSourceLink> derives an immutable `CompileRuntime` view bound to that `CompileOccurrenceLocator` (wrapping `diagnosticCollector.collect` so warnings carry that origin without any implicit synchronous stack); `provenanceTracker` is instantiated only when `executeOptions.shouldCaptureProvenance === true` to map declarations to emitted primitives (covered in [Execute / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
 
 ### namespaceStack: Lexical Shadowing and Phase Guards
 
-The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={146}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
+The stack <ApiSourceLink label="NamespaceStack" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={154}>`NamespaceStack`</ApiSourceLink> manages two stacks and a phase guard. The diagram below shows its internal state, key methods, and the shape of each namespace frame and entry:
 
 <ComponentPreview files="namespace-stack" mode="simple" type="code" />
 
@@ -323,7 +313,7 @@ The flow below traces where boundary lookups, scene resources, and diagnostics l
 
 ### boundaryStore: Caching Contours and Anchor Points
 
-After resolving a target node's geometry from the namespace stack, paths compute exact boundary anchor points. <ApiSourceLink label="createBoundaryStore" path="packages/kernel/core/src/compile/boundary/store.ts" startLine={9}>`createBoundaryStore`</ApiSourceLink> exposes the following contract inside the workspace, backed by two `WeakMap` layers:
+After resolving a target node's geometry from the namespace stack, paths compute exact boundary anchor points. <ApiSourceLink label="createBoundaryStore" path="packages/kernel/core/src/compile/boundary/store.ts" startLine={15}>`createBoundaryStore`</ApiSourceLink> exposes the following contract inside the workspace, backed by two `WeakMap` layers:
 
 ```ts showLineNumbers={false}
 type BoundaryStore = {
@@ -359,7 +349,7 @@ type BoundaryStore = {
 
 ## Composite State: Session State Shared Across Probes
 
-The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={172}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
+The composite state <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={166}>`CompositeCompileState`</ApiSourceLink> is shared across one root compilation and all of its child probes:
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

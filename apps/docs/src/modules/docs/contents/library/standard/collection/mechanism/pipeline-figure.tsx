@@ -31,7 +31,7 @@ const PipelineFigure: FC<PipelineFigureProps> = props => {
                   text: text.split('\n').map((line, n) => ({
                     text: line,
                     font: { size: n === 0 ? 13 : 11 },
-                    ...(n === 0 ? {} : { fill: 'gray' }),
+                    ...(n === 0 ? {} : { fill: 'gray' as const }),
                   })),
                   ...(index === 4 || index === 6 ? { style: logicFigureNodeStyle.important } : {}),
                 };

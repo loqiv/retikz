@@ -16,7 +16,7 @@ export type ErrorPropagationFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 RetikzDataError 在算子与变换阶段跨层包装时如何保留细分错误码与定位详情 */

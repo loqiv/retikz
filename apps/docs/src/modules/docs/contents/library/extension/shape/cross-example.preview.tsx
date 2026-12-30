@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { crossShapeDefinition } from '@retikz/extension';
 import { Layout, Node } from '@retikz/react';
 
@@ -9,7 +10,7 @@ export type CrossExamplePreviewValues = {
   rightHeight: number;
   bottomHeight: number;
   leftHeight: number;
-  fill: string;
+  fill: CssColorValue;
 };
 
 /** 绘制示例图形 */

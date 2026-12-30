@@ -1,5 +1,7 @@
+import type { TableStructureDefinition } from '../../contract';
 import { defineTableStructure } from '../../contract';
 import { RetikzTableError } from '../../error';
+import type { IRDetailTableStructure } from '../../schemas';
 import {
   DetailTableStructureSchema,
   TableCellLocation,
@@ -11,7 +13,7 @@ import {
 import { TableCellSourceKind } from '../../shared';
 
 /** 生成明细表格结构的能力定义 */
-export const DETAIL_TABLE_STRUCTURE = defineTableStructure({
+export const DETAIL_TABLE_STRUCTURE: TableStructureDefinition<IRDetailTableStructure> = defineTableStructure({
   kind: TableStructureKind.Detail,
   schema: DetailTableStructureSchema,
   build: (spec, context) => {

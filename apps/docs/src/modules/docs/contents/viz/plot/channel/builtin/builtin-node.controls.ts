@@ -1,4 +1,4 @@
-import { BlendMode, ShadowPreset } from '@retikz/core';
+import { BlendMode } from '@retikz/core';
 
 import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
@@ -62,13 +62,13 @@ export const createPreviewControlContract = (lang: Lang) => {
             kind: 'select',
             id: 'shadow',
             label: i18n.shadow,
-            defaultValue: ShadowPreset.Md,
+            defaultValue: '$shadow.md',
             options: [
-              { value: ShadowPreset.None, label: i18n.none },
-              { value: ShadowPreset.Sm, label: i18n.small },
-              { value: ShadowPreset.Md, label: i18n.medium },
-              { value: ShadowPreset.Lg, label: i18n.large },
-              { value: ShadowPreset.Xl, label: i18n.extraLarge },
+              { value: 'none', label: i18n.none },
+              { value: '$shadow.sm', label: i18n.small },
+              { value: '$shadow.md', label: i18n.medium },
+              { value: '$shadow.lg', label: i18n.large },
+              { value: '$shadow.xl', label: i18n.extraLarge },
             ],
           },
           {
@@ -97,7 +97,7 @@ export const createPreviewControlContract = (lang: Lang) => {
       rotate: 0,
       minimumSize: 36,
       scale: 1,
-      shadow: ShadowPreset.Md,
+      shadow: '$shadow.md',
       blendMode: BlendMode.Normal,
     },
     presetSelector: { label: i18n.preset, customLabel: i18n.custom },
@@ -111,7 +111,7 @@ export const createPreviewControlContract = (lang: Lang) => {
           rotate: 0,
           minimumSize: 36,
           scale: 1,
-          shadow: ShadowPreset.Md,
+          shadow: '$shadow.md',
           blendMode: BlendMode.Normal,
         },
       },
@@ -124,7 +124,7 @@ export const createPreviewControlContract = (lang: Lang) => {
           rotate: -18,
           minimumSize: 48,
           scale: 1.1,
-          shadow: ShadowPreset.Xl,
+          shadow: '$shadow.xl',
           blendMode: BlendMode.Multiply,
         },
       },

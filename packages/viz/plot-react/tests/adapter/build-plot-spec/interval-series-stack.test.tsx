@@ -64,12 +64,12 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
   });
 
   it('保留绘图默认调色板，无需适配器拥有的范围', () => {
-    const colors = ['#2563eb', '#f97316', 'currentColor'];
+    const colors = ['#2563eb', '#f97316', 'currentColor'] as const;
     const spec = buildPlotIR(
       <PointMark encodings={{ color: 'continent', position: { x: { field: 'gdp' }, y: { field: 'life' } } }} />,
       '__plot',
       {
-        defaultPlot: { palette: { categorical: colors } },
+        defaultPlot: { palette: { categorical: [...colors] } },
       },
     );
 

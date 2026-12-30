@@ -1,17 +1,17 @@
-import type { IRPaint } from '@retikz/core';
+import type { IRPaint, CssColorValue } from '@retikz/core';
 import { ribbonPathDefinition } from '@retikz/extension';
 import { Layout, Path, Step } from '@retikz/react';
 
 /** 流带外观参数 */
 export type RibbonAppearancePreviewValues = {
   fillKind: 'solid' | 'linearGradient' | 'radialGradient' | 'conicGradient';
-  fill: string;
-  startColor: string;
-  endColor: string;
+  fill: CssColorValue;
+  startColor: CssColorValue;
+  endColor: CssColorValue;
   angle: number;
   radius: number;
   fillOpacity: number;
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   shadow: boolean;
 };
@@ -22,7 +22,7 @@ export const renderRibbonAppearancePreview = (values: RibbonAppearancePreviewVal
     { offset: 0, color: values.startColor },
     { offset: 1, color: values.endColor },
   ];
-  const fill: string | IRPaint = (() => {
+  const fill: CssColorValue | IRPaint = (() => {
     switch (values.fillKind) {
       case 'solid':
         return values.fill;

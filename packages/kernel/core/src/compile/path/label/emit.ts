@@ -33,6 +33,7 @@ export const emitPathLabelContent = (
     LOCAL_LABEL_ORIGIN,
     {
       round: identityRound,
+      lineHeightFactor: canon.text.lineHeight / canon.text.font.size,
       registerClipPath:
         registerClipPath === undefined
           ? undefined

@@ -1,5 +1,5 @@
 import { resolveBoxSpacing, resolveGraphicOpacity } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
+import type { IRChild, ResolvedSpacingScale } from '@retikz/core';
 import type { JsonValue, PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 import type { input } from 'zod';
@@ -70,6 +70,8 @@ export type CellResolveContext = {
    * @default false
    */
   isKey?: boolean;
+  /** 当前宿主主题的已解析间距比例尺，供单元格内边距 `$spacing.*` 令牌解析 */
+  spacing?: ResolvedSpacingScale;
 };
 
 /** 已完成样式继承、文本展开与默认值补全的规范化单元格，供测量与排布阶段直接消费 */
@@ -149,6 +151,7 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
       padding: resolveBoxSpacing(
         cell.layout?.padding ?? roleLayout?.padding ?? overallLayout?.padding ?? layoutDefaults.padding,
         0,
+        context.spacing,
       ),
       overflow:
         cell.layout?.overflow ??

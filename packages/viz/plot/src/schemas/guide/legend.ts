@@ -67,7 +67,7 @@ export const LegendGuideSchema = strictObject({
     'Discriminator: a legend that visualizes a non-positional channel as swatches, a ramp, binned classes, or graduated symbols',
   ),
   channel: NonBlankStringSchema.describe(
-    'Non-positional channel name this legend visualizes; resolved against the channel registry at lowering time',
+    'Non-positional channel name this legend visualizes; matched against compiled channel scale descriptors',
   ),
   scale: NonBlankStringSchema.optional().describe(
     'Disambiguating scale name when the channel is driven by more than one scale; omit when the channel has a single scale (more than one and omitted is a fail-loud error during lowering)',
@@ -110,8 +110,8 @@ export const LegendGuideSchema = strictObject({
     'Legend-local visual token overrides. This does not change channel, scale, position, direction, or tick source semantics',
   ),
 }).describe(
-  'Legend guide: visualizes a non-positional channel, with form derived from the color scale or channel definition',
+  'Legend guide: visualizes a non-positional channel, with form derived from the color scale or ValueChannelScaleDescriptor.legendForm',
 );
 
-/** 图例引导组件 IR，具体展现形式由颜色比例尺或通道定义决定 */
+/** 图例引导组件 IR，具体展现形式由颜色比例尺或通道比例尺描述符的 `legendForm` 决定 */
 export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;

@@ -1,9 +1,8 @@
-import { defineChannel } from '@retikz/plot';
+import { defineChannel, defineMarkLower, LegendForm } from '@retikz/plot';
 
-/** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
+/** 自定义 intensity 通道：纯数据映射，将字段值映射到 [0.3, 1] 并附带连续色带图例描述 */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  legend: 'ramp',
   bind: ctx => {
     const values = ctx.dataView.rows.map(row => Number(ctx.read(row))).filter(Number.isFinite);
     if (values.length === 0) return undefined;
@@ -25,14 +24,25 @@ export const intensityChannel = defineChannel<number>({
         domain: mapping.domain,
         range: mapping.range,
         mapping,
-        field: ctx.field,
-        fieldType: ctx.fieldType,
+        field: ctx.field.name,
+        fieldType: ctx.field.type,
+        legendForm: LegendForm.Ramp,
       },
     };
   },
-  deliver: {
-    node: (node, value, { mergeGraphicStyle }) => {
-      node.style = mergeGraphicStyle(node.style, { opacity: value });
+});
+
+/** 消费 intensity 通道的 Point 下沉补丁：在内置点下沉后将通道值写入节点总不透明度 */
+export const intensityPointLower = defineMarkLower({
+  name: 'intensity-point',
+  mode: 'patch',
+  marks: ['point'],
+  patch: {
+    node: (node, ctx) => {
+      const intensity = ctx.channel('intensity');
+      if (typeof intensity === 'number') {
+        node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: intensity } });
+      }
     },
   },
 });

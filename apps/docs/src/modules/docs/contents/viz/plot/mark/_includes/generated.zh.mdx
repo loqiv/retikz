@@ -8,7 +8,7 @@
 
 所有图元都可用 `defaultColorGroup` 声明默认颜色共享关系。同名组只按首次出现位置消费一个 `palette.categorical` 槽位；未分组图元各自按声明顺序消费。显式颜色编码或常量 paint 仍然优先。
 
-#### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={98}>MarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={97}>MarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPlacementSchema"
@@ -18,17 +18,14 @@
   }}
 />
 
-#### <ApiSourceLink label={"PositionAdjustmentOperationSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={92}>PositionAdjustmentOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AdjustmentOperationSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={92}>AdjustmentOperationSchema</ApiSourceLink>
+
+<ZodSchema name="AdjustmentOperationSchema" description="内置 jitter 或运行时 Definition 校验的自定义位置调整联合。" />
+
+#### <ApiSourceLink label={"JitterAdjustmentSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={70}>JitterAdjustmentSchema</ApiSourceLink>
 
 <ZodSchema
-  name="PositionAdjustmentOperationSchema"
-  description="内置 jitter 或运行时 Definition 校验的自定义位置调整联合。"
-/>
-
-#### <ApiSourceLink label={"JitterPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={70}>JitterPositionAdjustmentSchema</ApiSourceLink>
-
-<ZodSchema
-  name="JitterPositionAdjustmentSchema"
+  name="JitterAdjustmentSchema"
   description="位置比例尺映射后、坐标投影前执行的确定性 role-space jitter。"
   descriptions={{
     kind: '内置位置调整判别值 jitter。',
@@ -60,11 +57,11 @@
   descriptions={{ kind: '比例形式判别值 ratio。', value: '离散 step 的 0 到 1 比例。' }}
 />
 
-#### <ApiSourceLink label={"CustomPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={83}>CustomPositionAdjustmentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomAdjustmentSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={83}>CustomAdjustmentSchema</ApiSourceLink>
 
 <ZodSchema
-  name="CustomPositionAdjustmentSchema"
-  description="由运行时 PositionAdjustmentDefinition 校验与执行的开放 JSON operation。"
+  name="CustomAdjustmentSchema"
+  description="由运行时 AdjustmentDefinition 校验与执行的开放 JSON operation。"
   descriptions={{ kind: '已注册的自定义 adjustment key，不得与内置 jitter 冲突。' }}
 />
 

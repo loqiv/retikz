@@ -1,5 +1,6 @@
 import type { ScatterChartProps } from '@retikz/chart-react/point';
 import { ScatterChart, ScatterEncodings, ScatterProperties } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 
 import { fertilityWorkData } from './scatter-fertility-work.data';
 
@@ -9,7 +10,7 @@ export type ScatterAppearancePreviewOptions = {
   coordinateSystem: 'cartesian2D' | 'polar2D';
   size: number;
   opacity: number;
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
 };
 

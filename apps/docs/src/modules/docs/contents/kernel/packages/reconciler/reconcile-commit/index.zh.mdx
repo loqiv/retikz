@@ -7,7 +7,7 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 
 ## 两阶段原子提交时序
 
-无论是 `mount`、`replace`、`update` 还是 `updateTarget`，都会先算出待发布的候选结果（`candidate`），再统一交给内部 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={273}>`publish`</ApiSourceLink> 事务协调流程（实线为正常提交主链，虚线为准备/提交异常时的双边回滚与 `Broken` 阻断分支）：
+无论是 `mount`、`replace`、`update` 还是 `updateTarget`，都会先算出待发布的候选结果（`candidate`），再统一交给内部 <ApiSourceLink label="publish" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={263}>`publish`</ApiSourceLink> 事务协调流程（实线为正常提交主链，虚线为准备/提交异常时的双边回滚与 `Broken` 阻断分支）：
 
 <ComponentPreview files="commit-transaction-flow" mode="simple" type="flow" />
 
@@ -48,7 +48,7 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 | `'warn'`     | `RECONCILER_WARNING_FAILED` | `'warning'` | 编译已提交后，`options.onWarn` 回调抛错；隔离并继续派发剩余编译警告                                                                                                                                   |
 | `'trace'`    | `RECONCILER_TRACE_FAILED`   | `'warning'` | `reportTrace` 调用 `trace` 观测回调抛错；不影响已发布结果或卸载流程                                                                                                                                   |
 | `'release'`  | `RECONCILER_CLEANUP_FAILED` | `'warning'` | `releaseCommit` 释放单次准备句柄（`dispose()`）抛错；不影响已生效的画面                                                                                                                               |
-| `'dispose'`  | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={241}>`session.dispose()`</ApiSourceLink> 调用长期目标 `target.dispose()` 抛错 |
+| `'dispose'`  | `RECONCILER_CLEANUP_FAILED` | `'error'`   | <ApiSourceLink label="SceneReconciler.dispose" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={231}>`session.dispose()`</ApiSourceLink> 调用长期目标 `target.dispose()` 抛错 |
 
 其中 `dispose` 清理失败支持**幂等重试**：调用 `session.dispose()` 时，会话先切入 `Disposed`、释放内存快照并取消后台预热，再尝试调用 `target.dispose()`。如果目标清理抛错，内部标记 `targetDisposed` 保持 `false` 且待补发的 `Unmount` 追踪标记（`pendingUnmount`）继续保留——调用方读取 `diagnostics()` 发现错误后，可再次调用 `session.dispose()` 重试清理；待重试成功后，`targetDisposed` 置为 `true` 并补发 `Unmount` 追踪记录，后续再调用 `dispose()` 则直接幂等返回。
 

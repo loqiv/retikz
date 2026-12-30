@@ -16,7 +16,7 @@ export type CoordinateReuseFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 executeWeaveCoordinate 的 resolve 与 compile 两段短路判定及未命中重算主链 */

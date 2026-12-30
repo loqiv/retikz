@@ -27,7 +27,7 @@ import { renderMountedSvg } from '../helpers/mounted-svg';
 const cleanCoreTheme = defineTheme({
   name: 'clean',
   resolve: () => ({
-    categorical: ['#112233'],
+    tokens: { palette: { categorical: ['#112233'] } },
   }),
 });
 
@@ -36,8 +36,14 @@ const cleanTableTheme = defineTableTheme({
   resolve: () => ({
     defaults: {
       defaultCellStyle: {
-        body: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
-        columnHeader: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
+        body: {
+          background: { fill: 'none' },
+          content: { defaults: { style: { color: 'currentColor' }, node: { style: { textColor: 'currentColor' } } } },
+        },
+        columnHeader: {
+          background: { fill: 'none' },
+          content: { defaults: { style: { color: 'currentColor' }, node: { style: { textColor: 'currentColor' } } } },
+        },
       },
       layout: { borders: { horizontal: { kind: 'none' } } },
     },
@@ -262,7 +268,7 @@ describe('Table React 元件', () => {
     ).toContain('Ada');
 
     const renderBlankId = () =>
-      renderToStaticMarkup(
+      renderMountedSvg(
         <Layout>
           <ManualTable id={'\u2003'} rows={[[null]]} />
         </Layout>,

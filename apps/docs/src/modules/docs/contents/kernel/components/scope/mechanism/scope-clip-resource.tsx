@@ -16,7 +16,7 @@ export type ScopeClipResourceProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示裁剪声明经统一注册表 lower 为路径，去重登记资源并挂接到 Scene 分组 */

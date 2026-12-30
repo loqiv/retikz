@@ -4,7 +4,7 @@ import type { CurveSegmentSample } from '@retikz/math';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import { PathPositionGeometry, PathPositionMode } from '../../../../schemas';
 import type { LoweredStrokePathGeometry } from '../types';
-import { createStrokePathGeometry, sampleStrokeOccurrence } from './path';
+import { buildStrokePathGeometry, sampleStrokeOccurrence } from './path';
 import type { StrokeCommandOccurrence, StrokeLabelSample, StrokePathGeometry } from './path';
 
 /** 一个可定位区间，长度与步进权重在准备阶段计算 */
@@ -38,7 +38,7 @@ export type StrokePositionModel = {
 };
 
 /** 建立不依赖 position 值的定位索引 */
-export const createStrokePositionModel = (
+export const buildStrokePositionModel = (
   geometry: LoweredStrokePathGeometry,
   rounded: StrokePathGeometry,
   preparedOriginal?: StrokePathGeometry,
@@ -46,7 +46,7 @@ export const createStrokePositionModel = (
   const original =
     preparedOriginal ??
     (geometry.hasRoundedCommands
-      ? createStrokePathGeometry(geometry.originalCommands, geometry.originalStepIndexes)
+      ? buildStrokePathGeometry(geometry.originalCommands, geometry.originalStepIndexes)
       : rounded);
   const originalSpans: Array<StrokePositionSpan> = [];
   const originalStepMap = new Map<number, Array<StrokePositionSpan>>();

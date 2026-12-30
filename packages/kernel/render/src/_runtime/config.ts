@@ -32,7 +32,7 @@ export type InputRenderRuntimeConfig = Readonly<{
   onWarn?: (warning: RenderWarning) => void;
 }>;
 
-const invalidRuntimeInput = (cause: unknown): never => {
+const throwInvalidRuntimeInputError = (cause: unknown): never => {
   throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeInputInvalid, cause });
 };
 
@@ -41,11 +41,11 @@ export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): InputRend
   const { width, height, animation, handlerContributions } = input;
   for (const dimension of [width, height]) {
     if (dimension !== undefined && (!Number.isFinite(dimension) || dimension < 0)) {
-      return invalidRuntimeInput(input);
+      return throwInvalidRuntimeInputError(input);
     }
   }
   if (animation?.snapshotAt !== undefined && (!Number.isFinite(animation.snapshotAt) || animation.snapshotAt < 0)) {
-    return invalidRuntimeInput(animation);
+    return throwInvalidRuntimeInputError(animation);
   }
   if (!handlerContributions) return input;
   const registrations = new Set<number>();
@@ -54,7 +54,7 @@ export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): InputRend
   for (const contribution of handlerContributions) {
     const { registration } = contribution;
     if (!Number.isSafeInteger(registration) || registration < 0 || registrations.has(registration)) {
-      return invalidRuntimeInput(contribution);
+      return throwInvalidRuntimeInputError(contribution);
     }
     registrations.add(registration);
     if (registration < previous) ordered = false;

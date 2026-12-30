@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { FieldMeasurementType } from '@retikz/data';
 import { PathMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
 
@@ -6,7 +7,7 @@ import { pathStyleRows } from './builtin-path-style.data';
 /** 图形参数 */
 export type BuiltinPathStylePreviewValues = {
   dashMode: 'solid' | 'dashed' | 'dotted';
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   opacity: number;
   lineCap: 'butt' | 'round' | 'square';

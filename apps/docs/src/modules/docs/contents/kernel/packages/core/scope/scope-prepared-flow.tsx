@@ -17,7 +17,7 @@ export type ScopePreparedFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 compileScope 中 layout/emit 的整体 overall 短路与全部局部切片命中路径 */

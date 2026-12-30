@@ -1,10 +1,11 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import type { FC } from 'react';
 
 import { ringMark } from './ring-mark';
 
 /** 圆环实例参数 */
-export type CustomMarkPreviewProps = { radius: number; position: number; scale: number; color: string };
+export type CustomMarkPreviewProps = { radius: number; position: number; scale: number; color: CssColorValue };
 
 /** 注册圆环并在路径上引用 */
 export const CustomMarkPreview: FC<CustomMarkPreviewProps> = props => {

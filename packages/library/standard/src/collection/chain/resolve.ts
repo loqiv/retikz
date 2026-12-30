@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
@@ -78,7 +79,7 @@ const resolveConnection = (
 };
 
 /** 将链式复合组件源声明规范化为完整编译模型，展开 `items`/`data`/`skeleton` 并沿串并联树递归继承布局、连接与单元格样式 */
-export const resolveChain = (source: IRChain): CanonicalChain => {
+export const resolveChain = (source: IRChain, spacing?: ResolvedSpacingScale): CanonicalChain => {
   // 将骨架项递归转换为链项：空字符串转为空单元格，非空字符串保留为文本，分支对象展开为并行块
   const skeletonItems = (items: NonNullable<IRChainSkeleton['items']>): Array<IRChainItem> =>
     items.map(item =>
@@ -113,6 +114,7 @@ export const resolveChain = (source: IRChain): CanonicalChain => {
             contentPath: path && [...path, index, 'content'],
             overallStyle: source.defaultCell?.style,
             overallLayout: source.defaultCell?.layout,
+            ...(spacing === undefined ? {} : { spacing }),
           }),
         };
 

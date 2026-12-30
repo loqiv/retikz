@@ -1,8 +1,8 @@
 import type { IRNode, IRNodeLayout, IRNodeStyle, IRPath, IRScope, IRStep } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
+import { vector2 } from '@retikz/math';
 
 import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout } from '../../../contract';
-import { vectorAngleDegrees } from '../../../geometry';
 import type { Segment } from '../../../providers';
 import {
   axisLineStyleOf,
@@ -35,11 +35,11 @@ const axisTickShapeBaseRotationOf = (
 ): number => {
   switch (orientation) {
     case AxisTickShapeOrientation.Outward:
-      return vectorAngleDegrees(placement.normal);
+      return vector2.toAngleDegrees(placement.normal);
     case AxisTickShapeOrientation.Inward:
-      return vectorAngleDegrees(placement.normal) + 180;
+      return vector2.toAngleDegrees(placement.normal) + 180;
     case AxisTickShapeOrientation.Axis:
-      return vectorAngleDegrees(placement.tangent);
+      return vector2.toAngleDegrees(placement.tangent);
     default:
       return 0;
   }

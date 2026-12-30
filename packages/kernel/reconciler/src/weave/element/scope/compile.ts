@@ -7,12 +7,12 @@ import {
 } from '@retikz/core';
 import type { IRScope, CompileWarning } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { isJsonStructurallyEqual, formatPropertyPath } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
 import { doReferencesMatch } from '../../../execute';
 import { createWeaveObservation, restoreWeaveResources } from '../../shared';
-import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
+import type { WeaveExecutionResult, WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {
   isInheritanceEqual,
   isScopeClipEqual,
@@ -26,11 +26,11 @@ import { updateWeaveScopeEnvelope } from './envelope';
 /** 在后代执行前，按自身输入与继承上下文复用或解析 Scope 配置 */
 export const resolveWeaveScope = (
   runtime: CompileRuntime,
-  target: { child: Omit<IRScope, 'children'>; path: PropertyPath; themePath?: string },
+  target: { child: Omit<IRScope, 'children'>; path: PropertyPath },
   context: SubtreeCompileContext,
   previous?: WeaveStages<WeaveScopeState>,
 ) => {
-  const { child, path, themePath } = target;
+  const { child, path } = target;
   // 1. 输入与继承上下文相同且旧编译无诊断时，复用供后代继承的 canon
   if (
     previous?.resolve?.value !== undefined &&
@@ -44,21 +44,12 @@ export const resolveWeaveScope = (
   return retainCanonicalScope(
     previous?.resolve?.value,
     resolveScope(child, {
-      nodeDistance: runtime.context.layout.nodeDistance,
       parent: context.inheritance,
-      ...runtime.context.registries,
+      shapeRegistry: runtime.env.registries.shapeRegistry,
+      clipRegistry: runtime.env.registries.clipRegistry,
       irPath: path,
-      themePath: themePath ?? `${formatPropertyPath(path)}.theme`,
     }),
   );
-};
-
-/** 单次 Scope 增量执行返回的阶段状态与复用标记 */
-export type WeaveScopeExecutionResult = {
-  resolve: NonNullable<WeaveScopeState['resolve']>;
-  compile: NonNullable<WeaveScopeState['compile']>;
-  referenceReads: ReadonlyArray<WeaveReferenceRead>;
-  reused: boolean;
 };
 
 /** 子布局就绪后，按 Scope 配置、编译上下文与引用依赖复用或重新计算包络 */
@@ -70,7 +61,7 @@ export const executeWeaveScope = (
     preparedReads: ReadonlyArray<WeaveReferenceRead>;
   },
   previous?: WeaveStages<WeaveScopeState>,
-): WeaveScopeExecutionResult => {
+): WeaveExecutionResult<WeaveScopeState> => {
   const { child, context, steps } = target;
   const { preparedDiagnostics, preparedReads } = evidence;
   // 1. 以已完成的准备结果、子布局和变换等通道作为编译复用依据

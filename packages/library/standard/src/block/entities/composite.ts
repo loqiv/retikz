@@ -426,7 +426,7 @@ const definitions: ReadonlyArray<CompositeDefinition<IRCodeEntity, CompositeChil
         namespace: STANDARD_NAMESPACE,
         type: entityType,
         schema: schema as ZodType<IRCodeEntity & IRCodeBlock>,
-        resolveTokens: theme => ({ accentColor: categoricalColorAt(theme.colors.categorical, colorIndex) }),
+        resolveTokens: theme => ({ accentColor: categoricalColorAt(theme.tokens.palette.categorical, colorIndex) }),
         compose: source => {
           const { children, slots } = expandCodeEntity(source);
           return slots.length > 0 ? { children, slots } : children;

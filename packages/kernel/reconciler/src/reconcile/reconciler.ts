@@ -117,12 +117,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
           visited = prepared.visited;
         }
       } catch (cause) {
-        if (cause instanceof RetikzError) throw cause;
-        throw new RetikzReconcilerError({
-          code: RetikzReconcilerErrorCode.Compile,
-          message: safeErrorMessage(cause, 'Failed to prepare the compilation') || 'Failed to prepare the compilation',
-          cause,
-        });
+        this.wrapPrepareError(cause);
       }
       const candidate: ReconcilerResult<TComposite> = {
         revision: this.nextRevision(),
@@ -158,12 +153,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
           this.execution.target ? this.nextRevision() : undefined,
         );
       } catch (cause) {
-        if (cause instanceof RetikzError) throw cause;
-        throw new RetikzReconcilerError({
-          code: RetikzReconcilerErrorCode.Compile,
-          message: safeErrorMessage(cause, 'Failed to prepare the compilation') || 'Failed to prepare the compilation',
-          cause,
-        });
+        this.wrapPrepareError(cause);
       }
       const published = this.publish({ revision: this.nextRevision(), compilation: prepared.compilation }, this.weave, {
         prepared,
@@ -352,10 +342,20 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
           });
         }
       }
-      // 仅对最终采纳发布的诊断触发组件级发布回调，避免试算丢弃泄漏或重放重复触发，且保持调用方异常透传
+      // 仅对最终采纳发布的诊断触发组件级发布回调，避免试算丢弃泄漏或重放重复触发；首错不阻断其余钩子消费并最终透传
+      let firstPublishError: unknown;
+      let hasPublishError = false;
       for (const warning of candidate.compilation.diagnostics) {
-        compileWarningPublishHookOf(warning)?.();
+        try {
+          compileWarningPublishHookOf(warning)?.();
+        } catch (error) {
+          if (!hasPublishError) {
+            firstPublishError = error;
+            hasPublishError = true;
+          }
+        }
       }
+      if (hasPublishError) throw firstPublishError;
     }
     return candidate;
   }
@@ -419,5 +419,14 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
 
   private contractError(message: string): RetikzReconcilerError {
     return new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, message);
+  }
+
+  private wrapPrepareError(cause: unknown): never {
+    if (cause instanceof RetikzError) throw cause;
+    throw new RetikzReconcilerError({
+      code: RetikzReconcilerErrorCode.Compile,
+      message: safeErrorMessage(cause, 'Failed to prepare the compilation') || 'Failed to prepare the compilation',
+      cause,
+    });
   }
 }

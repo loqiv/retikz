@@ -27,16 +27,19 @@ const Demo: FC<FlowBendRoutingProps> = props => {
             items={[
               {
                 id: 'candidates',
-                text: [{ text: copy.candidates }, { text: copy.candidatesNote, fill: 'gray', font: { size: 12 } }],
+                text: [
+                  { text: copy.candidates },
+                  { text: copy.candidatesNote, fill: 'gray' as const, font: { size: 12 } },
+                ],
               },
               {
                 id: 'bounds',
-                text: [{ text: copy.bounds }, { text: copy.boundsNote, fill: 'gray', font: { size: 12 } }],
+                text: [{ text: copy.bounds }, { text: copy.boundsNote, fill: 'gray' as const, font: { size: 12 } }],
                 style: logicFigureNodeStyle.important,
               },
               {
                 id: 'contact',
-                text: [{ text: copy.contact }, { text: copy.contactNote, fill: 'gray', font: { size: 12 } }],
+                text: [{ text: copy.contact }, { text: copy.contactNote, fill: 'gray' as const, font: { size: 12 } }],
               },
             ]}
           />
@@ -44,14 +47,17 @@ const Demo: FC<FlowBendRoutingProps> = props => {
         <FlowLayout id="selection" kind="linear" direction="right" gap={24}>
           <FlowNodes
             items={[
-              { id: 'nodes', text: [{ text: copy.nodes }, { text: copy.nodesNote, fill: 'gray', font: { size: 12 } }] },
+              {
+                id: 'nodes',
+                text: [{ text: copy.nodes }, { text: copy.nodesNote, fill: 'gray' as const, font: { size: 12 } }],
+              },
               {
                 id: 'labels',
-                text: [{ text: copy.labels }, { text: copy.labelsNote, fill: 'gray', font: { size: 12 } }],
+                text: [{ text: copy.labels }, { text: copy.labelsNote, fill: 'gray' as const, font: { size: 12 } }],
               },
               {
                 id: 'result',
-                text: [{ text: copy.result }, { text: copy.resultNote, fill: 'gray', font: { size: 12 } }],
+                text: [{ text: copy.result }, { text: copy.resultNote, fill: 'gray' as const, font: { size: 12 } }],
               },
             ]}
           />

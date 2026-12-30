@@ -1,4 +1,4 @@
-import type { IRFont, IRLine } from '@retikz/core';
+import type { IRFont, IRLine, CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
 const fontOf = (emphasis: 'normal' | 'bold' | 'italic' | 'bold-italic'): IRFont => ({
@@ -13,9 +13,9 @@ export type NodeTextPreviewValues = {
     | 'A longer sentence wraps across several lines\nSecond line\n第三行文字也会自动折行'
     | 'First\nSecond\nThird'
     | 'Short\nline\nset';
-  firstFill: string;
-  secondFill: string;
-  restFill: string;
+  firstFill: CssColorValue;
+  secondFill: CssColorValue;
+  restFill: CssColorValue;
   firstOpacity: number;
   secondOpacity: number;
   restOpacity: number;

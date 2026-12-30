@@ -5,7 +5,7 @@ import type { CoordinateFrame } from '../../contract';
 import { getChannelField } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../schemas';
-import { PathCurve, PlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
 
 const ZERO_BASELINE = 0;
 
@@ -46,13 +46,12 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
 
 /** 确定当前坐标帧下次角色缺省的路径闭合基线值（含零取 0，否则取距 0 更近的定义域端点） */
 export const resolveDefaultPathBaseline = (frame: CoordinateFrame): number => {
-  if (frame.roles.length < 2) return ZERO_BASELINE;
-  const secondaryScale = frame.roleScales?.[frame.roles[1]];
+  const secondaryScale = frame.roles.y?.scale;
   if (secondaryScale === undefined) return ZERO_BASELINE;
 
-  const numericDomain = secondaryScale
-    .domain()
-    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  const numericDomain = secondaryScale.domain.filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
   if (numericDomain.length < 2) return ZERO_BASELINE;
 
   const min = Math.min(...numericDomain);
@@ -60,15 +59,6 @@ export const resolveDefaultPathBaseline = (frame: CoordinateFrame): number => {
   if (min <= ZERO_BASELINE && max >= ZERO_BASELINE) return ZERO_BASELINE;
 
   return Math.abs(min - ZERO_BASELINE) <= Math.abs(max - ZERO_BASELINE) ? min : max;
-};
-
-/** 解析当前坐标帧下生效的曲线类型；坐标系不支持轴单调曲线时回落为 `linear` */
-export const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
-  if (frame.supportsAxisMonotoneCurve === false && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
-    return PathCurve.Linear;
-  }
-
-  return curve ?? PathCurve.Linear;
 };
 
 /** 解析路径图元的有效系列分组字段（显式 series 优先，否则隐式按 color 分组）；显式 series 与 color 并存且组内颜色不恒定时抛出错误 */

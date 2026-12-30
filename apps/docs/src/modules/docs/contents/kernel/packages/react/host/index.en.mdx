@@ -9,7 +9,7 @@ While [JSX Authoring](/kernel/packages/react/authoring) covers how to declare pr
 
 `LayoutProps` combines three groups of props:
 
-- **Scene source (mutually exclusive)**: Pass either `children` (JSX primitives, optionally wrapped in an implicit root `<Scope>` via `rootScope={{ defaults }}`) **or** `ir` (a complete persistent `IRScene`, where `children` and `rootScope` are disallowed). Top-level `theme`, `viewBox`, `animations`, and `authoring` are also supported (`authoring` carries optional source-provenance metadata, applied only on the JSX branch and stripped during normalization).
+- **Scene source (mutually exclusive)**: Pass either `children` (JSX primitives) **or** `ir` (a complete persistent `IRScene`, where `children` is disallowed). Top-level `theme` (global abstract tokens plus scene-wide `defaults`), `viewBox`, `animations`, and `authoring` are also supported (`authoring` carries optional source-provenance metadata, applied only on the JSX branch and stripped during normalization).
 - **Shared view options** (inherited from `@retikz/vanilla`'s `SceneViewOptions`): `renderer`, `width`, `height`, `idPrefix`, `animate`, `snapshotAt`, `handlers`, `compile`, and `reconciler`.
 - **React host-specific props**:
 
@@ -36,7 +36,7 @@ Wrap an ancestor subtree with the corresponding Provider to share defaults acros
 
 `ThemeProvider` accepts optional sparse `theme` (`IRTheme`) overlays and `themeDefinitions` lists and supports arbitrary nesting:
 
-- **`theme` merge order**: Field-by-field merge from `outer ThemeProvider` → `inner ThemeProvider` → `scene.theme` (`ir.theme`) → `<Layout theme>`. Unspecified fields continue inheriting from outer layers without mutating `ir`.
+- **`theme` merge order**: Field-by-field merge from `outer ThemeProvider` → `inner ThemeProvider` → `scene.theme` (`ir.theme`) → `<Layout theme>`. Nested `tokens`, `dark`, and `defaults` merge recursively; unspecified fields continue inheriting from outer layers without mutating `ir`.
 - **`themeDefinitions` merge order**: Concatenated in order from `outer ThemeProvider` → `inner ThemeProvider` → `Layout.compile.themeDefinitions`; duplicate name checks are handled uniformly by `@retikz/core`.
 - Use `useTheme()` to read the merged `IRTheme` and `useThemeDefinitions()` to read the merged theme definitions list.
 
@@ -46,9 +46,15 @@ import { Layout, Node, ThemeProvider } from '@retikz/react';
 
 const brandTheme = defineTheme({
   name: 'brand',
-  resolve: ({ mode }) => ({
-    semantic: {
-      guide: mode === 'dark' ? '#93c5fd' : '#1d4ed8',
+  resolve: () => ({
+    tokens: {
+      color: { emphasis: { primary: '#1d4ed8' } },
+    },
+    dark: {
+      color: { emphasis: { primary: '#93c5fd' } },
+    },
+    defaults: {
+      node: { style: { stroke: '$color.emphasis.primary' } },
     },
   }),
 });
@@ -56,8 +62,8 @@ const brandTheme = defineTheme({
 export const App = ({ dark }: { dark: boolean }) => (
   <ThemeProvider theme={{ name: 'brand', mode: dark ? 'dark' : 'light' }} themeDefinitions={[brandTheme]}>
     <Layout>
-      {/* Themes supply semantic and categorical tokens for domain components and theme resolvers; set primitive defaults via Scope defaults or explicit CSS colors */}
-      <Node id="a" position={[0, 0]} style={{ stroke: '#1d4ed8' }}>
+      {/* Themes supply abstract tokens and scene-wide defaults; primitives inherit them and can override locally via Scope or instance props */}
+      <Node id="a" position={[0, 0]}>
         Follows Provider
       </Node>
     </Layout>

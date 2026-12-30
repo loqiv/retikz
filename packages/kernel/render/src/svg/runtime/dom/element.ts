@@ -83,7 +83,7 @@ export const findElementCandidate = (parent: SVGElement, start: number, node: Sv
 };
 
 /** 收集描述节点显式声明的属性名集合，用于保护宿主外部属性 */
-export const descriptorOwnedAttributes = (node: SvgNode): Set<string> => {
+export const collectDescriptorOwnedAttributes = (node: SvgNode): Set<string> => {
   const owned = new Set<string>();
   for (const [key, value] of Object.entries(node.attrs)) {
     if (value !== undefined) owned.add(key);
@@ -92,7 +92,7 @@ export const descriptorOwnedAttributes = (node: SvgNode): Set<string> => {
 };
 
 /** 收集描述节点显式声明的内联样式键集合，用于保护宿主外部样式 */
-export const descriptorOwnedStyles = (node: SvgNode): Set<string> => {
+export const collectDescriptorOwnedStyles = (node: SvgNode): Set<string> => {
   const owned = new Set<string>();
   if (node.style === undefined) return owned;
   for (const [key, value] of Object.entries(node.style)) {

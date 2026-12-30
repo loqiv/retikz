@@ -1,5 +1,4 @@
 import type {
-  ApplyDataTransformsOptions,
   DataRecord,
   DataTransformContext,
   DataView,
@@ -11,7 +10,6 @@ import {
   applyFieldResolver,
   assertFieldOrders,
   resolveFieldOrderRegistry,
-  applyDataTransforms,
   resolveFieldFormats,
   createDataView,
   resolveDataRows,
@@ -30,33 +28,17 @@ import {
 
 import { DEFAULT_PLOT_WARNINGS, PlotWarningCode } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
+import { MARK_REGISTRY, resolveAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
 import { assertSourceEncodingFieldsAvailable } from '../../resolve';
-import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
+import type { IRPlot, IRPlotDataExecution } from '../../schemas';
 import { collectSourceFieldSets } from '../source-fields';
-import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
-
-/** 对单个 mark 应用局部 transform，返回该 mark 实际消费的完整 DataView */
-export const applyMarkTransforms = (
-  mark: IRPlotMark,
-  dataView: DataView,
-  options: ApplyDataTransformsOptions,
-): DataView => {
-  const transformDeclarations = mark.transforms;
-  if (transformDeclarations === undefined) return dataView;
-
-  return applyDataTransforms(
-    dataView,
-    transformDeclarations.map(declaration => declaration.operation),
-    options,
-  ).dataView;
-};
+import type { PlotCompileOptions, PreparedPlotRegistries } from './types';
 
 /** 校验 datasetFieldMaps 中的数据集与逻辑字段引用，供编译与定位器共用同一 fail-loud 契约 */
 const assertDatasetFieldMaps = (
   data: IRPlot['data'],
   datasets: Datasets,
-  datasetFieldMaps: PlotsLoweringOptions['datasetFieldMaps'],
+  datasetFieldMaps: PlotCompileOptions['datasetFieldMaps'],
 ): void => {
   if (datasetFieldMaps === undefined) return;
 
@@ -86,7 +68,7 @@ const assertDatasetFieldMaps = (
 };
 
 /** 为同步编译和异步数据准备建立同一领域注册表 */
-export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPlotRegistries => {
+export const preparePlotRegistries = (options: PlotCompileOptions): PreparedPlotRegistries => {
   const dataTransforms = resolveDataTransformRegistry(options.definitions?.dataTransforms);
   const regressions = resolveDataRegressionRegistry(options.definitions?.dataRegressions);
   const reducers = resolveDataReducerRegistry(options.definitions?.dataReducers);
@@ -113,14 +95,14 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPl
   };
   const scales = resolvePlotScaleRegistry(options.definitions?.scales);
   const marks = MARK_REGISTRY;
-  const positionAdjustments = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
+  const adjustments = resolveAdjustmentRegistry(options.definitions?.adjustments);
 
   return {
     dataTransforms,
     transformContext,
     scales,
     marks,
-    positionAdjustments,
+    adjustments,
     fieldOrders: resolveFieldOrderRegistry(options.definitions?.fieldOrders),
   };
 };
@@ -129,7 +111,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions): PreparedPl
 export const prepareRows = (
   spec: IRPlot,
   datasets: Datasets,
-  options: PlotsLoweringOptions,
+  options: PlotCompileOptions,
   ingested: Array<DataRecord>,
   registries: PreparedPlotRegistries = preparePlotRegistries(options),
 ): {
@@ -175,7 +157,7 @@ export const prepareRows = (
 
   const resolvedFields = new Set<string>();
   const fieldResolver = options.resolveField;
-  const trackedFieldResolver: PlotsLoweringOptions['resolveField'] =
+  const trackedFieldResolver: PlotCompileOptions['resolveField'] =
     fieldResolver === undefined
       ? undefined
       : (field, context) => {
@@ -198,7 +180,8 @@ export const prepareRows = (
   const trackInvalidFields =
     enabledWarnings.includes(PlotWarningCode.InvalidChannelValue) ||
     enabledWarnings.includes(PlotWarningCode.MissingChannelValue);
-  const declaredModelFields = new Set((spec.data.model ?? []).map(declaration => declaration.name));
+  const modelByName = new Map((spec.data.model ?? []).map(declaration => [declaration.name, declaration] as const));
+  const declaredModelFields: ReadonlySet<string> = new Set(modelByName.keys());
   // 仅用于分面分区且未声明模型、映射、格式或 resolveField 的字段保留原始 JSON 标量类型（避免将 boolean/null 强转为字符串或缺测）
   const rowFieldTypeMap: FieldMeasurementTypeMap =
     facetOnlyFields.size === 0
@@ -207,7 +190,7 @@ export const prepareRows = (
           [...fieldTypeMap].filter(
             ([field]) =>
               !facetOnlyFields.has(field) ||
-              declaredModelFields.has(field) ||
+              modelByName.has(field) ||
               parsers.has(field) ||
               resolvedFields.has(field) ||
               (fieldMap !== undefined && Object.hasOwn(fieldMap, field)),
@@ -238,7 +221,7 @@ export const prepareRows = (
       normalized,
       [...userSourceFields].map(name => {
         const type = fieldTypeEvidence.has(name) ? rowFieldTypeMap.get(name) : undefined;
-        const order = spec.data.model?.find(field => field.name === name)?.order;
+        const order = modelByName.get(name)?.order;
         return { name, ...(type === undefined ? {} : { type }), ...(order === undefined ? {} : { order }) };
       }),
     ),

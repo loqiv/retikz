@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { PlotAxis, PointMark } from '@retikz/plot-react';
 import type { PointMarkProps } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -8,7 +9,7 @@ import { points } from './point-api.data';
 
 /** 图形参数 */
 export type PointTextPreviewValues = {
-  textColor: string;
+  textColor: CssColorValue;
   fontSize: number;
   fontBold: boolean;
   mode: 'text' | 'label';

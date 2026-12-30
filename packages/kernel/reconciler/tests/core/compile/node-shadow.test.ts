@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScenePrimitive } from '../../../../core/src/contract';
-import { SHADOW_PRESETS } from '../../../../core/src/resolve/style';
+import { getDefaultCoreThemeTokens } from '../../../../core/src/providers';
 import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { NodeSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
+
+const SHADOW_PRESETS = getDefaultCoreThemeTokens('light').shadow;
 
 const silent = { onWarn: () => {} };
 
@@ -47,32 +49,32 @@ describe('[影子]快乐', () => {
     expect(rect!.shadow).toMatchObject({ offsetX: 2, offsetY: 2, color: 'rgba(0,0,0,0.5)' });
   });
 
-  it('shadow-preset-md：shadow="md" → compile 展开为 SHADOW_PRESETS.md', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { shadow: 'md' } });
+  it('shadow-preset-md：shadow="$shadow.md" → compile 展开为默认主题 shadow.md', () => {
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { shadow: '$shadow.md' } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toEqual(SHADOW_PRESETS.md);
   });
 
-  it('shadow-preset-override：{preset:md, color, opacity} → offset/blur 取 md、color/opacity 覆盖', () => {
+  it('shadow-custom-color-opacity：显式双轴偏移对象支持自定义 color 与 opacity', () => {
     const compiled = compileNode({
       shape: 'rectangle',
       text: 'x',
-      style: { shadow: { preset: 'md', color: '#3b82f6', opacity: 0.5 } },
+      style: { shadow: { offsetX: 0, offsetY: 3, blur: 6, color: '#3b82f6', opacity: 0.5 } },
     });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow).toEqual({
-      offsetX: SHADOW_PRESETS.md!.offsetX,
-      offsetY: SHADOW_PRESETS.md!.offsetY,
-      blur: SHADOW_PRESETS.md!.blur,
+      offsetX: 0,
+      offsetY: 3,
+      blur: 6,
       color: '#3b82f6',
       opacity: 0.5,
     });
   });
 
   it('node-ellipse-shadow：circle/ellipse 节点 → EllipsePrimitive 带 shadow', () => {
-    const compiled = compileNode({ shape: 'circle', text: 'x', style: { shadow: 'lg' } });
+    const compiled = compileNode({ shape: 'circle', text: 'x', style: { shadow: '$shadow.lg' } });
     const el = findByType(compiled.primitives, 'ellipse');
 
     expect(el).toBeDefined();
@@ -99,32 +101,6 @@ describe('[shadow] 边界', () => {
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.shadow!.blur).toBe(0);
-  });
-
-  it('preset-string-equals-preset-object：shadow="md" ≡ {preset:"md"}（编译逐字一致）', () => {
-    const a = findByType(compileNode({ shape: 'rectangle', text: 'x', style: { shadow: 'md' } }).primitives, 'rect');
-    const b = findByType(
-      compileNode({ shape: 'rectangle', text: 'x', style: { shadow: { preset: 'md' } } }).primitives,
-      'rect',
-    );
-
-    expect(a!.shadow).toEqual(b!.shadow);
-  });
-
-  it('override-priority：{preset:"sm", offsetY:99} → offsetY=99、其余取 sm', () => {
-    const compiled = compileNode({
-      shape: 'rectangle',
-      text: 'x',
-      style: { shadow: { preset: 'sm', offsetY: 99 } },
-    });
-    const rect = findByType(compiled.primitives, 'rect');
-
-    expect(rect!.shadow).toEqual({
-      offsetX: SHADOW_PRESETS.sm!.offsetX,
-      offsetY: 99,
-      blur: SHADOW_PRESETS.sm!.blur,
-      color: SHADOW_PRESETS.sm!.color,
-    });
   });
 
   it('preset-none-noop：shadow="none" → 几何图元无 shadow', () => {
@@ -182,7 +158,7 @@ describe('[shadow] 错误路径（schema 拒）', () => {
 
 describe('[shadow] 交互', () => {
   it('shadow-text-not-inherited：Node text + style.shadow → TextPrimitive 不带 shadow，仅 shape 图元带', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'hi', style: { shadow: 'md' } });
+    const compiled = compileNode({ shape: 'rectangle', text: 'hi', style: { shadow: '$shadow.md' } });
     const rect = findByType(compiled.primitives, 'rect');
     const text = findByType(compiled.primitives, 'text');
 
@@ -192,7 +168,7 @@ describe('[shadow] 交互', () => {
   });
 
   it('shadow-with-opacity：shadow + 节点 opacity 共存，互不吞没', () => {
-    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { opacity: 0.6, shadow: 'md' } });
+    const compiled = compileNode({ shape: 'rectangle', text: 'x', style: { opacity: 0.6, shadow: '$shadow.md' } });
     const rect = findByType(compiled.primitives, 'rect');
 
     expect(rect!.opacity).toBe(0.6);
@@ -222,7 +198,7 @@ describe('[shadow] 交互', () => {
             position: [0, 0],
             shape: 'rectangle',
             text: 'x',
-            style: { shadow: 'lg' },
+            style: { shadow: '$shadow.lg' },
           },
         ],
       },
@@ -242,7 +218,7 @@ describe('[阴影]往返', () => {
       id: 'n',
       position: [0, 0] as [number, number],
       shape: 'rectangle',
-      style: { shadow: { preset: 'md', color: '#3b82f6', opacity: 0.5 } },
+      style: { shadow: { offsetX: 0, offsetY: 3, blur: 6, color: '#3b82f6', opacity: 0.5 } },
     };
     const parsed = NodeSchema.parse(node);
     const round = NodeSchema.parse(JSON.parse(JSON.stringify(parsed)));
@@ -250,16 +226,16 @@ describe('[阴影]往返', () => {
     expect(round.style?.shadow).toEqual(parsed.style?.shadow);
   });
 
-  it('含 shadow（预设字符串）的 IRNode JSON 往返保留 "md"', () => {
+  it('含 shadow（预设字符串）的 IRNode JSON 往返保留 "$shadow.md"', () => {
     const parsed = NodeSchema.parse({
       type: 'node',
       id: 'n',
       position: [0, 0],
       shape: 'rectangle',
-      style: { shadow: 'md' },
+      style: { shadow: '$shadow.md' },
     });
     const round = NodeSchema.parse(JSON.parse(JSON.stringify(parsed)));
 
-    expect(round.style?.shadow).toBe('md');
+    expect(round.style?.shadow).toBe('$shadow.md');
   });
 });

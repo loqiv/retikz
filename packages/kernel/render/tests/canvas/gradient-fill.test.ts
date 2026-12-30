@@ -252,9 +252,9 @@ describe('drawScene 渐变填充', () => {
       onWarn: w => warnings.push(w.feature),
     });
 
-    // gradient 在单位方框创建，再由 bbox transform 映射到 (0,0,100,50)
-    expect(context.calls.find(c => c.name === 'transform')?.args).toEqual([100, 0, 0, 50, 0, 0]);
-    expect(context.calls.find(c => c.name === 'createLinearGradient')?.args).toEqual([0, 0.5, 1, 0.5]);
+    // 轴对齐线性渐变直接走 user-space 原生渐变，无需额外的 save/transform/restore
+    expect(context.calls.find(c => c.name === 'transform')).toBeUndefined();
+    expect(context.calls.find(c => c.name === 'createLinearGradient')?.args).toEqual([0, 25, 100, 25]);
     expect(context.calls.filter(c => c.name === 'addColorStop').map(c => c.args)).toEqual([
       [0, '#f00'],
       [1, '#00f'],
@@ -292,10 +292,11 @@ describe('drawScene 渐变填充', () => {
 
     const args = context.calls.find(c => c.name === 'createLinearGradient')?.args as Array<number>;
 
-    expect(args[0]).toBeCloseTo(0.5);
+    expect(context.calls.find(c => c.name === 'transform')).toBeUndefined();
+    expect(args[0]).toBeCloseTo(50);
     expect(args[1]).toBeCloseTo(0);
-    expect(args[2]).toBeCloseTo(0.5);
-    expect(args[3]).toBeCloseTo(1);
+    expect(args[2]).toBeCloseTo(50);
+    expect(args[3]).toBeCloseTo(50);
   });
 
   it('radial-gradient：rect 径向渐变映射 createRadialGradient（中心 bbox 相对、半径 cover）', () => {
@@ -324,7 +325,8 @@ describe('drawScene 渐变填充', () => {
 
     drawScene(context as unknown as CanvasRenderingContext2D, s);
 
-    expect(context.calls.find(c => c.name === 'createRadialGradient')?.args).toEqual([0.5, 0.5, 0, 0.5, 0.5, 0.5]);
+    expect(context.calls.find(c => c.name === 'transform')).toBeUndefined();
+    expect(context.calls.find(c => c.name === 'createRadialGradient')?.args).toEqual([40, 40, 0, 40, 40, 40]);
     expect(context.calls.filter(c => c.name === 'addColorStop').length).toBe(2);
   });
 

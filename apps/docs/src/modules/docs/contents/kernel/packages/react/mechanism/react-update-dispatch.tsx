@@ -15,7 +15,7 @@ export type ReactUpdateDispatchProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Layout 客户端更新如何在重建会话、仅刷新目标、增量批次与全量替换之间分流 */

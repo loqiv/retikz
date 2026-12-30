@@ -26,7 +26,7 @@ const toHydrationGeometry = (bbox: AxisAlignedBounds | undefined): HydrationGeom
 };
 
 /** 沿 Scene primitive path 定位图元及其父级累积变换 */
-const primitiveAtPath = (
+const findPrimitiveAtPath = (
   scene: Scene,
   path: PropertyPath,
 ): Readonly<{ primitive: ScenePrimitive; matrix: AffineMatrix }> | undefined => {
@@ -51,11 +51,14 @@ const primitiveAtPath = (
 };
 
 /** 按 topology 选定的 occurrence paths 聚合语义 owner 几何 */
-export const geometryAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): HydrationGeometry | undefined => {
+export const calculateGeometryAtPaths = (
+  scene: Scene,
+  paths: ReadonlyArray<PropertyPath>,
+): HydrationGeometry | undefined => {
   let bbox: AxisAlignedBounds | undefined;
 
   for (const path of paths) {
-    const located = primitiveAtPath(scene, path);
+    const located = findPrimitiveAtPath(scene, path);
     if (located !== undefined) bbox = accumulatePrimitiveGeometryBounds(located.primitive, located.matrix, bbox);
   }
 

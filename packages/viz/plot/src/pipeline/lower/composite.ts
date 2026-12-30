@@ -8,9 +8,9 @@ import type { PlotWarning, PreparedPlotData } from '../../contract';
 import type { IRPlot } from '../../schemas';
 import { PLOT_NAMESPACE, PlotSchema, PlotType } from '../../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
-import type { PlotsLoweringOptions } from '../compile';
 import { buildPlotWarningSubPath } from '../diagnostics';
 import { lowerPlotCandidate } from './lower';
+import type { PlotsLoweringOptions } from './types';
 
 /** Plot 组合节点在 layout 阶段向 compose 阶段传递的内部产物 */
 type PlotCompositeOutputInput = Readonly<{

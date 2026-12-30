@@ -32,7 +32,7 @@ import {
 import type { IRPlot, IRPlotMark } from '../../schemas';
 import { collectMarkEncodingFields } from '../source-fields';
 import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
-import type { PlotsLoweringOptions } from './types';
+import type { PlotCompileOptions } from './types';
 
 /** 读取内置图元的局部 Data 变换声明 */
 export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> => mark.transforms ?? [];
@@ -49,7 +49,7 @@ export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDec
 export const preparePlotData = async <TSource = never>(
   spec: IRPlot,
   request: PlotDataPreparationOptions<TSource>,
-  options: PlotsLoweringOptions = {},
+  options: PlotCompileOptions = {},
 ): Promise<PlotDataPreparation> => {
   const reference = spec.data.reference;
   if (!Object.hasOwn(request.dataBindings, reference))

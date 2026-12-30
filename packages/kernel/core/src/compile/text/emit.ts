@@ -24,7 +24,7 @@ export const emitTextLine = (
   paint: TextLinePaint,
   originX: number,
   baselineY: number,
-  { round, registerClipPath }: TextEmitContext,
+  { round, registerClipPath, lineHeightFactor = DEFAULT_TEXT_LINE_HEIGHT_FACTOR }: TextEmitContext,
 ): Array<TextPrimitive | GroupPrimitive> => {
   // ⚡零宽裁剪行最终丢弃所有图元，跳过逐片段构造
   if (layout.clipHeight !== undefined && layout.width === 0) return [];
@@ -43,7 +43,7 @@ export const emitTextLine = (
         fontSize: piece.font.size,
         align: 'start',
         baseline: 'alphabetic',
-        lineHeight: round(piece.font.size * DEFAULT_TEXT_LINE_HEIGHT_FACTOR),
+        lineHeight: round(piece.font.size * lineHeightFactor),
         measuredWidth: round(piece.width),
         measuredHeight: round(piece.measuredHeight),
         fill: segmentPaint.fill ?? paint.color ?? 'currentColor',

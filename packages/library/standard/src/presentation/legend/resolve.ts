@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import type { WithRequiredProperties } from '@retikz/foundation';
 import { resolveUniqueId } from '@retikz/foundation';
 import { resolveLayoutContainerBox } from '@retikz/layout';
@@ -57,11 +58,11 @@ export type CanonicalLegend = Omit<IRLegend, keyof CanonicalLayoutContainerBox |
   };
 
 /** 补齐图例默认布局属性、缺省条目/刻度有效键，并将内边距与离散图例单数值 `gap` 展开为标准结构 */
-export const resolveLegend = (source: IRLegend): CanonicalLegend => {
+export const resolveLegend = (source: IRLegend, spacing?: ResolvedSpacingScale): CanonicalLegend => {
   const content = source.content;
   return {
     ...source,
-    ...resolveLayoutContainerBox(source),
+    ...resolveLayoutContainerBox(source, spacing),
     titleGap: source.titleGap ?? DEFAULT_TITLE_GAP,
     contentAlign: source.contentAlign ?? DEFAULT_CONTENT_ALIGN,
     content:

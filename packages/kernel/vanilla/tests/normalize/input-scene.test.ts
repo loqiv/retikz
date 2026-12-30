@@ -388,7 +388,10 @@ describe('@retikz/vanilla InputScene', () => {
         [0, 0],
         [24, 0],
       ] as const,
-      arrow: { start: { shape: 'stealth', color: '#dc2626' }, end: { shape: 'stealth', color: '#2563eb' } },
+      arrow: {
+        start: { shape: 'stealth', color: '#dc2626' as const },
+        end: { shape: 'stealth', color: '#2563eb' as const },
+      },
     };
 
     expect(normalizeScene(scene([arrowPath])).ir.children).toEqual([
@@ -399,7 +402,10 @@ describe('@retikz/vanilla InputScene', () => {
           { type: 'step', kind: 'move', to: [0, 0] },
           { type: 'step', kind: 'line', to: [24, 0] },
         ],
-        arrow: { start: { shape: 'stealth', color: '#dc2626' }, end: { shape: 'stealth', color: '#2563eb' } },
+        arrow: {
+          start: { shape: 'stealth', color: '#dc2626' as const },
+          end: { shape: 'stealth', color: '#2563eb' as const },
+        },
       },
     ]);
   });

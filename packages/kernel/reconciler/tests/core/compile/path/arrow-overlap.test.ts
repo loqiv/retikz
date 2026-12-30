@@ -9,6 +9,13 @@ const steps = [
   { type: 'step' as const, kind: 'line' as const, to: [100, 0] as [number, number] },
 ];
 
+const GEOMETRY_TEST_THEME: IRScene['theme'] = {
+  defaults: {
+    node: { shape: 'rectangle', layout: { padding: 8 } },
+    path: { style: { strokeWidth: 1 } },
+  },
+};
+
 const pathPrimitive = (
   arrow: NonNullable<IRPathBase['arrow']>,
   input: Readonly<{
@@ -19,6 +26,7 @@ const pathPrimitive = (
   const ir: IRScene = {
     version: 1,
     type: 'scene',
+    theme: GEOMETRY_TEST_THEME,
     children: input.children ?? [{ type: 'path', arrow, children: steps }],
   };
   const primitive = flattenPrims(compileTestResult(ir, { padding: 0, arrows: input.arrows }).scene.primitives).find(
@@ -75,7 +83,10 @@ describe('编译路径：端点箭头重叠', () => {
 
     logicalPath.arrow = undefined;
     const logicalPrimitive = flattenPrims(
-      compileTestResult({ version: 1, type: 'scene', children: logicalChildren }, { padding: 0 }).scene.primitives,
+      compileTestResult(
+        { version: 1, type: 'scene', theme: GEOMETRY_TEST_THEME, children: logicalChildren },
+        { padding: 0 },
+      ).scene.primitives,
     ).find((item): item is PathPrimitive => item.type === 'path');
     if (logicalPrimitive === undefined) throw new Error('Expected a logical PathPrimitive');
 

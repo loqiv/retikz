@@ -1,5 +1,5 @@
 import type { IRNode, IRScope } from '@retikz/core';
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import type { CanonicalFieldValue, FieldFormatDefinition, FieldResolver } from '@retikz/data';
 import {
   BuiltinDataFieldFormat,
@@ -27,7 +27,7 @@ import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
-const sharedCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+const sharedCategorical = getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical;
 
 const compile = (
   spec: IRPlot,
@@ -334,8 +334,8 @@ describe('Plot 数据接入 — 恒归一化、bigint、invalid 策略与 coerce
       },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
-    const yScale = frameByScopeOf(lowered.plan).get('default')?.roleScales?.y;
-    expect(yScale?.domain()).toEqual([0, 8]);
+    const yScale = frameByScopeOf(lowered.plan).get('default')?.roles.y?.scale;
+    expect(yScale?.domain).toEqual([0, 8]);
   });
 });
 

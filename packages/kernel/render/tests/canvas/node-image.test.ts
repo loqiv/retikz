@@ -23,6 +23,7 @@ type SpyCanvasContext = Pick<
   | 'setLineDash'
   | 'setTransform'
   | 'stroke'
+  | 'strokeRect'
 > & {
   /** 按调用顺序记录的绘制 API 及状态快照 */
   calls: Array<CanvasCall>;
@@ -78,6 +79,7 @@ const createContext = (): SpyCanvasContext => {
     setLineDash: record('setLineDash'),
     setTransform: record('setTransform'),
     stroke: record('stroke'),
+    strokeRect: record('strokeRect'),
   };
   contexts.push(context);
 
@@ -139,8 +141,7 @@ describe('renderSceneToImage', () => {
     expect(contexts[0].calls[0]).toEqual({ name: 'setTransform', args: [1, 0, 0, 1, 0, 0] });
     expect(contexts[0].calls[1]).toEqual({ name: 'fillRect', args: [0, 0, 400, 200] });
     expect(contexts[0].calls[2]).toEqual({ name: 'setTransform', args: [4, 0, 0, 4, -40, -80] });
-    expect(contexts[0].calls.map(call => call.name)).toContain('rect');
-    expect(contexts[0].calls.map(call => call.name)).toContain('fill');
+    expect(contexts[0].calls.some(call => call.name === 'fillRect' && call.args[0] === 10)).toBe(true);
   });
 
   it('PNG 无损编码不向底层 encode 传递 quality', async () => {
@@ -215,7 +216,7 @@ describe('renderSceneToImage', () => {
       background: 'var(--bg, #111111)',
       resolveCssVar: name => (name === '--bg' ? '#abcdef' : undefined),
     });
-    expect(contexts.at(-1)?.fillRectStyles).toEqual(['#abcdef']);
+    expect(contexts.at(-1)?.fillRectStyles[0]).toBe('#abcdef');
 
     await renderSceneToImage(scene, {
       width: 100,
@@ -223,14 +224,16 @@ describe('renderSceneToImage', () => {
       background: 'currentColor',
       currentColor: '#223344',
     });
-    expect(contexts.at(-1)?.fillRectStyles).toEqual(['#223344']);
+    expect(contexts.at(-1)?.fillRectStyles[0]).toBe('#223344');
 
     await renderSceneToImage(scene, {
       width: 100,
       height: 50,
       background: 'none',
     });
-    expect(contexts.at(-1)?.fillRectStyles).toEqual([]);
+    expect(
+      contexts.at(-1)?.calls.filter(call => call.name === 'fillRect' && call.args[2] === 100 && call.args[3] === 50),
+    ).toEqual([]);
   });
 
   it('非正或非有限 devicePixelRatio 回退为 1', async () => {
@@ -310,5 +313,20 @@ describe('renderSceneToImage', () => {
       details: { reason: 'missing-peer', peer: '@napi-rs/canvas' },
       cause: expect.any(Error),
     });
+
+    // 失败结果不缓存：恢复模块后再次调用可正常加载并完成导出
+    vi.doMock('@napi-rs/canvas', () => ({
+      createCanvas: (width: number, height: number) => {
+        const context = createContext();
+        return {
+          width,
+          height,
+          getContext: (contextId: string) => (contextId === '2d' ? context : null),
+          encode: (format: string) => new TextEncoder().encode(`recovered:${format}:${width}x${height}`),
+        };
+      },
+    }));
+    const recovered = await renderSceneToImage(scene, { width: 100, height: 50 });
+    expect(new TextDecoder().decode(recovered)).toBe('recovered:png:100x50');
   });
 });

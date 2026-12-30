@@ -16,7 +16,7 @@ export type CoordinateProjectionBinding = Readonly<{
   cellProjectionChannels?: Readonly<Record<string, string>>;
 }>;
 
-const createProjectionParser =
+const makeProjectionParser =
   (
     schema: ZodType<JsonObject>,
     coordinateType: string,
@@ -33,20 +33,24 @@ const createProjectionParser =
   };
 
 /** 从 `CoordinateDefinition` 派生独立投影元数据绑定，不附着到运行时 `CoordinateFrame` */
-export const createCoordinateProjectionBinding = (
-  definition: Pick<AnyCoordinateDefinition, 'type' | 'projectionSchemas' | 'cellProjectionChannels'>,
+export const buildCoordinateProjectionBinding = (
+  definition: Pick<AnyCoordinateDefinition, 'type' | 'projection'>,
 ): CoordinateProjectionBinding => {
-  const cellSchema = definition.projectionSchemas?.cell;
-  const segmentSchema = definition.projectionSchemas?.segment;
+  const cellSchema = definition.projection?.cell;
+  const segmentSchema = definition.projection?.segment;
+  const cellChannels = definition.projection?.cellChannels;
+  const cellChannelEntries = cellChannels === undefined ? [] : Object.entries(cellChannels);
+  const cellProjectionChannels =
+    cellChannelEntries.length === 0
+      ? undefined
+      : Object.fromEntries(cellChannelEntries.map(([paramKey, channelDef]) => [channelDef.channel, paramKey]));
   return {
     coordinateType: definition.type,
-    ...(cellSchema !== undefined ? { parseCell: createProjectionParser(cellSchema, definition.type, 'cell') } : {}),
+    ...(cellSchema !== undefined ? { parseCell: makeProjectionParser(cellSchema, definition.type, 'cell') } : {}),
     ...(segmentSchema !== undefined
-      ? { parseSegment: createProjectionParser(segmentSchema, definition.type, 'segment') }
+      ? { parseSegment: makeProjectionParser(segmentSchema, definition.type, 'segment') }
       : {}),
-    ...(definition.cellProjectionChannels !== undefined
-      ? { cellProjectionChannels: definition.cellProjectionChannels }
-      : {}),
+    ...(cellProjectionChannels !== undefined ? { cellProjectionChannels } : {}),
   };
 };
 

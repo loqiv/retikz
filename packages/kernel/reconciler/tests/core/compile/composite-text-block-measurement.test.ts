@@ -19,7 +19,6 @@ import {
   naturalLayoutProposal,
   RetikzCoreError,
   RetikzCoreErrorCode,
-  ThemeMode,
 } from '../../../../core/src';
 import { ReconcilerMode, SceneReconciler } from '../../../src';
 import { compileTestResult, compileTestSnapshot } from '../../helpers/compilation';
@@ -38,7 +37,7 @@ const sceneOf = (children: IRScene['children']): IRScene => ({
 });
 
 describe('CompositeLayoutContext.measureTextBlock 复合组件无槽位文本块测量', () => {
-  it('继承外层 Scope.defaults.node 文本排版默认，忽略节点几何与绘制默认，并响应 withScope -> withTheme 派生', () => {
+  it('继承外层 Scope.defaults.node 文本排版默认，忽略节点几何与绘制默认，并响应 withScope 派生', () => {
     const measured: Record<string, TextBlockMetrics> = {};
     let hasInPrepare = true;
     let hasInCompose = true;
@@ -64,9 +63,7 @@ describe('CompositeLayoutContext.measureTextBlock 复合组件无槽位文本块
             },
           },
         });
-        const themedAfterScoped = scoped.withTheme({ mode: ThemeMode.Dark });
         measured.scoped = scoped.measureTextBlock({ text: 'abcd' });
-        measured.themedAfterScoped = themedAfterScoped.measureTextBlock({ text: 'abcd' });
         return {
           kind: 'layout',
           layout: {
@@ -116,7 +113,6 @@ describe('CompositeLayoutContext.measureTextBlock 复合组件无槽位文本块
     expect(withGeometryDefaults.inherited).toEqual({ width: 40, height: 28 });
     expect(withGeometryDefaults.inherited).toEqual(measured.inherited);
     expect(measured.scoped).toEqual({ width: 60, height: 40 });
-    expect(measured.themedAfterScoped).toEqual({ width: 60, height: 40 });
   });
 
   it('过期上下文及其派生视图调用 measureTextBlock 抛出致命 ContractViolation', () => {
@@ -509,7 +505,15 @@ describe('CompositeContext.defaults 作用域默认只读快照', () => {
     expect(snapshots.layout).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
     expect(snapshots.compose).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
     expect(snapshots.scoped).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 6 } } });
-    expect(snapshots.reset).toEqual({});
+    expect(snapshots.reset).toMatchObject({
+      path: {
+        style: {
+          color: '$color.foreground.primary',
+          dashOffset: 0,
+        },
+      },
+    });
+    expect(snapshots.reset).not.toMatchObject({ path: { style: { stroke: '#2563eb' } } });
     expect(() => expiredContext?.defaults).toThrowError(
       expect.objectContaining({ code: RetikzCoreErrorCode.ContractViolation }),
     );

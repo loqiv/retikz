@@ -15,7 +15,7 @@ export type PolygonLoweringFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** Polygon 从半径或边长输入收敛为顶点环与闭合 Path 的流程 */

@@ -191,11 +191,16 @@ export const createTypedChartInput = <
     return Object.keys(combined).length === 0 ? undefined : combined;
   };
 
+  if (Object.hasOwn(props, 'theme')) {
+    throw new RetikzChartReactError(
+      'chart react: embedded Chart does not support standalone Layout prop "theme"; move it to the outer <Layout>',
+    );
+  }
+
   const {
     id,
     background,
     defaultChart,
-    theme,
     rows: rootRows,
     data: rootData,
     layout: rootLayout,
@@ -314,7 +319,6 @@ export const createTypedChartInput = <
     ...(id === undefined ? {} : { id }),
     ...(background === undefined ? {} : { background }),
     ...(defaultChart === undefined ? {} : { defaultChart }),
-    ...(theme === undefined ? {} : { theme }),
     ...(effectivePlotExtension === undefined ? {} : { plotExtension: effectivePlotExtension }),
     ...(panel === undefined ? {} : { panel }),
     ...(chartThemeDefinitions === undefined ? {} : { chartThemeDefinitions }),
@@ -345,7 +349,7 @@ export const createTypedChartComponent = <
   createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => TInput;
 } => {
   const Component: FC<TProps> = props => {
-    const { children, layout, lowerOptions, chartThemeDefinitions } = props;
+    const { children, layout, lowerOptions, chartThemeDefinitions, theme, ...restProps } = props;
     const ambientThemeDefinitions = useChartThemeDefinitions();
     const ambientPlotThemeDefinitions = usePlotThemeDefinitions();
     const effectiveThemeDefinitions = useMemo(
@@ -361,13 +365,16 @@ export const createTypedChartComponent = <
       [ambientPlotThemeDefinitions, lowerOptions],
     );
     const standalone = useMemo(() => prepareStandaloneChartDeclarations(children, layout), [children, layout]);
+    const hasThemeProp = Object.hasOwn(props, 'theme');
     const needsClone =
+      hasThemeProp ||
       effectiveThemeDefinitions !== chartThemeDefinitions ||
       effectiveLowerOptions !== lowerOptions ||
       standalone.children !== children;
     const embeddedProps = needsClone
       ? ({
-          ...props,
+          ...restProps,
+          ...(layout === undefined ? {} : { layout }),
           ...(effectiveThemeDefinitions === undefined ? {} : { chartThemeDefinitions: effectiveThemeDefinitions }),
           ...(effectiveLowerOptions === undefined ? {} : { lowerOptions: effectiveLowerOptions }),
           children: standalone.children,
@@ -375,7 +382,7 @@ export const createTypedChartComponent = <
       : props;
 
     return createElement(Layout, {
-      theme: props.theme,
+      theme,
       ...standalone.host,
       children: createElement(Component, embeddedProps),
     });

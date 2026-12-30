@@ -175,7 +175,7 @@ describe("compile path: 'cycle' 闭合", () => {
     const arrowEndFragment = fragments.find(fragment => fragment.arrowEnd !== undefined);
     const arrowEndCommand = [...(arrowEndFragment?.commands ?? [])].reverse().find(command => command.kind === 'line');
 
-    // cycle 从 [100,100] 闭合到起点；末端在闭合段上沿切线为箭头留出接触距离
+    // cycle 从 [100,100] 闭合到起点；末端在闭合段上沿切线为箭头留出接触距离（默认线宽 1 -> 5.1 / sqrt(2) ≈ 3.61）
     expect(arrowEndCommand?.to[0]).toBeCloseTo(3.61, 2);
     expect(arrowEndCommand?.to[1]).toBeCloseTo(3.61, 2);
   });

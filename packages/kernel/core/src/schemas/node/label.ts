@@ -5,8 +5,8 @@ import type { infer as ZodInfer } from 'zod';
 
 import { Anchor, Side } from '../../shared';
 import { GraphicEffectsSchema, GraphicStrokeSchema } from '../style/graphic';
-import { OpacitySchema } from '../style/primitives';
-import { createLabelVisualStyleShape, BoundaryLabelSchema } from '../text/label';
+import { OpacitySchema, SpacingScalarSchema } from '../style/primitives';
+import { buildLabelVisualStyleShape, BoundaryLabelSchema } from '../text/label';
 import { TextBlockSchema } from '../text/text';
 
 /** 节点标签相对节点的位置关键字 */
@@ -42,8 +42,8 @@ export const NodeLabelPinSchema = strictObject({
 
 /** 不含文本内容的节点标签配置 */
 export const NodeLabelConfigSchema = strictObject({
-  ...createLabelVisualStyleShape({
-    textColor: 'Label text color; falls back to currentColor.',
+  ...buildLabelVisualStyleShape({
+    textColor: 'Label text color; falls back to the effective node textColor ($color.foreground.primary by default).',
     opacity: 'Overrides the node opacity; omitted values inherit it.',
     font: 'Unspecified font fields inherit from the node.',
   }),
@@ -55,12 +55,9 @@ export const NodeLabelConfigSchema = strictObject({
     .optional()
     .describe('Defaults to top. At center, placement, distance, and align have no effect on label placement.'),
   placement: BoundaryLabelSchema.shape.placement.unwrap().optional().describe('Defaults to outside.'),
-  distance: BoundaryLabelSchema.shape.distance
-    .unwrap()
-    .optional()
-    .describe(
-      'Gap from the node border to the rotated visual box of the label, in user units. Falls back to labelDistance.',
-    ),
+  distance: SpacingScalarSchema.optional().describe(
+    'Gap from node border to rotated label visual box (number or $spacing.*). Defaults to $spacing.lg (12).',
+  ),
   rotate: BoundaryLabelSchema.shape.rotate
     .unwrap()
     .optional()

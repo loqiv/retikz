@@ -4,28 +4,27 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={87}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={18}>MapProps</ApiSourceLink>
+#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={87}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={17}>MapProps</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                          | 默认值 | 说明                                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `animations?`     | `IRMap['animations']`                                                                                                                         | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                               |
-| `defaultCell?`    | `IRMap['defaultCell']`                                                                                                                        | —      | 共享单元格默认配置                                                                            |
-| `defaults?`       | `IRMap['defaults']`                                                                                                                           | —      | 后代默认值通道及继承屏障                                                                      |
-| `id?`             | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                           |
-| `label?`          | `IRMap['label']`                                                                                                                              | —      | 容器附属标签，通过 position 与 distance 定位                                                  |
-| `layout?`         | `{ gap?: number \| { row: number; column: number; } \| undefined; }`                                                                          | —      | Map 双列布局与间距                                                                            |
-| `localNamespace?` | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级             |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
-| `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                                  |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —      | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
-| `transforms?`     | `IRMap['transforms']`                                                                                                                         | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
-| `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
+| 成员              | 类型                                                                                                                                          | 默认值 | 说明                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `animations?`     | `IRMap['animations']`                                                                                                                         | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                      |
+| `defaultCell?`    | `IRMap['defaultCell']`                                                                                                                        | —      | 共享单元格默认配置                                                                   |
+| `defaults?`       | `IRMap['defaults']`                                                                                                                           | —      | 后代默认值通道及继承屏障                                                             |
+| `id?`             | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                  |
+| `label?`          | `IRMap['label']`                                                                                                                              | —      | 容器附属标签，通过 position 与 distance 定位                                         |
+| `layout?`         | `{ gap?: number \| { row: number; column: number; } \| undefined; }`                                                                          | —      | Map 双列布局与间距                                                                   |
+| `localNamespace?` | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
+| `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
+| `transforms?`     | `IRMap['transforms']`                                                                                                                         | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
 
 </ApiTable>
 
@@ -294,22 +293,21 @@ export type MapValueProps = CellMarkerProps;
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                          | 默认值 | 说明                                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `animations?`     | `IRMap['animations']`                                                                                                                         | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                               |
-| `defaultCell?`    | `IRMap['defaultCell']`                                                                                                                        | —      | 共享单元格默认配置                                                                            |
-| `defaults?`       | `IRMap['defaults']`                                                                                                                           | —      | 后代默认值通道及继承屏障                                                                      |
-| `id?`             | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                           |
-| `label?`          | `IRMap['label']`                                                                                                                              | —      | 容器附属标签，通过 position 与 distance 定位                                                  |
-| `layout?`         | `{ gap?: number \| { row: number; column: number; } \| undefined; }`                                                                          | —      | Map 双列布局与间距                                                                            |
-| `localNamespace?` | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级             |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
-| `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                                  |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —      | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
-| `transforms?`     | `IRMap['transforms']`                                                                                                                         | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
-| `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
+| 成员              | 类型                                                                                                                                          | 默认值 | 说明                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `animations?`     | `IRMap['animations']`                                                                                                                         | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                      |
+| `defaultCell?`    | `IRMap['defaultCell']`                                                                                                                        | —      | 共享单元格默认配置                                                                   |
+| `defaults?`       | `IRMap['defaults']`                                                                                                                           | —      | 后代默认值通道及继承屏障                                                             |
+| `id?`             | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                  |
+| `label?`          | `IRMap['label']`                                                                                                                              | —      | 容器附属标签，通过 position 与 distance 定位                                         |
+| `layout?`         | `{ gap?: number \| { row: number; column: number; } \| undefined; }`                                                                          | —      | Map 双列布局与间距                                                                   |
+| `localNamespace?` | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
+| `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
+| `transforms?`     | `IRMap['transforms']`                                                                                                                         | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
 
 </ApiTable>
 
@@ -405,30 +403,29 @@ export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={95}>IRMap</ApiSourceLink>
+#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={93}>IRMap</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                          | 默认值 | 说明                                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `animations?`     | `IRScopeProperties['animations']`                                                                                                             | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                               |
-| `defaultCell?`    | `IRMap["defaultCell"]`                                                                                                                        | —      | 共享单元格默认配置                                                                            |
-| `defaults?`       | `IRScopeProperties['defaults']`                                                                                                               | —      | 后代默认值通道及继承屏障                                                                      |
-| `id?`             | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                           |
-| `label?`          | `IRMap["label"]`                                                                                                                              | —      | 容器附属标签，通过 position 与 distance 定位                                                  |
-| `layout?`         | `{ gap?: number \| { row: number; column: number; } \| undefined; }`                                                                          | —      | Map 双列布局与间距                                                                            |
-| `localNamespace?` | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级             |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
-| `namespace`       | `"standard"`                                                                                                                                  | —      | 命名空间，固定为 standard                                                                     |
-| `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                                  |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —      | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
-| `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
-| `type`            | `"map"`                                                                                                                                       | —      | 组件类型判别字段                                                                              |
-| `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
+| 成员              | 类型                                                                                                                                          | 默认值 | 说明                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `animations?`     | `IRScopeProperties['animations']`                                                                                                             | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承              |
+| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                  |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                      |
+| `defaultCell?`    | `IRMap["defaultCell"]`                                                                                                                        | —      | 共享单元格默认配置                                                                   |
+| `defaults?`       | `IRScopeProperties['defaults']`                                                                                                               | —      | 后代默认值通道及继承屏障                                                             |
+| `id?`             | `string`                                                                                                                                      | —      | 可选引用 id；始终注册到父级命名空间                                                  |
+| `label?`          | `IRMap["label"]`                                                                                                                              | —      | 容器附属标签，通过 position 与 distance 定位                                         |
+| `layout?`         | `{ gap?: number \| { row: number; column: number; } \| undefined; }`                                                                          | —      | Map 双列布局与间距                                                                   |
+| `localNamespace?` | `false \| true`                                                                                                                               | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级    |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                       |
+| `namespace`       | `"standard"`                                                                                                                                  | —      | 命名空间，固定为 standard                                                            |
+| `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                         |
+| `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析 |
+| `type`            | `"map"`                                                                                                                                       | —      | 组件类型判别字段                                                                     |
+| `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序          |
 
 </ApiTable>
 
@@ -518,13 +515,13 @@ export type IRMap = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={57}>MapSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={55}>MapSchema</ApiSourceLink>
 
 <ZodSchema name="MapSchema" description="有序键值对的双列展示，支持显式记录、JSON 对象或示意骨架" expandNested />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={19}>mapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={20}>mapDefinition</ApiSourceLink>
 
 ```ts
 export const mapDefinition = defineComposite({
@@ -537,13 +534,13 @@ export const mapDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={40}>mapProvider</ApiSourceLink>
+#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={41}>mapProvider</ApiSourceLink>
 
 ```ts
 export declare const mapProvider: CoreDependencyProvider;
 ```
 
-#### <ApiSourceLink label={"mapProviderContribution"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={47}>mapProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"mapProviderContribution"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={48}>mapProviderContribution</ApiSourceLink>
 
 键值映射复合组件的完整能力贡献，包含自身及所需下层依赖提供者。
 
@@ -553,7 +550,7 @@ export declare const mapProviderContribution: CoreProviderContribution;
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={33}>createMap</ApiSourceLink>
+#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={34}>createMap</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

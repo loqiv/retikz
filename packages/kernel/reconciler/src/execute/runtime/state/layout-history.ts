@@ -24,6 +24,7 @@ import { createContractViolationError } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
+import { isInheritanceEqual } from '../../shared';
 import type { ReferenceRead } from '../../shared';
 import type { CompositeReplayTransaction } from './composite';
 import type { ContextBindings, ContextEnvironment, ProvidedInputs } from './subtree-context';
@@ -95,7 +96,7 @@ export type ChildSlot = {
   inputs: ProvidedInputs;
   placement: object;
   inheritance: CanonicalScopeInheritance;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults' | 'theme'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
   first?: ChildVariant;
   origin?: CompileOccurrenceLocator;
   locator?: CompileOccurrenceLocator;
@@ -170,7 +171,7 @@ export type LayoutFactLookup = {
 };
 
 /** 判断两条单轴布局提案是否语义相等 */
-export const sameAxisProposal = (a: LayoutAxisProposal, b: LayoutAxisProposal): boolean => {
+export const isAxisProposalEqual = (a: LayoutAxisProposal, b: LayoutAxisProposal): boolean => {
   if (a === b) return true;
   switch (a.kind) {
     case 'exact':
@@ -183,8 +184,8 @@ export const sameAxisProposal = (a: LayoutAxisProposal, b: LayoutAxisProposal): 
 };
 
 /** 判断两份二维布局提案是否语义相等 */
-export const sameProposal = (a: LayoutProposal, b: LayoutProposal) =>
-  a === b || (sameAxisProposal(a.x, b.x) && sameAxisProposal(a.y, b.y));
+export const isLayoutProposalEqual = (a: LayoutProposal, b: LayoutProposal) =>
+  a === b || (isAxisProposalEqual(a.x, b.x) && isAxisProposalEqual(a.y, b.y));
 
 /** 将一次上下文绑定读取结果记入当前依赖记录 */
 export const recordContextRead = (entry: LayoutFact, key: object, binding: ContextBindings | undefined) => {
@@ -195,7 +196,7 @@ export const recordContextRead = (entry: LayoutFact, key: object, binding: Conte
 };
 
 /** 检查已记录的上下文绑定快照是否与本轮环境完全一致 */
-export const matchesContextReads = (
+export const doesContextMatchReads = (
   reads: ReadonlyMap<object, ContextReadSnapshot> | undefined,
   environment: ContextEnvironment,
 ): boolean => {
@@ -226,7 +227,7 @@ export const reachableFacts = (
   return facts;
 };
 
-const matchesLayoutEvent = (
+const doesLayoutEventMatchEvidence = (
   read: LayoutRead | MeasurementRead,
   evidence: LayoutEvidence,
   slotsByKey: ReadonlyMap<string, ChildSlot>,
@@ -241,7 +242,7 @@ const matchesLayoutEvent = (
   return current !== undefined && isJsonStructurallyEqual(current, read.expected);
 };
 
-const areFactInputsEqual = (left: ReadonlyArray<unknown>, right: ReadonlyArray<unknown>): boolean => {
+const isFactInputListEqual = (left: ReadonlyArray<unknown>, right: ReadonlyArray<unknown>): boolean => {
   if (left === right) return true;
   if (left.length !== right.length) return false;
   for (let index = 0; index < left.length; index++) {
@@ -258,13 +259,13 @@ const reproveFactEntry = (
   evidence: LayoutEvidence,
   lookup: LayoutFactLookup,
 ): LayoutFact | undefined => {
-  if (!areFactInputsEqual(query.inputs, entry.inputs) || !isJsonStructurallyEqual(query.inheritance, entry.inheritance))
+  if (!isFactInputListEqual(query.inputs, entry.inputs) || !isInheritanceEqual(query.inheritance, entry.inheritance))
     return;
   if (entry.pending) {
     if (query.strict) throw createContractViolationError('Recursive layout fact: ' + String(query.key));
     return;
   }
-  if (!matchesContextReads(entry.reads, evidence.environment)) return;
+  if (!doesContextMatchReads(entry.reads, evidence.environment)) return;
   if (!entry.events?.length) return entry;
   const validating = (lookup.validating ??= new Set());
   if (validating.has(entry)) return;
@@ -323,7 +324,136 @@ export const reproveLayoutEvents = (
       }
     } else if (read.kind === 'selection') {
       if (!select?.(read)) return;
-    } else if (!matchesLayoutEvent(read, evidence, lookup.slotsByKey, select !== undefined)) return;
+    } else if (!doesLayoutEventMatchEvidence(read, evidence, lookup.slotsByKey, select !== undefined)) return;
   }
   return rebound ? { ...entry, events: rebound } : entry;
 };
+
+const noFactInputs: ReadonlyArray<never> = [];
+
+/**
+ * 单次 `layout` 回调独占的依赖录制器，脱离共享 `LayoutInstance` 生命周期；
+ * 其中 `withFactScope` 受公开零参 `getOrCreateLayoutFact(key, inputs, () => T)` 回调契约约束，仅限同步执行
+ */
+export class LayoutDependencyRecorder {
+  private current: LayoutFact | undefined;
+  private root: LayoutFact | undefined;
+  private readonly factScopes: Array<{ entry: LayoutFact; environment: ContextEnvironment }> = [];
+
+  constructor(private readonly hasHistory: boolean) {}
+
+  /** 开启本次顶层 `layout` 回调的依赖录制并返回根依赖记录 */
+  begin(inheritance: CanonicalScopeInheritance): LayoutFact | undefined {
+    this.root = this.hasHistory ? { inputs: noFactInputs, inheritance, pending: false } : undefined;
+    this.current = this.root;
+    return this.root;
+  }
+
+  /** 结束本次顶层 `layout` 回调的依赖录制 */
+  end(): void {
+    this.current = undefined;
+    this.root = undefined;
+    this.factScopes.length = 0;
+  }
+
+  /** 不能跨轮核验的依赖只允许在同轮命中 */
+  markTransient(): void {
+    if (this.current) this.current.transient = true;
+  }
+
+  /** 记录当前依赖作用域内产生的编译告警并标记为仅同轮有效 */
+  recordWarning(warning: CompileWarning): void {
+    if (!this.current) return;
+    this.markTransient();
+    const warnings = (this.current.warnings ??= []);
+    if (!warnings.includes(warning)) warnings.push(warning);
+  }
+
+  /** 记录一次直接子布局选择；若发生在嵌套 fact 内部则标记该 fact 仅同轮有效 */
+  recordSelection(item: ChildVariant): void {
+    if (!this.current) return;
+    if (this.current !== this.root) return this.markTransient();
+    this.appendEvent({
+      kind: 'selection',
+      handle: item.handle!,
+      childKey: item.slot.key,
+      proposal: item.proposal,
+      environment: item.environment,
+    });
+  }
+
+  /** 记录一次直接子布局投影读取并返回原值 */
+  recordProjection<T>(item: ChildVariant, projection: LayoutRead['projection'], value: T): T {
+    if (this.hasHistory)
+      this.appendEvent({
+        kind: 'projection',
+        childKey: item.slot.key,
+        proposal: item.proposal,
+        environment: item.environment,
+        projection,
+        value,
+      });
+    return value;
+  }
+
+  /** 记录一次直接子项尺寸测量读取，供跨轮重证比对 */
+  recordMeasurement(
+    slot: ChildSlot,
+    proposal: LayoutProposal,
+    environment: InputLayoutChildEnvironment | undefined,
+    expected: LayoutContribution,
+    executed: boolean,
+  ): void {
+    if (this.hasHistory)
+      this.appendEvent({
+        kind: 'measurement',
+        childKey: slot.key,
+        proposal,
+        environment,
+        expected,
+        executed,
+      });
+  }
+
+  /** 响应不可变环境读边通知，将未遮蔽的上下文读取记录到当前活跃的 fact 录制作用域 */
+  observeContextRead(key: object, binding: ContextBindings | undefined): void {
+    for (const scope of this.factScopes) {
+      if (binding === findBinding(scope.environment, key)) {
+        recordContextRead(scope.entry, key, binding);
+      }
+    }
+  }
+
+  /** 记录顶层 `layout` 回调中对上下文键的绑定读取 */
+  recordLayoutContextRead(environment: ContextEnvironment, key: object): void {
+    if (!this.current || this.current !== this.root) return;
+    recordContextRead(this.current, key, findBinding(environment, key));
+  }
+
+  /** 在当前依赖记录中登记一条领域续算事实读边 */
+  recordFact(key: object, entry: LayoutFact): void {
+    if (!this.current) return;
+    if (entry.warnings) for (const warning of entry.warnings) this.recordWarning(warning);
+    if (entry.transient) this.markTransient();
+    // 绑定和诊断已经沿调用栈传递，无跨轮历史且无未决读取时省掉不可能失效的边
+    if (!this.hasHistory && !entry.events?.length && !entry.reads) return;
+    this.appendEvent({ kind: 'fact', key, inputs: entry.inputs, inheritance: entry.inheritance, entry });
+  }
+
+  /** 在同步 `getOrCreateLayoutFact` 回调契约内进入子事实录制作用域，退出时恢复父作用域 */
+  withFactScope<T>(entry: LayoutFact, environment: ContextEnvironment, execute: () => T): T {
+    const outer = this.current;
+    this.current = entry;
+    this.factScopes.push({ entry, environment });
+    try {
+      return execute();
+    } finally {
+      this.factScopes.pop();
+      this.current = outer;
+    }
+  }
+
+  private appendEvent(event: LayoutEvent): void {
+    if (this.current) (this.current.events ??= []).push(event);
+  }
+}

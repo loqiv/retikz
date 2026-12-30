@@ -213,7 +213,7 @@ describe('React JSX Input 场景', () => {
     expect(compileTestResult(fromDraw).scene).toEqual(compileTestResult(explicit).scene);
   });
   it('JSX 节点的多行标签归一后符合 IR schema', () => {
-    const text = ['first', { text: 'second', fill: '#ff0000' }];
+    const text = ['first', { text: 'second', fill: '#ff0000' as const }];
     const label = { text, textAlign: 'end' as const, lineHeight: 24, maxTextWidth: 30, opacity: 0.5 };
     const input = convertReactToInputScene(<Node label={label} />);
     const ir = normalizeScene(input).ir;

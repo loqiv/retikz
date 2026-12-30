@@ -16,13 +16,21 @@ import type {
   AxisBaselineLayout,
   AxisTextLayout,
   AxisTickShapePlacement,
+  ChannelBindingContext,
+  ChannelBindingField,
+  ChannelMappingCapabilities,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
+  CoordinateDefinition,
   CoordinateFrame,
+  CoordinateFrameContext,
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
+  CoordinateLayoutContext,
+  CoordinateProjectionDefinition,
   DensifyCellContourOptions,
+  MappedRoleValue,
   MarkChannels,
   PlotLineageLowerResult,
   PositionScale,
@@ -59,14 +67,10 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
   'IRPathLabel',
 ]);
 
-const CHANNEL_DEFINE_ALLOWED_SCENE_SYMBOLS = new Set(['IRNode', 'IRPath', 'IRNodeLabel', 'IRPathLabel']);
 const LINEAGE_ALLOWED_SCENE_SYMBOLS = new Set(['IRChild']);
 
-const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set([
-  'commandArcPointAt',
-  'commandArcSweep',
-  'pathLabelPositionRatioOf',
-]);
+const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['commandArcPointAt', 'commandArcSweep']);
+const PROVIDERS_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['pathLabelPositionRatioOf']);
 
 type ParsedModuleDependencies = Readonly<{
   coreSceneViolations: ReadonlyArray<string>;
@@ -428,7 +432,7 @@ describe('@retikz/plot 公开接口', () => {
     'BUILTIN_COLOR_SCHEMES',
     'DEFAULT_PLOT_COLORS',
     'PLOT_SHAPE_PALETTE',
-    'createColorSchemeResolver',
+    'makeColorSchemeResolver',
     'requireBuiltinColorSchemeInterpolator',
     'buildDatumMeta',
     'decorateDatum',
@@ -477,6 +481,8 @@ describe('@retikz/plot 公开接口', () => {
     'MarkOrientationAlign',
     'PointAutoPaddingKind',
     'LegendSymbolKind',
+    'ChannelTarget',
+    'createColorChannelDefinition',
   ])('内部实现与可变容器 %s 不经包根暴露', key => {
     expect(plot).not.toHaveProperty(key);
   });
@@ -495,6 +501,16 @@ describe('@retikz/plot 公开接口', () => {
     expect(typeof plot.canProjectGridLine).toBe('function');
     expect(typeof plot.projectCoordinateGridLine).toBe('function');
     expect(plot.LegendForm.Swatch).toBe('swatch');
+    expect(typeof plot.defineMarkLower).toBe('function');
+    expect(typeof plot.buildMarkLowerRegistry).toBe('function');
+    expect(plot.BUILTIN_MARK_LOWERS.map(def => def.name)).toEqual(['point', 'interval', 'path', 'link']);
+    expect(plot.PlotWarningCode.UnconsumedChannel).toBe('unconsumed-channel');
+    expect(plot.DEFAULT_PLOT_WARNINGS).toContain(plot.PlotWarningCode.UnconsumedChannel);
+    expect(plot.MarkLowerReferenceSchema.parse('point')).toBe('point');
+    expect(plot.MarkLowerReferenceSchema.parse({ name: 'glow', params: { scale: 0.9 } })).toEqual({
+      name: 'glow',
+      params: { scale: 0.9 },
+    });
 
     // 编译期正向与负向契约断言
     type NoFrameProject = AssertEqual<'project' extends keyof CoordinateFrame ? true : false, false>;
@@ -511,8 +527,42 @@ describe('@retikz/plot 公开接口', () => {
     type NoFrameLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrame ? true : false, false>;
     type NoOptionLowerAxis = AssertEqual<'lowerAxis' extends keyof CoordinateFrameOptions ? true : false, false>;
     type NoOptionLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrameOptions ? true : false, false>;
-    type HasOptionSupportsSegment = AssertEqual<
+    type NoFrameSupportsClosedPath = AssertEqual<
+      'supportsClosedPath' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameDefaultPathClosed = AssertEqual<
+      'defaultPathClosed' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameSupportsAxisMonotone = AssertEqual<
+      'supportsAxisMonotoneCurve' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameSupportsCell = AssertEqual<
+      'supportsCellProjection' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameSupportsSegment = AssertEqual<
+      'supportsSegmentProjection' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoOptionSupportsSegment = AssertEqual<
       'supportsSegmentProjection' extends keyof CoordinateFrameOptions ? true : false,
+      false
+    >;
+    type NoOptionSupportsCell = AssertEqual<
+      'supportsCellProjection' extends keyof CoordinateFrameOptions ? true : false,
+      false
+    >;
+    type OptionNullableGeometrySlots = AssertEqual<
+      null extends CoordinateFrameOptions['projectSegment']
+        ? null extends CoordinateFrameOptions['projectPolyline']
+          ? null extends CoordinateFrameOptions['projectCell']
+            ? true
+            : false
+          : false
+        : false,
       true
     >;
     type NoBaselineCurve = AssertEqual<'curve' extends keyof AxisBaselineLayout ? true : false, false>;
@@ -525,6 +575,50 @@ describe('@retikz/plot 公开接口', () => {
       false
     >;
     type NoScaleSetRange = AssertEqual<'setRange' extends keyof PositionScale ? true : false, false>;
+    type NoScaleCoordinate = AssertEqual<'coordinate' extends keyof PositionScale ? true : false, false>;
+    type NoGridLineCoordinate = AssertEqual<'coordinate' extends keyof CoordinateGridLineContext ? true : false, false>;
+    type NoDefProjectionSchemas = AssertEqual<
+      'projectionSchemas' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoDefCellProjectionChannels = AssertEqual<
+      'cellProjectionChannels' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoDefChannels = AssertEqual<'channels' extends keyof CoordinateDefinition ? true : false, false>;
+    type NoDefScaleBinding = AssertEqual<'scaleBinding' extends keyof CoordinateDefinition ? true : false, false>;
+    type NoDefMaxAxisReservePasses = AssertEqual<
+      'maxAxisReservePasses' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoDefRefineAxisReserve = AssertEqual<
+      'refineAxisReserve' extends keyof CoordinateDefinition ? true : false,
+      false
+    >;
+    type NoLayoutCtxRoles = AssertEqual<'roles' extends keyof CoordinateLayoutContext ? true : false, false>;
+    type NoFrameCtxPlotArea = AssertEqual<'plotArea' extends keyof CoordinateFrameContext ? true : false, false>;
+    type NoFrameCtxLogicalRanges = AssertEqual<
+      'logicalRanges' extends keyof CoordinateFrameContext ? true : false,
+      false
+    >;
+    type NoFrameCtxContinuities = AssertEqual<
+      'continuities' extends keyof CoordinateFrameContext ? true : false,
+      false
+    >;
+    type DefProjectionIsDefinition = AssertEqual<
+      CoordinateDefinition['projection'],
+      CoordinateProjectionDefinition | undefined
+    >;
+    type MappedRoleValueIsNumber = AssertEqual<MappedRoleValue, number>;
+    type SlimChannelBindingKeys = AssertEqual<
+      keyof ChannelBindingContext,
+      'field' | 'scale' | 'dataView' | 'read' | 'mapping'
+    >;
+    type ChannelFieldIsGrouped = AssertEqual<ChannelBindingContext['field'], ChannelBindingField>;
+    type SlimChannelMappingKeys = AssertEqual<
+      keyof ChannelMappingCapabilities,
+      'numeric' | 'paint' | 'shape' | 'direct' | 'attribute' | 'categoryDomain'
+    >;
     const negativeTypeChecks: readonly [
       NoFrameProject,
       NoFrameParseCell,
@@ -534,7 +628,14 @@ describe('@retikz/plot 公开接口', () => {
       NoFrameLowerGrid,
       NoOptionLowerAxis,
       NoOptionLowerGrid,
-      HasOptionSupportsSegment,
+      NoFrameSupportsClosedPath,
+      NoFrameDefaultPathClosed,
+      NoFrameSupportsAxisMonotone,
+      NoFrameSupportsCell,
+      NoFrameSupportsSegment,
+      NoOptionSupportsSegment,
+      NoOptionSupportsCell,
+      OptionNullableGeometrySlots,
       NoBaselineCurve,
       NoNodeDeliveries,
       NoPathDeliveries,
@@ -542,7 +643,65 @@ describe('@retikz/plot 公开接口', () => {
       NoPathLabelDeliveries,
       NoStyleTextAlign,
       NoScaleSetRange,
-    ] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+      NoScaleCoordinate,
+      NoGridLineCoordinate,
+      NoDefProjectionSchemas,
+      NoDefCellProjectionChannels,
+      NoDefChannels,
+      NoDefScaleBinding,
+      NoDefMaxAxisReservePasses,
+      NoDefRefineAxisReserve,
+      NoLayoutCtxRoles,
+      NoFrameCtxPlotArea,
+      NoFrameCtxLogicalRanges,
+      NoFrameCtxContinuities,
+      SlimChannelBindingKeys,
+      ChannelFieldIsGrouped,
+      SlimChannelMappingKeys,
+      DefProjectionIsDefinition,
+      MappedRoleValueIsNumber,
+    ] = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
 
     // 公开 PositionScale 为完全只读接口，不再暴露 setRange 且所有字段均不可重写
@@ -560,9 +719,14 @@ describe('@retikz/plot 公开接口', () => {
       }),
       createFrame: (_op, layout, ctx) => {
         const radius: number = layout.ringRadius;
-        return plot.createCoordinateFrame('custom-typed-layout', ['x'], () => [radius, 0], {
-          roleScales: ctx.scales,
-        });
+        return plot.createCoordinateFrame(
+          'custom-typed-layout',
+          { x: { scale: ctx.scales.x } },
+          {
+            mapRoles: ([x]) => [Number(x)],
+            projectPoint: () => [radius, 0],
+          },
+        );
       },
       guides: {
         projectGridLine: (_op, _frame, layout) => [
@@ -637,25 +801,40 @@ describe('@retikz/plot 公开接口', () => {
     expect(polarResolution.frame).not.toHaveProperty('parseCellProjection');
     expect(polarResolution.frame).not.toHaveProperty('parseSegmentProjection');
     expect(polarResolution.frame).not.toHaveProperty('cellProjectionChannels');
-    expect(polarResolution.frame.roleScales?.x).not.toHaveProperty('withRange');
-    expect(polarResolution.frame.roleScales?.y).not.toHaveProperty('withRange');
+    expect(polarResolution.frame.roles.x.scale).not.toHaveProperty('withRange');
+    expect(polarResolution.frame.roles.y?.scale).not.toHaveProperty('withRange');
 
-    // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项，保留 supportsSegmentProjection
+    // 运行期负向断言：createCoordinateFrame 忽略历史选项与已移除布尔开关，保留三态几何槽位 null
     const legacyOptions = {
+      mapRoles: () => [0],
+      projectPoint: () => [0, 0],
       lowerAxis: () => [],
       lowerGrid: () => [],
       supportsSegmentProjection: false,
+      supportsCellProjection: false,
+      supportsClosedPath: true,
+      defaultPathClosed: true,
+      supportsAxisMonotoneCurve: false,
+      projectSegment: null,
+      projectPolyline: null,
+      projectCell: null,
     } as unknown as CoordinateFrameOptions;
-    const frame = plot.createCoordinateFrame('test-frame', ['x'], () => [0, 0], legacyOptions);
+    const frame = plot.createCoordinateFrame('test-frame', { x: {} }, legacyOptions);
     expect(frame).not.toHaveProperty('lowerAxis');
     expect(frame).not.toHaveProperty('lowerGrid');
-    expect(frame.supportsSegmentProjection).toBe(false);
+    expect(frame).not.toHaveProperty('supportsSegmentProjection');
+    expect(frame).not.toHaveProperty('supportsCellProjection');
+    expect(frame).not.toHaveProperty('supportsClosedPath');
+    expect(frame).not.toHaveProperty('defaultPathClosed');
+    expect(frame).not.toHaveProperty('supportsAxisMonotoneCurve');
+    expect(frame.projectSegment).toBeNull();
+    expect(frame.projectPolyline).toBeNull();
+    expect(frame.projectCell).toBeNull();
 
     // 编译期类型存在性断言：新曲线/单元契约、空间引导契约与 PlotLineageLowerResult 均经包根导出
     const sampleOptions: SampleCurveCommandsOptions = { samples: 8, fit: 'smooth', closed: false };
     const densifyOptions: DensifyCellContourOptions = {
-      curvedPrimary: true,
-      curvedSecondary: false,
+      samples: { primary: 16, secondary: 0 },
       cornerRadius: 4,
       roles: ['x', 'y'],
     };
@@ -677,7 +856,7 @@ describe('@retikz/plot 公开接口', () => {
     const lineageResult: PlotLineageLowerResult | undefined = undefined;
     expect(sampleOptions.samples).toBe(8);
     expect(densifyOptions.cornerRadius).toBe(4);
-    expect(capability.projectGridLine?.({ role: 'x', coordinate: 0 })).toEqual(commands);
+    expect(capability.projectGridLine?.({ role: 'x', mappedValue: 0 })).toEqual(commands);
     expect(noOpGridCapability.projectGridLine).toBeNull();
     expect(lineageResult).toBeUndefined();
   });
@@ -862,22 +1041,25 @@ describe('@retikz/plot 公开接口', () => {
         }
       }
 
-      // 1. Core 场景树 IR 仅允许在 pipeline/lower/** 构造，收紧两处 type-only 窄白名单
+      // 1. Core 场景树 IR 仅允许在 pipeline/lower/** 构造，仅保留 pipeline/lineage.ts 一处 type-only 窄白名单
       if (!rel.startsWith('pipeline/lower/')) {
         const disallowedScene =
-          rel === 'contract/channel/define.ts'
-            ? fileCoreScene.filter(symbol => !CHANNEL_DEFINE_ALLOWED_SCENE_SYMBOLS.has(symbol))
-            : rel === 'pipeline/lineage.ts'
-              ? fileCoreScene.filter(symbol => !LINEAGE_ALLOWED_SCENE_SYMBOLS.has(symbol))
-              : fileCoreScene;
+          rel === 'pipeline/lineage.ts'
+            ? fileCoreScene.filter(symbol => !LINEAGE_ALLOWED_SCENE_SYMBOLS.has(symbol))
+            : fileCoreScene;
         if (disallowedScene.length > 0) {
           coreSceneViolations.push(`${rel}: ${disallowedScene.join(', ')}`);
         }
       }
 
-      // 2. geometry/ 仅允许 3 个 Core 纯值几何原语；零 Core 运行时区域（含 pipeline/compile/**、locator、lineage 与 error.ts）禁止直接 Core 运行时导入
+      // 2. geometry/ 仅允许 Core 纯值弧几何原语，providers/ 仅允许纯值原语 pathLabelPositionRatioOf；其余零 Core 运行时区域禁止直接 Core 运行时导入
       if (topLayer === 'geometry') {
         const disallowed = coreRuntimeImports.filter(symbol => !GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
+        if (disallowed.length > 0) {
+          coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
+        }
+      } else if (topLayer === 'providers') {
+        const disallowed = coreRuntimeImports.filter(symbol => !PROVIDERS_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
         if (disallowed.length > 0) {
           coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
         }

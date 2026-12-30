@@ -13,7 +13,7 @@ const runtime = resolveChartProviderRegistry([
   { family: 'point', recipe: connectedScatterChartDefinition, chartThemeDefinitions: [] },
 ]).runtime;
 
-const palette = ['#ff0000', '#00ff00', '#0000ff'];
+const palette = ['#ff0000', '#00ff00', '#0000ff'] as const;
 
 const rows = ['A', 'B', 'C', 'D'].flatMap(series => [
   { x: 0, y: 0, order: 0, series },
@@ -82,7 +82,7 @@ const render = (properties: Record<string, unknown> = {}, series = true, extras:
   const all = descendants(
     materialize(
       lowerPlotWithLineage(
-        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: palette } } },
+        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: [...palette] } } },
         { rows },
         { layout: { width: 480, height: 320 }, environment: {} },
       ).children,
@@ -96,7 +96,10 @@ const render = (properties: Record<string, unknown> = {}, series = true, extras:
   const points = all.filter(isNode).filter(child => child.shape === 'circle' && !symbols.includes(child));
   const paths = all
     .filter(isPath)
-    .filter(child => child.style?.stroke !== undefined && palette.includes(String(child.style.stroke)));
+    .filter(
+      child =>
+        child.style?.stroke !== undefined && (palette as ReadonlyArray<string>).includes(String(child.style.stroke)),
+    );
 
   return { plot, points, paths, symbols };
 };

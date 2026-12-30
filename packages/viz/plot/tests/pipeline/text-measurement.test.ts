@@ -52,7 +52,12 @@ const compileFrame = (
     ...extra,
   });
   return compileTestResultWithArtifacts(
-    { version: 1, type: 'scene', children: [plot] },
+    {
+      version: 1,
+      type: 'scene',
+      theme: { tokens: { font: { size: fontSize } } },
+      children: [plot],
+    },
     {
       composites: createPlotCompositeDefinitions({
         d: [
@@ -61,7 +66,6 @@ const compileFrame = (
         ],
       }),
       measureText,
-      fontSize,
       padding: 0,
     },
   );
@@ -104,14 +108,15 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
       ],
     };
     const measureText: TextMeasurer = (text, font) => ({ width: text.length * font.size, height: font.size });
-    const environment = { compile: { measureText, fontSize: 20, padding: 0 } };
+    const theme = { tokens: { font: { size: 20 } } };
+    const environment = { theme, compile: { measureText, padding: 0 } };
     const normal = compileTestResult(
-      { version: 1, type: 'scene', children: [spec] },
+      { version: 1, type: 'scene', theme, children: [spec] },
       { ...environment.compile, composites: createPlotCompositeDefinitions(data) },
     ).scene;
     const lowered = lowerPlotWithLineage(spec, data, { environment });
     const standalone = compileTestResult(
-      { version: 1, type: 'scene', children: lowered.children },
+      { version: 1, type: 'scene', theme, children: lowered.children },
       environment.compile,
     ).scene;
     expect(leaves(standalone.primitives)).toEqual(leaves(normal.primitives));
@@ -367,9 +372,11 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
         const yScale = ctx.scales.y!;
         return createCoordinateFrame(
           'customProbeCoord',
-          ['x', 'y'],
-          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-          { roleScales: { x: xScale, y: yScale } },
+          { x: { scale: xScale }, y: { scale: yScale } },
+          {
+            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
+            projectPoint: ([px, py]) => [px, py],
+          },
         );
       },
       guides: {

@@ -6,7 +6,7 @@ import type { CompileWarning } from '../../../../core/src/compile/_shared';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import type { TextMeasurer, TextPrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
-import { compileScene, createSharedCompileContext } from '../../../src/execute';
+import { compileScene, buildSharedCompileEnv } from '../../../src/execute';
 import { createCompileRuntime } from '../../../src/execute/runtime';
 import { assembleCompileSubtree, finalizeSceneCompilation } from '../../../src/execute/traverse';
 import { flattenPrims } from '../../helpers/flatten';
@@ -80,15 +80,15 @@ const collectLayouts = (
 describe('Node 内容测量', () => {
   it('复用环境时，每次完整编译仍独立调用宿主测量并保持相同布局', () => {
     let calls = 0;
-    const shared = createSharedCompileContext({
+    const shared = buildSharedCompileEnv({
       measureText: (text, font) => {
         calls += 1;
         return measureText(text, font);
       },
     });
     const ir = scene([{ type: 'node', position: [0, 0], text: 'shared context' }]);
-    const firstContext = createCompileRuntime(ir, {}, {}, shared);
-    const secondContext = createCompileRuntime(ir, {}, {}, shared);
+    const firstContext = createCompileRuntime(ir, {}, { shared });
+    const secondContext = createCompileRuntime(ir, {}, { shared });
     const first = compileScene(ir, firstContext);
     const firstCalls = calls;
     const second = compileScene(ir, secondContext);

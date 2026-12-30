@@ -80,7 +80,20 @@ export const buildSurfaceLayers = (
         ...envelope,
         content,
         ...(border ? [border] : []),
-        ...(reference ? [nextContext.createScope({ defaults: { reset: true } }, [reference])] : []),
+        ...(reference
+          ? [
+              nextContext.createScope({ defaults: { reset: true } }, [
+                {
+                  ...reference,
+                  shape: reference.shape ?? 'rectangle',
+                  rotate: reference.rotate ?? 0,
+                  scale: reference.scale ?? 1,
+                  layout: { padding: 0, margin: 0, ...reference.layout },
+                  style: { fill: 'none', stroke: 'none', ...reference.style },
+                },
+              ]),
+            ]
+          : []),
       ]),
     ],
   };
@@ -150,7 +163,12 @@ type SurfaceComposite = CompositeDefinition<IRSurface, SurfaceStructure, InputSu
 
 /** 解析面板配置并准备唯一内容子项的结构句柄 */
 export const prepareSurface: SurfaceComposite['prepare'] = (source, context) => {
-  const { namespace: _namespace, type: _type, child: _child, ...surface } = resolveSurface(source);
+  const {
+    namespace: _namespace,
+    type: _type,
+    child: _child,
+    ...surface
+  } = resolveSurface(source, context.theme.tokens.spacing);
   const next = context.withScope(surface);
   return { surface, child: next.getOrCreateChild('content', () => next.selectSourceChild(['child'])) };
 };

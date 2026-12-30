@@ -129,6 +129,23 @@ describe('Scene 内容遍历契约', () => {
     const group: GroupPrimitive = { type: 'group', children: [] };
     group.children.push(group);
     expect(() => visitSceneContent({ primitives: [group], resources: { paints: [], clips: [] } })).toThrow(/cyclic/);
+    expect(() =>
+      visitSceneContent({ primitives: [group], resources: { paints: [], clips: [] } }, () => undefined),
+    ).toThrow(/cyclic/);
+
+    const marker: Array<Scene['primitives'][number]> = [];
+    const arrowPath: Extract<Scene['primitives'][number], { type: 'path' }> = {
+      type: 'path',
+      commands: [],
+      arrowEnd: { shape: 'loop', baseSize: 10, refX: 5, markerWidth: 10, markerHeight: 10, marker },
+    };
+    marker.push(arrowPath);
+    expect(() => visitSceneContent({ primitives: [arrowPath], resources: { paints: [], clips: [] } })).toThrow(
+      /cyclic/,
+    );
+    expect(() =>
+      visitSceneContent({ primitives: [arrowPath], resources: { paints: [], clips: [] } }, () => undefined),
+    ).toThrow(/cyclic/);
   });
 
   it('访问每个宿主的共享内容，而不将重用视为循环', () => {

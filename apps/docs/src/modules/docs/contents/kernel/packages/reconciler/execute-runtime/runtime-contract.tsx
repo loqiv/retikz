@@ -10,7 +10,7 @@ import { runtimeContractI18n } from './runtime-contract.i18n';
 /** 运行环境分层契约 Block 图的语言 */
 export type RuntimeContractProps = { lang?: Lang };
 
-/** 用 TypeBlock 展示 CompileRuntime 到 Shared/Execution Context 与三组 CompileState 的分层契约 */
+/** 用 TypeBlock 展示 CompileRuntime 到 SharedCompileEnv、ExecutionCompileContext 与三组 CompileState 的分层契约 */
 const RuntimeContract: FC<RuntimeContractProps> = props => {
   const { lang = 'zh' } = props;
   const t = runtimeContractI18n[lang];
@@ -26,7 +26,8 @@ const RuntimeContract: FC<RuntimeContractProps> = props => {
             description={t.rtDesc}
             hiddenSectionTitles
             attributes={[
-              { id: 'rc-f-ctx', name: 'context', type: 'CompileContext' },
+              { id: 'rc-f-env', name: 'env', type: 'SharedCompileEnv' },
+              { id: 'rc-f-ctx', name: 'context', type: 'ExecutionCompileContext' },
               { id: 'rc-f-state', name: 'state', type: 'CompileState' },
             ]}
           />
@@ -38,13 +39,13 @@ const RuntimeContract: FC<RuntimeContractProps> = props => {
               <TypeBlock
                 id="rc-shared"
                 size={{ x: { kind: 'fixed', value: 268 } }}
-                name="SharedCompileContext"
+                name="SharedCompileEnv"
                 description={t.sharedDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'registries', type: 'CompileContextRegistries' },
+                  { name: 'registries', type: 'CompileEnvRegistries' },
                   { name: 'host', type: '{ measureText, lowerTex? }' },
-                  { name: 'layout', type: '{ round, distances, rootFontSize }' },
+                  { name: 'layout', type: '{ round }' },
                   { name: 'limits', type: '{ maxComposite/ClipDepth }' },
                 ]}
               />
@@ -94,7 +95,7 @@ const RuntimeContract: FC<RuntimeContractProps> = props => {
                   { name: 'namespaceStack', type: 'NamespaceStack' },
                   { name: 'scopeTransformComposer', type: 'ScopeTransformComposer' },
                   { name: 'provenanceTracker?', type: 'CompileProvenanceTracker' },
-                  { name: 'withWarningOccurrence', type: '(loc, fn) => T' },
+                  { name: 'warningOccurrence?', type: 'CompileOccurrenceLocator' },
                 ]}
               />
             </FlexLayoutItem>
@@ -131,7 +132,7 @@ const RuntimeContract: FC<RuntimeContractProps> = props => {
       </FlexLayout>
 
       <Draw
-        way={[{ id: 'rc-f-ctx', anchor: 'out' }, '-|-', { id: 'rc-shared', anchor: 'left' }]}
+        way={[{ id: 'rc-f-env', anchor: 'out' }, '-|-', { id: 'rc-shared', anchor: 'left' }]}
         arrow="->"
         style={{ stroke: 'gray' }}
       />

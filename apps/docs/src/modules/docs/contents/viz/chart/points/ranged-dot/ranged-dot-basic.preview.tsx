@@ -1,5 +1,6 @@
 import { ChartData } from '@retikz/chart-react';
 import { RangedDotChart, RangedDotEncodings, RangedDotProperties } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 
 import { rangedDotData } from './ranged-dot-basic.data';
 
@@ -11,11 +12,11 @@ export type RangedDotBasicPreviewValues = {
   pointSize: number;
   customEndpoints: boolean;
   startSize: number;
-  startColor: string;
+  startColor: CssColorValue;
   endSize: number;
   endShape: 'circle' | 'diamond' | 'rectangle';
-  endColor: string;
-  lineColor: string;
+  endColor: CssColorValue;
+  lineColor: CssColorValue;
   strokeWidth: number;
   lineStyle: 'solid' | 'dashed';
 };

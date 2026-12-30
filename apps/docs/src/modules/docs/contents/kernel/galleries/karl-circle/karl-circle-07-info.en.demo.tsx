@@ -20,17 +20,17 @@ export const previewSource = {
 /** Right-hand info box: regular text + `$...$` formulas on each line, line names colored (mirrors tikz.dev/tutorial's information text) */
 const LEGEND = [
   { segments: [{ text: 'angle ' }, { tex: '\\alpha = 30^\\circ = \\frac{\\pi}{6}' }] },
-  { segments: [{ text: 'red line', fill: 'red' }, { text: ' ' }, { tex: '\\sin\\alpha = \\frac{1}{2}' }] },
+  { segments: [{ text: 'red line', fill: 'red' as const }, { text: ' ' }, { tex: '\\sin\\alpha = \\frac{1}{2}' }] },
   {
     segments: [
-      { text: 'blue line', fill: 'dodgerblue' },
+      { text: 'blue line', fill: 'dodgerblue' as const },
       { text: ' ' },
       { tex: '\\cos\\alpha = \\frac{\\sqrt{3}}{2}' },
     ],
   },
   {
     segments: [
-      { text: 'orange line', fill: 'darkorange' },
+      { text: 'orange line', fill: 'darkorange' as const },
       { text: ' ' },
       { tex: '\\tan\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha} = \\frac{1}{\\sqrt{3}}' },
     ],

@@ -1,7 +1,7 @@
-import type { AnimationEasing, IRAnimationTrack, IRKeyframe } from '@retikz/core';
+import type { AnimationEasing, CanonicalAnimationTrack, CanonicalKeyframeValue } from '@retikz/core';
 import { clamp } from '@retikz/math';
 
-import { createColorOklchInterpolator, lerpColorOklch } from './oklch';
+import { lerpColorOklch, makeColorOklchInterpolator } from './oklch';
 
 /** 缓动函数，将归一化进度 `t ∈ [0, 1]` 映射为输出进度 */
 type EasingFunction = (t: number) => number;
@@ -18,7 +18,7 @@ const NAMED_BEZIER: Record<NamedCubicEasing, readonly [number, number, number, n
 };
 
 /** 将三次贝塞尔控制点转换为缓动函数，优先牛顿迭代并回退二分求解 */
-const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFunction => {
+const makeCubicBezierEasing = (x1: number, y1: number, x2: number, y2: number): EasingFunction => {
   const cx = 3 * x1;
   const bx = 3 * (x2 - x1) - cx;
   const ax = 1 - cx - bx;
@@ -59,28 +59,28 @@ const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFunc
   return x => (x <= 0 ? 0 : x >= 1 ? 1 : sampleY(solveX(x)));
 };
 
-const NAMED_EASING_FN: Record<NamedCubicEasing, EasingFunction> = {
-  ease: cubicBezier(...NAMED_BEZIER.ease),
-  'ease-in': cubicBezier(...NAMED_BEZIER['ease-in']),
-  'ease-out': cubicBezier(...NAMED_BEZIER['ease-out']),
-  'ease-in-out': cubicBezier(...NAMED_BEZIER['ease-in-out']),
+const NAMED_EASING_FUNCTION: Record<NamedCubicEasing, EasingFunction> = {
+  ease: makeCubicBezierEasing(...NAMED_BEZIER.ease),
+  'ease-in': makeCubicBezierEasing(...NAMED_BEZIER['ease-in']),
+  'ease-out': makeCubicBezierEasing(...NAMED_BEZIER['ease-out']),
+  'ease-in-out': makeCubicBezierEasing(...NAMED_BEZIER['ease-in-out']),
 };
 
 /** 将缓动预设或贝塞尔控制点转换为缓动函数 */
-const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFunction => {
+const resolveEasingFunction = (easing: CanonicalAnimationTrack['easing']): EasingFunction => {
   if (easing === undefined || easing === 'linear') return LINEAR;
-  if (Array.isArray(easing)) return cubicBezier(easing[0], easing[1], easing[2], easing[3]);
-  return NAMED_EASING_FN[easing];
+  if (Array.isArray(easing)) return makeCubicBezierEasing(easing[0], easing[1], easing[2], easing[3]);
+  return NAMED_EASING_FUNCTION[easing];
 };
 
 /** 按属性约束和段缓动计算相邻关键帧之间的值 */
 const interpolateTrackSegment = (
-  track: IRAnimationTrack,
+  track: CanonicalAnimationTrack,
   index: number,
   progress: number,
-  easingFn: EasingFunction = resolveEasingFn(track.keyframes[index].easing ?? track.easing),
-): IRKeyframe['value'] => {
-  const eased = easingFn(progress);
+  easingFunction: EasingFunction = resolveEasingFunction(track.keyframes[index].easing ?? track.easing),
+): CanonicalKeyframeValue => {
+  const eased = easingFunction(progress);
   switch (track.property) {
     case 'fill':
     case 'stroke': {
@@ -117,7 +117,7 @@ const interpolateTrackSegment = (
 };
 
 /** 在一次迭代的归一化进度上读取轨道值 */
-const valueAtProgress = (track: IRAnimationTrack, p: number): IRKeyframe['value'] => {
+const evaluateTrackAtProgress = (track: CanonicalAnimationTrack, p: number): CanonicalKeyframeValue => {
   const frames = track.keyframes;
   if (p < frames[0].at) return frames[0].value;
   const last = frames[frames.length - 1];
@@ -130,10 +130,10 @@ const valueAtProgress = (track: IRAnimationTrack, p: number): IRKeyframe['value'
 
 /** 按段采样缓动后的值，供 SVG 在样本之间线性插值 */
 export const sampleAnimationTrack = (
-  track: IRAnimationTrack,
-): Array<{ offset: number; value: IRKeyframe['value'] }> => {
+  track: CanonicalAnimationTrack,
+): Array<{ offset: number; value: CanonicalKeyframeValue }> => {
   const first = track.keyframes[0];
-  const samples = [{ offset: 0, value: first.value }];
+  const samples: Array<{ offset: number; value: CanonicalKeyframeValue }> = [{ offset: 0, value: first.value }];
   if (first.at > 0) samples.push({ offset: first.at, value: first.value });
   for (let index = 0; index < track.keyframes.length - 1; index++) {
     const from = track.keyframes[index];
@@ -142,16 +142,18 @@ export const sampleAnimationTrack = (
       samples.push({ offset: to.at, value: to.value });
       continue;
     }
-    const easingFn = resolveEasingFn(from.easing ?? track.easing);
+    const easingFunction = resolveEasingFunction(from.easing ?? track.easing);
     const colorLerp =
       track.property === 'fill' || track.property === 'stroke'
-        ? createColorOklchInterpolator(from.value as string, to.value as string)
+        ? makeColorOklchInterpolator(from.value as string, to.value as string)
         : undefined;
     for (let step = 1; step <= 32; step++) {
       const progress = step / 32;
       samples.push({
         offset: from.at + (to.at - from.at) * progress,
-        value: colorLerp ? colorLerp(easingFn(progress)) : interpolateTrackSegment(track, index, progress, easingFn),
+        value: colorLerp
+          ? colorLerp(easingFunction(progress))
+          : interpolateTrackSegment(track, index, progress, easingFunction),
       });
     }
   }
@@ -161,7 +163,10 @@ export const sampleAnimationTrack = (
 };
 
 /** 计算动画轨道在指定绝对时刻的属性值；轨道在当前时刻未激活时返回 `null` */
-export const evaluateTrack = (track: IRAnimationTrack, timeMs: number): { value: IRKeyframe['value'] } | null => {
+export const evaluateTrack = (
+  track: CanonicalAnimationTrack,
+  timeMs: number,
+): { value: CanonicalKeyframeValue } | null => {
   const dur = track.duration;
   const iterCount = track.iterations === 'infinite' ? Infinity : (track.iterations ?? 1);
   const fill = track.fill ?? 'forwards';
@@ -202,5 +207,5 @@ export const evaluateTrack = (track: IRAnimationTrack, timeMs: number): { value:
     (direction === 'alternate-reverse' && iterationIndex % 2 === 0);
   const p = reverse ? 1 - progress : progress;
 
-  return { value: valueAtProgress(track, p) };
+  return { value: evaluateTrackAtProgress(track, p) };
 };

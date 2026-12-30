@@ -108,12 +108,11 @@ const projectStroke = (input: Record<string, JsonValue>, reference: JsonValue = 
   ...(Object.hasOwn(input, 'stroke') ? { stroke: projectPaint(input.stroke) } : {}),
 });
 
-/** 主体样式只接受明确的标量整体透明度和预设阴影等价 */
+/** 主体样式只接受明确的标量整体透明度等价 */
 const projectStyle = (input: JsonValue, reference: JsonValue): JsonValue => {
   if (!isJsonObject(input)) return input;
   const style = projectStroke(input, reference);
   if (typeof style.opacity === 'number') style.opacity = { overall: style.opacity };
-  if (typeof style.shadow === 'string') style.shadow = { preset: style.shadow };
   if (Object.hasOwn(style, 'fill')) style.fill = projectPaint(style.fill);
   // “仅点线”任务明确允许省略或关闭 dashed；不把该等价推广到稀疏继承任务
   if (

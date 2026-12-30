@@ -1,4 +1,4 @@
-import type { ScenePrimitive, IRAnimationTrack } from '@retikz/core';
+import type { ScenePrimitive, CanonicalAnimationTrack } from '@retikz/core';
 import { createSceneIdentity } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
@@ -8,7 +8,7 @@ import { RenderSceneFrame } from '../../src/_runtime/frame';
 import { prepareSceneContent } from '../../src/_shared';
 
 it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用快照', () => {
-  const track = (duration: number): IRAnimationTrack => ({
+  const track = (duration: number): CanonicalAnimationTrack => ({
     property: 'opacity',
     duration,
     keyframes: [

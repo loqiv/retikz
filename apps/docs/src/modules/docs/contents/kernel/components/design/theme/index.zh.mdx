@@ -1,82 +1,84 @@
 ---
 title: 主题
-description: 主题传递主题名、明暗模式与共享颜色环境，由上层组合解释为明确的图元样式。
+description: 主题在场景根级定义全局模式、外部主题、7 大抽象 Token 域与全图图元默认样式，供 `$token` 引用与级联样式统一消费。
 ---
 
-一组图形需要保持共同视觉主题时，可以传递主题环境，而不必在每个对象上重复指定颜色。Theme 描述环境，图元样式描述最终画法；两者不是同一条通道。
+一组图形需要共享视觉语义、全图默认样式或支持明暗模式切换时，可以在场景根级声明全局 `theme`，而不必在每个对象上重复硬编码颜色与尺寸。`theme.tokens` / `theme.dark` 描述图元无关的抽象视觉 Token，`theme.defaults` 定义全图图元默认样式，子树局部覆写交给 `Scope.defaults` 与实例字段。
 
 ## 主题与样式
 
-下图中的组合负责读取主题，把它转换成节点、路径等基础图元的明确样式。渲染器只执行结果，不重新解释主题。
+下图中的主题解析器在场景根级将 `IRTheme` 解析为冻结的全局 `CanonicalTheme`，供 Core 图元上的 `$token` 引用解析与上层组合统一消费。渲染器只执行最终物化结果，不重新解释主题。
 
 <ComponentPreview files="theme-flow" mode="simple" type="flow" />
 
-| 内容     | 职责               | 消费者     |
-| -------- | ------------------ | ---------- |
-| `name`   | 选择主题名         | 主题解析器 |
-| `mode`   | 选择浅色或深色环境 | 主题解析器 |
-| `colors` | 共享语义色与分类色 | Composite  |
-| 图元样式 | 明确填充、描边等   | renderer   |
+| 内容              | 职责                                              | 消费者                      |
+| ----------------- | ------------------------------------------------- | --------------------------- |
+| `name`            | 选择外部注册的 `ThemeDefinition`                  | 主题解析器                  |
+| `mode`            | 选择浅色（`light`）或深色（`dark`）               | 主题解析器                  |
+| `tokens` / `dark` | 内联基础 Token 与暗色模式覆写                     | 主题解析器                  |
+| `defaults`        | 全图图元默认样式（与 `Scope.defaults` 共用结构）  | 主题解析器与样式级联        |
+| `CanonicalTheme`  | 解析并冻结后的 7 大抽象 Token 域与全图 `defaults` | `$token` 解析器、图元与组合 |
+| 图元样式          | 明确填充、描边、间距等                            | renderer                    |
 
-因此，切换主题不保证手写 Node、Path 自动换色。它们的显式样式仍然有效；只有消费主题的组合才会把环境变成可见差异。
+## 7 大抽象 Token 域
 
-## 公共主题
+Kernel 通过 Core 提供默认中性 Token 基线，支持 `light` 与 `dark` 两种模式。省略 `name` 时使用这套基线；根环境默认是 `light`。
 
-Kernel 通过 Core 提供默认中性配色，支持 `light` 与 `dark` 两种模式。没有继承或显式选择主题名（`name`）时使用这套基线；根环境默认是 `light`，不需要填写 `name: 'neutral'`。
+| Token 域  | 内置内容                                                                                                                                                                                                            | 引用语法示例                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `color`   | 4 组语义色：`foreground`（`primary`/`secondary`/`muted`/`subtle`）、`background`（`base`/`surface`/`subtle`）、`emphasis`（`primary`/`secondary`/`accent`）、`status`（`success`/`warning`/`error`）及开放 `custom` | `$color.foreground.primary`、`$color.custom.brand` |
+| `palette` | 非空色板数组（内置 16 色 `categorical`，可扩展自定义色板键）                                                                                                                                                        | `$palette.categorical.0`                           |
+| `spacing` | 单基准 `base`（默认 `4`）推导的 5 档封装间距（`xs`/`sm`/`md`/`lg`/`xl`）                                                                                                                                            | `$spacing.md`                                      |
+| `radius`  | 单基准 `base`（默认 `6`）推导的 5 档圆角（`none`/`sm`/`md`/`lg`/`full`）                                                                                                                                            | `$radius.md`                                       |
+| `stroke`  | 单基准 `base`（默认 `1`）推导的 3 档线宽（`thin`/`normal`/`thick`）                                                                                                                                                 | `$stroke.normal`                                   |
+| `font`    | 字体族（`sans`/`serif`/`mono`）、根字号 `size`（默认 `16`）与缺省行高倍率 `lineHeight`（默认 `1.2`）                                                                                                                | `$font.sans`、`$font.mono`                         |
+| `shadow`  | 5 档投影规格（`sm`/`md`/`lg`/`xl`/`2xl`），颜色可引用 `$color.*`                                                                                                                                                    | `$shadow.md`                                       |
 
-| 公共内容           | 作用                   |
-| ------------------ | ---------------------- |
-| `semantic.error`   | 错误                   |
-| `semantic.success` | 成功                   |
-| `semantic.warning` | 警告                   |
-| `semantic.guide`   | 低强调辅助内容         |
-| `categorical`      | 区分不同类别的非空色板 |
+默认 `palette.categorical` 有 16 色，明暗模式保持类别索引与色相顺序一致，调整明度与饱和度。标量域（`spacing`、`radius`、`stroke`）采用单基准 seed 推导闭合档位，图元侧统一引用封装档位，不支持自由算术表达式。
 
-默认分类色板有 16 色，明暗模式保持类别索引与色相顺序一致，调整明度与饱和度。它只提供可复用的颜色，不规定图表、表格或流程图如何分配这些颜色。
+## 数据结构与解析
 
-## 数据结构
+主题分为两份不同用途的数据：`IRTheme` 保存在场景根级 `IRScene.theme`，`CanonicalTheme` 是编译期全局只读的解析结果。
 
-主题分为两份不同用途的数据：`IRTheme` 保存作者选择，`CanonicalTheme` 是编译当前位置供组合读取的有效环境。
-
-| 数据                   | 字段                      | 含义                       |
-| ---------------------- | ------------------------- | -------------------------- |
-| `IRTheme`              | `name?`、`mode?`          | 稀疏选择，省略字段沿用外层 |
-| `CanonicalTheme`       | `name?`、`mode`、`colors` | 继承和主题解析后的只读结果 |
-| `CanonicalThemeColors` | `semantic`、`categorical` | 共享语义色与当前分类色板   |
-
-下面只展示数据形状；`Color` 代表 CSS 颜色字符串，不是新增的公开类型：
+| 数据                  | 字段                                              | 含义                                             |
+| --------------------- | ------------------------------------------------- | ------------------------------------------------ |
+| `IRTheme`             | `name?`、`mode?`、`tokens?`、`dark?`、`defaults?` | 场景根级稀疏主题配置（可 100% JSON 序列化）      |
+| `CanonicalTheme`      | `name?`、`mode`、`tokens`、`defaults`             | 层叠外部定义与内联覆写、展开别名并冻结的只读结果 |
+| `ResolvedThemeTokens` | 7 个完整 Token 域                                 | 供 Core `$token` 物化与上层 Composite 消费       |
 
 ```text
 IRTheme
   name?: string
   mode?: 'light' | 'dark'
+  tokens?: IRThemeTokens     // 类似 :root 基础覆写
+  dark?: IRThemeTokens       // 仅 mode === 'dark' 时生效的 .dark 覆写
+  defaults?: IRStyleDefaults // 全图图元默认样式（Token 驱动内置基线之上覆写）
 
 CanonicalTheme
   name?: string
   mode: 'light' | 'dark'
-  colors
-    semantic: { error: Color, success: Color, warning: Color, guide: Color }
-    categorical: 非空 Color 数组
+  tokens: ResolvedThemeTokens
+  defaults: MergedStyleDefaults
 ```
 
-`colors` 不写入 `IRTheme`，而是由当前模式和主题解析器生成。自定义主题可逐项覆盖语义色；显式提供分类色板时整体替换默认色板，不要求仍为 16 色。主题定义中的 `resolve` 函数属于运行环境，不进入可持久化 IR。
+层叠优先级与 CSS `:root` / `.dark` 同构：Token 按 `builtin[mode]` → `external.tokens` →（暗色时 `external.dark`）→ `inline.tokens` →（暗色时 `inline.dark`）合并；`defaults` 按 `BUILTIN_DEFAULTS` → `external.defaults` → `inline.defaults` 合并，内联始终高于外部。`tokens.color` 内部支持颜色 Token 别名（在全部层叠完成后展开并做环检测）。`ThemeDefinition` 的 `resolve` 属于运行环境，不进入可持久化 IR。
 
-## 继承
+## 全局作用域与局部默认
 
-IRScene 是可保存的根绘图声明，Scope 是其中的局部分组；编译后的 Scene 才是渲染器消费的结果。主题按字段从外向内继承：内层只指定 `mode` 时，仍沿用外层 `name`；只指定 `name` 时，仍沿用外层 `mode`。
-
-例如，根环境是“学术／浅色”，一个子组只改为“深色”，它得到的仍是“学术／深色”，不会重置成另一种主题。主题的继承也不等于节点样式默认值的继承。
-
-主题可以随图形声明保存，自定义主题的实现仍需由运行环境提供。只有确实消费该主题的组件才会改变外观；缺少所需主题实现会报告错误。
+`IRScene.theme` 是整张图的唯一全局主题与全图默认样式入口；`IRScope` 不再承载局部 `theme`。局部样式复用与覆盖统一通过 `IRScope.defaults` 完成，它与 `IRTheme.defaults` 共用 `StyleDefaultsSchema`（额外提供 `reset` 屏障，只清空外层 Scope 累积的覆写并回落到 `theme.defaults`）。`defaults` 与实例字段中均支持直接引用 `$token`，在级联完成后再结合全局 `CanonicalTheme.tokens` 物化为确定值（字面量与 `$token` 平权覆盖）。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '主题解析', description: '深入继承、颜色解析与布局结果复用', url: '/kernel/packages/core/resolution' },
+    {
+      title: '主题与声明解析',
+      description: '深入 Token 解析、上下文颜色与投影物化',
+      url: '/kernel/packages/core/resolution',
+    },
     {
       title: 'Scope',
-      description: '理解共享环境如何影响组件',
+      description: '理解局部默认值通道如何与全局主题配合',
       url: '/kernel/components/scope/usage',
     },
   ]}

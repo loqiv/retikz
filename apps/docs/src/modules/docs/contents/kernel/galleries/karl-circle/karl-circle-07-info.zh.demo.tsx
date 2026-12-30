@@ -20,11 +20,17 @@ export const previewSource = {
 /** 右侧说明框：每行常规文字 + `$...$` 公式混排，线名按颜色着色（对照 tikz.dev/tutorial 的 information text） */
 const LEGEND = [
   { segments: [{ text: '角 ' }, { tex: '\\alpha = 30^\\circ = \\frac{\\pi}{6}' }] },
-  { segments: [{ text: '红线', fill: 'red' }, { text: ' ' }, { tex: '\\sin\\alpha = \\frac{1}{2}' }] },
-  { segments: [{ text: '蓝线', fill: 'dodgerblue' }, { text: ' ' }, { tex: '\\cos\\alpha = \\frac{\\sqrt{3}}{2}' }] },
+  { segments: [{ text: '红线', fill: 'red' as const }, { text: ' ' }, { tex: '\\sin\\alpha = \\frac{1}{2}' }] },
   {
     segments: [
-      { text: '橙线', fill: 'darkorange' },
+      { text: '蓝线', fill: 'dodgerblue' as const },
+      { text: ' ' },
+      { tex: '\\cos\\alpha = \\frac{\\sqrt{3}}{2}' },
+    ],
+  },
+  {
+    segments: [
+      { text: '橙线', fill: 'darkorange' as const },
       { text: ' ' },
       { tex: '\\tan\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha} = \\frac{1}{\\sqrt{3}}' },
     ],

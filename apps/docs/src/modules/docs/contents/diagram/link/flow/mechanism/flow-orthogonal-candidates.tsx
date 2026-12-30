@@ -15,11 +15,13 @@ const Demo: FC<FlowOrthogonalCandidatesProps> = props => {
 
   return (
     <Layout viewBox={{ x: -12, y: -8, width: 520, height: 306 }} style={{ maxWidth: '100%', height: 'auto' }}>
-      {[
-        { x: 240, color: 'red' },
-        { x: 325, color: 'gray' },
-        { x: 155, color: 'dodgerblue' },
-      ].map(candidate => (
+      {(
+        [
+          { x: 240, color: 'red' },
+          { x: 325, color: 'gray' },
+          { x: 155, color: 'dodgerblue' },
+        ] as const
+      ).map(candidate => (
         <Path
           key={candidate.x}
           style={{

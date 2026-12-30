@@ -70,7 +70,7 @@ const finish = (
 
 /** 规范化图例配置并准备标题、色带或条目轨道的子项结构句柄 */
 export const prepareLegend: LegendComposite['prepare'] = (source, base) => {
-  const node = resolveLegend(source);
+  const node = resolveLegend(source, base.theme.tokens.spacing);
   const context = base.withScope(node);
   const title =
     node.title === undefined

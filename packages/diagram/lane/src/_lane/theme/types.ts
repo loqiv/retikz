@@ -22,7 +22,7 @@ export type CanonicalLaneThemeFrame = Readonly<{
 /** 经主题合并并补全默认值的图示标题或说明文字外观 */
 export type CanonicalLaneTextAppearance = Readonly<{
   /** 文字颜色 */
-  textColor: IRContextualColor;
+  textColor: IRContextualColor | 'contrast';
   /** 文字整体不透明度 */
   opacity: number;
   /** 文字字体配置 */

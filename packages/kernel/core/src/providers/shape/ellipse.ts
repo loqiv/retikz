@@ -5,7 +5,7 @@ import { defineShape } from '../../contract';
 import type { EllipseShapeParams } from '../../schemas';
 import { BuiltinShape, EllipseShapeParamsSchema } from '../../schemas';
 import { CenterAnchor, ellipseGeometry, isDirectionalAnchor } from '../../shared';
-import { ellipsePrimitiveStyle } from './style';
+import { buildShapePrimitiveStyle } from './style';
 
 /** 内置椭圆节点形状定义；`circumscribe` 支持按内容盒比例外接或等轴圆形外接，`circle` 预设编译时展开为等轴椭圆 */
 export const ellipseShape = defineShape<EllipseShapeParams>({
@@ -37,7 +37,7 @@ export const ellipseShape = defineShape<EllipseShapeParams>({
       cy: round(r.y),
       rx: round(r.width / 2),
       ry: round(r.height / 2),
-      ...ellipsePrimitiveStyle(style),
+      ...buildShapePrimitiveStyle(style),
     };
   },
 });

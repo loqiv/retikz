@@ -1,9 +1,10 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
 /** 图形参数 */
 export type NodeStyledPreviewValues = {
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
   dashed: boolean;
   opacity: number;

@@ -1,4 +1,5 @@
 export * from './clip';
+export * from './defaults';
 export {
   ScopeAnchorPositionSchema,
   ScopeBoundingShape,
@@ -7,6 +8,4 @@ export {
   ScopeSchema,
 } from './scope';
 export type { IRScope, IRScopePosition, IRScopePositionTarget, IRScopeProperties } from './scope';
-export * from './defaults';
 export * from './self-point';
-export * from './theme';

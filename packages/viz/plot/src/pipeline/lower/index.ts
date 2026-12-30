@@ -11,8 +11,30 @@ export {
 } from './guide';
 export type { LowerPlotToCoreOptions } from './lower';
 export { lowerPlotCandidate, lowerPlotToCore } from './lower';
-export type { ChannelDeliveryEntry, MarkChannelDeliveries, MarkDeliveryInput } from './mark';
-export { bindMarkChannelDeliveries, buildCellGeometryNode, compiledPathCurveToSteps, lowerCompiledMark } from './mark';
+export type {
+  AnyMarkLowerDefinition,
+  MarkLowerCompiledInputByType,
+  MarkLowerContext,
+  MarkLowerDatumPatchContext,
+  MarkLowerDefinition,
+  MarkLowerEmittedEntry,
+  MarkLowerEmittedGroup,
+  MarkLowerEmittedLabel,
+  MarkLowerNodePatchContext,
+  MarkLowerOutput,
+  MarkLowerPathPatchContext,
+  MarkLowerPathSegmentPatchContext,
+  PatchMarkLowerDefinition,
+  ReplaceMarkLowerDefinition,
+} from './mark';
+export {
+  BUILTIN_MARK_LOWERS,
+  buildCellGeometryNode,
+  buildMarkLowerRegistry,
+  compiledPathCurveToSteps,
+  defineMarkLower,
+  lowerCompiledMark,
+} from './mark';
 export type { PathCommandsToStepsOptions } from './path-commands';
 export { appendReturnPathSteps, pathCommandsToSteps } from './path-commands';
 export type { PlotProviderParams } from './provider';
@@ -24,8 +46,11 @@ export type {
   CoreMarkLoweringContext,
   LoweredPlotCandidate,
   PathSeriesEndpointFact,
+  PlotDefinitions,
+  PlotLayoutOptions,
   PlotLocationCollector,
   PlotLoweredFacts,
+  PlotsLoweringOptions,
   RenderedDatumFact,
   RenderedPathScopeFact,
   SeriesFallbackScopeFact,
