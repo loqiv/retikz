@@ -1,7 +1,6 @@
 import { formatPropertyPath, mergeDefinedProperties } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { ZodError } from 'zod';
-import type { ZodType } from 'zod';
 
 import type { CanonicalTheme, MergedStyleDefaults } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
@@ -103,10 +102,6 @@ export const assertClassValue = (value: IRClassValue, fieldPath: PropertyPath): 
   }
 };
 
-/** 将单类名展开为列表，保留重复项供同目录样式级联消费 */
-export const expandClassNames = (value: IRClassValue | undefined): ReadonlyArray<string> | undefined =>
-  typeof value === 'string' ? [value] : value?.length ? value : undefined;
-
 /**
  * 提取当前元素自身的语义标签
  * @param value 元素自身的类声明
@@ -132,10 +127,9 @@ export const resolveClassStyleDefaults = (
     const patch = readOwnClassDefaults(classes, value);
     return patch === undefined ? base : mergeMergedStyleDefaults(base, patch);
   }
-  const names = expandClassNames(value);
-  if (names === undefined) return base;
+  if (value.length === 0) return base;
   let merged = base;
-  for (const name of names) {
+  for (const name of value) {
     const patch = readOwnClassDefaults(classes, name);
     if (patch !== undefined) merged = mergeMergedStyleDefaults(merged, patch);
   }
@@ -220,7 +214,7 @@ export const resolvePathClassDefaults = (
 };
 
 /** 检查动态键与作用域 reset 数组项合法性，返回是否包含至少一个已赋值的复合默认通道键 */
-export const assertInlineDefaultsKeys = (
+export const inspectInlineDefaultsKeys = (
   defaults: IRStyleDefaults,
   path: PropertyPath,
   allowsReset: boolean,
@@ -298,17 +292,22 @@ export const resolveCompositeDefaultsMap = <TDefaults extends IRStyleDefaults>(
       continue;
     }
     if (definition.defaultsSchema === undefined) {
-      return failCompositeDefaults(source, path, `Composite '${compositeKey}' does not declare defaultsSchema.`);
+      const available = source.kind === 'inline' ? collectDefaultsSchemaKeys(source.composites) : undefined;
+      return failCompositeDefaults(
+        source,
+        path,
+        `Composite '${compositeKey}' does not declare defaultsSchema.`,
+        undefined,
+        available,
+      );
     }
 
-    // 注册时只擦除具体组件的字段类型，TDefaults 的 JsonObject 上界仍由定义契约保证
-    const schema = definition.defaultsSchema as ZodType<JsonObject>;
     let parsed: JsonObject;
     try {
-      parsed = schema.parse(layer);
+      parsed = definition.defaultsSchema.parse(layer);
     } catch (cause) {
       if (isFatalProbeError(cause)) throw cause;
-      if (cause instanceof ZodError) {
+      if (cause instanceof ZodError && cause.issues.length > 0) {
         const { issue: detail, path: rawPath } = unwrapZodIssue(cause.issues[0]);
         for (const segment of rawPath) path.push(typeof segment === 'symbol' ? String(segment) : segment);
         return failCompositeDefaults(source, path, detail.message, cause);

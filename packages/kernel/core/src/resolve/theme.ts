@@ -15,7 +15,7 @@ import { StyleDefaultsSchema, ThemeClassesSchema, ThemeTokensSchema } from '../s
 import { ThemeMode } from '../shared';
 import type { CompositeRegistry } from './composite';
 import { registerFatalProbeError, unwrapZodIssue } from './diagnostics';
-import { assertClassValue, assertInlineDefaultsKeys, resolveCompositeDefaultsMap } from './style/class';
+import { assertClassValue, inspectInlineDefaultsKeys, resolveCompositeDefaultsMap } from './style/class';
 import {
   getDefaultCoreThemeDefaults,
   mergeRawStyleDefaults,
@@ -35,18 +35,18 @@ const EMPTY_THEME_CLASSES = resolveCoreThemeClasses();
 
 const DEFAULT_THEME_PATH: PropertyPath = Object.freeze(['theme']);
 
-/** 未指定主题配置时使用的默认浅色主题（含完整 Token 集与内置默认样式） */
-export const DEFAULT_CANONICAL_THEME: CanonicalTheme = Object.freeze({
-  mode: ThemeMode.Light,
-  tokens: getDefaultCoreThemeTokens(ThemeMode.Light),
-  defaults: getDefaultCoreThemeDefaults(),
-  classes: EMPTY_THEME_CLASSES,
-});
-
 /** 仅指定 `mode: 'dark'` 时复用的默认暗色主题单例 */
 const DEFAULT_DARK_CANONICAL_THEME: CanonicalTheme = Object.freeze({
   mode: ThemeMode.Dark,
   tokens: getDefaultCoreThemeTokens(ThemeMode.Dark),
+  defaults: getDefaultCoreThemeDefaults(),
+  classes: EMPTY_THEME_CLASSES,
+});
+
+/** 未指定主题配置时使用的默认浅色主题（含完整 Token 集与内置默认样式） */
+export const DEFAULT_CANONICAL_THEME: CanonicalTheme = Object.freeze({
+  mode: ThemeMode.Light,
+  tokens: getDefaultCoreThemeTokens(ThemeMode.Light),
   defaults: getDefaultCoreThemeDefaults(),
   classes: EMPTY_THEME_CLASSES,
 });
@@ -74,9 +74,9 @@ const validateExternalOverrides = (name: string, raw: ThemeOverrides, fieldPath:
 };
 
 /** 原始合并或编译前拦截非法自有键，避免在聚合时静默丢弃；返回是否存在复合默认通道键 */
-const assertInlineThemeKeys = (theme: IRTheme, path: PropertyPath): boolean => {
+const inspectInlineThemeKeys = (theme: IRTheme, path: PropertyPath): boolean => {
   let hasCompositeKeys = false;
-  if (theme.defaults !== undefined && assertInlineDefaultsKeys(theme.defaults, [...path, 'defaults'], false)) {
+  if (theme.defaults !== undefined && inspectInlineDefaultsKeys(theme.defaults, [...path, 'defaults'], false)) {
     hasCompositeKeys = true;
   }
   if (theme.classes === undefined) return hasCompositeKeys;
@@ -84,7 +84,7 @@ const assertInlineThemeKeys = (theme: IRTheme, path: PropertyPath): boolean => {
     if (!Object.hasOwn(theme.classes, key)) continue;
     const fieldPath = [...path, 'classes', key];
     assertClassValue(key, fieldPath);
-    if (assertInlineDefaultsKeys(theme.classes[key], fieldPath, false)) hasCompositeKeys = true;
+    if (inspectInlineDefaultsKeys(theme.classes[key], fieldPath, false)) hasCompositeKeys = true;
   }
   return hasCompositeKeys;
 };
@@ -125,7 +125,7 @@ export const mergeThemes = (...layers: ReadonlyArray<IRTheme | undefined>): IRTh
   let definedCount = 0;
   for (const layer of layers) {
     if (layer === undefined) continue;
-    assertInlineThemeKeys(layer, DEFAULT_THEME_PATH);
+    inspectInlineThemeKeys(layer, DEFAULT_THEME_PATH);
     first ??= layer;
     definedCount += 1;
   }
@@ -200,7 +200,7 @@ export const resolveTheme = (
   const isDark = mode === ThemeMode.Dark;
   const hasActiveInlineTokens = sparse.tokens !== undefined || (isDark && sparse.dark !== undefined);
   const hasInlineDefaults = sparse.defaults !== undefined || sparse.classes !== undefined;
-  const hasInlineCompositeKeys = hasInlineDefaults && assertInlineThemeKeys(sparse, path);
+  const hasInlineCompositeKeys = hasInlineDefaults && inspectInlineThemeKeys(sparse, path);
 
   if (name === undefined && !hasActiveInlineTokens && !hasInlineDefaults) {
     return isDark ? DEFAULT_DARK_CANONICAL_THEME : DEFAULT_CANONICAL_THEME;
@@ -240,7 +240,7 @@ export const resolveTheme = (
   const tokens =
     !hasActiveExternalTokens && !hasActiveInlineTokens
       ? getDefaultCoreThemeTokens(mode)
-      : resolveCoreThemeTokens(mode, external, inline, path);
+      : resolveCoreThemeTokens(mode, external, inline, path, name);
   const defaults = resolveCoreThemeDefaults(external?.defaults, inline.defaults);
   const classes =
     external?.classes === undefined && inline.classes === undefined

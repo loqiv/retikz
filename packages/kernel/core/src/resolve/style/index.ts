@@ -1,8 +1,8 @@
 export { mergeArrowDefaults, mergeMarkDefaults } from './arrow';
 export {
   assertClassValue,
-  assertInlineDefaultsKeys,
   dedupeClassNames,
+  inspectInlineDefaultsKeys,
   resolveClassStyleDefaults,
   resolveCompositeDefaultsMap,
   resolveNodeClassDefaults,
@@ -17,6 +17,7 @@ export {
   mergeRawStyleDefaults,
   mergeScopeDefaults,
   mergeStyleDefaults,
+  readOwnClassDefaults,
   readOwnCompositeDefaults,
   resolveCoreThemeClasses,
   resolveCoreThemeDefaults,

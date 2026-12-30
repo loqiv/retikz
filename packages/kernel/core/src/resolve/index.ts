@@ -1,7 +1,17 @@
 export { resolveAnimations } from './animation';
 export * from './composite';
 export * from './coordinate';
-export * from './diagnostics';
+export {
+  createContractViolationError,
+  createLayoutProbeRecoverableError,
+  isContractViolationError,
+  isFatalProbeError,
+  isLayoutProbeRecoverableError,
+  registerFatalProbeError,
+  safeErrorMessage,
+  safeThrownDetail,
+} from './diagnostics';
+export type { LayoutProbeRecoverableError } from './diagnostics';
 export { boundaryKey, resolveEffectiveNodeDefaults, resolveNode, resolveNodeBoundary } from './node';
 export type {
   CanonicalNode,
@@ -15,6 +25,7 @@ export type {
   NodeResolveContext,
 } from './node';
 export * from './path';
+export { resolveAtDistance } from './position';
 export type { CanonicalPosition, PositionResolveContext } from './position';
 export { guardProviderOutput } from './provider';
 export { resolveClip } from './resource';

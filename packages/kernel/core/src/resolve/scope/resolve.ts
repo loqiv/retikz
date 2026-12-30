@@ -10,8 +10,8 @@ import { resolveClip } from '../resource';
 import {
   EMPTY_STYLE_DEFAULTS,
   assertClassValue,
-  assertInlineDefaultsKeys,
   dedupeClassNames,
+  inspectInlineDefaultsKeys,
   mergeMergedStyleDefaults,
   mergeScopeDefaults,
   resolveClassStyleDefaults,
@@ -75,7 +75,7 @@ export const resolveScopeInheritance = (
   let local = scope.defaults;
   if (local !== undefined) {
     const path = [...irPath, 'defaults'];
-    const hasCompositeKeys = assertInlineDefaultsKeys(local, path, true);
+    const hasCompositeKeys = inspectInlineDefaultsKeys(local, path, true);
     if (hasCompositeKeys && composites !== undefined) {
       local = resolveCompositeDefaultsMap(local, { path, composites, kind: 'inline' });
     }

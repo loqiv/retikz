@@ -85,7 +85,7 @@ CompiledPath
 
 ## 声明解析：策略断言、定义绑定与按需装饰
 
-在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={638}>`resolvePath`</ApiSourceLink> 沿四步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再绑定 `PathDefinition` 决定是否因自定义 Schema 改写而补跑混色，最后规范步骤并仅对内置 `stroke` 立即绑定箭头与标记：
+在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={280}>`resolvePath`</ApiSourceLink> 沿四步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再绑定 `PathDefinition` 决定是否因自定义 Schema 改写而补跑混色，最后规范步骤并仅对内置 `stroke` 立即绑定箭头与标记：
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 

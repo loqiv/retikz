@@ -1,6 +1,6 @@
 import { pointAtArcAngle } from '@retikz/math';
 
-import { resolveAtDistance } from '../../resolve/position';
+import { resolveAtDistance } from '../../resolve';
 import type { IRPosition } from '../../schemas';
 import { anchorUnitVectorByAnchor } from '../../shared';
 import { referencePositionOf } from './geometry';

@@ -39,9 +39,7 @@ export const resolveDropShadow = (
   const resolvedColor: PlainCssColorValue =
     shadow.color === undefined
       ? DEFAULT_SHADOW_COLOR
-      : shadow.color.charCodeAt(0) !== 36 && shadow.color.charCodeAt(0) > 32
-        ? (shadow.color as PlainCssColorValue)
-        : resolveColorToken(shadow.color, tokens, [...fieldPath, 'color']);
+      : resolveColorToken(shadow.color, tokens, [...fieldPath, 'color']);
 
   return {
     ...shadow,

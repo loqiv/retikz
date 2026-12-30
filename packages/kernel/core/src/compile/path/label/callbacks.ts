@@ -10,8 +10,7 @@ import type {
 import {
   createContractViolationError,
   mergePathLabel,
-  resolveColorToken,
-  resolvePathLabelColors,
+  resolveLazyPathLabelColors,
   resolvePathLabelContent,
 } from '../../../resolve';
 import type { IRPathLabel } from '../../../schemas';
@@ -42,18 +41,17 @@ const resolveHostPathLabel = (
 ) => {
   const { theme, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
-  const rawMaster = resolution.labelDefaults?.color ?? canonicalPath.color;
-  const labelMaster =
-    rawMaster === undefined ? undefined : resolveColorToken(rawMaster, theme.tokens, [...irPath, 'label', 'color']);
+  const labelPath: PropertyPath = [...irPath, 'label'];
   return resolvePathLabelContent(
-    resolvePathLabelColors(
+    resolveLazyPathLabelColors(
       mergePathLabel(label, resolution.labelDefaults ?? {}, canonicalPath.color),
-      labelMaster,
+      resolution.labelDefaults?.color,
+      canonicalPath.color,
       theme,
-      [...irPath, 'label'],
+      labelPath,
     ),
     false,
-    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
+    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath: labelPath },
   );
 };
 
@@ -67,16 +65,13 @@ const resolveBoundaryPathLabel = (
   const { theme, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
   const defaults = resolution.labelDefaults ?? {};
-  const rawMaster = defaults.color ?? canonicalPath.color;
-  const labelMaster =
-    rawMaster === undefined
-      ? undefined
-      : resolveColorToken(rawMaster, theme.tokens, [...irPath, ...request.sourcePath, 'color']);
-  const styled = resolvePathLabelColors(
+  const labelPath: PropertyPath = [...irPath, ...request.sourcePath];
+  const styled = resolveLazyPathLabelColors(
     mergePathLabel(request.label, defaults, canonicalPath.color),
-    labelMaster,
+    defaults.color,
+    canonicalPath.color,
     theme,
-    [...irPath, ...request.sourcePath],
+    labelPath,
   );
   return resolvePathLabelContent(
     {
@@ -90,7 +85,7 @@ const resolveBoundaryPathLabel = (
       gap: 0,
     },
     false,
-    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
+    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath: labelPath },
   );
 };
 

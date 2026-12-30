@@ -31,6 +31,9 @@ const DEFAULT_POSITION_DISTANCE_PATH: PropertyPath = Object.freeze(['defaults', 
 
 const EMPTY_COMPOSITE_DEFAULTS: ReadonlyArray<never> = Object.freeze([]);
 
+/** 记录在作用域链中经过 `pin: boolean` 截断的节点默认通道，确保两层折叠不复活被清除的全局 pin 字段 */
+const PIN_REPLACED_NODE_CHANNELS = new WeakSet<object>();
+
 type CompositeLayers = Record<CompositeDefaultKey, ReadonlyArray<Readonly<JsonObject>>>;
 
 /** 只复制增加覆写的表和同键层列表，保留其它组件的列表引用 */
@@ -97,6 +100,9 @@ const applyStyleDefaults = (
       ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
       layout: mergeDefinedProperties([node?.layout, layout]),
     };
+    if (typeof label?.pin === 'boolean' || (base?.node !== undefined && PIN_REPLACED_NODE_CHANNELS.has(base.node))) {
+      PIN_REPLACED_NODE_CHANNELS.add(node);
+    }
   }
 
   if (style !== undefined || pathDefaults !== undefined) {
@@ -211,18 +217,23 @@ export const mergeNodeChannel = (
   const mergedFont = mergeFont(base.style.font, override.style.font);
   const mergedStyle = mergeGraphicStyle(base.style, override.style);
   if (mergedFont !== undefined) mergedStyle.font = mergedFont;
+  const replacePin = PIN_REPLACED_NODE_CHANNELS.has(override);
   const mergedLabel =
     override.label === undefined
       ? base.label
       : base.label === undefined
         ? override.label
-        : mergeNodeLabelDefaults(base.label, override.label);
-  return {
+        : mergeNodeLabelDefaults(base.label, override.label, replacePin);
+  const merged = {
     geometry: mergeDefinedProperties([base.geometry, override.geometry]),
     style: mergedStyle,
     ...(mergedLabel === undefined ? {} : { label: mergedLabel }),
     layout: mergeDefinedProperties([base.layout, override.layout]),
   };
+  if (replacePin || PIN_REPLACED_NODE_CHANNELS.has(base)) {
+    PIN_REPLACED_NODE_CHANNELS.add(merged);
+  }
+  return merged;
 };
 
 /** 合并两份已规范化的路径默认通道 */
