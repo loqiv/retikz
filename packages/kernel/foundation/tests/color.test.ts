@@ -46,9 +46,31 @@ describe('parseStaticCssColor', () => {
     ['legacy hsla without alpha', 'hsla(120, 100%, 50%)', { r: 0, g: 1, b: 0, a: 1 }],
     ['modern hsl', 'hsl(240 100% 50%)', { r: 0, g: 0, b: 1, a: 1 }],
     ['modern hsla with alpha', 'hsla(240 100% 50% / 50%)', { r: 0, g: 0, b: 1, a: 0.5 }],
+    ['oklch black', 'oklch(0% 0 0)', { r: 0, g: 0, b: 0, a: 1 }],
+    ['oklch white with none hue', 'oklch(1 0 none / 50%)', { r: 1, g: 1, b: 1, a: 0.5 }],
     ['transparent', 'transparent', { r: 0, g: 0, b: 0, a: 0 }],
   ])('解析 %s，不依赖于宿主 CSS 环境', (_name, input, expected) => {
     expect(parseStaticCssColor(input)).toEqual(expected);
+  });
+
+  it('解析 oklch 彩色与百分比/角度语法并支持 compositeOpaqueColor', () => {
+    const red = parseStaticCssColor('oklch(0.627955 0.257683 29.233885deg)');
+    expect(red).not.toBeNull();
+    expect(red!.r).toBeCloseTo(1, 3);
+    expect(red!.g).toBeCloseTo(0, 3);
+    expect(red!.b).toBeCloseTo(0, 3);
+    expect(red!.a).toBe(1);
+
+    const gray = parseStaticCssColor('oklch(60% 0% 0.5turn / 0.5)');
+    expect(gray).not.toBeNull();
+    expect(gray!.r).toBeCloseTo(gray!.g, 5);
+    expect(gray!.g).toBeCloseTo(gray!.b, 5);
+    expect(gray!.a).toBe(0.5);
+
+    expect(compositeOpaqueColor('oklch(60% 0 0)', 'oklch(100% 0 0)', 0.5)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(parseStaticCssColor('oklch(60%, 0, 0)')).toBeNull();
+    expect(parseStaticCssColor('rgb(255, 50%, 0)')).toBeNull();
+    expect(parseStaticCssColor('rgb(255, none, 0)')).toBeNull();
   });
 
   it.each([
