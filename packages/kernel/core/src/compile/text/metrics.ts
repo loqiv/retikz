@@ -24,7 +24,7 @@ export const getOrCreateGraphemeSegmenter = (): Intl.Segmenter =>
 export const getOrCreateWordSegmenter = (): Intl.Segmenter =>
   (cachedWordSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'word' }));
 
-/** 默认字号，同时作为 preset 与 rem 的解析根字号 */
+/** 默认基准字号常量（与内置主题 `theme.tokens.font.size` 基线一致；实际编译解析以当前主题 `theme.tokens.font.size` 为准） */
 export const DEFAULT_FONT_SIZE = 16;
 
 /** ascent 近似占 fontSize 比例（基线之上） */
@@ -47,9 +47,22 @@ type InputAlphabeticBaseline = {
   fontSize: number;
 };
 
+/** 判断 CSS font-family 栈是否包含等宽字体族关键字（兼容 `$font.mono` 字体栈） */
+const isMonospaceFontFamily = (family: string | undefined): boolean => {
+  if (family === undefined) return false;
+  for (const part of family.split(',')) {
+    const normalized = part
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .toLowerCase();
+    if (normalized === 'monospace' || normalized === 'ui-monospace') return true;
+  }
+  return false;
+};
+
 /** 无字体引擎时的单段前进量；普通 ASCII 不需要 Unicode 分段 */
 const estimateFallbackWidth = (text: string, font: TextFont): number => {
-  const monospace = font.family?.trim().toLowerCase() === 'monospace';
+  const monospace = isMonospaceFontFamily(font.family);
   const asciiAdvance = (code: number) => (monospace ? 600 : asciiAdvances[code - 32]);
   let units = 0;
   if (printableAscii.test(text)) {
@@ -88,6 +101,7 @@ export const calculateAlphabeticBaselineY = (input: InputAlphabeticBaseline): nu
 /**
  * 兜底文字度量
  * @description 按参考字宽与字素估算前进量和基线；不查询系统字体
+ * @throws `font.size` 为负数或非有限数值时抛出 `RetikzCoreError`
  */
 export const fallbackMeasurer: TextMeasurer = (text, font) => {
   if (!Number.isFinite(font.size) || font.size < 0) {
