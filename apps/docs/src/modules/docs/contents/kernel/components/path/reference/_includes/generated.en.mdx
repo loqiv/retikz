@@ -6,7 +6,7 @@ Vanilla normalizes `way` into steps. `arrow` and `marks` share the same structur
 
 ## Component declarations
 
-#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={31}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
+#### <ApiSourceLink label={"Path"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={33}>Path</ApiSourceLink> / <ApiSourceLink label={"PathProps"} path={"packages/kernel/react/src/components/path/Path.tsx"} startLine={15}>PathProps</ApiSourceLink>
 
 Describes a path with child steps, or uses geometry supplied by a custom path definition
 
@@ -19,6 +19,7 @@ Describes a path with child steps, or uses geometry supplied by a custom path de
 | `animations?`          | `PathOptions['animations']`                                                                  | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                                                                  |
 | `arrow?`               | `InputPathArrow`                                                                             | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                                                                                 |
 | `authoring?`           | `unknown`                                                                                    | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                                                                        |
+| `className?`           | `IRClassValue`                                                                               | —       | Retikz class name(s) for the path. Pass an array to apply multiple classes in order; never written to the DOM                                                                                                  |
 | `cornerRadius?`        | `number \| "$radius.full" \| "$radius.lg" \| "$radius.md" \| "$radius.none" \| "$radius.sm"` | —       | Geometric corner radius in user units or theme radius token ($radius.none..full) applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `id?`                  | `string`                                                                                     | —       | Stable reference ID for the emitted primitive.                                                                                                                                                                 |
 | `readonly itemKey?`    | `string`                                                                                     | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                                                                               |
@@ -81,10 +82,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const Path: FC<PathProps>;
 
-export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
+export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key' | 'class'> &
   ReactItemKeyProps &
-  HydrationEventProps &
-  (
+  HydrationEventProps & {
+    className?: IRClassValue;
+  } & (
     | {
         children: Exclude<ReactNode, undefined>;
       }
@@ -115,6 +117,7 @@ Declares a complete path using way
 | `readonly arrow?`          | `InputPathArrow`                                                                             | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                                                                                 |
 | `readonly authoring?`      | `unknown`                                                                                    | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                                                                        |
 | `readonly children?`       | `ReactElement \| ReadonlyArray<ReactElement>`                                                | —       | Additional whole-path labels; extra steps are not accepted                                                                                                                                                     |
+| `readonly className?`      | `IRClassValue`                                                                               | —       | Retikz class name(s) for the path. Pass an array to apply multiple classes in order; never written to the DOM                                                                                                  |
 | `readonly cornerRadius?`   | `number \| "$radius.full" \| "$radius.lg" \| "$radius.md" \| "$radius.none" \| "$radius.sm"` | —       | Geometric corner radius in user units or theme radius token ($radius.none..full) applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `readonly id?`             | `string`                                                                                     | —       | Stable reference ID for the emitted primitive.                                                                                                                                                                 |
 | `readonly itemKey?`        | `string`                                                                                     | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                                                                               |
@@ -793,7 +796,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={48}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={49}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -844,7 +847,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={46}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -1030,7 +1033,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@855`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@870`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1178,7 +1181,7 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={48}>pathLabelPositionRatioOf</ApiSourceLink>
+#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={58}>pathLabelPositionRatioOf</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1205,7 +1208,7 @@ export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | n
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={160}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={170}>resolvePathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1239,7 +1242,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={350}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={311}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1286,6 +1289,7 @@ export declare const samplePathRoute: (
 | `animations?`    | `PathOptions['animations']`                                                                  | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                                                                  |
 | `arrow?`         | `InputPathArrow`                                                                             | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                                                                                 |
 | `authoring?`     | `unknown`                                                                                    | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                                                                        |
+| `class?`         | `string \| Array<string>`                                                                    | —       | Semantic class or ordered classes. Later entries override earlier ones. Unknown names remain tags.                                                                                                             |
 | `cornerRadius?`  | `number \| "$radius.full" \| "$radius.lg" \| "$radius.md" \| "$radius.none" \| "$radius.sm"` | —       | Geometric corner radius in user units or theme radius token ($radius.none..full) applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints. |
 | `id?`            | `string`                                                                                     | —       | Stable reference ID for the emitted primitive.                                                                                                                                                                 |
 | `key?`           | `string`                                                                                     | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                                                                                           |

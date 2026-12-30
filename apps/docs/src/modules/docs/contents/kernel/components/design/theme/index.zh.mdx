@@ -1,9 +1,9 @@
 ---
 title: 主题
-description: 主题在场景根级定义全局模式、外部主题、7 大抽象 Token 域与全图图元默认样式，供 `$token` 引用与级联样式统一消费。
+description: 主题在场景根级定义全局模式、外部主题、7 大抽象 Token 域、全图默认样式与具名类表，供 `$token` 引用与级联样式统一消费。
 ---
 
-一组图形需要共享视觉语义、全图默认样式或支持明暗模式切换时，可以在场景根级声明全局 `theme`，而不必在每个对象上重复硬编码颜色与尺寸。`theme.tokens` / `theme.dark` 描述图元无关的抽象视觉 Token，`theme.defaults` 定义全图图元默认样式，子树局部覆写交给 `Scope.defaults` 与实例字段。
+一组图形需要共享视觉语义、全图默认样式、具名样式类或支持明暗模式切换时，可以在场景根级声明全局 `theme`，而不必在每个对象上重复硬编码颜色与尺寸。`theme.tokens` / `theme.dark` 描述图元无关的抽象视觉 Token，`theme.defaults` 定义全图默认样式，`theme.classes` 定义可按名称复用的具名类表，子树局部覆写交给 `Scope.defaults`、`class` 与实例字段。
 
 ## 主题与样式
 
@@ -11,14 +11,15 @@ description: 主题在场景根级定义全局模式、外部主题、7 大抽�
 
 <ComponentPreview files="theme-flow" mode="simple" type="flow" />
 
-| 内容              | 职责                                              | 消费者                      |
-| ----------------- | ------------------------------------------------- | --------------------------- |
-| `name`            | 选择外部注册的 `ThemeDefinition`                  | 主题解析器                  |
-| `mode`            | 选择浅色（`light`）或深色（`dark`）               | 主题解析器                  |
-| `tokens` / `dark` | 内联基础 Token 与暗色模式覆写                     | 主题解析器                  |
-| `defaults`        | 全图图元默认样式（与 `Scope.defaults` 共用结构）  | 主题解析器与样式级联        |
-| `CanonicalTheme`  | 解析并冻结后的 7 大抽象 Token 域与全图 `defaults` | `$token` 解析器、图元与组合 |
-| 图元样式          | 明确填充、描边、间距等                            | renderer                    |
+| 内容              | 职责                                                           | 消费者                      |
+| ----------------- | -------------------------------------------------------------- | --------------------------- |
+| `name`            | 选择外部注册的 `ThemeDefinition`                               | 主题解析器                  |
+| `mode`            | 选择浅色（`light`）或深色（`dark`）                            | 主题解析器                  |
+| `tokens` / `dark` | 内联基础 Token 与暗色模式覆写                                  | 主题解析器                  |
+| `defaults`        | 全图图元默认样式（与 `Scope.defaults` 共用结构，不含 `reset`） | 主题解析器与样式级联        |
+| `classes`         | 全图具名样式类表（键为合法类名，值与 `defaults` 同构）         | 主题解析器与元素 `class`    |
+| `CanonicalTheme`  | 解析并冻结后的 7 大 Token 域、全图 `defaults` 与具名 `classes` | `$token` 解析器、图元与组合 |
+| 图元样式          | 明确填充、描边、间距等                                         | renderer                    |
 
 ## 7 大抽象 Token 域
 
@@ -40,32 +41,42 @@ Kernel 通过 Core 提供默认中性 Token 基线，支持 `light` 与 `dark` �
 
 主题分为两份不同用途的数据：`IRTheme` 保存在场景根级 `IRScene.theme`，`CanonicalTheme` 是编译期全局只读的解析结果。
 
-| 数据                  | 字段                                              | 含义                                             |
-| --------------------- | ------------------------------------------------- | ------------------------------------------------ |
-| `IRTheme`             | `name?`、`mode?`、`tokens?`、`dark?`、`defaults?` | 场景根级稀疏主题配置（可 100% JSON 序列化）      |
-| `CanonicalTheme`      | `name?`、`mode`、`tokens`、`defaults`             | 层叠外部定义与内联覆写、展开别名并冻结的只读结果 |
-| `ResolvedThemeTokens` | 7 个完整 Token 域                                 | 供 Core `$token` 物化与上层 Composite 消费       |
+| 数据                  | 字段                                                          | 含义                                             |
+| --------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| `IRTheme`             | `name?`、`mode?`、`tokens?`、`dark?`、`defaults?`、`classes?` | 场景根级稀疏主题配置（可 100% JSON 序列化）      |
+| `CanonicalTheme`      | `name?`、`mode`、`tokens`、`defaults`、`classes`              | 层叠外部定义与内联覆写、展开别名并冻结的只读结果 |
+| `ResolvedThemeTokens` | 7 个完整 Token 域                                             | 供 Core `$token` 物化与上层 Composite 消费       |
 
 ```text
 IRTheme
   name?: string
   mode?: 'light' | 'dark'
-  tokens?: IRThemeTokens     // 类似 :root 基础覆写
-  dark?: IRThemeTokens       // 仅 mode === 'dark' 时生效的 .dark 覆写
-  defaults?: IRStyleDefaults // 全图图元默认样式（Token 驱动内置基线之上覆写）
+  tokens?: IRThemeTokens            // 类似 :root 基础覆写
+  dark?: IRThemeTokens              // 仅 mode === 'dark' 时生效的 .dark 覆写
+  defaults?: IRStyleDefaults        // 全图图元与复合组件默认样式（不含 reset）
+  classes?: Record<string, IRStyleDefaults> // 全图具名样式类表
 
 CanonicalTheme
   name?: string
   mode: 'light' | 'dark'
   tokens: ResolvedThemeTokens
   defaults: MergedStyleDefaults
+  classes: Readonly<Record<string, MergedStyleDefaults>>
 ```
 
-层叠优先级与 CSS `:root` / `.dark` 同构：Token 按 `builtin[mode]` → `external.tokens` →（暗色时 `external.dark`）→ `inline.tokens` →（暗色时 `inline.dark`）合并；`defaults` 按 `BUILTIN_DEFAULTS` → `external.defaults` → `inline.defaults` 合并，内联始终高于外部。`tokens.color` 内部支持颜色 Token 别名（在全部层叠完成后展开并做环检测）。`ThemeDefinition` 的 `resolve` 属于运行环境，不进入可持久化 IR。
+层叠优先级与 CSS `:root` / `.dark` 同构：Token 按 `builtin[mode]` → `external.tokens` →（暗色时 `external.dark`）→ `inline.tokens` →（暗色时 `inline.dark`）合并；`defaults` 按 `BUILTIN_DEFAULTS` → `external.defaults` → `inline.defaults` 合并；`classes` 按类名合并外部与内联两层（Core 通道逐字段叠加，同键复合组件默认通道按层有序保留），内联始终高于外部。`tokens.color` 内部支持颜色 Token 别名（在全部层叠完成后展开并做环检测）。`ThemeDefinition` 的 `resolve` 属于运行环境，不进入可持久化 IR。
+
+## 具名类与复合组件默认通道
+
+`theme.classes` 把多组常用视觉样式收口为结构化类表，每个类体与 `theme.defaults` 共用同一份 `IRStyleDefaults`（底层对应 `StyleDefaultsSchema`：支持 `style`、`position`、`node`、`path` 与可选 `"namespace:type"` 复合组件默认通道，例如 `'example:card': { fill: '$color.background.surface' }`，且禁止 `reset`）。
+
+- **元素声明与级联顺序**：`Node`、`Path`、`Scope` 与 `Composite` 支持 `class?: string | Array<string>`（React Kernel 图元 JSX 使用 `className`，Tier 2 React 组件按各自适配器约定映射至 `IRComposite.class`；`Coordinate` 不支持）。完整级联顺序为：`外部主题` → `内联 theme` → `外层 Scope（class → defaults）` → `内层 Scope（reset → class → defaults）` → `元素自身 class（按数组从左到右叠加）` → `实例显式字段`。
+- **类名约束与宽松定位**：类名不能为空白，禁止包含空白字符、`.`、`$` 及保留键 `"__proto__"`（多类请传数组 `["card", "accent"]`）。未在 `theme.classes` 中声明的合法类名不会报错——样式查表跳过，但名称仍作为语义标签去重保留在输出图元的 `classes` 字段（`ScenePrimitiveBase.classes`）上，且绝不透传到 SVG DOM `class` 属性，供业务查询与水合定位使用。
+- **作用域与复合组件语义**：`Scope.class` 命中 `theme.classes` 后的样式并入当前 `scopeDefaults` 向后代传递，但语义标签仅归属该 `Scope` 自身输出的分组图元（`GroupPrimitive.classes`），不复制给子节点；平时无内容的空 `Scope` 会被裁掉，而带有 `class` 标签的空 `Scope` 会保留分组以维持语义定位。复合组件按需通过 `CompositeDefinition.defaultsSchema` 声明开放字段后，即可在 `theme.defaults`、`theme.classes[name]` 与 `Scope.defaults` 中使用 `"namespace:type"` 同级通道传递稀疏覆写，由回调通过 `context.compositeDefaults` 按由外到内顺序消费、`context.classes` 读取自身语义标签。
 
 ## 全局作用域与局部默认
 
-`IRScene.theme` 是整张图的唯一全局主题与全图默认样式入口；`IRScope` 不再承载局部 `theme`。局部样式复用与覆盖统一通过 `IRScope.defaults` 完成，它与 `IRTheme.defaults` 共用 `StyleDefaultsSchema`（额外提供 `reset` 屏障，只清空外层 Scope 累积的覆写并回落到 `theme.defaults`）。`defaults` 与实例字段中均支持直接引用 `$token`，在级联完成后再结合全局 `CanonicalTheme.tokens` 物化为确定值（字面量与 `$token` 平权覆盖）。
+`IRScene.theme` 是整张图的唯一全局主题、全图默认样式与具名类表入口；`IRScope` 不承载局部 `theme`。局部样式复用与覆盖统一通过 `IRScope.defaults` 与 `IRScope.class` 完成，`IRScope.defaults` 与 `IRTheme.defaults` 共用 `IRStyleDefaults` 结构，额外提供 `reset` 屏障（支持 `true` 或列出 `position` / `node` / `path` 与 `"namespace:type"` 复合键，只清空外层 Scope 累积的覆写并回落到 `theme.defaults`）。`defaults`、`classes` 与实例字段中均支持直接引用 `$token`，在级联完成后再结合全局 `CanonicalTheme.tokens` 物化为确定值（字面量与 `$token` 平权覆盖）。
 
 ## 延伸阅读
 

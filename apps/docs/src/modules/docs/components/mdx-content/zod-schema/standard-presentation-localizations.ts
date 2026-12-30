@@ -26,6 +26,7 @@ export const GridSchemaZhLocalization = {
     line: '关闭、共享或按方向独立配置格线',
     border: '可选的外扩边框及其绘制顺序',
     id: '可选引用身份',
+    class: '可选语义类名或有序类名数组；命中 theme.classes 时叠加样式，未定义类名保留为语义标签',
     key: '同级子项的协调身份',
     animations: '作用于整个作用域的声明式动画',
     boundingShape: '作用域的合成引用边界形状',

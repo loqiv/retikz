@@ -157,9 +157,9 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 全图默认值统一通过场景主题的 `theme.defaults` 配置，React、Vanilla 和 IR 共用同一份 `IRStyleDefaults` 结构：React 传入 `<Layout theme={{ defaults }}>`，Vanilla 在 `scene({ theme: { defaults } })` 中声明，IR 直接写在 `IRScene.theme.defaults`。子树局部覆盖则使用 [Scope](/kernel/components/scope/usage) 的 `defaults`。
 
-| 属性             | 类型              | 描述                                                                           |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------ |
-| `theme.defaults` | `IRStyleDefaults` | 设置全图共享样式（`style`）与图元通道默认（`node` / `path`，含标签/箭头/标记） |
+| 属性             | 类型              | 描述                                                                                                                                  |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme.defaults` | `IRStyleDefaults` | 设置全图共享样式（`style`）、定位与图元通道默认（`position` / `node` / `path`，含标签/箭头/标记）及可选 `namespace:type` 复合默认通道 |
 
 下面三个 Node 和三条 Path（通过 Draw 声明）都没有局部样式。调整 `theme.defaults.style` 的描边与不透明度，观察所有图元一起变化；`theme.defaults.node` 的填充和内边距只作用于节点。示例的蓝色、线宽与内边距为演示设置，不是库的默认值。
 
@@ -173,7 +173,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 主题配置
 
-`theme` 在场景根级统一配置主题名（`name`）、明暗模式（`mode`）、抽象 Token 覆写（`tokens` / `dark`）与全图图元默认样式（`defaults`）。内置默认样式由 Token 驱动并随明暗模式自适应，后代普通图元与 Composite（复合组件）都会按级联规则消费它们。在面板中切换主题名与明暗模式，观察同一卡片的颜色变化；卡片的位置和尺寸保持不变。
+`theme` 在场景根级统一配置主题名（`name`）、明暗模式（`mode`）、抽象 Token 覆写（`tokens` / `dark`）、全图默认样式（`defaults`）与具名样式类表（`classes`）。内置默认样式由 Token 驱动并随明暗模式自适应，后代普通图元与 Composite（复合组件）都会按级联规则消费它们。在面板中切换主题名与明暗模式，观察同一卡片的颜色变化；卡片的位置和尺寸保持不变。
 
 <ComponentPreview
   files={['theme-inheritance', 'theme-inheritance.preview.tsx', 'theme-card.ts']}
@@ -222,7 +222,7 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
 - **异步来源的数据**：在容器外等待数据就绪后再传入声明，独立组件、嵌入组件与 SSR 使用相同写法，无需为 Layout 额外配置；见[领域数据计算](/viz/data/transform/computation)。
 - **输入二选一**：传入 `ir`，或通过 `children` 声明图元，不能同时提供或同时省略。空 JSX 场景可写作 `<Layout>{null}</Layout>`。
 - **全图默认值与局部覆盖**：全图默认值通过 `theme.defaults` 配置，在 JSX 与 `ir` 两种输入下统一生效；需要局部命名空间或局部样式覆写时使用显式 `<Scope>`。
-- **样式作用范围**：`Layout.style` 始终设置宿主 CSS；图元全图默认样式使用 `theme.defaults.style`。
+- **样式与类名作用范围**：`Layout.style` 与 `Layout.className` 始终作用于宿主 `<svg>` / `<canvas>` 的 DOM 样式与 CSS 类；图元全图默认样式使用 `theme.defaults.style`，图元上的 `className`（IR 中为 `class`）仅用于 Retikz `theme.classes` 与语义标签，不写入 SVG DOM。
 
 ## 相关属性
 
@@ -269,7 +269,7 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
       kind: 'property',
       type: 'IRTheme',
       description:
-        '在场景根配置主题名（`name`）、明暗模式（`mode`）、抽象 Token 覆写（`tokens` / `dark`）与全图默认样式（`defaults`）。',
+        '在场景根配置主题名（`name`）、明暗模式（`mode`）、抽象 Token 覆写（`tokens` / `dark`）、全图默认样式（`defaults`）与具名类表（`classes`）。',
     },
     {
       name: 'compile',

@@ -161,9 +161,9 @@ Use `viewBox` only for fixed framing or clipping. Ordinary figures keep automati
 
 Whole-figure defaults are configured through the scene theme's `theme.defaults`, sharing the same `IRStyleDefaults` contract across React (`<Layout theme={{ defaults }}>`), Vanilla (`scene({ theme: { defaults } })`), and IR (`IRScene.theme.defaults`). Use an explicit [Scope](/kernel/components/scope/usage) for subtree-local overrides.
 
-| Property         | Type              | Description                                                                                             |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `theme.defaults` | `IRStyleDefaults` | Sets scene-wide shared styles (`style`) and primitive channel defaults (`node` / `path`, labels, marks) |
+| Property         | Type              | Description                                                                                                                                                                       |
+| ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme.defaults` | `IRStyleDefaults` | Sets scene-wide shared styles (`style`), positioning and primitive defaults (`position` / `node` / `path`, labels, arrows, marks), and opt-in `namespace:type` composite defaults |
 
 The three Nodes and three Paths (declared with Draw) have no local styles. Change the stroke and opacity in `theme.defaults.style` to update every primitive; fill and padding in `theme.defaults.node` affect only the nodes. The blue color, stroke width, and padding are chosen for this demo, not library defaults.
 
@@ -177,7 +177,7 @@ The three Nodes and three Paths (declared with Draw) have no local styles. Chang
 
 ### Theme configuration
 
-`theme` configures the scene-root theme name (`name`), color mode (`mode`), abstract token overrides (`tokens` / `dark`), and scene-wide primitive defaults (`defaults`). Built-in defaults are token-driven and adapt to light and dark modes, consumed by both ordinary primitives and Composites. Switch the theme name and color mode in the panel to observe color changes on the same card; its position and dimensions stay fixed.
+`theme` configures the scene-root theme name (`name`), color mode (`mode`), abstract token overrides (`tokens` / `dark`), scene-wide defaults (`defaults`), and named style classes (`classes`). Built-in defaults are token-driven and adapt to light and dark modes, consumed by both ordinary primitives and Composites. Switch the theme name and color mode in the panel to observe color changes on the same card; its position and dimensions stay fixed.
 
 <ComponentPreview
   files={['theme-inheritance', 'theme-inheritance.preview.tsx', 'theme-card.ts']}
@@ -226,7 +226,7 @@ If replacing the input fails, the last successful result stays visible. Both mod
 - **Asynchronous data sources**: Await external data outside the container before passing declarations; standalone components, embedded components, and SSR follow the same pattern without special Layout options. See [domain data computation](/viz/data/transform/computation).
 - **Choose one input**: Supply either `ir` or JSX `children`, never both or neither. Use `<Layout>{null}</Layout>` for an empty JSX scene.
 - **Whole-figure defaults and local overrides**: Configure scene-wide defaults via `theme.defaults` consistently in both JSX and `ir` modes; use an explicit `<Scope>` for subtree-local overrides or namespaces.
-- **Style scope**: `Layout.style` always sets host CSS; use `theme.defaults.style` for scene-wide primitive styles.
+- **Style and class scope**: `Layout.style` and `Layout.className` always target the host `<svg>` / `<canvas>` DOM element; use `theme.defaults.style` for scene-wide primitive styles, while `className` on primitives (`class` in IR) targets Retikz `theme.classes` and semantic tags without writing to SVG DOM `class`.
 
 ## Related props
 
@@ -275,7 +275,7 @@ The most common props on this page are listed below. See the [API Reference](/ke
       kind: 'property',
       type: 'IRTheme',
       description:
-        'Configures the root theme `name`, `mode`, abstract token overrides (`tokens` / `dark`), and scene-wide primitive `defaults`.',
+        'Configures the root theme `name`, `mode`, abstract token overrides (`tokens` / `dark`), scene-wide `defaults`, and named style `classes`.',
     },
     {
       name: 'compile',

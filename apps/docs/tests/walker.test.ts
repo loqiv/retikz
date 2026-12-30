@@ -301,7 +301,7 @@ describe('walker — 顶级条目+对象+可选+约束', () => {
     if (r.kind !== 'object') throw new Error('expected object');
 
     expect(r.description).toMatch(/theme/i);
-    expect(r.fields.map(field => field.name)).toEqual(['name', 'mode', 'tokens', 'dark', 'defaults']);
+    expect(r.fields.map(field => field.name)).toEqual(['name', 'mode', 'tokens', 'dark', 'classes', 'defaults']);
   });
 
   it('字段包装器的描述优先于引用 schema 的描述', async () => {

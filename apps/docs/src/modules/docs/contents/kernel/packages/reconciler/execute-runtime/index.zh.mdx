@@ -205,7 +205,7 @@ type ExecutionCompileContext = {
 
 ### theme：来源、数据结构与注入机制
 
-全局只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={33}>`CanonicalTheme`</ApiSourceLink> 包含可选外部主题名、明暗模式、完整解析后的 7 大抽象 Token 域与已合并的根级默认样式：
+全局只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/contract/theme.ts" startLine={35}>`CanonicalTheme`</ApiSourceLink> 包含可选外部主题名、明暗模式、完整解析后的 7 大抽象 Token 域与已合并的根级默认样式：
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
@@ -216,7 +216,7 @@ type CanonicalTheme = Readonly<{
 }>;
 ```
 
-- **根入口解析**：`createCompileRuntime` 结合根场景声明的 `ir.theme`（`name` / `mode` / `tokens` / `dark` / `defaults`）与共享上下文中的 `themeRegistry`，经 <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={181}>`resolveTheme`</ApiSourceLink> 生成并冻结全局 `ExecutionCompileContext.theme`（未声明时直接复用 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={28}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>）。
+- **根入口解析**：`createCompileRuntime` 结合根场景声明的 `ir.theme`（`name` / `mode` / `tokens` / `dark` / `defaults`）与共享上下文中的 `themeRegistry`，经 <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={190}>`resolveTheme`</ApiSourceLink> 生成并冻结全局 `ExecutionCompileContext.theme`（未声明时直接复用 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={39}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>）。
 - **整树共享与局部 defaults 分工**：`IRScope` 不再承载局部 `theme`，整棵场景树共享同一份冻结的 `runtime.context.theme`；所有叶子节点、路径、动画轨道与复合组件均直接读取该全局主题来物化 `$token` 引用与消费色板，局部样式覆盖统一由 `Scope.defaults` 承担。
 
 <ComponentPreview files="theme-injection" mode="simple" type="flow" />
@@ -349,7 +349,7 @@ type BoundaryStore = {
 
 ## 复合状态：跨试算共享的会话状态
 
-复合状态 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={166}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
+复合状态 <ApiSourceLink label="CompositeCompileState" path="packages/kernel/reconciler/src/execute/runtime/state/composite.ts" startLine={176}>`CompositeCompileState`</ApiSourceLink> 在同一次根编译及其所有子试算间共享，核心字段如下：
 
 ```ts showLineNumbers={false}
 class CompositeCompileState {

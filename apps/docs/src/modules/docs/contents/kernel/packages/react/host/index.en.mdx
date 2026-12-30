@@ -9,7 +9,7 @@ While [JSX Authoring](/kernel/packages/react/authoring) covers how to declare pr
 
 `LayoutProps` combines three groups of props:
 
-- **Scene source (mutually exclusive)**: Pass either `children` (JSX primitives) **or** `ir` (a complete persistent `IRScene`, where `children` is disallowed). Top-level `theme` (global abstract tokens plus scene-wide `defaults`), `viewBox`, `animations`, and `authoring` are also supported (`authoring` carries optional source-provenance metadata, applied only on the JSX branch and stripped during normalization).
+- **Scene source (mutually exclusive)**: Pass either `children` (JSX primitives) **or** `ir` (a complete persistent `IRScene`, where `children` is disallowed). Top-level `theme` (global abstract tokens, scene-wide `defaults`, and named `classes`), `viewBox`, `animations`, and `authoring` are also supported (`authoring` carries optional source-provenance metadata, applied only on the JSX branch and stripped during normalization).
 - **Shared view options** (inherited from `@retikz/vanilla`'s `SceneViewOptions`): `renderer`, `width`, `height`, `idPrefix`, `animate`, `snapshotAt`, `handlers`, `compile`, and `reconciler`.
 - **React host-specific props**:
 
@@ -36,7 +36,7 @@ Wrap an ancestor subtree with the corresponding Provider to share defaults acros
 
 `ThemeProvider` accepts optional sparse `theme` (`IRTheme`) overlays and `themeDefinitions` lists and supports arbitrary nesting:
 
-- **`theme` merge order**: Field-by-field merge from `outer ThemeProvider` → `inner ThemeProvider` → `scene.theme` (`ir.theme`) → `<Layout theme>`. Nested `tokens`, `dark`, and `defaults` merge recursively; unspecified fields continue inheriting from outer layers without mutating `ir`.
+- **`theme` merge order**: Field-by-field merge from `outer ThemeProvider` → `inner ThemeProvider` → `scene.theme` (`ir.theme`) → `<Layout theme>`. This step folds multiple raw `IRTheme` overlays into one inline configuration: `tokens`, `dark`, and Core channels inside both `defaults` and `classes` merge per field, while same-key `"namespace:type"` composite defaults replace wholesale with last-wins precedence (Core `resolveTheme` then layers that final inline config after any external `ThemeDefinition` in order); unspecified fields continue inheriting from outer layers without mutating `ir`.
 - **`themeDefinitions` merge order**: Concatenated in order from `outer ThemeProvider` → `inner ThemeProvider` → `Layout.compile.themeDefinitions`; duplicate name checks are handled uniformly by `@retikz/core`.
 - Use `useTheme()` to read the merged `IRTheme` and `useThemeDefinitions()` to read the merged theme definitions list.
 

@@ -97,6 +97,11 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Default styles for descendant Nodes, Paths, Labels, and Arrows; explicit element values win and `reset` blocks selected outer channels',
   '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
     'Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop',
+  '作用域自身的 Retikz 类名。多类用数组按顺序叠加，子图元只继承样式':
+    'Retikz class name(s) for this Scope. Pass an array to apply multiple classes in order; descendants inherit only styles, not the Scope tag',
+  作用域可按内置通道或复合默认键截断继承:
+    'Scope-local defaults with an inheritance barrier supporting Core channels and `namespace:type` composite keys',
+  由目标组件校验和合并的稀疏视觉覆写: 'Sparse visual overrides validated and merged by the target composite component',
 };
 
 /** 缺少新增中文说明的翻译时阻止生成 */

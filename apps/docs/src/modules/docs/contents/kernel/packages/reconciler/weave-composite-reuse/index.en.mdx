@@ -18,7 +18,7 @@ The table below contrasts Composite caching with basic elements; Composite's ups
 
 ## Instance-Level State Reuse & Whole-Contribution Replay
 
-On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={302}>`WeaveCompositeState`</ApiSourceLink> persists four cross-batch fields: domain-private `memo`, prior output `declarations`, generated-tree `stage`, and complete `contribution`. When a Composite is woken, Weave first attempts a two-phase whole-contribution replay, falling back to recomputation with state carryover only on a miss (dashed edges mark short-circuits or baseline reuse; solid edges mark recomputation):
+On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={305}>`WeaveCompositeState`</ApiSourceLink> persists four cross-batch fields: domain-private `memo`, prior output `declarations`, generated-tree `stage`, and complete `contribution`. When a Composite is woken, Weave first attempts a two-phase whole-contribution replay, falling back to recomputation with state carryover only on a miss (dashed edges mark short-circuits or baseline reuse; solid edges mark recomputation):
 
 <ComponentPreview files="composite-instance-flow" mode="simple" type="flow" />
 

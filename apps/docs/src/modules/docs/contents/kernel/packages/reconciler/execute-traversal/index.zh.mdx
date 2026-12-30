@@ -42,17 +42,17 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ## 嵌套 Scope 的三阶段编排
 
-遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={401}>`visitScope`</ApiSourceLink> 调用 <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={108}>`prepareScopeExecution`</ApiSourceLink> 备好本层的步骤闭包，并按“进入 → 返回 → 退出发布”三阶段（对应下图中六步连续调用）推进。内层完全结束后，父层才继续处理下一个兄弟项：
+遇到 Scope 时，<ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={402}>`visitScope`</ApiSourceLink> 调用 <ApiSourceLink label="prepareScopeExecution" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={108}>`prepareScopeExecution`</ApiSourceLink> 备好本层的步骤闭包，并按“进入 → 返回 → 退出发布”三阶段（对应下图中六步连续调用）推进。内层完全结束后，父层才继续处理下一个兄弟项：
 
 1. **进入**（`prepareScopeExecution` → `children`）：合并父层继承默认值与主题、解析无需包络的前置变换、在父名称帧登记具名 Scope 占位，并在开启 `localNamespace` 时压入局部名称帧，随后递归遍历 `children`。
-2. **返回**（`compileScope` → `project` → `paths`）：将收集到的子布局交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={73}>`compileScope`</ApiSourceLink> 计算包络与最终变换；接着 `project` 补插后置变换并升级具名占位，`paths` 在退出名称帧前求值并回填本层待处理路径，同时把占位贡献与经本层变换后的 `alignmentGuides` 汇总给父帧。
+2. **返回**（`compileScope` → `project` → `paths`）：将收集到的子布局交给 Core 的 <ApiSourceLink label="compileScope" path="packages/kernel/core/src/compile/scope/compile.ts" startLine={74}>`compileScope`</ApiSourceLink> 计算包络与最终变换；接着 `project` 补插后置变换并升级具名占位，`paths` 在退出名称帧前求值并回填本层待处理路径，同时把占位贡献与经本层变换后的 `alignmentGuides` 汇总给父帧。
 3. **退出与发布**（`dispose` → `publish`）：`finally` 中的 `dispose` 退出作用域并弹出局部名称帧，保证中途抛错也不破坏栈平衡；正常结束后 `publish` 绑定分组动画、发射 `GroupPrimitive` 并把可见边界投影汇入父层。
 
 <ComponentPreview files="scope-visit" mode="simple" type="flow" />
 
 ### 样式继承与主题派生
 
-进入子 Scope 时，执行器将父帧的 <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={17}>`CanonicalScopeInheritance`</ApiSourceLink>（含节点/路径分组的 `defaults` 与当前生效 `theme`）交由 Core 与本层配置合并，生成子帧的 `context.inheritance`。
+进入子 Scope 时，执行器将父帧的 <ApiSourceLink label="CanonicalScopeInheritance" path="packages/kernel/core/src/resolve/scope/types.ts" startLine={18}>`CanonicalScopeInheritance`</ApiSourceLink>（含节点/路径分组的 `defaults` 与当前生效 `theme`）交由 Core 与本层配置合并，生成子帧的 `context.inheritance`。
 
 下图对照外层与内层两个执行帧：外层 `I₁` 把节点默认填充设为蓝色；内层仅覆盖节点填充为红色，因此子帧引用新的继承对象 `I₂`，而主题仍共享同一个对象 `T`。退出内层后父帧依然持有 `I₁`；若内层未覆盖任何默认值或主题，直接复用 `I₁`。
 
@@ -94,7 +94,7 @@ description: 追踪 Reconciler 如何自上而下分发嵌套 Scope 与三类叶
 
 ### 分组发射与空分组省略
 
-离开作用域后，发布阶段先按 <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={20}>`shouldEmitScopeGroup`</ApiSourceLink> 判断是否保留分组：既无子图元、又无变换、无 `id` 且无裁剪（`clipRef`）的空匿名分组会直接省略，跳过动画解析与分组输出；需要保留时，依次经 <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={67}>`bindScopeOutputAnimations`</ApiSourceLink> 绑定分组级动画、由 <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={28}>`emitScopeGroup`</ApiSourceLink> 按 `zIndex` 对本层子图元做稳定排序并封装为 `GroupPrimitive` 写入父帧，最后经 `projectScopeOutputBounds` 把本层可见边界（含裁剪范围与阴影）汇入父帧 `bounds`：
+离开作用域后，发布阶段先按 <ApiSourceLink label="shouldEmitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={19}>`shouldEmitScopeGroup`</ApiSourceLink> 判断是否保留分组：既无子图元、又无变换、无 `id` 且无裁剪（`clipRef`）的空匿名分组会直接省略，跳过动画解析与分组输出；需要保留时，依次经 <ApiSourceLink label="bindScopeOutputAnimations" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={61}>`bindScopeOutputAnimations`</ApiSourceLink> 绑定分组级动画、由 <ApiSourceLink label="emitScopeGroup" path="packages/kernel/reconciler/src/execute/traverse/scope/group.ts" startLine={30}>`emitScopeGroup`</ApiSourceLink> 按 `zIndex` 对本层子图元做稳定排序并封装为 `GroupPrimitive` 写入父帧，最后经 `projectScopeOutputBounds` 把本层可见边界（含裁剪范围与阴影）汇入父帧 `bounds`：
 
 <ComponentPreview files="scope-group-emit" mode="simple" type="flow" />
 

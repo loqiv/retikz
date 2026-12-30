@@ -225,6 +225,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Built-in shape provider definitions; circle and diamond are IR shape presets without separate provider keys',
   '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
     'Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop',
+  '节点的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM':
+    'Retikz class name(s) for the node. Pass an array to apply multiple classes in order; never written to the DOM',
 };
 
 /** 新增中文说明缺译时阻止生成 */
