@@ -10,7 +10,7 @@ export * from './schemas';
 export {
   FlowDirection,
   FlowEdgeDirection,
-  FlowEndpointOverlap,
+  FlowEndpointOverlapPolicy,
   FlowLayoutAlignment,
   FlowPlacementKind,
   FlowRoutingKind,

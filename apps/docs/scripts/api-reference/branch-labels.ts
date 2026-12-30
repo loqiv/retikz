@@ -594,7 +594,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'symmetric', field: 'bendAngle', type: 'number', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
     { value: 'tangent', field: 'outAngle', type: 'number', label: { zh: '切线弯曲', en: 'Tangent bend' } },
   ],
-  '@retikz/link#FlowLayoutRouting': [
+  '@retikz/link#CanonicalFlowRouting': [
     { value: 'smooth', field: 'kind', type: "'smooth'", label: { zh: '过点曲线', en: 'Through-point curve' } },
     { value: 'curve', field: 'kind', type: "'curve'", label: { zh: '二次贝塞尔', en: 'Quadratic Bezier' } },
     {

@@ -1772,7 +1772,7 @@ export type FlowEdgesProps = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const flowDiagram: (input: FlowDiagramOptions) => InputEmbed<FlowDiagramOptions>;
+export declare const flowDiagram: (options: FlowDiagramOptions) => InputEmbed<FlowDiagramOptions>;
 
 export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions;
 ```
@@ -2089,7 +2089,7 @@ Layout endpoint result containing only identity and the resolved anchor.
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowLayoutEndpoint"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={409}>FlowLayoutEndpoint</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFlowEndpoint"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={409}>CanonicalFlowEndpoint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2111,7 +2111,7 @@ Layout endpoint result containing only identity and the resolved anchor.
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type FlowLayoutEndpoint = Readonly<{
+export type CanonicalFlowEndpoint = Readonly<{
   id: string;
   overlap: 'allow' | 'separate';
   side?: Side;
@@ -2180,9 +2180,9 @@ export type FlowLayoutLabelPlacement = Readonly<Omit<IRPathLabel, 'text' | 'text
 | `readonly direction`       | `FlowEdgeDirection`        | —       | Resolved semantic arrow direction                                                      |
 | `readonly labelPlacement?` | `FlowLayoutLabelPlacement` | —       | Geometry placement options for complete label objects; omitted for compact text labels |
 | `readonly labelSize?`      | `FlowLayoutSize`           | —       | Measured relation label dimensions; omitted without a label                            |
-| `readonly routing`         | `FlowLayoutRouting`        | —       | Effective routing configuration with resolved parameters                               |
-| `readonly source`          | `FlowLayoutEndpoint`       | —       | Connection constraints for the source node or group                                    |
-| `readonly target`          | `FlowLayoutEndpoint`       | —       | Connection constraints for the target node or group                                    |
+| `readonly routing`         | `CanonicalFlowRouting`     | —       | Effective routing configuration with resolved parameters                               |
+| `readonly source`          | `CanonicalFlowEndpoint`    | —       | Connection constraints for the source node or group                                    |
+| `readonly target`          | `CanonicalFlowEndpoint`    | —       | Connection constraints for the target node or group                                    |
 
 </ApiTable>
 
@@ -2192,10 +2192,10 @@ export type FlowLayoutLabelPlacement = Readonly<Omit<IRPathLabel, 'text' | 'text
 
 ```ts
 export type InputFlowLayoutEdge = Readonly<{
-  source: FlowLayoutEndpoint;
-  target: FlowLayoutEndpoint;
+  source: CanonicalFlowEndpoint;
+  target: CanonicalFlowEndpoint;
   direction: FlowEdgeDirection;
-  routing: FlowLayoutRouting;
+  routing: CanonicalFlowRouting;
   labelSize?: FlowLayoutSize;
   labelPlacement?: FlowLayoutLabelPlacement;
 }>;
@@ -2387,10 +2387,10 @@ export type FlowLayoutRoute =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowLayoutRouting"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={116}>FlowLayoutRouting</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalFlowRouting"} path={"packages/diagram/link/src/flow/contract/layout/types.ts"} startLine={116}>CanonicalFlowRouting</ApiSourceLink>
 
 ```ts
-export type FlowLayoutRouting =
+export type CanonicalFlowRouting =
   | FlowSmoothRouting
   | FlowBezierRouting
   | Readonly<{

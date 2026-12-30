@@ -1,3 +1,4 @@
+import { resolveLaneDefinitionOptions } from '../../_lane';
 import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import type { BranchDiagramDefinitionOptions, BranchLayoutCatalogEntry, BranchLayoutDefinition } from '../contract';
 import { lanesBranchLayoutDefinition } from './lanes';
@@ -50,14 +51,14 @@ const resolveBranchLayoutRegistry = (
   return { registry, definition };
 };
 
-/** 合并多处贡献的 Branch 布局与主题选项，校验注册表唯一性并选定默认布局定义。默认布局冲突、同名定义冲突或默认布局未注册时抛出 `RetikzLaneError` */
+/** 合并 Branch 布局与主题选项，选定默认布局定义并构建 Lane 主题注册表。默认布局冲突、同名定义冲突或默认布局未注册时抛出 `RetikzLaneError` */
 export const resolveBranchDefinitionOptions = (optionSets: ReadonlyArray<BranchDiagramDefinitionOptions>) => {
   const { definition } = resolveBranchLayoutRegistry(optionSets);
-  const options: BranchDiagramDefinitionOptions = {
+  const registries = resolveLaneDefinitionOptions({
     laneThemeDefinitions: [...new Set(optionSets.flatMap(value => value.laneThemeDefinitions ?? []))],
-  };
+  });
 
-  return { definition, options };
+  return { definition, registries };
 };
 
 /**

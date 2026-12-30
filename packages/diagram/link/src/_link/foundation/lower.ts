@@ -7,7 +7,7 @@ import { createSurface } from '@retikz/standard/presentation';
 
 import type { CanonicalLinkTextAppearance } from '../theme';
 import { mergeLinkPresentationTextAppearance } from '../theme';
-import type { LinkFoundationResolution } from './resolve';
+import type { CanonicalLinkFoundation } from './resolve';
 
 const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRFlexLayoutItem => ({
   kind: 'flex',
@@ -47,9 +47,9 @@ const createLinkPresentationTextNode = (text: IRTextBlock, appearance: Canonical
 });
 
 /** 组装标题与说明区域，并通过 `defaults.reset` 隔离外层 Node 默认样式 */
-const headingContent = (resolution: LinkFoundationResolution): IRScope | undefined => {
-  const title = resolution.presentation?.title;
-  const description = resolution.presentation?.description;
+const headingContent = (foundation: CanonicalLinkFoundation): IRScope | undefined => {
+  const title = foundation.presentation?.title;
+  const description = foundation.presentation?.description;
 
   let child: IRChild;
   if (title === undefined) {
@@ -57,25 +57,25 @@ const headingContent = (resolution: LinkFoundationResolution): IRScope | undefin
 
     child = createLinkPresentationTextNode(
       description.text,
-      mergeLinkPresentationTextAppearance(description, resolution.presentationAppearance.description),
+      mergeLinkPresentationTextAppearance(description, foundation.presentationAppearance.description),
     );
   } else if (description === undefined) {
     child = createLinkPresentationTextNode(
       title.text,
-      mergeLinkPresentationTextAppearance(title, resolution.presentationAppearance.title),
+      mergeLinkPresentationTextAppearance(title, foundation.presentationAppearance.title),
     );
   } else {
     const titleNode = createLinkPresentationTextNode(
       title.text,
-      mergeLinkPresentationTextAppearance(title, resolution.presentationAppearance.title),
+      mergeLinkPresentationTextAppearance(title, foundation.presentationAppearance.title),
     );
     const descriptionNode = createLinkPresentationTextNode(
       description.text,
-      mergeLinkPresentationTextAppearance(description, resolution.presentationAppearance.description),
+      mergeLinkPresentationTextAppearance(description, foundation.presentationAppearance.description),
     );
     child = createFlexLayout({
       direction: FlexLayoutDirection.Column,
-      gap: resolution.frame.titleDescriptionGap,
+      gap: foundation.frame.titleDescriptionGap,
       alignItems: LayoutAlignment.Stretch,
       children: [flexItem('title', titleNode), flexItem('description', descriptionNode)],
     });
@@ -89,44 +89,44 @@ const headingContent = (resolution: LinkFoundationResolution): IRScope | undefin
 };
 
 /** 按 `legendPosition` 与 `legendAlign` 组合主绘图区与可选图例 */
-const mainContent = (resolution: LinkFoundationResolution, drawingChild: IRChild): IRChild => {
-  const legend = resolution.presentation?.legend;
+const mainContent = (foundation: CanonicalLinkFoundation, drawingChild: IRChild): IRChild => {
+  const legend = foundation.presentation?.legend;
   if (legend === undefined) return drawingChild;
 
-  const side = resolution.frame.legendPosition;
+  const side = foundation.frame.legendPosition;
   const direction = side === Side.Top || side === Side.Bottom ? FlexLayoutDirection.Column : FlexLayoutDirection.Row;
-  const legendItem = flexItem('legend', legend, resolution.frame.legendAlign);
+  const legendItem = flexItem('legend', legend, foundation.frame.legendAlign);
   const drawingItem = flexItem('drawing', drawingChild, LayoutAlignment.Stretch);
   const legendFirst = side === Side.Top || side === Side.Left;
 
   return createFlexLayout({
     direction,
-    gap: resolution.frame.drawingLegendGap,
+    gap: foundation.frame.drawingLegendGap,
     alignItems: LayoutAlignment.Stretch,
     children: legendFirst ? [legendItem, drawingItem] : [drawingItem, legendItem],
   });
 };
 
 /** 将已解析的 Diagram 外框、标题区、图例与主绘图区组合下沉为单个 Standard `Surface` */
-export const lowerLinkFoundation = (resolution: LinkFoundationResolution, drawingChild: IRChild): IRSurface => {
-  const heading = headingContent(resolution);
-  const main = mainContent(resolution, drawingChild);
+export const lowerLinkFoundation = (foundation: CanonicalLinkFoundation, drawingChild: IRChild): IRSurface => {
+  const heading = headingContent(foundation);
+  const main = mainContent(foundation, drawingChild);
   const child =
     heading === undefined
       ? main
       : createFlexLayout({
           direction: FlexLayoutDirection.Column,
-          gap: resolution.frame.headingMainGap,
+          gap: foundation.frame.headingMainGap,
           alignItems: LayoutAlignment.Stretch,
           children: [flexItem('heading', heading), flexItem('main', main)],
         });
 
   return createSurface({
     child,
-    padding: resolution.frame.padding,
-    overflow: resolution.frame.overflow,
-    cornerRadius: resolution.frame.cornerRadius,
-    ...(resolution.frame.background === undefined ? {} : { background: resolution.frame.background }),
-    ...(resolution.frame.border === undefined ? {} : { border: resolution.frame.border }),
+    padding: foundation.frame.padding,
+    overflow: foundation.frame.overflow,
+    cornerRadius: foundation.frame.cornerRadius,
+    ...(foundation.frame.background === undefined ? {} : { background: foundation.frame.background }),
+    ...(foundation.frame.border === undefined ? {} : { border: foundation.frame.border }),
   });
 };

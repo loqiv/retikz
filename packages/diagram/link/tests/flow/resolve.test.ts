@@ -2,7 +2,7 @@ import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
-import { FlowDiagramSchema } from '../../src/flow';
+import { FlowDiagramSchema, FlowEndpointOverlapPolicy } from '../../src/flow';
 import { resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
 
@@ -72,6 +72,38 @@ describe('Flow Source 解析', () => {
     expect(resolved.edges[1]?.style).toMatchObject({ color: 'darkorange', strokeWidth: 2 });
   });
 
+  it('保留原始边，仅在规范端点上合并同侧落点策略', () => {
+    const { Allow, Separate } = FlowEndpointOverlapPolicy;
+    const resolved = resolve({
+      ...singleEntityFlow,
+      defaultFlow: { edge: { source: { overlap: Separate }, target: { overlap: Separate } } },
+      edges: [{ source: 'entity', target: { id: 'entity', side: 'left', overlap: Allow } }],
+    });
+    const edge = resolved.edges[0];
+    expect(edge.source).toBe(resolved.source.edges?.[0]);
+    expect(edge.sourceEndpoint).toEqual({ id: 'entity', overlap: Separate });
+    expect(edge.targetEndpoint).toEqual({ id: 'entity', side: 'left', overlap: Allow });
+  });
+
+  it('嵌套分组重置节点默认值时保留兄弟节点和根级节点各自的作用域', () => {
+    const resolved = resolve({
+      namespace: 'link',
+      type: 'flow',
+      defaultFlow: { node: { style: { color: 'blue' } } },
+      nodes: ['inner', 'sibling', 'root'].map(id => ({ id, text: id })),
+      groups: [
+        { id: 'outer', defaults: { node: { style: { color: 'red' } } }, children: ['reset', 'sibling'] },
+        { id: 'reset', defaults: { reset: ['node'] }, children: ['inner'] },
+      ],
+      children: ['outer', 'root'],
+    });
+    expect(resolved.elements).toMatchObject([
+      { elements: [{ elements: [{ id: 'inner' }] }, { id: 'sibling', style: { color: 'red' } }] },
+      { id: 'root', style: { color: 'blue' } },
+    ]);
+    expect(resolved.elements[0]).not.toHaveProperty('elements[0].elements[0].style.color');
+  });
+
   it('根据所属模块的 children 顺序及目录路径重建唯一递归 Canonical 树', () => {
     const resolved = resolve({
       namespace: 'link',
@@ -99,7 +131,9 @@ describe('Flow Source 解析', () => {
     });
     expect(resolved.edges[0]).toMatchObject({
       direction: 'forward',
-      source: { source: { id: 'entity' }, target: { id: 'target' } },
+      source: { source: 'entity', target: 'target' },
+      sourceEndpoint: { id: 'entity', overlap: 'allow' },
+      targetEndpoint: { id: 'target', overlap: 'allow' },
       path: ['edges', 0],
     });
   });
@@ -310,7 +344,7 @@ describe('Flow Source 解析', () => {
       ],
     });
 
-    expect(resolved.edges.map(relation => [relation.source.source.id, relation.source.target.id])).toEqual([
+    expect(resolved.edges.map(relation => [relation.sourceEndpoint.id, relation.targetEndpoint.id])).toEqual([
       ['a', 'a'],
       ['a', 'b'],
       ['a', 'b'],
