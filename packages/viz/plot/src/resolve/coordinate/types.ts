@@ -80,7 +80,7 @@ export type CoordinateFrameResolution = {
   plotArea: BoundsRect;
   /** 应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
-  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 */
+  /** 可选的单轴与网格投影能力；省略单轴投影时使用通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影 */
   guides?: CoordinateGuideCapability;
   /** 由 `CoordinateDefinition` 单源派生的独立投影校验与伴生通道绑定（不污染运行时 `CoordinateFrame`） */
   projection: CoordinateProjectionBinding;

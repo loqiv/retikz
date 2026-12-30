@@ -1,7 +1,7 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, CoordinateRoleCapability, PositionScale, TickSet } from '../../../contract';
+import type { CoordinateFrame, CoordinateRoleCapability, TickSet } from '../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../schemas';
 
 type RequiredCartesianRoleCapability = Required<CoordinateRoleCapability>;
@@ -71,23 +71,3 @@ export type Cartesian1DCoordinateFrame = CoordinateFrame & {
   origin: Position;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };
-
-/** 二维笛卡尔坐标轴布局上下文（provider 内部使用） */
-export type CartesianGuideContext = Readonly<{
-  textMeasurer: TextBlockMeasurer;
-  plotArea: BoundsRect;
-  projectX: PositionScale;
-  projectY: PositionScale;
-  xTicks: TickSet;
-  yTicks: TickSet;
-  fontSize: number;
-  labelGap?: number;
-}>;
-
-/** 一维笛卡尔坐标轴布局上下文（provider 内部使用） */
-export type Cartesian1DGuideContext = Readonly<{
-  textMeasurer: TextBlockMeasurer;
-  xTicks: TickSet;
-  fontSize: number;
-  labelGap?: number;
-}>;

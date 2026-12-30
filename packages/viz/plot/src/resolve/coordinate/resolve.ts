@@ -452,15 +452,15 @@ const collectPaddingConstraints = (
       const [lowerScreenExtent, upperScreenExtent] = ((): readonly [number, number] => {
         if (target.screenOffset === undefined) return [radius, radius];
         const [dx, dy] = target.screenOffset;
-        const unitNormal =
+        const normal =
           effectiveMapped == null ? null : (paddingFrame.roles[role]?.boundaryNormalAt?.(effectiveMapped) ?? null);
-        if (unitNormal === null) {
+        if (normal === null) {
           const isotropic = radius + Math.hypot(dx, dy);
           return [isotropic, isotropic];
         }
         const rangeIncreasing = currentRange === undefined ? true : currentRange[1] >= currentRange[0];
-        const upperNormalX = rangeIncreasing ? unitNormal[0] : -unitNormal[0];
-        const upperNormalY = rangeIncreasing ? unitNormal[1] : -unitNormal[1];
+        const upperNormalX = rangeIncreasing ? normal[0] : -normal[0];
+        const upperNormalY = rangeIncreasing ? normal[1] : -normal[1];
         const projected = dx * upperNormalX + dy * upperNormalY;
         return [Math.max(0, radius - projected), Math.max(0, radius + projected)];
       })();
@@ -743,7 +743,7 @@ export const resolveCoordinateFrame = (
     provisionalDisplayScales[role] = displayScale;
   }
 
-  const preLayoutAxes =
+  const provisionalAxes =
     axisGuides.length === 0 ? [] : resolveCoordinateAxisInputs(provisionalDisplayScales, axisGuides, axisTicksByRole);
 
   const layout = coordinateDefinition.layout(parsedCoordinateOperation as never, {
@@ -754,7 +754,7 @@ export const resolveCoordinateFrame = (
     reserve,
     ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
     scales: provisionalDisplayScales,
-    axes: preLayoutAxes,
+    axes: provisionalAxes,
     textMeasurer,
   });
 
@@ -857,10 +857,10 @@ export const resolveCoordinateFrame = (
     guidesDef === undefined
       ? undefined
       : {
-          ...(guidesDef.layoutAxes !== undefined
+          ...(guidesDef.projectAxis !== undefined
             ? {
-                layoutAxes: axisContext =>
-                  guidesDef.layoutAxes!(parsedCoordinateOperation as never, frame, layout as never, axisContext),
+                projectAxis: axisContext =>
+                  guidesDef.projectAxis!(parsedCoordinateOperation as never, frame, layout as never, axisContext),
               }
             : {}),
           ...(guidesDef.projectGridLine !== undefined

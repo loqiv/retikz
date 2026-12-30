@@ -14,19 +14,26 @@ import * as plot from '../src';
 import type {
   AnyCoordinateDefinition,
   AxisBaselineLayout,
+  AxisGeometry,
+  AxisPointFrame,
   AxisTextLayout,
+  AxisTickLabelLayoutPolicy,
+  AxisTickLabelPlacement,
+  AxisTickLabelPlacementContext,
   AxisTickShapePlacement,
   ChannelBindingContext,
   ChannelBindingField,
   ChannelMappingCapabilities,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
+  CoordinateAxisProjectionContext,
   CoordinateDefinition,
   CoordinateFrame,
   CoordinateFrameContext,
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
+  CoordinateGuideDefinition,
   CoordinateLayoutContext,
   CoordinateProjectionDefinition,
   DensifyCellContourOptions,
@@ -447,6 +454,15 @@ describe('@retikz/plot 公开接口', () => {
     'isCartesian1DCoordinateFrame',
     'isPolarCoordinateFrame',
     'isPolar1DCoordinateFrame',
+    'assembleAxisLayout',
+    'buildCartesian1DAxisGeometry',
+    'buildCartesianAxisGeometry',
+    'buildDefaultAxisGeometry',
+    'buildPolarAxisGeometry',
+    'createStraightAxisGeometry',
+    'fixedAxisTickLabelRotationOf',
+    'layoutTickLabels',
+    'normalHalfExtentOf',
     'buildCellGeometryNode',
     'CoordinateCurve',
     'pointsToLineCommands',
@@ -845,14 +861,42 @@ describe('@retikz/plot 公开接口', () => {
     const tickShape: AxisTickShapePlacement = { point: [0, 0], normal: [0, 1], tangent: [1, 0] };
     const textLayout: AxisTextLayout = { text: '0', position: [0, 10], size: { width: 8, height: 11 } };
     const axisLayout: CoordinateAxisLayout = { baseline, tickShapes: [tickShape], tickLabels: [textLayout] };
+    const sample = (x: number): AxisPointFrame => ({ point: [x, 0], tangent: [1, 0], normal: [0, 1] });
+    const policy: AxisTickLabelLayoutPolicy = { mode: 'generic', axis: 'both' };
+    const geometry: AxisGeometry = {
+      baseline: commands,
+      sampleAt: sample,
+      sampleAtRatio: ratio => sample(ratio * 10),
+      tickLabelLayout: policy,
+      placeTickLabel: (context: AxisTickLabelPlacementContext): AxisTickLabelPlacement => ({
+        position: context.frame.point,
+      }),
+    };
     const capability: CoordinateGuideCapability = {
-      layoutAxes: (_ctx: CoordinateAxisLayoutContext) => [axisLayout],
+      projectAxis: (_ctx: CoordinateAxisProjectionContext) => geometry,
       projectGridLine: (_ctx: CoordinateGridLineContext) => commands,
     };
     const noOpGridCapability: CoordinateGuideCapability = {
       projectGridLine: null,
     };
     const lineageResult: PlotLineageLowerResult | undefined = undefined;
+    const projectionKeys: AssertEqual<keyof CoordinateAxisProjectionContext, 'axis' | 'logicalRanges' | 'roleRanges'> =
+      true;
+    const labelPlacementKeys: AssertEqual<
+      keyof AxisTickLabelPlacementContext,
+      'frame' | 'size' | 'tickLength' | 'tickLabelGap'
+    > = true;
+    const guideKeys: AssertEqual<keyof CoordinateGuideDefinition, 'projectAxis' | 'projectGridLine'> = true;
+    const capabilityKeys: AssertEqual<keyof CoordinateGuideCapability, keyof CoordinateGuideDefinition> = true;
+    const axis: CoordinateAxisLayoutContext['axes'][number] = {
+      guide: { type: 'axis', dimension: 'x' },
+      candidateTicks: { values: [], labels: [] },
+      visibleTicks: { values: [], labels: [] },
+    };
+    expect([projectionKeys, labelPlacementKeys, guideKeys, capabilityKeys]).toEqual([true, true, true, true]);
+    expect(capability.projectAxis?.({ axis, logicalRanges: { x: [0, 10] } })?.baseline).toEqual(
+      axisLayout.baseline?.commands,
+    );
     expect(sampleOptions.samples).toBe(8);
     expect(densifyOptions.cornerRadius).toBe(4);
     expect(capability.projectGridLine?.({ role: 'x', mappedValue: 0 })).toEqual(commands);

@@ -5,8 +5,6 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 import type {
   AnyCoordinateDefinition,
   ChannelDefinition,
-  CoordinateAxisLayout,
-  CoordinateAxisLayoutContext,
   CoordinateGridProjectionContext,
   CoordinateLayout,
   CoordinateRoleCapability,
@@ -27,14 +25,12 @@ import {
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
-import { calculateAxisTickLength } from '../_shared';
-import { layoutPolarAxis } from './axis';
+import { calculateAxisTickLength } from '../_axis';
+import { buildPolarAxisGeometry } from './axis';
 import { isPolarDirectionEqual } from './chord';
 import { buildPolarFixedRadiusCurve, createPolar1DCoordinate, createPolarCoordinate } from './frame';
 import { layoutPolarCoordinate } from './layout';
-import type { Polar1DCoordinateFrame, PolarCoordinateFrame, PolarGuideContext } from './types';
-
-const EMPTY_TICKS: TickSet = { values: [], labels: [] };
+import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
 type Polar2DLayout = CoordinateLayout &
   Readonly<{
@@ -313,12 +309,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
     });
   },
   guides: {
-    layoutAxes: (
-      source,
-      frame,
-      _layout,
-      { axes, logicalRanges, fontSize, labelGap, textMeasurer, roleRanges }: CoordinateAxisLayoutContext,
-    ): Array<CoordinateAxisLayout | null> => {
+    projectAxis: (source, frame, _layout, { axis, logicalRanges, roleRanges }) => {
       const guideFrame = polar2DGuideFrameOf(
         source.startAngle,
         source.endAngle,
@@ -326,18 +317,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
         logicalRanges,
         roleRanges,
       );
-      return axes.map(({ guide, visibleTicks }) => {
-        if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
-        const isAngular = guide.dimension === 'x';
-        const guideContext: PolarGuideContext = {
-          textMeasurer,
-          fontSize,
-          labelGap,
-          angularTicks: isAngular ? visibleTicks : EMPTY_TICKS,
-          radialTicks: isAngular ? EMPTY_TICKS : visibleTicks,
-        };
-        return layoutPolarAxis(guide, guideContext, guideFrame);
-      });
+      return buildPolarAxisGeometry(axis.guide, guideFrame);
     },
     projectGridLine: (
       source,
@@ -411,29 +391,14 @@ const polar1DCoordinateDefinition = defineCoordinate({
     });
   },
   guides: {
-    layoutAxes: (
-      _coordinate,
-      frame,
-      layout,
-      { axes, logicalRanges, fontSize, labelGap, textMeasurer, roleRanges }: CoordinateAxisLayoutContext,
-    ): Array<CoordinateAxisLayout | null> => {
-      const polar1DFrame = frame as Polar1DCoordinateFrame;
-      const skeletonTicks =
-        axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks ??
-        layout.primaryAngularTicks ??
-        polar1DFrame.roles.x.scale.ticks();
-      const guideFrame = polar1DGuideFrameOf(polar1DFrame, skeletonTicks, logicalRanges, roleRanges);
-      return axes.map(({ guide, visibleTicks }) => {
-        if (guide.dimension !== 'x') return null;
-        const guideContext: PolarGuideContext = {
-          textMeasurer,
-          fontSize,
-          labelGap,
-          angularTicks: visibleTicks,
-          radialTicks: EMPTY_TICKS,
-        };
-        return layoutPolarAxis(guide, guideContext, guideFrame);
-      });
+    projectAxis: (_coordinate, frame, _layout, { axis, logicalRanges, roleRanges }) => {
+      const guideFrame = polar1DGuideFrameOf(
+        frame as Polar1DCoordinateFrame,
+        axis.candidateTicks,
+        logicalRanges,
+        roleRanges,
+      );
+      return buildPolarAxisGeometry(axis.guide, guideFrame);
     },
     projectGridLine: (
       _coordinate,

@@ -8,12 +8,8 @@ import type { IRPlotCoordinateOperation } from '../../schemas';
 import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
 import type { MappedRoleValue, PositionScale, RoleRangeExtents, TickSet } from '../scale';
-import type {
-  CoordinateAxisLayout,
-  CoordinateAxisLayoutContext,
-  CoordinateGridProjectionContext,
-  InputAxisLayout,
-} from './guide';
+import type { AxisGeometry, CoordinateAxisProjectionContext, InputAxisLayout } from './axis';
+import type { CoordinateGridProjectionContext } from './guide';
 import type { CoordinateFrame, CoordinateRoles, CoordinateRoleTuple } from './types';
 
 const ROLES_1D: CoordinateRoleTuple = [DimensionRole.X];
@@ -79,13 +75,13 @@ export type CoordinateGuideDefinition<
   TOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
   TLayout extends CoordinateLayout = CoordinateLayout,
 > = Readonly<{
-  /** 按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组 */
-  layoutAxes?: (
+  /** 按当前布局与坐标帧投影单根轴，省略时使用通用曲轴投影，返回 null 跳过整根轴 */
+  projectAxis?: (
     operation: TOperation,
     frame: CoordinateFrame,
     layout: TLayout,
-    context: CoordinateAxisLayoutContext,
-  ) => Array<CoordinateAxisLayout | null>;
+    context: CoordinateAxisProjectionContext,
+  ) => AxisGeometry | null;
   /** 将单条网格线投影为 Core `PathCommand`；设为 `null` 表示该坐标系显式不绘制网格 */
   projectGridLine?:
     | ((

@@ -1,17 +1,17 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
+import type { BoundsRect } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
-import type { PositionScale } from '../../src/contract';
+import type { CoordinateAxisLayoutContext, PositionScale, TickSet } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
-import type { CartesianGuideContext } from '../../src/providers';
-import { createCartesianCoordinate } from '../../src/providers';
-import { layoutCartesianAxis } from '../../src/providers/coordinate/cartesian/axis';
-import { layoutGenericAxis } from '../../src/resolve';
+import { assembleAxisLayout, createCartesianCoordinate } from '../../src/providers';
+import { buildCartesianAxisGeometry } from '../../src/providers/coordinate/cartesian/axis';
+import { resolveCoordinateAxes } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -60,10 +60,25 @@ const fakeBandScale = (
   range: [scaleRange[0], scaleRange[1]],
 });
 
+type CartesianGuideContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'labelGap' | 'textMeasurer'> & {
+  plotArea: BoundsRect;
+  projectX: PositionScale;
+  projectY: PositionScale;
+  xTicks: TickSet;
+  yTicks: TickSet;
+};
+
 const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) => {
   const frame = createCartesianCoordinate(guideContext.projectX, guideContext.projectY);
   const { plotArea } = guideContext;
-  const layout = layoutCartesianAxis(guide, guideContext);
+  const isX = guide.dimension === 'x';
+  const layout = assembleAxisLayout(
+    guide,
+    isX ? guideContext.xTicks : guideContext.yTicks,
+    isX ? guideContext.projectX : guideContext.projectY,
+    buildCartesianAxisGeometry(guide, plotArea, guideContext.projectX, guideContext.projectY),
+    guideContext,
+  );
   const gridLayers = emitCoordinateGridLayers(
     frame,
     {
@@ -156,6 +171,28 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     expect(labels.map(n => n.text)).toEqual(['0', '1', '2']);
     expect((labels[1].position as [number, number])[0]).toBe(80);
     expect((layer.children[0] as IRPath).children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 260] });
+  });
+
+  it('交点角标不参与重叠隐藏，但其外侧边界仍决定标题留白', () => {
+    const { axisLayer } = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        crossing: { value: 0, label: 'corner', corner: 'bottom-right' },
+        ticks: { length: 4 },
+        tickLabels: { gap: 3 },
+        title: { text: 'Title', padding: 2 },
+      },
+      {
+        ...ctx,
+        fontSize: 10,
+        xTicks: { values: [0, 0.3], labels: ['Corner', 'Neighbor'] },
+        textMeasurer: () => ({ width: 40, height: 6 }),
+      },
+    );
+    expect(nodeChildren(axisLayer).map(node => node.text)).toEqual(['Neighbor', 'Corner', 'Title']);
+    // 轴线 260 + 角标中心偏移 12 + 角标半高 3 + 间距 2 + 标题半高 3
+    expect((nodeByText(axisLayer, 'Title').position as [number, number])[1]).toBeCloseTo(280);
   });
 
   it('下沉 y 轴结构', () => {
@@ -281,13 +318,12 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     const axisLayer =
       emitCoordinateAxisLayers(
         [axisGuide],
-        [
-          layoutGenericAxis(
-            frame,
-            { guide: axisGuide, candidateTicks: ticks, visibleTicks: ticks },
-            { logicalRanges: { x: scale.range }, fontSize: 11, textMeasurer: measureLabel },
-          ),
-        ],
+        resolveCoordinateAxes(frame, undefined, {
+          axes: [{ guide: axisGuide, candidateTicks: ticks, visibleTicks: ticks }],
+          logicalRanges: { x: scale.range },
+          fontSize: 11,
+          textMeasurer: measureLabel,
+        }),
         { fontSize: 11 },
       )[0] ?? null;
     const title = nodeByText(axisLayer, 'u');
@@ -1141,7 +1177,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
     const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roles.x.scale?.range;
     expect(rangeWith).toEqual(rangeWithout);
 
-    // 验证 cartesian2D 内部溢出收敛与缓存复用直接消费 AxisTextLayout.size，不额外调用 textMeasurer
+    // 验证 cartesian2D 内部溢出检测直接消费 AxisTextLayout.size，不额外调用 textMeasurer
     let measureCalls = 0;
     const countingMeasurer = (input: Parameters<typeof measureLabel>[0]) => {
       measureCalls += 1;
@@ -1174,8 +1210,8 @@ describe('管线导轨编排与自定义坐标轴', () => {
       layout: { width: 320, height: 220 },
       textMeasurer: countingMeasurer,
     });
-    // layoutPlotArea（4 次：x 2 刻度 + y 2 刻度）+ layoutCartesianAxis（4 次：x 2 刻度 + y 2 刻度）= 8 次；内部溢出检测与缓存复用为 0 次
-    expect(measureCalls).toBe(8);
+    // 初始边距、溢出收敛、最终组装分别测量 4 个标签，溢出检测本身不重复测量
+    expect(measureCalls).toBe(12);
   });
 
   const collectTextPrimitives = (

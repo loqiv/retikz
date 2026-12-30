@@ -468,7 +468,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     assertAllAxisTextWithinCanvas(root, 100, 300);
   });
 
-  it('cartesian1D 消费 roleRangeOverrides.x 与 guides.layoutAxes 的二态 roleRanges', () => {
+  it('cartesian1D 消费 roleRangeOverrides.x 与 guides.projectAxis 的二态 roleRanges', () => {
     const axisGuide = { type: 'axis' as const, dimension: 'x', ticks: { values: [0, 10] } };
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -504,14 +504,12 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     );
 
     // 显式 roleRanges.x 覆盖轴线视觉跨度
-    const explicitLayout = resolution.guides!.layoutAxes!({
-      axes: axisInputs,
+    const explicitLayout = resolution.guides!.projectAxis!({
+      axis: axisInputs[0],
       logicalRanges: resolution.logicalRanges,
-      fontSize: 11,
-      textMeasurer: measureLabel,
       roleRanges: { x: [10, 300] },
-    })[0]!;
-    const explicitCommands = explicitLayout.baseline?.commands;
+    })!;
+    const explicitCommands = explicitLayout.baseline;
     expect(explicitCommands?.[0]?.kind).toBe('move');
     expect(explicitCommands?.[1]?.kind).toBe('line');
     if (explicitCommands?.[0]?.kind === 'move' && explicitCommands[1]?.kind === 'line') {
@@ -519,21 +517,17 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     }
 
     // 省略 roleRanges 与传入 {} 等价，均沿用布局范围而非 containment 收窄后的 [40, 200]
-    const omittedLayout = resolution.guides!.layoutAxes!({
-      axes: axisInputs,
+    const omittedLayout = resolution.guides!.projectAxis!({
+      axis: axisInputs[0],
       logicalRanges: resolution.logicalRanges,
-      fontSize: 11,
-      textMeasurer: measureLabel,
-    })[0]!;
-    const emptyLayout = resolution.guides!.layoutAxes!({
-      axes: axisInputs,
+    })!;
+    const emptyLayout = resolution.guides!.projectAxis!({
+      axis: axisInputs[0],
       logicalRanges: resolution.logicalRanges,
-      fontSize: 11,
-      textMeasurer: measureLabel,
       roleRanges: {},
-    })[0]!;
+    })!;
     expect(omittedLayout.baseline).toEqual(emptyLayout.baseline);
-    const omittedCommands = omittedLayout.baseline?.commands;
+    const omittedCommands = omittedLayout.baseline;
     if (omittedCommands?.[0]?.kind === 'move' && omittedCommands[1]?.kind === 'line') {
       expect(omittedCommands[1].to[0] - omittedCommands[0].to[0]).toBeGreaterThan(160);
     }

@@ -1034,12 +1034,57 @@ const translations: Partial<Record<string, string>> = {
     'Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to `logicalRanges`; tick positions still come from the active mapping scales',
   '传给 `CoordinateGuideDefinition.projectGridLine` 的扩展网格投影上下文（附带逻辑跨度基线）':
     'Extended grid projection context passed to `CoordinateGuideDefinition.projectGridLine` (including baseline `logicalRanges`)',
-  '须按 `context.axes` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局':
-    'Must return an array aligned one-to-one with `context.axes`, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted',
-  '坐标轴几何布局上下文（含预解析逐轴输入、逻辑跨度、字号、测量器与可选跨度覆盖）':
-    'Axis geometric layout context (containing pre-resolved axis inputs, logical spans, font size, text measurer, and optional span overrides)',
-  '与 `context.axes` 等长且一一对应的轴布局数组，空轴位置为 `null`':
-    'Axis layout array aligned one-to-one with `context.axes`, with `null` slots for empty axes',
+  '按当前布局与坐标帧投影单根轴，省略时使用通用曲轴投影，返回 null 跳过整根轴':
+    'Projects a single axis from the active layout and frame; falls back to generic curved axis projection when omitted, or returns `null` to skip the axis',
+  '坐标系提供的空间引导几何能力（仅产出单轴几何与网格路径命令，不产出 Core 场景树 IR）':
+    'Spatial guide geometry capability provided by a coordinate system (outputs single-axis geometry and grid path commands only, never Core scene-tree IR)',
+  '投影单根坐标轴，省略时使用通用曲轴投影，返回 null 跳过整根轴':
+    'Projects a single axis; falls back to generic curved axis projection when omitted, or returns `null` to skip the axis',
+  '单轴投影所需的刻度输入与逻辑、视觉跨度':
+    'Tick inputs plus logical and visual role spans required to project a single axis',
+  '当前轴的配置、候选刻度与可见刻度': 'Active axis guide configuration, candidate ticks, and visible ticks',
+  轴上采样点的屏幕位置与局部单位方向: 'Screen position and local unit frame at a sampled point along an axis',
+  轴基点: 'Axis baseline point',
+  '沿轴值递增方向的切向，用于标题锚点与切向偏移':
+    'Unit tangent along increasing axis values, used for title anchoring and tangential shifts',
+  '文字旋转使用的正立切向，省略时使用 tangent':
+    'Upright tangent used for text rotation; defaults to `tangent` when omitted',
+  '形状刻度使用的切向，省略时使用 tangent': 'Tangent used for shape tick marks; defaults to `tangent` when omitted',
+  '指向刻度、标签与标题的外法向': 'Outward unit normal pointing toward ticks, labels, and the title',
+  单个刻度标签在旋转与避让前的定位输入:
+    'Placement context for a single tick label before rotation and overlap avoidance',
+  刻度所在的局部坐标帧: 'Local axis point frame at the tick',
+  标签未旋转时的逻辑尺寸: 'Unrotated logical dimensions of the tick label',
+  刻度沿法向占用的长度: 'Tick length along the outward normal',
+  刻度与标签之间的间距: 'Gap between tick end and tick label',
+  单个刻度标签的初始位置与默认对齐: 'Initial position and default alignment for a single tick label',
+  标签中心的屏幕坐标: 'Screen coordinates of the label center',
+  未显式指定文字对齐时使用的水平对齐: 'Default horizontal text alignment when not explicitly specified',
+  '刻度标签旋转、避让与边界处理策略': 'Rotation, overlap avoidance, and boundary handling policy for tick labels',
+  决定自动旋转的候选角度: 'Mode selecting candidate angles for automatic rotation',
+  检测标签重叠的屏幕方向: 'Screen axis used for tick label overlap detection',
+  单方向边界处理使用的屏幕范围: 'Screen span used for single-axis boundary handling',
+  '旋转后沿采样帧法向的对齐方式；省略时保持中心不动':
+    'Alignment along the sampled frame normal after rotation; keeps the center unchanged when omitted',
+  初始定位时是否按固定旋转后的包围盒计算支撑距离:
+    'Whether initial label placement computes support distance from the fixed-rotation bounding box',
+  '单轴投影结果，刻度、标签与标题由共享布局按采样帧生成':
+    'Single-axis projection result from which the shared axis engine builds ticks, labels, and title',
+  '轴基线路径，null 仅省略基线': 'Axis baseline path commands; `null` omits only the baseline',
+  '按比例尺映射值采样，返回 null 跳过该刻度':
+    'Samples a local frame at a mapped scale value; returns `null` to skip the tick',
+  '按轴跨度比例（0 到 1）采样，返回 null 跳过标题':
+    'Samples a local frame at a normalized axis ratio (0 to 1); returns `null` to skip the title',
+  '开放轴的负端与正端，用于判定箭头附近的刻度':
+    'Negative and positive screen endpoints of an open axis, used to hide ticks near arrows',
+  '覆写单个标签的初始定位，省略时按外法向放置':
+    'Overrides initial placement for a single tick label; defaults to outward normal placement when omitted',
+  '标签布局策略，省略时按二维包围盒避让':
+    'Tick label layout policy; defaults to 2D bounding-box avoidance when omitted',
+  是否应用引导配置中的轴交点刻度与标签策略:
+    'Whether to apply axis-crossing tick and label policies from the guide config',
+  '标题未指定旋转或方向时使用的角度（度）':
+    'Fallback title rotation in degrees when neither rotate nor orientation is specified',
   // Position Adjustment flat contract
   'Mark 暴露给位置调整管线的稳定目标（包内基类型）': 'Stable mark target exposed to the position adjustment pipeline',
   '同一 Mark operation 内唯一且确定的目标键': 'Unique deterministic target key within a single mark operation',

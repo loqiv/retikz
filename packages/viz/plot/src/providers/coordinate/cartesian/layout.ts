@@ -7,9 +7,7 @@ import type {
   CoordinateAxisLayout,
   CoordinateLayout,
   CoordinateLayoutContext,
-  InputAxisLayout,
   PositionScale,
-  TickSet,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import {
@@ -20,20 +18,12 @@ import {
   calculateUnitDirection,
 } from '../../../geometry';
 import type { Cartesian1DDirection, IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../schemas';
-import {
-  AxisPlacementKind,
-  AxisTickLabelOrientation,
-  Cartesian1DDirectionKeyword,
-  Cartesian1DSchema,
-} from '../../../schemas';
+import { AxisPlacementKind, Cartesian1DDirectionKeyword, Cartesian1DSchema } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
-import { calculateAxisTickLength } from '../_shared';
-import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
-import { createCartesian1DCoordinate } from './frame';
-import type { Cartesian1DGuideContext, CartesianGuideContext, PlotAreaLayout, PlotAreaLayoutContext } from './types';
-
-const EMPTY_TICKS: TickSet = { values: [], labels: [] };
+import { assembleAxisLayout, calculateAxisTickLength, fixedAxisTickLabelRotationOf } from '../_axis';
+import { buildCartesian1DAxisGeometry, buildCartesianAxisGeometry } from './axis';
+import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 
 /** tick label 视觉外延反馈到 plotArea 的最大收敛轮数 */
 const MAX_GUIDE_LAYOUT_PASSES = 3;
@@ -43,34 +33,11 @@ const MAX_1D_GUIDE_LAYOUT_PASSES = 6;
 
 const DEFAULT_CARTESIAN_1D_DIRECTION = Cartesian1DSchema.shape.direction.parse(undefined);
 
-/** 单条已缓存的笛卡尔坐标轴布局条目 */
-export type CachedCartesianAxisEntry = Readonly<{
-  axis: InputAxisLayout;
-  layout: CoordinateAxisLayout | null;
-  mappedTicks: ReadonlyArray<number>;
-}>;
-
-/** 二维笛卡尔坐标系第一段几何布局产物 */
-export type Cartesian2DLayout = CoordinateLayout &
-  Readonly<{
-    cachedAxes?: Readonly<{
-      entries: ReadonlyArray<CachedCartesianAxisEntry>;
-      labelGap: number | undefined;
-      xRange: NumericRange;
-      yRange: NumericRange;
-    }>;
-  }>;
-
 /** 一维笛卡尔坐标系第一段几何布局产物 */
 export type Cartesian1DLayout = CoordinateLayout &
   Readonly<{
     origin: Position;
     angle: number;
-    cachedAxes?: Readonly<{
-      entries: ReadonlyArray<CachedCartesianAxisEntry>;
-      labelGap: number | undefined;
-      xRange: NumericRange;
-    }>;
   }>;
 
 /** 按四边留白从整图尺寸扣出可用矩形；任一边非法或扣减后宽高非正时抛出错误 */
@@ -320,23 +287,8 @@ const cartesian1DDirectionOf = (direction: Cartesian1DDirection | undefined): nu
   return effective;
 };
 
-const initialTickLabelRotateOf = (guide: IRPlotAxisGuide, axisAngle: number): number => {
-  if (guide.tickLabels === undefined || guide.tickLabels === false) return 0;
-  if (guide.tickLabels.rotate !== undefined) return guide.tickLabels.rotate;
-  switch (guide.tickLabels.orientation) {
-    case AxisTickLabelOrientation.Horizontal:
-      return 0;
-    case AxisTickLabelOrientation.Vertical:
-      return -90;
-    case AxisTickLabelOrientation.Axis:
-      return axisAngle;
-    default:
-      return 0;
-  }
-};
-
-/** 二维笛卡尔坐标系第一段几何布局（含多轮刻度标签溢出收敛与轴布局缓存） */
-export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): Cartesian2DLayout => {
+/** 二维笛卡尔坐标系第一段几何布局（含多轮刻度标签溢出收敛） */
+export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): CoordinateLayout => {
   if (ctx.plotAreaOverride !== undefined) {
     const plotArea = ctx.plotAreaOverride;
     return {
@@ -364,58 +316,31 @@ export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): Carte
     const xRange: NumericRange = [plotArea.x, plotArea.x + plotArea.width];
     const yRange: NumericRange = [plotArea.y + plotArea.height, plotArea.y];
 
-    if (ctx.axes.length === 0 || xProvisional === undefined || yProvisional === undefined) {
+    if (
+      ctx.axes.length === 0 ||
+      xProvisional === undefined ||
+      yProvisional === undefined ||
+      pass + 1 >= MAX_GUIDE_LAYOUT_PASSES
+    ) {
       return { plotArea, ranges: { x: xRange, y: yRange } };
     }
 
     const projectX = remapProvisionalScale(xProvisional, [0, ctx.size.width], xRange);
     const projectY = remapProvisionalScale(yProvisional, [ctx.size.height, 0], yRange);
     const guideFrame = cartesianGuideFrameOf({ x: projectX.range, y: projectY.range }, undefined, plotArea);
-    const entries: Array<CachedCartesianAxisEntry> = ctx.axes.map(axis => {
-      const { guide, visibleTicks } = axis;
-      if (guide.dimension !== 'x' && guide.dimension !== 'y') {
-        return { axis, layout: null, mappedTicks: [] };
-      }
-      const isX = guide.dimension === 'x';
-      const guideContext: CartesianGuideContext = {
-        textMeasurer: ctx.textMeasurer,
-        plotArea: guideFrame,
-        projectX,
-        projectY,
-        xTicks: isX ? visibleTicks : EMPTY_TICKS,
-        yTicks: isX ? EMPTY_TICKS : visibleTicks,
-        fontSize: ctx.fontSize,
-        labelGap: ctx.labelGap,
-      };
-      const activeScale = isX ? projectX : projectY;
-      return {
-        axis,
-        layout: layoutCartesianAxis(guide, guideContext),
-        mappedTicks: visibleTicks.values.map(value => activeScale.map(value)),
-      };
+    const layouts = ctx.axes.map(({ guide, visibleTicks }) => {
+      if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
+      const geometry = buildCartesianAxisGeometry(guide, guideFrame, projectX, projectY);
+      return assembleAxisLayout(guide, visibleTicks, guide.dimension === 'x' ? projectX : projectY, geometry, ctx);
     });
-
-    const hasOriginAxis = ctx.axes.some(axis => axis.guide.placement?.kind === AxisPlacementKind.Origin);
-    const cachedAxes = hasOriginAxis
-      ? undefined
-      : {
-          entries,
-          labelGap: ctx.labelGap,
-          xRange: projectX.range,
-          yRange: projectY.range,
-        };
-
-    if (pass + 1 >= MAX_GUIDE_LAYOUT_PASSES) {
-      return { plotArea, ranges: { x: xRange, y: yRange }, ...(cachedAxes !== undefined ? { cachedAxes } : {}) };
-    }
 
     const overflow = calculateGuideOverflow(
       ctx.axes.map(axis => axis.guide),
-      entries.map(entry => entry.layout),
+      layouts,
       ctx.size,
     );
     if (Object.values(overflow).every(value => value <= 1e-6)) {
-      return { plotArea, ranges: { x: xRange, y: yRange }, ...(cachedAxes !== undefined ? { cachedAxes } : {}) };
+      return { plotArea, ranges: { x: xRange, y: yRange } };
     }
 
     extraReserve = addMarginReserve(extraReserve, overflow);
@@ -428,7 +353,8 @@ export const layoutCartesian1DCoordinate = (
   ctx: CoordinateLayoutContext,
 ): Cartesian1DLayout => {
   const angle = cartesian1DDirectionOf(direction);
-  const [directionX, directionY] = calculateUnitDirection(angle);
+  const directionVector = calculateUnitDirection(angle);
+  const [directionX, directionY] = directionVector;
   const absX = Math.abs(directionX);
   const absY = Math.abs(directionY);
 
@@ -468,7 +394,7 @@ export const layoutCartesian1DCoordinate = (
     if (labels.length === 0) continue;
 
     const style = guide.tickLabels || {};
-    const labelRotate = initialTickLabelRotateOf(guide, angle);
+    const labelRotate = fixedAxisTickLabelRotationOf(guide, directionVector) ?? 0;
     const first = calculateRotatedBoxSize(
       ctx.textMeasurer(buildGuideTextMeasurement(labels[0], style, ctx.fontSize)),
       labelRotate,
@@ -516,51 +442,28 @@ export const layoutCartesian1DCoordinate = (
     const origin: Position = [centerX - directionX * halfLength, centerY - directionY * halfLength];
     const xRange: NumericRange = [0, 2 * halfLength];
 
-    if (ctx.axes.length === 0) {
+    if (ctx.axes.length === 0 || pass + 1 >= MAX_1D_GUIDE_LAYOUT_PASSES) {
       return { plotArea, origin, angle, ranges: { x: xRange } };
     }
 
     const guideScale = remapProvisionalScale(xProvisional, defaultInitialRange, xRange);
-    const guideFrame = createCartesian1DCoordinate(guideScale, angle, origin);
-    const entries: Array<CachedCartesianAxisEntry> = ctx.axes.map(axis => {
-      const { guide, visibleTicks } = axis;
-      if (guide.dimension !== 'x') return { axis, layout: null, mappedTicks: [] };
-      const guideContext: Cartesian1DGuideContext = {
-        textMeasurer: ctx.textMeasurer,
-        xTicks: visibleTicks,
-        fontSize: ctx.fontSize,
-        labelGap: ctx.labelGap,
-      };
-      return {
-        axis,
-        layout: layoutCartesian1DAxis(guide, guideContext, guideFrame),
-        mappedTicks: visibleTicks.values.map(value => guideScale.map(value)),
-      };
+    const layouts = ctx.axes.map(({ guide, visibleTicks }) => {
+      if (guide.dimension !== 'x') return null;
+      const geometry = buildCartesian1DAxisGeometry(guide, origin, angle, guideScale.range);
+      return assembleAxisLayout(guide, visibleTicks, guideScale, geometry, ctx);
     });
-    const cachedAxes = {
-      entries,
-      labelGap: ctx.labelGap,
-      xRange: guideScale.range,
-    };
-
-    if (pass + 1 >= MAX_1D_GUIDE_LAYOUT_PASSES) {
-      return { plotArea, origin, angle, ranges: { x: xRange }, cachedAxes };
-    }
 
     const isXLimiting = halfAlongX <= halfAlongY + 1e-9;
     const isYLimiting = halfAlongY <= halfAlongX + 1e-9;
-    const delta = calculateCartesian1DAxisReserveDelta(
-      entries.map(entry => entry.layout),
-      {
-        plotArea,
-        width: ctx.size.width,
-        height: ctx.size.height,
-        isXLimiting,
-        isYLimiting,
-      },
-    );
+    const delta = calculateCartesian1DAxisReserveDelta(layouts, {
+      plotArea,
+      width: ctx.size.width,
+      height: ctx.size.height,
+      isXLimiting,
+      isYLimiting,
+    });
     if (Object.values(delta).every(value => value <= 1e-6)) {
-      return { plotArea, origin, angle, ranges: { x: xRange }, cachedAxes };
+      return { plotArea, origin, angle, ranges: { x: xRange } };
     }
 
     extraReserve = addMarginReserve(extraReserve, delta);

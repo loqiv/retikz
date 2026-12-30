@@ -4,13 +4,14 @@ import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject, string } from 'zod';
 
-import type { AnyCoordinateDefinition } from '../../src/contract';
+import type { AnyCoordinateDefinition, AxisPointFrame } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { RetikzPlotError } from '../../src/error';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
 import { createMarkPaddingState, resolveCoordinateFrame } from '../../src/resolve';
-import type { IRPlot } from '../../src/schemas';
+import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import type { DimensionRole } from '../../src/shared';
 import { compileTestResult } from '../helpers/compilation';
@@ -525,6 +526,71 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
 });
 
 describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
+  it('仅投影基线与局部帧即可获得线段、形状刻度、标签避让和可见标签标题留白', () => {
+    const sampleAt = (x: number): AxisPointFrame => ({ point: [x, 40], tangent: [1, 0], normal: [0, 1] });
+    const coordinate: AnyCoordinateDefinition = {
+      ...sineNumeric,
+      guides: {
+        projectAxis: () => ({
+          baseline: [
+            { kind: 'move', to: [0, 40] },
+            { kind: 'line', to: [100, 40] },
+          ],
+          sampleAt,
+          sampleAtRatio: ratio => sampleAt(ratio * 100),
+        }),
+      },
+    };
+    const layoutOf = (guide: IRPlotAxisGuide, definition = coordinate) =>
+      resolveCoordinateFrame(
+        { ...sineAxisSpec('sineNumeric'), guides: [guide] },
+        {
+          rows: [{ v: 0 }, { v: 100 }],
+          model: [{ name: 'v', type: 'continuous' }],
+          width: 100,
+          height: 100,
+          fontSize: 10,
+          textMeasurer: ({ text }) => ({ width: text === '1' ? 80 : 20, height: 10 }),
+          registries: {
+            coordinates: resolveCoordinateRegistry([definition]),
+            scales: resolvePlotScaleRegistry(),
+          },
+        },
+      ).axisLayouts[0];
+
+    const guide: IRPlotAxisGuide = {
+      type: 'axis',
+      dimension: 'x',
+      ticks: { values: [0, 1, 100], length: 4 },
+      tickLabels: { rotate: 90, gap: 3 },
+      title: { text: 'Value', padding: 2, placement: 0.5 },
+    };
+    const lines = layoutOf(guide)!;
+    expect(lines.baseline?.commands).toHaveLength(2);
+    expect(lines.tickLines).toHaveLength(3);
+    expect(lines.tickLines?.[0]?.[1][1]).toBe(44);
+    expect(lines.tickLabels.map(label => label.rotate)).toEqual([90, 90]);
+    expect(lines.tickLabels.every(label => label.size.width === 20)).toBe(true);
+    // 轴高 40 + 刻度 4 + 间距 3 + 未旋转半高 5 + 旋转后半高 10 + 标题间距 2 + 标题半高 5
+    expect(lines.title?.position[0]).toBeCloseTo(50);
+    expect(lines.title?.position[1]).toBeCloseTo(69);
+    expect(layoutOf({ ...guide, tickLabels: false })?.title?.position[1]).toBeCloseTo(51);
+    const shapes = layoutOf({
+      ...guide,
+      ticks: { values: [0, 100], mark: { kind: 'shape', shape: { type: 'polygon', params: { sides: 3 } }, size: 6 } },
+    })!;
+    expect(shapes.tickLines).toBeUndefined();
+    expect(shapes.tickShapes).toHaveLength(2);
+    expect(shapes.tickShapes?.[0]).toMatchObject({ tangent: [1, 0], normal: [0, 1] });
+
+    expect(layoutOf(guide, { ...coordinate, guides: { projectAxis: () => null } })).toBeNull();
+    const curved = layoutOf(guide, sineNumeric)!;
+    expect(curved.baseline?.commands.length).toBeGreaterThan(2);
+    expect(curved.tickLines).toHaveLength(3);
+    expect(curved.tickLabels.length).toBeGreaterThan(0);
+    expect(curved.title).toBeDefined();
+  });
+
   it('自定义轴引导下弯曲轴', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -838,7 +904,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
   });
 
   it('分面底行面板复用已参与布局的 y 轴槽位，仅补下沉未参与留白的共享 x 轴', () => {
-    const calls: Array<Array<string>> = [];
+    const calls: Array<string> = [];
     const trackedCoord = defineCoordinate({
       type: 'tracked-facet',
       schema: object({ type: literal('tracked-facet') }),
@@ -860,21 +926,17 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         );
       },
       guides: {
-        layoutAxes: (_op, _frame, _layout, axisCtx) => {
-          calls.push(axisCtx.axes.map(axis => axis.guide.dimension));
-          return axisCtx.axes.map(axis =>
-            axis.guide.id === 'empty-y'
-              ? null
-              : {
-                  baseline: {
-                    commands: [
-                      { kind: 'move', to: [0, 0] },
-                      { kind: 'line', to: [10, 10] },
-                    ],
-                  },
-                  tickLabels: [],
-                },
-          );
+        projectAxis: (_op, _frame, _layout, { axis }) => {
+          calls.push(axis.guide.dimension);
+          if (axis.guide.id === 'empty-y') return null;
+          return {
+            baseline: [
+              { kind: 'move', to: [0, 0] },
+              { kind: 'line', to: [10, 10] },
+            ],
+            sampleAt: () => null,
+            sampleAtRatio: () => null,
+          };
         },
       },
     });
@@ -917,7 +979,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     );
 
     // 左面板：布局阶段计算 ['y' (null 槽位), 'y' (非空复用)]，展示阶段仅增量补算 ['x']（不再重算已知 null 或非空槽位）；右面板：仅补算 ['x']
-    expect(calls).toEqual([['y', 'y'], ['x'], ['x']]);
+    expect(calls).toEqual(['y', 'y', 'x', 'x']);
     const innerScope = root.children[0] as IRScope;
     const leftPanel = innerScope.children[0] as IRScope;
     const leftAxisIds = leftPanel.children
@@ -929,110 +991,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(leftAxisIds).toEqual(['facetPlot.view.f_panel___A.kept-y', 'facetPlot.view.f_panel___A.shared-x']);
   });
 
-  it('guides.layoutAxes 长度不匹配（根与分面）、缺失 roleScales[role]、重复路由网格与退化曲线均符合契约', () => {
-    // 1. layoutAxes 返回长度与 guides 不匹配 fail-loud（根视图 & 分面增量补算）
-    const mismatchCoord = defineCoordinate({
-      type: 'mismatch-axes',
-      schema: object({ type: literal('mismatch-axes') }),
-      roles: ['x', 'y'],
-      layout: (_op, context) => ({
-        plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
-        ranges: { x: [0, context.size.width], y: [context.size.height, 0] },
-      }),
-      createFrame: (_op, _layout, context) => {
-        const xScale = context.scales.x!;
-        const yScale = context.scales.y!;
-        return createCoordinateFrame(
-          'mismatch-axes',
-          { x: { scale: xScale }, y: { scale: yScale } },
-          {
-            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
-            projectPoint: ([px, py]) => [px, py],
-          },
-        );
-      },
-      guides: {
-        layoutAxes: () => [],
-      },
-    });
-    expect(() =>
-      expandOf(
-        PlotSchema.parse({
-          namespace: 'plot',
-          type: 'plot',
-          data: { reference: 'd' },
-          scales: [],
-          coordinate: { type: 'mismatch-axes' },
-          marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-          guides: [{ type: 'axis', dimension: 'x' }],
-        }),
-        { d: [{ x: 0, y: 0 }] },
-        opts([mismatchCoord]),
-      ),
-    ).toThrow(/returned 0 layout\(s\) for 1 guide\(s\)/);
-
-    // 1b. 分面增量补算阶段 layoutAxes 返回长度不匹配同样 fail-loud
-    const facetMismatchCoord = defineCoordinate({
-      type: 'facet-mismatch-axes',
-      schema: object({ type: literal('facet-mismatch-axes') }),
-      roles: ['x', 'y'],
-      layout: (_op, context) => ({
-        plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
-        ranges: { x: [0, context.size.width], y: [context.size.height, 0] },
-      }),
-      createFrame: (_op, _layout, context) => {
-        const xScale = context.scales.x!;
-        const yScale = context.scales.y!;
-        return createCoordinateFrame(
-          'facet-mismatch-axes',
-          { x: { scale: xScale }, y: { scale: yScale } },
-          {
-            mapRoles: values => [xScale.map(values[0]), yScale.map(values[1])],
-            projectPoint: ([px, py]) => [px, py],
-          },
-        );
-      },
-      guides: {
-        layoutAxes: (_op, _frame, _layout, axisCtx) =>
-          axisCtx.axes.some(axis => axis.guide.dimension === 'x') ? [] : axisCtx.axes.map(() => null),
-      },
-    });
-    expect(() =>
-      expandOf(
-        PlotSchema.parse({
-          namespace: 'plot',
-          type: 'plot',
-          data: { reference: 'd' },
-          scales: [],
-          view: {
-            defaultView: 'main',
-            arrangements: [
-              {
-                kind: 'facet',
-                id: 'f',
-                view: 'main',
-                coordinate: { type: 'facet-mismatch-axes' },
-                column: { field: 'g' },
-              },
-            ],
-          },
-          marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-          guides: [
-            { type: 'axis', dimension: 'y' },
-            { type: 'axis', dimension: 'x' },
-          ],
-        }),
-        {
-          d: [
-            { g: 'A', x: 0, y: 0 },
-            { g: 'B', x: 10, y: 10 },
-          ],
-        },
-        opts([facetMismatchCoord]),
-      ),
-    ).toThrow(/returned 0 layout\(s\) for 1 guide\(s\)/);
-
-    // 2. 缺失 frame.roleScales[role]：显式开启 grid 时 fail-loud，主题默认 grid 时跳过
+  it('缺失角色比例尺、重复路由网格与退化曲线均符合契约', () => {
+    // 1. 缺失 frame.roleScales[role]：显式开启 grid 时 fail-loud，主题默认 grid 时跳过
     const noRoleScaleCoord = defineCoordinate({
       type: 'no-role-scale-grid',
       schema: object({ type: literal('no-role-scale-grid') }),
@@ -1093,7 +1053,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       ),
     ).not.toThrow();
 
-    // 3. 退化网格曲线跳过，合法曲线仍正常发射；多视图路由到同帧的重复网格放置键按角色与位置键 fail-loud
+    // 2. 退化网格曲线跳过，合法曲线仍正常发射；多视图路由到同帧的重复网格放置键按角色与位置键 fail-loud
     let gridCallIndex = 0;
     const customGridCoord = defineCoordinate({
       type: 'degenerate-and-routed-grid',
@@ -1347,7 +1307,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(tickLineSteps[0].to![0]).toBeCloseTo(topFrame.roles.x.scale!.map(5), 5);
   });
 
-  it('通用曲轴回退（省略 layoutAxes）在轨道与 containment 下按 roleRanges 采样轴基线并保留活跃刻度映射', () => {
+  it('通用曲轴回退（省略 projectAxis）在轨道与 containment 下按 roleRanges 采样轴基线并保留活跃刻度映射', () => {
     const genericTrackCoord = defineCoordinate({
       type: 'generic-track-coord',
       schema: strictObject({
@@ -1394,7 +1354,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           },
         );
       },
-      // 仅提供 projectGridLine、省略 layoutAxes 以触发通用曲轴回退
+      // 仅提供 projectGridLine、省略 projectAxis 以触发通用曲轴回退
       guides: {
         projectGridLine: (_operation, _frame, layout, { role, mappedValue, roleRanges, logicalRanges }) => {
           if (!Number.isFinite(mappedValue)) return null;
@@ -1519,7 +1479,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           },
         ),
       guides: {
-        layoutAxes: (_op, _frame, _layout, { axes }) => axes.map(() => null),
+        projectAxis: () => null,
         projectGridLine: () => null,
       },
     });
@@ -1542,7 +1502,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           },
         ),
       guides: {
-        layoutAxes: (_op, _frame, _layout, { axes }) => axes.map(() => null),
+        projectAxis: () => null,
       },
     });
     for (const coordDef of [missingScaleCoord, missingProjectGridCoord]) {
@@ -1573,7 +1533,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       ).not.toThrow();
     }
 
-    // 3. 自定义 layoutAxes / projectGridLine 抛出原始 Error 时，统一包装为 RetikzPlotError 并保留原始 cause
+    // 3. 自定义 projectAxis / projectGridLine 抛出原始 Error 时，统一包装为 RetikzPlotError 并保留原始 cause
     const rawAxisBoom = new Error('raw axis boom');
     const rawGridBoom = new Error('raw grid boom');
     const throwingAxisCoord = defineCoordinate({
@@ -1594,7 +1554,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           },
         ),
       guides: {
-        layoutAxes: () => {
+        projectAxis: () => {
           throw rawAxisBoom;
         },
       },
@@ -1640,8 +1600,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     } catch (error) {
       axisCaught = error;
     }
-    expect(axisCaught).toBeInstanceOf(Error);
-    expect((axisCaught as Error).message).toMatch(/throwing-axis-hook.*guides\.layoutAxes failed/);
+    expect(axisCaught).toBeInstanceOf(RetikzPlotError);
+    expect((axisCaught as Error).message).toMatch(/throwing-axis-hook.*guides\.projectAxis failed/);
     expect((axisCaught as Error & { cause?: unknown }).cause).toBe(rawAxisBoom);
 
     let gridCaught: unknown;
