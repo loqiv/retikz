@@ -134,7 +134,7 @@ describe('Diagram Foundation 解析', () => {
           lineHeight: 22,
         },
         description: {
-          textColor: 'hsl(215, 12%, 48%)',
+          textColor: DEFAULT_CANONICAL_THEME.tokens.color.foreground.muted,
           opacity: 1,
           font: { size: 14, weight: 400 },
           textAlign: 'start',
@@ -312,7 +312,7 @@ describe('Diagram Foundation 提供者集成', () => {
     } satisfies LinkThemeDefinition;
     const coreStyle = defineTheme({
       name: 'brand',
-      resolve: () => ({ semantic: { guide: '#94a3b8' } }),
+      resolve: () => ({ tokens: { color: { foreground: { muted: '#94a3b8' } } } }),
     });
     const output = compileTestDiagramFoundation(
       {
@@ -320,7 +320,7 @@ describe('Diagram Foundation 提供者集成', () => {
         drawing,
       },
       {
-        host: { theme: { name: 'brand', mode: ThemeMode.Dark } },
+        theme: { name: 'brand', mode: ThemeMode.Dark },
         diagram: { linkThemeDefinitions: [diagramStyle] },
         themeDefinitions: [coreStyle],
       },

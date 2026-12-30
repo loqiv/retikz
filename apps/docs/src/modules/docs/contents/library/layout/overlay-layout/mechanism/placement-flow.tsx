@@ -16,7 +16,7 @@ export type PlacementFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 OverlayLayout 从选择参照模式、求解槽位、对齐偏移到回放与容器裁切的流程 */

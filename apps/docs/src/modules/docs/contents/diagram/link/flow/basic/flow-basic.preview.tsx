@@ -1,4 +1,4 @@
-import type { WebFontSizePreset, IRLine, IRTextBlock } from '@retikz/core';
+import type { WebFontSizePreset, IRLine, IRTextBlock, CssColorValue } from '@retikz/core';
 import { FlowNodes, FlowEdges } from '@retikz/link-react/flow';
 import type { FlowEdgeDirection } from '@retikz/link/flow';
 
@@ -10,16 +10,16 @@ import { flowBasicI18n } from './flow-basic.i18n';
 /** 图形参数 */
 export type FlowBasicPreviewValues = {
   formShape: string;
-  formColor: string;
+  formColor: CssColorValue;
   formText: string;
   formSubtitle: string;
   formSubtitleSize: string;
-  formSubtitleColor: string;
+  formSubtitleColor: CssColorValue;
   formTextAlign: string;
   formLineHeight: number;
   formMaxTextWidth: number;
   edgeDirection: string;
-  edgeStroke: string;
+  edgeStroke: CssColorValue;
 };
 
 const subtitleFontSizes = ['xs', 'sm', 'base', 'lg'] as const;

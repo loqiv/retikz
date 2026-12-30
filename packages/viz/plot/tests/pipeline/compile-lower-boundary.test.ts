@@ -9,7 +9,13 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import { createCoordinateFrame, defineChannel, defineCoordinate, PlotWarningCode } from '../../src/contract';
+import {
+  createCoordinateFrame,
+  defineAdjustment,
+  defineChannel,
+  defineCoordinate,
+  PlotWarningCode,
+} from '../../src/contract';
 import { createPlotCompositeDefinitions, createPlotLocator } from '../../src/pipeline';
 import { compilePlotCandidate } from '../../src/pipeline/compile';
 import { createPlotWarningCollector } from '../../src/pipeline/diagnostics';
@@ -457,5 +463,207 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
     expect(afterSeal).toEqual(beforeSeal);
     expect(afterSeal[0].count).toBe(1);
     expect(afterSeal[0].sampleRowIndices).toEqual([0]);
+  });
+
+  it('C05: 同一 CompiledPlotPlan 反复执行 lowerPlotToCore（含不同 markLowers 与异常重试）互不串扰告警快照', () => {
+    const customHint = defineChannel({
+      channel: 'customHint',
+      bind: ctx => ({
+        evaluate: row => {
+          const v = ctx.read(row);
+          return typeof v === 'number' && v > 0 ? v : undefined;
+        },
+      }),
+    });
+
+    const consumerPatch = defineMarkLower({
+      name: 'consumeHint',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (_node, ctx) => {
+          ctx.channel('customHint');
+        },
+      },
+    });
+
+    const labelOnlyPatch = defineMarkLower({
+      name: 'consumeHint',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        nodeLabel: () => {},
+      },
+    });
+
+    const failingPatch = defineMarkLower({
+      name: 'consumeHint',
+      mode: 'patch',
+      marks: ['point'],
+      patch: {
+        node: (_node, ctx) => {
+          ctx.channel('customHint');
+          throw new Error('simulated lower failure');
+        },
+      },
+    });
+
+    const plot = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { name: 'sx', type: 'linear', domain: [0, 10] },
+        { name: 'sy', type: 'linear', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'sx', y: 'sy' },
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            size: 'sz',
+            channels: { customHint: 'h' },
+          },
+          lower: 'consumeHint',
+        },
+      ],
+    });
+
+    const plan = compilePlotCandidate(
+      plot,
+      {
+        d: [
+          { x: 1, y: 2, sz: -5, h: -1 },
+          { x: 3, y: 4, sz: 6, h: 2 },
+          { x: null, y: 5, sz: 4, h: 3 },
+        ],
+      },
+      {
+        layout: { width: 240, height: 160 },
+        textMeasurer: measureLabel,
+        definitions: { channels: [customHint] },
+        warnings: [
+          PlotWarningCode.SkippedPositionDatum,
+          PlotWarningCode.InvalidChannelValue,
+          PlotWarningCode.UnconsumedChannel,
+        ],
+      },
+      DEFAULT_CANONICAL_THEME,
+    );
+
+    // 1. 首次使用消费自定义通道的 patch 下沉：保留编译期 SkippedPositionDatum + 本次 InvalidChannelValue（size & customHint）
+    const first = lowerPlotToCore(plan, { markLowers: [consumerPatch] });
+    expect(first.warnings.map(w => `${w.code}:${w.channel}:${w.count}`)).toEqual([
+      `${PlotWarningCode.SkippedPositionDatum}:position:1`,
+      `${PlotWarningCode.InvalidChannelValue}:size:1`,
+      `${PlotWarningCode.InvalidChannelValue}:customHint:1`,
+    ]);
+
+    // 2. 切换为仅 patch label 的下沉器：上报 UnconsumedChannel 且不保留上次 customHint 行级告警
+    const unconsumed = lowerPlotToCore(plan, { markLowers: [labelOnlyPatch] });
+    expect(unconsumed.warnings.map(w => `${w.code}:${w.channel}:${w.count}`)).toEqual([
+      `${PlotWarningCode.SkippedPositionDatum}:position:1`,
+      `${PlotWarningCode.UnconsumedChannel}:customHint:1`,
+      `${PlotWarningCode.InvalidChannelValue}:size:1`,
+    ]);
+
+    // 3. 失败下沉中断：不应污染后续同一 plan 的再次下沉
+    expect(() => lowerPlotToCore(plan, { markLowers: [failingPatch] })).toThrow('node patch failed');
+
+    // 4. 切回正常 patch 下沉：告警与首次完全一致，不丢不重且不残留 UnconsumedChannel
+    const second = lowerPlotToCore(plan, { markLowers: [consumerPatch] });
+    expect(second.warnings).toEqual(first.warnings);
+  });
+
+  it('C06: 方法式自定义通道保留 this 绑定，且屏幕空间位置调整正式消费非法通道值时按分面行号上报诊断', () => {
+    const methodChannel = defineChannel<number>({
+      channel: 'methodHint',
+      bind: ctx => {
+        const bound = {
+          ctx,
+          evaluate(row: Record<string, unknown>) {
+            const value = this.ctx.read(row);
+            return typeof value === 'number' && value > 0 ? value : undefined;
+          },
+        };
+        return bound;
+      },
+    });
+
+    const screenNudge = defineAdjustment({
+      kind: 'screen-hint-nudge',
+      space: 'screen',
+      schema: strictObject({ kind: literal('screen-hint-nudge') }),
+      adjust: (_operation, { targets, channels }) =>
+        targets.map(target => {
+          if (target.position === null) return null;
+          const row = target.instance.kind === 'row' ? target.instance.row : undefined;
+          const delta = row === undefined ? undefined : channels.values?.methodHint?.(row);
+          return typeof delta === 'number' ? [target.position[0] + delta, target.position[1]] : target.position;
+        }),
+    });
+
+    const plot = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { name: 'sx', type: 'linear', domain: [0, 10] },
+        { name: 'sy', type: 'linear', domain: [0, 10] },
+      ],
+      view: {
+        defaultView: 'root',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            view: 'root',
+            column: { field: 'g' },
+            coordinate: { type: 'cartesian2D', x: 'sx', y: 'sy' },
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { methodHint: 'h' },
+          },
+          properties: {
+            placement: { adjustments: [{ kind: 'screen-hint-nudge' }] },
+          },
+        },
+      ],
+    });
+
+    const lowered = lowerPlotCandidate(
+      plot,
+      {
+        d: [
+          { g: 'A', x: 2, y: 3, h: 4 },
+          { g: 'B', x: 5, y: 6, h: -2 },
+        ],
+      },
+      {
+        layout: { width: 320, height: 180 },
+        textMeasurer: measureLabel,
+        definitions: {
+          channels: [methodChannel],
+          adjustments: [screenNudge],
+        },
+        warnings: [PlotWarningCode.InvalidChannelValue],
+      },
+      DEFAULT_CANONICAL_THEME,
+    );
+
+    expect(lowered.warnings).toHaveLength(1);
+    expect(lowered.warnings[0]).toMatchObject({
+      code: PlotWarningCode.InvalidChannelValue,
+      channel: 'methodHint',
+      count: 1,
+      sampleRowIndices: [1],
+    });
   });
 });

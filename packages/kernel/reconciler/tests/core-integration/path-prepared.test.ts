@@ -23,12 +23,12 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { literal } from 'zod';
 
-import { createSharedCompileContext, createWorkspaceCompileState } from '../../src/execute';
+import { buildSharedCompileEnv, createWorkspaceCompileState } from '../../src/execute';
 
 const fixture = (
   produce: (context: PathDefinitionLayoutContext) => PathLayoutPart<'stroke' | 'labels'> | null = context =>
     context.layoutStroke(),
-  options: Parameters<typeof createSharedCompileContext>[0] = {},
+  options: Parameters<typeof buildSharedCompileEnv>[0] = {},
   emit: (context: PathDefinitionEmitContext, part: PathLayoutPart<'stroke' | 'labels'>) => Iterable<ScenePrimitive> = (
     context,
     part,
@@ -44,7 +44,7 @@ const fixture = (
     layout: compile,
     emit,
   });
-  const shared = createSharedCompileContext({ ...options, paths: [definition, ...(options.paths ?? [])] });
+  const shared = buildSharedCompileEnv({ ...options, paths: [definition, ...(options.paths ?? [])] });
   const workspace = createWorkspaceCompileState(shared);
   const pointOfTarget = vi.fn(
     (target: Parameters<PathCompileContext['targetResolver']['pointOfTarget']>[0]): IRPosition | null =>
@@ -58,7 +58,7 @@ const fixture = (
     irPath: ['children', 0],
     scopeChain: [],
     scopeDefaults: {},
-    theme: resolveScopeInheritance({}, shared.registries.themeRegistry).theme,
+    theme: resolveScopeInheritance({}).theme,
     targetResolver: { pointOfTarget },
     boundaryStore: workspace.boundaryStore,
     registerPaint,
@@ -72,7 +72,6 @@ const fixture = (
       ...shared.layout,
       isInlineMathEnabled: false,
       scopeDefaults: {},
-      mode: 'light',
       irPath: context.irPath,
     });
   const input: IRPathBase = {
@@ -550,7 +549,7 @@ describe('沿线标记的局部资源身份', () => {
       type: 'path',
       kind: 'stroke',
       style: { stroke: 'blue', strokeWidth: 2 },
-      marks: [{ position: 0.5, shape: 'local-id', stroke: gradient(-0), fill: gradient(0) }],
+      marks: [{ position: 0.5, shape: 'local-id', stroke: gradient(-0) as never, fill: gradient(0) as never }],
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [100, 0] },

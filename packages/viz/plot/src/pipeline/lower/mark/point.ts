@@ -1,4 +1,4 @@
-import type { IRContextualColor, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
+import type { CssColorValue, IRNode, IRNodeDefault, IRNodeStyle, IRPaintValue } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../error';
@@ -15,16 +15,20 @@ import type { MarkLowerEmittedEntry, ReplaceMarkLowerDefinition } from './contra
 import { defineMarkLower } from './contract';
 import {
   applyItemFillStroke,
+  buildItemFillStrokeOptions,
   buildNodeMarkLabels,
   buildNodeMarkOutput,
-  createStaticNodeApplier,
   DEFAULT_FILL,
+  makeStaticNodeApplier,
 } from './shared';
 
 type PointGlyphStyleSource = Pick<
   NonNullable<IRPlotPointMark['properties']>,
   'padding' | 'minimumSize' | 'size' | 'stroke' | 'strokeWidth' | 'opacity' | 'rotate'
->;
+> & {
+  /** 是否按数据行编码 stroke；为 true 时不在图层默认中写入 stroke */
+  hasStrokeEncoding: boolean;
+};
 
 type TextNodeStaticProperties = Pick<NonNullable<IRPlotPointMark['properties']>, 'padding' | 'opacity' | 'rotate'>;
 
@@ -36,7 +40,11 @@ const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): 
     style: {
       ...(typeof fill === 'string' ? { color: fill } : {}),
       fill,
-      ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
+      ...(mark.stroke !== undefined
+        ? { stroke: mark.stroke }
+        : !mark.hasStrokeEncoding && typeof fill === 'string' && fill !== 'none'
+          ? { stroke: fill }
+          : {}),
       ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
       ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
     },
@@ -49,7 +57,7 @@ const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): 
 
 const buildTextNodeStyle = (
   baseColor: IRPaintValue,
-  textColor: IRContextualColor | undefined,
+  textColor: IRNodeStyle['textColor'],
   { padding, opacity, rotate }: TextNodeStaticProperties,
 ): IRNodeDefault => ({
   ...(rotate !== undefined ? { rotate } : {}),
@@ -57,12 +65,12 @@ const buildTextNodeStyle = (
     fill: 'none',
     stroke: 'none',
     strokeWidth: 0,
-    ...(typeof textColor === 'string'
+    ...(typeof textColor === 'string' && textColor !== 'contrast'
       ? { color: textColor }
-      : typeof baseColor === 'string'
+      : typeof baseColor === 'string' && baseColor !== 'none'
         ? { color: baseColor }
         : {}),
-    textColor: textColor ?? (typeof baseColor === 'string' ? baseColor : DEFAULT_FILL),
+    textColor: textColor ?? (typeof baseColor === 'string' && baseColor !== 'none' ? baseColor : DEFAULT_FILL),
     ...(opacity === undefined ? {} : { opacity }),
   },
   layout: { padding: padding ?? 0 },
@@ -79,16 +87,11 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
     const orientation = mark.properties?.orientation;
     const hasColorEncoding = mark.encodings.color !== undefined;
     const authoredColor = mark.properties?.color;
-    const paintOptions = {
-      hasFillEncoding: mark.encodings.fill !== undefined && !hasColorEncoding,
-      authoredFill: mark.properties?.fill,
-      hasStrokeEncoding: mark.encodings.stroke !== undefined,
-      authoredStroke: mark.properties?.stroke,
-    };
+    const paintOptions = buildItemFillStrokeOptions(mark, hasColorEncoding);
     const defaultColor = authoredColor ?? ctx.defaultColor ?? DEFAULT_FILL;
     const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
     const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
-    const staticNodeApplier = createStaticNodeApplier(mark);
+    const staticNodeApplier = makeStaticNodeApplier(mark);
     const activeNodeWriters = selectActiveBuiltinNodeWriters(mark);
     const orientationTangentAt =
       orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined
@@ -130,7 +133,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
       }
     };
 
-    const placed: Array<Readonly<{ color: string | undefined; entry: MarkLowerEmittedEntry }>> = [];
+    const placed: Array<Readonly<{ color: CssColorValue | undefined; entry: MarkLowerEmittedEntry }>> = [];
 
     for (let itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
       const item = items[itemIndex];
@@ -162,7 +165,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
 
       const color =
         item.instance.kind === 'row' && hasColorEncoding
-          ? ((ctx.readItemChannel(itemIndex, 'color') as string | undefined) ?? authoredColor)
+          ? ((ctx.readItemChannel(itemIndex, 'color') as CssColorValue | undefined) ?? authoredColor)
           : undefined;
 
       placed.push({
@@ -192,6 +195,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
             size: getUnencodedMarkProperty(mark, 'size'),
             stroke: getUnencodedMarkProperty(mark, 'stroke'),
             strokeWidth: getUnencodedMarkProperty(mark, 'strokeWidth'),
+            hasStrokeEncoding: mark.encodings.stroke !== undefined,
           };
           return (color: IRPaintValue): IRNodeDefault => buildPointGlyphStyle(fillConstant ?? color, staticGlyphProps);
         })();

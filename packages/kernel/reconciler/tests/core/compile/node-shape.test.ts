@@ -73,7 +73,7 @@ describe('Node 形状多态', () => {
     expect(cmds.map(c => c.kind)).toEqual(['move', 'line', 'line', 'line', 'close']);
   });
 
-  it("rectangle 默认 = 显式传 'rectangle'（向后兼容）", () => {
+  it('默认形状等价于内置圆角矩形（cornerRadius: $radius.md）', () => {
     const ir1: IRScene = {
       version: 1,
       type: 'scene',
@@ -82,7 +82,15 @@ describe('Node 形状多态', () => {
     const ir2: IRScene = {
       version: 1,
       type: 'scene',
-      children: [{ type: 'node', id: 'A', shape: 'rectangle', position: [0, 0], text: 'A' }],
+      children: [
+        {
+          type: 'node',
+          id: 'A',
+          shape: { type: 'rectangle', params: { cornerRadius: '$radius.md' } },
+          position: [0, 0],
+          text: 'A',
+        },
+      ],
     };
 
     expect(compileTestResult(ir1).scene.primitives).toEqual(compileTestResult(ir2).scene.primitives);
@@ -91,7 +99,7 @@ describe('Node 形状多态', () => {
 
 describe('Target 字符串锚点扩展', () => {
   it("`'A.right'` → 端点固定在 right anchor，不受 toward 影响", () => {
-    // 矩形 A=(0,0)，无文本，padding=8 → 16x16；right = (8, 0)
+    // 矩形 A=(0,0)，无文本，默认 padding.x=12, padding.y=8 → 24×16；right = (12, 0)
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -108,14 +116,14 @@ describe('Target 字符串锚点扩展', () => {
     };
     const linePath = compileTestResult(ir).scene.primitives.find(p => p.type === 'path');
     if (linePath?.type === 'path') {
-      // move(8, 0)：固定 right
-      expect(linePath.commands[0]).toEqual(move([8, 0]));
+      // move(12, 0)：固定 right
+      expect(linePath.commands[0]).toEqual(move([12, 0]));
     }
   });
 
   it("`'A.30'` → 端点在 30° 方向上的视觉边界（圆形 r 半径处）", () => {
-    // 圆形 A=(0,0)，无文本，r = sqrt(8² + 8²) ≈ 11.31
-    // 30° → (cos 30°, sin 30°) = (0.866, 0.5) × r = (9.798, 5.657)
+    // 圆形 A=(0,0)，无文本，默认 padding.x=12, padding.y=8 → r = sqrt(12² + 8²) ≈ 14.422
+    // 30° → (cos 30°, sin 30°) × r = (12.49, 7.21)
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -132,8 +140,8 @@ describe('Target 字符串锚点扩展', () => {
     };
     const linePath = compileTestResult(ir).scene.primitives.find(p => p.type === 'path');
     if (linePath?.type === 'path') {
-      // move 后第一个点 ≈ (r·cos(30°), r·sin(30°)) = (9.8, 5.66)
-      expect(linePath.commands[0]).toEqual(move([9.8, 5.66]));
+      // move 后第一个点 ≈ (r·cos(30°), r·sin(30°)) = (12.49, 7.21)
+      expect(linePath.commands[0]).toEqual(move([12.49, 7.21]));
     }
   });
 
@@ -450,10 +458,9 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
 
     expect(linePath).toBeDefined();
 
-    // d 形如 "M r 0 L 100 0"，r = 圆形半径（无 text 时 r = sqrt(p²+p²) = p√2）
-    // 默认 padding=8 → r = 8√2 ≈ 11.31 → "M 11.31 0 L 100 0"
+    // d 形如 "M r 0 L 100 0"，默认 padding.x=12, padding.y=8 → r = sqrt(12²+8²) ≈ 14.42
     if (linePath?.type === 'path') {
-      expect(linePath.commands).toEqual([move([11.31, 0]), line([100, 0])]);
+      expect(linePath.commands).toEqual([move([14.42, 0]), line([100, 0])]);
     }
   });
 
@@ -484,11 +491,9 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
 
     expect(linePath).toBeDefined();
 
-    // 菱形 halfA = halfB = 16（无 text 时 innerHalf = padding = 8，diamond bound = 2 × 8 = 16）
-    // 沿 (1, 1) 方向求边界：|t|/16 + |t|/16 = 1 → t = 8
-    // 端点 = (8, 8)
+    // 菱形（等长半轴 a = halfW + halfH = 12 + 8 = 20）沿 (1, 1) 方向求边界：|t|/20 + |t|/20 = 1 → t = 10
     if (linePath?.type === 'path') {
-      expect(linePath.commands).toEqual([move([8, 8]), line([100, 100])]);
+      expect(linePath.commands).toEqual([move([10, 10]), line([100, 100])]);
     }
   });
 

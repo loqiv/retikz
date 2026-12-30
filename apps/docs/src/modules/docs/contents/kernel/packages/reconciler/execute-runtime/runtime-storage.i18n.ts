@@ -1,8 +1,8 @@
 /** 运行环境图的中英文标签 */
 export const runtimeStorageI18n = {
   zh: {
-    ctxGroup: '只读上下文（context）',
-    shared: ['跨次共享配置与宿主', 'SharedCompileContext'],
+    ctxGroup: '只读环境与上下文（env / context）',
+    shared: ['跨次共享配置与宿主', 'SharedCompileEnv'],
     executionCtx: ['本次场景输入与文本缓存', 'ExecutionCompileContext + text cache'],
     root: ['本次根编译', 'CompileRuntime'],
     stateGroup: '可变状态（state）',
@@ -11,8 +11,8 @@ export const runtimeStorageI18n = {
     composite: ['测量缓存与试算凭证', 'state.composite'],
   },
   en: {
-    ctxGroup: 'Read-only context',
-    shared: ['Shared config & host', 'SharedCompileContext'],
+    ctxGroup: 'Read-only env & context',
+    shared: ['Shared config & host', 'SharedCompileEnv'],
     executionCtx: ['Scene inputs & text cache', 'ExecutionCompileContext + text cache'],
     root: ['One root compilation', 'CompileRuntime'],
     stateGroup: 'Mutable state',

@@ -135,8 +135,8 @@ const calculateGroupPadding = (
   return padding;
 };
 
-/** 创建 `MarkPaddingContext` 所需的纯依赖项（不耦合通道解析上下文，消除 `resolve/scale -> resolve/channel` 反向依赖） */
-export type MarkPaddingContextOptions = Readonly<{
+/** 创建 `MarkPaddingState` 所需的纯依赖项（不耦合通道解析上下文，消除 `resolve/scale -> resolve/channel` 反向依赖） */
+export type MarkPaddingStateOptions = Readonly<{
   markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
   getMarkChannels: (view: MarkDataView) => MarkChannels;
   place?: (
@@ -147,11 +147,11 @@ export type MarkPaddingContextOptions = Readonly<{
 }>;
 
 /** 创建一次编译的尺寸缓存及共享域约束协调器 */
-export const createMarkPaddingContext = ({
+export const createMarkPaddingState = ({
   markRegistry,
   getMarkChannels,
   place,
-}: MarkPaddingContextOptions): MarkPaddingContext => {
+}: MarkPaddingStateOptions): MarkPaddingState => {
   const identities = new WeakMap<Array<DataRecord>, number>();
   let nextIdentity = 0;
   let revision = 0;
@@ -358,7 +358,7 @@ export const createMarkPaddingContext = ({
 };
 
 /** 一次编译内共享的数据与求解状态，不写入 Source */
-export type MarkPaddingContext = Readonly<{
+export type MarkPaddingState = Readonly<{
   maximumRadiusOf: (view: MarkDataView) => number;
   beginLayout: () => void;
   finishLayout: () => boolean;

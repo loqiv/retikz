@@ -101,11 +101,7 @@ const createNodeBenchmarkSource = (kind: NodeBenchmarkKind, scale: number): IRNo
 /** 真实resolver在计时外生成Canonical，不为基准手造平行节点契约 */
 export const resolveNodeBenchmarkSource = (source: IRNode) =>
   resolveNode(source, {
-    nodeDistance: 24,
-    rootFontSize: 10,
-    labelDistance: 12,
     isInlineMathEnabled: true,
-    mode: 'light',
     scopeDefaults: {},
     shapeRegistry: resolveShapeRegistry(),
     boundaryRegistry: resolveBoundaryRegistry(),

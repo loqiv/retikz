@@ -8,7 +8,6 @@ import type {
   IRTarget,
   InputPathCompilation,
   LayoutBoundsContribution,
-  PositionTargetEvaluateContext,
   ScenePrimitive,
   Transform,
 } from '@retikz/core';
@@ -17,22 +16,17 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
+import { withRuntimeOccurrence } from '../../runtime';
 import type { ReferenceRead } from '../../shared';
-import { createExecutionInvariantError, doReferencesMatch, createCompileChildPath } from '../../shared';
-import type {
-  ChildCompileContext,
-  CompositeElementDispatcher,
-  TreeExecutionHost,
-  TreeOutputState,
-  InternalScenePrimitive,
-} from '../_shared';
+import { createExecutionInvariantError, doReferencesMatch, buildCompileChildPath } from '../../shared';
+import type { ChildCompileContext, TreeExecutionHost, TreeOutputState, InternalScenePrimitive } from '../_shared';
 import {
   PATH_PLACEHOLDER,
   applyPrimitiveParticipation,
   createTreePositionContext,
   recordPrimitiveZIndex,
 } from '../_shared';
-import type { SubtreeCompileRuntime } from '../subtree';
+import type { SubtreeCompileFrame } from '../subtree';
 
 /** 等待命名引用完成注册后再 emit 的 path 任务 */
 export type PendingPathEmission = InputPathCompilation & {
@@ -46,7 +40,7 @@ export type PendingPathEmission = InputPathCompilation & {
   shouldSkipAllocation?: boolean;
   /** 延续入队时的边界跳过标记，路径完成后不向视觉边界汇总 */
   skipBounds?: boolean;
-  paintOnly?: SubtreeCompileRuntime['context']['paintOnly'];
+  paintOnly?: SubtreeCompileFrame['context']['paintOnly'];
   pointerEvents?: 'none';
   /** path 在所属图元数组中的原位回填槽 */
   placeholderSlot: {
@@ -63,7 +57,7 @@ export type PendingPathEmission = InputPathCompilation & {
 export const queuePathChild = (
   { runtime, output }: TreeExecutionHost,
   ir: IRPathBase,
-  frame: SubtreeCompileRuntime,
+  frame: SubtreeCompileFrame,
   site: ChildCompileContext,
 ): void => {
   const { index, occurrence, semanticOwner } = site;
@@ -76,7 +70,7 @@ export const queuePathChild = (
     },
     state: { primitives, paths, bounds, allocations },
   } = frame;
-  const irPath = createCompileChildPath(pathPrefix, index);
+  const irPath = buildCompileChildPath(pathPrefix, index);
   const placeholder = { type: PATH_PLACEHOLDER } as const;
   if (runtime.context.layoutOnly === undefined) primitives.push(placeholder);
   const pending: PendingPathEmission = {
@@ -125,37 +119,39 @@ export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<T
 export const createPathResolveContext = (
   runtime: CompileRuntime,
   pending: Pick<InputPathCompilation, 'irPath' | 'scopeDefaults' | 'theme'>,
-): PathResolveContext => ({
-  ...runtime.context.registries,
-  ...runtime.context.layout,
-  isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
-  warn: (code, message) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path: pending.irPath }),
-  scopeDefaults: pending.scopeDefaults,
-  mode: pending.theme.mode,
-  irPath: pending.irPath,
-});
+): PathResolveContext => {
+  const { pathRegistry, arrowRegistry, markRegistry, patternRegistry } = runtime.env.registries;
+  return {
+    pathRegistry,
+    arrowRegistry,
+    markRegistry,
+    patternRegistry,
+    round: runtime.env.layout.round,
+    isInlineMathEnabled: runtime.env.host.lowerTex !== undefined,
+    warn: (code, message) =>
+      runtime.state.workspace.diagnosticCollector.collect({ code, message, path: pending.irPath }),
+    scopeDefaults: pending.scopeDefaults,
+    theme: pending.theme,
+    irPath: pending.irPath,
+  };
+};
 
 /** 创建 Path 计算上下文，不选择 prepared 产物 */
 export const createPathCompileContext = (
   runtime: CompileRuntime,
   pending: InputPathCompilation,
 ): PathCompileContext => {
-  // ⚡按变换链对象身份缓存位置上下文，仅在当前 PathCompileContext 内有效，名称仍动态查询
-  const positionContextCache = new WeakMap<ReadonlyArray<Transform>, PositionTargetEvaluateContext>();
-  const targetResolver = createPathTargetResolver(chain => {
-    let context = positionContextCache.get(chain);
-    if (context === undefined) {
-      context = createTreePositionContext(runtime, chain);
-      positionContextCache.set(chain, context);
-    }
-    return context;
-  });
+  const { irPath, scopeChain, scopeDefaults, theme } = pending;
   return {
-    ...pending,
-    targetResolver,
-    registries: runtime.context.registries,
-    ...runtime.context.layout,
-    ...runtime.context.host,
+    irPath,
+    scopeChain,
+    scopeDefaults,
+    theme,
+    targetResolver: createPathTargetResolver(chain => createTreePositionContext(runtime, chain)),
+    registries: runtime.env.registries,
+    round: runtime.env.layout.round,
+    measureText: runtime.env.host.measureText,
+    lowerTex: runtime.env.host.lowerTex,
     boundaryStore: runtime.state.workspace.boundaryStore,
     registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
     registerPaint: runtime.state.workspace.paintRegistry.register,
@@ -193,17 +189,14 @@ const measurePendingPath = (runtime: CompileRuntime, pending: PendingPathEmissio
     const before = warnings.length;
     const resolution = resolvePath(pending.path, createPathResolveContext(runtime, pending));
     const reads: Array<ReferenceRead> = [];
-    namespace.setPhase('resolving');
-    try {
-      prepared = namespace.observeReferences(
+    prepared = namespace.withPhase('resolving', () =>
+      namespace.observeReferences(
         (name, entry, kind) => {
           reads.push({ name, entry, kind });
         },
         () => layoutPath(resolution, createPathCompileContext(runtime, pending)),
-      );
-    } finally {
-      namespace.setPhase('registering');
-    }
+      ),
+    );
     if (warnings.length === before) {
       const { irPath, scopeChain, scopeDefaults, theme } = pending;
       runtime.state.composite.pathLayouts.set(pending.path, {
@@ -221,17 +214,13 @@ const measurePendingPath = (runtime: CompileRuntime, pending: PendingPathEmissio
 const compilePendingPath = (runtime: CompileRuntime, pending: PendingPathEmission): CompiledPath => {
   const measured = measuredPath(runtime, pending);
   const canon = measured?.resolution ?? resolvePath(pending.path, createPathResolveContext(runtime, pending));
-  const namespace = runtime.state.execution.namespaceStack;
-  namespace.setPhase('resolving');
-  try {
-    return compilePath(
+  return runtime.state.execution.namespaceStack.withPhase('resolving', () =>
+    compilePath(
       canon,
       createPathCompileContext(runtime, pending),
       measured?.prepared ?? (canDrawLiteralPath(canon, pending.scopeChain) ? { targetMap: new Map() } : undefined),
-    );
-  } finally {
-    namespace.setPhase('registering');
-  }
+    ),
+  );
 };
 
 /** 将已完成的 Path 结果原位回填到输出容器 */
@@ -269,7 +258,7 @@ export const assemblePaths = (
 
     const { zIndex } = pendingPath.path;
     if (zIndex !== undefined) {
-      for (const prim of primitives) recordPrimitiveZIndex(output, prim, zIndex);
+      for (const primitive of primitives) recordPrimitiveZIndex(output, primitive, zIndex);
     }
     if (compiled.layout !== null && !pendingPath.paintOnly) {
       // ⚡两种内部边界汇总只读同一份已物化点集，并在关闭收集时直接跳过
@@ -313,7 +302,7 @@ export const flushPendingPathEmissions = (
   if (pendingPaths.length === 0) return;
   if (runtime.context.layoutOnly !== undefined) {
     for (const pending of pendingPaths) {
-      runtime.state.execution.withWarningOccurrence(pending.occurrence, () => measurePendingPath(runtime, pending));
+      measurePendingPath(withRuntimeOccurrence(runtime, pending.occurrence), pending);
       output.pendingPathCount--;
     }
     return;
@@ -321,19 +310,13 @@ export const flushPendingPathEmissions = (
 
   // 等名称注册完毕才核对生成 Path 的阶段记录，使引用目标按本轮几何解析
   const { compositeDispatcher } = output;
-  const compileWithDispatcher = (dispatcher: CompositeElementDispatcher, pending: PendingPathEmission) => {
-    const namespace = runtime.state.execution.namespaceStack;
-    namespace.setPhase('resolving');
-    try {
-      return dispatcher.path(runtime, pending);
-    } finally {
-      namespace.setPhase('registering');
-    }
-  };
-  const compiled = pendingPaths.map(pending =>
-    runtime.state.execution.withWarningOccurrence(pending.occurrence, () =>
-      compositeDispatcher ? compileWithDispatcher(compositeDispatcher, pending) : compilePendingPath(runtime, pending),
-    ),
-  );
+  const compiled = pendingPaths.map(pending => {
+    const scopedRuntime = withRuntimeOccurrence(runtime, pending.occurrence);
+    return compositeDispatcher
+      ? scopedRuntime.state.execution.namespaceStack.withPhase('resolving', () =>
+          compositeDispatcher.path(scopedRuntime, pending),
+        )
+      : compilePendingPath(scopedRuntime, pending);
+  });
   assemblePaths(runtime, output, pendingPaths, compiled);
 };

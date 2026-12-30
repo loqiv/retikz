@@ -29,9 +29,10 @@ const Demo: FC<FlowBezierSearchProps> = props => {
         {[0, 1].map(row => (
           <FlowLayout key={row} id={`row-${row}`} kind="linear" direction="right">
             <FlowNodes
-              items={stages
-                .slice(row * 3, row * 3 + 3)
-                .map(([id, title, note]) => ({ id, text: [title, { text: note, fill: 'gray', font: { size: 12 } }] }))}
+              items={stages.slice(row * 3, row * 3 + 3).map(([id, title, note]) => ({
+                id,
+                text: [title, { text: note, fill: 'gray' as const, font: { size: 12 } }],
+              }))}
             />
           </FlowLayout>
         ))}

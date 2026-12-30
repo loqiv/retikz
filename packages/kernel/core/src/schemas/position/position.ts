@@ -5,6 +5,7 @@ import type { ZodType, infer as ZodInfer } from 'zod';
 
 import type { SharedPolarPosition } from '../../shared';
 import { Anchor } from '../../shared';
+import { SpacingTokenRefSchema } from '../style/tokens';
 
 /** 二维笛卡尔坐标点 */
 export const PositionSchema = tuple([number(), number()]).describe('Cartesian point [x, y].');
@@ -37,9 +38,11 @@ export const OffsetPositionSchema = strictObject({
 export const AtPositionSchema = strictObject({
   direction: zodEnum(Anchor).describe('Direction from the reference toward the new position.'),
   of: NonBlankStringSchema.describe('Referenced node or coordinate id; must already be defined.'),
-  distance: PositiveNumberSchema.optional().describe(
-    'Center-to-center distance in user units; falls back to nodeDistance.',
-  ),
+  distance: union([PositiveNumberSchema, SpacingTokenRefSchema])
+    .optional()
+    .describe(
+      'Center-to-center distance in user units or theme spacing token ($spacing.xs..xl); falls back to defaults.position.distance (24).',
+    ),
 }).describe('Place relative to an earlier reference.');
 
 /** 笛卡尔坐标 [x, y] */

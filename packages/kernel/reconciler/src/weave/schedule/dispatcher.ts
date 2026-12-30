@@ -4,7 +4,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompositeElementDispatcher } from '../../execute';
-import { formatCompileOccurrence } from '../../execute';
+import { createSubtreeCompileState, formatCompileOccurrence } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution } from '../contribution';
 import {
   executeWeaveNode,
@@ -14,7 +14,7 @@ import {
   resolveWeaveScope,
 } from '../element';
 import type { WeaveCompositeStage, WeaveCompositeSlot } from '../shared';
-import { createWeaveOutputState, appendWeaveOutput } from './output';
+import { appendWeaveOutput } from './output';
 
 /** 创建本轮的生成输出缓存，不修改已提交阶段 */
 export const createWeaveCompositeStage = (): WeaveCompositeStage => ({
@@ -111,7 +111,7 @@ export const createCompositeElementDispatcher = (
               store(prior);
               reusable = true;
             } else {
-              const state = createWeaveOutputState();
+              const state = createSubtreeCompileState();
               const warnings = workspace.diagnosticCollector.warnings.length;
               const observed = { reference: false };
               const bindings = namespaceStack.captureFrameChanges(() =>
@@ -190,9 +190,9 @@ export const createCompositeElementDispatcher = (
       slot.next.node = result;
       return result.compile.value;
     },
-    coordinate(local, occurrence, ir, frame) {
+    coordinate(local, occurrence, ir, irPath, frame) {
       const slot = getOrCreateSlot(occurrence);
-      const result = executeWeaveCoordinate(local, ir, frame, slot.current?.coordinate);
+      const result = executeWeaveCoordinate(local, ir, irPath, frame, slot.current?.coordinate);
       slot.next.coordinate = result;
       return result.compile.value;
     },
@@ -202,10 +202,10 @@ export const createCompositeElementDispatcher = (
       slot.next.path = result;
       return result.compile.value;
     },
-    resolveScope(local, { occurrence, ir: { children: _children, ...props }, path: irPath }, frame, themePath) {
+    resolveScope(local, { occurrence, ir: { children: _children, ...props }, path: irPath }, frame) {
       return resolveWeaveScope(
         local,
-        { child: props, path: irPath, themePath },
+        { child: props, path: irPath },
         frame,
         getOrCreateSlot(occurrence).current?.scope,
       );

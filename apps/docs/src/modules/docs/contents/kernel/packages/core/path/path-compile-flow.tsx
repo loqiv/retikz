@@ -16,7 +16,7 @@ export type PathCompileFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 compilePath 的 prepared.emit 短路、目标绑定与 emitDefinedPath 宿主隔离流程 */

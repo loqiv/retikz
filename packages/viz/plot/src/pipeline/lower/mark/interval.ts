@@ -1,4 +1,4 @@
-import type { IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
+import type { CssColorValue, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
 
 import { getUnencodedMarkProperty } from '../../../resolve';
 import { PlotMark } from '../../../schemas';
@@ -13,14 +13,15 @@ import {
   applyItemFillStroke,
   buildCellGeometryNode,
   buildConstantNodeStyleOverrides,
+  buildItemFillStrokeOptions,
   buildNodeMarkLabels,
   buildNodeMarkOutput,
-  createStaticNodeApplier,
   DEFAULT_FILL,
+  makeStaticNodeApplier,
 } from './shared';
 
 type PlacedCellEntry = {
-  color: string | undefined;
+  color: CssColorValue | undefined;
   node: IRNode;
   deferredStringShape?: string;
   entry: MarkLowerEmittedEntry;
@@ -37,13 +38,8 @@ export const intervalMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof Plot
     const hasColorEncoding = mark.encodings?.color !== undefined;
     const authoredColor = mark.properties?.color;
     const defaultColor = authoredColor ?? ctx.defaultColor;
-    const paintOptions = {
-      hasFillEncoding: mark.encodings?.fill !== undefined && !hasColorEncoding,
-      authoredFill: mark.properties?.fill,
-      hasStrokeEncoding: mark.encodings?.stroke !== undefined,
-      authoredStroke: mark.properties?.stroke,
-    };
-    const staticCellApplier = createStaticNodeApplier(mark);
+    const paintOptions = buildItemFillStrokeOptions(mark, hasColorEncoding);
+    const staticCellApplier = makeStaticNodeApplier(mark);
     const activeNodeWriters = selectActiveBuiltinNodeWriters(mark);
     const placed: Array<PlacedCellEntry> = [];
     let sharedShape: string | null | undefined;
@@ -73,7 +69,7 @@ export const intervalMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof Plot
 
       const color =
         instance.kind === 'row' && hasColorEncoding
-          ? ((ctx.readItemChannel(itemIndex, 'color') as string | undefined) ?? authoredColor)
+          ? ((ctx.readItemChannel(itemIndex, 'color') as CssColorValue | undefined) ?? authoredColor)
           : undefined;
 
       const locatorPosition = locationSource === 'projectCell' ? (geometry.anchor ?? geometry.position) : undefined;

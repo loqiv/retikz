@@ -4,7 +4,7 @@ Source retains the chosen input form. Factories do not expand skeletons or fill 
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Stack"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={41}>Stack</ApiSourceLink> / <ApiSourceLink label={"StackProps"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={17}>StackProps</ApiSourceLink>
+#### <ApiSourceLink label={"Stack"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={41}>Stack</ApiSourceLink> / <ApiSourceLink label={"StackProps"} path={"packages/library/standard-react/src/collection/stack/Stack.tsx"} startLine={16}>StackProps</ApiSourceLink>
 
 The data, items, skeleton, and StackItem children inputs are mutually exclusive; omitting all inputs creates an empty stack. dataExpand applies only to data
 
@@ -28,7 +28,6 @@ The data, items, skeleton, and StackItem children inputs are mutually exclusive;
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `8`     | Space around the cell envelope, independent of cell padding and border visibility.                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRStack['transforms']`                                                                                                                                                                                            | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
@@ -230,7 +229,6 @@ Choose items, data, or skeleton; dataExpand applies only to data. Other fields f
 | `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `8`     | Space around the cell envelope, independent of cell padding and border visibility.                                                              |
 | `position?`         | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`       | `IRStack['transforms']`                                                                                                                                                                                            | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`           | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 | `input` (Parameter) | `InputStack`                                                                                                                                                                                                       | —       | Stack input using explicit cells, a JSON array, or a skeleton                                                                                   |
@@ -350,7 +348,6 @@ export declare const stackInputEmbedAdapter: InputEmbedAdapter<InputStack>;
 | `namespace`       | `"standard"`                                                                                                                                                                                                       | —       | Standard collection namespace.                                                                                                                  |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `8`     | Space around the cell envelope, independent of cell padding and border visibility.                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                                                                                                  | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `type`            | `"stack"`                                                                                                                                                                                                          | —       | Static stack discriminator.                                                                                                                     |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
@@ -440,13 +437,13 @@ export type IRStack = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StackSchema"} path={"packages/library/standard/src/collection/stack/schema.ts"} startLine={72}>StackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StackSchema"} path={"packages/library/standard/src/collection/stack/schema.ts"} startLine={70}>StackSchema</ApiSourceLink>
 
 <ZodSchema name="StackSchema" description="Static stack from ordered cells, JSON data or a skeleton" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"stackDefinition"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={19}>stackDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"stackDefinition"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={20}>stackDefinition</ApiSourceLink>
 
 ```ts
 export const stackDefinition = defineComposite({
@@ -459,13 +456,13 @@ export const stackDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"stackProvider"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={40}>stackProvider</ApiSourceLink>
+#### <ApiSourceLink label={"stackProvider"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={45}>stackProvider</ApiSourceLink>
 
 ```ts
 export declare const stackProvider: CoreDependencyProvider;
 ```
 
-#### <ApiSourceLink label={"stackProviderContribution"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={47}>stackProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"stackProviderContribution"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={52}>stackProviderContribution</ApiSourceLink>
 
 Complete provider contribution for Stack, bundling its provider and required transitive dependencies.
 
@@ -475,7 +472,7 @@ export declare const stackProviderContribution: CoreProviderContribution;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createStack"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={33}>createStack</ApiSourceLink>
+#### <ApiSourceLink label={"createStack"} path={"packages/library/standard/src/collection/stack/composite.ts"} startLine={38}>createStack</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

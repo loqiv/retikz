@@ -9,7 +9,7 @@ import {
   StripEncodings,
 } from '@retikz/chart-react/point';
 import type { IRScene } from '@retikz/core';
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { sectorShapeDefinition } from '@retikz/extension';
 import { FlowDiagram, FlowNode } from '@retikz/link-react/flow';
 import { Plot, PointMark } from '@retikz/plot-react';
@@ -642,8 +642,8 @@ describe('buildPreviewSource', () => {
   it('自动 Vanilla 预览使用上下文中的 Theme 选择器', () => {
     const firstTheme = { mode: ThemeMode.Light };
     const secondTheme = { mode: ThemeMode.Dark };
-    const firstColor = getDefaultCoreThemeColors(firstTheme.mode).categorical[0];
-    const secondColor = getDefaultCoreThemeColors(secondTheme.mode).categorical[0];
+    const firstColor = getDefaultCoreThemeTokens(firstTheme.mode).palette.categorical[0];
+    const secondColor = getDefaultCoreThemeTokens(secondTheme.mode).palette.categorical[0];
     const first = buildPreviewSource(
       createInput({
         Component: PlotDemo,

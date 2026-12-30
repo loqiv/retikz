@@ -1,12 +1,4 @@
-import type {
-  LayoutAlignmentGuide,
-  IRNode,
-  CanonicalNode,
-  CanonicalScopeInheritance,
-  CompiledNode,
-  NodeCompileContext,
-  NodeResolveContext,
-} from '@retikz/core';
+import type { LayoutAlignmentGuide, IRNode, CanonicalNode, CompiledNode, NodeCompileContext } from '@retikz/core';
 import {
   layoutNodeBody,
   compileNode,
@@ -18,11 +10,11 @@ import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
-import { createCompileChildPath } from '../../shared';
+import { buildCompileChildPath } from '../../shared';
 import type { ChildCompileContext, TreeExecutionHost } from '../_shared';
 import { applyPrimitiveParticipation, createTreePositionContext, recordPrimitiveZIndex } from '../_shared';
-import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
-import { findNodeMeasurement } from './measurement';
+import type { SubtreeCompileContext, SubtreeCompileFrame } from '../subtree';
+import { createNodeResolveContext, findNodeMeasurement } from './measurement';
 
 /** 装配已完成 Node 所需的声明、路径与来源归属 */
 export type NodeAssemblyTarget = {
@@ -38,7 +30,7 @@ export type NodeAssemblyTarget = {
 export const assembleNode = (
   { runtime, output: outputState }: TreeExecutionHost,
   { ir, irPath: nodeIrPath, semanticOwner }: NodeAssemblyTarget,
-  frame: SubtreeCompileRuntime,
+  frame: SubtreeCompileFrame,
   compiled: CompiledNode,
 ): void => {
   const {
@@ -56,9 +48,9 @@ export const assembleNode = (
     runtime.state.execution.provenanceTracker?.recordPrimitives(emittedPrimitives, semanticOwner, 'node');
   }
 
-  for (const prim of emittedPrimitives) {
-    primitives.push(prim);
-    if (ir.zIndex !== undefined) recordPrimitiveZIndex(outputState, prim, ir.zIndex);
+  for (const primitive of emittedPrimitives) {
+    primitives.push(primitive);
+    if (ir.zIndex !== undefined) recordPrimitiveZIndex(outputState, primitive, ir.zIndex);
   }
 
   if (paintOnly) {
@@ -84,7 +76,7 @@ const publishNodeLayout = (
   runtime: CompileRuntime,
   ir: Pick<IRNode, 'id' | 'aliasIds'>,
   nodeIrPath: PropertyPath,
-  frame: SubtreeCompileRuntime,
+  frame: SubtreeCompileFrame,
   publication: NodeLayoutPublication,
 ) => {
   const { nodeGeometry, allocationPoints, alignmentGuides: nodeAlignmentGuides } = publication;
@@ -93,24 +85,29 @@ const publishNodeLayout = (
     state: { geometries, publications, allocations, alignmentGuides },
   } = frame;
 
-  const boundaryState = runtime.state.workspace.boundaryStore.getOrCreateState(nodeGeometry.shape);
-  boundaryState.irPath = nodeIrPath;
-  boundaryState.warn = (code, message) =>
-    runtime.state.workspace.diagnosticCollector.collect({ code, message, path: nodeIrPath });
   if (ir.id) {
     const globalLayout = projectLayoutWithTransform(
       nodeGeometry,
       runtime.state.execution.scopeTransformComposer.compose(transformChains),
     );
-    runtime.state.execution.namespaceStack.register(ir.id, {
-      geometry: globalLayout,
-      irPath: [...nodeIrPath, 'id'],
-    });
-    ir.aliasIds?.forEach((id, aliasIndex) =>
-      runtime.state.execution.namespaceStack.register(id, {
+    const occurrence = runtime.state.execution.warningOccurrence;
+    runtime.state.execution.namespaceStack.register(
+      ir.id,
+      {
         geometry: globalLayout,
-        irPath: [...nodeIrPath, 'aliasIds', aliasIndex],
-      }),
+        irPath: [...nodeIrPath, 'id'],
+      },
+      occurrence,
+    );
+    ir.aliasIds?.forEach((id, aliasIndex) =>
+      runtime.state.execution.namespaceStack.register(
+        id,
+        {
+          geometry: globalLayout,
+          irPath: [...nodeIrPath, 'aliasIds', aliasIndex],
+        },
+        occurrence,
+      ),
     );
     publications.push(globalLayout);
   }
@@ -129,21 +126,6 @@ const publishNodeLayout = (
   if (!frame.context.skipGeometries) geometries.push(nodeGeometry);
 };
 
-/** 创建全量与增量共用的 Node 确定化上下文 */
-export const createNodeResolveContext = (
-  runtime: CompileRuntime,
-  irPath: PropertyPath,
-  inheritance: CanonicalScopeInheritance,
-): NodeResolveContext => ({
-  ...runtime.context.registries,
-  ...runtime.context.layout,
-  isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
-  scopeDefaults: inheritance.defaults,
-  mode: inheritance.theme.mode,
-  irPath,
-  warn: (code, message, path = irPath) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path }),
-});
-
 /** 创建 Node 计算上下文，不选择缓存 */
 export const createNodeCompileContext = (
   runtime: CompileRuntime,
@@ -153,21 +135,18 @@ export const createNodeCompileContext = (
 ): NodeCompileContext => {
   const warn = (code: string, message: string, path: PropertyPath = irPath): void =>
     runtime.state.workspace.diagnosticCollector.collect({ code, message, path });
-  const boundaryState = runtime.state.workspace.boundaryStore.getOrCreateState(shape);
-  boundaryState.warn = warn;
-  boundaryState.irPath = irPath;
   return {
-    round: runtime.context.layout.round,
+    round: runtime.env.layout.round,
     registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
     registerPaint: runtime.state.workspace.paintRegistry.register,
     irPath,
-    measureText: runtime.context.host.measureText,
-    boundaryState,
+    measureText: runtime.env.host.measureText,
+    boundaryState: { ...runtime.state.workspace.boundaryStore.getOrCreateState(shape), warn, irPath },
     positionContext: createTreePositionContext(runtime, context.transformChains),
     composedTransform: runtime.state.execution.scopeTransformComposer.compose(context.transformChains),
     scopeChain: context.transformChains,
     allocationWidthProposal: context.layout?.childProposal?.x,
-    texLowering: { lowerTex: runtime.context.host.lowerTex, warn },
+    texLowering: { lowerTex: runtime.env.host.lowerTex, warn },
     warn,
   };
 };
@@ -176,18 +155,22 @@ export const createNodeCompileContext = (
 export const visitNode = (
   host: TreeExecutionHost,
   ir: IRNode,
-  frame: SubtreeCompileRuntime,
+  frame: SubtreeCompileFrame,
   site: ChildCompileContext,
 ): void => {
   const { runtime, output: outputState } = host;
   const { index, occurrence, semanticOwner } = site;
-  const nodeIrPath = createCompileChildPath(frame.context.pathPrefix, index);
-  if (runtime.context.layoutOnly !== undefined) {
-    if (ir.paintOnly || frame.context.paintOnly) return;
+  const nodeIrPath = buildCompileChildPath(frame.context.pathPrefix, index);
+  const prepareDirectNode = () => {
     const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context.inheritance));
     const context = createNodeCompileContext(runtime, canon.shape, nodeIrPath, frame.context);
-    const cached = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
-    const { layout, alignmentGuides } = layoutNodeBody(canon, context, cached?.layout);
+    const measured = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
+    return { canon, context, measured };
+  };
+  if (runtime.context.layoutOnly !== undefined) {
+    if (ir.paintOnly || frame.context.paintOnly) return;
+    const { canon, context, measured } = prepareDirectNode();
+    const { layout, alignmentGuides } = layoutNodeBody(canon, context, measured?.layout);
     const { textWidth: width, textHeight: height } = layout.content;
     const geometry = { ...layout.placement, margin: canon.layout.margin, contentSize: { width, height } };
     publishNodeLayout(runtime, ir, nodeIrPath, frame, {
@@ -198,9 +181,8 @@ export const visitNode = (
     return;
   }
   const compileDirectly = () => {
-    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context.inheritance));
-    const measured = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
-    return compileNode(canon, createNodeCompileContext(runtime, canon.shape, nodeIrPath, frame.context), measured);
+    const { canon, context, measured } = prepareDirectNode();
+    return compileNode(canon, context, measured);
   };
   // 生成 Node 按出现位置核对解析与编译记录；复用的产物仍由本轮装配
   const compiled = outputState.compositeDispatcher

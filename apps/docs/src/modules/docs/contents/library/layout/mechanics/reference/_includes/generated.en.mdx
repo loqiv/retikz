@@ -42,11 +42,11 @@ export const LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
 
 <ApiTable>
 
-| Member      | Type                                                                                                                                                                                                               | Default                                           | Description                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------- |
-| `overflow?` | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.            |
-| `padding?`  | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.   |
-| `size?`     | `ZodInput<typeof LayoutContainerBoxSchema.shape["size"]>`                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding. |
+| Member      | Type                                                         | Default                                           | Description                                  |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------- |
+| `overflow?` | `"clip" \| "visible"`                                        | `"visible"`                                       | Container visual overflow policy.            |
+| `padding?`  | `ZodInput<typeof LayoutContainerBoxSchema.shape["padding"]>` | `0`                                               | Insets from allocation box to content box.   |
+| `size?`     | `ZodInput<typeof LayoutContainerBoxSchema.shape["size"]>`    | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding. |
 
 </ApiTable>
 
@@ -71,7 +71,7 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={18}>CanonicalLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={19}>CanonicalLayoutContainerBox</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -361,12 +361,12 @@ export type IRLayoutSelfPoint = ZodInput<typeof LayoutSelfPointSchema>;
 
 <ApiTable>
 
-| Member    | Type                                                                                                                                                                                                               | Default | Description                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------- |
-| `child`   | `IRChild`                                                                                                                                                                                                          | —       | JSON-safe Core child laid out by the container.                   |
-| `key?`    | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity.           |
-| `kind`    | `"flex" \| "grid" \| "overlay"`                                                                                                                                                                                    | —       | Discriminator selecting the owning single-child Layout container. |
-| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.                   |
+| Member    | Type                                                    | Default | Description                                                       |
+| --------- | ------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `child`   | `IRChild`                                               | —       | JSON-safe Core child laid out by the container.                   |
+| `key?`    | `string`                                                | —       | Optional container-local stable authored item identity.           |
+| `kind`    | `"flex" \| "grid" \| "overlay"`                         | —       | Discriminator selecting the owning single-child Layout container. |
+| `margin?` | `ZodInput<typeof LayoutItemBaseSchema.shape["margin"]>` | `0`     | Item margin outside the parent allocation slot.                   |
 
 </ApiTable>
 
@@ -491,7 +491,7 @@ export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 
 ## Sizing resolution and geometry helpers
 
-#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={56}>resolveLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={60}>resolveLayoutContainerBox</ApiSourceLink>
 
 Defaults omitted axis sizing policies to content sizing, omitted padding to `0` on all sides, and omitted overflow to visible
 
@@ -904,7 +904,7 @@ export type LayoutGroupResult<TSelection> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={138}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={141}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -931,7 +931,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={128}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={131}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

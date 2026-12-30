@@ -1,6 +1,6 @@
-import type { EllipsePrimitive, RectPrimitive, CompiledShapeStyle } from '../../contract';
+import type { CompiledShapeStyle, EllipsePrimitive } from '../../contract';
 
-type EllipsePrimitiveStyle = Pick<
+type ShapePrimitiveStyle = Pick<
   EllipsePrimitive,
   | 'fill'
   | 'fillOpacity'
@@ -16,42 +16,13 @@ type EllipsePrimitiveStyle = Pick<
   | 'blendMode'
 >;
 
-type RectPrimitiveStyle = Pick<
-  RectPrimitive,
-  | 'fill'
-  | 'fillOpacity'
-  | 'stroke'
-  | 'strokeOpacity'
-  | 'strokeWidth'
-  | 'dashPattern'
-  | 'dashOffset'
-  | 'lineCap'
-  | 'lineJoin'
-  | 'cornerRadius'
-  | 'opacity'
-  | 'shadow'
-  | 'blendMode'
->;
-
-/** 将 shape style 落到 ellipse primitive 并补默认 fill / stroke / strokeWidth */
-export const ellipsePrimitiveStyle = (style: CompiledShapeStyle): EllipsePrimitiveStyle => {
+/** 将 shape style 落到基础形状 primitive 并补默认 fill / stroke / strokeWidth */
+export const buildShapePrimitiveStyle = (style: CompiledShapeStyle): ShapePrimitiveStyle => {
   const { fill, stroke, strokeWidth, fillRule: _fillRule, ...passthroughStyle } = style;
   return {
     ...passthroughStyle,
     fill: fill ?? 'transparent',
     stroke: stroke ?? 'currentColor',
     strokeWidth: strokeWidth ?? 1,
-  };
-};
-
-/** 将 shape style 落到 rect primitive 并附加圆角半径 */
-export const rectPrimitiveStyle = (style: CompiledShapeStyle, cornerRadius: number | undefined): RectPrimitiveStyle => {
-  const { fill, stroke, strokeWidth, fillRule: _fillRule, ...passthroughStyle } = style;
-  return {
-    ...passthroughStyle,
-    fill: fill ?? 'transparent',
-    stroke: stroke ?? 'currentColor',
-    strokeWidth: strokeWidth ?? 1,
-    cornerRadius,
   };
 };

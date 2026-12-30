@@ -211,7 +211,7 @@ describe('marks → 中段 marker 随 strokeWidth 缩放（与端点箭头一致
     expect(thick / base).toBeCloseTo(3, 1);
   });
 
-  it('缺省 strokeWidth 等价于 strokeWidth=1（默认行为不变）', () => {
+  it('缺省 strokeWidth 等价于默认线宽 1（$stroke.normal）', () => {
     expect(markScaleX(markPathIR())).toBeCloseTo(markScaleX(markPathIR(1)), 5);
   });
 });

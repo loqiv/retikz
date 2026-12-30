@@ -16,7 +16,7 @@ export type ResolutionPipelineProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 横向展示整链 Schema 收窄（第一遍）与逐阶段推进 FieldModel（第二遍）产出 DataTransformResolution 的流程 */

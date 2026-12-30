@@ -103,7 +103,7 @@ type TestFoundationSource = Readonly<{
   drawing: IRChild;
 }>;
 
-type TestFoundationHost = Pick<IRScope, 'theme' | 'defaults' | 'clip'>;
+type TestFoundationHost = Pick<IRScope, 'defaults' | 'clip'>;
 
 /** test-only Foundation compile 选项 */
 export type TestFoundationCompileOptions = Readonly<{

@@ -22,7 +22,7 @@ import {
 } from '../../../execute';
 import type { CompileRuntime, PendingPathEmission } from '../../../execute';
 import { isTextBlockEqual, createWeaveObservation, restoreWeaveResources, retainWeaveReads } from '../../shared';
-import type { WeaveObservation, WeaveStages, WeavePathState, WeaveReferenceRead } from '../../shared';
+import type { WeaveExecutionResult, WeaveObservation, WeaveStages, WeavePathState } from '../../shared';
 import {
   isPathResolutionEqual,
   isStrokeBindingsEqual,
@@ -83,7 +83,7 @@ export const preparePathCompilation = (
   // 不调用标准描边的扩展也能保留目标与已求布局，描边启用、线宽、扩展原始载荷和标记输入均为几何事实
   if (
     targetsEqual &&
-    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, true, false) &&
+    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includePaint: false }) &&
     isJsonStructurallyEqual(old.definitionPath, current.definitionPath) &&
     isStrokeBindingsEqual(old.stroke, current.stroke)
   ) {
@@ -165,10 +165,10 @@ export const preparePathCompilation = (
   // 填色和描边色只影响绘制；保留箭头绑定与打断标签等主体布局依赖
   const bodyLayoutEqual =
     geometryEqual &&
-    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false, false) &&
+    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includeMarks: false, includePaint: false }) &&
     isStrokeBindingsEqual(old.stroke, current.stroke, false);
   if (bodyLayoutEqual) nextLayout.body = layout?.body;
-  if (bodyLayoutEqual && isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false)) {
+  if (bodyLayoutEqual && isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includeMarks: false })) {
     nextEmit.body = emit?.body;
     nextEmit.arrows = emit?.arrows;
     if (nextEmit.body !== undefined) primitives.push(nextEmit.body);
@@ -187,14 +187,9 @@ export const executeWeavePath = (
   runtime: CompileRuntime,
   pending: PendingPathEmission,
   previous?: WeaveStages<WeavePathState>,
-): {
-  resolve: NonNullable<WeavePathState['resolve']>;
-  compile: NonNullable<WeavePathState['compile']>;
-  referenceReads: ReadonlyArray<WeaveReferenceRead>;
-  reused: boolean;
-} => {
+): WeaveExecutionResult<WeavePathState> => {
   // 排队只在过滤动画时改写 path；解析不依赖 Node 默认值或主题外壳
-  const resolveInputs = { path: pending.path, pathDefaults: pending.scopeDefaults.path, mode: pending.theme.mode };
+  const resolveContext = { pathDefaults: pending.scopeDefaults.path, theme: pending.theme };
   const compileInputs = { scopeChain: pending.scopeChain };
   const previousCompile = previous?.compile;
   const previousReads = previous?.referenceReads ?? [];
@@ -203,13 +198,17 @@ export const executeWeavePath = (
   let observation: WeaveObservation | undefined;
   let canon = before;
 
+  const sameTheme =
+    priorResolve?.context.theme === resolveContext.theme ||
+    isJsonStructurallyEqual(priorResolve?.context.theme, resolveContext.theme);
+
   // 1. 未命中解析阶段时才创建资源与诊断收集器
   if (
     priorResolve?.value == null ||
     previousCompile?.diagnostics.length !== 0 ||
-    priorResolve.context.mode !== resolveInputs.mode ||
-    !isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults) ||
-    !isJsonStructurallyEqual(priorResolve.input, resolveInputs.path)
+    !sameTheme ||
+    !isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveContext.pathDefaults) ||
+    !isJsonStructurallyEqual(priorResolve.input, pending.path)
   ) {
     observation = createWeaveObservation(runtime, 'output');
     canon = retainPathResolution(
@@ -225,13 +224,14 @@ export const executeWeavePath = (
     previousCompile !== undefined && doReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
   const canPrepare =
     previousCompile?.diagnostics.length === 0 &&
-    priorResolve?.context.mode === resolveInputs.mode &&
+    sameTheme &&
     isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain);
   // 派生 Path 与手工标签可独立读取宿主默认值，外层显式颜色相同不能证明这些部件仍有效
   const canRetain =
     canPrepare &&
     (canon.stroke !== undefined ||
-      isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults));
+      (priorResolve !== undefined &&
+        isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveContext.pathDefaults)));
   // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
   let placed: CompiledPath | undefined;
   if (
@@ -264,11 +264,7 @@ export const executeWeavePath = (
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {
-      resolve: {
-        input: pending.path,
-        context: { pathDefaults: resolveInputs.pathDefaults, mode: resolveInputs.mode },
-        value: canon,
-      },
+      resolve: { input: pending.path, context: resolveContext, value: canon },
       compile: { ...previousCompile, context: compileInputs, value: placed ?? previousCompile.value },
       referenceReads: previousReads,
       reused: true,
@@ -300,11 +296,7 @@ export const executeWeavePath = (
   if (!current && referencesValid && selected?.prepared.targetMap !== undefined)
     retainWeaveReads(observation.reads, previousReads);
   return {
-    resolve: {
-      input: pending.path,
-      context: { pathDefaults: resolveInputs.pathDefaults, mode: resolveInputs.mode },
-      value: current?.resolution ?? canon,
-    },
+    resolve: { input: pending.path, context: resolveContext, value: current?.resolution ?? canon },
     compile: {
       ...observation.facts(),
       context: compileInputs,

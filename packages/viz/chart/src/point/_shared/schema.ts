@@ -10,7 +10,13 @@ const PointPositionDomainPaddingRatioBoundSchema = NonNegativeNumberSchema.lt(1)
 
 const PointPositionDomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Domain padding unit; omitted means range'),
-  ...BoxSpacingSchema.shape,
+  default: NonNegativeNumberSchema.optional(),
+  x: NonNegativeNumberSchema.optional(),
+  y: NonNegativeNumberSchema.optional(),
+  left: NonNegativeNumberSchema.optional(),
+  right: NonNegativeNumberSchema.optional(),
+  top: NonNegativeNumberSchema.optional(),
+  bottom: NonNegativeNumberSchema.optional(),
 });
 
 const PointPositionDomainPaddingRatioSchema = strictObject({

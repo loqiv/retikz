@@ -696,7 +696,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       patch: {
         nodeLabel: (label, ctx) => {
           const value = ctx.labelChannel(ctx.labelIndex, 'methodTag');
-          if (typeof value === 'string') label.textColor = value;
+          if (typeof value === 'string') label.textColor = value as `#${string}`;
         },
       },
     });
@@ -778,7 +778,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
       patch: {
         nodeLabel: (label, ctx) => {
           const value = ctx.labelChannel(ctx.labelIndex, 'safeTag');
-          if (typeof value === 'string') label.textColor = value;
+          if (typeof value === 'string') label.textColor = value as `#${string}`;
         },
       },
     });

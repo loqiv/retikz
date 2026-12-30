@@ -1,39 +1,31 @@
+import type { IRStrokeWidth, ResolvedThemeTokens } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type {
-  AnyAdjustmentDefinition,
-  CoordinateFrame,
-  MappedMarkAdjustmentTarget,
-  MarkChannels,
-} from '../../../contract';
+import type { AnyAdjustmentDefinition, MappedMarkAdjustmentTarget } from '../../../contract';
 import { coordinateRoleNames, extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { AnyMarkDefinition } from '../../../providers';
 import { mapMarkRoles } from '../../../providers';
-import { resolveAdjustmentOperation, resolveMarkInstances } from '../../../resolve';
-import type { IRPlotMark, IRPlotMarkPlacement } from '../../../schemas';
+import { resolveAdjustmentOperation, resolveMarkInstances, resolvePlotStrokeWidth } from '../../../resolve';
+import type { IRPlotMarkPlacement } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { isDimensionRole } from '../../../shared';
+import type { MarkPlacementContext, MarkPlacementResolution } from './execute';
 
 /** 单个 Mark 对各 role 提出的最终 range inset */
 type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, NumericRange>>;
 
 /** 在最终 Mark 编译前仅基于 `measure` 解析 role-space containment 并提议收窄后的 role ranges，不执行 `adjust` */
 export const calculateMarkPlacementRangeOverrides = (
-  resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
+  resolution: MarkPlacementResolution,
   rows: Array<DataRecord>,
   {
     frame,
     channels,
     dimensions,
     registry,
-  }: {
-    frame: CoordinateFrame;
-    channels: MarkChannels;
-    dimensions: { width: number; height: number };
-    registry: ReadonlyMap<string, AnyAdjustmentDefinition>;
-  },
+    themeTokens,
+  }: MarkPlacementContext & Readonly<{ themeTokens?: ResolvedThemeTokens }>,
   {
     boundaryRanges,
     protectedRoles = [],
@@ -152,6 +144,11 @@ export const calculateMarkPlacementRangeOverrides = (
 
     if (validTargets.length === 0) continue;
 
+    const strokeWidthOf =
+      themeTokens === undefined
+        ? undefined
+        : (value: IRStrokeWidth): number => resolvePlotStrokeWidth(value, themeTokens);
+
     let glyphExtent = 0;
     let observedLow = Number.POSITIVE_INFINITY;
     let observedHigh = Number.NEGATIVE_INFINITY;
@@ -166,7 +163,13 @@ export const calculateMarkPlacementRangeOverrides = (
         throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot resolve role "${role}" normal`);
       }
 
-      const screenExtent = capability.normalExtent(resolution.operation as never, target, normal, channels);
+      const screenExtent = capability.normalExtent(
+        resolution.operation as never,
+        target,
+        normal,
+        channels,
+        strokeWidthOf,
+      );
       if (screenExtent === undefined || !Number.isFinite(screenExtent) || screenExtent < 0) {
         throw new RetikzPlotError(
           `plot: mark type "${resolution.operation.type}" cannot provide a finite glyph extent for containment`,

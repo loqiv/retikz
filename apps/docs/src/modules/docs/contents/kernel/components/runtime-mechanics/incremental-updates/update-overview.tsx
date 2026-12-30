@@ -16,7 +16,7 @@ export type UpdateOverviewProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示宿主更新按变化类型分流到刷新目标、局部批次或完整替换，并汇入原子提交 */

@@ -1,4 +1,4 @@
-import type { IRBoundary } from '@retikz/core';
+import type { IRBoundary, CssColorValue } from '@retikz/core';
 import { sectorShapeDefinition, starShapeDefinition } from '@retikz/extension';
 import { Draw, Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -55,8 +55,8 @@ export type PrimitiveModelPlaygroundPreviewValues = {
   boundary: 'circle' | 'shape' | 'rectangle' | 'ellipse';
   fit: 'tight' | 'bounds';
   gap: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
   content: string;
 };

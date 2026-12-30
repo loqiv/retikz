@@ -12,7 +12,8 @@ describe('核心公共编译导出', () => {
     expect(core.resolveCoreProviderDependencies).toBeDefined();
     expect('resolveCompositeDependencies' in core).toBe(false);
     expect(core.BuiltinCompileWarningCode).toBeDefined();
-    expect('ThemeSchema' in core).toBe(false);
+    expect(core.ThemeSchema).toBeDefined();
+    expect(core.StyleDefaultsSchema).toBeDefined();
     expect('Theme' in core).toBe(false);
     expect(core.ThemeMode).toBeDefined();
   });

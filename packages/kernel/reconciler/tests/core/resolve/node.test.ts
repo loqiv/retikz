@@ -4,8 +4,9 @@ import type { RetikzCoreError } from '../../../../core/src/error';
 import { RetikzCoreErrorCode } from '../../../../core/src/error';
 import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry } from '../../../../core/src/providers';
 import { resolveNode } from '../../../../core/src/resolve/node';
-import type { MergedScopeDefaults } from '../../../../core/src/resolve/style';
+import type { MergedStyleDefaults } from '../../../../core/src/resolve/style';
 import { mergeScopeDefaults } from '../../../../core/src/resolve/style';
+import { resolveTheme } from '../../../../core/src/resolve/theme';
 import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -21,20 +22,17 @@ const sceneWith = (child: IRNode): IRScene => ({
   children: [child],
 });
 
-const resolve = (source: IRNode, scopeDefaults: MergedScopeDefaults = {}, rootFontSize = 16) =>
+const resolve = (source: IRNode, scopeDefaults: MergedStyleDefaults = {}, rootFontSize = 16) =>
   resolveNode(source, {
-    nodeDistance: 24,
-    rootFontSize,
     isInlineMathEnabled: false,
     scopeDefaults,
-    mode: 'light',
+    theme: rootFontSize === 16 ? undefined : resolveTheme({ tokens: { font: { size: rootFontSize } } }),
     shapeRegistry: resolveShapeRegistry(),
     boundaryRegistry: resolveBoundaryRegistry(),
     patternRegistry: resolvePatternRegistry(),
     round: value => value,
     irPath: [],
     warn: () => {},
-    labelDistance: 12,
   });
 
 describe('resolveNode', () => {
@@ -191,12 +189,14 @@ describe('resolveNode', () => {
   it('缩放输入与直接给定有效尺寸得到相同的换行和绘制结果', () => {
     const scaled = node({
       text: 'alpha beta gamma delta',
+      shape: 'rectangle',
       scale: { x: 2, y: 3 },
       style: { font: { size: 10 } },
       layout: { padding: 2, margin: 3, minimumSize: 10, width: 50, maxTextWidth: 30, lineHeight: 12 },
     });
     const effective = node({
       text: 'alpha beta gamma delta',
+      shape: 'rectangle',
       style: { font: { size: 20 } },
       layout: {
         padding: { x: 4, y: 6 },

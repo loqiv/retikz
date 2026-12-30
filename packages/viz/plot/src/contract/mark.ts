@@ -1,4 +1,4 @@
-import type { IRGraphicStyle, IRTextBlock } from '@retikz/core';
+import type { CssColorValue, IRGraphicStyle, IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 
 import type { ChannelScaleDescriptor, ChannelValueEvaluator } from './channel';
@@ -47,7 +47,7 @@ export type MarkInstance =
  */
 export type MarkChannels = {
   /** 当前图层未绑定颜色时的默认系列色 */
-  defaultColor?: string;
+  defaultColor?: CssColorValue;
   /** 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style` */
   scopeStyle?: IRGraphicStyle;
   /** 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） */

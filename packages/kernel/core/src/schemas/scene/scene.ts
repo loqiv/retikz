@@ -10,7 +10,7 @@ import { PathSchema } from '../path/path';
 import type { IRPathBase } from '../path/path';
 import { ScopeSchema } from '../scope/scope';
 import type { IRScope } from '../scope/scope';
-import { ThemeSchema } from '../scope/theme';
+import { ThemeSchema } from '../theme/theme';
 import { SceneAnimationTrackSchema } from './animation';
 import { CompositeNodeSchema } from './composite';
 import type { IRComposite } from './composite';
@@ -41,7 +41,9 @@ export const ViewBoxSchema = strictObject({
 export const SceneSchema = strictObject({
   type: literal('scene').describe('Discriminator marking this object as the root scene'),
   version: literal(CURRENT_IR_VERSION).describe('Scene format version, independent of package version.'),
-  theme: ThemeSchema.optional().describe('Root theme selection; sets only the name and mode fields to override.'),
+  theme: ThemeSchema.optional().describe(
+    'Global scene theme: external name/mode selector and optional inline tokens, dark, and defaults overrides.',
+  ),
   children: array(ChildSchema).describe('Ordered top-level scene children; an empty array is allowed.'),
   viewBox: ViewBoxSchema.optional().describe(
     'Explicit framing; when omitted, bounds are computed from content plus padding.',

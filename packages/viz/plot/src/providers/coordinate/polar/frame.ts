@@ -77,7 +77,7 @@ const emitPolarArcSegmentCommands = (
 };
 
 /** 以 O(1) 模运算计算闭合回连目标角，防止极大有限角死循环或多余整圈回绕 */
-const computePolarClosureAngle = (firstAngle: number, lastAngle: number, increasing: boolean): number | null => {
+const calculatePolarClosureAngle = (firstAngle: number, lastAngle: number, increasing: boolean): number | null => {
   if (!Number.isFinite(firstAngle) || !Number.isFinite(lastAngle)) return null;
   if (isPolarDirectionEqual(firstAngle, lastAngle)) return lastAngle;
 
@@ -274,7 +274,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
           let closureTheta: number | null = first[0];
           if (cyclicAngle) {
             const [angleStart, angleEnd] = input.primary.range;
-            closureTheta = computePolarClosureAngle(first[0], last[0], angleEnd > angleStart);
+            closureTheta = calculatePolarClosureAngle(first[0], last[0], angleEnd > angleStart);
           }
           if (closureTheta !== null) {
             segments.push(

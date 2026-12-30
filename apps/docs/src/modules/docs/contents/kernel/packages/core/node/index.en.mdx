@@ -7,7 +7,7 @@ description: 'Trace Node end-to-end across Core resolution and compilation: scal
 
 ## Data layers and conversion pipeline
 
-A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={174}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={206}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
+A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={179}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={219}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="Sparse author input with style & layout shorthands">
@@ -87,17 +87,17 @@ By responsibility, Node properties fall into eight groups that follow distinct p
 | **Participation**    | `paintOnly`, `pointerEvents`    | Independently suppress name/layout publication or disable pointer targeting; applied by outer assembly onto emitted primitives without changing layout     |
 | **External data**    | `meta`                          | Carries custom JSON metadata attached to the node; does not affect layout or geometry and passes through unchanged to Scene primitives                     |
 
-Two transitions drive these three layers: <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> produces `CanonicalNode`, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> to emit `CompiledNode`. Below, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> lets callers supply validated `content`, `frame`, `placement`, `labels`, or `overall` slices so Core skips completed sub-stages and computes only missing parts:
+Two transitions drive these three layers: <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={159}>`resolveNode`</ApiSourceLink> produces `CanonicalNode`, and <ApiSourceLink label="compileNode" path="packages/kernel/core/src/compile/node/compile.ts" startLine={8}>`compileNode`</ApiSourceLink> orchestrates <ApiSourceLink label="layoutNode" path="packages/kernel/core/src/compile/node/layout.ts" startLine={177}>`layoutNode`</ApiSourceLink> and <ApiSourceLink label="emitNode" path="packages/kernel/core/src/compile/node/emit.ts" startLine={82}>`emitNode`</ApiSourceLink> to emit `CompiledNode`. Below, <ApiSourceLink label="PreparedNodeCompilation" path="packages/kernel/core/src/compile/node/types.ts" startLine={176}>`PreparedNodeCompilation`</ApiSourceLink> lets callers supply validated `content`, `frame`, `placement`, `labels`, or `overall` slices so Core skips completed sub-stages and computes only missing parts:
 
 <ComponentPreview files="node-flow" mode="simple" type="flow" />
 
 ## Resolution: color derivation, capability binding, and scale folding
 
-Beyond the shared style inheritance, Theme palettes, and contextual color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> follows a five-step dependency chain: resolve effective fill and contrast text colors, expand insets and guard invalid widths, bind `shape` so omitted `boundary` can reuse it, resolve paint and content, and finally fold per-axis `scale` into sizing and fonts:
+Beyond the shared style inheritance, Theme palettes, and contextual color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={159}>`resolveNode`</ApiSourceLink> follows a five-step dependency chain: resolve effective fill and contrast text colors, expand insets and guard invalid widths, bind `shape` so omitted `boundary` can reuse it, resolve paint and content, and finally fold per-axis `scale` into sizing and fonts:
 
 <ComponentPreview files="node-resolve-flow" mode="simple" type="flow" />
 
-The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={232}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
+The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={245}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
 
 <ComponentPreview files="node-resolve" mode="simple" type="code" />
 

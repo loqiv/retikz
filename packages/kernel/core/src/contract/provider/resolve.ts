@@ -23,11 +23,13 @@ type ProviderEntry = {
 
 type NamedProviderCapability = Exclude<ProviderCapability, typeof ProviderCapability.Composite>;
 
-/** 提供者索引将复合定义的命名空间/类型标识保存在独立映射维度中 */
-type ProviderIndex = {
-  named: Map<NamedProviderCapability, Map<string, ProviderEntry>>;
-  composites: Map<string, Map<string, ProviderEntry>>;
+/** 按能力与完整键索引值的通用双维索引（命名能力按 capability→name，复合定义按 namespace→type） */
+type ProviderKeyedIndex<TValue> = {
+  named: Map<NamedProviderCapability, Map<string, TValue>>;
+  composites: Map<string, Map<string, TValue>>;
 };
+
+type ProviderIndex = ProviderKeyedIndex<ProviderEntry>;
 
 type MutableCoreProviderDefinitions = {
   shapes: Array<ShapeDefinition>;
@@ -40,10 +42,7 @@ type MutableCoreProviderDefinitions = {
   composites: Array<AnyCompositeDefinition>;
 };
 
-type DefinitionIndex = {
-  named: Map<NamedProviderCapability, Map<string, CoreProviderDefinition>>;
-  composites: Map<string, Map<string, CoreProviderDefinition>>;
-};
+type DefinitionIndex = ProviderKeyedIndex<CoreProviderDefinition>;
 
 type CoreDefinitionCollection = ReadonlyArray<CoreProviderDefinition> | undefined;
 
@@ -53,38 +52,38 @@ const formatProviderKey = (key: CoreProviderKey): string =>
     ? `${key.capability}:${key.namespace}.${key.type}`
     : `${key.capability}:${key.name}`;
 
-/** 按能力与完整键读取提供者，避免字符串拼接歧义 */
-const findProvider = (index: ProviderIndex, key: CoreProviderKey): ProviderEntry | undefined =>
+/** 判断两个提供者完整键是否标识同一能力实体 */
+const isProviderKeyEqual = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
+  left.capability === ProviderCapability.Composite
+    ? right.capability === ProviderCapability.Composite &&
+      left.namespace === right.namespace &&
+      left.type === right.type
+    : right.capability === left.capability && left.name === right.name;
+
+/** 按能力与完整键读取索引项，避免字符串拼接歧义 */
+const findInProviderIndex = <TValue>(index: ProviderKeyedIndex<TValue>, key: CoreProviderKey): TValue | undefined =>
   key.capability === ProviderCapability.Composite
     ? index.composites.get(key.namespace)?.get(key.type)
     : index.named.get(key.capability)?.get(key.name);
+
+/** 按能力与完整键写入索引项 */
+const setInProviderIndex = <TValue>(index: ProviderKeyedIndex<TValue>, key: CoreProviderKey, value: TValue): void => {
+  if (key.capability === ProviderCapability.Composite) {
+    const bucket = index.composites.get(key.namespace);
+    if (bucket === undefined) index.composites.set(key.namespace, new Map([[key.type, value]]));
+    else bucket.set(key.type, value);
+    return;
+  }
+
+  const bucket = index.named.get(key.capability);
+  if (bucket === undefined) index.named.set(key.capability, new Map([[key.name, value]]));
+  else bucket.set(key.name, value);
+};
 
 /** 建立完整提供者索引，并在创建函数执行前完成声明检查与参数收集 */
 const buildProviderIndex = (
   options: CoreProviderDependenciesResolveOptions,
 ): { index: ProviderIndex; roots: Array<CoreProviderKey>; definitions: CoreProviderDefinitions } => {
-  // 写入完整 Core 提供者键对应的提供者
-  const setProvider = (index: ProviderIndex, entry: ProviderEntry): void => {
-    if (entry.key.capability === ProviderCapability.Composite) {
-      const namespaceProviders = index.composites.get(entry.key.namespace);
-      if (namespaceProviders === undefined) {
-        index.composites.set(entry.key.namespace, new Map([[entry.key.type, entry]]));
-        return;
-      }
-
-      namespaceProviders.set(entry.key.type, entry);
-      return;
-    }
-
-    const capabilityProviders = index.named.get(entry.key.capability);
-    if (capabilityProviders === undefined) {
-      index.named.set(entry.key.capability, new Map([[entry.key.name, entry]]));
-      return;
-    }
-
-    capabilityProviders.set(entry.key.name, entry);
-  };
-
   // 判断两组有序依赖是否逐项使用相同完整 key
   const isProviderDependencyListEqual = (
     left: ReadonlyArray<CoreProviderKey>,
@@ -92,20 +91,7 @@ const buildProviderIndex = (
   ): boolean =>
     // ⚡同一有序依赖数组无需再逐元素比较
     left === right ||
-    (left.length === right.length &&
-      left.every((dependency, index) => {
-        const candidate = right[index];
-        if (dependency.capability !== candidate.capability) return false;
-        if (dependency.capability === ProviderCapability.Composite) {
-          return (
-            candidate.capability === ProviderCapability.Composite &&
-            dependency.namespace === candidate.namespace &&
-            dependency.type === candidate.type
-          );
-        }
-
-        return candidate.capability !== ProviderCapability.Composite && dependency.name === candidate.name;
-      }));
+    (left.length === right.length && left.every((dependency, index) => isProviderKeyEqual(dependency, right[index])));
 
   const index: ProviderIndex = {
     named: new Map(),
@@ -118,7 +104,7 @@ const buildProviderIndex = (
 
     for (const provider of contribution.providers) {
       const dependencies = provider.dependencies ?? [];
-      const existing = findProvider(index, provider.key);
+      const existing = findInProviderIndex(index, provider.key);
       if (existing === undefined) {
         const entry: ProviderEntry = {
           key: provider.key,
@@ -126,7 +112,7 @@ const buildProviderIndex = (
           params: provider.params === undefined ? [] : [provider.params],
           makeDefinition: provider.makeDefinition,
         };
-        setProvider(index, entry);
+        setInProviderIndex(index, entry.key, entry);
         continue;
       }
 
@@ -166,7 +152,7 @@ const collectReachableProviders = (
 
   // 递归访问依赖，完成后追加到依赖优先输出
   const visitProvider = (key: CoreProviderKey, parent?: ProviderEntry): void => {
-    const entry = findProvider(index, key);
+    const entry = findInProviderIndex(index, key);
     if (entry === undefined) {
       const chain = [...providerStack.map(candidate => formatProviderKey(candidate.key)), formatProviderKey(key)].join(
         ' -> ',
@@ -270,10 +256,7 @@ const appendDefinition = (
   };
 
   const identity = readDefinitionIdentity(capability, definition);
-  const existing =
-    identity.capability === ProviderCapability.Composite
-      ? definitionIndex.composites.get(identity.namespace)?.get(identity.type)
-      : definitionIndex.named.get(identity.capability)?.get(identity.name);
+  const existing = findInProviderIndex(definitionIndex, identity);
   if (existing !== undefined) {
     if (existing === definition) return;
 
@@ -283,22 +266,7 @@ const appendDefinition = (
     );
   }
 
-  if (identity.capability === ProviderCapability.Composite) {
-    const namespaceDefinitions = definitionIndex.composites.get(identity.namespace);
-    if (namespaceDefinitions === undefined) {
-      definitionIndex.composites.set(identity.namespace, new Map([[identity.type, definition]]));
-    } else {
-      namespaceDefinitions.set(identity.type, definition);
-    }
-  } else {
-    const capabilityDefinitions = definitionIndex.named.get(identity.capability);
-    if (capabilityDefinitions === undefined) {
-      definitionIndex.named.set(identity.capability, new Map([[identity.name, definition]]));
-    } else {
-      capabilityDefinitions.set(identity.name, definition);
-    }
-  }
-
+  setInProviderIndex(definitionIndex, identity, definition);
   appendByCapability();
 };
 
@@ -350,14 +318,8 @@ export const resolveCoreProviderDependencies = (
   options: CoreProviderDependenciesResolveOptions,
 ): CoreProviderDefinitions => {
   // 判断定义标识是否与提供者键相同
-  const doesDefinitionMatchKey = (key: CoreProviderKey, definition: CoreProviderDefinition): boolean => {
-    const identity = readDefinitionIdentity(key.capability, definition);
-    return key.capability === ProviderCapability.Composite
-      ? identity.capability === ProviderCapability.Composite &&
-          identity.namespace === key.namespace &&
-          identity.type === key.type
-      : identity.capability === key.capability && identity.name === key.name;
-  };
+  const doesDefinitionMatchKey = (key: CoreProviderKey, definition: CoreProviderDefinition): boolean =>
+    isProviderKeyEqual(key, readDefinitionIdentity(key.capability, definition));
 
   const { index, roots, definitions: explicit } = buildProviderIndex(options);
   const orderedProviders = collectReachableProviders(index, roots);

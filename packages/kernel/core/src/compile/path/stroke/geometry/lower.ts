@@ -6,7 +6,12 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { PathResolution, CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../_shared';
-import type { LoweredStrokePathGeometry, StrokePathCompileContext } from '../types';
+import type {
+  LoweredStrokePathGeometry,
+  StrokeLoweringContext,
+  StrokeLoweringState,
+  StrokePathCompileContext,
+} from '../types';
 import { PathCommandEmitter } from './commands';
 import { StrokeCursor } from './cursor';
 import { applyRoundedCorners } from './rounded-corners';
@@ -58,6 +63,8 @@ export const lowerStrokePathGeometry = (
 
   const commandEmitter = new PathCommandEmitter(value => value);
   const { commands, provenance, stepIndexes, boundsPoints, endpointSource } = commandEmitter;
+  const loweringContext: StrokeLoweringContext = { targetView, scopeChain, warn };
+  const loweringState: StrokeLoweringState = { commandEmitter, cursor };
 
   for (let i = 0; i < steps.length; i++) {
     cursor.advance(i);
@@ -66,7 +73,7 @@ export const lowerStrokePathGeometry = (
     const originalStep = canonicalSteps[i];
     commandEmitter.beginStep(i, step.kind);
 
-    step = evaluateStrokeStep(step, originalStep, i, { cursor, targetView, scopeChain });
+    step = evaluateStrokeStep(step, originalStep, i, loweringContext, cursor);
 
     // move 自身不绘制；其 to 仅供下个绘制段的 findPrev 引用
     // 显式 move 开启新游标，必须切断 penOverride 并保留子路径边界
@@ -77,22 +84,16 @@ export const lowerStrokePathGeometry = (
     }
 
     if (isStrokeShapeStep(step)) {
-      const lowered = lowerShapeStep(step, i, {
-        targetView,
-        scopeChain,
-        warn,
-        commandEmitter,
-        cursor,
-      });
+      const lowered = lowerShapeStep(step, i, loweringContext, loweringState);
       if (!lowered) return null;
       const pen = cursor.getPenOverride();
       if (pen !== null) cursor.relativeBaseline = pen;
       continue;
     }
 
-    const prev = cursor.previous();
+    const previous = cursor.previous();
     const currentPen = cursor.getPenOverride();
-    if (!prev && currentPen === null) {
+    if (!previous && currentPen === null) {
       warn(
         BuiltinCompileWarningCode.PathTooShort,
         `Step '${step.kind}' requires a previous position; the entire path is skipped`,
@@ -105,7 +106,7 @@ export const lowerStrokePathGeometry = (
       const targetReference = targetView.pointOfTarget(originalStep.to, scopeChain);
       if (!targetReference) return null;
 
-      const currentReference = currentPen ?? prev!.anchor;
+      const currentReference = currentPen ?? previous!.anchor;
       const projected: IRPosition =
         step.axis === 'horizontal'
           ? [targetReference[0], currentReference[1]]
@@ -120,11 +121,11 @@ export const lowerStrokePathGeometry = (
       cursor.relativeBaseline = projected;
     }
 
-    const currAnchor = cursor.anchorAt(i);
-    if (!currAnchor) return null;
+    const currentAnchor = cursor.anchorAt(i);
+    if (!currentAnchor) return null;
 
     // arc/circlePath/ellipsePath 后 penOverride 决定下段起点（弧终点或圆心）
-    // 普通段继续对 prev.step.to 做 boundary clip；用完即清空
+    // 普通段继续对 previous.step.to 做 boundary clip；用完即清空
     const usedOverride = cursor.takePenOverride();
 
     if (!isStrokeSegmentStep(step)) {
@@ -132,22 +133,20 @@ export const lowerStrokePathGeometry = (
       return unhandledStep;
     }
 
-    const lowered = lowerSegmentStep(step, {
-      targetView,
-      scopeChain,
-      previous: prev,
-      currentAnchor: currAnchor,
-      penOverride: usedOverride,
+    const lowered = lowerSegmentStep(
+      step,
+      { previous, currentAnchor, penOverride: usedOverride },
+      loweringContext,
       commandEmitter,
-    });
+    );
     if (!lowered) return null;
   }
 
   // 折线几何圆角：对 line step ↔ line step 的内接缝插入圆弧
   // 在 shrink / split / marks 之前作用于未变换的 commands；缺省或 0 时逐字不变
   let hasRoundedCommands = false;
-  let originalCommands = commands;
-  let originalStepIndexes = stepIndexes;
+  let activeCommands = commands;
+  let activeStepIndexes = stepIndexes;
   let spans: Array<Array<StrokeCornerSpan>> = [];
   if (path.cornerRadius !== undefined && path.cornerRadius > 0) {
     const before = commands.length;
@@ -159,25 +158,21 @@ export const lowerStrokePathGeometry = (
       round: value => value,
     });
 
-    // 仅在确实改写 commands 前快照原数组，无圆角或未改写时直接共享同一引用
+    // 仅在确实改写 commands 时切换输出数组，无圆角或未改写时直接共享原数组引用
     if (next.commands.length !== before || next.commands.some((command, index) => command !== commands[index])) {
       spans = next.spans;
-      originalCommands = [...commands];
-      originalStepIndexes = [...stepIndexes];
-      commands.length = 0;
-      for (const command of next.commands) commands.push(command);
-      stepIndexes.length = 0;
-      for (const stepIndex of next.sourceStepIndexes) stepIndexes.push(stepIndex);
+      activeCommands = next.commands;
+      activeStepIndexes = next.sourceStepIndexes;
       hasRoundedCommands = true;
     }
   }
 
   return {
-    commands,
-    originalCommands,
-    originalStepIndexes,
+    commands: activeCommands,
+    originalCommands: commands,
+    originalStepIndexes: stepIndexes,
     spans,
-    stepIndexes,
+    stepIndexes: activeStepIndexes,
     boundsPoints,
     endpointSource,
     hasRoundedCommands,

@@ -71,7 +71,12 @@ export const renderCurveProjection = (values: CurveProjectionValues, lang: Lang 
         endAngle={segment.endAngleDeg}
       />
     );
-  const textStyle = { stroke: 'none', fill: 'none', textColor: 'currentColor', font: { size: 12 } };
+  const textStyle = {
+    stroke: 'none' as const,
+    fill: 'none' as const,
+    textColor: 'currentColor' as const,
+    font: { size: 12 },
+  };
 
   return (
     <Layout viewBox={{ x: -220, y: -180, width: 440, height: 360 }}>

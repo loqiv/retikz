@@ -5,7 +5,6 @@ export const fullScopeProps = {
   id: 'scope-root',
   localNamespace: true,
   boundingShape: 'circle',
-  theme: { mode: 'dark' },
   transforms: [{ kind: 'translate', x: 4, y: 5 }],
   position: { kind: 'anchor', target: [10, 20], selfAnchor: 'center' },
   zIndex: 3,

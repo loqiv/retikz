@@ -57,21 +57,25 @@ const assertAdjustedVectors = (
   }
 };
 
+/** Mark placement 管线（执行与 containment 测量）共享的图元解析句柄 */
+export type MarkPlacementResolution = Readonly<{
+  definition: AnyMarkDefinition;
+  operation: IRPlotMark;
+}>;
+
+/** Mark placement 管线共享的坐标系、通道与注册表上下文 */
+export type MarkPlacementContext = Readonly<{
+  frame: CoordinateFrame;
+  channels: MarkChannels;
+  dimensions: { width: number; height: number };
+  registry: ReadonlyMap<string, AnyAdjustmentDefinition>;
+}>;
+
 /** 执行单个 Mark 的完整 Placement 管线 */
 export const executeMarkPlacement = (
-  resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
+  resolution: MarkPlacementResolution,
   rows: Array<DataRecord>,
-  {
-    frame,
-    channels,
-    dimensions,
-    registry,
-  }: {
-    frame: CoordinateFrame;
-    channels: MarkChannels;
-    dimensions: { width: number; height: number };
-    registry: ReadonlyMap<string, AnyAdjustmentDefinition>;
-  },
+  { frame, channels, dimensions, registry }: MarkPlacementContext,
 ): MarkPositionResolution | undefined => {
   const placement = (resolution.operation.properties as { placement?: IRPlotMarkPlacement } | undefined)?.placement;
   if (placement === undefined) return undefined;

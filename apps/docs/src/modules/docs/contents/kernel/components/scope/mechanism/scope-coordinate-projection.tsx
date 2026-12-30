@@ -16,7 +16,7 @@ export type ScopeCoordinateProjectionProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示画布坐标经 toLocal 换算为局部坐标、叠加 Scope 偏移后再经 toWorld 换回画布坐标 */

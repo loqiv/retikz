@@ -1,4 +1,4 @@
-import type { IRGradientStop, IRPaintValue, IRShapeValue, IRTextBlock } from '@retikz/core';
+import type { CssColorValue, IRGradientStop, IRPaintValue, IRShapeValue, IRTextBlock } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
@@ -93,7 +93,7 @@ type LegendContentContext = Readonly<{
   direction: CompiledLegendDirection;
   style: CanonicalLegendGuideTokens;
   showLabels: boolean;
-  fallbackColor: string;
+  fallbackColor: CssColorValue;
 }>;
 
 type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
@@ -101,7 +101,7 @@ type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel'
 
 /** 收集所有 mark 在非位置通道上的字段描述符及图例样本默认色 */
 export const collectChannelDescriptors = (
-  defaultColor: string,
+  defaultColor: CssColorValue,
   markDataViews: ReadonlyArray<MarkDataView>,
   getChannels: (view: MarkDataView) => MarkChannels,
 ): Array<LegendChannelEntry> => {
@@ -115,9 +115,12 @@ export const collectChannelDescriptors = (
     const markDefaultColor = markChannels.defaultColor ?? defaultColor;
     const staticFill = view.mark.properties?.fill;
     const staticColor = view.mark.properties?.color;
-    const glyphSampleColor =
-      typeof staticFill === 'string' ? staticFill : typeof staticColor === 'string' ? staticColor : markDefaultColor;
-    let cachedOpacityColor: string | undefined;
+    const glyphSampleColor: CssColorValue = isValidCssColor(staticFill)
+      ? staticFill
+      : isValidCssColor(staticColor)
+        ? staticColor
+        : markDefaultColor;
+    let cachedOpacityColor: CssColorValue | undefined;
 
     for (const descriptor of descriptors) {
       if (descriptor.channel === 'shape' || descriptor.channel === 'size') {
@@ -150,19 +153,14 @@ const createLegendRampTickScale = (
   };
 };
 
-/** 数值刻度取整与格式化：复用坐标轴的刻度链，将数值定义域转为包含归一化偏移与标签的刻度项 */
-const buildNiceNumericTicks = (
-  domain: NumericRange,
-  count: number,
-): Array<{ value: number; offset: number; label: string }> => {
-  const [lo, hi] = domain;
+/** 数值刻度取整与格式化：复用坐标轴的刻度链，将数值定义域转为包含数值与标签的刻度项 */
+const buildNiceNumericTicks = (domain: NumericRange, count: number): Array<{ value: number; label: string }> => {
   const { values, labels } = createLegendRampTickScale(domain, undefined).ticks(count);
-  const span = hi - lo;
 
-  return values.map((value, index) => {
-    const numeric = typeof value === 'number' ? value : Number(value);
-    return { value: numeric, offset: span === 0 ? 0.5 : (numeric - lo) / span, label: labels[index] };
-  });
+  return values.map((value, index) => ({
+    value: typeof value === 'number' ? value : Number(value),
+    label: labels[index],
+  }));
 };
 
 /** 按图例刻度源与格式化器生成连续色带的归一化刻度列表 */
@@ -198,7 +196,7 @@ const formatBinnedIntervalLabel = (
 };
 
 /** 构造尺寸通道符号半径适配函数，按 `symbolFit`（fit / preserve）与 `symbolScale` 缩放原始半径 */
-const createRadiusFitter = (
+const makeRadiusFitter = (
   range: ReadonlyArray<unknown>,
   style: CanonicalLegendGuideTokens,
 ): ((value: number) => number) => {
@@ -220,7 +218,7 @@ const domainEndpointsOf = (domain: ReadonlyArray<unknown>): NumericRange => [
   Number(domain[domain.length - 1]),
 ];
 
-const createSwatchGlyph = (swatchSize: number, fill: IRPaintValue, opacity?: number): CompiledLegendSample => ({
+const buildSwatchGlyph = (swatchSize: number, fill: IRPaintValue, opacity?: number): CompiledLegendSample => ({
   kind: 'glyph',
   shape: 'rectangle',
   width: swatchSize,
@@ -266,23 +264,24 @@ const compileColorLegendContent = (
 
   if (resolution.legendForm === LegendForm.Ramp) {
     const [lo, hi] = domainEndpointsOf(resolution.domain);
+    const fallbackStopColor: CssColorValue = resolution.range[0] ?? ctx.fallbackColor;
     const stops = Array.from({ length: 8 }, (_, index) => {
       const offset = index / 7;
-      return { offset, color: resolution.map(lo + (hi - lo) * offset) ?? '' };
+      return { offset, color: resolution.map(lo + (hi - lo) * offset) ?? fallbackStopColor };
     });
     const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor.fieldType, ctx.guide, [lo, hi]) : [];
     return buildRampContent(stops, ticks, ctx);
   }
 
   const side = ctx.style.swatchSize;
-  const buildColorSample = (color: string, index: number): CompiledLegendSample =>
+  const buildColorSample = (color: CssColorValue, index: number): CompiledLegendSample =>
     layers === undefined
-      ? createSwatchGlyph(side, color)
+      ? buildSwatchGlyph(side, color)
       : {
           kind: 'overlay',
           side,
           symbols: layers.map(({ symbol, colors }) => {
-            const paint = symbol.paint ?? colors?.range[index];
+            const paint: IRPaintValue | undefined = symbol.paint ?? colors?.range[index];
             if (paint === undefined) throw new RetikzPlotError('Composite legend symbol has no resolved color');
             return { kind: symbol.kind, paint };
           }),
@@ -352,7 +351,7 @@ const compileChannelLegendContent = (
     );
   }
 
-  const isColorRange = descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'string');
+  const isColorRange = descriptor.range.length > 0 && descriptor.range.every(isValidCssColor);
   const isNumericRange =
     descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'number' && Number.isFinite(item));
   if (legendForm === LegendForm.Size && !isNumericRange) {
@@ -386,8 +385,8 @@ const compileChannelLegendContent = (
     if (numericRangeMax <= numericRangeMin) return 1;
     return Math.max(0.2, Math.min(1, 0.2 + ((mapped - numericRangeMin) / (numericRangeMax - numericRangeMin)) * 0.8));
   };
-  const fitRadius = createRadiusFitter(descriptor.range, style);
-  const createSizeGlyph = (radius: number): CompiledLegendSample => {
+  const fitRadius = makeRadiusFitter(descriptor.range, style);
+  const buildSizeGlyph = (radius: number): CompiledLegendSample => {
     const side = fitRadius(radius) * Math.SQRT2;
     return { kind: 'glyph', shape: 'circle', width: side, height: side, fill: defaultColor };
   };
@@ -400,8 +399,8 @@ const compileChannelLegendContent = (
         const mapped = edges === undefined ? requireNumericLegendValue(value as string | number) : Number(value);
         const sample =
           legendForm === LegendForm.Size
-            ? createSizeGlyph(mapped)
-            : createSwatchGlyph(style.swatchSize, opacityColor, calculateSampleOpacity(mapped));
+            ? buildSizeGlyph(mapped)
+            : buildSwatchGlyph(style.swatchSize, opacityColor, calculateSampleOpacity(mapped));
         return itemOf(sample, entryLabelOf(value, index, edges), ctx);
       }),
       ctx,
@@ -411,9 +410,9 @@ const compileChannelLegendContent = (
   if (legendForm === LegendForm.Size) {
     const [lo, hi] = domainEndpointsOf(descriptor.domain);
     const ticks = buildNiceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
-    const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
+    const reps = ticks.length > 0 ? ticks : [{ value: hi, label: String(hi) }];
     return buildItemsContent(
-      reps.map(tick => itemOf(createSizeGlyph(requireNumericLegendValue(tick.value)), tick.label, ctx)),
+      reps.map(tick => itemOf(buildSizeGlyph(requireNumericLegendValue(tick.value)), tick.label, ctx)),
       ctx,
     );
   }
@@ -440,7 +439,7 @@ const compileChannelLegendContent = (
           })
         : descriptor.range.map((color, index) => ({
             offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
-            color: String(color),
+            color: isValidCssColor(color) ? color : ctx.fallbackColor,
           }))
       : Array.from({ length: 33 }, (_, index) => {
           const offset = index / 32;
@@ -463,9 +462,14 @@ const compileChannelLegendContent = (
 
   if (isColorRange) {
     return buildItemsContent(
-      descriptor.domain.map((category, index) =>
-        itemOf(createSwatchGlyph(style.swatchSize, String(descriptor.range[index])), String(category), ctx),
-      ),
+      descriptor.domain.map((category, index) => {
+        const swatchColor = descriptor.range[index];
+        return itemOf(
+          buildSwatchGlyph(style.swatchSize, isValidCssColor(swatchColor) ? swatchColor : ctx.fallbackColor),
+          String(category),
+          ctx,
+        );
+      }),
       ctx,
     );
   }
@@ -480,11 +484,7 @@ const compileChannelLegendContent = (
   return buildItemsContent(
     ticks.map(tick =>
       itemOf(
-        createSwatchGlyph(
-          style.swatchSize,
-          opacityColor,
-          calculateSampleOpacity(requireNumericLegendValue(tick.value)),
-        ),
+        buildSwatchGlyph(style.swatchSize, opacityColor, calculateSampleOpacity(requireNumericLegendValue(tick.value))),
         tick.label,
         ctx,
       ),
@@ -494,7 +494,7 @@ const compileChannelLegendContent = (
 };
 
 /** 据 legend guide 估算各边预留带宽供 plotArea 收窄，同侧多个图例累加 */
-export const calculateLegendReserve = (legendGuides: Array<IRPlotLegendGuide>): Partial<BoundsInsets> => {
+export const calculateLegendReserve = (legendGuides: ReadonlyArray<IRPlotLegendGuide>): Partial<BoundsInsets> => {
   const reserve: BoundsInsets = { right: 0, left: 0, top: 0, bottom: 0 };
 
   for (const guide of legendGuides) {
@@ -506,7 +506,7 @@ export const calculateLegendReserve = (legendGuides: Array<IRPlotLegendGuide>): 
 
 /** 为每个 legend 在 plotArea 旁的预留 gutter 内计算位置矩形，同侧按声明序堆叠 */
 export const reserveLegendBands = (
-  legendGuides: Array<IRPlotLegendGuide>,
+  legendGuides: ReadonlyArray<IRPlotLegendGuide>,
   width: number,
   height: number,
   plotArea: BoundsRect,
@@ -551,7 +551,7 @@ export const reserveLegendBands = (
 export const compileLegends = (
   node: IRPlot,
   channelDescriptors: ReadonlyArray<LegendChannelEntry>,
-  legendGuides: Array<IRPlotLegendGuide>,
+  legendGuides: ReadonlyArray<IRPlotLegendGuide>,
   {
     fontSize,
     bands,

@@ -1,19 +1,19 @@
 import type { IRPaintValue, IRStep, IRTarget, IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type { MarkChannels, MarkInstance } from '../../../contract';
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { expandLabelEntries, resolveLabelText } from '../../../resolve';
+import { expandLabelEntries, reportChannelRowFailure, resolveLabelText } from '../../../resolve';
 import { LinkMarkKind, PlotMark } from '../../../schemas';
 import type { CompiledLinkEndpoint, CompiledLinkMark, CompiledMark, CompiledPathMark } from '../../compile';
 import { evaluateMarkPaint } from '../../compile';
-import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import { pathCommandsToSteps } from '../path-commands';
 import type { CoreMarkLoweringContext } from '../types';
-import type { MarkLowerCompiledInputByType } from './contract';
-import { createLinkStepsLowerer } from './link-steps';
+import type { MarkLowerCompiledInputByType, MarkLowerContext } from './contract';
+import { makeLinkStepsLowerer } from './link-steps';
 import { compiledPathCurveToSteps } from './path';
 
 /** 带面板局部行索引的内部路径分段 */
@@ -54,22 +54,14 @@ export type PreparedMarkLowerInput =
   | Readonly<{
       kind: 'link';
       compiledInput: MarkLowerCompiledInputByType['link'];
-      items: ReadonlyArray<PreparedLinkItem>;
       itemCount: number;
     }>;
 
-/** 按编译项/分段绑定精确诊断行游标的懒通道与文本读取器 */
-export type MarkLowerItemReaders = Readonly<{
-  readItemChannel: (itemIndex: number, name: string) => JsonValue | undefined;
-  readItemLabelChannel: (itemIndex: number, labelIndex: number, name: string) => JsonValue | undefined;
-  readItemText: (itemIndex: number) => IRTextBlock | undefined;
-  readItemLabelText: (itemIndex: number, labelIndex: number) => IRTextBlock | undefined;
-  readSegmentPaint?: (
-    segmentIndex: number,
-    channel: 'fill' | 'stroke',
-    fallback?: () => IRPaintValue | undefined,
-  ) => IRPaintValue | undefined;
-}>;
+/** 按编译项/分段绑定显式行号诊断上报的懒通道与文本读取器 */
+export type MarkLowerItemReaders = Pick<
+  MarkLowerContext,
+  'readItemChannel' | 'readItemLabelChannel' | 'readItemText' | 'readItemLabelText' | 'readSegmentPaint'
+>;
 
 type ItemLookup = Readonly<{
   row: DataRecord | undefined;
@@ -107,7 +99,7 @@ const prepareLinkItems = (
 
   const resolved: Array<PreparedLinkItem> = [];
   if (compiled.mode === 'steps') {
-    const lowerSteps = createLinkStepsLowerer(mark, compiled.frame, context);
+    const lowerSteps = makeLinkStepsLowerer(mark, compiled.frame, context);
     for (const item of compiled.items) {
       resolved.push({
         instance: item.instance,
@@ -251,14 +243,13 @@ export const prepareMarkLowerInput = (
   if (items.length === 0) return null;
   return {
     kind: 'link',
-    items,
     compiledInput: { items },
     itemCount: items.length,
   };
 };
 
-/** 创建绑定精确诊断行游标的逐项通道与文本读取器 */
-export const createMarkLowerReaders = (
+/** 构造绑定显式行号诊断上报的逐项通道与文本读取器 */
+export const makeMarkLowerReaders = (
   compiled: CompiledMark,
   prepared: PreparedMarkLowerInput,
   channels: MarkChannels,
@@ -266,27 +257,17 @@ export const createMarkLowerReaders = (
 ): MarkLowerItemReaders => {
   const { mark } = compiled;
   const diagnostics = markContext?.diagnostics;
-  const labelEvaluators = markContext?.labelEvaluators;
+  const channelResolution = markContext?.channelResolution;
+  const channelFields = channelResolution?.channelFields;
+  const labelEvaluators = channelResolution?.labelEvaluators;
+  const textDiagnostic = channelResolution?.textDiagnostic;
+  const labelTextDiagnostics = channelResolution?.labelTextDiagnostics;
   const labelHosts = expandLabelEntries(mark.properties?.label);
   const labelBindings = expandLabelEntries(mark.encodings?.label);
 
   const lookupItem = (itemIndex: number): ItemLookup => {
     if (!Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex >= prepared.itemCount) {
       return { row: undefined, rowIndex: undefined };
-    }
-    if (prepared.kind === 'point') {
-      const item = prepared.compiledInput.items[itemIndex];
-      return {
-        row: item.instance.kind === 'row' ? item.instance.row : undefined,
-        rowIndex: item.occurrenceIndex,
-      };
-    }
-    if (prepared.kind === 'interval') {
-      const item = prepared.compiledInput.items[itemIndex];
-      return {
-        row: item.instance.kind === 'row' ? item.instance.row : undefined,
-        rowIndex: item.occurrenceIndex,
-      };
     }
     if (prepared.kind === 'path') {
       const segment = prepared.internalSegments[itemIndex];
@@ -295,7 +276,7 @@ export const createMarkLowerReaders = (
         rowIndex: segment.representativeRowIndex,
       };
     }
-    const item = prepared.items[itemIndex];
+    const item = prepared.compiledInput.items[itemIndex];
     return {
       row: item.instance.kind === 'row' ? item.instance.row : undefined,
       rowIndex: item.occurrenceIndex,
@@ -307,7 +288,18 @@ export const createMarkLowerReaders = (
     if (evaluator === undefined) return undefined;
     const { row, rowIndex } = lookupItem(itemIndex);
     if (row === undefined) return undefined;
-    return runWithDiagnosticRowIndex(diagnostics, rowIndex, () => evaluator(row));
+    const value = evaluator(row);
+    if (value === undefined && diagnostics !== undefined) {
+      const field = channelFields?.[name];
+      reportChannelRowFailure(diagnostics, {
+        channel: name,
+        ...(field === undefined ? {} : { field }),
+        row,
+        ...(rowIndex === undefined ? {} : { rowIndex }),
+        raw: field === undefined ? undefined : readFieldPath(row, field),
+      });
+    }
+    return value;
   };
 
   const readItemLabelChannel = (itemIndex: number, labelIndex: number, name: string): JsonValue | undefined => {
@@ -315,32 +307,68 @@ export const createMarkLowerReaders = (
     if (entry === undefined) return undefined;
     const { row, rowIndex } = lookupItem(itemIndex);
     if (row === undefined) return undefined;
-    return runWithDiagnosticRowIndex(diagnostics, rowIndex, () => entry.evaluate(row));
+    const value = entry.evaluate(row);
+    if (value === undefined && diagnostics !== undefined) {
+      reportChannelRowFailure(diagnostics, {
+        channel: `label.${name}`,
+        labelIndex,
+        field: entry.field,
+        row,
+        ...(rowIndex === undefined ? {} : { rowIndex }),
+        raw: readFieldPath(row, entry.field),
+      });
+    }
+    return value;
   };
 
   const readItemText = (itemIndex: number): IRTextBlock | undefined => {
     const { row, rowIndex } = lookupItem(itemIndex);
     if (row === undefined) return mark.type === PlotMark.Point ? mark.properties?.text : undefined;
-    const evaluator = channels.text;
-    if (evaluator === undefined) return undefined;
-    return runWithDiagnosticRowIndex(diagnostics, rowIndex, () => evaluator(row));
+    if (textDiagnostic !== undefined) {
+      const evaluated = textDiagnostic.evaluateField(row);
+      if (evaluated !== undefined) return evaluated;
+      if (diagnostics !== undefined) {
+        reportChannelRowFailure(diagnostics, {
+          channel: 'text',
+          field: textDiagnostic.field,
+          row,
+          ...(rowIndex === undefined ? {} : { rowIndex }),
+          raw: readFieldPath(row, textDiagnostic.field),
+        });
+      }
+      return textDiagnostic.fixedText;
+    }
+    return channels.text?.(row);
   };
 
   const readItemLabelText = (itemIndex: number, labelIndex: number): IRTextBlock | undefined => {
     const host = labelHosts.at(labelIndex);
-    const binding = labelBindings.at(labelIndex);
     const { row, rowIndex } = lookupItem(itemIndex);
     if (row === undefined) return host?.text;
+    const diagnosticBinding = labelTextDiagnostics?.[labelIndex];
+    if (diagnosticBinding !== undefined) {
+      const evaluated = diagnosticBinding.evaluateField(row);
+      if (evaluated !== undefined) return evaluated;
+      if (diagnostics !== undefined) {
+        reportChannelRowFailure(diagnostics, {
+          channel: 'label.text',
+          labelIndex,
+          field: diagnosticBinding.field,
+          row,
+          ...(rowIndex === undefined ? {} : { rowIndex }),
+          raw: readFieldPath(row, diagnosticBinding.field),
+        });
+      }
+      return diagnosticBinding.fixedText;
+    }
     const labelResolver = channels.labelTexts?.[labelIndex];
+    if (labelResolver !== undefined) return labelResolver(row);
+    const binding = labelBindings.at(labelIndex);
     const displayFormat =
       host !== undefined && 'displayFormat' in host && typeof host.displayFormat === 'string'
         ? host.displayFormat
         : undefined;
-    return runWithDiagnosticRowIndex(diagnostics, rowIndex, () =>
-      labelResolver !== undefined
-        ? labelResolver(row)
-        : resolveLabelText(host?.text, row, { field: binding?.text, displayFormat }),
-    );
+    return resolveLabelText(host?.text, row, { field: binding?.text, displayFormat });
   };
 
   const readSegmentPaint =
@@ -352,9 +380,23 @@ export const createMarkLowerReaders = (
         ): IRPaintValue | undefined => {
           const segment = prepared.internalSegments.at(segmentIndex);
           if (segment === undefined) return undefined;
-          return runWithDiagnosticRowIndex(diagnostics, segment.representativeRowIndex, () =>
-            evaluateMarkPaint(mark, channels, channel, segment.rows, fallback),
-          );
+          const evaluator = channels.values?.[channel];
+          if (evaluator !== undefined) {
+            const row = segment.rows[0] ?? {};
+            const value = evaluator(row);
+            if (value === undefined && diagnostics !== undefined) {
+              const field = channelFields?.[channel];
+              reportChannelRowFailure(diagnostics, {
+                channel,
+                ...(field === undefined ? {} : { field }),
+                row,
+                ...(segment.representativeRowIndex === undefined ? {} : { rowIndex: segment.representativeRowIndex }),
+                raw: field === undefined ? undefined : readFieldPath(row, field),
+              });
+            }
+            return (value as IRPaintValue | undefined) ?? mark.properties?.[channel];
+          }
+          return evaluateMarkPaint(mark, channels, channel, segment.rows, fallback);
         }
       : undefined;
 

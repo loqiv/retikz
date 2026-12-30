@@ -23,23 +23,29 @@ const Demo: FC<FlowStagesProps> = props => {
     >
       <FlowNodes
         items={[
-          { id: 'source', text: [{ text: copy.source }, { text: copy.sourceNote, fill: 'gray', font: { size: 12 } }] },
+          {
+            id: 'source',
+            text: [{ text: copy.source }, { text: copy.sourceNote, fill: 'gray' as const, font: { size: 12 } }],
+          },
           {
             id: 'resolve',
-            text: [{ text: copy.resolve }, { text: copy.resolveNote, fill: 'gray', font: { size: 12 } }],
+            text: [{ text: copy.resolve }, { text: copy.resolveNote, fill: 'gray' as const, font: { size: 12 } }],
           },
           {
             id: 'measure',
-            text: [{ text: copy.measure }, { text: copy.measureNote, fill: 'gray', font: { size: 12 } }],
+            text: [{ text: copy.measure }, { text: copy.measureNote, fill: 'gray' as const, font: { size: 12 } }],
           },
           {
             id: 'layout',
-            text: [{ text: copy.layout }, { text: copy.layoutNote, fill: 'gray', font: { size: 12 } }],
+            text: [{ text: copy.layout }, { text: copy.layoutNote, fill: 'gray' as const, font: { size: 12 } }],
             style: logicFigureNodeStyle.important,
           },
           {
             id: 'materialize',
-            text: [{ text: copy.materialize }, { text: copy.materializeNote, fill: 'gray', font: { size: 12 } }],
+            text: [
+              { text: copy.materialize },
+              { text: copy.materializeNote, fill: 'gray' as const, font: { size: 12 } },
+            ],
           },
         ]}
       />

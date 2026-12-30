@@ -432,7 +432,7 @@ describe('@retikz/plot 公开接口', () => {
     'BUILTIN_COLOR_SCHEMES',
     'DEFAULT_PLOT_COLORS',
     'PLOT_SHAPE_PALETTE',
-    'createColorSchemeResolver',
+    'makeColorSchemeResolver',
     'requireBuiltinColorSchemeInterpolator',
     'buildDatumMeta',
     'decorateDatum',

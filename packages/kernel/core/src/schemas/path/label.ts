@@ -1,10 +1,11 @@
 import type { ValueOf } from '@retikz/foundation';
-import { NormalizedFractionSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { NormalizedFractionSchema } from '@retikz/foundation';
 import { strictObject, union, enum as zodEnum, literal, boolean } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { Side } from '../../shared';
-import { createLabelVisualStyleShape } from '../text/label';
+import { SpacingScalarSchema } from '../style/primitives';
+import { buildLabelVisualStyleShape } from '../text/label';
 import { TextBlockSchema } from '../text/text';
 import { PathPositionGeometrySchema, PathPositionModeSchema } from './position';
 
@@ -31,10 +32,10 @@ export type PathLabelPosition = ValueOf<typeof PathLabelPosition>;
 
 /** 附着于路径的文本标签配置 */
 export const PathLabelSchema = strictObject({
-  ...createLabelVisualStyleShape({
-    textColor: 'Label text color; falls back to label defaults, path color, then currentColor.',
+  ...buildLabelVisualStyleShape({
+    textColor: 'Label text color; falls back to theme/scope label defaults, path color, then currentColor.',
     opacity: 'Label-only opacity, multiplied with the owning path opacity.',
-    font: 'Label font overrides. Missing fields inherit from scope label defaults.',
+    font: 'Label font overrides. Missing fields inherit from theme/scope label defaults.',
   }),
   text: TextBlockSchema.describe('Text at the sampled position.'),
   position: union([zodEnum(PathLabelPosition), NormalizedFractionSchema])
@@ -60,11 +61,11 @@ export const PathLabelSchema = strictObject({
   interrupt: boolean()
     .optional()
     .describe('Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.'),
-  gap: NonNegativeNumberSchema.optional().describe(
-    'Extra clearance in user units on each side of an interrupted host stroke gap. Defaults to 4.',
+  gap: SpacingScalarSchema.optional().describe(
+    'Extra clearance per side of an interrupted stroke gap (number or $spacing.*). Defaults to $spacing.sm (4).',
   ),
-  distance: NonNegativeNumberSchema.optional().describe(
-    'Side offset distance in user units. Defaults to the same distance as Path step labels.',
+  distance: SpacingScalarSchema.optional().describe(
+    'Side offset distance (number or $spacing.*). Defaults to $spacing.sm (4).',
   ),
 }).describe('Text positioned from a sample on the host centerline.');
 

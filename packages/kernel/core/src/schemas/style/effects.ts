@@ -1,28 +1,11 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { number, strictObject, union, enum as zodEnum } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import { enum as zodEnum, number, strictObject, union } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
+import { SHADOW_TOKEN_KEYS, SHADOW_TOKEN_REFS, formatInvalidTokenMessage } from '../../shared';
+import type { ShadowTokenRef } from '../../shared';
 import { CssColorSchema, OpacitySchema } from './primitives';
-
-/** 阴影预设档位关键字（Tailwind 风格刻度） */
-export const ShadowPreset = {
-  /** 显式关闭阴影 */
-  None: 'none',
-  /** 极轻小阴影 */
-  Sm: 'sm',
-  /** 中等常规阴影 */
-  Md: 'md',
-  /** 较大层次阴影 */
-  Lg: 'lg',
-  /** 特大投影 */
-  Xl: 'xl',
-  /** 超大深度投影 */
-  Xxl: '2xl',
-} as const;
-
-/** 阴影预设档位值联合 */
-export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
 /** W3C 分离式混合模式集合（16 种，SVG 与 Canvas 共有交集） */
 export const BlendMode = {
@@ -63,42 +46,49 @@ export const BlendMode = {
 /** 混合模式值联合 */
 export type BlendMode = ValueOf<typeof BlendMode>;
 
+const SHADOW_VALUE_KEYWORDS = ['none', ...SHADOW_TOKEN_REFS] as const;
+const SHADOW_TIER_SET: ReadonlySet<string> = new Set(SHADOW_TOKEN_KEYS);
+const SHADOW_VALUE_FALLBACK_MESSAGE = `Expected 'none', a shadow token (${SHADOW_TOKEN_REFS.join(', ')}), or a drop shadow object.`;
+
 const dropShadowCommonShape = {
   blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
   color: CssColorSchema.optional().describe(
-    'Shadow color, any CSS color (overrides preset); when neither preset nor color given = translucent black rgba(0,0,0,0.5).',
+    'Shadow color (CSS color or $color.* / $palette.* token); defaults to translucent black rgba(0,0,0,0.5).',
   ),
   opacity: OpacitySchema.optional().describe('Shadow opacity multiplier applied to the resolved shadow color.'),
 };
 
-/** 可用于预设对象分支的有效阴影档位（排除仅用于顶层简写的 `none`） */
-const ActiveShadowPreset = {
-  Sm: ShadowPreset.Sm,
-  Md: ShadowPreset.Md,
-  Lg: ShadowPreset.Lg,
-  Xl: ShadowPreset.Xl,
-  Xxl: ShadowPreset.Xxl,
-} as const;
+const ShadowKeywordSchema = zodEnum(SHADOW_VALUE_KEYWORDS, {
+  error: issue => {
+    if (typeof issue.input !== 'string') return SHADOW_VALUE_FALLBACK_MESSAGE;
+    const trimmed = issue.input.trim();
+    if (SHADOW_TIER_SET.has(trimmed)) {
+      return `Invalid shadow value '${issue.input}'. Did you mean '$shadow.${trimmed}'? Available shadow tokens: ${SHADOW_TOKEN_REFS.join(', ')}.`;
+    }
+    if (trimmed.startsWith('$')) {
+      return formatInvalidTokenMessage('shadow', issue.input, SHADOW_TOKEN_REFS);
+    }
+    return SHADOW_VALUE_FALLBACK_MESSAGE;
+  },
+}).describe('Disable shadow ("none") or reference a theme shadow token ($shadow.sm..2xl).');
 
-/** 基于预设档位的投影配置（可叠加显式字段覆盖） */
-const PresetDropShadowSchema = strictObject({
-  preset: zodEnum(ActiveShadowPreset).describe('Seeds offsets, blur and color.'),
-  offsetX: number().optional().describe('Horizontal offset in user units.'),
-  offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
-  ...dropShadowCommonShape,
-}).describe('Preset shadow with optional explicit field overrides.');
-
-/** 显式双轴偏移的自定义投影配置 */
-const CustomDropShadowSchema = strictObject({
+/** 显式双轴偏移的自定义投影配置（也用于主题 `tokens.shadow` 定义） */
+export const DropShadowSchema = strictObject({
   offsetX: number().describe('Horizontal offset in user units.'),
   offsetY: number().describe('Vertical offset in user units; positive is down.'),
   ...dropShadowCommonShape,
 }).describe('Custom shadow defined by explicit offsetX and offsetY.');
 
-/** 预设或自定义投影效果配置 */
-export const DropShadowSchema = union([PresetDropShadowSchema, CustomDropShadowSchema]).describe(
-  'Shadow configuration: either a `preset` (with optional overrides) or explicit `offsetX` + `offsetY`.',
+/** 图形投影取值：关闭、主题投影档位引用或显式双轴偏移投影配置 */
+export const ShadowValueSchema: ZodType<IRShadowValue, IRShadowValue> = union([
+  ShadowKeywordSchema,
+  DropShadowSchema,
+]).describe(
+  'Drop shadow on the primary geometry: "none", theme shadow token ($shadow.sm..2xl), or explicit shadow object.',
 );
 
-/** IR shadow 对象分支（预设投影或显式双轴偏移投影） */
+/** 显式双轴偏移投影 IR 类型（也用于主题 `tokens.shadow` 定义） */
 export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
+
+/** IR shadow 完整取值（`'none'`、`$shadow.*` 或 `IRDropShadow`） */
+export type IRShadowValue = 'none' | ShadowTokenRef | IRDropShadow;

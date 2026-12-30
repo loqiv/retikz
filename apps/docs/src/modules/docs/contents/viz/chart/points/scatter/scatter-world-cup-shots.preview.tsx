@@ -1,6 +1,7 @@
 import { ChartData, ChartSource, ChartSubtitle, ChartTitle } from '@retikz/chart-react';
 import type { ScatterChartProps } from '@retikz/chart-react/point';
 import { ScatterChart, ScatterEncodings, ScatterProperties } from '@retikz/chart-react/point';
+import type { CssColorValue } from '@retikz/core';
 
 import { messiWorldCupShots } from './scatter-world-cup-shots.data';
 import { scatterWorldCupShotsI18n } from './scatter-world-cup-shots.i18n';
@@ -10,7 +11,7 @@ export type ScatterWorldCupShotsPreviewOptions = {
   lang: keyof typeof scatterWorldCupShotsI18n;
   layout?: ScatterChartProps['layout'];
   pointSize: number;
-  pointStroke?: string;
+  pointStroke?: CssColorValue;
   pointShape: string;
   pointOpacity: number;
 };

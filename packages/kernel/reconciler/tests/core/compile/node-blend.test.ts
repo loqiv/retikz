@@ -117,7 +117,7 @@ describe('[blend] 交互', () => {
       text: 'x',
       style: {
         opacity: 0.7,
-        shadow: 'md',
+        shadow: '$shadow.md',
         blendMode: 'multiply',
       },
     });

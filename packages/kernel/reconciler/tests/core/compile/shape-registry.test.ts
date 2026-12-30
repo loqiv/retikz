@@ -159,8 +159,8 @@ describe('形状注册表 - 注入（快乐路径）', () => {
     const scene = compileTestResult(ir, { shapes: [{ ...radialShape(), name: 'hexagon' }] }).scene;
     const linePath = scene.primitives.find(p => p.type === 'path');
 
-    // r = √(8²+8²) = 11.31; 30° → (9.8, 5.66)
-    if (linePath?.type === 'path') expect(linePath.commands[0]).toEqual({ kind: 'move', to: [9.8, 5.66] });
+    // 默认 padding.x=12, padding.y=8 → r = √(12²+8²) = 14.42; 30° → (12.49, 7.21)
+    if (linePath?.type === 'path') expect(linePath.commands[0]).toEqual({ kind: 'move', to: [12.49, 7.21] });
   });
 
   it('形状 emit 返回主体和两个 pin 时所有图元均进入 Scene', () => {
@@ -489,9 +489,9 @@ describe('形状注册表——交互', () => {
     const scene = compileTestResult(ir, { shapes: [{ ...radialShape(), name: 'hexagon' }] }).scene;
     const linePath = scene.primitives.find(p => p.type === 'path');
 
-    // r = √(8²+8²)=11.31, + margin 10 → 21.31
+    // 默认 padding.x=12, padding.y=8 → r = √(12²+8²)=14.42, + margin 10 → 24.42
     if (linePath?.type === 'path' && linePath.commands[0].kind === 'move') {
-      expect(linePath.commands[0].to).toEqual([21.31, 0]);
+      expect(linePath.commands[0].to).toEqual([24.42, 0]);
     }
   });
 });

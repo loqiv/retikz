@@ -19,7 +19,7 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
-import { PathFillRuleSchema } from '../style/primitives';
+import { PathFillRuleSchema, SpacingScalarSchema } from '../style/primitives';
 import { TextVisualSchema, TextLayoutSchema, TextBlockSchema } from '../text/text';
 import { BoundarySchema } from './boundary';
 import { NodeLabelSchema } from './label';
@@ -35,18 +35,18 @@ export type NodeTextColor = ValueOf<typeof NodeTextColor>;
 
 /** 按边、轴或统一值指定的盒间距 */
 export const BoxSpacingSchema = strictObject({
-  default: NonNegativeNumberSchema.optional(),
-  x: NonNegativeNumberSchema.optional(),
-  y: NonNegativeNumberSchema.optional(),
-  left: NonNegativeNumberSchema.optional(),
-  right: NonNegativeNumberSchema.optional(),
-  top: NonNegativeNumberSchema.optional(),
-  bottom: NonNegativeNumberSchema.optional(),
+  default: SpacingScalarSchema.optional(),
+  x: SpacingScalarSchema.optional(),
+  y: SpacingScalarSchema.optional(),
+  left: SpacingScalarSchema.optional(),
+  right: SpacingScalarSchema.optional(),
+  top: SpacingScalarSchema.optional(),
+  bottom: SpacingScalarSchema.optional(),
 }).describe('Each side uses its own value, then x (left/right) or y (top/bottom), then default.');
 
 /** 统一或分方向的盒间距值 */
 export const BoxSpacingValueSchema = union([
-  NonNegativeNumberSchema.describe('Applies the same spacing to all four sides.'),
+  SpacingScalarSchema.describe('Applies the same spacing (user units or $spacing.* token) to all four sides.'),
   BoxSpacingSchema,
 ]);
 
@@ -78,7 +78,7 @@ const NodePositionSchema = union([
 export const NodeStrokeSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   strokeWidth: GraphicStrokeSchema.shape.strokeWidth.describe(
-    'Stroke width in user units. Defaults to 1 if no width is inherited.',
+    'Stroke width in user units or theme stroke token ($stroke.thin|normal|thick). Defaults to $stroke.normal via theme.defaults.',
   ),
   dashPattern: GraphicStrokeSchema.shape.dashPattern.describe(
     'Dash lengths in user units. Overrides both presets; if both are enabled, dashed wins over dotted.',
@@ -90,6 +90,9 @@ export const NodeStrokeSchema = strictObject({
 /** 节点视觉样式配置 */
 export const NodeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
+  color: GraphicColorSchema.shape.color.describe(
+    'Master color anchor for [0, 1] numeric tint weights on fill/stroke/textColor (e.g. fill: 0.12, stroke: 1); built-in node defaults already set fill, stroke, and textColor so setting color alone does not recolor them.',
+  ),
   ...GraphicFillSchema.shape,
   fillRule: PathFillRuleSchema.optional().describe(
     'Fill rule for path-based node shapes. Rectangles and ellipses ignore it.',
@@ -121,7 +124,9 @@ export const NodeSchema = strictObject({
   aliasIds: array(NonBlankStringSchema)
     .optional()
     .describe('Aliases for the same node. They require id and must differ from it and from each other.'),
-  shape: ShapeValueSchema.optional().describe('Defaults to rectangle.'),
+  shape: ShapeValueSchema.optional().describe(
+    'Defaults to rounded rectangle with cornerRadius $radius.md via theme.defaults.',
+  ),
   boundary: BoundarySchema.optional().describe(
     'Default connection surface; individual path endpoints can override it.',
   ),

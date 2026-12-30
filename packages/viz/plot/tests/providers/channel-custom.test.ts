@@ -62,7 +62,7 @@ const categoryColorChannel = defineChannel<string>({
   channel: 'categoryColor',
   bind: ctx => {
     const domain = [...new Set(ctx.dataView.rows.map(row => String(ctx.read(row))))];
-    const range = ['#dc2626', '#2563eb'];
+    const range: Array<`#${string}`> = ['#dc2626', '#2563eb'];
     const colorByCategory = new Map(domain.map((category, index) => [category, range[index]] as const));
 
     return {
@@ -88,7 +88,7 @@ const categoryColorPatch = defineMarkLower({
     node: (node, ctx) => {
       const value = ctx.channel('categoryColor');
       if (typeof value === 'string') {
-        node.style = { ...node.style, fill: value };
+        node.style = { ...node.style, fill: value as `#${string}` };
       }
     },
   },

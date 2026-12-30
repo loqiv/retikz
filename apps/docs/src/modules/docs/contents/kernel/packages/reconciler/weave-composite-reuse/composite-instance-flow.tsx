@@ -16,7 +16,7 @@ export type CompositeInstanceFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Composite 两段式整块贡献重放（retained）及未命中时回落 executeComposite 继承实例状态的完整主链 */

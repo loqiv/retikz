@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Node } from '@retikz/react';
 
 /** 图形参数 */
@@ -5,7 +6,7 @@ export type ShadowPlaygroundPreviewValues = {
   offsetX: number;
   offsetY: number;
   blur: number;
-  color: string;
+  color: CssColorValue;
   opacity: number;
 };
 

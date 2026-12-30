@@ -3,13 +3,13 @@ export type {
   CompiledFacetMarkEntry,
   CompiledFacetPanel,
   CompiledFacetPlan,
-  FacetCompileInput,
-  FacetCompileRuntime,
+  FacetCompileOptions,
+  FacetCompileResult,
 } from './facet';
 export { compileFacetPlot } from './facet';
-export type { CompiledScopedFrame, ScopedFramesCompileContext, ScopedFramesCompileResult } from './frame';
+export type { CompiledScopedFrame, ScopedFramesCompileResult } from './frame';
 export { compileScopedFrames } from './frame';
-export type { ScopedPlacementRanges } from './view';
+export type { MarkPlacementRangeContext, ScopedPlacementRanges } from './view';
 export {
   arePlacementRangesEqual,
   assertSelectedGridHasTargets,

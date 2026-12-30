@@ -331,7 +331,7 @@ describe('Core 图形默认在 Table 内容中', () => {
                             dashOffset: -2,
                             lineCap: 'round',
                             lineJoin: 'bevel',
-                            shadow: 'sm',
+                            shadow: '$shadow.sm',
                             blendMode: 'multiply',
                           },
                         },

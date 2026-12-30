@@ -1,3 +1,4 @@
+import type { CssColorValue, IRTextBlock } from '@retikz/core';
 import type { DataRecord, FieldModel, IRDataFieldDefinition, ScaleResolution } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
@@ -9,10 +10,9 @@ import type {
   LabelResolver,
   MarkChannels,
 } from '../../contract';
-import type { AnyMarkDefinition, MarkCoreHost } from '../../providers';
+import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlot, IRPlotPaletteResolution, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext } from '../scale';
-import type { PlotWarningReporter } from './diagnostics';
 
 /** 通道解析所需的只读注册表集合 */
 export type ChannelResolveRegistries = Readonly<{
@@ -37,7 +37,7 @@ export type ChannelResolveContext = {
   /** 通道解析使用的定义注册表集合 */
   registries: ChannelResolveRegistries;
   /** 当前 mark / series 的默认颜色 */
-  defaultColor: string;
+  defaultColor: CssColorValue;
   /** 由 resolve/scale 提供的 channel scale resolver */
   resolveChannelScale: (
     operation: IRPlotScaleOperation,
@@ -55,19 +55,29 @@ export type ChannelResolveContext = {
   palette?: Readonly<IRPlotPaletteResolution>;
   /** 当前图元所属坐标作用域的坐标系类型标识，用于校验坐标系伴生通道归属 */
   coordinateType?: string;
-  /** 当前图元的运行期数据异常诊断上报器 */
-  diagnostics?: PlotWarningReporter;
   /** 按 mark id 注入内置标签文本的运行时回调 */
   resolveLabel?: Record<string, LabelResolver>;
 };
+
+/** 文本字段求值的诊断绑定（保留字段求值器与固定文本回退，供下沉期按显式行号上报缺失/非法告警） */
+export type TextChannelDiagnosticBinding = Readonly<{
+  /** 绑定的数据字段名 */
+  field: string;
+  /** 字段求值为 `undefined` 时的静态回退文本 */
+  fixedText?: IRTextBlock;
+  /** 纯字段文本求值函数（未命中时返回 `undefined`，不含静态回退） */
+  evaluateField: ChannelValueEvaluator<IRTextBlock>;
+}>;
 
 /** 单个附属标签通道的纯领域求值绑定（内置与自定义标签通道共用） */
 export type LabelChannelEvaluator = Readonly<{
   /** 通道名 */
   channel: string;
+  /** 绑定的数据字段名 */
+  field: string;
   /** 诊断与异常定位前缀（如 `Mark "m1" label[0].textColor`） */
   location: string;
-  /** 逐行求值并已挂载标签求值异常包装与单源缺失诊断上报的求值函数 */
+  /** 逐行求值并已挂载标签求值异常包装的纯求值函数 */
   evaluate: ChannelValueEvaluator<JsonValue>;
 }>;
 
@@ -76,12 +86,16 @@ export type MarkLabelChannelEvaluators = Readonly<
   Record<number, Readonly<Record<string, LabelChannelEvaluator | undefined>>>
 >;
 
-/** 图元通道完整解析结果（纯领域求值器与宿主归属，零 Core IR 依赖） */
+/** 图元通道完整解析结果（纯领域求值器与字段诊断元数据，零 Core IR 与可变诊断依赖） */
 export type MarkChannelResolution = Readonly<{
-  /** 图元对应的 Core 宿主类型 */
-  host: MarkCoreHost;
   /** 纯语义图元通道集合（供 placement / domainPadding / legend / compile 与 lower 消费） */
   channels: MarkChannels;
+  /** 已绑定图元通道名到数据字段名的映射（供下沉期显式行级诊断上报） */
+  channelFields?: Readonly<Record<string, string>>;
+  /** 图元主体文本字段诊断绑定（仅字段绑定且无运行时 `resolveLabel` 覆写时存在） */
+  textDiagnostic?: TextChannelDiagnosticBinding;
+  /** 按原始标签索引分组的标签文本字段诊断绑定 */
+  labelTextDiagnostics?: Readonly<Record<number, TextChannelDiagnosticBinding>>;
   /** 按原始标签索引分组的附属标签通道求值器（内置与自定义标签通道共用） */
   labelEvaluators?: MarkLabelChannelEvaluators;
 }>;

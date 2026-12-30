@@ -1,4 +1,4 @@
-import type { CanonicalTheme } from '@retikz/core';
+import type { CanonicalTheme, CssColorValue } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { mergeThemeFields, resolveRegisteredDefaults } from '../../_link';
@@ -154,12 +154,12 @@ export const mergeFlowDefaults = (
   };
 };
 
-const createNeutralFlowTheme = (foreground: string): IRFlowDefaults =>
+const createNeutralFlowTheme = (foreground: CssColorValue): IRFlowDefaults =>
   Object.freeze({
     node: Object.freeze({
       style: Object.freeze({
         color: foreground,
-        textColor: 'contrast',
+        textColor: 'contrast' as const,
         fill: 0.12,
         stroke: 1,
         strokeWidth: 1,
@@ -170,13 +170,13 @@ const createNeutralFlowTheme = (foreground: string): IRFlowDefaults =>
         stroke: foreground,
         strokeWidth: 1,
       }),
-      labelFont: Object.freeze({ size: 'sm' }),
+      labelFont: Object.freeze({ size: 'sm' as const }),
     }),
   });
 
-/** 返回当前 Core Theme 语义引导色派生的内置 Neutral Flow 节点与边默认外观基线 */
+/** 返回当前 Core Theme 弱化前景色派生的内置 Neutral Flow 节点与边默认外观基线 */
 export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults =>
-  createNeutralFlowTheme(theme.colors.semantic.guide);
+  createNeutralFlowTheme(theme.tokens.color.foreground.muted);
 
 /** 按内置 Neutral 基线、已注册命名 Flow 主题与实例内联 `defaultFlow` 顺序解析最终默认配置。命名主题未注册或回调失败时抛出 `RetikzLinkError` */
 export const resolveFlowTheme = (

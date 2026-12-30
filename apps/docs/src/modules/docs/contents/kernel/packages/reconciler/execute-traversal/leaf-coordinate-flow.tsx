@@ -16,7 +16,7 @@ export type LeafCoordinateFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Coordinate 从读取 runtime 计算局部坐标、投影全局点到回填名称帧与几何通道的轻量流程 */

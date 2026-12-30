@@ -123,14 +123,14 @@ export const emitStrokeArrows = (
 export const emitStrokeMarks = (
   resolution: StrokePathResolution,
   marks: StrokePathLayout['marks'],
-  round: (value: number) => number,
-  options: {
-    appearanceOf: () => CompiledStrokeAppearance;
+  context: Readonly<{
+    round: (value: number) => number;
+    getOrCreateAppearance: () => CompiledStrokeAppearance;
     registerPaint: RegisterPaint;
-    prepared?: PreparedStrokePathEmit['marks'];
-  },
+  }>,
+  prepared?: PreparedStrokePathEmit['marks'],
 ) => {
-  const { appearanceOf, registerPaint, prepared } = options;
+  const { round, getOrCreateAppearance, registerPaint } = context;
   const slots: NonNullable<PreparedStrokePathEmit['marks']> = [];
   const primitives: Array<ScenePrimitive> = [];
   for (const [index, mark] of (resolution.canonicalPath.marks ?? []).entries()) {
@@ -149,7 +149,7 @@ export const emitStrokeMarks = (
       bindMarkVisual(marks[index].visual!, binding, round, registerPaint, {
         label: `Mark '${binding.definition.name}' at ${location}`,
       });
-    const appearance = appearanceOf();
+    const appearance = getOrCreateAppearance();
     const overall = placeMarkPrimitives(content, binding, marks[index].placement.transforms, {
       contextStroke: appearance.stroke ?? 'currentColor',
       hostOpacity: appearance.opacity,

@@ -2,7 +2,7 @@ import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../contract';
+import type { CoordinateCell, CoordinateFrame } from '../../contract';
 import { coordinateRoleNames, PositionScaleContinuity } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { canProjectCell } from '../../geometry';
@@ -78,12 +78,17 @@ export const buildIntervalContext = (
 /** 将单轴区间编码与比例尺计算为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
 const roleOutputIntervalOf = (
   role: DimensionRole,
-  scale: PositionScale,
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx: IntervalContext | undefined,
 ): NumericRange | null => {
+  const scale = frame.roles[role]?.scale;
+  if (scale === undefined) {
+    throw new RetikzPlotError(
+      `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build cells`,
+    );
+  }
   const extent = getIntervalExtentBound(mark, role);
   if (extent !== undefined) {
     const lo = mapPositionInput(extent.from, scale, row);
@@ -134,14 +139,7 @@ export const buildMarkCell = (
 
   const cell: CoordinateCell = {};
   for (const role of coordinateRoleNames(frame.roles)) {
-    const scale = frame.roles[role]?.scale;
-    if (scale === undefined) {
-      throw new RetikzPlotError(
-        `plot: interval mark under the ${frame.type} coordinate system requires frame.roles.${role}.scale to build cells`,
-      );
-    }
-
-    const interval = roleOutputIntervalOf(role, scale, mark, row, frame, ctx);
+    const interval = roleOutputIntervalOf(role, mark, row, frame, ctx);
     if (interval === null) return null;
     cell[role] = interval;
   }

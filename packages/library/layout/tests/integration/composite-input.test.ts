@@ -292,6 +292,15 @@ describe('Layout 准备子输入', () => {
       ) =>
         trackLayoutDefinition.prepare(source, {
           ...ctx,
+          get theme() {
+            return ctx.theme;
+          },
+          get defaults() {
+            return ctx.defaults;
+          },
+          get runtimeInput() {
+            return ctx.runtimeInput;
+          },
           getOrCreateChild: (childKey, factory) => {
             observedKeys.push(childKey);
             return ctx.getOrCreateChild(childKey, factory);
@@ -382,9 +391,13 @@ it('手写绑定按序号从实例主题取色，用正反斜纹分别画 paddin
   const source = {
     type: 'scene' as const,
     version: 1 as const,
-    children: [{ type: 'scope' as const, theme: { name: 'guide-test' }, children: [grid] }],
+    theme: { name: 'guide-test' },
+    children: [{ type: 'scope' as const, children: [grid] }],
   };
-  const theme = defineTheme({ name: 'guide-test', resolve: () => ({ categorical: ['#123456', '#789abc'] }) });
+  const theme = defineTheme({
+    name: 'guide-test',
+    resolve: () => ({ tokens: { palette: { categorical: ['#123456', '#789abc'] } } }),
+  });
   const compile = (colorIndex: number) =>
     compileTestResult(source, {
       composites: [gridLayoutDefinition],

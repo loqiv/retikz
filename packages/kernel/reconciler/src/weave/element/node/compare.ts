@@ -25,23 +25,30 @@ const isNodeStyleEqual = (previous: CanonicalNodeStyle, current: CanonicalNodeSt
   );
 };
 
+const isNodeShapeEqual = (previous: CanonicalNode['shape'], current: CanonicalNode['shape']): boolean =>
+  previous.definition === current.definition && isJsonStructurallyEqual(previous.params, current.params);
+
+const isNodeBoundaryEqual = (
+  previous: CanonicalNode['boundary'],
+  current: CanonicalNode['boundary'],
+  checkIsShape = true,
+): boolean =>
+  previous.definition === current.definition &&
+  (!checkIsShape || previous.isShape === current.isShape) &&
+  isJsonStructurallyEqual(previous.params, current.params);
+
 /** 比较正文与形状测量条件；位置不参与测量，旋转和边距仍可能改变 allocation 宽度 */
 export const isNodeMeasurementInputEqual = (previous: CanonicalNode, current: CanonicalNode): boolean =>
   previous === current ||
-  (previous.shape.definition === current.shape.definition &&
-    // 扩展 schema 可产生嵌套参数；只在这一不透明参数边界保留值比较
-    isJsonStructurallyEqual(previous.shape.params, current.shape.params) &&
+  (isNodeShapeEqual(previous.shape, current.shape) &&
     isNodeLayoutEqual(previous.layout, current.layout, false) &&
     isTextBlockEqual(previous.text, current.text));
 
 /** 比较节点属性；文本、位置、扩展参数和标签分别按其领域语义比较 */
 export const isCanonicalNodeEqual = (previous: CanonicalNode, current: CanonicalNode): boolean =>
   isObjectPropertiesEqual(previous, current) ||
-  (previous.shape.definition === current.shape.definition &&
-    previous.boundary.definition === current.boundary.definition &&
-    previous.boundary.isShape === current.boundary.isShape &&
-    isJsonStructurallyEqual(previous.shape.params, current.shape.params) &&
-    isJsonStructurallyEqual(previous.boundary.params, current.boundary.params) &&
+  (isNodeShapeEqual(previous.shape, current.shape) &&
+    isNodeBoundaryEqual(previous.boundary, current.boundary) &&
     isNodeLayoutEqual(previous.layout, current.layout) &&
     isNodeStyleEqual(previous.style, current.style) &&
     isTextBlockEqual(previous.text, current.text) &&
@@ -60,10 +67,8 @@ export const isNodeLayoutInputEqual = (previous: CanonicalNode, current: Canonic
   return (
     previous.id === current.id &&
     isObjectPropertiesEqual(previous.aliasIds, current.aliasIds) &&
-    previous.shape.definition === current.shape.definition &&
-    previous.boundary.definition === current.boundary.definition &&
-    isJsonStructurallyEqual(previous.shape.params, current.shape.params) &&
-    isJsonStructurallyEqual(previous.boundary.params, current.boundary.params) &&
+    isNodeShapeEqual(previous.shape, current.shape) &&
+    isNodeBoundaryEqual(previous.boundary, current.boundary, false) &&
     isNodeLayoutEqual(previous.layout, current.layout) &&
     isTextBlockEqual(previous.text, current.text, false)
   );
@@ -80,17 +85,8 @@ export const retainCanonicalNode = (
     text: isTextBlockEqual(previous.text, current.text) ? previous.text : current.text,
     layout: isNodeLayoutEqual(previous.layout, current.layout) ? previous.layout : current.layout,
     style: isNodeStyleEqual(previous.style, current.style) ? previous.style : current.style,
-    shape:
-      previous.shape.definition === current.shape.definition &&
-      isJsonStructurallyEqual(previous.shape.params, current.shape.params)
-        ? previous.shape
-        : current.shape,
-    boundary:
-      previous.boundary.definition === current.boundary.definition &&
-      previous.boundary.isShape === current.boundary.isShape &&
-      isJsonStructurallyEqual(previous.boundary.params, current.boundary.params)
-        ? previous.boundary
-        : current.boundary,
+    shape: isNodeShapeEqual(previous.shape, current.shape) ? previous.shape : current.shape,
+    boundary: isNodeBoundaryEqual(previous.boundary, current.boundary) ? previous.boundary : current.boundary,
     labels: isJsonStructurallyEqual(previous.labels, current.labels) ? previous.labels : current.labels,
     animations: isObjectPropertiesEqual(previous.animations, current.animations)
       ? previous.animations

@@ -34,7 +34,7 @@ const Demo: FC<RegressionFittingFlowProps> = props => {
                 ...([0, 2, 4].includes(start + index) ? { style: logicFigureNodeStyle.important } : {}),
                 text: [
                   { text: stage.title, font: { size: 14 } },
-                  { text: stage.detail, fill: 'gray', font: { size: 12 } },
+                  { text: stage.detail, fill: 'gray' as const, font: { size: 12 } },
                 ],
               }))}
             />

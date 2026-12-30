@@ -379,7 +379,7 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
     ).toBeUndefined();
   });
 
-  it.each([{ closed: true }, { closure: { kind: 'baseline' as const, baseline: 0 } }, { fill: '#ff0000' }])(
+  it.each([{ closed: true }, { closure: { kind: 'baseline' as const, baseline: 0 } }, { fill: '#ff0000' as const }])(
     '闭合或填充路径保留布尔行为并拒绝桥样式：%j',
     extra => {
       const rows = [

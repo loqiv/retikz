@@ -1,5 +1,6 @@
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { CanonicalTheme } from '../../contract';
 import type { CanonicalNodeBoundary } from '../../resolve';
 import type {
   IRAbsoluteTarget,
@@ -45,6 +46,8 @@ export type PositionReferenceView = {
 export type PositionEvaluateContext = {
   /** 相对定位默认距离 */
   nodeDistance: number;
+  /** 可选场景主题，用于兜底解析尚未物化的 `$spacing.*` 距离 */
+  theme?: CanonicalTheme;
   /** 按当前命名空间的可见范围查询已注册引用 */
   lookupReference: (id: string, kind?: ReferenceReadKind) => PositionReferenceView | undefined;
   /** 将世界坐标投影到当前 Scope 局部坐标 */

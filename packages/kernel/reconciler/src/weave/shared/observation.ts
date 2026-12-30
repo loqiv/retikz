@@ -1,6 +1,8 @@
+import { createBoundaryStore } from '@retikz/core';
 import type { CompileWarning, SceneResources, PaintRegistry, ClipRegistry, ReferenceReadKind } from '@retikz/core';
 
 import type { CompileRuntime, NamespaceEntry } from '../../execute';
+import { withCompileWarningOccurrence } from '../../execute';
 import type { WeaveReferenceRead } from './types';
 
 /** 本次计算使用的资源和诊断，读取事实通过独立数组交给节点持有 */
@@ -28,7 +30,7 @@ export const createWeaveObservation = (
   const reads: Array<WeaveReferenceRead> = [];
   const diagnostics: Array<CompileWarning> = [];
   const workspace = runtime.state.workspace;
-  const warningCount = workspace.diagnosticCollector.warnings.length;
+  const occurrence = runtime.state.execution.warningOccurrence;
   // ⚡仅在登记首个资源时分配集合
   let resourceIds: Set<string> | undefined;
   const retainResource = (id: string): string => {
@@ -63,13 +65,15 @@ export const createWeaveObservation = (
       ...runtime.state,
       workspace: {
         ...workspace,
+        boundaryStore: createBoundaryStore(),
         paintRegistry,
         clipRegistry,
         diagnosticCollector: {
           warnings: diagnostics,
           collect: warning => {
-            diagnostics.push(warning);
-            workspace.diagnosticCollector.collect(warning);
+            const bound = withCompileWarningOccurrence(warning, occurrence);
+            diagnostics.push(bound);
+            workspace.diagnosticCollector.collect(bound);
           },
         },
       },
@@ -83,7 +87,7 @@ export const createWeaveObservation = (
       reads.push({ name, entry, kind, readiness }),
     facts: (): WeaveObservationFacts => ({
       resources: { paints: paintRegistry.getResources(), clips: clipRegistry.getResources() },
-      diagnostics: workspace.diagnosticCollector.warnings.slice(warningCount),
+      diagnostics,
     }),
   };
 };

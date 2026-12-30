@@ -39,7 +39,7 @@ const labelOf = (values: PathLabelRoutePlaygroundValues, text: string): IRPathLa
   const base = {
     text,
     position: values.position,
-    textColor: 'currentColor',
+    textColor: 'currentColor' as const,
     font: { size: 13 },
   };
 

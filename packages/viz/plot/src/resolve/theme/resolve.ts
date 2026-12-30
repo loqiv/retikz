@@ -1,5 +1,5 @@
-import type { CanonicalTheme } from '@retikz/core';
-import { categoricalColorAt } from '@retikz/core';
+import type { CanonicalTheme, CssColorValue, IRStrokeWidth, ResolvedThemeTokens } from '@retikz/core';
+import { categoricalColorAt, resolveStrokeToken } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
@@ -9,8 +9,17 @@ import { PlotThemeLayerKind } from '../../schemas';
 import { applyPlotDefaults } from './mapping';
 
 /** 从分类调色板按序号循环取色，供编译期默认颜色分配与图例共享 */
-export const paletteColorAt = (palette: ReadonlyArray<string>, index: number): string =>
-  categoricalColorAt(palette, index);
+export const paletteColorAt = <TColor extends CssColorValue = CssColorValue>(
+  palette: ReadonlyArray<TColor>,
+  index: number,
+): TColor => categoricalColorAt(palette, index);
+
+/** 将 Plot 线宽标量或 `$stroke.*` Token 引用解析为数值像素，供编译期外延测量共享 */
+export const resolvePlotStrokeWidth = (
+  value: IRStrokeWidth,
+  tokens: ResolvedThemeTokens,
+  path: ReadonlyArray<string | number> = ['properties', 'strokeWidth'],
+): number => resolveStrokeToken(value, tokens.stroke, path);
 
 type DefaultsLayer = Readonly<{
   kind: PlotThemeLayerKind;
@@ -32,7 +41,7 @@ export const resolvePlotTheme = (
   input: Pick<IRPlot, 'defaultPlot' | 'plotRules'> = {},
   plotThemeDefinitions: ReadonlyArray<PlotThemeDefinition> | undefined = undefined,
 ): IRPlotThemeResolution => {
-  const { name, mode, colors } = canonicalTheme;
+  const { name, mode, tokens } = canonicalTheme;
   const definitions = resolvePlotThemeRegistry(plotThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
@@ -47,7 +56,7 @@ export const resolvePlotTheme = (
     {
       kind: PlotThemeLayerKind.Neutral,
       path: '$default/' + mode,
-      defaults: buildNeutralPlotDefaults(colors.categorical),
+      defaults: buildNeutralPlotDefaults(tokens.palette.categorical),
       rules: getNeutralAxisRules(),
     },
   ];

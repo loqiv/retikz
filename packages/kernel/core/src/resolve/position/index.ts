@@ -1,5 +1,6 @@
 export * from './resolve';
 export type {
+  CanonicalAtPosition,
   CanonicalBetweenPosition,
   CanonicalOffsetPosition,
   CanonicalPolarPosition,

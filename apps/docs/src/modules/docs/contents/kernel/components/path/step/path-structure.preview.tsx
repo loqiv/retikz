@@ -1,9 +1,10 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Path, Step } from '@retikz/react';
 
 /** 图形参数 */
 export type PathStructurePreviewValues = {
   structure: 'polyline' | 'subpaths' | 'fill';
-  fill: string;
+  fill: CssColorValue;
 };
 
 /** 绘制示例图形 */

@@ -290,7 +290,7 @@ describe('通道核心样式与属性投递', () => {
             minimumSize: { default: 14, width: 16 },
             padding: { x: 3, y: 5 },
             margin: { default: 1, right: 2 },
-            shadow: 'md',
+            shadow: '$shadow.md',
             blendMode: 'multiply',
             animations: [
               {
@@ -324,7 +324,7 @@ describe('通道核心样式与属性投递', () => {
       ],
       paintOnly: true,
       pointerEvents: 'none',
-      style: { fillRule: 'evenodd', shadow: 'md', blendMode: 'multiply' },
+      style: { fillRule: 'evenodd', shadow: '$shadow.md', blendMode: 'multiply' },
       layout: {
         textAlign: 'end',
         lineHeight: 18,
@@ -359,7 +359,7 @@ describe('通道核心样式与属性投递', () => {
             font: { family: 'serif', size: 14, weight: 'bold' },
             boundary: 'shape',
             shape: { type: 'rectangle', params: { cornerRadius: 8 } },
-            shadow: { preset: 'sm', offsetX: 2, offsetY: 3 },
+            shadow: { blur: 2, offsetX: 2, offsetY: 3 },
           },
         },
       ],
@@ -374,7 +374,7 @@ describe('通道核心样式与属性投递', () => {
         dotted: false,
         dashPattern: [6, 2],
         font: { family: 'serif', size: 14, weight: 'bold' },
-        shadow: { preset: 'sm', offsetX: 2, offsetY: 3 },
+        shadow: { blur: 2, offsetX: 2, offsetY: 3 },
       },
     });
   });
@@ -400,7 +400,7 @@ describe('通道核心样式与属性投递', () => {
             strokeWidth: 2,
             fillRule: 'evenodd',
             dashPattern: [4, 2],
-            shadow: { preset: 'md', offsetX: 1, offsetY: 2 },
+            shadow: { blur: 4, offsetX: 1, offsetY: 2 },
             blendMode: 'screen',
             opacity: { stroke: 0.45 },
           },
@@ -424,7 +424,7 @@ describe('通道核心样式与属性投递', () => {
         fillRule: 'evenodd',
         strokeWidth: 2,
         dashPattern: [4, 2],
-        shadow: { preset: 'md', offsetX: 1, offsetY: 2 },
+        shadow: { blur: 4, offsetX: 1, offsetY: 2 },
         blendMode: 'screen',
         opacity: { stroke: 0.45 },
       },

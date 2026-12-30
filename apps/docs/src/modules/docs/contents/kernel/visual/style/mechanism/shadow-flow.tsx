@@ -12,7 +12,7 @@ export type ShadowFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 shadow 输入经 resolveDropShadow 解析后，随主几何分别用于投影绘制与自动取景范围估算 */

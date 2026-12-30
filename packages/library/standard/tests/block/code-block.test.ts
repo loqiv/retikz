@@ -6,7 +6,7 @@ import {
   createCompositeInputBindings,
   defineComposite,
   defineTheme,
-  getDefaultCoreThemeColors,
+  getDefaultCoreThemeTokens,
   resolveCoreProviderDependencies,
   ThemeMode,
 } from '@retikz/core';
@@ -72,8 +72,10 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
     const brandTheme = defineTheme({
       name: 'brand',
       resolve: () => ({
-        categorical: ['#0ea5e9', '#f97316'],
-        semantic: { guide: '#64748b' },
+        tokens: {
+          palette: { categorical: ['#0ea5e9', '#f97316'] },
+          color: { foreground: { muted: '#64748b' } },
+        },
       }),
     });
     const compiledOptions = {
@@ -81,20 +83,27 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
       themeDefinitions: [brandTheme],
     };
 
-    const scene: IRScene = {
-      type: 'scene',
-      version: 1,
-      children: [
-        { namespace: 'acme', type: 'serviceBlock', name: 'Auth' },
-        { namespace: 'acme', type: 'serviceBlock', name: 'Billing', theme: { name: 'brand', mode: ThemeMode.Dark } },
-      ],
-    };
-
-    const result = compileTestResult(scene, compiledOptions);
-    const defaultLight = getDefaultCoreThemeColors(ThemeMode.Light);
+    const lightResult = compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        children: [{ namespace: 'acme', type: 'serviceBlock', name: 'Auth' }],
+      },
+      compiledOptions,
+    );
+    const darkResult = compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        theme: { name: 'brand', mode: ThemeMode.Dark },
+        children: [{ namespace: 'acme', type: 'serviceBlock', name: 'Billing' }],
+      },
+      compiledOptions,
+    );
+    const defaultLight = getDefaultCoreThemeTokens(ThemeMode.Light);
     expect(captured[0]).toEqual({
-      accentColor: categoricalColorAt(defaultLight.categorical, 0),
-      mutedTextColor: defaultLight.semantic.guide,
+      accentColor: categoricalColorAt(defaultLight.palette.categorical, 0),
+      mutedTextColor: defaultLight.color.foreground.muted,
       mode: ThemeMode.Light,
     });
     expect(captured[1]).toEqual({
@@ -102,7 +111,7 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
       mutedTextColor: '#64748b',
       mode: ThemeMode.Dark,
     });
-    const texts = textsOf(result.scene.primitives);
+    const texts = [...textsOf(lightResult.scene.primitives), ...textsOf(darkResult.scene.primitives)];
     expect(texts.map(item => item.lines.map(line => line.text).join(''))).toEqual(
       expect.arrayContaining(['Auth', 'Billing', 'SVC', 'meta']),
     );
@@ -114,13 +123,13 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
       {
         type: 'scene',
         version: 1,
+        theme: { name: 'brand', mode: ThemeMode.Dark },
         children: [
           {
             namespace: 'acme',
             type: 'serviceBlock',
             name: 'Override',
             color: '#dc2626',
-            theme: { name: 'brand', mode: ThemeMode.Dark },
           },
         ],
       },
@@ -155,11 +164,15 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
   it('增量会话切换主题时重新派生 codeBlockTokens 并与独立首帧等价', () => {
     const themeA = defineTheme({
       name: 'code-a',
-      resolve: () => ({ categorical: ['#123456'], semantic: { guide: '#654321' } }),
+      resolve: () => ({
+        tokens: { palette: { categorical: ['#123456'] }, color: { foreground: { muted: '#654321' } } },
+      }),
     });
     const themeB = defineTheme({
       name: 'code-b',
-      resolve: () => ({ categorical: ['#abcdef'], semantic: { guide: '#fedcba' } }),
+      resolve: () => ({
+        tokens: { palette: { categorical: ['#abcdef'] }, color: { foreground: { muted: '#fedcba' } } },
+      }),
     });
     const custom = defineCodeBlock({
       namespace: 'acme',

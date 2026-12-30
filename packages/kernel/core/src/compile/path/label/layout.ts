@@ -13,12 +13,12 @@ export const measurePathLabel = (
   canon: PathDefinitionLabel,
   context: Pick<PathLabelContext, 'measureText' | 'tex'>,
 ): CompiledTextBlockLayout => {
-  const { measureText, tex: texCtx } = context;
+  const { measureText, tex: texContext } = context;
   return layoutTextBlock(canon.text.lines, canon.text, {
     measureText,
-    lowerTex: texCtx?.lowerTex,
+    lowerTex: texContext?.lowerTex,
     font: canon.text.font,
-    warn: texCtx?.warn ?? (() => {}),
+    warn: texContext?.warn ?? (() => {}),
   });
 };
 

@@ -3,6 +3,7 @@ import {
   FontSchema,
   NodeLabelDefaultSchema,
   PathLabelDefaultSchema,
+  PathMarkDefaultSchema,
   NodeDefaultSchema,
   PathDefaultSchema,
 } from '@retikz/core';
@@ -97,7 +98,7 @@ describe('Table Cell 计划的血缘契约', () => {
     for (const [channel, schema] of Object.entries({ node: NodeDefaultSchema, path: PathDefaultSchema })) {
       addLeaves(
         `/content/defaults/${channel}`,
-        Object.keys(schema.shape).filter(field => !['style', 'layout', 'label', 'arrow'].includes(field)),
+        Object.keys(schema.shape).filter(field => !['style', 'layout', 'label', 'arrow', 'mark'].includes(field)),
       );
       addLeaves(`/content/defaults/${channel}/style`, Object.keys(schema.shape.style.unwrap().shape));
     }
@@ -106,6 +107,7 @@ describe('Table Cell 计划的血缘契约', () => {
     addLeaves('/content/defaults/node/label', Object.keys(NodeLabelDefaultSchema.shape));
     addLeaves('/content/defaults/path/label', Object.keys(PathLabelDefaultSchema.shape));
     addLeaves('/content/defaults/path/arrow', Object.keys(ArrowDetailSchema.shape));
+    addLeaves('/content/defaults/path/mark', Object.keys(PathMarkDefaultSchema.shape));
 
     expect(new Set(Object.values(TableCellAppearanceTracePath))).toEqual(expected);
   });

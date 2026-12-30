@@ -528,7 +528,7 @@ type FlexComposite = CompositeDefinition<
 
 /** 规范化 Flex 容器配置并声明稳定的直接子项句柄 */
 export const prepareFlex: FlexComposite['prepare'] = (source, context) => ({
-  node: resolveFlexGroup(source, source.children ?? []),
+  node: resolveFlexGroup(source, source.children ?? [], context.theme.tokens.spacing),
   children: declareItems(source.children ?? [], context),
 });
 

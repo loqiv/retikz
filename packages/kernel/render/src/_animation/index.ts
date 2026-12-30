@@ -1,7 +1,7 @@
 export {
-  animationSkipReason,
-  animationTriggerKey,
   calculateTransformOrigin,
+  findAnimationSkipReason,
+  formatAnimationTriggerKey,
   isAutoplayTrigger,
   isTransformTrack,
 } from './channels';
@@ -10,9 +10,9 @@ export type { AnimationControls } from './clock';
 export { evaluateTrack, sampleAnimationTrack } from './evaluate';
 export { IdClockStore } from './id-clock';
 export {
+  calculateTracksDurationMs,
   hasSceneAnimations,
   prefersReducedMotion,
   shouldEnableAnimation,
   subscribeReducedMotion,
-  tracksDurationMs,
 } from './runtime';

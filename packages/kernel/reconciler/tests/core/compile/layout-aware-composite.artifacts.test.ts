@@ -42,7 +42,7 @@ const resolvedResultOf = (
   return probe.result;
 };
 
-const gradient = (first: string, second: string): IRPaint => ({
+const gradient = (first: `#${string}`, second: `#${string}`): IRPaint => ({
   kind: 'linearGradient',
   stops: [
     { offset: 0, color: first },

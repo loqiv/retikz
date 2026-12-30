@@ -1,14 +1,9 @@
 import type { ValueOf } from '@retikz/foundation';
-import {
-  PositiveNumberSchema,
-  NonNegativeNumberSchema,
-  createOpenStringSchema,
-  JsonObjectSchema,
-} from '@retikz/foundation';
+import { PositiveNumberSchema, createOpenStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { strictObject, union, literal, number, array, never } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { createExcludedNameSchema } from '../_shared';
+import { buildExcludedNameSchema } from '../_shared';
 import { DrawableInstanceSchema } from '../scene/drawable';
 import {
   GraphicStrokeSchema,
@@ -17,7 +12,7 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
-import { PathFillRuleSchema } from '../style/primitives';
+import { CornerRadiusSchema, PathFillRuleSchema } from '../style/primitives';
 import { PathArrowSchema } from './arrow';
 import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';
@@ -74,8 +69,8 @@ const PathStepsSchema = array(StepSchema, { error: 'Stroke paths require `childr
 /** 路径步骤、圆角与几何变换配置 */
 export const PathGeometrySchema = strictObject({
   ...PathTransformSchema.shape,
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.',
+  cornerRadius: CornerRadiusSchema.optional().describe(
+    'Geometric corner radius in user units or theme radius token ($radius.none..full) applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.',
   ),
   children: PathStepsSchema.optional(),
 });
@@ -105,6 +100,9 @@ const PathStructureSchema = strictObject({
 /** 路径视觉样式配置 */
 export const PathStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
+  color: GraphicColorSchema.shape.color.describe(
+    'Master color for [0, 1] tint weights and fallback for unset path stroke, arrows, marks, and labels (built-in path defaults omit stroke, so setting color recolors the whole path).',
+  ),
   ...GraphicFillSchema.shape,
   ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,
@@ -134,7 +132,7 @@ export const StrokePathSchema = PathBaseSchema.extend({
 
 /** 自定义路径提供者配置 */
 export const CustomPathSchema = PathBaseSchema.extend({
-  kind: createExcludedNameSchema(
+  kind: buildExcludedNameSchema(
     Object.values(BuiltinPath),
     "Built-in path kind 'stroke' must match the built-in stroke path schema.",
   ).describe('Custom path provider name registered via CompileOptions.paths.'),

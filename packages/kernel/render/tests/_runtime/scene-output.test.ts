@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { CompositeBaseSchema, defineComposite } from '@retikz/core';
-import type { IRScene } from '@retikz/core';
+import { CompositeBaseSchema, CssColorSchema, defineComposite } from '@retikz/core';
+import type { CssColorValue, IRScene } from '@retikz/core';
 import { ReconcilerMode, SceneReconciler, SCENE_ROOT_IDENTITY, createSceneIdentity } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
-import { literal, string } from 'zod';
+import { literal } from 'zod';
 
 import { createRenderTarget } from '../../src';
 import { RenderSceneFrame } from '../../src/_runtime/frame';
@@ -11,11 +11,11 @@ import { createSvgRenderer } from '../../src/svg/runtime';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {
-  const cell = (key: string, color: string) => ({ type: 'node' as const, key, id: key, style: { fill: color } });
+  const cell = (key: string, color: CssColorValue) => ({ type: 'node' as const, key, id: key, style: { fill: color } });
   const component = defineComposite({
     namespace: 'frame',
     type: 'cells',
-    schema: CompositeBaseSchema.extend({ namespace: literal('frame'), type: literal('cells'), color: string() }),
+    schema: CompositeBaseSchema.extend({ namespace: literal('frame'), type: literal('cells'), color: CssColorSchema }),
     prepare: source => source,
     layout: emptyFixtureLayout,
     compose: ({ color }, _layout, ctx) => {
@@ -52,7 +52,7 @@ it('分页组件局部替换、重排和失败后的重试保持完整编译画�
       },
     },
   );
-  const input = (color: string) => ({ namespace: 'frame', type: 'cells', color });
+  const input = (color: CssColorValue) => ({ namespace: 'frame', type: 'cells', color });
   const initial = session.mount({ type: 'scene', version: 1, children: [input('gray'), cell('sibling', 'red')] });
   const oldFrame = frame.snapshot!;
   const update = () =>

@@ -481,6 +481,35 @@ export type AttributeMappingOptions = Readonly<{
 
 </DocTabs>
 
+#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={98}>IRPlotPaletteResolution</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member        | Type                                                               | Default | Description                                                                            |
+| ------------- | ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------- |
+| `categorical` | `Array<CssColorValue>`                                             | —       | Resolved discrete color palette for ordinal color scales and unencoded marks or series |
+| `diverging`   | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["diverging"]>`  | —       | Resolved default color scheme name for diverging scales                                |
+| `sequential`  | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["sequential"]>` | —       | Resolved default color scheme name for sequential scales                               |
+| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>`      | —       | Resolved default shape sequence for categorical shape channels                         |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"ChannelValueEvaluator"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={23}>ChannelValueEvaluator</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -707,7 +736,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 | Member          | Type                                                                                                                                                                         | Default | Description                                                                                                                       |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultColor?` | `string`                                                                                                                                                                     | —       | Default series color for the layer when no color encoding is bound                                                                |
+| `defaultColor?` | `CssColorValue`                                                                                                                                                              | —       | Default series color for the layer when no color encoding is bound                                                                |
 | `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                                                                                                                                      | —       | Legend scale descriptors derived from the same mapping as the rendered channel                                                    |
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>`                                                                                                               | —       | Attached label text evaluators indexed by original label position                                                                 |
 | `scopeStyle?`   | `IRGraphicStyle`                                                                                                                                                             | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
@@ -722,7 +751,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 ```ts
 export type MarkChannels = {
-  defaultColor?: string;
+  defaultColor?: CssColorValue;
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueEvaluator<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;

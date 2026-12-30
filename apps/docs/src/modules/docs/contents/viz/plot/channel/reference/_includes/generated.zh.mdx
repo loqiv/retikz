@@ -520,6 +520,35 @@ export type AttributeMappingOptions = Readonly<{
 
 </DocTabs>
 
+#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={98}>IRPlotPaletteResolution</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员          | 类型                                                               | 默认值 | 说明                                                               |
+| ------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------------------------------ |
+| `categorical` | `Array<CssColorValue>`                                             | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
+| `diverging`   | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["diverging"]>`  | —      | 发散颜色比例尺（`diverging`）的默认配色方案名                      |
+| `sequential`  | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["sequential"]>` | —      | 连续顺序颜色比例尺（`sequential`）的默认配色方案名                 |
+| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>`      | —      | 分类 `shape` 通道的默认形状序列                                    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"ChannelValueEvaluator"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={23}>ChannelValueEvaluator</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -749,7 +778,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 | 成员            | 类型                                                                                                                                                                         | 默认值 | 说明                                                                                           |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `defaultColor?` | `string`                                                                                                                                                                     | —      | 当前图层未绑定颜色时的默认系列色                                                               |
+| `defaultColor?` | `CssColorValue`                                                                                                                                                              | —      | 当前图层未绑定颜色时的默认系列色                                                               |
 | `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                                                                                                                                      | —      | 与实际通道映射同源的图例尺度描述                                                               |
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>`                                                                                                               | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
 | `scopeStyle?`   | `IRGraphicStyle`                                                                                                                                                             | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
@@ -764,7 +793,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 ```ts
 export type MarkChannels = {
-  defaultColor?: string;
+  defaultColor?: CssColorValue;
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueEvaluator<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;

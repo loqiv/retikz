@@ -16,7 +16,7 @@ export type OutputFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示冻结轨道后仅回放选中候选、隔离试测并发布 Scene 与 Artifact 的流程 */

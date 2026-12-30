@@ -514,7 +514,7 @@ type GridComposite = CompositeDefinition<
 
 /** 规范化 Grid 容器配置并声明稳定的直接子项句柄 */
 export const prepareGrid: GridComposite['prepare'] = (source, context) => ({
-  node: resolveGridGroup(source, source.children ?? []),
+  node: resolveGridGroup(source, source.children ?? [], context.theme.tokens.spacing),
   children: declareItems(source.children ?? [], context),
 });
 

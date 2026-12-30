@@ -43,7 +43,11 @@ const CoordinateResolve: FC<CoordinateResolveProps> = props => {
                 name="PositionResolveContext"
                 description={t.ctxDesc}
                 hiddenSectionTitles
-                attributes={[{ name: 'nodeDistance', type: 'number' }]}
+                attributes={[
+                  { name: 'nodeDistance?', type: 'number' },
+                  { name: 'theme?', type: 'CanonicalTheme' },
+                  { name: 'fieldPath?', type: 'PropertyPath' },
+                ]}
               />
             </FlexLayoutItem>
           </FlexLayout>

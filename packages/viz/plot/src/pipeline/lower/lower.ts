@@ -5,7 +5,8 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, PreparedPlotData } from '../../contract';
-import type { IRPlot, IRPlotAxisGuide } from '../../schemas';
+import type { PlotWarningReporter } from '../../resolve';
+import type { IRPlot, IRPlotAxisGuide, IRPlotMark } from '../../schemas';
 import type {
   CompiledFacetMarkEntry,
   CompiledPlotPlan,
@@ -13,6 +14,7 @@ import type {
   PlotCompileLayoutOptions,
 } from '../compile';
 import { compilePlotCandidate, hasPlotArea } from '../compile';
+import { createPlotWarningCollector } from '../diagnostics';
 import { PlotLayerZIndex } from '../layer';
 import type { DatumIdRegistrar } from '../provenance';
 import { buildRootMeta, createDatumIdRegistrar } from '../provenance';
@@ -20,7 +22,7 @@ import type { AnchorRegistry, MarkTargetResolution } from './anchors';
 import { createAnchorRegistry, createMarkTargetRegistry } from './anchors';
 import { emitCompiledLegendScope, emitCoordinateAxisLayers, emitCoordinateGridLayers } from './guide';
 import type { AnyMarkLowerDefinition } from './mark';
-import { buildMarkLowerRegistry, lowerCompiledMark, validateDeclaredMarkLowersAndWarnings } from './mark';
+import { buildMarkLowerRegistry, collectDeclaredMarkLowers, lowerCompiledMark } from './mark';
 import {
   buildFacetHeaderScope,
   buildPlotAreaBorderNode,
@@ -86,9 +88,27 @@ export const lowerPlotToCore = (
   plan: CompiledPlotPlan,
   { markLowers, collectFacts = false, emitWarnings = true }: LowerPlotToCoreOptions = {},
 ): LoweredPlotCandidate => {
-  const { node, options, provenance, resolvedTheme, guideMasterColor, warningCollector } = plan;
+  const { node, options, provenance, resolvedTheme, guideMasterColor, compileWarnings } = plan;
+  const warningCollector = createPlotWarningCollector(options.warnings, compileWarnings);
+  const markDiagnosticsCache = new Map<number, PlotWarningReporter | undefined>();
+  const getOrCreateMarkDiagnostics = (
+    markIndex: number,
+    mark: Pick<IRPlotMark, 'id' | 'type'>,
+  ): PlotWarningReporter | undefined => {
+    if (markDiagnosticsCache.has(markIndex)) return markDiagnosticsCache.get(markIndex);
+    const markView = plan.markDataViews.at(markIndex);
+    const rows = markView?.markIndex === markIndex ? markView.dataView.rows : [];
+    const reporter = warningCollector.forMark(markIndex, mark, rows);
+    markDiagnosticsCache.set(markIndex, reporter);
+    return reporter;
+  };
+
   const markLowerRegistry = buildMarkLowerRegistry(markLowers);
-  validateDeclaredMarkLowersAndWarnings(plan.declaredMarks, markLowerRegistry);
+  const validatedMarkLowers = collectDeclaredMarkLowers(
+    plan.declaredMarks,
+    markLowerRegistry,
+    getOrCreateMarkDiagnostics,
+  );
 
   const locationCollector = collectFacts ? createPlotLocationCollector() : undefined;
   const registerDatumId: DatumIdRegistrar | undefined =
@@ -101,7 +121,7 @@ export const lowerPlotToCore = (
     withGuideMasterColor(emitCompiledLegendScope(compiled), guideMasterColor),
   );
 
-  type MarkLayerRuntime = Readonly<{
+  type MarkLayerContext = Readonly<{
     anchors: AnchorRegistry;
     targets: MarkTargetResolution | undefined;
     containerMeta: JsonObject;
@@ -110,30 +130,30 @@ export const lowerPlotToCore = (
     frame: CoordinateFrame;
   }>;
 
-  const lowerMarkLayer = (entry: CompiledFacetMarkEntry, runtime: MarkLayerRuntime): IRChild | null => {
-    const { view, compiledMark, channelResolution, diagnostics } = entry;
+  const lowerMarkLayer = (entry: CompiledFacetMarkEntry, layerContext: MarkLayerContext): IRChild | null => {
+    const { view, compiledMark, channelResolution } = entry;
     const layer = lowerCompiledMark(compiledMark, channelResolution.channels, {
       markIndex: view.markIndex,
       plotId: node.id,
       ...(provenance !== undefined
         ? { provenance: { context: provenance, markIndex: view.markIndex, registerDatumId } }
         : {}),
-      anchors: runtime.anchors,
-      targets: runtime.targets,
+      anchors: layerContext.anchors,
+      targets: layerContext.targets,
       markLowerRegistry,
-      ...(channelResolution.labelEvaluators === undefined
-        ? {}
-        : { labelEvaluators: channelResolution.labelEvaluators }),
-      diagnostics,
-      containerMeta: runtime.containerMeta,
-      scopeContext: runtime.scopeContext,
-      offset: runtime.offset,
+      resolvedMarkLower: validatedMarkLowers[view.markIndex],
+      channelResolution,
+      diagnostics: getOrCreateMarkDiagnostics(view.markIndex, view.mark),
+      containerMeta: layerContext.containerMeta,
+      scopeContext: layerContext.scopeContext,
+      offset: layerContext.offset,
       markDataView: view,
-      frame: runtime.frame,
+      frame: layerContext.frame,
       locationCollector,
     });
     if (layer === null) return null;
-    const scopedLayer = runtime.scopeContext === undefined ? layer : withScopeContext(layer, runtime.scopeContext);
+    const scopedLayer =
+      layerContext.scopeContext === undefined ? layer : withScopeContext(layer, layerContext.scopeContext);
     const zIndex = view.mark.zIndex ?? PlotLayerZIndex.Mark;
     return scopedLayer.type === 'coordinate' ? scopedLayer : { ...scopedLayer, zIndex };
   };
@@ -169,7 +189,7 @@ export const lowerPlotToCore = (
     ];
   };
 
-  const finalize = (children: Array<IRChild>, carrierRect?: BoundsRect): LoweredPlotCandidate => {
+  const finalizePlotCandidate = (children: Array<IRChild>, carrierRect?: BoundsRect): LoweredPlotCandidate => {
     warningCollector.seal();
     const warnings = warningCollector.flush();
     if (emitWarnings && options.onWarning !== undefined) {
@@ -233,20 +253,19 @@ export const lowerPlotToCore = (
       if (panel.column !== undefined) panelMeta.column = panel.column;
       const panelContainerMeta: JsonObject = { ...rootMeta, ...panelMeta };
 
-      const panelAnchors = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-      const panelTargets = createMarkTargetRegistry();
+      const panelLayerContext: MarkLayerContext = {
+        anchors: createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators }),
+        targets: createMarkTargetRegistry(),
+        containerMeta: panelContainerMeta,
+        scopeContext: panelContext,
+        offset: [translateX, translateY],
+        frame: frameResolution.frame,
+      };
       const markLayers: Array<IRChild> = [];
 
       // 分面面板内严格按图元声明顺序下沉与输出图层，不做根级 overlay 排序
       for (const entry of marks) {
-        const layer = lowerMarkLayer(entry, {
-          anchors: panelAnchors,
-          targets: panelTargets,
-          containerMeta: panelContainerMeta,
-          scopeContext: panelContext,
-          offset: [translateX, translateY],
-          frame: frameResolution.frame,
-        });
+        const layer = lowerMarkLayer(entry, panelLayerContext);
         if (layer !== null) markLayers.push(layer);
       }
 
@@ -271,7 +290,7 @@ export const lowerPlotToCore = (
         : { ...base, transforms: [{ kind: 'translate', x: translateX, y: translateY }] };
     });
 
-    return finalize([...panelScopes, ...headers.map(buildFacetHeaderScope), ...legendLayers], {
+    return finalizePlotCandidate([...panelScopes, ...headers.map(buildFacetHeaderScope), ...legendLayers], {
       x: facetArea.x,
       y: facetArea.y,
       width: contentSize.width,
@@ -315,7 +334,7 @@ export const lowerPlotToCore = (
     extraLayers: legendLayers,
   });
 
-  return finalize(children, hasPlotArea(defaultFrame) ? plotArea : undefined);
+  return finalizePlotCandidate(children, hasPlotArea(defaultFrame) ? plotArea : undefined);
 };
 
 /** 完整执行单个 Plot 候选尺寸的「领域编译 → Core IR 下沉」管线 */

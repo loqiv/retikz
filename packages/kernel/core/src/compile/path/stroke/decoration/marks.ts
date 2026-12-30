@@ -64,7 +64,7 @@ export const emitMarkPrimitives = (
 };
 
 /** 比较正式绘制值，不依赖宿主返回对象的身份 */
-const samePaintValue = (left: PaintValue, right: PaintValue): boolean => {
+const isPaintValueEqual = (left: PaintValue, right: PaintValue): boolean => {
   if (typeof left === 'string' || typeof right === 'string') return left === right;
   return left.kind === 'resourceRef'
     ? right.kind === 'resourceRef' && left.id === right.id
@@ -209,11 +209,11 @@ export const bindMarkVisual = (
           ? { kind: 'resourceRef', id: registered.id }
           : { kind: 'contextStroke' };
     const prior = bindings.get(reference.id);
-    if (prior !== undefined && !samePaintValue(prior, value)) {
+    if (prior !== undefined && !isPaintValueEqual(prior, value)) {
       throw createContractViolationError(owner.label + ' has conflicting host paint bindings for ' + reference.id);
     }
     bindings.set(reference.id, value);
-    if (!samePaintValue(reference, value)) changed = true;
+    if (!isPaintValueEqual(reference, value)) changed = true;
   }
   return changed ? content.map(primitive => remapMarkPrimitive(primitive, bindings, owner)) : content;
 };

@@ -8,7 +8,8 @@ import {
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { createExcludedNameSchema } from '../_shared';
+import { buildExcludedNameSchema } from '../_shared';
+import { CornerRadiusSchema } from '../style/primitives';
 
 /** Core 内置 shape 名称 */
 export const BuiltinShape = {
@@ -29,12 +30,19 @@ export const ShapeNameSchema = createOpenStringSchema(BuiltinShape).describe(
   'Built-in shape or custom name registered via CompileOptions.shapes. Built-in "polygon" defaults to 6 sides (hexagon) when sides is omitted (null or invalid values are rejected). Unknown names fail at compile time.',
 );
 
-/** 内置矩形节点形状参数 */
+/** 内置矩形节点形状参数（IR 输入，允许 `$radius.*` Token 引用） */
 export const RectangleShapeParamsSchema = strictObject({
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+  cornerRadius: CornerRadiusSchema.optional().describe(
+    'Corner radius in user units or theme radius token ($radius.none..full); 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
   ),
 }).describe('Parameters for the built-in rectangle node shape.');
+
+/** 内置矩形 Shape provider 使用的纯数值参数校验（圆角 Token 已在解析阶段物化） */
+export const NumericRectangleShapeParamsSchema = strictObject({
+  cornerRadius: NonNegativeNumberSchema.optional().describe(
+    'Resolved corner radius in user units; 0 / omitted = sharp corners.',
+  ),
+}).describe('Numeric parameters for the built-in rectangle shape provider.');
 
 /** 内置圆形节点形状预设参数（不接受额外参数） */
 export const CircleShapeParamsSchema = strictObject({}).describe(
@@ -50,17 +58,17 @@ export const EllipseShapeParamsSchema = strictObject({
     ),
 }).describe('Parameters for the built-in ellipse node shape.');
 
-/** 内置菱形节点形状预设参数 */
+/** 内置菱形节点形状预设参数（IR 输入，允许 `$radius.*` Token 引用） */
 export const DiamondShapeParamsSchema = strictObject({
   aspectRatio: PositiveNumberSchema.optional().describe(
     'Width-to-height ratio for the diamond; omitted for regular 4-sided diamond geometry.',
   ),
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+  cornerRadius: CornerRadiusSchema.optional().describe(
+    'Corner radius in user units or theme radius token ($radius.none..full); 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
   ),
 }).describe('Parameters for the built-in diamond node shape preset.');
 
-/** 内置正多边形节点形状参数（正多边形与带长宽比的四边扁菱形互斥） */
+/** 内置正多边形节点形状参数（IR 输入，允许 `$radius.*` Token 引用） */
 export const PolygonShapeParamsSchema = union([
   strictObject({
     sides: number()
@@ -74,8 +82,8 @@ export const PolygonShapeParamsSchema = union([
     rotate: number()
       .optional()
       .describe('Shape self-rotation in degrees (vertex start direction); default 0. Composes with Node.rotate.'),
-    cornerRadius: NonNegativeNumberSchema.optional().describe(
-      'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+    cornerRadius: CornerRadiusSchema.optional().describe(
+      'Corner radius in user units or theme radius token ($radius.none..full); 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
     ),
   }).describe('Regular polygon parameters.'),
   strictObject({
@@ -84,11 +92,26 @@ export const PolygonShapeParamsSchema = union([
     rotate: literal(0)
       .optional()
       .describe('Aspect-ratio diamonds only allow rotate: 0 (or omitted); use Node.rotate to rotate the node.'),
-    cornerRadius: NonNegativeNumberSchema.optional().describe(
-      'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+    cornerRadius: CornerRadiusSchema.optional().describe(
+      'Corner radius in user units or theme radius token ($radius.none..full); 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
     ),
   }).describe('Four-sided aspect-ratio diamond parameters.'),
 ]).describe('Parameters for the built-in polygon node shape.');
+
+/** 内置正多边形 Shape provider 使用的纯数值参数校验（圆角 Token 已在解析阶段物化） */
+export const NumericPolygonShapeParamsSchema = union([
+  strictObject({
+    sides: number().int().min(3).max(MAX_POLYGON_SIDES).default(6),
+    rotate: number().optional(),
+    cornerRadius: NonNegativeNumberSchema.optional(),
+  }),
+  strictObject({
+    sides: literal(4),
+    aspectRatio: PositiveNumberSchema,
+    rotate: literal(0).optional(),
+    cornerRadius: NonNegativeNumberSchema.optional(),
+  }),
+]).describe('Numeric parameters for the built-in polygon shape provider.');
 
 /** 内置矩形形状引用 */
 export const RectangleShapeRefSchema = strictObject({
@@ -122,7 +145,7 @@ export const PolygonShapeRefSchema = strictObject({
 
 /** 自定义节点形状引用 */
 export const CustomShapeRefSchema = strictObject({
-  type: createExcludedNameSchema(
+  type: buildExcludedNameSchema(
     Object.values(BuiltinShape),
     'Built-in shape type must match its built-in params schema.',
   ).describe('Custom shape name registered via CompileOptions.shapes.'),
@@ -142,14 +165,14 @@ export const ShapeRefSchema = union([
 /** 节点形状名称或参数化引用 */
 export const ShapeValueSchema = union([ShapeNameSchema, ShapeRefSchema]);
 
-/** 内置矩形形状已校验参数 */
-export type RectangleShapeParams = ZodInfer<typeof RectangleShapeParamsSchema>;
+/** 内置矩形形状已校验的数值参数 */
+export type RectangleShapeParams = ZodInfer<typeof NumericRectangleShapeParamsSchema>;
 
 /** 内置椭圆形状已校验参数 */
 export type EllipseShapeParams = ZodInfer<typeof EllipseShapeParamsSchema>;
 
-/** 内置多边形形状已校验参数 */
-export type PolygonShapeParams = ZodInfer<typeof PolygonShapeParamsSchema>;
+/** 内置多边形形状已校验的数值参数 */
+export type PolygonShapeParams = ZodInfer<typeof NumericPolygonShapeParamsSchema>;
 
 /** shape 引用：type 名 + 可选强类型内置参数或自定义 JSON params */
 export type IRShapeRef = ZodInput<typeof ShapeRefSchema>;

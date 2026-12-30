@@ -538,7 +538,7 @@ describe('Flow Diagram 编译事务', () => {
         {
           source: 'source',
           target: 'target',
-          style: { stroke: DEFAULT_CANONICAL_THEME.colors.semantic.warning },
+          style: { stroke: DEFAULT_CANONICAL_THEME.tokens.color.status.warning },
         },
       ],
     });
@@ -554,7 +554,7 @@ describe('Flow Diagram 编译事务', () => {
 
     expect(scene).toContain('#cf3f3f');
     expect(scene).toContain('#3b9b63');
-    expect(scene).toContain(DEFAULT_CANONICAL_THEME.colors.semantic.warning);
+    expect(scene).toContain(DEFAULT_CANONICAL_THEME.tokens.color.status.warning);
   });
 
   it('生成 Scene、一个 Flow 产物和来自同一提供者贡献的世界空间元素句柄', () => {

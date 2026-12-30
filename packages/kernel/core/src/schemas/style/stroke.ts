@@ -1,10 +1,12 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { array, enum as zodEnum, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
-import { BlendMode, DropShadowSchema, ShadowPreset } from './effects';
+import type { CssColorValue, StrokeTokenRef } from '../../shared';
+import { BlendMode, ShadowValueSchema } from './effects';
 import { CssColorSchema, OpacitySchema } from './primitives';
+import { StrokeTokenRefSchema } from './tokens';
 
 /** 路径端点线帽关键字 */
 export const PathLineCap = {
@@ -46,12 +48,18 @@ export const PathLineCapSchema = zodEnum(PathLineCap);
 /** 路径拐角连接样式 */
 export const PathLineJoinSchema = zodEnum(PathLineJoin);
 
-/** 描边线条宽度 */
-export const StrokeWidthSchema = NonNegativeNumberSchema.describe('Stroke width in user units.');
+/** 描边线条宽度（数值或 `$stroke.*` Token 引用） */
+export const StrokeWidthSchema: ZodType<IRStrokeWidth, IRStrokeWidth> = union([
+  NonNegativeNumberSchema,
+  StrokeTokenRefSchema,
+]).describe('Stroke width in user units or theme stroke token ($stroke.thin|normal|thick).');
 
-/** CSS 颜色或主色派生权重 */
-export const ContextualColorSchema = union([CssColorSchema, NormalizedFractionSchema]).describe(
-  'Contextual color: an exact CSS color string or a normalized weight derived from the effective master color.',
+/** CSS 颜色、颜色 Token 引用或主色派生权重 */
+export const ContextualColorSchema: ZodType<IRContextualColor, IRContextualColor> = union([
+  CssColorSchema,
+  NormalizedFractionSchema,
+]).describe(
+  'Contextual color: a CSS color string, theme color token ($color.* / $palette.*), or a normalized [0, 1] weight derived from the effective master color.',
 );
 
 /** 整体或分通道图形不透明度 */
@@ -64,20 +72,21 @@ export const GraphicOpacityValueSchema = union([
   }),
 ]).describe('A scalar overall opacity or sparse overall, fill and stroke factors; omitted factors inherit.');
 
+/** 精确 CSS 颜色、颜色 Token 引用或从有效主色派生的归一化权重 */
+export type IRContextualColor = CssColorValue | number;
+
+/** 描边线宽数值或 `$stroke.*` Token 引用 */
+export type IRStrokeWidth = number | StrokeTokenRef;
+
 /** 图形投影与混合模式配置 */
 export const GraphicEffectsSchema = strictObject({
-  shadow: union([zodEnum(ShadowPreset), DropShadowSchema])
-    .optional()
-    .describe('Drop shadow on the primary geometry.'),
+  shadow: ShadowValueSchema.optional(),
   blendMode: zodEnum(BlendMode)
     .optional()
     .describe(
       'How the emitted primary geometry blends with content already drawn beneath it. Omitted / `normal` means ordinary source-over.',
     ),
 });
-
-/** 精确 CSS 颜色或从有效主色派生的归一化权重 */
-export type IRContextualColor = ZodInfer<typeof ContextualColorSchema>;
 
 /** 描边 dash / gap 长度序列 */
 export type StrokeDashPattern = ZodInfer<typeof StrokeDashPatternSchema>;

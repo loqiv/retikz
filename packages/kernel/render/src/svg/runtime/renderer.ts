@@ -1,10 +1,12 @@
-import type { Scene } from '@retikz/core';
 import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
 import type { HydrationController } from '../../_hydration';
 import {
   diffCommitAnimations,
+  hasSameHandlerContributions,
+  prepareHydrationOnlyCommit,
+  prepareSnapshotCommit,
   RendererExecutor,
   RenderMode,
   runBestEffortCleanup,
@@ -24,7 +26,7 @@ import type { SvgDocumentPlan } from '../emit';
 import { buildSvgDocumentPlan } from '../emit';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
-import { descriptorOwnedAttributes, descriptorOwnedStyles, MutationJournal } from './dom';
+import { collectDescriptorOwnedAttributes, collectDescriptorOwnedStyles, MutationJournal } from './dom';
 import { SvgHydrationBinding } from './hydration';
 import type { MountedSvgDocumentPlan, PreparedEntityPatchPlan, ScenePatch } from './reconcile';
 import {
@@ -55,29 +57,6 @@ type InputFullOrPatchCommit = {
   documentPlan: SvgDocumentPlan | undefined;
   initialMount: MountedSvgDocumentPlan | undefined;
   entityPlan: PreparedEntityPatchPlan | undefined;
-};
-
-/** 构建当前场景快照对应的完整 SVG 描述树与构建期结构计划 */
-const buildDescriptorPlan = (scene: Scene, config: InputRenderRuntimeConfig, idPrefix: string): SvgDocumentPlan => {
-  const size = calculateDisplaySize(scene.layout, config.width, config.height);
-  const plan = buildSvgDocumentPlan(scene, {
-    idPrefix,
-    animate: config.animation?.enabled,
-    snapshotAt: config.animation?.snapshotAt,
-    ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
-  });
-
-  return {
-    ...plan,
-    document: {
-      ...plan.document,
-      attrs: {
-        ...plan.document.attrs,
-        width: size.width,
-        height: size.height,
-      },
-    },
-  };
 };
 
 /** 维护 SVG 渲染器的事务编排、保留态切换、动画与水合生命周期 */
@@ -116,20 +95,7 @@ class SvgRenderer {
 
     // 1. 空补丁短路
     if (patch && !patch.patches.length && !patch.root && this.committed.snapshot) {
-      if (configUnchanged) {
-        const before = this.committed.snapshot;
-        let committed = false;
-        return {
-          commit: () => {
-            this.committed.snapshot = snapshot;
-            committed = true;
-          },
-          rollback: () => {
-            if (committed) this.committed.snapshot = before;
-          },
-          dispose: () => undefined,
-        };
-      }
+      if (configUnchanged) return prepareSnapshotCommit(this.committed, snapshot);
 
       // 1b. 仅水合/回调配置变更（视觉与动画配置不变）：零 DOM 与动画重建
       if (visualConfigUnchanged) {
@@ -142,8 +108,23 @@ class SvgRenderer {
       visualConfigUnchanged && canApplyEntityPatch(this.committed.snapshot?.scene, patch, snapshot.scene)
         ? patch
         : undefined;
-    const documentPlan =
-      entityPatch === undefined ? buildDescriptorPlan(snapshot.scene, config, this.options.idPrefix) : undefined;
+    let documentPlan: SvgDocumentPlan | undefined;
+    if (entityPatch === undefined) {
+      const size = calculateDisplaySize(snapshot.scene.layout, config.width, config.height);
+      const rawPlan = buildSvgDocumentPlan(snapshot.scene, {
+        idPrefix: this.options.idPrefix,
+        animate: config.animation?.enabled,
+        snapshotAt: config.animation?.snapshotAt,
+        ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
+      });
+      documentPlan = {
+        ...rawPlan,
+        document: {
+          ...rawPlan.document,
+          attrs: { ...rawPlan.document.attrs, width: size.width, height: size.height },
+        },
+      };
+    }
     const initialMount =
       documentPlan !== undefined && this.committed.snapshot === undefined && !this.host.hasChildNodes()
         ? mountDocumentPlan(this.host, documentPlan, snapshot)
@@ -211,70 +192,42 @@ class SvgRenderer {
     snapshot: SceneRuntimeSnapshot,
     config: InputRenderRuntimeConfig,
   ): ReconcilerPreparedCommit {
-    const previousSnapshot = this.committed.snapshot;
-    const previousHydration = this.committed.hydration;
     const previousBinding = this.committed.hydrationBinding;
-    const previousConfig = this.committed.config;
     const reusableHandlers =
-      previousBinding !== undefined &&
-      isObjectPropertiesEqual(previousConfig?.handlerContributions, config.handlerContributions, { depth: 4 })
+      previousBinding !== undefined && hasSameHandlerContributions(this.committed.config, config)
         ? previousBinding.handlers
         : undefined;
-    const hydrationTx = new RuntimeHydrationTransaction({
+
+    return prepareHydrationOnlyCommit({
       host: this.host,
       renderer: RenderMode.Svg,
-      existing: previousHydration,
-      previousBinding,
-    });
-
-    let committed = false;
-
-    return {
-      commit: () => {
-        const nextBinding = SvgHydrationBinding.create({
+      committed: this.committed,
+      snapshot,
+      config,
+      createBinding: () => ({
+        binding: SvgHydrationBinding.create({
           host: this.host,
           snapshot,
           config,
           registry: this.committed.registry,
           reusableHandlers,
           stoppedByElement: this.stoppedAnimations,
-        });
-        const hydration = hydrationTx.apply(nextBinding);
-        this.committed.snapshot = snapshot;
-        this.committed.hydration = hydration;
-        this.committed.hydrationBinding = nextBinding;
-        this.committed.config = config;
-        committed = true;
-      },
-      rollback: () => {
-        runBestEffortCleanup([
-          () => hydrationTx.disposeCandidate(),
-          () => {
-            if (!committed) return;
-            this.committed.snapshot = previousSnapshot;
-            this.committed.hydration = previousHydration;
-            this.committed.hydrationBinding = previousBinding;
-            this.committed.config = previousConfig;
-          },
-          () => hydrationTx.restorePrevious(),
-        ]);
-      },
-      dispose: () => undefined,
-    };
+        }),
+      }),
+    });
   }
 
   private prepareFullOrPatchCommit(input: InputFullOrPatchCommit): ReconcilerPreparedCommit {
     const { patch, snapshot, config, frame, documentPlan, initialMount, entityPlan } = input;
     const previous: CommittedSvgState = { ...this.committed };
     const nextOwnedAttributes =
-      documentPlan === undefined ? previous.ownedAttributes : descriptorOwnedAttributes(documentPlan.document);
+      documentPlan === undefined ? previous.ownedAttributes : collectDescriptorOwnedAttributes(documentPlan.document);
     const nextOwnedStyles =
-      documentPlan === undefined ? previous.ownedStyles : descriptorOwnedStyles(documentPlan.document);
+      documentPlan === undefined ? previous.ownedStyles : collectDescriptorOwnedStyles(documentPlan.document);
     const preserveAnimation =
       patch !== undefined && isJsonStructurallyEqual(previous.config?.animation, config.animation);
     const reusableHandlers =
-      previous.hydrationBinding !== undefined &&
-      isObjectPropertiesEqual(previous.config?.handlerContributions, config.handlerContributions, { depth: 4 })
+      previous.hydrationBinding !== undefined && hasSameHandlerContributions(previous.config, config)
         ? previous.hydrationBinding.handlers
         : undefined;
     const hydrationTx = new RuntimeHydrationTransaction({

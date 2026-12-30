@@ -1,4 +1,4 @@
-import type { TextBlockMeasurer } from '@retikz/core';
+import type { ResolvedThemeTokens, TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, FieldModel, FieldOrderDefinition, ScaleDefinition } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 
@@ -13,7 +13,7 @@ import type {
 import type { IRPlotCoordinateOperation } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import type { MarkPaddingContext } from '../scale';
+import type { MarkPaddingState } from '../scale';
 import type { CoordinateProjectionBinding } from './projection';
 
 /** 坐标帧解析所需的只读注册表集合 */
@@ -32,8 +32,10 @@ export type CoordinateResolveContext = {
   positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
   /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
+  /** 当前宿主主题的已解析设计令牌 */
+  themeTokens?: ResolvedThemeTokens;
   /** 当前编译共享的逐点留白求解状态 */
-  markPadding?: MarkPaddingContext;
+  markPadding?: MarkPaddingState;
   /** 面板或坐标 scope 的稳定身份 */
   domainPaddingScope?: string;
   /** 实际绘制数据，与共享域训练数据分离 */

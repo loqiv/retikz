@@ -13,10 +13,11 @@ export type {
   MarkLowerPathSegmentPatchContext,
   PatchMarkLowerDefinition,
   ReplaceMarkLowerDefinition,
+  ValidatedMarkLower,
 } from './contract';
 export { defineMarkLower } from './contract';
 export { lowerCompiledMark } from './lower';
 export { compiledPathCurveToSteps } from './path';
 export { BUILTIN_MARK_LOWERS, buildMarkLowerRegistry } from './registry';
 export { buildCellGeometryNode } from './shared';
-export { validateDeclaredMarkLowersAndWarnings } from './validate';
+export { collectDeclaredMarkLowers } from './validate';

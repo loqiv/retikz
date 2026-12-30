@@ -16,7 +16,7 @@ export type CompositeFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 IRComposite → CompositeResolution → prepare / layout / compose → 阶段产出的横向主链与上下游依赖 */

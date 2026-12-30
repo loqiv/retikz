@@ -1,4 +1,5 @@
 import type {
+  CssColorValue,
   IRNode,
   IRNodeDefault,
   IRNodeLabel,
@@ -37,7 +38,7 @@ import type { MarkLowerContext, MarkLowerEmittedEntry, MarkLowerEmittedLabel, Ma
 export const LINE_STROKE_WIDTH = 2;
 
 /** 无 color 编码时的回退填充 */
-export const DEFAULT_FILL = 'currentColor';
+export const DEFAULT_FILL: CssColorValue = 'currentColor';
 
 /** 零平移偏移常量 */
 export const ZERO_OFFSET: Vector2 = [0, 0];
@@ -135,22 +136,31 @@ export const buildRenderedDatumFact = ({
   };
 };
 
+/** 逐行 fill / stroke 通道应用选项 */
+export type ItemFillStrokeOptions = Readonly<{
+  hasFillEncoding: boolean;
+  authoredFill?: IRPaintValue;
+  hasStrokeEncoding: boolean;
+  authoredStroke?: IRPaintValue;
+}>;
+
+/** 从节点类图元声明构建共享的逐行 fill / stroke 应用选项 */
+export const buildItemFillStrokeOptions = (
+  mark: Pick<IRPlotMark, 'encodings' | 'properties'>,
+  hasColorEncoding: boolean,
+): ItemFillStrokeOptions => ({
+  hasFillEncoding: mark.encodings?.fill !== undefined && !hasColorEncoding,
+  authoredFill: mark.properties?.fill,
+  hasStrokeEncoding: mark.encodings?.stroke !== undefined,
+  authoredStroke: mark.properties?.stroke,
+});
+
 /** 按逐行 fill / stroke 通道（及编码缺值回退常量）更新节点样式 */
 export const applyItemFillStroke = (
   node: IRNode,
   itemIndex: number,
   context: Pick<MarkLowerContext, 'readItemChannel'>,
-  {
-    hasFillEncoding,
-    authoredFill,
-    hasStrokeEncoding,
-    authoredStroke,
-  }: Readonly<{
-    hasFillEncoding: boolean;
-    authoredFill?: IRPaintValue;
-    hasStrokeEncoding: boolean;
-    authoredStroke?: IRPaintValue;
-  }>,
+  { hasFillEncoding, authoredFill, hasStrokeEncoding, authoredStroke }: ItemFillStrokeOptions,
 ): void => {
   if (hasFillEncoding) {
     const fill = (context.readItemChannel(itemIndex, 'fill') as IRPaintValue | undefined) ?? authoredFill;
@@ -164,7 +174,7 @@ export const applyItemFillStroke = (
 
 /** 将节点类图元的已发射条目组装为结构化 `MarkLowerOutput`（按色分组子作用域或单层默认样式） */
 export const buildNodeMarkOutput = (
-  placed: ReadonlyArray<Readonly<{ color: string | undefined; entry: MarkLowerEmittedEntry }>>,
+  placed: ReadonlyArray<Readonly<{ color: CssColorValue | undefined; entry: MarkLowerEmittedEntry }>>,
   {
     hasColorEncoding,
     styleFor,
@@ -184,7 +194,7 @@ export const buildNodeMarkOutput = (
     };
   }
 
-  const groups = new Map<string, Array<MarkLowerEmittedEntry>>();
+  const groups = new Map<CssColorValue, Array<MarkLowerEmittedEntry>>();
   for (const item of placed) {
     const fill = item.color ?? DEFAULT_FILL;
     const bucket = groups.get(fill);
@@ -363,7 +373,7 @@ export type StaticNodeApplier = Readonly<{
 }>;
 
 /** 按图元一次性预解析静态 Node 属性，无静态属性时返回 `undefined` */
-export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | undefined => {
+export const makeStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | undefined => {
   const properties = mark.properties as Record<string, unknown> | undefined;
   if (properties === undefined) return undefined;
 
@@ -406,7 +416,7 @@ export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | u
 };
 
 /** 按图元一次性预解析静态 Path 属性，无静态属性时返回 `undefined` */
-export const createStaticPathApplier = (mark: IRPlotMark): ((path: IRPath) => void) | undefined => {
+export const makeStaticPathApplier = (mark: IRPlotMark): ((path: IRPath) => void) | undefined => {
   const properties = mark.properties as Record<string, unknown> | undefined;
   if (properties === undefined) return undefined;
 

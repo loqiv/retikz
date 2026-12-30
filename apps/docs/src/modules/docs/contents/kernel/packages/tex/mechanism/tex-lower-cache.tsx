@@ -15,7 +15,7 @@ export type TexLowerCacheProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 使用 2×3 满格 Grid 展示单 lowerer 的缓存命中、确定性回写与瞬态异常跳过 */

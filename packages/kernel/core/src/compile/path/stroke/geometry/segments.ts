@@ -7,8 +7,9 @@ import {
   bendControlPoints,
   outInControlPoints,
 } from '../../../../shared/geometry';
-import { clipTarget, foldCornersOf, isAutoBoundaryTarget, isSamePoint } from '../../target';
+import { clipTarget, foldCornersOf, isAutoBoundaryTarget, isPointWithinTolerance } from '../../target';
 import type { StrokeLoweringContext } from '../types';
+import type { PathCommandEmitter } from './commands';
 import type { StrokePreviousTarget } from './cursor';
 
 /** 连接前驱目标与当前目标的普通 path segment step */
@@ -17,15 +18,15 @@ type StrokeSegmentStep = Extract<
   { kind: 'line' | 'axis-line' | 'curve' | 'cubic' | 'bend' | 'fold' }
 >;
 
-/** 普通 segment step 降级所需的共享上下文 */
-type SegmentStepLoweringContext = Pick<StrokeLoweringContext, 'targetView' | 'scopeChain' | 'commandEmitter'> & {
+/** 单个 segment step 降级所需的步骤前置输入 */
+type InputSegmentStepLowering = Readonly<{
   /** 最近一个有效目标 step；首步自包含图形接续时可为空并由 `penOverride` 提供起点 */
   previous: StrokePreviousTarget | null;
   /** 当前 step 预解析后的目标 anchor */
   currentAnchor: IRPosition;
   /** 特殊形状留下且将由当前 segment 消费的笔位覆盖 */
   penOverride: IRPosition | null;
-};
+}>;
 
 const STROKE_SEGMENT_STEP_KINDS: ReadonlySet<string> = new Set(['line', 'axis-line', 'curve', 'cubic', 'bend', 'fold']);
 
@@ -34,15 +35,20 @@ export const isStrokeSegmentStep = (canon: CanonicalPathStep): canon is StrokeSe
   STROKE_SEGMENT_STEP_KINDS.has(canon.kind);
 
 /** 将普通 segment step 降级为路径命令，返回 `false` 表示 target clipping 失败且调用方应跳过整个路径 */
-export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLoweringContext): boolean => {
-  const { targetView, scopeChain, previous, currentAnchor, penOverride, commandEmitter } = context;
-  const targetContext = { targetView, scopeChain };
+export const lowerSegmentStep = (
+  step: StrokeSegmentStep,
+  input: InputSegmentStepLowering,
+  context: Pick<StrokeLoweringContext, 'targetView' | 'scopeChain'>,
+  commandEmitter: PathCommandEmitter,
+): boolean => {
+  const { previous, currentAnchor, penOverride } = input;
+  const { targetView, scopeChain } = context;
 
   const sourceAuto = penOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to);
 
   if (step.kind === 'line') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, targetContext);
-    const toClip = clipTarget(step.to, penOverride ?? previous!.anchor, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, context);
+    const toClip = clipTarget(step.to, penOverride ?? previous!.anchor, context);
     if (!fromClip || !toClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -52,7 +58,7 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   }
 
   if (step.kind === 'axis-line') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, context);
     if (!fromClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -62,8 +68,8 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   }
 
   if (step.kind === 'curve') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control, targetContext);
-    const toClip = clipTarget(step.to, step.control, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control, context);
+    const toClip = clipTarget(step.to, step.control, context);
     if (!fromClip || !toClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -73,8 +79,8 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   }
 
   if (step.kind === 'cubic') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control1, targetContext);
-    const toClip = clipTarget(step.to, step.control2, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control1, context);
+    const toClip = clipTarget(step.to, step.control2, context);
     if (!fromClip || !toClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -100,8 +106,8 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
             step.looseness ?? DEFAULT_BEND_LOOSENESS,
           )
         : bendControlPoints(fromReference, currentAnchor, step.bendDirection, step.bendAngle);
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, control1, targetContext);
-    const toClip = clipTarget(step.to, control2, targetContext);
+    const fromClip = penOverride ?? clipTarget(previous!.step.to, control1, context);
+    const toClip = clipTarget(step.to, control2, context);
     if (!fromClip || !toClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -128,16 +134,14 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   if (targetAutoBoundary) points = targetView.clipPolylineTarget(step.to, points.toReversed(), scopeChain).reverse();
   if (points.length === 0) return true;
 
-  const fromToward = points.find(candidate => !isSamePoint(candidate, points[0])) ?? currentAnchor;
-  const toToward = points.findLast(candidate => !isSamePoint(candidate, points.at(-1)!)) ?? fromReference;
-  const fromClip = sourceAutoBoundary
-    ? points[0]
-    : (penOverride ?? clipTarget(previous!.step.to, fromToward, targetContext));
-  const toClip = targetAutoBoundary ? points.at(-1)! : clipTarget(step.to, toToward, targetContext);
+  const fromToward = points.find(candidate => !isPointWithinTolerance(candidate, points[0])) ?? currentAnchor;
+  const toToward = points.findLast(candidate => !isPointWithinTolerance(candidate, points.at(-1)!)) ?? fromReference;
+  const fromClip = sourceAutoBoundary ? points[0] : (penOverride ?? clipTarget(previous!.step.to, fromToward, context));
+  const toClip = targetAutoBoundary ? points.at(-1)! : clipTarget(step.to, toToward, context);
   if (!fromClip || !toClip) return false;
 
   points = [fromClip, ...points.slice(1, -1), toClip].filter(
-    (position, index, all) => index === 0 || !isSamePoint(position, all[index - 1]),
+    (position, index, all) => index === 0 || !isPointWithinTolerance(position, all[index - 1]),
   );
   if (points.length < 2) return true;
 

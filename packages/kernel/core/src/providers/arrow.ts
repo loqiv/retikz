@@ -9,14 +9,8 @@ import { buildProviderRegistry } from './registry';
 
 const EMPTY_ARROW_PARAMS_SCHEMA = strictObject({}).describe('Built-in arrow accepts no parameters.');
 
-/** 构造实心闭合箭头路径，填充色取自 `context.fill` */
-const filledPath = (context: MarkEmitContext, points: ReadonlyArray<Position>): ScenePrimitive => ({
-  type: 'path',
-  commands: [
-    { kind: 'move', to: points[0] },
-    ...points.slice(1).map((p): { kind: 'line'; to: Position } => ({ kind: 'line', to: p })),
-    { kind: 'close' },
-  ],
+/** 构造箭头共享的图元样式字段（空心路径可传入缺省 `lineJoin`） */
+const buildArrowStyle = (context: MarkEmitContext, defaultLineJoin?: MarkEmitContext['lineJoin']) => ({
   fill: context.fill,
   stroke: context.stroke,
   strokeWidth: context.strokeWidth,
@@ -24,11 +18,36 @@ const filledPath = (context: MarkEmitContext, points: ReadonlyArray<Position>): 
   strokeOpacity: context.strokeOpacity,
   blendMode: context.blendMode,
   shadow: context.shadow,
-  fillRule: context.fillRule,
   dashPattern: context.dashPattern,
   dashOffset: context.dashOffset,
   lineCap: context.lineCap,
-  lineJoin: context.lineJoin,
+  lineJoin: context.lineJoin ?? defaultLineJoin,
+});
+
+/** 构造闭合箭头路径图元；空心轮廓可通过 `defaultLineJoin` 补齐默认拐角连接 */
+const buildArrowPath = (
+  context: MarkEmitContext,
+  points: ReadonlyArray<Position>,
+  defaultLineJoin?: MarkEmitContext['lineJoin'],
+): ScenePrimitive => ({
+  type: 'path',
+  commands: [
+    { kind: 'move', to: points[0] },
+    ...points.slice(1).map((p): { kind: 'line'; to: Position } => ({ kind: 'line', to: p })),
+    { kind: 'close' },
+  ],
+  ...buildArrowStyle(context, defaultLineJoin),
+  fillRule: context.fillRule,
+});
+
+/** 构造圆点箭头图元 */
+const buildArrowEllipse = (context: MarkEmitContext, radius: number): ScenePrimitive => ({
+  type: 'ellipse',
+  cx: 5,
+  cy: 5,
+  rx: radius,
+  ry: radius,
+  ...buildArrowStyle(context),
 });
 
 /** 实心三角箭头：基础线接触点在 marker 左边界 */
@@ -38,34 +57,12 @@ const normalArrow = defineArrow({
   lineContactX: 0,
   paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
-    filledPath(context, [
+    buildArrowPath(context, [
       [0, 0],
       [10, 5],
       [0, 10],
     ]),
   ],
-});
-
-/** 构造空心箭头轮廓，描边继承当前路径的颜色与宽度 */
-const hollowPath = (context: MarkEmitContext, points: ReadonlyArray<Position>): ScenePrimitive => ({
-  type: 'path',
-  commands: [
-    { kind: 'move', to: points[0] },
-    ...points.slice(1).map((p): { kind: 'line'; to: Position } => ({ kind: 'line', to: p })),
-    { kind: 'close' },
-  ],
-  fill: context.fill,
-  stroke: context.stroke,
-  strokeWidth: context.strokeWidth,
-  fillOpacity: context.fillOpacity,
-  strokeOpacity: context.strokeOpacity,
-  blendMode: context.blendMode,
-  shadow: context.shadow,
-  fillRule: context.fillRule,
-  lineJoin: context.lineJoin ?? 'miter',
-  dashPattern: context.dashPattern,
-  dashOffset: context.dashOffset,
-  lineCap: context.lineCap,
 });
 
 /** Core 内置空心三角箭头，描边继承当前路径的颜色与宽度 */
@@ -77,11 +74,15 @@ const openArrow = defineArrow({
   tipX: 9,
   paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
-    hollowPath(context, [
-      [1, 1],
-      [9, 5],
-      [1, 9],
-    ]),
+    buildArrowPath(
+      context,
+      [
+        [1, 1],
+        [9, 5],
+        [1, 9],
+      ],
+      'miter',
+    ),
   ],
 });
 
@@ -92,7 +93,7 @@ const stealthArrow = defineArrow({
   lineContactX: 3,
   paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
-    filledPath(context, [
+    buildArrowPath(context, [
       [0, 0],
       [10, 5],
       [0, 10],
@@ -110,12 +111,16 @@ const openStealthArrow = defineArrow({
   tipX: 9,
   paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
   emit: context => [
-    hollowPath(context, [
-      [1, 1],
-      [9, 5],
-      [1, 9],
-      [3, 5],
-    ]),
+    buildArrowPath(
+      context,
+      [
+        [1, 1],
+        [9, 5],
+        [1, 9],
+        [3, 5],
+      ],
+      'miter',
+    ),
   ],
 });
 
@@ -125,26 +130,7 @@ const circleArrow = defineArrow({
   backX: 0,
   lineContactX: 0,
   paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
-  emit: context => [
-    {
-      type: 'ellipse',
-      cx: 5,
-      cy: 5,
-      rx: 5,
-      ry: 5,
-      fill: context.fill,
-      stroke: context.stroke,
-      strokeWidth: context.strokeWidth,
-      fillOpacity: context.fillOpacity,
-      strokeOpacity: context.strokeOpacity,
-      blendMode: context.blendMode,
-      shadow: context.shadow,
-      dashPattern: context.dashPattern,
-      dashOffset: context.dashOffset,
-      lineCap: context.lineCap,
-      lineJoin: context.lineJoin,
-    },
-  ],
+  emit: context => [buildArrowEllipse(context, 5)],
 });
 
 /** Core 内置空心圆点箭头，描边继承当前路径颜色与宽度 */
@@ -154,26 +140,7 @@ const openCircleArrow = defineArrow({
   backX: 0.75,
   lineContactX: 0.75,
   paramsSchema: EMPTY_ARROW_PARAMS_SCHEMA,
-  emit: context => [
-    {
-      type: 'ellipse',
-      cx: 5,
-      cy: 5,
-      rx: 4.25,
-      ry: 4.25,
-      fill: context.fill,
-      stroke: context.stroke,
-      strokeWidth: context.strokeWidth,
-      fillOpacity: context.fillOpacity,
-      strokeOpacity: context.strokeOpacity,
-      blendMode: context.blendMode,
-      shadow: context.shadow,
-      dashPattern: context.dashPattern,
-      dashOffset: context.dashOffset,
-      lineCap: context.lineCap,
-      lineJoin: context.lineJoin,
-    },
-  ],
+  emit: context => [buildArrowEllipse(context, 4.25)],
 });
 
 /** 内置基础箭头注册项；与 `CompileOptions.arrows` 合并时复用统一注册和重复键诊断 */

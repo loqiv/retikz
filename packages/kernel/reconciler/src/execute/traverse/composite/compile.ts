@@ -1,15 +1,14 @@
-import type { IRComposite, IRScope } from '@retikz/core';
+import type { CompileOccurrenceLocator, CompositeOutputChild, IRComposite, IRScope } from '@retikz/core';
 import { allocationPointsOf } from '@retikz/core';
 
 import type { CompileOwnerKey, GeneratedSceneSlot } from '../../provenance';
 import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance';
 import type { CompositeCompileOwner } from '../../runtime';
 import { enterContext } from '../../runtime';
-import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
+import { buildCompileChildPath, formatCompileOccurrence } from '../../shared';
 import type { PreparedChildContext } from '../_shared';
-import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
-import type { CompositeMaterializeOperations } from './declarations';
-import { cacheablePage, materializeCompositeDeclaration } from './declarations';
+import type { NestedIdsPublisher, SubtreeCompileOptions, SubtreeCompileFrame } from '../subtree';
+import { canCachePage } from './declarations';
 import type { CompositeCompileSnapshot } from './evaluate';
 import { evaluateCompositeCallback, prepareCompositeMeasurement, resolveCompositeCallable } from './evaluate';
 import { createCompositeBoundChild, createCompositeScopeChild } from './handle';
@@ -34,17 +33,14 @@ const compilePagedOutputList = (
     rootTarget: CompositeOutputTarget;
   },
   context: CompositeExecutionContext & CompositeProbeContext,
-  options: {
-    compileChildren: (
-      outputs: CompositeCompileSnapshot['children'],
-      target: CompositeOutputTarget,
-      offset?: number,
-    ) => void;
-    semanticOwner?: CompileOwnerKey;
-  },
+  compileChildren: (
+    outputs: CompositeCompileSnapshot['children'],
+    target: CompositeOutputTarget,
+    offset?: number,
+  ) => void,
 ): boolean => {
   const { tree, result, rootTarget } = source;
-  const { compileChildren, semanticOwner } = options;
+  const { semanticOwner } = rootTarget;
   const { runtime, host, owner } = context;
   if (semanticOwner && runtime.state.execution.provenanceTracker?.[sceneOutputCapture]) {
     const slotsOf =
@@ -64,44 +60,67 @@ const compilePagedOutputList = (
 
   context.scopes = new WeakMap();
   const session = runtime.state.composite;
-  const operations: CompositeMaterializeOperations = {
-    identify: host.compositeDispatcher?.identify,
-    freshReplays: result.freshReplays,
-    bind: inputs => createCompositeBoundChild(session, owner, inputs),
-    irScope: (props, list, parent, provided) => {
-      // 只替换 children 的遍历方式；Scope 本身仍走普通 IR 的诊断、裁剪与来源通路
-      const scope: IRScope = { type: 'scope', ...props, children: [] };
-      host.registerScopeChildren(scope, (target, transforms) =>
-        runPages(list, {
-          frame: provided
-            ? {
-                context: { ...target.context, subtreeContext: enterContext(target.context.subtreeContext, provided) },
-                state: target.state,
-              }
-            : target,
-          parentOccurrence: parent,
-          scopeSegment: 'scopeChild',
-          semanticOwner: target.context.compileOwner,
-          authoredPreliminaryTransforms: transforms,
-        }),
-      );
-      return scope;
-    },
-    scope: (props, items) => createCompositeScopeChild(session, owner, props, items),
-    pagedScope: (props, list, parent) => {
-      const handle = createCompositeScopeChild(session, owner, props, []);
+
+  const materialize = (
+    item: Declaration,
+    occurrence: CompileOccurrenceLocator,
+    duplicates?: ReadonlySet<string>,
+  ): CompositeOutputChild => {
+    const index = occurrence.expansionPath.at(-1)?.index;
+    if (duplicates?.has(item.key ?? String(index))) host.compositeDispatcher?.identify(occurrence, null);
+    else if (item.key !== undefined) host.compositeDispatcher?.identify(occurrence, item.key);
+    const value = item.value;
+    switch (value.kind) {
+      case 'ir':
+        return value.child;
+      case 'irScope': {
+        // 只替换 children 的遍历方式；Scope 本身仍走普通 IR 的诊断、裁剪与来源通路
+        const scope: IRScope = { type: 'scope', ...value.props, children: [] };
+        const provided = value.provided;
+        host.registerScopeChildren(scope, (target, transforms) =>
+          runPages(value.children, {
+            frame: provided
+              ? {
+                  context: { ...target.context, subtreeContext: enterContext(target.context.subtreeContext, provided) },
+                  state: target.state,
+                }
+              : target,
+            parentOccurrence: occurrence,
+            scopeSegment: 'scopeChild',
+            semanticOwner: target.context.compileOwner,
+            authoredPreliminaryTransforms: transforms,
+          }),
+        );
+        return scope;
+      }
+      case 'bound':
+        return createCompositeBoundChild(session, owner, value.inputs);
+      case 'replay':
+        return result.freshReplays.get(item) ?? result.restore(value.probe, value.wrapper);
+    }
+    if (value.children.pages.length > 1) {
+      const handle = createCompositeScopeChild(session, owner, value.props, []);
       context.scopes!.set(session.outputChildren.get(handle)!.child, (target, parentOwner, transforms) =>
-        runPages(list, {
+        runPages(value.children, {
           frame: target,
-          parentOccurrence: parent,
+          parentOccurrence: occurrence,
           scopeSegment: 'scopeChild',
           semanticOwner: parentOwner,
           authoredPreliminaryTransforms: transforms,
         }),
       );
       return handle;
-    },
-    replay: result.restore,
+    }
+    const children: Array<CompositeOutputChild> = [];
+    for (const page of value.children.pages)
+      for (const child of page) {
+        const position = {
+          sourcePath: occurrence.sourcePath,
+          expansionPath: [...occurrence.expansionPath, { kind: 'scopeChild' as const, index: children.length }],
+        };
+        children.push(materialize(child, position, value.children.duplicates));
+      }
+    return createCompositeScopeChild(session, owner, value.props, children);
   };
 
   const runPages = (list: CompositeOutputList, target: CompositeOutputTarget) => {
@@ -113,13 +132,11 @@ const compilePagedOutputList = (
         sourcePath: parent.sourcePath,
         expansionPath: [...parent.expansionPath, { kind: segment, index }],
       });
-      const compile = (pageFrame: SubtreeCompileRuntime) =>
+      const compile = (pageFrame: SubtreeCompileFrame) =>
         compileChildren(
           result.canBorrowChildren && tree === list && result.children.length
             ? result.children.slice(offset, offset + page.length)
-            : page.map((item, i) =>
-                materializeCompositeDeclaration(item, position(offset + i), operations, list.duplicates),
-              ),
+            : page.map((item, i) => materialize(item, position(offset + i), list.duplicates)),
           pageFrame === targetFrame ? target : { ...target, frame: pageFrame },
           offset,
         );
@@ -128,7 +145,7 @@ const compilePagedOutputList = (
         host.compositeDispatcher?.block &&
         (!runtime.state.execution.provenanceTracker ||
           runtime.state.execution.provenanceTracker[sceneOutputCapture]?.capture) &&
-        cacheablePage(page)
+        canCachePage(page)
       )
         closed =
           host.compositeDispatcher.block({
@@ -154,19 +171,24 @@ const compilePagedOutputList = (
 /** 编译完整输出快照的子项，并将组件产物、显式占位边界和对齐线汇入当前输出 */
 const compileCompositeLayout = (
   result: CompositeCompileSnapshot,
-  frame: SubtreeCompileRuntime,
+  frame: SubtreeCompileFrame,
   context: CompositeExecutionContext & CompositeProbeContext,
-  semanticOwner?: CompileOwnerKey,
-  slot?: CompositeMemoSlot,
+  options: {
+    semanticOwner?: CompileOwnerKey;
+    slot?: CompositeMemoSlot;
+    publishNestedIds?: NestedIdsPublisher;
+  } = {},
 ): void => {
+  const { semanticOwner, slot, publishNestedIds } = options;
   const { owner, occurrence, compositeDepth } = context;
   const { children, explicitAllocation, explicitAlignmentGuides, compositeArtifact } = result;
 
   // 准备输出环境：清除作者输入绑定，隔离子项对齐线；有显式占位边界时跳过子项占位累加，避免重复计入
-  const outputFrame: SubtreeCompileRuntime = {
+  const outputFrame: SubtreeCompileFrame = {
     context: {
       ...frame.context,
       compositeInput: undefined,
+      ...(publishNestedIds === undefined ? {} : { publishNestedIds }),
       ...(explicitAllocation === undefined ? {} : { layout: { ...frame.context.layout, shouldSkipAllocation: true } }),
     },
     state: { ...frame.state, alignmentGuides: [] },
@@ -191,7 +213,7 @@ const compileCompositeLayout = (
   const tree = result.tree;
   if (!tree) compileChildren(children, rootTarget);
   else {
-    const closed = compilePagedOutputList({ tree, result, rootTarget }, context, { compileChildren, semanticOwner });
+    const closed = compilePagedOutputList({ tree, result, rootTarget }, context, compileChildren);
     if (slot) slot.closedChildren = closed && !tree.authors;
   }
 
@@ -211,7 +233,7 @@ const compileCompositeLayout = (
 export const compileComposite = (
   execution: CompositeExecutionContext,
   ir: IRComposite,
-  frame: SubtreeCompileRuntime,
+  frame: SubtreeCompileFrame,
   site: PreparedChildContext,
   options: CompositeCompileOptions = {},
 ): void => {
@@ -227,7 +249,7 @@ export const compileComposite = (
         pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
       },
     };
-  const irPath = createCompileChildPath(frame.context.pathPrefix, index);
+  const irPath = buildCompileChildPath(frame.context.pathPrefix, index);
 
   // 未注册时普通编译已告警，当前组件到此结束；隔离试算的失败由解析阶段抛出
   const input = frame.context.compositeInput;
@@ -254,18 +276,18 @@ export const compileComposite = (
 
   // 正式布局继续编译选中的子项
   const dispatcher = host.compositeDispatcher;
-  const parentPublisher = dispatcher?.publishNestedIds;
+  const parentPublisher = frame.context.publishNestedIds;
   const slot = options.memoSlot ?? (parentPublisher ? {} : undefined);
   const result = evaluateCompositeCallback(callable, frame, irPath, context, { memoSlot: slot, probe });
   if (!slot || !dispatcher || !result.tree) {
-    compileCompositeLayout(result, frame, context, semanticOwner);
+    compileCompositeLayout(result, frame, context, { semanticOwner });
     return;
   }
   const tree = result.tree;
   slot.layoutSummary = [result.explicitAllocation, result.explicitAlignmentGuides];
   if (!parentPublisher && !result.hasPlacements && slot.reuseChildren?.(tree, result.compositeArtifact)) return;
   const publications = new Map<Declaration, ReadonlyMap<string, number>>();
-  dispatcher.publishNestedIds = (nested, ids) => {
+  const publishNestedIds: NestedIdsPublisher = (nested, ids) => {
     const item = nestedOwnerAt(tree, nested.expansionPath, occurrence.expansionPath.length);
     result.assertNestedOwnership(item, ids);
     if (item.value.kind === 'bound' && !('namespace' in item.value.child) && item.value.child.type === 'scope') {
@@ -274,11 +296,7 @@ export const compileComposite = (
       publications.set(item, joined);
     } else publications.set(item, ids);
   };
-  try {
-    compileCompositeLayout(result, frame, context, semanticOwner, slot);
-  } finally {
-    dispatcher.publishNestedIds = parentPublisher;
-  }
+  compileCompositeLayout(result, frame, context, { semanticOwner, slot, publishNestedIds });
   const published = attachNestedIds(tree, publications);
   slot.declarations = published;
   parentPublisher?.(occurrence, published.ids);

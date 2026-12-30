@@ -1,4 +1,5 @@
 export {
+  drawSolidRect,
   fillCurrentPath,
   resolveColor,
   strokeCurrentPath,

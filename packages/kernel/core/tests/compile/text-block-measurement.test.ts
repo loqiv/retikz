@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import type { InputTextBlockMeasurement, IRNode, LoweredTex, TexLowerer, TextMeasurer } from '../../src';
+import type {
+  CanonicalTheme,
+  InputTextBlockMeasurement,
+  IRNode,
+  LoweredTex,
+  TexLowerer,
+  TextMeasurer,
+} from '../../src';
 import {
   DEFAULT_FONT_SIZE,
   isContractViolationError,
@@ -11,9 +18,9 @@ import {
   resolveNode,
   resolvePatternRegistry,
   resolveShapeRegistry,
+  resolveTheme,
   RetikzCoreError,
   RetikzCoreErrorCode,
-  ThemeMode,
 } from '../../src';
 import { mergeScopeDefaults } from '../../src/resolve/style';
 
@@ -33,12 +40,11 @@ const measureEquivalentNodeContent = (
   options: {
     measureText?: TextMeasurer;
     lowerTex?: TexLowerer;
-    rootFontSize?: number;
+    theme?: CanonicalTheme;
     scopeDefaults?: ReturnType<typeof mergeScopeDefaults>;
   } = {},
 ) => {
   const measureText = options.measureText ?? deterministicMeasurer;
-  const rootFontSize = options.rootFontSize ?? DEFAULT_FONT_SIZE;
   const scopeDefaults = options.scopeDefaults ?? {};
   const node: IRNode = {
     type: 'node',
@@ -60,10 +66,7 @@ const measureEquivalentNodeContent = (
     patternRegistry,
     boundaryRegistry,
     scopeDefaults,
-    mode: ThemeMode.Light,
-    rootFontSize,
-    nodeDistance: 20,
-    labelDistance: 6,
+    theme: options.theme,
     isInlineMathEnabled: options.lowerTex !== undefined,
     round: value => value,
     irPath: ['children', 0],
@@ -179,9 +182,15 @@ describe('Core 原子文本块测量（measureTextBlock）', () => {
     expect(inheritedOverflow.height).toBe(30);
     expect(overriddenOverflow.height).toBe(60);
 
-    // 4) 显式 rootFontSize 影响预设与 rem
-    const root10 = measureTextBlock({ text: 'a', font: { size: '2rem' } }, { measureText, rootFontSize: 10 });
-    const root20 = measureTextBlock({ text: 'a', font: { size: '2rem' } }, { measureText, rootFontSize: 20 });
+    // 4) 主题 theme.tokens.font.size 影响预设与 rem
+    const root10 = measureTextBlock(
+      { text: 'a', font: { size: '2rem' } },
+      { measureText, theme: resolveTheme({ tokens: { font: { size: 10 } } }) },
+    );
+    const root20 = measureTextBlock(
+      { text: 'a', font: { size: '2rem' } },
+      { measureText, theme: resolveTheme({ tokens: { font: { size: 20 } } }) },
+    );
     expect(root20.width).toBe(root10.width * 2);
   });
 
@@ -212,12 +221,10 @@ describe('Core 原子文本块测量（measureTextBlock）', () => {
       ],
     };
 
-    const actual = measureTextBlock(input, { measureText, lowerTex, rootFontSize: 16, scopeDefaults });
+    const actual = measureTextBlock(input, { measureText, lowerTex, scopeDefaults });
     expect(recordedSizes).toEqual([24, 32]);
     expect(recordedTexSizes).toEqual([12]);
-    expect(actual).toEqual(
-      measureEquivalentNodeContent(input, { measureText, lowerTex, rootFontSize: 16, scopeDefaults }),
-    );
+    expect(actual).toEqual(measureEquivalentNodeContent(input, { measureText, lowerTex, scopeDefaults }));
   });
 
   it('视觉中性忽略行与片段上的上下文颜色和透明度，并在彩色异样式 ellipsis 非线性字距下按 ADR 边界合并测量', () => {
@@ -329,14 +336,12 @@ describe('Core 原子文本块测量（measureTextBlock）', () => {
       { input: { text: [{ text: 'a', font: { size: 0 } }] } },
       { input: { text: [{ segments: [{ text: 'a', font: { size: -1 } }] }] } },
       { input: { text: [{ segments: [{ tex: 'x', fontSize: 0 }] }] } },
-      { input: { text: 'a' }, rootFontSize: 0 },
-      { input: { text: 'a' }, rootFontSize: Number.NaN },
     ];
 
-    for (const { input, rootFontSize } of invalidInputs) {
+    for (const { input } of invalidInputs) {
       let caught: unknown;
       try {
-        measureTextBlock(input, { measureText: deterministicMeasurer, rootFontSize });
+        measureTextBlock(input, { measureText: deterministicMeasurer });
       } catch (error) {
         caught = error;
       }

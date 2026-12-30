@@ -1,10 +1,10 @@
 import type { Scene } from '@retikz/core';
 
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../../_shared';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, calculateSceneFitMatrix } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InternalDrawOptions } from './_shared';
-import { drawSceneWithClock } from './draw-scene';
-import { hitTestWithClock } from './hit-test';
+import { drawScene } from './draw-scene';
+import { hitTest } from './hit-test';
 import type { HitPoint, InternalHitTestOptions } from './hit-test';
 
 /** 内部浏览器 `<canvas>` 渲染选项（含虚拟时钟覆盖字段） */
@@ -51,7 +51,7 @@ export const renderCanvasElement = (
     context2d.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  context2d.setTransform(...sceneFitMatrix(scene.layout, canvas.width, canvas.height, 1));
+  context2d.setTransform(...calculateSceneFitMatrix(scene.layout, canvas.width, canvas.height, 1));
   let cachedComputedStyle: CSSStyleDeclaration | null | undefined;
   const readComputedStyle = (): CSSStyleDeclaration | undefined => {
     if (cachedComputedStyle === undefined) {
@@ -62,27 +62,25 @@ export const renderCanvasElement = (
     }
     return cachedComputedStyle ?? undefined;
   };
-  const resolvedFontFamily =
-    options.defaultFontFamily ??
-    (() => {
-      const value = readComputedStyle()?.fontFamily.trim();
-      return value && value.length > 0 ? value : undefined;
-    })();
   const resolvedCurrentColor =
     options.currentColor ??
     (() => {
       const value = readComputedStyle()?.color.trim();
       return value && value.length > 0 ? value : undefined;
     })();
+  // ⚡单帧局部缓存 getPropertyValue 结果，避免同帧内数百上千图元重复跨 DOM 读取相同 CSS 自定义属性
+  const cssVarCache = options.resolveCssVar === undefined ? new Map<string, string | undefined>() : undefined;
   const resolvedCssVar =
     options.resolveCssVar ??
     ((name: string) => {
+      if (cssVarCache!.has(name)) return cssVarCache!.get(name);
       const value = readComputedStyle()?.getPropertyValue(name).trim();
-      return value && value.length > 0 ? value : undefined;
+      const resolved = value && value.length > 0 ? value : undefined;
+      cssVarCache!.set(name, resolved);
+      return resolved;
     });
-  drawSceneWithClock(context2d, scene, {
+  drawScene(context2d, scene, {
     ...options,
-    defaultFontFamily: resolvedFontFamily,
     currentColor: resolvedCurrentColor,
     resolveCssVar: resolvedCssVar,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
@@ -99,5 +97,5 @@ export const hitTestCanvasElement = (
     fallbackHitTestContext = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   }
   const context2d = options?.context2d ?? fallbackHitTestContext;
-  return context2d ? hitTestWithClock(scene, point, { ...options, context2d }) : null;
+  return context2d ? hitTest(scene, point, { ...options, context2d }) : null;
 };

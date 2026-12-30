@@ -1,5 +1,5 @@
 import type { IRNode, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline';
@@ -201,27 +201,32 @@ describe('Plot 主题默认值下沉', () => {
     expect(nodesOf(root).some(node => node.id?.endsWith('.plotArea'))).toBe(false);
   });
 
-  it('Scene 和 Scope 有效主题到达 Plot 调色板默认值', () => {
-    const scene = compileTestResult(
+  it('Scene 有效主题到达 Plot 调色板默认值', () => {
+    const darkScene = compileTestResult(
       {
         version: 1,
         type: 'scene',
         theme: { mode: ThemeMode.Dark },
-        children: [
-          baseSpec({ id: 'scene-theme-plot' }),
-          {
-            type: 'scope',
-            theme: { mode: ThemeMode.Light },
-            children: [baseSpec({ id: 'scope-theme-plot' })],
-          },
-        ],
+        children: [baseSpec({ id: 'scene-dark-theme-plot' })],
       },
       { composites: createPlotCompositeDefinitions({ d: ROWS }, { layout: { width: 480, height: 300 } }) },
     ).scene;
-    const fills = primitiveFillsOf(scene.primitives);
+    const lightScene = compileTestResult(
+      {
+        version: 1,
+        type: 'scene',
+        theme: { mode: ThemeMode.Light },
+        children: [baseSpec({ id: 'scene-light-theme-plot' })],
+      },
+      { composites: createPlotCompositeDefinitions({ d: ROWS }, { layout: { width: 480, height: 300 } }) },
+    ).scene;
 
-    expect(fills).toContain(getDefaultCoreThemeColors(ThemeMode.Dark).categorical[0]);
-    expect(fills).toContain(getDefaultCoreThemeColors(ThemeMode.Light).categorical[0]);
+    expect(primitiveFillsOf(darkScene.primitives)).toContain(
+      getDefaultCoreThemeTokens(ThemeMode.Dark).palette.categorical[0],
+    );
+    expect(primitiveFillsOf(lightScene.primitives)).toContain(
+      getDefaultCoreThemeTokens(ThemeMode.Light).palette.categorical[0],
+    );
   });
 
   it('分面面板独立接收绘图区域默认值', () => {
@@ -311,17 +316,17 @@ describe('Plot 主题默认值下沉', () => {
   it('显式比例尺值域与标记常量颜色优先于调色板默认值', () => {
     const root = expandOf(
       baseSpec({
-        defaultPlot: { palette: { categorical: ['#default-a', '#default-b'] } },
+        defaultPlot: { palette: { categorical: ['#111111', '#222222'] } },
         scales: [
           { type: 'linear', name: 'x' },
           { type: 'linear', name: 'y' },
-          { type: 'ordinal', name: 'color', range: ['#range-a', '#range-b'] },
+          { type: 'ordinal', name: 'color', range: ['#333333', '#444444'] },
         ],
         marks: [
           {
             type: 'point',
             encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-            properties: { color: '#mark-color' },
+            properties: { color: '#555555' },
           },
           {
             type: 'point',
@@ -335,8 +340,8 @@ describe('Plot 主题默认值下沉', () => {
     );
     const [constantLayer, ordinalLayer] = root.children as Array<IRScope>;
 
-    expect(constantLayer.defaults?.node?.style?.fill).toBe('#mark-color');
-    expect((ordinalLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#range-a');
+    expect(constantLayer.defaults?.node?.style?.fill).toBe('#555555');
+    expect((ordinalLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#333333');
   });
 
   it('defaultPlot 调色板驱动无颜色编码的标记', () => {

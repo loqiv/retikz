@@ -1,5 +1,5 @@
 import type {
-  CanonicalTheme,
+  CanonicalScopeInheritance,
   CompileOccurrenceLocator,
   CompileWarning,
   CompiledReferenceGeometry,
@@ -19,7 +19,6 @@ import type {
   LayoutBoundsContribution,
   LayoutContribution,
   LayoutProposal,
-  MergedScopeDefaults,
   PathResolution,
   PreparedNodeLayout,
   PreparedPathCompilation,
@@ -47,8 +46,7 @@ export type SelectedPlacement = {
   placement?: { used: boolean };
   declaration: CompositeReplayDeclaration;
   nestedIds?: ReadonlyMap<string, number>;
-  defaults: MergedScopeDefaults;
-  theme: CanonicalTheme;
+  inheritance: CanonicalScopeInheritance;
   emit: (chain: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => CompositeReplayTransaction;
 };
 
@@ -58,7 +56,7 @@ export type CompositeReplayDeclaration = {
   environment?: InputLayoutChildEnvironment;
   child: IRChild;
   proposal: LayoutProposal;
-  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>>;
 };
 
 /** 单个 layout-aware composite callback 的 context owner */
@@ -73,8 +71,6 @@ export type CompositeCompileOwner = {
 export type CompositeReplayTransaction = {
   // 只有被选中重放时才参与补丁 id 的所有权判断
   nestedIds?: ReadonlyMap<string, number>;
-  /** 创建 transaction 的 layout-aware composite callback owner */
-  owner: CompositeCompileOwner;
   /** probe 根 occurrence，用于 replay 时保留 probe 内部路径后缀 */
   originOccurrence: CompileOccurrenceLocator;
   /** probe 完成的 primitive tree */
@@ -99,10 +95,8 @@ export type CompositeReplayTransaction = {
   warnings: Array<CompileWarning>;
   /** 仅在 replay 时发布的 artifacts */
   artifacts: Array<CompositeArtifact>;
-  /** probe 时的有效样式，用于判断 replay 是否需要在新 Scope 中重新物化 */
-  defaults: MergedScopeDefaults;
-  /** probe 时的有效 Theme ，用于判断 replay 是否需要在新 Scope 中重新物化 */
-  theme: CanonicalTheme;
+  /** probe 时的完整继承上下文（theme + scopeDefaults + defaults），用于判断 replay 是否需要在新 Scope 中重新物化 */
+  inheritance: CanonicalScopeInheritance;
   /** replay transaction 是否已经在当前 Scope preliminary chain 中完成 layout publication 投影 */
   scopeChainApplied?: boolean;
 };
@@ -190,9 +184,6 @@ export class CompositeCompileState {
   /** 对象依赖的编译内身份 */
   private measurementIdentities: WeakMap<object, number> = new WeakMap();
 
-  /** 不可 JSON 编码的原始运行时输入也按值身份区分 */
-  private measurementPrimitiveIdentities: Map<unknown, number> = new Map();
-
   /** 下一个局部身份序号 */
   private nextMeasurementIdentity = 0;
 
@@ -210,16 +201,9 @@ export class CompositeCompileState {
     return this.measurementIdentities.has(child);
   }
 
-  /** 为运行时依赖分配编译内身份，不将其写入作者输入 */
-  getOrCreateIdentity(dependency: unknown): number {
-    if ((typeof dependency !== 'object' || dependency === null) && typeof dependency !== 'function') {
-      const existing = this.measurementPrimitiveIdentities.get(dependency);
-      if (existing !== undefined) return existing;
-      const identity = this.nextMeasurementIdentity++;
-      if (this.measurementPrimitiveIdentities.size >= 4096) this.measurementPrimitiveIdentities.clear();
-      this.measurementPrimitiveIdentities.set(dependency, identity);
-      return identity;
-    }
+  /** 为对象依赖分配编译内身份（`undefined` 统一编码为 `-1`），不写入作者输入 */
+  getOrCreateIdentity(dependency: object | undefined): number {
+    if (dependency === undefined) return -1;
     const existing = this.measurementIdentities.get(dependency);
     if (existing !== undefined) return existing;
     const identity = this.nextMeasurementIdentity++;
@@ -227,7 +211,8 @@ export class CompositeCompileState {
     return identity;
   }
 
-  getMeasurement(key: string): CachedMeasurement | undefined {
+  /** 读取并刷新命中条目的 LRU 新近度 */
+  touchMeasurement(key: string): CachedMeasurement | undefined {
     const result = this.measurements.get(key);
     if (result !== undefined) {
       this.measurements.delete(key);

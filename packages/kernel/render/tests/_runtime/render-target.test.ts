@@ -243,7 +243,7 @@ describe('createRenderTarget', () => {
 
   it('Core update 原子提交 Patch 与 next snapshot', () => {
     const trace = vi.fn();
-    const initial = {
+    const initial: IRScene = {
       ...scene('A'),
       children: [{ ...scene('A').children[0], style: { fill: '#ef4444' } }],
     };

@@ -1,17 +1,10 @@
-import type { CanonicalScope, CanonicalScopeInheritance, CanonicalScopeTransform } from '@retikz/core';
+import type { CanonicalScope, CanonicalScopeTransform } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-import { isReferenceGeometryEqual } from '../../../execute';
+import { isInheritanceEqual, isReferenceGeometryEqual } from '../../../execute';
 import type { WeaveScopeCompileContext } from '../../shared';
 
-/** 继承来自父级和局部默认合并；只比较默认通道及主题字段，不深扫整个继承树 */
-export const isInheritanceEqual = (previous: CanonicalScopeInheritance, current: CanonicalScopeInheritance): boolean =>
-  isObjectPropertiesEqual(previous, current) ||
-  (isObjectPropertiesEqual(previous.defaults, current.defaults) &&
-    previous.theme.name === current.theme.name &&
-    previous.theme.mode === current.theme.mode &&
-    isObjectPropertiesEqual(previous.theme.colors.semantic, current.theme.colors.semantic) &&
-    isObjectPropertiesEqual(previous.theme.colors.categorical, current.theme.colors.categorical));
+export { isInheritanceEqual };
 
 /** 变换内可能含嵌套目标表达式；域内值比较用于消除显式默认值与省略值的差异 */
 const isTransformEqual = (previous: CanonicalScopeTransform, current: CanonicalScopeTransform): boolean =>

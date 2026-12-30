@@ -203,14 +203,7 @@ for (const count of [3, 24] as const)
         let origin = [0, 0];
         for (let repeat = 0; repeat < count / 3; repeat++) origin = [272 - 3 * origin[1], 103 + 2 * origin[0]];
         return {
-          run: () =>
-            lowerScopePlacementTransforms(
-              input,
-              fixture.context,
-              intrinsic,
-              preparation.positionTarget,
-              preparation.preliminaryTransforms,
-            ),
+          run: () => lowerScopePlacementTransforms(input, fixture.context, intrinsic, preparation),
           verify: result => {
             if (!Array.isArray(result)) throw new Error('Expected final placement transforms');
             expect(result.slice(1)).toEqual(expectedOwn);

@@ -1,10 +1,11 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout, Node } from '@retikz/react';
 
 /** 图形参数 */
 export type DrawStylePreviewValues = {
   cornerRadius: number;
   arrow: '->' | 'none' | '<-' | '<->';
-  stroke: string;
+  stroke: CssColorValue;
   strokeWidth: number;
   dashed: boolean;
   dashOffset: number;

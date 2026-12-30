@@ -1,11 +1,16 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { CanonicalAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { animationSkipReason, animationTriggerKey, calculateTransformOrigin, evaluateTrack } from '../../_animation';
+import {
+  calculateTransformOrigin,
+  evaluateTrack,
+  findAnimationSkipReason,
+  formatAnimationTriggerKey,
+} from '../../_animation';
 
-/** 应用动画所需的子集选项 */
-type AnimateContext = {
+/** 应用图元动画的回调与调用选项 */
+type ApplyPrimitiveAnimationsOptions = {
   /** 报告跳过或无法完整执行的动画能力 */
   warn: (message: string) => void;
   /** 是否施加非自动播（manual / visible / onEvent）track（per-id 激活时为 true；缺省仅自动播） */
@@ -19,7 +24,7 @@ type AnimateContext = {
 /** 按图元缓存需要数值求积的轮廓总长度，避免逐帧重复建表（调用方在消费期间保持图元不可变） */
 const primitiveLengthCache = new WeakMap<ScenePrimitive, number>();
 
-const cachedPrimitiveLength = (primitive: ScenePrimitive): number => {
+const getOrCalculatePrimitiveLength = (primitive: ScenePrimitive): number => {
   if (
     primitive.type !== 'path' &&
     !(primitive.type === 'ellipse' && Math.abs(primitive.rx) !== Math.abs(primitive.ry))
@@ -38,20 +43,20 @@ export const applyPrimitiveAnimations = (
   context2d: CanvasRenderingContext2D,
   primitive: ScenePrimitive,
   time: number,
-  context: AnimateContext,
+  options: ApplyPrimitiveAnimationsOptions,
 ): ScenePrimitive => {
   const rawTracks = primitive.animations;
   if (rawTracks === undefined || rawTracks.length === 0) return primitive;
 
-  const activeEntries: Array<{ track: IRAnimationTrack; trackTime: number }> = [];
+  const activeEntries: Array<{ track: CanonicalAnimationTrack; trackTime: number }> = [];
   for (const track of rawTracks) {
-    const triggerKey = animationTriggerKey(track.trigger);
+    const triggerKey = formatAnimationTriggerKey(track.trigger);
     if (triggerKey === undefined) {
       activeEntries.push({ track, trackTime: time });
-    } else if (context.resolveTriggerTime !== undefined) {
-      const resolved = context.resolveTriggerTime(triggerKey);
+    } else if (options.resolveTriggerTime !== undefined) {
+      const resolved = options.resolveTriggerTime(triggerKey);
       if (resolved !== undefined) activeEntries.push({ track, trackTime: resolved });
-    } else if (context.includeNonAutoplay) {
+    } else if (options.includeNonAutoplay) {
       activeEntries.push({ track, trackTime: time });
     }
   }
@@ -68,9 +73,9 @@ export const applyPrimitiveAnimations = (
   let groupOpacity: number | undefined;
 
   for (const { track, trackTime } of activeEntries) {
-    const reason = animationSkipReason(effectivePrimitive, track);
+    const reason = findAnimationSkipReason(effectivePrimitive, track);
     if (reason !== undefined) {
-      context.warn(`Canvas animation: ${reason}; skipping (rendering base).`);
+      options.warn(`Canvas animation: ${reason}; skipping (rendering base).`);
       continue;
     }
 
@@ -81,7 +86,7 @@ export const applyPrimitiveAnimations = (
 
     switch (track.property) {
       case AnimationProperty.Opacity:
-        if (!context.geometryOnly) {
+        if (!options.geometryOnly) {
           if (primitive.type === 'group') groupOpacity = Number(value);
           else {
             overrides.opacity = Number(value);
@@ -90,25 +95,25 @@ export const applyPrimitiveAnimations = (
         }
         break;
       case AnimationProperty.Fill:
-        if (!context.geometryOnly) {
+        if (!options.geometryOnly) {
           overrides.fill = value;
           hasOverrides = true;
         }
         break;
       case AnimationProperty.Stroke:
-        if (!context.geometryOnly) {
+        if (!options.geometryOnly) {
           overrides.stroke = value;
           hasOverrides = true;
         }
         break;
       case AnimationProperty.FillOpacity:
-        if (!context.geometryOnly) {
+        if (!options.geometryOnly) {
           overrides.fillOpacity = Number(value);
           hasOverrides = true;
         }
         break;
       case AnimationProperty.StrokeOpacity:
-        if (!context.geometryOnly) {
+        if (!options.geometryOnly) {
           overrides.strokeOpacity = Number(value);
           hasOverrides = true;
         }
@@ -152,7 +157,7 @@ export const applyPrimitiveAnimations = (
         break;
       }
       case AnimationProperty.PathDraw: {
-        if (context.geometryOnly) break;
+        if (options.geometryOnly) break;
         const v = Number(value);
 
         // 进度达到 1 时显式清空虚线（与 SVG pathLength=1 / stroke-dasharray=1 的实线完成态对齐，避免带原虚线的路径在末帧跳变或尾部缺口）
@@ -162,7 +167,7 @@ export const applyPrimitiveAnimations = (
           hasOverrides = true;
           break;
         }
-        const length = cachedPrimitiveLength(primitive);
+        const length = getOrCalculatePrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
         hasOverrides = true;
@@ -187,7 +192,7 @@ export const applySceneCamera = (
 
   for (const track of scene.animations) {
     if (track.property !== 'viewBox') continue;
-    const triggerKey = animationTriggerKey(track.trigger);
+    const triggerKey = formatAnimationTriggerKey(track.trigger);
     let trackTime: number | undefined;
     if (triggerKey === undefined) {
       trackTime = time;

@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import type { EllipseProps } from '@retikz/standard-react/shape';
 import { Ellipse, Rectangle } from '@retikz/standard-react/shape';
@@ -51,10 +52,10 @@ const inputBoxOf = (values: EllipsePlaygroundPreviewValues): { width: number; he
 
 /** 图形参数 */
 export type EllipsePlaygroundPreviewValues = {
-  fill: string;
+  fill: CssColorValue;
   segment: boolean;
   closed: 'open' | 'chord' | 'sector';
-  stroke: string;
+  stroke: CssColorValue;
   construction: 'radius' | 'diameter' | 'corners' | 'box';
   radiusX: number;
   radiusY: number;

@@ -196,8 +196,8 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
 
     const ctx = createSpyCanvasContext();
     drawScene(ctx as unknown as CanvasRenderingContext2D, strokeOnlyScene);
-    expect(ctx.calls.filter(call => call.name === 'fill')).toHaveLength(0);
-    expect(ctx.calls.filter(call => call.name === 'stroke')).toHaveLength(3);
+    expect(ctx.calls.filter(call => call.name === 'fill' || call.name === 'fillRect')).toHaveLength(0);
+    expect(ctx.calls.filter(call => call.name === 'stroke' || call.name === 'strokeRect')).toHaveLength(3);
     expect(ctx.calls.filter(call => call.name === 'fillText')).toHaveLength(1);
   });
 
@@ -475,7 +475,7 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
     expect(shapesSvg).toContain('stroke-linejoin="bevel"');
     const shapesCtx = createSpyCanvasContext();
     drawScene(shapesCtx as unknown as CanvasRenderingContext2D, shapesScene);
-    expect(shapesCtx.calls.filter(call => call.name === 'stroke')).toMatchObject([
+    expect(shapesCtx.calls.filter(call => call.name === 'stroke' || call.name === 'strokeRect')).toMatchObject([
       { lineCap: 'round', lineJoin: 'bevel' },
       { lineCap: 'square', lineJoin: 'round' },
     ]);
@@ -576,6 +576,6 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
       onWarn: warning => canvasWarnings.push(warning),
     });
     expect(canvasWarnings).toEqual([]);
-    expect(ctx.calls.find(call => call.name === 'fill')?.fillStyle).toBe('#0000ff');
+    expect(ctx.calls.find(call => call.name === 'fill' || call.name === 'fillRect')?.fillStyle).toBe('#0000ff');
   });
 });

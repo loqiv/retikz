@@ -1,41 +1,29 @@
-import type { IRTextBlock } from '@retikz/core';
+import type { CssColorValue, IRTextBlock } from '@retikz/core';
 import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView } from '@retikz/data';
 import { createDataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange, Position } from '@retikz/math';
 
-import type {
-  AnyCoordinateDefinition,
-  CoordinateAxisLayout,
-  CoordinateFrame,
-  MarkChannels,
-  PreparedPlotData,
-} from '../../../contract';
+import type { CoordinateAxisLayout, PreparedPlotData } from '../../../contract';
 import { extractCoordinateRoleScales } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
   CanonicalPlotGuideTheme,
   CoordinateFrameResolution,
-  CoordinateProjectionBinding,
-  CoordinateResolveContext,
   FacetGrid,
   FacetLabelDimension,
   FacetPanel,
   GridTargetSelector,
-  MarkChannelResolution,
   MarkDataView,
-  MarkPaddingContext,
-  PlotWarningReporter,
   ViewLayout,
   ViewPolicy,
-  ViewResolution,
 } from '../../../resolve';
 import {
+  assertCoordinateGuideBatch,
   assertMarkTargetReferences,
   axisGridSelectorOf,
   buildFacetLabelGroups,
   doesFacetValueMatch,
-  doesItemMatchFacet,
   expandFacetDimensions,
   facetHeaderLabelStyleOf,
   isAxisGuide,
@@ -52,27 +40,24 @@ import {
   resolveFacetLabelText,
   resolveFacetPanels,
   resolveViewAxisPolicy,
-  validateCoordinateGuideBatch,
 } from '../../../resolve';
 import type {
   IRPlot,
   IRPlotAxisGuide,
   IRPlotGuide,
   IRPlotGuideTextStyle,
-  IRPlotLegendGuide,
   IRPlotMark,
   PlotPartitionScalar,
 } from '../../../schemas';
 import { AxisGridApplyTo, PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_FONT_SIZE } from '../../../shared';
-import type { PlotWarningCollector } from '../../diagnostics';
 import { assertPreparedPlotDataMatchesScopes, getMarkOutputModel } from '../data-scopes';
 import type { CompiledLegend } from '../legend';
 import { calculateLegendReserve } from '../legend';
-import type { CompiledMark } from '../mark';
 import { assertLinkMarkDeclaration } from '../mark';
-import type { PlotCompileLayoutOptions, PreparedPlotRegistries } from '../types';
+import type { CompiledMarkEntry, PlotCompileRuntime } from '../runtime';
+import { buildCoordinateResolveContext, compileMarkForView, compileRootLegends } from '../runtime';
 import type { ScopedPlacementRanges } from './view';
 import {
   arePlacementRangesEqual,
@@ -104,15 +89,21 @@ type FacetGridMetrics = Readonly<{
   panelStrideY: number;
 }>;
 
-type PreparedFacetPanel = Readonly<{
+/** 单面板在多轮 padding 收敛间保持不变的预计算输入 */
+type PreparedFacetPanelInput = Readonly<{
   panel: FacetPanel;
   panelAxisGuides: Array<IRPlotGuide>;
   panelFrameGuides: Array<IRPlotGuide>;
+  panelDataView: DataView;
   panelMarkDataViews: Array<MarkDataView>;
+  roleMarkDataViews: Record<string, Array<MarkDataView>>;
   panelNode: IRPlot;
-  panelLayout: ViewLayout | undefined;
-  frameResolution: CoordinateFrameResolution;
 }>;
+
+type PreparedFacetPanel = PreparedFacetPanelInput &
+  Readonly<{
+    frameResolution: CoordinateFrameResolution;
+  }>;
 
 /** 编译后的单条分面标题带描述（纯领域几何与文本样式，零 Core `IRScope` 依赖） */
 export type CompiledFacetHeader = Readonly<{
@@ -128,16 +119,11 @@ export type CompiledFacetHeader = Readonly<{
   style: IRPlotGuideTextStyle;
   rotate?: number;
   maxTextWidth: number;
-  masterColor: string;
+  masterColor: CssColorValue;
 }>;
 
 /** 分面面板内单个已编译图元条目 */
-export type CompiledFacetMarkEntry = Readonly<{
-  view: MarkDataView;
-  compiledMark: CompiledMark;
-  channelResolution: MarkChannelResolution;
-  diagnostics?: PlotWarningReporter;
-}>;
+export type CompiledFacetMarkEntry = CompiledMarkEntry;
 
 /** 编译后的单个分面面板产物（含收敛坐标帧、轴布局、网格引导、面板偏移与已编译图元） */
 export type CompiledFacetPanel = Readonly<{
@@ -160,33 +146,10 @@ export type CompiledFacetPlan = Readonly<{
   headers: ReadonlyArray<CompiledFacetHeader>;
   facetArea: BoundsRect;
   contentSize: Readonly<{ width: number; height: number }>;
-  legends: ReadonlyArray<CompiledLegend>;
-  markDataViews: Array<MarkDataView>;
-  markLineages?: Array<DataLineageRun>;
 }>;
 
-/** 分面编译阶段复用的共享编译态子集（由 `PlotCompileRuntime` 直接满足） */
-export type FacetCompileRuntime = Readonly<{
-  node: IRPlot;
-  width: number;
-  height: number;
-  options: PlotCompileLayoutOptions;
-  viewResolution: ViewResolution;
-  resolvedTheme: CanonicalPlotGuideTheme;
-  legendGuides: Array<IRPlotLegendGuide>;
-  explicitGridGuides: WeakSet<IRPlotAxisGuide>;
-  hasPlacementMark: boolean;
-  markPadding: MarkPaddingContext | undefined;
-  warningCollector: PlotWarningCollector;
-  coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
-  registries: PreparedPlotRegistries;
-}>;
-
-/** 分面编译阶段需要的运行时依赖与回调 */
-export type FacetCompileInput = Readonly<{
-  runtime: FacetCompileRuntime;
-  rootDataView: DataView;
-  allGuides: ReadonlyArray<IRPlotGuide>;
+/** 分面编译入口的数据变换与血缘选项 */
+export type FacetCompileOptions = Readonly<{
   lineageOptions: DataLineageOptions | undefined;
   preparedData: PreparedPlotData | undefined;
   executeMarkTransform: (
@@ -195,56 +158,39 @@ export type FacetCompileInput = Readonly<{
     dataView: DataView,
     prepared?: DataTransformResult,
   ) => { markDataView: MarkDataView; lineage?: DataLineageRun };
-  setFacetChannelViews: (views: ReadonlyArray<MarkDataView>) => void;
-  setPanelRowOffset: (view: MarkDataView, rowOffset: number) => void;
-  getMarkChannels: (source: MarkDataView) => MarkChannels;
-  buildCoordinateContext: (
-    source: IRPlot,
-    frameDataView: DataView,
-    guides: Array<IRPlotGuide>,
-    overrides?: Partial<CoordinateResolveContext>,
-  ) => CoordinateResolveContext;
-  compileMarkEntry: (
-    view: MarkDataView,
-    frame: CoordinateFrame,
-    dimensions: { width: number; height: number },
-    coordinateProjection?: CoordinateProjectionBinding,
-  ) => CompiledFacetMarkEntry | null;
-  compileRootLegends: (area: BoundsRect, views: Array<MarkDataView>) => ReadonlyArray<CompiledLegend>;
+}>;
+
+/** 分面编译完整结果（分离 `CompiledFacetPlan` 与提升至 `CompiledPlotPlan` 的共享字段） */
+export type FacetCompileResult = Readonly<{
+  facetPlan: CompiledFacetPlan;
+  legends: ReadonlyArray<CompiledLegend>;
+  markDataViews: Array<MarkDataView>;
+  markLineages?: Array<DataLineageRun>;
 }>;
 
 const facetHeaderLevelCount = (facet: FacetGrid, dimension: FacetLabelDimension): number =>
   isFacetHeaderVisible(facet, dimension) ? expandFacetDimensions(facet[dimension]).length : 0;
 
 const calculateFacetGridMetrics = (
-  runtime: FacetCompileRuntime,
+  runtime: PlotCompileRuntime,
+  facet: FacetGrid,
+  facetLayout: ViewLayout | undefined,
   panels: ReadonlyArray<FacetPanel>,
 ): FacetGridMetrics => {
-  const { width, height, options, viewResolution, legendGuides } = runtime;
-  const { facets, layout: viewLayout } = viewResolution;
+  const { width, height, options, legendGuides } = runtime.env;
   const maxColumnIndex = panels.reduce((max, panel) => Math.max(max, panel.columnIndex), 0);
   const maxRowIndex = panels.reduce((max, panel) => Math.max(max, panel.rowIndex), 0);
-  const facetLayout = mergeArrangementLayout(viewLayout, facets[0]);
   const panelGap = facetLayout?.panelGap ?? 0;
-  const facetLabelsEnabled = facets.some(
-    facet => isFacetHeaderVisible(facet, 'row') || isFacetHeaderVisible(facet, 'column'),
-  );
-  const rowFacetLevelCount = facetLabelsEnabled
-    ? Math.max(0, ...facets.map(facet => facetHeaderLevelCount(facet, 'row')))
-    : 0;
-  const columnFacetLevelCount = facetLabelsEnabled
-    ? Math.max(0, ...facets.map(facet => facetHeaderLevelCount(facet, 'column')))
-    : 0;
+  const rowFacetLevelCount = facetHeaderLevelCount(facet, 'row');
+  const columnFacetLevelCount = facetHeaderLevelCount(facet, 'column');
+  const facetLabelsEnabled = rowFacetLevelCount > 0 || columnFacetLevelCount > 0;
 
-  const facetLabelBandSize =
-    facetLabelsEnabled && (rowFacetLevelCount > 0 || columnFacetLevelCount > 0)
-      ? Math.max((options.layout?.fontSize ?? DEFAULT_FONT_SIZE) + 10, 22)
-      : 0;
+  const facetLabelBandSize = facetLabelsEnabled
+    ? Math.max((options.layout?.fontSize ?? DEFAULT_FONT_SIZE) + 10, 22)
+    : 0;
   const facetLabelGap = facetLabelsEnabled ? (facetLayout?.labelGap ?? facetLabelBandSize) : 0;
-  const rowLabelGap = rowFacetLevelCount > 0 ? facetLabelGap : 0;
-  const columnLabelGap = columnFacetLevelCount > 0 ? facetLabelGap : 0;
-  const rowLabelWidth = rowFacetLevelCount * facetLabelBandSize + rowLabelGap;
-  const columnLabelHeight = columnFacetLevelCount * facetLabelBandSize + columnLabelGap;
+  const rowLabelWidth = rowFacetLevelCount > 0 ? rowFacetLevelCount * facetLabelBandSize + facetLabelGap : 0;
+  const columnLabelHeight = columnFacetLevelCount > 0 ? columnFacetLevelCount * facetLabelBandSize + facetLabelGap : 0;
 
   const reserve = calculateLegendReserve(legendGuides);
   const facetArea: BoundsRect = {
@@ -271,7 +217,7 @@ const calculateFacetGridMetrics = (
     rowFacetLevelCount,
     columnFacetLevelCount,
     facetLabelBandSize,
-    columnLabelGap,
+    columnLabelGap: columnFacetLevelCount > 0 ? facetLabelGap : 0,
     rowLabelWidth,
     columnLabelHeight,
     facetArea,
@@ -320,7 +266,7 @@ const compileFacetHeader = (
 };
 
 const compileFacetHeaders = (
-  facets: ReadonlyArray<FacetGrid>,
+  facet: FacetGrid,
   typography: CanonicalPlotGuideTheme['typography'],
   panels: ReadonlyArray<FacetPanel>,
   metrics: FacetGridMetrics,
@@ -339,42 +285,38 @@ const compileFacetHeaders = (
     panelHeight,
     panelGap,
     rowFacetLevelCount,
+    columnFacetLevelCount,
   } = metrics;
 
-  return facets.flatMap(facet => {
-    const facetPanels = panels.filter(panel => panel.facet.id === facet.id);
-    const rowLevels = facetHeaderLevelCount(facet, 'row');
-    const columnLevels = facetHeaderLevelCount(facet, 'column');
-    const headers: Array<CompiledFacetHeader> = [];
+  const headers: Array<CompiledFacetHeader> = [];
 
-    for (let level = columnLevels - 1; level >= 0; level -= 1) {
-      const bandIndex = columnLevels - 1 - level;
-      for (const group of buildFacetLabelGroups(facetPanels, 'column', level)) {
-        const rect: BoundsRect = {
-          x: facetArea.x + rowLabelWidth + group.startIndex * panelStrideX,
-          y: facetArea.y + panelGridHeight + columnLabelGap + bandIndex * facetLabelBandSize,
-          width: group.span * panelWidth + Math.max(0, group.span - 1) * panelGap,
-          height: facetLabelBandSize,
-        };
-        headers.push(compileFacetHeader(typography, facet, 'column', level, { ...group, rect }));
-      }
+  for (let level = columnFacetLevelCount - 1; level >= 0; level -= 1) {
+    const bandIndex = columnFacetLevelCount - 1 - level;
+    for (const group of buildFacetLabelGroups(panels, 'column', level)) {
+      const rect: BoundsRect = {
+        x: facetArea.x + rowLabelWidth + group.startIndex * panelStrideX,
+        y: facetArea.y + panelGridHeight + columnLabelGap + bandIndex * facetLabelBandSize,
+        width: group.span * panelWidth + Math.max(0, group.span - 1) * panelGap,
+        height: facetLabelBandSize,
+      };
+      headers.push(compileFacetHeader(typography, facet, 'column', level, { ...group, rect }));
     }
+  }
 
-    for (let level = rowLevels - 1; level >= 0; level -= 1) {
-      const bandIndex = rowFacetLevelCount - rowLevels + level;
-      for (const group of buildFacetLabelGroups(facetPanels, 'row', level)) {
-        const rect: BoundsRect = {
-          x: facetArea.x + bandIndex * facetLabelBandSize,
-          y: facetArea.y + group.startIndex * panelStrideY,
-          width: facetLabelBandSize,
-          height: group.span * panelHeight + Math.max(0, group.span - 1) * panelGap,
-        };
-        headers.push(compileFacetHeader(typography, facet, 'row', level, { ...group, rect }));
-      }
+  for (let level = rowFacetLevelCount - 1; level >= 0; level -= 1) {
+    const bandIndex = level;
+    for (const group of buildFacetLabelGroups(panels, 'row', level)) {
+      const rect: BoundsRect = {
+        x: facetArea.x + bandIndex * facetLabelBandSize,
+        y: facetArea.y + group.startIndex * panelStrideY,
+        width: facetLabelBandSize,
+        height: group.span * panelHeight + Math.max(0, group.span - 1) * panelGap,
+      };
+      headers.push(compileFacetHeader(typography, facet, 'row', level, { ...group, rect }));
     }
+  }
 
-    return headers;
-  });
+  return headers;
 };
 
 const shouldKeepOuterSharedAxisForPanel = (
@@ -384,7 +326,6 @@ const shouldKeepOuterSharedAxisForPanel = (
   maxRowIndex: number,
 ): boolean => {
   if (!isAxisGuide(guide)) return true;
-  if (!doesItemMatchFacet(guide, panel.facet)) return false;
 
   const axisMode = resolveViewAxisPolicy(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
   if (axisMode === 'none') return false;
@@ -430,13 +371,9 @@ const doesFacetPanelMatchSelector = (selector: GridTargetSelector, panel: FacetP
 const doesAxisGridTargetFacetPanel = (
   guide: IRPlotAxisGuide,
   panel: FacetPanel,
-  viewPolicy: ViewPolicy | undefined,
+  effectivePolicy: ViewPolicy | undefined,
 ): boolean => {
-  if (!doesItemMatchFacet(guide, panel.facet)) return false;
-  const applyTo = resolveAxisGridApplyTo(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
-    hasFacets: true,
-    hasScaffolds: false,
-  });
+  const applyTo = resolveAxisGridApplyTo(guide, effectivePolicy, { hasFacets: true, hasScaffolds: false });
   if (applyTo === null || applyTo === AxisGridApplyTo.None) return false;
   if (applyTo === AxisGridApplyTo.Local || applyTo === AxisGridApplyTo.All) return true;
 
@@ -445,36 +382,27 @@ const doesAxisGridTargetFacetPanel = (
 };
 
 const convergeFacetFrame = (
-  input: FacetCompileInput,
-  panelId: string,
-  panelNode: IRPlot,
+  runtime: PlotCompileRuntime,
+  panelInput: PreparedFacetPanelInput,
   panelSize: { width: number; height: number },
   {
-    panelDataView,
-    panelMarkDataViews,
-    panelFrameGuides,
     panelLayout,
-    roleMarkDataViews,
     sharedFacetViews,
-  }: {
-    panelDataView: DataView;
-    panelMarkDataViews: Array<MarkDataView>;
-    panelFrameGuides: Array<IRPlotGuide>;
+  }: Readonly<{
     panelLayout: ViewLayout | undefined;
-    roleMarkDataViews: Record<string, Array<MarkDataView>>;
-    sharedFacetViews: Array<MarkDataView> | undefined;
-  },
+    sharedFacetViews: Array<MarkDataView>;
+  }>,
 ): CoordinateFrameResolution => {
-  const { runtime, buildCoordinateContext, getMarkChannels } = input;
-  const { options, hasPlacementMark, markPadding, coordinateRegistry, registries } = runtime;
-  const { scales: scaleRegistry, marks: markRegistry, adjustments: adjustmentRegistry } = registries;
+  const { options, hasPlacementMark, coordinateRegistry, themeTokens } = runtime.env;
+  const { panel, panelDataView, panelMarkDataViews, panelFrameGuides, roleMarkDataViews, panelNode } = panelInput;
+  const panelId = panel.id;
 
   const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>) =>
-    buildCoordinateContext(panelNode, panelDataView, panelFrameGuides, {
+    buildCoordinateResolveContext(runtime, panelNode, panelDataView, panelFrameGuides, {
       width: panelSize.width,
       height: panelSize.height,
       legendReserve: {},
-      margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin),
+      margin: mergeViewMargin(panelLayout?.padding, options.layout?.margin, themeTokens),
       labelGap: panelLayout?.labelGap,
       markDataViews: sharedFacetViews,
       domainPaddingScope: panelId,
@@ -501,20 +429,13 @@ const convergeFacetFrame = (
     const nextByRole: Partial<Record<DimensionRole, NumericRange>> = {};
 
     for (const view of panelMarkDataViews) {
-      collectMarkPlacementRangesInto(nextByRole, view, {
+      collectMarkPlacementRangesInto(nextByRole, runtime, view, {
         plot: panelNode,
         coordinate: panelNode.coordinate,
         scopeId: panelId,
         frame: resolution.frame,
         dimensions: panelSize,
         boundaryRanges,
-        markPadding,
-        markRegistry,
-        coordinateRegistry,
-        scaleRegistry,
-        adjustmentRegistry,
-        positionScalePolicies: options.definitions?.positionScalePolicies,
-        getChannels: getMarkChannels,
       });
     }
 
@@ -538,27 +459,29 @@ const convergeFacetFrame = (
 };
 
 const compileFacetPanel = (
-  input: FacetCompileInput,
+  runtime: PlotCompileRuntime,
   prepared: PreparedFacetPanel,
   {
     metrics,
+    effectivePolicy,
+    panelLayout,
     facetGuides,
     explicitFacetGuides,
-  }: {
+  }: Readonly<{
     metrics: FacetGridMetrics;
+    effectivePolicy: ViewPolicy | undefined;
+    panelLayout: ViewLayout | undefined;
     facetGuides: ReadonlyArray<IRPlotGuide>;
     explicitFacetGuides: WeakSet<IRPlotAxisGuide>;
-  },
+  }>,
 ): CompiledFacetPanel => {
-  const { runtime, compileMarkEntry } = input;
-  const { options, viewResolution } = runtime;
-  const { policy: viewPolicy } = viewResolution;
-  const { panel, panelAxisGuides, panelFrameGuides, panelMarkDataViews, panelLayout, frameResolution } = prepared;
+  const { options } = runtime.env;
+  const { panel, panelAxisGuides, panelFrameGuides, panelMarkDataViews, frameResolution } = prepared;
   const { facetArea, rowLabelWidth, panelWidth, panelHeight, panelStrideX, panelStrideY } = metrics;
 
   const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const visibleAxisGuides = panelAxisGuides.filter(isAxisGuide);
-  validateCoordinateGuideBatch(frameResolution.frame, visibleAxisGuides);
+  assertCoordinateGuideBatch(frameResolution.frame, visibleAxisGuides);
 
   const frameAxisGuides = panelFrameGuides.filter(isAxisGuide);
   const frameAxisLayoutByGuide = new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
@@ -588,7 +511,7 @@ const compileFacetPanel = (
   );
 
   const { gridGuides, explicitDispatchedGridGuides } = collectDispatchedGridGuides(facetGuides, {
-    targets: guide => doesAxisGridTargetFacetPanel(guide, panel, viewPolicy),
+    targets: guide => doesAxisGridTargetFacetPanel(guide, panel, effectivePolicy),
     isExplicit: guide => explicitFacetGuides.has(guide),
   });
 
@@ -602,7 +525,8 @@ const compileFacetPanel = (
   const marks: Array<CompiledFacetMarkEntry> = [];
 
   for (const view of panelMarkDataViews) {
-    const entry = compileMarkEntry(
+    const entry = compileMarkForView(
+      runtime,
       view,
       frameResolution.frame,
       { width: panelWidth, height: panelHeight },
@@ -627,39 +551,30 @@ const compileFacetPanel = (
 };
 
 /** 执行分面网格的数据分组、面板坐标框架收敛、标题带与图元编译（纯领域，零 Core IR） */
-export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan => {
-  const {
-    runtime,
-    rootDataView,
-    allGuides,
-    lineageOptions,
-    preparedData,
-    executeMarkTransform,
-    setFacetChannelViews,
-    setPanelRowOffset,
-    compileRootLegends,
-  } = input;
-  const { node, viewResolution, explicitGridGuides, markPadding, warningCollector, registries } = runtime;
+export const compileFacetPlot = (
+  runtime: PlotCompileRuntime,
+  { lineageOptions, preparedData, executeMarkTransform }: FacetCompileOptions,
+): FacetCompileResult => {
+  const { env, state } = runtime;
+  const { node, rootDataView, allGuides, viewResolution, explicitGridGuides, registries } = env;
+  const { markPadding } = state;
   const { facets, coordinateScopes, layout: viewLayout, policy: viewPolicy } = viewResolution;
+  // `resolveView` 已保证分面视图至多包含 1 个 facet arrangement，且全部 mark 与 axis guide 归属该分面
+  const facet = facets[0];
 
   if (!coordinateScopes.scopes.some(scope => scope.id === coordinateScopes.defaultScope)) {
     throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
   }
 
-  // 声明级图元目标引用与 Link 静态配置校验按逻辑分面执行，确保 0 面板空分面也能在编译期报错
-  for (const facet of facets) {
-    const facetMarks = node.marks.filter(mark => doesItemMatchFacet(mark, facet));
-    assertMarkTargetReferences(facetMarks, node.marks);
-    for (let markIndex = 0; markIndex < node.marks.length; markIndex += 1) {
-      const mark = node.marks[markIndex];
-      if (mark.type === PlotMark.Link && doesItemMatchFacet(mark, facet)) {
-        assertLinkMarkDeclaration(mark, markIndex);
-      }
-    }
+  // 声明级图元目标引用与 Link 静态配置校验在分面入口执行，确保 0 面板空分面也能在编译期报错
+  assertMarkTargetReferences(node.marks, node.marks);
+  for (let markIndex = 0; markIndex < node.marks.length; markIndex += 1) {
+    const mark = node.marks[markIndex];
+    if (mark.type === PlotMark.Link) assertLinkMarkDeclaration(mark, markIndex);
   }
 
   const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
-  const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
+  const panels = resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds);
   if (preparedData !== undefined) {
     assertPreparedPlotDataMatchesScopes(node.marks, preparedData, panels);
   }
@@ -669,9 +584,7 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
     return {
       panelDataView,
       markResults: node.marks.map((mark, markIndex) =>
-        doesItemMatchFacet(mark, panel.facet)
-          ? executeMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex])
-          : undefined,
+        executeMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex]),
       ),
     };
   });
@@ -679,12 +592,9 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
   const sharedFacetMarkDataViews: Array<MarkDataView> = node.marks.map((mark, markIndex) => {
     let rowOffset = 0;
     const scopedDataViews: Array<DataView> = [];
-    for (const [index, result] of panelMarkResults.entries()) {
-      if (!doesItemMatchFacet(mark, panels[index].facet)) continue;
-      const markResult = result.markResults[markIndex];
-      if (markResult === undefined) continue;
-      const markView = markResult.markDataView;
-      setPanelRowOffset(markView, rowOffset);
+    for (const result of panelMarkResults) {
+      const markView = result.markResults[markIndex].markDataView;
+      state.panelRowOffsetByView.set(markView, rowOffset);
       rowOffset += markView.dataView.rows.length;
       scopedDataViews.push(markView.dataView);
     }
@@ -700,26 +610,21 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
     };
   });
 
-  const sharedViewsByFacet = new Map(
-    facets.map(facet => [facet, sharedFacetMarkDataViews.filter(view => doesItemMatchFacet(view.mark, facet))]),
-  );
-  setFacetChannelViews(sharedFacetMarkDataViews);
+  state.facetChannelViews = sharedFacetMarkDataViews;
 
   const markLineages =
     lineageOptions === undefined
       ? undefined
       : node.marks.map((_mark, markIndex) => ({
-          events: panelMarkResults.flatMap(panelResult => panelResult.markResults[markIndex]?.lineage?.events ?? []),
+          events: panelMarkResults.flatMap(panelResult => panelResult.markResults[markIndex].lineage?.events ?? []),
         }));
 
-  const metrics = calculateFacetGridMetrics(runtime, panels);
-  const headers = compileFacetHeaders(facets, runtime.resolvedTheme.typography, panels, metrics);
-  const facetLayout = mergeArrangementLayout(viewLayout, facets[0]);
-  const matchingFacetGuides = allGuides.filter(
-    guide => isAxisGuide(guide) && facets.some(facet => doesItemMatchFacet(guide, facet)),
-  );
+  const effectivePolicy = mergeArrangementPolicy(viewPolicy, facet);
+  const facetLayout = mergeArrangementLayout(viewLayout, facet);
+  const metrics = calculateFacetGridMetrics(runtime, facet, facetLayout, panels);
+  const headers = compileFacetHeaders(facet, env.resolvedTheme.typography, panels, metrics);
   const { guides: facetGuides, explicitGridGuides: explicitFacetGuides } = withAxisGapPreservingExplicitGrid(
-    matchingFacetGuides,
+    allGuides.filter(isAxisGuide),
     facetLayout?.axisGap,
     guide => explicitGridGuides.has(guide),
   );
@@ -727,108 +632,94 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
   assertSelectedGridHasTargets(
     facetGuides,
     guide =>
-      panels.some(
-        panel =>
-          doesItemMatchFacet(guide, panel.facet) &&
-          resolveAxisGridApplyTo(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
-            hasFacets: true,
-            hasScaffolds: false,
-          }) === AxisGridApplyTo.Selected,
-      ),
-    guide => panels.some(panel => doesAxisGridTargetFacetPanel(guide, panel, viewPolicy)),
+      panels.length > 0 &&
+      resolveAxisGridApplyTo(guide, effectivePolicy, { hasFacets: true, hasScaffolds: false }) ===
+        AxisGridApplyTo.Selected,
+    guide => panels.some(panel => doesAxisGridTargetFacetPanel(guide, panel, effectivePolicy)),
     'target facet panel',
   );
 
+  const panelSize = { width: metrics.panelWidth, height: metrics.panelHeight };
+  const preparedPanelInputs: Array<PreparedFacetPanelInput> = panels.map((panel, panelIndex) => {
+    const panelAxisGuides = facetGuides.filter(guide =>
+      shouldKeepOuterSharedAxisForPanel(guide, panel, effectivePolicy, metrics.maxRowIndex),
+    );
+    const panelFrameGuides = panelAxisGuides.filter(guide => doesAxisConsumeFacetPanelLayout(guide, effectivePolicy));
+    const panelResult = panelMarkResults[panelIndex];
+    const panelMarkDataViews = panelResult.markResults.map(markResult => markResult.markDataView);
+    const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
+
+    for (const [role, sharing] of Object.entries(effectivePolicy?.scale ?? {})) {
+      if (sharing === 'independent') roleMarkDataViews[role] = panelMarkDataViews;
+    }
+
+    const panelNode: IRPlot = {
+      ...node,
+      coordinate: facet.coordinate,
+      view: undefined,
+      marks: node.marks,
+      guides: panelFrameGuides,
+    };
+
+    return {
+      panel,
+      panelAxisGuides,
+      panelFrameGuides,
+      panelDataView: panelResult.panelDataView,
+      panelMarkDataViews,
+      roleMarkDataViews,
+      panelNode,
+    };
+  });
+
   const buildPanelFrames = (): Array<PreparedFacetPanel> =>
-    panels.map((panel, panelIndex) => {
-      const effectivePolicy = mergeArrangementPolicy(viewPolicy, panel.facet);
-      const panelAxisGuides = facetGuides.filter(guide =>
-        shouldKeepOuterSharedAxisForPanel(guide, panel, effectivePolicy, metrics.maxRowIndex),
-      );
-      const panelFrameGuides = panelAxisGuides.filter(guide => doesAxisConsumeFacetPanelLayout(guide, effectivePolicy));
-      const panelResult = panelMarkResults[panelIndex];
-      const panelDataView = panelResult.panelDataView;
-      const panelMarkDataViews = panelResult.markResults
-        .flatMap(markResult => (markResult === undefined ? [] : [markResult.markDataView]))
-        .filter(view => doesItemMatchFacet(view.mark, panel.facet));
-      const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
+    preparedPanelInputs.map(panelInput => ({
+      ...panelInput,
+      frameResolution: convergeFacetFrame(runtime, panelInput, panelSize, {
+        panelLayout: facetLayout,
+        sharedFacetViews: sharedFacetMarkDataViews,
+      }),
+    }));
 
-      for (const [role, sharing] of Object.entries(effectivePolicy?.scale ?? {})) {
-        if (sharing === 'independent') roleMarkDataViews[role] = panelMarkDataViews;
-      }
-
-      const panelNode: IRPlot = {
-        ...node,
-        coordinate: panel.facet.coordinate,
-        view: undefined,
-        marks: panelMarkDataViews.map(view => view.mark),
-        guides: panelFrameGuides,
-      };
-      const panelLayout: ViewLayout | undefined = mergeArrangementLayout(viewLayout, panel.facet);
-      const frameResolution = convergeFacetFrame(
-        input,
-        panel.id,
-        panelNode,
-        { width: metrics.panelWidth, height: metrics.panelHeight },
-        {
-          panelDataView,
-          panelMarkDataViews,
-          panelFrameGuides,
-          panelLayout,
-          roleMarkDataViews,
-          sharedFacetViews: sharedViewsByFacet.get(panel.facet),
-        },
-      );
-
-      return {
-        panel,
-        panelAxisGuides,
-        panelFrameGuides,
-        panelMarkDataViews,
-        panelNode,
-        panelLayout,
-        frameResolution,
-      };
-    });
-
-  let preparedPanels = warningCollector.runMuted(() => buildPanelFrames());
+  let preparedPanels = buildPanelFrames();
   if (markPadding !== undefined) {
     let stable = false;
 
     for (let pass = 0; pass < 12; pass += 1) {
-      if (warningCollector.runMuted(() => markPadding.finishLayout())) {
+      if (markPadding.finishLayout()) {
         stable = true;
         break;
       }
       markPadding.beginLayout();
-      preparedPanels = warningCollector.runMuted(() => buildPanelFrames());
+      preparedPanels = buildPanelFrames();
     }
 
     if (!stable) throw new RetikzPlotError('mark domainPadding facet layout did not converge');
   }
 
   const compiledPanels = preparedPanels.map(prepared =>
-    compileFacetPanel(input, prepared, {
+    compileFacetPanel(runtime, prepared, {
       metrics,
+      effectivePolicy,
+      panelLayout: facetLayout,
       facetGuides,
       explicitFacetGuides,
     }),
   );
 
-  const legends = compileRootLegends(
-    metrics.facetArea,
-    sharedFacetMarkDataViews.filter(view => facets.some(facet => doesItemMatchFacet(view.mark, facet))),
-  );
+  const legends = compileRootLegends(runtime, metrics.facetArea, sharedFacetMarkDataViews);
 
   const facetContentWidth = metrics.rowLabelWidth + metrics.maxColumnIndex * metrics.panelStrideX + metrics.panelWidth;
   const facetContentHeight =
     metrics.maxRowIndex * metrics.panelStrideY + metrics.panelHeight + metrics.columnLabelHeight;
 
   return {
-    panels: compiledPanels,
-    headers,
-    facetArea: metrics.facetArea,
-    contentSize: { width: facetContentWidth, height: facetContentHeight },
+    facetPlan: {
+      panels: compiledPanels,
+      headers,
+      facetArea: metrics.facetArea,
+      contentSize: { width: facetContentWidth, height: facetContentHeight },
+    },
     legends,
     markDataViews: sharedFacetMarkDataViews,
     ...(markLineages === undefined ? {} : { markLineages }),

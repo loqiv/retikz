@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import type { WithRequiredProperties } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -79,10 +80,14 @@ export type GridGroup = CanonicalLayoutContainerBox &
   };
 
 /** 只保留求解需要的配置，防止数值事实留住子项回调 */
-export const resolveGridGroup = (source: GridBox, items: ReadonlyArray<Omit<IRGridLayoutItem, 'child'>>): GridGroup => {
+export const resolveGridGroup = (
+  source: GridBox,
+  items: ReadonlyArray<Omit<IRGridLayoutItem, 'child'>>,
+  spacing?: ResolvedSpacingScale,
+): GridGroup => {
   const gap = source.gap ?? DEFAULT_GRID_GAP;
   return {
-    ...resolveLayoutContainerBox(source),
+    ...resolveLayoutContainerBox(source, spacing),
     columns: source.columns,
     rows: source.rows ?? [...DEFAULT_GRID_ROWS],
     implicitColumn: source.implicitColumn ?? DEFAULT_GRID_IMPLICIT_COLUMN,
@@ -99,7 +104,7 @@ export const resolveGridGroup = (source: GridBox, items: ReadonlyArray<Omit<IRGr
       kind: item.kind,
       justifySelf: item.justifySelf,
       alignSelf: item.alignSelf,
-      margin: resolveLayoutItemMargin(item.margin),
+      margin: resolveLayoutItemMargin(item.margin, spacing),
       column: resolveGridPlacement(item.column),
       row: resolveGridPlacement(item.row),
     })),

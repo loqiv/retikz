@@ -15,7 +15,7 @@ export type CircleEllipseLoweringFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** Circle / Ellipse 两条输入分支收敛到 Core Path + Step 的流程 */

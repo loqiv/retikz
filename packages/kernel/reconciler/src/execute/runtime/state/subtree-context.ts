@@ -7,9 +7,9 @@ export type ProvidedInputs = CompositeInputScope & {
 };
 
 /** 仅在进入提供值的分支时创建环境节点 */
-export type ContextBindings = { values: ReadonlyMap<object, unknown>; parent?: ContextBindings };
+export type ContextBindings = Readonly<{ values: ReadonlyMap<object, unknown>; parent?: ContextBindings }>;
 export type ContextObserver = (key: object, binding: ContextBindings | undefined) => void;
-export type ContextEnvironment = { bindings?: ContextBindings; observe?: ContextObserver };
+export type ContextEnvironment = Readonly<{ bindings?: ContextBindings; observe?: ContextObserver }>;
 
 export const enterContext = (
   parent?: ContextEnvironment,

@@ -1171,7 +1171,7 @@ describe('Static 模式独占优化', () => {
     expect(patterns[1].attrs.patternTransform).toBeUndefined();
   });
 
-  it('安全主字体提升：覆盖平票、显式 defaultFontFamily、根 A/块 B/行 A、动画/截帧后去重、inherit/unset 与资源内文本', () => {
+  it('安全主字体提升：覆盖平票、根 A/块 B/行 A、动画/截帧后去重、inherit/unset 与资源内文本', () => {
     // 1. 平票按首次出现顺序决胜 + 根 A / 块 B / 行 A 保留 <tspan font-family="A">
     const tieScene = sceneOf([
       textOf({ fontFamily: 'FontA' }),
@@ -1229,18 +1229,7 @@ describe('Static 模式独占优化', () => {
       expect(collectByTag(animDoc, 'text').every(t => t.attrs['font-family'] === undefined)).toBe(true);
     }
 
-    // 3. 显式 defaultFontFamily 优先，不被最高频覆盖
-    const explicitDoc = buildSvgDocument(tieScene, {
-      idPrefix: 'ft-exp',
-      mode: SvgOutputMode.Static,
-      defaultFontFamily: 'FontB',
-    });
-    expect(explicitDoc.attrs['font-family']).toBe('FontB');
-    const explicitTexts = collectByTag(explicitDoc, 'text');
-    expect(explicitTexts[0].attrs['font-family']).toBe('FontA');
-    expect(explicitTexts[1].attrs['font-family']).toBeUndefined();
-
-    // 4. 主树存在未指定字体、CSS 全局关键字（inherit / unset）或动态 CSS 变量字体（var / VAR）时放弃自动提升
+    // 3. 主树存在未指定字体、CSS 全局关键字（inherit / unset）或动态 CSS 变量字体（var / VAR）时放弃自动提升
     for (const blockingFont of [undefined, 'inherit', 'unset', 'var(--missing)', 'VAR(--missing)'] as const) {
       const blocked = sceneOf([
         textOf({ fontFamily: 'FontA' }),

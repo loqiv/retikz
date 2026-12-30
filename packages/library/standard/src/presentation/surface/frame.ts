@@ -1,5 +1,5 @@
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type { IRClip, IRPath, LayoutAxisProposal, LayoutProposal } from '@retikz/core';
+import type { IRClip, IRPath, LayoutAxisProposal, LayoutProposal, ResolvedSpacingScale } from '@retikz/core';
 import { LayoutOverflow } from '@retikz/layout';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
@@ -76,8 +76,11 @@ export const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: num
  * @returns 扣除内边距后的双轴约束
  * @throws 当精确尺寸或上限不能容纳内边距时抛出面板错误
  */
-export const calculateSurfaceContentProposal = (frame: InputSurfaceFrame, proposal: LayoutProposal): LayoutProposal =>
-  childProposal(resolveSurfaceFrame(frame).padding, proposal);
+export const calculateSurfaceContentProposal = (
+  frame: InputSurfaceFrame,
+  proposal: LayoutProposal,
+  spacing?: ResolvedSpacingScale,
+): LayoutProposal => childProposal(resolveSurfaceFrame(frame, spacing).padding, proposal);
 
 /** 仅依赖已选内容的原点与槽尺寸，溢出不反向放大外框 */
 export const positionSurfaceContent = (
@@ -124,8 +127,9 @@ export const layoutSurfaceFrame = (
   frame: InputSurfaceFrame,
   proposal: LayoutProposal,
   content: Readonly<{ allocationBounds: Readonly<BoundsRect>; slotSize: Readonly<{ width: number; height: number }> }>,
+  spacing?: ResolvedSpacingScale,
 ): SurfaceFrame => {
-  const resolved = resolveSurfaceFrame(frame);
+  const resolved = resolveSurfaceFrame(frame, spacing);
   childProposal(resolved.padding, proposal);
   return positionSurfaceContent({ ...frame, ...resolved }, proposal, content.allocationBounds, content.slotSize);
 };

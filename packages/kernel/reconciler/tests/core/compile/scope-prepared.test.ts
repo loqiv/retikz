@@ -8,10 +8,10 @@ import {
   resolveScope,
   resolveScopeInheritance,
 } from '../../../../core/src';
-import { createSharedCompileContext } from '../../../src/execute';
+import { buildSharedCompileEnv } from '../../../src/execute';
 
 const fixture = () => {
-  const shared = createSharedCompileContext();
+  const shared = buildSharedCompileEnv();
   const registry = createClipRegistry(shared.layout.round);
   const lookupReference = vi.fn(() => ({
     state: 'resolved' as const,
@@ -30,8 +30,7 @@ const fixture = () => {
   const resolve = (input: IRScope) =>
     resolveScope(input, {
       ...shared.registries,
-      nodeDistance: 10,
-      parent: resolveScopeInheritance({}, shared.registries.themeRegistry),
+      parent: resolveScopeInheritance({ defaults: { position: { distance: 10 } } }),
       irPath: [],
     });
   const source: IRScope = {

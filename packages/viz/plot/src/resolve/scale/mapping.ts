@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import {
   BuiltinDataScale,
   coerceTimestamp,
@@ -375,7 +376,7 @@ export const resolveColorMapping = (
   }
 
   const validRangeColors = new Set<string>();
-  const rangeColors: Array<string> = [];
+  const rangeColors: Array<CssColorValue> = [];
   for (const value of mapping.range) {
     if (!isValidCssColor(value)) throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     validRangeColors.add(value);
@@ -383,21 +384,23 @@ export const resolveColorMapping = (
   }
   const thresholds = mapping.thresholds;
   const categories = legend === 'categories';
-  const convert = (value: IRDataScalarValue | undefined): string | undefined => {
+  const convert = (value: IRDataScalarValue | undefined): CssColorValue | undefined => {
     if (value === undefined) return undefined;
     const mapped = mapping.map(value);
     if (mapped === undefined) return undefined;
     if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && !isValidCssColor(mapped)))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
-    return isBuiltinGradientDataScale(operation.type) && /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
-      ? formatHexColor(mapped)
-      : mapped;
+    return (
+      isBuiltinGradientDataScale(operation.type) && /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
+        ? formatHexColor(mapped)
+        : mapped
+    ) as CssColorValue;
   };
   return {
     map: value => convert(builtin && !ordinal ? toNumber(value) : parseScaleScalar(value)),
     legendForm: legend === 'continuous' ? LegendForm.Ramp : LegendForm.Swatch,
     domain: legend === 'bins' ? [] : mapping.domain,
-    range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? ''),
+    range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? rangeColors[0]),
     thresholds: thresholds === undefined ? undefined : [...thresholds],
     scaleType: operation.type,
   };

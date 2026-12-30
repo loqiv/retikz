@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Layout, Path, Step } from '@retikz/react';
 
 /** 图形参数 */
@@ -6,7 +7,7 @@ export type ShadowPathPreviewValues = {
   offsetX: number;
   offsetY: number;
   blur: number;
-  color: string;
+  color: CssColorValue;
   opacity: number;
 };
 

@@ -3,12 +3,12 @@ import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, PlotWarning } from '../../contract';
-import type { MarkDataView, MarkLabelChannelEvaluators, PlotWarningReporter } from '../../resolve';
+import type { MarkChannelResolution, MarkDataView, PlotWarningReporter } from '../../resolve';
 import type { PlotMark } from '../../schemas';
 import type { CompiledPlotPlan, PlotCompileDefinitions, PlotCompileOptions } from '../compile';
 import type { MarkProvenance } from '../provenance';
 import type { AnchorRegistry, MarkTargetResolution } from './anchors';
-import type { AnyMarkLowerDefinition } from './mark/contract';
+import type { AnyMarkLowerDefinition, ValidatedMarkLower } from './mark/contract';
 
 /** Plot 运行时完整扩展定义集合（扩展纯编译定义，在下沉层新增 `markLowers`） */
 export type PlotDefinitions = PlotCompileDefinitions & {
@@ -139,8 +139,10 @@ export type CoreMarkLoweringContext = Readonly<{
   targets?: MarkTargetResolution;
   /** 已合并的内置与外部 Mark 下沉器注册表 */
   markLowerRegistry?: ReadonlyMap<string, AnyMarkLowerDefinition>;
-  /** 按原始标签索引分组的附属标签通道求值器（内置与自定义共用） */
-  labelEvaluators?: MarkLabelChannelEvaluators;
+  /** 已通过声明级校验的当前图元下沉定义与参数（省略时按 `markLowerRegistry` 现场查找校验） */
+  resolvedMarkLower?: ValidatedMarkLower;
+  /** 当前图元的完整通道解析结果（提供标签通道求值器、字段名与文本诊断绑定） */
+  channelResolution?: MarkChannelResolution;
   /** 当前图元的运行期数据异常诊断上报器 */
   diagnostics?: PlotWarningReporter;
   /** 当前作用域外层容器（根 / 分面面板）继承的元数据 */

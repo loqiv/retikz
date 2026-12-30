@@ -1,25 +1,24 @@
 ---
 title: Implementation
-description: Explain Layout's implicit root scope, automatic viewport, display sizing, and theme overlays
+description: Explain Layout's scene-wide theme defaults, automatic viewport, display sizing, and theme overlays
 ---
 
-Read [Usage](/kernel/components/layout/usage) first. This page answers separate questions behind Layout's properties: when an extra Scope appears, how the viewport is chosen, and how drawing configuration relates to presentation. Each section stands on its own.
+Read [Usage](/kernel/components/layout/usage) first. This page answers separate questions behind Layout's properties: how scene-wide defaults cascade through `theme.defaults`, how the viewport is chosen, and how drawing configuration relates to presentation. Each section stands on its own.
 
-## Implicit root scope
+## Scene-wide defaults
 
-When applying shared styling to a set of children, `rootScope` does not introduce another styling system. Layout conditionally wraps JSX children in an ordinary Scope, reusing its inheritance and override rules.
+Shared styling across a whole drawing no longer requires an extra implicit root Scope. Scene-level `theme.defaults` (written `<Layout theme={{ defaults }}>` in React) is resolved directly as part of the theme and shares the same `StyleDefaults` contract and cascade rules as local `Scope.defaults`.
 
-Compare the two identical sets of nodes below: A has no fill of its own; B explicitly selects orange. The left side supplies blue through `rootScope.defaults.node.style.fill`; the right side puts the same `defaults` on an explicit Scope. The dashed frames identify the wrappers; they are not borders automatically drawn by Scope.
+Compare the two identical sets of nodes below: A has no fill of its own; B explicitly selects orange. The left side supplies blue through `theme.defaults.node.style.fill`; the right side puts the same `defaults` on an explicit Scope. The dashed frames identify where the defaults come from; they are not borders automatically drawn by Scope.
 
 <ComponentPreview files="layout-root-scope" mode="simple" type="illustration" />
 
-On both sides, A inherits blue and B stays orange. **defaults** supplies values that descendants have not set explicitly; it does not forcibly rewrite node properties. `rootScope.defaults.style` supplies general drawing styles such as `fill / stroke / opacity`. The figure uses `dodgerblue` and `darkorange` with translucent fills to keep the node text legible.
+On both sides, A inherits blue and B stays orange. **defaults** supplies values that descendants have not set explicitly; it does not forcibly rewrite node properties. `defaults.style` supplies shared drawing styles such as `fill / stroke / opacity`, while `defaults.node` and `defaults.path` override the node and path channels. The figure uses `dodgerblue` and `darkorange` with translucent fills to keep the node text legible.
 
-Layout leaves the children unchanged when `rootScope.defaults` is omitted. Providing `defaults` creates an ordinary Scope, even for `{}` or `{ reset: false }`. React does not inspect its contents.
+- **One contract, two layers**: `theme.defaults` (built-in defaults → external theme → inline overrides) establishes the scene-wide baseline, and `Scope.defaults` layers on top. When an inner Scope sets `defaults.reset`, it clears only accumulated Scope overrides and falls back to `theme.defaults`.
+- **Consistent with `ir` input**: Both JSX `children` and persisted `ir` use top-level `theme.defaults` for scene-wide defaults; Layout never wraps children in a synthetic Scope.
 
-- **ir supplied**: use the complete child structure described by IR, without JSX children or a `rootScope` prop. Change the IR itself to change its scopes; host CSS `style` remains applicable.
-
-**The synthetic Scope is not a local namespace.** `rootScope` only accepts `defaults`. Use an explicit Scope inside the drawing for `localNamespace`; see [Scope usage](/kernel/components/scope/usage) for naming and references.
+Use an explicit Scope inside the drawing whenever you need `localNamespace`, local transforms, or clipping; see [Scope usage](/kernel/components/scope/usage).
 
 ## Automatic viewport
 
@@ -88,21 +87,21 @@ Read the following figure from top to bottom in override order. ThemeProvider su
 
 <ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-In the final theme, `name: 'clean'` comes from Provider, while `mode: 'light'` comes from Layout. If the input scene supplies a theme, it overrides Provider first, before Layout applies its own overrides. Merging runs through <ApiSourceLink label="mergeThemeOverlays" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={23}>`mergeThemeOverlays`</ApiSourceLink>, writing only supplied fields at each layer; nested ThemeProviders reuse this rule.
+In the final theme, `name: 'clean'` comes from Provider, while `mode: 'light'` comes from Layout. If the input scene supplies a theme, it overrides Provider first, before Layout applies its own overrides. Merging runs through <ApiSourceLink label="mergeThemes" path="packages/kernel/core/src/resolve/theme.ts" startLine={127}>`mergeThemes`</ApiSourceLink>, writing only supplied fields at each layer; nested ThemeProviders reuse this rule.
 
-Merging a theme and setting drawing styles are separate operations. A **Composite** accepts a high-level description and expands it into basic drawing elements; it can consume a theme to generate element styles. `theme`, `rootScope`, and host `style` target the following places, rather than forming three priority levels of one object:
+Merging a theme and styling the host container are separate concerns. `theme` carries both global abstract tokens (`tokens` / `dark`) and scene-wide primitive defaults (`defaults`), merged recursively across `ThemeProvider`, `ir.theme`, and `<Layout theme>`, whereas host `style` targets page CSS on the outer SVG or Canvas:
 
-| Configuration        | Applied to                             | Controls                                       |
-| -------------------- | -------------------------------------- | ---------------------------------------------- |
-| `theme`              | Input scene and theme-aware Composites | Theme and light/dark mode                      |
-| `rootScope.defaults` | Root scope of JSX children             | Drawing styles and element defaults            |
-| `style`              | SVG / Canvas host                      | Page CSS, such as background and maximum width |
+| Configuration    | Applied to                              | Controls                                                                |
+| ---------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `theme`          | Input scene, all primitives, Composites | Theme name, light/dark mode, abstract tokens, and scene-wide defaults   |
+| `Scope.defaults` | Subtree inside an explicit Scope        | Local shared styles, channel defaults, and Scope-chain `reset` barriers |
+| `style`          | SVG / Canvas host                       | Page CSS, such as background and maximum width                          |
 
-Layout writes the theme into the input scene for later processing. It does not directly turn the selected theme into every ordinary Node's fill. Use a node property or `rootScope` to set its fill; use host `style={{ maxWidth: '100%' }}` to constrain the drawing's maximum page width.
+Layout writes the merged theme into the input scene for Core resolution: built-in defaults are token-driven (adapting to `light` and `dark` modes) and can be overridden via `theme.defaults`, `Scope.defaults`, or individual primitives; use host `style={{ maxWidth: '100%' }}` to constrain the drawing's maximum page width.
 
 Two further boundaries affect final colors:
 
-- **Composites still obey scope overrides**: an emitted Node with an explicit orange fill overrides the root Scope's blue default. Without a fill of its own, the emitted Node inherits blue, just like A and B in the first section.
+- **Composites still obey scope overrides**: an emitted Node with an explicit orange fill overrides a blue default from `theme.defaults` or an enclosing Scope. Without a fill of its own, the emitted Node inherits the outer default, just like A and B in the first section.
 - **Light/dark mode can participate in color calculation**: with numeric colors (a `0..1` fraction blending `style.color` onto white in light mode or black in dark mode; see [Node styling and stacking](/kernel/components/node/usage#styling-and-stacking)), `mode` affects resolution. Explicit string colors such as `'darkorange'` retain their values. Changing the theme is not a blanket replacement of all element styles.
 
 ## Further reading

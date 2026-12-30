@@ -4,7 +4,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={87}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={18}>MapProps</ApiSourceLink>
+#### <ApiSourceLink label={"Map"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={87}>Map</ApiSourceLink> / <ApiSourceLink label={"MapProps"} path={"packages/library/standard-react/src/collection/map/Map.tsx"} startLine={17}>MapProps</ApiSourceLink>
 
 **Common members**
 
@@ -23,7 +23,6 @@
 | `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `position?`       | `IRScopePosition`                                                                                                                             | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRMap['transforms']`                                                                                                                         | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
@@ -307,7 +306,6 @@ export type MapValueProps = CellMarkerProps;
 | `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `position?`       | `IRScopePosition`                                                                                                                             | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRMap['transforms']`                                                                                                                         | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
 
@@ -405,7 +403,7 @@ export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={95}>IRMap</ApiSourceLink>
+#### <ApiSourceLink label={"IRMap"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={93}>IRMap</ApiSourceLink>
 
 **Common members**
 
@@ -425,7 +423,6 @@ export declare const mapInputEmbedAdapter: InputEmbedAdapter<InputMap>;
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
 | `namespace`       | `"standard"`                                                                                                                                  | —       | Composite namespace for Standard drawing capabilities.                                                                                          |
 | `position?`       | `IRScopePosition`                                                                                                                             | —       | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                      |
 | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —       | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `type`            | `"map"`                                                                                                                                       | —       | Composite type for the map presentation.                                                                                                        |
 | `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
@@ -518,13 +515,13 @@ export type IRMap = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={57}>MapSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MapSchema"} path={"packages/library/standard/src/collection/map/schema.ts"} startLine={55}>MapSchema</ApiSourceLink>
 
 <ZodSchema name="MapSchema" expandNested />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={19}>mapDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"mapDefinition"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={20}>mapDefinition</ApiSourceLink>
 
 ```ts
 export const mapDefinition = defineComposite({
@@ -537,13 +534,13 @@ export const mapDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={40}>mapProvider</ApiSourceLink>
+#### <ApiSourceLink label={"mapProvider"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={41}>mapProvider</ApiSourceLink>
 
 ```ts
 export declare const mapProvider: CoreDependencyProvider;
 ```
 
-#### <ApiSourceLink label={"mapProviderContribution"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={47}>mapProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"mapProviderContribution"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={48}>mapProviderContribution</ApiSourceLink>
 
 Complete provider contribution for Map, bundling its provider and required transitive dependencies.
 
@@ -553,7 +550,7 @@ export declare const mapProviderContribution: CoreProviderContribution;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={33}>createMap</ApiSourceLink>
+#### <ApiSourceLink label={"createMap"} path={"packages/library/standard/src/collection/map/composite.ts"} startLine={34}>createMap</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

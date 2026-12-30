@@ -125,6 +125,24 @@ const buildLineCommands = (points: ReadonlyArray<Position>, closed = false): Arr
   return commands;
 };
 
+const buildCubicRunCommands = (
+  start: Position,
+  segments: ReadonlyArray<Readonly<{ control1: Position; control2: Position; to: Position }>>,
+  closed: boolean,
+): Array<PathCommand> => {
+  const commands: Array<PathCommand> = [{ kind: 'move', to: [start[0], start[1]] }];
+  for (const segment of segments) {
+    commands.push({
+      kind: 'cubic',
+      control1: segment.control1,
+      control2: segment.control2,
+      to: segment.to,
+    });
+  }
+  if (closed) commands.push({ kind: 'close' });
+  return commands;
+};
+
 const buildRunCommands = (
   run: Array<Position>,
   fit: 'smooth' | 'polyline',
@@ -140,17 +158,7 @@ const buildRunCommands = (
     const last = ring[ring.length - 1];
     const wrapped = [last, ...ring, ring[0], ring[1]];
     const segments = curve.catmullRomToCubic(wrapped, 1).slice(1, ring.length + 1);
-    const commands: Array<PathCommand> = [{ kind: 'move', to: [ring[0][0], ring[0][1]] }];
-    for (const segment of segments) {
-      commands.push({
-        kind: 'cubic',
-        control1: segment.control1,
-        control2: segment.control2,
-        to: segment.to,
-      });
-    }
-    commands.push({ kind: 'close' });
-    return commands;
+    return buildCubicRunCommands(ring[0], segments, true);
   }
 
   if (fit === 'polyline') return buildLineCommands(run, false);
@@ -166,16 +174,7 @@ const buildRunCommands = (
 
   const segments = curve.catmullRomToCubic(run, 1);
   if (segments.length === 0) return null;
-  const commands: Array<PathCommand> = [{ kind: 'move', to: [run[0][0], run[0][1]] }];
-  for (const segment of segments) {
-    commands.push({
-      kind: 'cubic',
-      control1: segment.control1,
-      control2: segment.control2,
-      to: segment.to,
-    });
-  }
-  return commands;
+  return buildCubicRunCommands(run[0], segments, false);
 };
 
 const sampleCurve = (

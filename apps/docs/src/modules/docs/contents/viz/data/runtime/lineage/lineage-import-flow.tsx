@@ -16,7 +16,7 @@ export type LineageImportFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 横向展示本地阶段旁路与外部阶段经前缀去重后共同进入净化与分发的完整链路 */

@@ -16,7 +16,7 @@ import {
   StrokeDashPatternSchema,
   StrokeWidthSchema,
 } from './stroke';
-import type { IRContextualColor, StrokeDashPattern } from './stroke';
+import type { IRContextualColor, IRStrokeWidth, StrokeDashPattern } from './stroke';
 
 export {
   ContextualColorSchema,
@@ -31,7 +31,7 @@ export {
   StrokeDashPatternSchema,
   StrokeWidthSchema,
 };
-export type { IRContextualColor, IRPaintValue, StrokeDashPattern };
+export type { IRContextualColor, IRPaintValue, IRStrokeWidth, StrokeDashPattern };
 
 /** 路径端点线帽与拐角连接样式 */
 const StrokeCapJoinSchema = strictObject({
@@ -46,7 +46,7 @@ const StrokeCapJoinSchema = strictObject({
 /** 图形主色配置 */
 export const GraphicColorSchema = strictObject({
   color: CssColorSchema.optional().describe(
-    'Master color for primary geometry. Stroke, fill, labels, and arrows may inherit it unless individually overridden.',
+    'Master color anchor for [0, 1] numeric tint weights and unset fallback colors (e.g. path stroke, arrows, marks, and labels); does not override fields already set by defaults.',
   ),
 });
 
@@ -63,7 +63,7 @@ export const GraphicFillSchema = strictObject({
 /** 图形描边样式配置 */
 export const GraphicStrokeSchema = strictObject({
   ...StrokeCapJoinSchema.shape,
-  strokeWidth: StrokeWidthSchema.optional().describe('Stroke width in user units.'),
+  strokeWidth: StrokeWidthSchema.optional().describe('Stroke width in user units or $stroke.thin|normal|thick token.'),
   dashPattern: StrokeDashPatternSchema.optional().describe(
     'Stroke dash pattern lengths in user units. Omitted fields mean solid line.',
   ),

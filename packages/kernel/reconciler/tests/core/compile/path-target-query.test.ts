@@ -99,7 +99,7 @@ it('在目标失败后保持成功的几何图形可用并报告当前字段', (
   });
 });
 
-it('使特定于主题的几何图形在派生上下文和回调所属模块之间保持分离', () => {
+it('使特定于作用域的几何图形在派生上下文和回调所属模块之间保持分离', () => {
   const positions: Array<ReadonlyArray<number>> = [];
   const geometry = defineComposite({
     namespace: 'test',
@@ -107,8 +107,8 @@ it('使特定于主题的几何图形在派生上下文和回调所属模块之�
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('geometry') }),
     prepare: source => source,
     layout: emptyFixtureLayout,
-    compose: (_node, _layout, context) => ({
-      children: [{ type: 'node', id: 'n', position: [context.theme.mode === 'dark' ? 80 : 20, 10] }],
+    compose: () => ({
+      children: [{ type: 'node', id: 'n', position: [20, 10], layout: { padding: 0, minimumSize: { height: 10 } } }],
     }),
   });
   const query = defineComposite({
@@ -117,10 +117,15 @@ it('使特定于主题的几何图形在派生上下文和回调所属模块之�
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('query') }),
     prepare: source => source,
     layout: (_node, request, context) => {
-      for (const next of [context, context.withTheme({ mode: 'dark' }), context]) {
+      const wide = context.withScope({ defaults: { node: { layout: { width: 120 } } } });
+      for (const [key, next] of [
+        ['base', context],
+        ['wide', wide],
+        ['base-2', context],
+      ] as const) {
         positions.push(
-          next.resolvePathTargets(resolvedResultOf(next, next.theme.mode, { namespace: 'test', type: 'geometry' }), {
-            source: { id: 'n' },
+          next.resolvePathTargets(resolvedResultOf(next, key, { namespace: 'test', type: 'geometry' }), {
+            source: { id: 'n', anchor: 'right' },
             points: [],
           }).source,
         );
@@ -458,15 +463,15 @@ it('查询根局部名称但不穿透后代私有命名空间', () => {
   });
 });
 
-it('派生主题查询保留原布局快照，查询后的结果仍可重放', () => {
+it('派生作用域查询保留原布局快照，查询后的结果仍可重放', () => {
   const geometry = defineComposite({
     namespace: 'test',
     type: 'geometry',
     schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('geometry') }),
     prepare: source => source,
     layout: emptyFixtureLayout,
-    compose: (_ir, _layout, context) => ({
-      children: [{ type: 'node', id: 'n', position: [context.theme.mode === 'dark' ? 80 : 20, 10] }],
+    compose: () => ({
+      children: [{ type: 'node', id: 'n', position: [20, 10], layout: { padding: 0, minimumSize: { height: 10 } } }],
     }),
   });
   const query = defineComposite({
@@ -476,10 +481,14 @@ it('派生主题查询保留原布局快照，查询后的结果仍可重放', (
     prepare: source => source,
     layout: (_ir, request, context) => {
       const compiled = resolvedResultOf(context, 'child:0', { namespace: 'test', type: 'geometry' });
-      const dark = context.withTheme({ mode: 'dark' });
-      expect(dark.resolvePathTargets(compiled, { source: { id: 'n' }, points: [] }).source).toEqual([20, 10]);
-      const updated = resolvedResultOf(dark, 'dark', { namespace: 'test', type: 'geometry' });
-      expect(context.resolvePathTargets(updated, { source: { id: 'n' }, points: [] }).source).toEqual([80, 10]);
+      const wide = context.withScope({ defaults: { node: { layout: { width: 120 } } } });
+      expect(wide.resolvePathTargets(compiled, { source: { id: 'n', anchor: 'right' }, points: [] }).source).toEqual([
+        20, 10,
+      ]);
+      const updated = resolvedResultOf(wide, 'wide', { namespace: 'test', type: 'geometry' });
+      expect(context.resolvePathTargets(updated, { source: { id: 'n', anchor: 'right' }, points: [] }).source).toEqual([
+        80, 10,
+      ]);
       return {
         kind: 'layout',
         layout: {

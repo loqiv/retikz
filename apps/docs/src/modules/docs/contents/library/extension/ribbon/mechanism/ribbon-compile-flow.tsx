@@ -16,7 +16,7 @@ export type RibbonCompileFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 Ribbon 从 Path 解析、选项归一化、双模式轮廓构建到统一输出与绘制的横向主链 */

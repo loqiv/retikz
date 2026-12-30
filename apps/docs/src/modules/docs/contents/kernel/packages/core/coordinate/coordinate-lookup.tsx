@@ -16,7 +16,7 @@ export type CoordinateLookupProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 lookupReference 按读取粒度校验就绪态以及未命中时的可恢复失败路径 */

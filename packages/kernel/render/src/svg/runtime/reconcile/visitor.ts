@@ -97,7 +97,7 @@ export class SvgMaterializeVisitor {
   }
 
   /** 返回绑定到指定 occurrence 身份的节点回调；无动画时返回 `undefined` 避免闭包分配 */
-  occurrenceNodeVisitor(identity: SceneIdentity): SvgDomNodeVisitor | undefined {
+  createOccurrenceNodeVisitor(identity: SceneIdentity): SvgDomNodeVisitor | undefined {
     if (!this.trackAnimations) return undefined;
     return (node, element) => this.recordOccurrenceNode(identity, node, element);
   }

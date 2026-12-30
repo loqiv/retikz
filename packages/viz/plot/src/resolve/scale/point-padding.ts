@@ -1,3 +1,4 @@
+import type { ResolvedSpacingScale } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 
 import { getChannelScale } from '../../contract';
@@ -45,6 +46,7 @@ export const resolvePointPadding = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   { screenAxis, increasing, continuous }: { screenAxis?: 'x' | 'y'; increasing: boolean; continuous: boolean },
   maximumRadius?: (view: MarkDataView) => number,
+  spacingScale?: ResolvedSpacingScale,
 ): PointPaddingResolution => {
   const isCartesianAxis = screenAxis !== undefined;
   const result: PointPaddingResolution = { minimum: { lower: 0, upper: 0 }, points: [] };
@@ -63,7 +65,7 @@ export const resolvePointPadding = (
         `mark "${view.mark.id ?? view.markIndex}" directional clearance requires Cartesian coordinates`,
       );
     }
-    const spacing = resolveBoxSpacing(authored, 0);
+    const spacing = resolveBoxSpacing(authored, 0, spacingScale);
     const start = screenAxis === 'y' ? spacing.top : spacing.left;
     const end = screenAxis === 'y' ? spacing.bottom : spacing.right;
     const clearance = { lower: increasing ? start : end, upper: increasing ? end : start };

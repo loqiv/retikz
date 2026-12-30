@@ -1,58 +1,15 @@
-import type {
-  CompileOccurrenceLocator,
-  CompositeOutputChild,
-  CompositeCompileScopeProperties,
-  CompositeOutputPatch,
-  IRScope,
-  IRScopeProperties,
-} from '@retikz/core';
+import type { CompositeOutputChild, CompositeOutputPatch } from '@retikz/core';
 import { createContractViolationError } from '@retikz/core';
 
-import type {
-  CompositeCompileOwner,
-  CompositeCompileState,
-  CompositeReplayDeclaration,
-  CompositeReplayWrapper,
-  ProvidedInputs,
-} from '../../runtime';
+import type { CompositeCompileOwner, CompositeCompileState } from '../../runtime';
 import { readCompositeChild } from './handle';
 import { applyOutputPatches, opaqueDescendantIds, packOutputList } from './output-list';
 import type { CompositeOutputList, Declaration } from './output-list';
 
 const eligiblePages = new WeakMap<Array<Declaration>, boolean>();
 
-/** 物化复合组件声明页所需的宿主操作集合 */
-export type CompositeMaterializeOperations = Readonly<{
-  /** 记录或清除当前出现位置的子项稳定键 */
-  identify?: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
-  /** 构造不分页的复合作用域输出节点 */
-  scope: (
-    props: CompositeCompileScopeProperties,
-    children: ReadonlyArray<CompositeOutputChild>,
-  ) => CompositeOutputChild;
-  /** 构造携带分页子项列表的复合作用域输出节点 */
-  pagedScope: (
-    props: CompositeCompileScopeProperties,
-    children: CompositeOutputList,
-    occurrence: CompileOccurrenceLocator,
-  ) => CompositeOutputChild;
-  /** 构造带出现位置与可选上下文供给的 IR 作用域节点 */
-  irScope: (
-    props: IRScopeProperties,
-    children: CompositeOutputList,
-    occurrence: CompileOccurrenceLocator,
-    provided?: ReadonlyMap<object, unknown>,
-  ) => IRScope;
-  /** 将提供的上下文输入绑定为可执行的输出子节点 */
-  bind: (inputs: ProvidedInputs) => CompositeOutputChild;
-  /** 重放试算阶段保留的子节点结果并应用可选包装 */
-  replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
-  /** 当前轮次新建的重放声明到输出子节点的映射表 */
-  freshReplays: WeakMap<Declaration, CompositeOutputChild>;
-}>;
-
 /** 只跨轮复用封闭的基本图元页；延迟 Path、嵌套作者及试算仍走原依赖通路 */
-export const cacheablePage = (page: Array<Declaration>): boolean => {
+export const canCachePage = (page: Array<Declaration>): boolean => {
   const prior = eligiblePages.get(page);
   if (prior !== undefined) return prior;
   const basic = (item: Declaration) =>
@@ -212,38 +169,4 @@ export const createCompositeDeclarations = (
       return !owner.keys && !needsMaterialization;
     },
   };
-};
-
-/** 仅物化当前执行页并登记子项稳定键（同级重复键清除身份）；替换地址与本轮诊断位置分别传递 */
-export const materializeCompositeDeclaration = (
-  item: Declaration,
-  occurrence: CompileOccurrenceLocator,
-  operations: CompositeMaterializeOperations,
-  duplicates?: ReadonlySet<string>,
-): CompositeOutputChild => {
-  const index = occurrence.expansionPath.at(-1)?.index;
-  if (duplicates?.has(item.key ?? String(index))) operations.identify?.(occurrence, null);
-  else if (item.key !== undefined) operations.identify?.(occurrence, item.key);
-  const value = item.value;
-  switch (value.kind) {
-    case 'ir':
-      return value.child;
-    case 'irScope':
-      return operations.irScope(value.props, value.children, occurrence, value.provided);
-    case 'bound':
-      return operations.bind(value.inputs);
-    case 'replay':
-      return operations.freshReplays.get(item) ?? operations.replay(value.probe, value.wrapper);
-  }
-  if (value.children.pages.length > 1) return operations.pagedScope(value.props, value.children, occurrence);
-  const children: Array<CompositeOutputChild> = [];
-  for (const page of value.children.pages)
-    for (const child of page) {
-      const position = {
-        sourcePath: occurrence.sourcePath,
-        expansionPath: [...occurrence.expansionPath, { kind: 'scopeChild' as const, index: children.length }],
-      };
-      children.push(materializeCompositeDeclaration(child, position, operations, value.children.duplicates));
-    }
-  return operations.scope(value.props, children);
 };

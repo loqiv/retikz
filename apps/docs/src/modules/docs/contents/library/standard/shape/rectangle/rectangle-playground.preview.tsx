@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import { Draw, Layout } from '@retikz/react';
 import { Rectangle } from '@retikz/standard-react/shape';
 
@@ -6,8 +7,8 @@ export type RectanglePlaygroundPreviewValues = {
   width: number;
   height: number;
   cornerRadius: number;
-  fill: string;
-  stroke: string;
+  fill: CssColorValue;
+  stroke: CssColorValue;
   strokeWidth: number;
 };
 

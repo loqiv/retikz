@@ -1,4 +1,5 @@
 import type {
+  CssColorValue,
   IRChild,
   IRGraphicStyle,
   IRNode,
@@ -160,7 +161,7 @@ export type MarkLowerContext<TMarkType extends PlotMark = PlotMark, TParams = Ra
   /** 来自 `mark.lower.params`（或经 `parseParams` 校验收窄后）的只读参数 */
   params: TParams;
   /** 当前图层未绑定颜色时的默认系列色 */
-  defaultColor?: string;
+  defaultColor?: CssColorValue;
   /** 解析期确定的未编码共享静态样式默认值 */
   scopeStyle?: IRGraphicStyle;
   /** 按编译项或分段索引懒求值主通道（自动绑定该项精确诊断行游标） */
@@ -490,3 +491,9 @@ export function defineMarkLower(
     patch: fallbackPatch,
   } as PatchMarkLowerDefinition;
 }
+
+/** 通过声明校验的单个图元下沉定义与原始参数 */
+export type ValidatedMarkLower = Readonly<{
+  definition: AnyMarkLowerDefinition;
+  params: Readonly<JsonObject> | undefined;
+}>;

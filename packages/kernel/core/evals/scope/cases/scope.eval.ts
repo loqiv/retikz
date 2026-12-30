@@ -7,7 +7,7 @@ import type { CoreEvalCase } from '../../create-suite';
 export const cases: Array<CoreEvalCase<input<typeof ScopeSchema>>> = [
   {
     id: 'G001',
-    task: '空组 g 开启局部命名空间，绘制层级 -2，元数据保留 source 为 demo，只将主题模式切为暗色。',
+    task: '空组 g 开启局部命名空间，绘制层级 -2，元数据保留 source 为 demo。',
     expected: {
       type: 'scope',
       children: [],
@@ -16,9 +16,6 @@ export const cases: Array<CoreEvalCase<input<typeof ScopeSchema>>> = [
       zIndex: -2,
       meta: {
         source: 'demo',
-      },
-      theme: {
-        mode: 'dark',
       },
     },
   },
@@ -324,12 +321,9 @@ export const cases: Array<CoreEvalCase<input<typeof ScopeSchema>>> = [
   },
   {
     id: 'G017',
-    task: '作用域内只有 plot 域的 dots 组合对象，保留 values 为 [1,2]。本组切换主题名 paper，继承模式。',
+    task: '作用域内只有 plot 域的 dots 组合对象，保留 values 为 [1,2]。',
     expected: {
       type: 'scope',
-      theme: {
-        name: 'paper',
-      },
       children: [
         {
           type: 'dots',

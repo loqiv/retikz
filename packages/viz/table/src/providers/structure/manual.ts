@@ -1,5 +1,6 @@
+import type { TableStructureDefinition } from '../../contract';
 import { defineTableStructure } from '../../contract';
-import type { IRManualTableCell, IRTableCellPayload } from '../../schemas';
+import type { IRManualTableCell, IRManualTableStructure, IRTableCellPayload } from '../../schemas';
 import {
   ManualTableStructureSchema,
   TableCellLocation,
@@ -26,7 +27,7 @@ const payloadOf = (cell: IRManualTableCell): IRTableCellPayload => {
 };
 
 /** 生成显式编写表格结构的能力定义 */
-export const MANUAL_TABLE_STRUCTURE = defineTableStructure({
+export const MANUAL_TABLE_STRUCTURE: TableStructureDefinition<IRManualTableStructure> = defineTableStructure({
   kind: TableStructureKind.Manual,
   schema: ManualTableStructureSchema,
   build: spec => {

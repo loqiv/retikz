@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getDefaultCoreThemeTokens } from '../../src/providers/theme';
 import {
   mergeGraphicStyle,
   mergeNodeStyle,
@@ -8,7 +9,6 @@ import {
   resolveDropShadow,
   mergeScopeDefaults,
 } from '../../src/resolve/style';
-import { SHADOW_PRESETS } from '../../src/resolve/style';
 import type { IRPathBase, IRScopeDefaults } from '../../src/schemas';
 import { NodeSchema, PathLabelSchema, PathSchema } from '../../src/schemas';
 
@@ -23,7 +23,7 @@ const pathOf = (properties: Partial<IRPathBase> = {}): IRPathBase =>
   });
 
 describe('Scope 有效默认值', () => {
-  it('按层合并共同样式与通道样式，实例主色在继承完成后展开', () => {
+  it('按层合并共同样式与通道样式，节点主色不再覆写显式/默认通道字段', () => {
     const parent = mergeScopeDefaults({
       style: { color: 'red' },
       node: { style: { stroke: 'blue', opacity: 0.8 } },
@@ -37,16 +37,18 @@ describe('Scope 有效默认值', () => {
       parent,
     );
     const node = mergeNodeStyle({ type: 'node', position: [0, 0], style: { color: 'gold' } }, child);
-    expect(node.style).toMatchObject({ stroke: 'green', opacity: { overall: 0 }, fill: 'gold', textColor: 'gold' });
+    expect(node.style).toMatchObject({ color: 'gold', stroke: 'green', opacity: { overall: 0 } });
+    expect(node.style?.fill).toBeUndefined();
+    expect(node.style?.textColor).toBeUndefined();
     expect(mergePathStyle(pathOf(), child).style?.stroke).toBe('green');
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, parent).style).toMatchObject({
+      color: 'red',
       stroke: 'blue',
       opacity: { overall: 0.8 },
-      fill: 'red',
     });
   });
 
-  it('子层 reset 和元素箭头主色不污染兄弟使用的配置', () => {
+  it('子层 reset 和元素箭头主色不污染兄弟使用的配置，显式箭头默认色不被路径主色覆盖', () => {
     const parent = mergeScopeDefaults({
       style: { color: 'red' },
       node: { style: { fill: 'blue' }, label: { textColor: 'orange' } },
@@ -55,14 +57,21 @@ describe('Scope 有效默认值', () => {
     const child = mergeScopeDefaults({ reset: ['node', 'path'], path: { arrow: {} } }, parent);
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, child).style).toEqual({});
     expect(child.node?.label).toBeUndefined();
-    expect(child.path?.label).toEqual({});
+    expect(child.path?.label).toBeUndefined();
     expect(child.path?.arrow).toEqual({});
     const arrow = { end: {} };
     expect(mergePathStyle(pathOf({ style: { color: 'gold' }, arrow }), parent).arrow?.end).toMatchObject({
-      color: 'gold',
+      color: 'green',
       scale: 2,
     });
-    expect(mergePathStyle(pathOf({ arrow }), parent).arrow?.end).toMatchObject({ color: 'red', scale: 2 });
+    expect(mergePathStyle(pathOf({ arrow }), parent).arrow?.end).toMatchObject({ color: 'green', scale: 2 });
+    const uncoloredArrowParent = mergeScopeDefaults({
+      style: { color: 'red' },
+      path: { arrow: { end: { scale: 2 } } },
+    });
+    expect(mergePathStyle(pathOf({ style: { color: 'gold' }, arrow }), uncoloredArrowParent).arrow?.end).toEqual({
+      scale: 2,
+    });
     expect(parent.path?.arrow).toEqual({ color: 'purple', end: { color: 'green', scale: 2 } });
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, parent).style?.fill).toBe('blue');
   });
@@ -82,13 +91,17 @@ describe('Scope 有效默认值', () => {
     expect(child.path).toEqual(keepPath ? parent.path : undefined);
   });
 
-  it('将范围主颜色传播到节点和路径通道', () => {
+  it('将范围主颜色作为独立 color 字段传播到节点和路径通道', () => {
     const frame = mergeScopeDefaults({ style: { color: 'red' } });
     const node = NodeSchema.parse({ type: 'node', position: [0, 0] });
 
-    expect(mergeNodeStyle(node, frame)).toMatchObject({
-      style: { fill: 'red', stroke: 'red', textColor: 'red' },
+    const mergedNode = mergeNodeStyle(node, frame);
+    expect(mergedNode).toMatchObject({
+      style: { color: 'red' },
     });
+    expect(mergedNode.style?.fill).toBeUndefined();
+    expect(mergedNode.style?.stroke).toBeUndefined();
+    expect(mergedNode.style?.textColor).toBeUndefined();
     expect(mergePathStyle(pathOf(), frame)).toMatchObject({
       style: { color: 'red' },
     });
@@ -143,17 +156,18 @@ describe('resolveDashPattern', () => {
 });
 
 describe('resolveDropShadow', () => {
-  it('将预设字符串和预设对象扩展为相同的规范阴影', () => {
-    expect(resolveDropShadow('md')).toEqual(SHADOW_PRESETS.md);
-    expect(resolveDropShadow({ preset: 'md' })).toEqual(SHADOW_PRESETS.md);
+  const defaultShadows = getDefaultCoreThemeTokens('light').shadow;
+
+  it('将主题投影 Token 展开为对应规范阴影', () => {
+    expect(resolveDropShadow('$shadow.md')).toEqual(defaultShadows.md);
   });
 
-  it('在预设后应用显式字段，同时保留虚假值', () => {
-    expect(resolveDropShadow({ preset: 'sm', offsetY: 0, blur: 0, opacity: 0 })).toEqual({
-      offsetX: SHADOW_PRESETS.sm!.offsetX,
+  it('支持显式双轴偏移对象并保留零值字段', () => {
+    expect(resolveDropShadow({ offsetX: 1, offsetY: 0, blur: 0, opacity: 0, color: '#112233' })).toEqual({
+      offsetX: 1,
       offsetY: 0,
       blur: 0,
-      color: SHADOW_PRESETS.sm!.color,
+      color: '#112233',
       opacity: 0,
     });
   });
@@ -179,7 +193,7 @@ describe('路径主色的延迟消费', () => {
       { style: { color: 'gold' }, path: { style: { color: 'purple' } } },
       'teal',
     ],
-  ])('保持 %s 颜色有效，直到所选路径消费它', (_, style, defaults, color) => {
+  ] as const)('保持 %s 颜色有效，直到所选路径消费它', (_, style, defaults, color) => {
     const resolved = mergePathStyle(
       { type: 'path', kind: 'custom', children: [], style },
       mergeScopeDefaults(defaults),

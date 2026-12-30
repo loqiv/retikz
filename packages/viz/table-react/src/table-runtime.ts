@@ -51,8 +51,6 @@ const TABLE_LAYOUT_HOST_PROP_KEYS = [
   'animations',
 
   'idPrefix',
-  'nodeDistance',
-  'fontSize',
   'shapes',
   'boundaries',
   'clips',

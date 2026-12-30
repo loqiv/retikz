@@ -12,7 +12,7 @@ import {
   projectDefaultCoordinateGridLine,
 } from '../../../geometry';
 import { guideLineStyleProps } from '../../../providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks, validateCoordinateGuideBatch } from '../../../resolve';
+import { assertCoordinateGuideBatch, resolveGuideTicks, sampleVisibleGuideTicks } from '../../../resolve';
 import type { IRPlotAxisGrid, IRPlotAxisGuide, IRPlotAxisMinorGrid, IRPlotGuideLineStyle } from '../../../schemas';
 import { hasExplicitGuideTickSource } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
@@ -125,7 +125,7 @@ export const emitCoordinateGridLayers = (
   options?: CoordinateGridEmitOptions,
 ): Array<IRScope> => {
   if (context.guides.length === 0) return [];
-  validateCoordinateGuideBatch(frame, context.guides);
+  assertCoordinateGuideBatch(frame, context.guides);
 
   const shouldRejectGrid = options?.shouldRejectGrid ?? (guide => guide.grid !== undefined && guide.grid !== false);
   if (guidesCapability?.projectGridLine === null) return [];

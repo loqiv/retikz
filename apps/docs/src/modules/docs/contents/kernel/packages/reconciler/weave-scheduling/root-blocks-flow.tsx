@@ -16,7 +16,7 @@ export type RootBlocksFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
-  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
 /** 展示 collectWeaveRootBlocks 按 32 项分块缓存并仅重建脏块的组装流程 */

@@ -1,4 +1,5 @@
 import type {
+  CssColorValue,
   IRContextualColor,
   IRFont,
   IRNodeLabelSidePosition,
@@ -7,6 +8,7 @@ import type {
   PathLabelSchema,
 } from '@retikz/core';
 import {
+  CssColorSchema,
   FontWeightKeyword,
   NodeLabelPlacement,
   NodeLabelPosition,
@@ -27,7 +29,7 @@ export type PlotPathLabelPositionValue = ZodInfer<typeof PathLabelSchema.shape.p
 /** Core 节点标签旋转叶子值类型 */
 export type PlotNodeLabelRotateValue = ZodInfer<typeof NodeLabelSchema.shape.rotate>;
 
-const NON_WHITESPACE_PATTERN = /\S/u;
+const PLAIN_CSS_COLOR_PATTERN = /^\s*[^$\s]/u;
 const FONT_WEIGHT_KEYWORDS: ReadonlySet<string> = new Set(Object.values(FontWeightKeyword));
 const NODE_LABEL_POSITIONS: ReadonlySet<string> = new Set(Object.values(NodeLabelPosition));
 const PATH_LABEL_POSITIONS: ReadonlySet<string> = new Set(Object.values(PathLabelPosition));
@@ -49,9 +51,12 @@ const parseNodeLabelSidePosition = (value: unknown): IRNodeLabelSidePosition | u
   return { side: side as Side, fraction };
 };
 
-/** 校验值是否为合法 Core CSS 颜色字符串（等价于 `CssColorSchema`） */
-export const isValidCssColor = (value: unknown): value is string =>
-  typeof value === 'string' && NON_WHITESPACE_PATTERN.test(value);
+/** 校验值是否为合法 Core CSS 颜色字符串或颜色 Token 引用（等价于 `CssColorSchema`） */
+export const isValidCssColor = (value: unknown): value is CssColorValue => {
+  if (typeof value !== 'string') return false;
+  if (PLAIN_CSS_COLOR_PATTERN.test(value)) return true;
+  return value.startsWith('$') && CssColorSchema.safeParse(value).success;
+};
 
 /** 解析 Core 字体粗细叶子值（数字或字重关键字），非法时返回 `undefined` */
 export const parsePlotFontWeight = (value: unknown): IRFont['weight'] | undefined => {

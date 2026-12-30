@@ -82,7 +82,11 @@ describe('Diagram 中性主题', () => {
           layout: { textAlign: 'start', lineHeight: 22 },
         },
         description: {
-          style: { textColor: 'hsl(215, 12%, 48%)', opacity: 1, font: { size: 14, weight: 400 } },
+          style: {
+            textColor: DEFAULT_CANONICAL_THEME.tokens.color.foreground.muted,
+            opacity: 1,
+            font: { size: 14, weight: 400 },
+          },
           layout: { textAlign: 'start', lineHeight: 20 },
         },
       },
@@ -94,12 +98,15 @@ describe('Diagram 中性主题', () => {
     expect(neutral.presentation?.title?.layout).not.toHaveProperty('maxTextWidth');
   });
 
-  it('解析确切的深色标题和当前的 Core 语义引导颜色', () => {
+  it('解析确切的深色标题和当前的 Core 弱化前景色', () => {
     const theme = themeWith({
       mode: ThemeMode.Dark,
-      colors: {
-        ...DEFAULT_CANONICAL_THEME.colors,
-        semantic: { ...DEFAULT_CANONICAL_THEME.colors.semantic, guide: '#94a3b8' },
+      tokens: {
+        ...DEFAULT_CANONICAL_THEME.tokens,
+        color: {
+          ...DEFAULT_CANONICAL_THEME.tokens.color,
+          foreground: { ...DEFAULT_CANONICAL_THEME.tokens.color.foreground, muted: '#94a3b8' },
+        },
       },
     });
 
@@ -120,7 +127,7 @@ describe('Diagram 主题级联', () => {
       resolve: theme => ({
         frame: {
           padding: { left: 20 },
-          background: { fill: theme.colors.semantic.guide },
+          background: { fill: theme.tokens.color.foreground.muted },
           border: { stroke: '#64748b', strokeWidth: 1 },
         },
         presentation: {

@@ -1,4 +1,4 @@
-import type { IRScene, ScenePrimitive } from '@retikz/core';
+import type { CssColorValue, IRScene, ScenePrimitive } from '@retikz/core';
 import { comparePropertyPaths, readPropertyPath } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
@@ -38,7 +38,7 @@ export const updatePrimitive = (
   return { kind: 'update', identity, semanticOwner, primitive: own };
 };
 
-export const scene = (fill: string, reversed = false): IRScene => {
+export const scene = (fill: CssColorValue, reversed = false): IRScene => {
   const children: IRScene['children'] = [
     {
       type: 'node',
@@ -59,7 +59,7 @@ export const scene = (fill: string, reversed = false): IRScene => {
 };
 
 export const animatedScene = (
-  fill: string,
+  fill: CssColorValue,
   trigger: 'manual' | 'visible' | Readonly<{ onEvent: string }>,
 ): IRScene => ({
   version: 1,
