@@ -1,9 +1,2 @@
-export {
-  drawSolidRect,
-  fillCurrentPath,
-  resolveColor,
-  strokeCurrentPath,
-  warnUnsupported,
-  withOpacity,
-  withPaintEffects,
-} from './draw';
+export { resolveColor, warnUnsupported } from './color';
+export { drawSolidRect, fillCurrentPath, strokeCurrentPath, withOpacity, withPaintEffects } from './draw';

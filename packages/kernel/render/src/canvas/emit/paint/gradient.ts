@@ -120,10 +120,15 @@ const buildGradient = (input: InputBuildGradient): CanvasGradient | undefined =>
   const resolvedStops = meta?.stops;
   for (let index = 0; index < spec.stops.length; index++) {
     const stop = spec.stops[index];
-    gradient.addColorStop(
-      stop.offset,
-      resolvedStops !== undefined ? resolvedStops[index] : resolveStopColor(stop.color, stop.opacity),
-    );
+    const stopColor = resolvedStops !== undefined ? resolvedStops[index] : resolveStopColor(stop.color, stop.opacity);
+    try {
+      gradient.addColorStop(stop.offset, stopColor);
+    } catch {
+      warn(
+        `Canvas renderer could not parse gradient stop color "${stopColor}"; falling back to transparent for this stop.`,
+      );
+      gradient.addColorStop(stop.offset, 'transparent');
+    }
   }
   return gradient;
 };

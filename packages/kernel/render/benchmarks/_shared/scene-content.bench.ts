@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { sceneCases } from '../../../_benchmarks/scenes';
 import { prepareSceneContent } from '../../src/_shared/scene';
-import { resolveColor } from '../../src/canvas/emit/paint/draw';
+import { resolveColor } from '../../src/canvas/emit/paint';
 import { compileFrame, frameCounts } from '../_frames';
 import { freshScene, makeStaticAnimatedScene } from '../_static-workloads';
 

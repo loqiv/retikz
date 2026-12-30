@@ -1,153 +1,18 @@
 import type { CanonicalDropShadow, CompiledPatternTile, IRPaint, PaintValue, ScenePrimitive } from '@retikz/core';
-import { parseStaticCssColor } from '@retikz/foundation';
 import { DEG_TO_RAD, isPositiveBoundsRect } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
 import { hasAnimatedPatternResource } from '../../../_shared';
-import type { RenderWarning, RenderWarningFeature } from '../../../_shared';
 import { createCanvasDrawRuntime } from '../_shared';
-import type { CanvasDrawContext, CanvasDrawRuntime, DrawOptions } from '../_shared';
+import type { CanvasDrawContext, CanvasDrawRuntime } from '../_shared';
+import { applyColorAlpha, resolveColor, resolveGradientStopColor, warnUnsupported } from './color';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
+
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
+
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
-type ColorResolveOptions = Pick<DrawOptions, 'currentColor' | 'resolveCssVar' | 'onWarn'>;
-
-const MAX_CSS_VAR_DEPTH = 16;
-const EMPTY_VAR_SET: ReadonlySet<string> = new Set();
-
-/** 上报 Canvas 渲染器不支持或降级的能力告警；未提供 `onWarn` 时仅在开发环境回退 `console.warn` */
-export const warnUnsupported = (
-  onWarn: DrawOptions['onWarn'],
-  feature: RenderWarningFeature,
-  message: string,
-): void => {
-  const warning: RenderWarning = { backend: 'canvas', feature, message };
-  if (onWarn) {
-    onWarn(warning);
-    return;
-  }
-
-  if (__DEV__) console.warn(`[retikz/canvas] ${message}`);
-};
-
-/** 查找颜色串中下一个独立 `var(` 出现位置（忽略 ASCII 大小写），未找到返回 `-1` */
-const findCssVarStart = (value: string, fromIndex = 0): number => {
-  if (!value.includes('(')) return -1;
-  const lower = value.toLowerCase();
-  let index = lower.indexOf('var(', fromIndex);
-  while (index !== -1) {
-    if (index === 0 || !/[a-z0-9_-]/i.test(lower[index - 1])) return index;
-    index = lower.indexOf('var(', index + 4);
-  }
-  return -1;
-};
-
-/** 解析从 `start` 开始的平衡括号 `var(--name[, fallback])` 片段 */
-const parseCssVarCall = (
-  value: string,
-  start: number,
-): { end: number; name: string; fallback?: string } | undefined => {
-  let depth = 0;
-  let commaIndex = -1;
-  let end = -1;
-  for (let i = start + 3; i < value.length; i += 1) {
-    const ch = value[i];
-    if (ch === '(') {
-      depth += 1;
-    } else if (ch === ')') {
-      depth -= 1;
-      if (depth === 0) {
-        end = i;
-        break;
-      }
-    } else if (ch === ',' && depth === 1 && commaIndex === -1) {
-      commaIndex = i;
-    }
-  }
-  if (end === -1) return undefined;
-  const name = (commaIndex === -1 ? value.slice(start + 4, end) : value.slice(start + 4, commaIndex)).trim();
-  if (!name.startsWith('--') || name.length <= 2) return undefined;
-  const fallback = commaIndex === -1 ? undefined : value.slice(commaIndex + 1, end).trim();
-  return { end, name, fallback };
-};
-
-/** 递归展开颜色表达式中的全部 `var(--name[, fallback])`；存在循环、超深或无可用回退时返回 `undefined` */
-const expandCssVars = (
-  value: string,
-  resolveCssVar: DrawOptions['resolveCssVar'],
-  seen: ReadonlySet<string>,
-  depth: number,
-): string | undefined => {
-  if (depth > MAX_CSS_VAR_DEPTH) return undefined;
-  let cursor = 0;
-  let output = '';
-  while (cursor < value.length) {
-    const start = findCssVarStart(value, cursor);
-    if (start === -1) {
-      output += value.slice(cursor);
-      break;
-    }
-    output += value.slice(cursor, start);
-    const parsed = parseCssVarCall(value, start);
-    if (parsed === undefined) return undefined;
-
-    let replacement: string | undefined;
-    if (!seen.has(parsed.name)) {
-      const resolved = resolveCssVar?.(parsed.name)?.trim();
-      if (resolved !== undefined && resolved.length > 0) {
-        const nextSeen = new Set(seen);
-        nextSeen.add(parsed.name);
-        replacement = expandCssVars(resolved, resolveCssVar, nextSeen, depth + 1);
-      }
-    }
-    if (replacement === undefined && parsed.fallback !== undefined && parsed.fallback.length > 0) {
-      replacement = expandCssVars(parsed.fallback, resolveCssVar, seen, depth + 1);
-    }
-    if (replacement === undefined) return undefined;
-
-    output += replacement;
-    cursor = parsed.end + 1;
-  }
-
-  const trimmed = output.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
-
-/** 解析颜色串：统一展开 `var(--name[, fallback])` 并解析 `currentColor`；无法解析的变量触发 `'paint'` 告警并返回 `undefined` */
-export const resolveColor = (color: string | undefined, options: ColorResolveOptions): string | undefined => {
-  if (color === undefined) return undefined;
-  let resolved = color;
-  if (findCssVarStart(color) !== -1) {
-    const expanded = expandCssVars(color, options.resolveCssVar, EMPTY_VAR_SET, 0);
-    if (expanded === undefined) {
-      warnUnsupported(
-        options.onWarn,
-        'paint',
-        `Canvas renderer could not resolve CSS variable color "${color}"; paint is skipped.`,
-      );
-      return undefined;
-    }
-    resolved = expanded;
-  }
-  return resolved === 'currentColor' && options.currentColor !== undefined ? options.currentColor : resolved;
-};
-
-/** 在独立上下文作用域内叠加不透明度并执行绘制回调 */
-export const withOpacity = (runtime: CanvasDrawRuntime, opacity: number | undefined, draw: () => void): void => {
-  // ⚡跳过恒等 opacity=1，避免无意义 save/restore 击穿单帧状态镜像
-  if (opacity === undefined || opacity === 1) {
-    draw();
-    return;
-  }
-
-  const { context2d, tracker } = runtime.state;
-  tracker.withScope(() => {
-    context2d.globalAlpha *= opacity;
-    draw();
-  });
-};
 
 /** 读取当前 CTM 将 user-unit 阴影参数校准为 Canvas `shadowOffset` / `shadowBlur`（与 SVG user-space filter 对齐）；无 `getTransform` 时按原值返回 */
 const calculateCanvasShadowStyle = (
@@ -176,51 +41,6 @@ const calculateCanvasShadowStyle = (
     offsetY: transform.b * offsetX + transform.d * offsetY,
     blur: blur * calibratedBlurScale,
   };
-};
-
-/** 将独立 opacity 乘入静态颜色的 alpha；无法静态解析时保留原色串 */
-const applyColorAlpha = (color: string, opacity: number | undefined): string => {
-  if (opacity === undefined || opacity >= 1) return color;
-
-  const parsed = parseStaticCssColor(color);
-  if (!parsed) return color;
-
-  const { r, g, b, a } = parsed;
-  return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * opacity})`;
-};
-
-/** 按混合模式、投影滤镜与整体不透明度的外到内顺序以单次按需作用域包裹图元绘制 */
-export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, draw: () => void): void => {
-  const { blendMode, shadow, opacity } = primitive;
-  const hasBlend = blendMode !== undefined && blendMode !== 'normal';
-  let shadowColor: string | undefined;
-  if (shadow !== undefined) {
-    const resolvedColor = resolveColor(shadow.color, runtime.env.options);
-    if (resolvedColor !== undefined && resolvedColor !== 'none') {
-      shadowColor = applyColorAlpha(resolvedColor, shadow.opacity);
-    }
-  }
-  // ⚡跳过恒等 opacity=1，避免常规图元误入 save/restore 击穿状态追踪器
-  const hasOpacity = opacity !== undefined && opacity !== 1;
-
-  if (!hasBlend && shadowColor === undefined && !hasOpacity) {
-    draw();
-    return;
-  }
-
-  const { context2d, tracker } = runtime.state;
-  tracker.withScope(() => {
-    if (hasBlend) context2d.globalCompositeOperation = blendMode;
-    if (shadow !== undefined && shadowColor !== undefined) {
-      const canvasShadow = calculateCanvasShadowStyle(context2d, shadow);
-      context2d.shadowOffsetX = canvasShadow.offsetX;
-      context2d.shadowOffsetY = canvasShadow.offsetY;
-      context2d.shadowBlur = canvasShadow.blur;
-      context2d.shadowColor = shadowColor;
-    }
-    if (hasOpacity) context2d.globalAlpha *= opacity;
-    draw();
-  });
 };
 
 /** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
@@ -284,6 +104,7 @@ const buildPattern = (
   return pattern;
 };
 
+/** 将纯色或图案材质资源解析为 Canvas 2D 可直接赋值的画笔样式；不支持的资源类型告警并跳过 */
 const resolvePaintStyle = (
   runtime: CanvasDrawRuntime,
   paint: PaintValue | undefined,
@@ -464,6 +285,53 @@ const applyStrokeStyle = (
   tracker.setLineDashOffset(primitive.dashOffset ?? 0);
 };
 
+/** 在独立上下文作用域内叠加不透明度并执行绘制回调 */
+export const withOpacity = (runtime: CanvasDrawRuntime, opacity: number | undefined, draw: () => void): void => {
+  if (opacity === undefined || opacity === 1) {
+    draw();
+    return;
+  }
+
+  const { context2d, tracker } = runtime.state;
+  tracker.withScope(() => {
+    context2d.globalAlpha *= opacity;
+    draw();
+  });
+};
+
+/** 按混合模式、投影滤镜与整体不透明度的外到内顺序以单次按需作用域包裹图元绘制 */
+export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, draw: () => void): void => {
+  const { blendMode, shadow, opacity } = primitive;
+  const hasBlend = blendMode !== undefined && blendMode !== 'normal';
+  let shadowColor: string | undefined;
+  if (shadow !== undefined && shadow.opacity !== 0) {
+    const resolvedColor = resolveColor(shadow.color, runtime.env.options);
+    if (resolvedColor !== undefined && resolvedColor.trim().toLowerCase() !== 'none') {
+      shadowColor = applyColorAlpha(resolvedColor, shadow.opacity);
+    }
+  }
+  const hasOpacity = opacity !== undefined && opacity !== 1;
+
+  if (!hasBlend && shadowColor === undefined && !hasOpacity) {
+    draw();
+    return;
+  }
+
+  const { context2d, tracker } = runtime.state;
+  tracker.withScope(() => {
+    if (hasBlend) context2d.globalCompositeOperation = blendMode;
+    if (shadow !== undefined && shadowColor !== undefined) {
+      const canvasShadow = calculateCanvasShadowStyle(context2d, shadow);
+      context2d.shadowOffsetX = canvasShadow.offsetX;
+      context2d.shadowOffsetY = canvasShadow.offsetY;
+      context2d.shadowBlur = canvasShadow.blur;
+      context2d.shadowColor = shadowColor;
+    }
+    if (hasOpacity) context2d.globalAlpha *= opacity;
+    draw();
+  });
+};
+
 /** 按图元填充配置绘制当前上下文路径（支持纯色、渐变、图片与图案材质） */
 export const fillCurrentPath = (
   runtime: CanvasDrawRuntime,
@@ -495,7 +363,7 @@ export const fillCurrentPath = (
           bbox,
           fillOpacity,
           fillRule,
-          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
+          resolveStopColor: (color, opacity) => resolveGradientStopColor(color, opacity, options),
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
         return;
@@ -505,7 +373,6 @@ export const fillCurrentPath = (
 
   const fillStyle = resolvePaintStyle(runtime, fill, context);
   if (fillStyle === undefined) return;
-  // ⚡跳过恒等 fillOpacity=1，避免无意义 save/restore
   if (fillOpacity !== undefined && fillOpacity !== 1) {
     tracker.withScope(() => {
       context2d.globalAlpha *= fillOpacity;
@@ -530,7 +397,6 @@ export const drawSolidRect = (
 
   const fillStyle = resolvePaintStyle(runtime, fill, context);
   if (fillStyle !== undefined) {
-    // ⚡跳过恒等 fillOpacity=1，避免无意义 save/restore 击穿状态缓存
     if (fillOpacity !== undefined && fillOpacity !== 1) {
       tracker.withScope(() => {
         context2d.globalAlpha *= fillOpacity;
@@ -548,7 +414,6 @@ export const drawSolidRect = (
   if (strokeStyle === undefined) return;
 
   const effectiveStrokeWidth = strokeWidth ?? 1;
-  // ⚡跳过恒等 strokeOpacity=1，直接复用单帧状态缓存而不建 paintStroke 闭包与作用域
   if (strokeOpacity !== undefined && strokeOpacity !== 1) {
     tracker.withScope(() => {
       context2d.globalAlpha *= strokeOpacity;
@@ -571,7 +436,6 @@ export const strokeCurrentPath = (
   const { context2d, tracker } = runtime.state;
   const { options, resources } = runtime.env;
   const { stroke, strokeOpacity, strokeWidth } = primitive;
-  // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
   const effectiveStrokeWidth = strokeWidth ?? 1;
   const lineJoin = primitive.lineJoin ?? 'miter';
@@ -597,7 +461,7 @@ export const strokeCurrentPath = (
           spec: resource.spec,
           bbox,
           outset,
-          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? 'transparent', opacity),
+          resolveStopColor: (color, opacity) => resolveGradientStopColor(color, opacity, options),
           warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
       }
@@ -607,7 +471,6 @@ export const strokeCurrentPath = (
   if (!resourceHandled) strokeStyle = resolvePaintStyle(runtime, stroke, context);
   if (strokeStyle === undefined) return;
 
-  // ⚡跳过恒等 strokeOpacity=1，直接写入单帧状态镜像并避免 paintStroke 闭包分配
   if (strokeOpacity !== undefined && strokeOpacity !== 1) {
     tracker.withScope(() => {
       context2d.globalAlpha *= strokeOpacity;
