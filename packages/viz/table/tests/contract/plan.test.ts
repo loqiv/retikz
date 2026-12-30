@@ -1,5 +1,6 @@
 import {
   ArrowDetailSchema,
+  CascadingGraphicStyleSchema,
   FontSchema,
   NodeLabelDefaultSchema,
   PathLabelDefaultSchema,
@@ -13,7 +14,6 @@ import type { TableCellPlanSource } from '../../src';
 import {
   TableCellAppearanceTracePath,
   TableCellAppearanceTracePathSchema,
-  TableCellContentStyleSchema,
   TableCellPlanSourceKind,
   TableCellPlanSourceSchema,
 } from '../../src';
@@ -89,10 +89,7 @@ describe('Table Cell 计划的血缘契约', () => {
       });
     };
 
-    addLeaves(
-      '/content/defaults/style',
-      Object.keys(TableCellContentStyleSchema.shape.defaults.unwrap().shape.style.unwrap().shape),
-    );
+    addLeaves('/content/defaults/style', Object.keys(CascadingGraphicStyleSchema.shape));
     expected.add('/content/defaults/reset');
 
     for (const [channel, schema] of Object.entries({ node: NodeDefaultSchema, path: PathDefaultSchema })) {

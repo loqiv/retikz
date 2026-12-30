@@ -1,10 +1,5 @@
 import type { AnyCompositeDefinition, CanonicalScopeInheritance, CanonicalTheme, IRChild, IRScene } from '@retikz/core';
-import {
-  createRootScopeInheritance,
-  resolveScopeInheritance,
-  resolveTheme,
-  selectCompositeInputScope,
-} from '@retikz/core';
+import { createRootScopeInheritance, resolveTheme, selectCompositeInputScope } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { createIdAllocator, isPropertyPathEqual } from '@retikz/foundation';
 
@@ -56,25 +51,9 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   /** 场景根级已解析主题缓存（`source.theme` 在单会话生命周期内不变） */
   private resolvedTheme?: CanonicalTheme;
 
-  /** 按会话懒解析并缓存场景根级主题，保证增量更新期间引用身份稳定 */
-  private getOrCreateResolvedTheme(source: IRScene): CanonicalTheme {
-    if (this.resolvedTheme === undefined) {
-      this.resolvedTheme = resolveTheme(source.theme, ['theme'], this.env.registries.themeRegistry);
-    }
-    return this.resolvedTheme;
-  }
-
   /** 读取此会话持有的稳定声明根 */
   get root(): WeaveRoot {
     return this.state.persistent.root;
-  }
-
-  /** 内部编译操作只能在活动候选批次中执行 */
-  private requireBatch(): WeaveBatchState {
-    const batch = this.state.batch;
-    if (batch === undefined)
-      throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave has no active compilation batch');
-    return batch;
   }
 
   constructor(
@@ -333,8 +312,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         if (!('namespace' in child) && child.id !== undefined) ids.set(child.id, entry);
         if (!('namespace' in child) && child.type === 'node') for (const id of child.aliasIds ?? []) ids.set(id, entry);
         if (entry.type === 'scope' && !('namespace' in child) && child.type === 'scope') {
-          const path = buildCompileChildPath(prefix, index);
-          visit(child.children, entry, path, resolveScopeInheritance(child, style), ids);
+          visit(child.children, entry, buildCompileChildPath(prefix, index), style, ids);
         }
       }
     };
@@ -501,5 +479,22 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         if (entry.type === 'scope') tracker.updateScopeLayoutDependencies(entry);
       }
     return { compilation, publication, visited: counted.size };
+  }
+
+  /** 按会话懒解析并缓存场景根级主题，保证增量更新期间引用身份稳定 */
+  private getOrCreateResolvedTheme(source: IRScene): CanonicalTheme {
+    if (this.resolvedTheme === undefined) {
+      const { themeRegistry, compositeRegistry } = this.env.registries;
+      this.resolvedTheme = resolveTheme(source.theme, ['theme'], themeRegistry, compositeRegistry);
+    }
+    return this.resolvedTheme;
+  }
+
+  /** 内部编译操作只能在活动候选批次中执行 */
+  private requireBatch(): WeaveBatchState {
+    const batch = this.state.batch;
+    if (batch === undefined)
+      throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave has no active compilation batch');
+    return batch;
   }
 }

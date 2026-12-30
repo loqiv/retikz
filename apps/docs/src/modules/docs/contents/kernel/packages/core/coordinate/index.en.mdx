@@ -30,7 +30,7 @@ CanonicalCoordinate
 ├── id
 └── position (CanonicalPosition)
     ├── origin → [0, 0]
-    ├── distance → nodeDistance
+    ├── distance → positionDistance
     └── nested targets normalized
 ```
 
@@ -62,7 +62,7 @@ Boundary note: Core returns only the local coordinate `CompiledCoordinate.positi
 
 ## Resolution: five position forms and static defaults
 
-Coordinate emits no visual primitives and only consults inherited `defaults.position.distance` and `theme.tokens.spacing` when directional positioning omits `distance` or uses a `$spacing.*` token (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)); its dedicated resolution step is <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={76}>`resolvePosition`</ApiSourceLink>, consuming <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={47}>`PositionResolveContext`</ApiSourceLink> (optional `nodeDistance`, `theme`, and `fieldPath`) to normalize the five forms of <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> into <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`CanonicalPosition`</ApiSourceLink>:
+Coordinate emits no visual primitives and only consults inherited `defaults.position.distance` and `theme.tokens.spacing` when directional positioning omits `distance` or uses a `$spacing.*` token (see [Contract / Declaration Resolution](/kernel/packages/core/resolution)); its dedicated resolution step is <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={76}>`resolvePosition`</ApiSourceLink>, consuming <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={47}>`PositionResolveContext`</ApiSourceLink> (optional `positionDistance`, `theme`, and `fieldPath`) to normalize the five forms of <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> into <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`CanonicalPosition`</ApiSourceLink>:
 
 <ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
@@ -70,16 +70,16 @@ Coordinate emits no visual primitives and only consults inherited `defaults.posi
 | --------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | **Tuple**       | `[20, 10]`                                                 | Preserved as a fixed pair                                                                                                                                                                 | Used directly as `localPoint`, then `toWorld`                  |
 | **Polar**       | `angle: 90`<br />`radius: 40`                              | Defaults missing `origin` to `[0, 0]`, recurses on nested polar                                                                                                                           | Evaluates origin locally, offsets by degree angle under y-down |
-| **Directional** | `of: 'A'`<br />`direction: 'right'`                        | Fills missing `distance` from `nodeDistance`                                                                                                                                              | Reads `A`'s center into local space, shifts by `distance`      |
+| **Directional** | `of: 'A'`<br />`direction: 'right'`                        | Fills missing `distance` from `positionDistance`                                                                                                                                          | Reads `A`'s center into local space, shifts by `distance`      |
 | **Offset**      | `of: 'A'`<br />`offset: [40, 0]`                           | Keeps `offset`, normalizes nested polar base                                                                                                                                              | Evaluates base locally, adds `offset` in **local space**       |
 | **Between**     | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | Recurses over both <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/target.ts" startLine={52}>`AbsoluteTargetSchema`</ApiSourceLink> endpoints | Evaluates both world targets, interpolates, then `toLocal`     |
 
 ```ts
 // Resolution fills static defaults only—no reference lookup or transform inspection (built-in theme.defaults.position.distance defaults to 24)
-resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
+resolvePosition({ angle: 90, radius: 40 }, { positionDistance: 24 });
 // => { origin: [0, 0], angle: 90, radius: 40 }
 
-resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
+resolvePosition({ of: 'A', direction: 'right' }, { positionDistance: 24 });
 // => { of: 'A', direction: 'right', distance: 24 }
 ```
 
@@ -89,7 +89,7 @@ During compilation, the caller builds <ApiSourceLink label="PositionEvaluateCont
 
 - `lookupReference`: queries a registered reference's geometry and readiness within the visible namespace;
 - `toLocal` / `toWorld`: projects coordinates between the current Scope's local space and world space;
-- `nodeDistance`: provides the fallback distance for directional positioning;
+- `positionDistance`: provides the fallback distance for directional positioning;
 - `evaluateBetweenWorld` (optional): evaluates the world coordinate of a `between` interpolation.
 
 <ComponentPreview files="coordinate-compile" mode="simple" type="code" />

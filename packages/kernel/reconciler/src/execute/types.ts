@@ -14,7 +14,7 @@ import type {
 import type { CompileSceneProvenance } from './provenance';
 
 /** 宿主环境注入的 compile 能力 */
-export type CompileHostOptions = {
+type CompileHostOptions = {
   /**
    * 注入文字度量函数
    * @description 每次编译执行统一缓存相同文本与字体的度量；测量调用传入 `shouldBypassCache = true` 时绕过缓存，省略时使用内置估算度量器
@@ -33,7 +33,7 @@ export type CompileHostOptions = {
 };
 
 /** 自动布局与 Scene 输出口径 */
-export type CompileLayoutOptions = {
+type CompileLayoutOptions = {
   /**
    * 自动计算的 `viewBox` 外围留白
    * @description 必须是非负有限数值；未显式提供 `viewBox` 时生效
@@ -49,7 +49,7 @@ export type CompileLayoutOptions = {
 };
 
 /** 运行时注入的 provider 注册表 */
-export type CompileProviderOptions = Omit<CoreProviderDefinitions, 'composites'> & {
+type CompileProviderOptions = Omit<CoreProviderDefinitions, 'composites'> & {
   /** 运行时注入的 Core Theme definitions */
   themeDefinitions?: ReadonlyArray<ThemeDefinition>;
 };
@@ -58,7 +58,7 @@ export type CompileProviderOptions = Omit<CoreProviderDefinitions, 'composites'>
  * Tier 2 composite 展开选项
  * @template TComposite 本次编译使用的复合组件定义类型联合，用于保留输出产物的精确类型
  */
-export type CompileCompositeOptions<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> = {
+type CompileCompositeOptions<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> = {
   /** 与本次完整 Source 配对的 composite 实例运行时输入 */
   compositeInputs?: CompositeInputBindings;
   /**

@@ -19,6 +19,7 @@ const themeOf = (name: string | undefined, mode: CanonicalTheme['mode']): Canoni
   mode,
   tokens: getDefaultCoreThemeTokens(mode),
   defaults: DEFAULT_CANONICAL_THEME.defaults,
+  classes: DEFAULT_CANONICAL_THEME.classes,
 });
 
 const resolveAxis = (
@@ -116,6 +117,7 @@ describe('Plot 主题解析与层级合并', () => {
         palette: { ...baseDark.palette, categorical: ['#112233'] },
       },
       defaults: DEFAULT_CANONICAL_THEME.defaults,
+      classes: DEFAULT_CANONICAL_THEME.classes,
     };
     const result = resolvePlotTheme(theme, {}, [style]);
 
@@ -200,6 +202,7 @@ describe('Plot 主题解析与层级合并', () => {
         palette: { ...baseLight.palette, categorical: customCategorical },
       },
       defaults: DEFAULT_CANONICAL_THEME.defaults,
+      classes: DEFAULT_CANONICAL_THEME.classes,
     };
     const resolution = resolvePlotTheme(customTheme, {});
 

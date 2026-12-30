@@ -14,6 +14,7 @@ const lightTheme = {
   mode: ThemeMode.Light,
   tokens: getDefaultCoreThemeTokens(ThemeMode.Light),
   defaults: DEFAULT_CANONICAL_THEME.defaults,
+  classes: DEFAULT_CANONICAL_THEME.classes,
 } as const;
 
 describe('Table Source 默认解析结果', () => {

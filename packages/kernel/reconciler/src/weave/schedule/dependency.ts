@@ -149,15 +149,7 @@ export const notifyWeaveConsumers = (run: WeaveExecutionRuntime, task: WeaveTask
       const state = element.current;
       if (state?.compile === undefined) return 0;
       // ⚡自身属性已要求输出分组时，不必向后代查找第一个可绘制子项
-      if (
-        shouldEmitScopeGroup(
-          0,
-          state.compile.value.layout.overall.transforms,
-          state.compile.value.emit.overall.id,
-          state.compile.value.emit.overall.clipRef !== undefined,
-        )
-      )
-        return 1;
+      if (shouldEmitScopeGroup(0, state.compile.value.emit.overall)) return 1;
       return state.children.some(child => previousCount(child) > 0) ? 1 : 0;
     };
     if (previousCount(entry) !== publishedOutput(run, entry).primitives.length)

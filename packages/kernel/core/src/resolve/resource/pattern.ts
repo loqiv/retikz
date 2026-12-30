@@ -12,7 +12,7 @@ type BindStroke = (
   channel?: 'fill' | 'stroke',
 ) => InputPaintResolution | undefined;
 
-const hasOwn = (value: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(value, key);
+const hasOwn = Object.hasOwn;
 
 /** 提取图案顶层的线型覆盖，保留字段省略语义 */
 const lineStyleInputOf = (spec: IRPatternPaint): IRPatternLineStyle => ({

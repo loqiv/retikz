@@ -1,7 +1,6 @@
-import { createCompositeInputBindings, mergeThemes, resolveCompositeInputScope, safeThrownDetail } from '@retikz/core';
-import type { IRScene, CompositeArtifact } from '@retikz/core';
-import { isJsonStructurallyEqual, isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
-import { ReconcilerMode, ReconcilerUpdatePolicy } from '@retikz/reconciler';
+import { mergeThemes } from '@retikz/core';
+import type { CompositeArtifact, IRScene, IRTheme } from '@retikz/core';
+import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import { mergeRenderHandlers } from '@retikz/render';
 import type {
@@ -13,7 +12,6 @@ import type {
 } from '@retikz/render';
 import type {
   InputScene,
-  LayerReconcilerOptions,
   SceneNormalizationResult,
   ProcessOptions,
   SceneOptions,
@@ -24,68 +22,24 @@ import { createDomRenderTarget, toRenderWarningDiagnostic } from '@retikz/vanill
 import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { RetikzReactErrorCode } from '../error';
 import { KernelDisplayName } from '../shared';
 import {
   mergeThemeDefinitions,
   useDefaultAnimationEnabled,
   useRendererMode,
-  useTheme,
   useThemeDefinitions,
+  useThemeLayers,
 } from './context';
 import { convertReactToInputSceneWithHandlers } from './convert';
 import { buildElementBatch } from './element-batch';
 import { EMPTY_HYDRATION_HANDLERS } from './hydration';
+import {
+  canonicalizeReconcilerOptions,
+  deliverDiagnostic,
+  rebindRootCompositeInputs,
+  toReactDiagnostic,
+} from './layout-helpers';
 import { LayoutOutput } from './render/LayoutOutput';
-
-const deliverDiagnostic = (report: NonNullable<LayoutProps['onDiagnostic']>, diagnostic: ReconcilerDiagnostic) => {
-  try {
-    report(diagnostic);
-  } catch (cause) {
-    if (__DEV__) console.warn('[retikz] <Layout> onDiagnostic callback failed', cause);
-  }
-};
-
-const toReactDiagnostic = (cause: unknown): ReconcilerDiagnostic => {
-  let code: string = RetikzReactErrorCode.Kernel;
-  try {
-    if (cause instanceof RetikzError) code = cause.code;
-  } catch {
-    // 异常对象可能拒绝读取原型或错误码
-  }
-  return {
-    code,
-    phase: 'normalize',
-    owner: 'kernel/react',
-    severity: 'error',
-    message: safeThrownDetail(cause),
-    cause,
-  };
-};
-
-/** 根覆盖不改变子路径，先校验作者输入来源，再将相同路径绑定到本帧 IR */
-const rebindRootCompositeInputs = (
-  source: IRScene | undefined,
-  target: IRScene,
-  compile: ProcessOptions['compile'],
-): ProcessOptions['compile'] => {
-  if (!source || source === target || !compile?.compositeInputs) return compile;
-  const { bindings } = resolveCompositeInputScope(source, compile.compositeInputs);
-  return { ...compile, compositeInputs: createCompositeInputBindings(target, bindings) };
-};
-
-/** 规范化协调器缺省开关与模式专属字段，避免语义等价的配置切换意外重建会话 */
-const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions | undefined) => {
-  const mode = reconciler?.mode ?? ReconcilerMode.Full;
-  return {
-    mode,
-    shouldCaptureArtifacts: reconciler?.shouldCaptureArtifacts === true,
-    shouldCaptureProvenance: reconciler?.shouldCaptureProvenance === true,
-    updatePolicy:
-      mode === ReconcilerMode.Incremental ? (reconciler?.updatePolicy ?? ReconcilerUpdatePolicy.Auto) : undefined,
-    trace: reconciler?.trace,
-  };
-};
 
 /** React 场景声明与提交生命周期的适配属性 */
 type LayoutAdapterProps = (
@@ -124,7 +78,7 @@ export type LayoutProps = Omit<SceneOptions, 'children'> & SceneViewOptions & La
 export const Layout: FC<LayoutProps> = props => {
   const ambientThemeDefinitions = useThemeDefinitions();
   const contextRenderer = useRendererMode();
-  const ambientTheme = useTheme();
+  const ambientThemeLayers = useThemeLayers();
 
   const {
     ir,
@@ -158,11 +112,26 @@ export const Layout: FC<LayoutProps> = props => {
     return convertReactToInputSceneWithHandlers(children);
   }, [children, ir]);
 
-  const prepared = useMemo<
-    { readonly isInput: false; readonly scene: IRScene } | { readonly isInput: true; readonly scene: InputScene }
+  const sceneTheme = ir !== undefined ? ir.theme : undefined;
+  const themeResolution = useMemo<
+    { readonly ok: true; readonly theme: IRTheme | undefined } | { readonly ok: false; readonly error: unknown }
   >(() => {
+    try {
+      return { ok: true, theme: mergeThemes(...ambientThemeLayers, sceneTheme, theme) };
+    } catch (error) {
+      return { ok: false, error };
+    }
+  }, [ambientThemeLayers, sceneTheme, theme]);
+
+  const prepared = useMemo<
+    | { readonly ok: true; readonly isInput: false; readonly scene: IRScene }
+    | { readonly ok: true; readonly isInput: true; readonly scene: InputScene }
+    | { readonly ok: false; readonly error: unknown }
+  >(() => {
+    if (!themeResolution.ok) return themeResolution;
+
+    const mergedTheme = themeResolution.theme;
     const applyOverrides = <TScene extends InputScene | IRScene>(scene: TScene): TScene => {
-      const mergedTheme = mergeThemes(ambientTheme, scene.theme, theme);
       const themed =
         mergedTheme === undefined || isJsonStructurallyEqual(scene.theme, mergedTheme)
           ? scene
@@ -176,10 +145,14 @@ export const Layout: FC<LayoutProps> = props => {
       };
     };
 
-    if (ir !== undefined) return { isInput: false, scene: applyOverrides(ir) };
+    if (ir !== undefined) return { ok: true, isInput: false, scene: applyOverrides(ir) };
     const input = jsxConversion!.scene;
-    return { isInput: true, scene: applyOverrides(authoring === undefined ? input : { ...input, authoring }) };
-  }, [ambientTheme, animations, authoring, ir, jsxConversion, theme, viewBox]);
+    return {
+      ok: true,
+      isInput: true,
+      scene: applyOverrides(authoring === undefined ? input : { ...input, authoring }),
+    };
+  }, [animations, authoring, ir, jsxConversion, themeResolution, viewBox]);
 
   const options = useMemo<ProcessOptions>(
     () => ({
@@ -250,6 +223,7 @@ export const Layout: FC<LayoutProps> = props => {
       preparedScene: InputScene | IRScene;
       compile: ProcessOptions['compile'];
     };
+    failedThemeError?: unknown;
   }>();
 
   useEffect(
@@ -277,6 +251,17 @@ export const Layout: FC<LayoutProps> = props => {
       rendererInput = { backend: 'canvas', host };
     }
     const { host } = rendererInput;
+    if (!prepared.ok) {
+      if (previous !== undefined) {
+        if (previous.failedThemeError !== prepared.error) {
+          previous.failedThemeError = prepared.error;
+          if (onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(prepared.error));
+        }
+        return;
+      }
+      if (onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(prepared.error));
+      return;
+    }
     if (
       !previous ||
       previous.host !== host ||
@@ -288,23 +273,27 @@ export const Layout: FC<LayoutProps> = props => {
       const config = { current: renderConfig };
       let target: RenderTarget;
       let reportDiagnostic: ((diagnostic: ReconcilerDiagnostic) => void) | undefined;
-      const normalized = prepared.isInput ? normalizeScene(prepared.scene) : { ir: prepared.scene, contributions: [] };
-      const runtimeOptions = {
-        ...options,
-        compile: rebindRootCompositeInputs(ir, normalized.ir, options.compile),
-        createTarget: (report: (diagnostic: ReconcilerDiagnostic) => void) => {
-          reportDiagnostic = report;
-          syncReportDiagnosticRef.current = report;
-          target = createDomRenderTarget(rendererInput, () => config.current);
-          return target.target;
-        },
-      };
+      let normalized: Pick<SceneNormalizationResult, 'ir' | 'contributions' | 'runtimeInputs'>;
       let runtime: SceneRuntime;
       try {
+        normalized = prepared.isInput ? normalizeScene(prepared.scene) : { ir: prepared.scene, contributions: [] };
+        const runtimeOptions = {
+          ...options,
+          compile: rebindRootCompositeInputs(ir, normalized.ir, options.compile),
+          createTarget: (report: (diagnostic: ReconcilerDiagnostic) => void) => {
+            reportDiagnostic = report;
+            syncReportDiagnosticRef.current = report;
+            target = createDomRenderTarget(rendererInput, () => config.current);
+            return target.target;
+          },
+        };
         runtime = new SceneRuntime(normalized.ir, {
           ...runtimeOptions,
           bindings: prepared.isInput ? normalized : undefined,
         });
+      } catch (cause) {
+        if (onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(cause));
+        throw cause;
       } finally {
         syncReportDiagnosticRef.current = undefined;
       }
@@ -336,6 +325,7 @@ export const Layout: FC<LayoutProps> = props => {
         isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 });
       if (sameInput && previous.config.current === renderConfig) {
         previous.failedInput = undefined;
+        previous.failedThemeError = undefined;
         return;
       }
       const sameFailedInput =
@@ -359,10 +349,13 @@ export const Layout: FC<LayoutProps> = props => {
           }
         } else {
           const priorConfig = previous.config.current;
+          const priorCommitted = previous.runtime.current;
           previous.config.current = renderConfig;
           let enteredRuntime = false;
+          let normalized: Pick<SceneNormalizationResult, 'ir' | 'contributions' | 'runtimeInputs'> =
+            previous.normalized;
           try {
-            const normalized =
+            normalized =
               previous.preparedScene === prepared.scene
                 ? previous.normalized
                 : prepared.isInput
@@ -409,12 +402,24 @@ export const Layout: FC<LayoutProps> = props => {
               preparedScene: prepared.scene,
               options,
               failedInput: undefined,
+              failedThemeError: undefined,
             };
           } catch (cause) {
-            previous.config.current = priorConfig;
-            if (!sameInput) previous.failedInput = { ir, preparedScene: prepared.scene, compile: options.compile };
-            if (!enteredRuntime && onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(cause));
-            // Vanilla 保留最后一次成功结果，失败不发布新帧
+            if (previous.runtime.current !== priorCommitted) {
+              activeSessionRef.current = {
+                ...previous,
+                normalized,
+                preparedScene: prepared.scene,
+                options,
+                failedInput: undefined,
+                failedThemeError: undefined,
+              };
+            } else {
+              previous.config.current = priorConfig;
+              if (!sameInput) previous.failedInput = { ir, preparedScene: prepared.scene, compile: options.compile };
+              if (!enteredRuntime && onDiagnostic) deliverDiagnostic(onDiagnostic, toReactDiagnostic(cause));
+            }
+            // Vanilla 保留最后一次成功结果，提交失败不发布新帧
           }
         }
       } finally {
@@ -427,13 +432,15 @@ export const Layout: FC<LayoutProps> = props => {
     for (const diagnostic of diagnostics) deliverDiagnostic(onDiagnostic, diagnostic);
   }, [hostKey, ir, prepared, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
 
+  if (!prepared.ok && frame === undefined) throw prepared.error;
+
   const isCurrentHostCommitted = frame?.committedHostKey === hostKey;
 
   return (
     <LayoutOutput
       key={hostKey}
       result={isCurrentHostCommitted ? frame.result : undefined}
-      layoutFallback={prepared.scene.viewBox}
+      layoutFallback={prepared.ok ? prepared.scene.viewBox : undefined}
       backend={renderer}
       canvasRef={canvasRef}
       svgRef={svgRef}

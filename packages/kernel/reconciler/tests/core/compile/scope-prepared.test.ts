@@ -21,7 +21,7 @@ const fixture = () => {
   const registerClipPath = vi.fn(registry.registerPath);
   const context: ScopeCompileContext = {
     layouts: [{ position: [0, 0] }, { position: [20, 10] }],
-    positionContext: createPositionEvaluateContext({ nodeDistance: 10, lookupReference }),
+    positionContext: createPositionEvaluateContext({ positionDistance: 10, lookupReference }),
     irPath: [],
     onWarn: () => {},
     registerClip,

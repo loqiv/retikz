@@ -2,7 +2,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
-import type { CanonicalTheme } from '../../contract';
+import type { CanonicalTheme, MergedStyleDefaults } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRAxisScale, IRBoxSize, IRNode } from '../../schemas';
 import { NodeSchema, NodeTextColor } from '../../schemas';
@@ -11,6 +11,9 @@ import { resolvePosition } from '../position';
 import { resolveStructuredPaint } from '../resource';
 import { resolveBoxSpacing } from '../spacing';
 import {
+  assertClassValue,
+  dedupeClassNames,
+  resolveNodeClassDefaults,
   resolveGraphicOpacity,
   resolveContextualColor,
   resolveContextualPaintValue,
@@ -153,12 +156,27 @@ const resolveNodePrimaryColors = (node: NodeLabelSource, context: NodeColorConte
 };
 
 /**
+ * 为节点解析及增量依赖判定提供同一份含实例类的默认值
+ * @param node 节点的类声明
+ * @param context 全局主题及已合入祖先的有效默认值
+ * @returns 应用行内字段之前的有效默认配置
+ */
+export const resolveEffectiveNodeDefaults = (
+  node: Pick<IRNode, 'class'>,
+  context: Pick<NodeResolveContext, 'scopeDefaults' | 'theme'>,
+): MergedStyleDefaults => {
+  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
+  return resolveNodeClassDefaults(node.class, theme.classes, context.scopeDefaults ?? theme.defaults);
+};
+
+/**
  * 合并节点默认配置并解析正文、标签、颜色、形状、连接面和绘制资源，得到待布局的节点
  * @description 补齐静态默认值、展开简写并完成输入尺寸缩放；位置引用、文本测量与最终尺寸由布局阶段处理
  */
 export const resolveNode = (source: IRNode, context: NodeResolveContext): CanonicalNode => {
   const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
-  const effectiveDefaults = context.scopeDefaults ?? theme.defaults;
+  if (source.class !== undefined) assertClassValue(source.class, [...context.irPath, 'class']);
+  const effectiveDefaults = resolveEffectiveNodeDefaults(source, context);
   const mergedNode = mergeNodeStyle(source, effectiveDefaults);
   const mergedLabelDefault = effectiveDefaults.node?.label ?? {};
   const labelWasArray = Array.isArray(mergedNode.label);
@@ -233,7 +251,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
       ? { ...node.position, selfAnchor: node.position.selfAnchor ?? 'center' }
       : 'direction' in node.position
         ? resolvePosition(node.position, {
-            nodeDistance:
+            positionDistance:
               node.position.distance === undefined
                 ? resolveDefaultPositionDistance(effectiveDefaults, theme, [...context.irPath, 'position'])
                 : undefined,
@@ -244,6 +262,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
 
   return {
     id: node.id,
+    classes: dedupeClassNames(source.class),
     aliasIds: node.aliasIds ?? [],
     meta: node.meta,
     zIndex: node.zIndex,

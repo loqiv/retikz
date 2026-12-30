@@ -42,7 +42,8 @@ export const createCompileRuntime = (
     shouldCaptureArtifacts,
     shouldCaptureProvenance,
   } = runtimeOptions;
-  const theme = resolvedTheme ?? resolveTheme(ir.theme, ['theme'], shared.registries.themeRegistry);
+  const { themeRegistry, compositeRegistry } = shared.registries;
+  const theme = resolvedTheme ?? resolveTheme(ir.theme, ['theme'], themeRegistry, compositeRegistry);
 
   return {
     env: {

@@ -57,7 +57,7 @@ export const resolveCoordinateInput = (
     ? { id: ir.id, position: ir.position }
     : 'direction' in ir.position
       ? resolveCoordinate(ir, {
-          nodeDistance:
+          positionDistance:
             ir.position.distance === undefined
               ? resolveDefaultPositionDistance(inheritance.defaults, inheritance.theme, [
                   ...coordinateIrPath,

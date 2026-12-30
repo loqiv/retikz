@@ -6,7 +6,7 @@ import type { HydrationTarget } from '../../../_hydration';
 import type { PreparedSceneFrame, SceneIdentityMap } from '../../../_runtime';
 import { isPaintResourceRef } from '../../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../../error';
-import { buildPrimitiveNode } from '../../emit';
+import { buildPrimitiveNode, hasVisibleShadow } from '../../emit';
 import type { SvgNode } from '../../emit';
 import type { MutationJournal } from '../dom';
 import { createSvgElement, isSvgElement } from '../dom';
@@ -64,14 +64,14 @@ const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boolean =>
       return (
         isPaintResourceRef(primitive.fill) ||
         isPaintResourceRef(primitive.stroke) ||
-        primitive.shadow !== undefined ||
+        hasVisibleShadow(primitive.shadow) ||
         primitive.arrowStart !== undefined ||
         primitive.arrowEnd !== undefined
       );
     case 'rect':
     case 'ellipse':
       return (
-        isPaintResourceRef(primitive.fill) || isPaintResourceRef(primitive.stroke) || primitive.shadow !== undefined
+        isPaintResourceRef(primitive.fill) || isPaintResourceRef(primitive.stroke) || hasVisibleShadow(primitive.shadow)
       );
     case 'text':
       return false;

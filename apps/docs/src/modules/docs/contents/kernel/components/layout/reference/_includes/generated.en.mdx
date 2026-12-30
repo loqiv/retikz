@@ -266,13 +266,13 @@ export type InputLayer = {
 
 <ApiTable>
 
-| Member        | Type                                                       | Default | Description                                                                                               |
-| ------------- | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `animations?` | `InputScene['animations']`                                 | —       | Root tracks animate the scene viewBox.                                                                    |
-| `authoring?`  | `unknown`                                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                                   |
-| `children`    | `ReadonlyArray<InputChild>`                                | —       | Children normalized in declaration order                                                                  |
-| `theme?`      | `InputScene['theme']`                                      | —       | Global scene theme: external name/mode selector and optional inline tokens, dark, and defaults overrides. |
-| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.                            |
+| Member        | Type                                                       | Default | Description                                                                                                        |
+| ------------- | ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `animations?` | `InputScene['animations']`                                 | —       | Root tracks animate the scene viewBox.                                                                             |
+| `authoring?`  | `unknown`                                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                                            |
+| `children`    | `ReadonlyArray<InputChild>`                                | —       | Children normalized in declaration order                                                                           |
+| `theme?`      | `InputScene['theme']`                                      | —       | Global scene theme: external name/mode selector and optional inline tokens, dark, defaults, and classes overrides. |
+| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.                                     |
 
 </ApiTable>
 
@@ -296,15 +296,15 @@ export type SceneOptions = Omit<InputScene, 'type' | 'version'>;
 
 <ApiTable>
 
-| Member        | Type                                                       | Default | Description                                                                                               |
-| ------------- | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `animations?` | `IRScene['animations']`                                    | —       | Root tracks animate the scene viewBox.                                                                    |
-| `authoring?`  | `unknown`                                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                                   |
-| `children`    | `ReadonlyArray<InputChild>`                                | —       | Children normalized in declaration order                                                                  |
-| `theme?`      | `IRScene['theme']`                                         | —       | Global scene theme: external name/mode selector and optional inline tokens, dark, and defaults overrides. |
-| `type`        | `"scene"`                                                  | —       | Discriminator marking this object as the root scene                                                       |
-| `version?`    | `never`                                                    | —       | Authoring input excludes a version; normalization supplies the current IR version                         |
-| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.                            |
+| Member        | Type                                                       | Default | Description                                                                                                        |
+| ------------- | ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `animations?` | `IRScene['animations']`                                    | —       | Root tracks animate the scene viewBox.                                                                             |
+| `authoring?`  | `unknown`                                                  | —       | Authoring metadata retained during normalization; excluded from Core IR                                            |
+| `children`    | `ReadonlyArray<InputChild>`                                | —       | Children normalized in declaration order                                                                           |
+| `theme?`      | `IRScene['theme']`                                         | —       | Global scene theme: external name/mode selector and optional inline tokens, dark, defaults, and classes overrides. |
+| `type`        | `"scene"`                                                  | —       | Discriminator marking this object as the root scene                                                                |
+| `version?`    | `never`                                                    | —       | Authoring input excludes a version; normalization supplies the current IR version                                  |
+| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.                                     |
 
 </ApiTable>
 
@@ -334,14 +334,14 @@ export type InputScene = Omit<IRScene, 'version' | 'children'> & {
 
 <ApiTable>
 
-| Member        | Type                                                       | Default | Description                                                                                               |
-| ------------- | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `animations?` | `ZodInfer<typeof SceneSchema.shape["animations"]>`         | —       | Root tracks animate the scene viewBox.                                                                    |
-| `children`    | `Array<IRChild>`                                           | —       | Ordered top-level scene children; an empty array is allowed.                                              |
-| `theme?`      | `ZodInfer<typeof SceneSchema.shape["theme"]>`              | —       | Global scene theme: external name/mode selector and optional inline tokens, dark, and defaults overrides. |
-| `type`        | `"scene"`                                                  | —       | Discriminator marking this object as the root scene                                                       |
-| `version`     | `1`                                                        | —       | Scene format version, independent of package version.                                                     |
-| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.                            |
+| Member        | Type                                                       | Default | Description                                                                                                        |
+| ------------- | ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `animations?` | `ZodInfer<typeof SceneSchema.shape["animations"]>`         | —       | Root tracks animate the scene viewBox.                                                                             |
+| `children`    | `Array<IRChild>`                                           | —       | Ordered top-level scene children; an empty array is allowed.                                                       |
+| `theme?`      | `ZodInfer<typeof SceneSchema.shape["theme"]>`              | —       | Global scene theme: external name/mode selector and optional inline tokens, dark, defaults, and classes overrides. |
+| `type`        | `"scene"`                                                  | —       | Discriminator marking this object as the root scene                                                                |
+| `version`     | `1`                                                        | —       | Scene format version, independent of package version.                                                              |
+| `viewBox?`    | `{ x: number; y: number; width: number; height: number; }` | —       | Explicit framing; when omitted, bounds are computed from content plus padding.                                     |
 
 </ApiTable>
 

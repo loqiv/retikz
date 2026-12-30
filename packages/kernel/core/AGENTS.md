@@ -66,7 +66,7 @@ animation-presets.ts  从配置创建或组合 IR 动画轨道
 - `IRScope` 表示分组、局部 transform 与样式默认作用域；scope transform 在 compile pass 中下沉到 Scene `GroupPrimitive.transforms`。
 - 编译阶段由 `@retikz/reconciler` 使用 `NamespaceStack` 做 id 查找：默认全局扁平；`localNamespace` 时隔离子 frame；`scope.id` 始终注册到父 frame，作为外部句柄。
 - lookup 按 inside-out；同 frame 重复 id 发 warning 并 last-wins，跨 frame 同名是 shadowing。
-- scope traversal、相对定位与 bbox synthetic layout 的阶段调度属于 compile；样式继承、`resetStyle` 和局部覆盖优先级由 resolve 结合当前 scope context 确定。改动前读相关代码与测试，不把规则复制到 renderer。
+- scope traversal、相对定位与 bbox synthetic layout 的阶段调度属于 compile；样式继承、`Scope.defaults.reset` 和局部覆盖优先级由 resolve 结合当前 scope context 确定。改动前读相关代码与测试，不把规则复制到 renderer。
 
 ## Parse
 

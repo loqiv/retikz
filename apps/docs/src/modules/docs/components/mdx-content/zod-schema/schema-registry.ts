@@ -613,15 +613,37 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
 
     localizations: {
       zh: {
-        description: 'Scene 全局抽象 Theme 配置，包含外部主题名、明暗模式与内联 Token 覆盖',
+        description: 'Scene 全局 Theme 配置，包含外部主题名、明暗模式、内联 Token、全图默认样式与具名类表',
         descriptions: {
           name: '引用的外部主题定义名称；省略时使用默认内置基线',
           mode: '明暗模式：light 或 dark；省略时默认为 light',
           tokens: '内联默认态（浅色）抽象视觉 Token 稀疏覆盖',
           dark: '暗色模式（mode: "dark"）下叠加的抽象视觉 Token 稀疏覆盖',
+          defaults: '全图图元默认样式通道与可选 namespace:type 复合组件默认通道（不允许 reset）',
+          classes: '全图具名样式类表（键为合法类名，值为共享 StyleDefaults 结构），供元素与 Scope 按名称复用',
         },
       },
     },
+  },
+  ClassNameSchema: {
+    schema: IR.ClassNameSchema,
+    label: 'ClassName',
+  },
+  ClassValueSchema: {
+    schema: IR.ClassValueSchema,
+    label: 'ClassValue',
+  },
+  CompositeDefaultKeySchema: {
+    schema: IR.CompositeDefaultKeySchema,
+    label: 'CompositeDefaultKey',
+  },
+  ThemeClassesSchema: {
+    schema: IR.ThemeClassesSchema,
+    label: 'ThemeClasses',
+  },
+  ScopeResetSchema: {
+    schema: IR.ScopeResetSchema,
+    label: 'ScopeReset',
   },
   ChildSchema: { schema: IR.ChildSchema, label: 'Child' },
   ViewBoxSchema: {
@@ -746,7 +768,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     // 独立定义视图不改变其他页面按原实例展开 defaults 的行为
     schema: ScopeDefaultsSchema.clone(),
     label: 'ScopeDefaultsSchema',
-    url: '/kernel/components/scope/reference#irscopedefaults--scopedefaultsschema',
+    url: '/kernel/components/scope/reference#scopedefaultsschema',
   },
   PathDefaultSchema: {
     schema: IR.PathDefaultSchema,

@@ -293,7 +293,10 @@ export type WeaveCompositeSlot = {
 /** 一个作者实例或隔离试算的来源根；分页贡献仍按物理位置寻址 */
 export type WeaveCompositeStage = {
   /** 根子输出可独立重放时的环境，存于候选阶段以支持回滚 */
-  closedContext?: ReadonlyArray<unknown>;
+  closedContext?: {
+    entryInheritance: CanonicalScopeInheritance;
+    inputs: ReadonlyArray<unknown>;
+  };
   roots: Map<string, WeaveCompositeSlot>;
   pages: Map<string, WeaveCompositeBlock>;
 };

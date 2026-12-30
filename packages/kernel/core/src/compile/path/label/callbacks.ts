@@ -8,11 +8,12 @@ import type {
   ScenePrimitive,
 } from '../../../contract';
 import {
+  DEFAULT_BOUNDARY_LABEL,
   createContractViolationError,
   mergePathLabel,
-  resolveColorToken,
-  resolvePathLabelColors,
+  resolveLazyPathLabelColors,
   resolvePathLabelContent,
+  resolveSpacingToken,
 } from '../../../resolve';
 import type { IRPathLabel } from '../../../schemas';
 import type { BoundPathResolution, PathLayoutContext, PathCompileContext } from '../types';
@@ -31,53 +32,54 @@ export type LabelPlacement = {
   hostIndex?: number;
 };
 
-type PathLabelResolveContext = Pick<PathLayoutContext, 'scopeDefaults' | 'theme' | 'lowerTex'>;
+type PathLabelResolveContext = Pick<PathLayoutContext, 'theme' | 'lowerTex'>;
 
 /** 按宿主路径默认样式与主题解析单条路径标签 */
 const resolveHostPathLabel = (
-  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath'>,
+  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath' | 'labelDefaults'>,
   label: IRPathLabel,
   context: PathLabelResolveContext,
   warn?: (code: string, message: string) => void,
 ) => {
-  const { scopeDefaults, theme, lowerTex } = context;
+  const { theme, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
-  const rawMaster = scopeDefaults.path?.label?.color ?? canonicalPath.color;
-  const labelMaster =
-    rawMaster === undefined ? undefined : resolveColorToken(rawMaster, theme.tokens, [...irPath, 'label', 'color']);
+  const labelPath: PropertyPath = [...irPath, 'label'];
   return resolvePathLabelContent(
-    resolvePathLabelColors(
-      mergePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
-      labelMaster,
+    resolveLazyPathLabelColors(
+      mergePathLabel(label, resolution.labelDefaults ?? {}, canonicalPath.color),
+      resolution.labelDefaults?.color,
+      canonicalPath.color,
       theme,
-      [...irPath, 'label'],
+      labelPath,
     ),
     false,
-    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
+    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath: labelPath },
   );
 };
 
 /** 按宿主路径默认样式与主题解析边界标签 */
 const resolveBoundaryPathLabel = (
-  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath'>,
+  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath' | 'labelDefaults'>,
   request: InputPathBoundaryLabel,
   context: PathLabelResolveContext,
   warn?: (code: string, message: string) => void,
 ) => {
-  const { scopeDefaults, theme, lowerTex } = context;
+  const { theme, lowerTex } = context;
   const { irPath, canonicalPath } = resolution;
-  const defaults = scopeDefaults.path?.label ?? {};
-  const rawMaster = defaults.color ?? canonicalPath.color;
-  const labelMaster =
-    rawMaster === undefined
-      ? undefined
-      : resolveColorToken(rawMaster, theme.tokens, [...irPath, ...request.sourcePath, 'color']);
-  const styled = resolvePathLabelColors(
+  const defaults = resolution.labelDefaults ?? {};
+  const labelPath: PropertyPath = [...irPath, ...request.sourcePath];
+  const styled = resolveLazyPathLabelColors(
     mergePathLabel(request.label, defaults, canonicalPath.color),
-    labelMaster,
+    defaults.color,
+    canonicalPath.color,
     theme,
-    [...irPath, ...request.sourcePath],
+    labelPath,
   );
+  const rawDistance = request.label.distance ?? defaults.distance;
+  const distance =
+    rawDistance === undefined
+      ? DEFAULT_BOUNDARY_LABEL.distance
+      : resolveSpacingToken(rawDistance, theme.tokens.spacing, [...labelPath, 'distance']);
   return resolvePathLabelContent(
     {
       ...styled,
@@ -85,19 +87,19 @@ const resolveBoundaryPathLabel = (
       side: 'center',
       sloped: false,
       keepUpright: false,
-      distance: 0,
+      distance,
       interrupt: false,
       gap: 0,
     },
     false,
-    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath },
+    { isInlineMathEnabled: lowerTex !== undefined, warn, theme, irPath: labelPath },
   );
 };
 
 /** 仅在布局中测量文字与确定采样位置，保留本次可追溯的声明 */
 export const createPathLabelCallbacks = (
   resolution: BoundPathResolution,
-  context: PathLayoutContext,
+  context: Pick<PathLayoutContext, 'theme' | 'measureText' | 'round' | 'lowerTex'>,
   targetWarn: (code: string, message: string, node?: { irPath?: PropertyPath }) => void,
 ) => {
   const { measureText, round, lowerTex } = context;
@@ -146,9 +148,9 @@ export const createPathLabelCallbacks = (
 
 /** 依据布局期记录的标签位置直接发射图元，不依赖目标视图或文本测量器 */
 export const emitPathHostLabels = (
-  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath'>,
+  resolution: Pick<BoundPathResolution, 'irPath' | 'canonicalPath' | 'labelDefaults'>,
   items: ReadonlyArray<LabelPlacement>,
-  context: Pick<PathCompileContext, 'scopeDefaults' | 'theme' | 'round' | 'lowerTex' | 'registerClipPath'>,
+  context: Pick<PathCompileContext, 'theme' | 'round' | 'lowerTex' | 'registerClipPath'>,
 ): Array<ScenePrimitive> => {
   const { canonicalPath } = resolution;
   const { round, registerClipPath } = context;

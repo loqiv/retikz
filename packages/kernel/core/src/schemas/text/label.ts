@@ -1,9 +1,8 @@
-import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { union, strictObject, enum as zodEnum, number, boolean } from 'zod';
 import type { input as ZodInput } from 'zod';
 
 import { ContextualColorSchema } from '../style/graphic';
-import { OpacitySchema } from '../style/primitives';
+import { OpacitySchema, SpacingScalarSchema } from '../style/primitives';
 import { FontSchema } from './font';
 import { TextBlockSchema, TextAlignSchema, TextLayoutSchema } from './text';
 
@@ -30,7 +29,9 @@ export const BoundaryLabelSchema = strictObject({
   text: TextBlockSchema,
   align: TextAlignSchema.default('middle').describe('Alignment along the attachment tangent.'),
   placement: zodEnum(['outside', 'inside']).default('outside').describe('Side of the boundary support line.'),
-  distance: NonNegativeNumberSchema.default(4).describe('Gap from the support line to the rotated label box.'),
+  distance: SpacingScalarSchema.optional().describe(
+    'Gap from the support line to the rotated label box (non-negative number or $spacing.xs..xl); falls back to path.label.distance or 4.',
+  ),
   rotate: union([
     zodEnum(['none', 'radial', 'tangent']),
     number().describe('Degrees clockwise in host-local coordinates.'),

@@ -1,11 +1,11 @@
-import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import type { Vector2 } from '@retikz/math';
 import { enum as zodEnum, lazy, number, strictObject, tuple, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import type { SharedPolarPosition } from '../../shared';
 import { Anchor } from '../../shared';
-import { SpacingTokenRefSchema } from '../style/tokens';
+import { PositionDistanceSchema } from '../style/primitives';
 
 /** 二维笛卡尔坐标点 */
 export const PositionSchema = tuple([number(), number()]).describe('Cartesian point [x, y].');
@@ -38,11 +38,9 @@ export const OffsetPositionSchema = strictObject({
 export const AtPositionSchema = strictObject({
   direction: zodEnum(Anchor).describe('Direction from the reference toward the new position.'),
   of: NonBlankStringSchema.describe('Referenced node or coordinate id; must already be defined.'),
-  distance: union([PositiveNumberSchema, SpacingTokenRefSchema])
-    .optional()
-    .describe(
-      'Center-to-center distance in user units or theme spacing token ($spacing.xs..xl); falls back to defaults.position.distance (24).',
-    ),
+  distance: PositionDistanceSchema.optional().describe(
+    'Center-to-center distance in user units (finite number, including 0 or negative for reverse offset) or theme spacing token ($spacing.xs..xl); falls back to defaults.position.distance (24).',
+  ),
 }).describe('Place relative to an earlier reference.');
 
 /** 笛卡尔坐标 [x, y] */

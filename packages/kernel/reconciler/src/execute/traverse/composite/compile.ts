@@ -9,7 +9,7 @@ import { buildCompileChildPath, formatCompileOccurrence } from '../../shared';
 import type { PreparedChildContext } from '../_shared';
 import type { NestedIdsPublisher, SubtreeCompileOptions, SubtreeCompileFrame } from '../subtree';
 import { canCachePage } from './declarations';
-import { evaluateCompositeCallback, prepareCompositeMeasurement, resolveCompositeCallable } from './evaluate';
+import { evaluateCompositeCallback, prepareCompositeMeasurement, resolveCompositeEntry } from './evaluate';
 import { createCompositeBoundChild, createCompositeScopeChild } from './handle';
 import { compileCompositeOutputChildren } from './output';
 import type { CompositeOutputList, Declaration } from './output-list';
@@ -259,8 +259,18 @@ export const compileComposite = (
   const input = frame.context.compositeInput;
   const instance = input && runtime.state.composite.layoutInstances.get(input);
   const callable =
-    instance?.resolution ?? resolveCompositeCallable(runtime, { ir, irPath, occurrence }, { compositeDepth, probe });
+    instance?.entry ??
+    resolveCompositeEntry(
+      runtime,
+      { ir, irPath, occurrence, inheritance: frame.context.inheritance },
+      { compositeDepth, probe },
+    );
   if (callable === undefined) return;
+
+  // 放置凭证保留调用方环境，只有当前组件和展开子树进入自身类作用域
+  const { entryInheritance } = callable;
+  if (entryInheritance !== frame.context.inheritance)
+    frame = { context: { ...frame.context, inheritance: entryInheritance }, state: frame.state };
 
   // 每次回调拥有独立身份，测量、布局试算和输出句柄共享这份归属上下文
   const { key } = callable;
@@ -288,6 +298,7 @@ export const compileComposite = (
     return;
   }
   const tree = result.tree;
+  slot.entryInheritance = entryInheritance;
   slot.layoutSummary = [result.explicitAllocation, result.explicitAlignmentGuides];
   if (!parentPublisher && !result.hasPlacements && slot.reuseChildren?.(tree, result.compositeArtifact)) return;
   const publications = new Map<Declaration, ReadonlyMap<string, number>>();

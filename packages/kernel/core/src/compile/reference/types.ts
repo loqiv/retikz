@@ -45,7 +45,7 @@ export type PositionReferenceView = {
 /** 位置解析所需的引用查询与坐标转换能力 */
 export type PositionEvaluateContext = {
   /** 相对定位默认距离 */
-  nodeDistance: number;
+  positionDistance: number;
   /** 可选场景主题，用于兜底解析尚未物化的 `$spacing.*` 距离 */
   theme?: CanonicalTheme;
   /** 按当前命名空间的可见范围查询已注册引用 */

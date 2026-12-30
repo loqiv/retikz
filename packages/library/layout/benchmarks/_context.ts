@@ -16,7 +16,7 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 
-type LayoutContext = CompositeLayoutContext & CompositeOutputContext;
+type LayoutContext = CompositeLayoutContext<never> & CompositeOutputContext<never>;
 
 export function leafSize(proposal: LayoutProposal, responsive: boolean) {
   const x = proposal.x;
@@ -52,10 +52,7 @@ export function observeContext<T extends CompositeLayoutContext>(context: T, cou
   } satisfies CompositeLayoutContext;
 }
 
-export const observePlacement = (
-  context: CompositeOutputContext,
-  counts: Record<string, number>,
-): CompositeOutputContext => ({
+export const observePlacement = <T extends CompositeOutputContext>(context: T, counts: Record<string, number>): T => ({
   ...context,
   placeChild(handle) {
     counts.place++;
@@ -93,6 +90,8 @@ export function containerContext(
     shouldCaptureArtifacts: false,
     theme: DEFAULT_CANONICAL_THEME,
     defaults: {},
+    classes: [],
+    compositeDefaults: [],
     transferChild: unsupported,
     bindChild: unsupported,
     provideContext: unsupported,
@@ -135,13 +134,13 @@ export function containerContext(
 
 export function runContainer<TSource, TStructure, TInput, TOutput>(
   definition: {
-    prepare: (source: TSource, ctx: CompositeStructureContext) => TStructure;
+    prepare: (source: TSource, ctx: CompositeStructureContext<never>) => TStructure;
     layout: (
       structure: TStructure,
       request: CompositeLayoutRequest,
-      ctx: CompositeLayoutContext,
+      ctx: CompositeLayoutContext<never>,
     ) => CompositeLayoutResult<TInput>;
-    compose: (structure: TStructure, selected: CompositeLayout<TInput>, ctx: CompositeOutputContext) => TOutput;
+    compose: (structure: TStructure, selected: CompositeLayout<TInput>, ctx: CompositeOutputContext<never>) => TOutput;
   },
   node: NoInfer<TSource>,
   ctx: LayoutContext,

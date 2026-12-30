@@ -85,7 +85,7 @@ const layoutBoundaryNode = (node: IRNode, namespaceStack: NamespaceStack) =>
         measureText,
         positionContext: createPositionEvaluateContext({
           lookupReference: id => namespaceStack.lookupReference(id),
-          nodeDistance: 24,
+          positionDistance: 24,
         }),
       }).overall,
     };

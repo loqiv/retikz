@@ -4,7 +4,6 @@ import {
   compileNode,
   resolveNode,
   resolveTheme,
-  DEFAULT_POSITION_DISTANCE,
   LayoutAxisProposalKind,
   compileScope,
   createPositionEvaluateContext,
@@ -47,7 +46,7 @@ describe('原子编译阶段', () => {
       );
       return layoutNode(canon, {
         measureText: runtime.env.host.measureText,
-        positionContext: createPositionEvaluateContext({ lookupReference: () => undefined, nodeDistance: 10 }),
+        positionContext: createPositionEvaluateContext({ lookupReference: () => undefined, positionDistance: 10 }),
         allocationWidthProposal: { kind: LayoutAxisProposalKind.Exact, value: 60 },
       }).overall;
     };
@@ -71,7 +70,7 @@ describe('原子编译阶段', () => {
       layouts: [],
       positionContext: createPositionEvaluateContext({
         lookupReference: () => undefined,
-        nodeDistance: DEFAULT_POSITION_DISTANCE,
+        positionDistance: 24,
       }),
       irPath: [],
       onWarn: () => {},
@@ -106,7 +105,7 @@ describe('原子编译阶段', () => {
         layoutNode(resolution, {
           measureText: (text, font) => ({ width: (text.length * font.size) / 2, height: font.size }),
           positionContext: {
-            nodeDistance: 10,
+            positionDistance: 10,
             evaluateNodeTargetPoint: () => [0, 0],
             lookupReference: () => undefined,
             toLocal: point => point,
@@ -142,7 +141,7 @@ describe('原子编译阶段', () => {
       },
       measureText: shared.host.measureText,
       positionContext: {
-        nodeDistance: 10,
+        positionDistance: 10,
         evaluateNodeTargetPoint: () => [0, 0],
         lookupReference: () => undefined,
         toLocal: point => point,

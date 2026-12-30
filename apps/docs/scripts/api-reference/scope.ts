@@ -27,6 +27,7 @@ export const scopeSchemaLocalizations = {
       'defaults.style.opacity.stroke': '作用域级默认描边不透明度 0..1',
       'defaults.style.opacity': '作用域级默认整体不透明度 0..1',
       id: '可选引用 id；非纯绘制时注册到父级命名空间',
+      class: '可选语义类名或有序类名数组；样式按 reset → class → defaults 合并下传，语义标签仅归属当前 Scope',
       localNamespace: '为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级',
       transforms: '依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析',
       position: '父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]',
@@ -38,7 +39,7 @@ export const scopeSchemaLocalizations = {
       'defaults.path.arrow': '端点箭头（arrow.start / arrow.end）默认外观；不影响 path.marks，也不创建缺失箭头',
       'defaults.path.mark': '沿线标记（path.marks）默认样式与摆放参数；不影响端点箭头，也不创建缺失标记',
       'defaults.reset':
-        '外层 Scope 样式继承屏障：true 重置全部通道，或列出 position / node / path 中需要重置的通道并回落到 theme.defaults',
+        '外层 Scope 样式继承屏障：true 重置全部通道，或列出 position / node / path 与 namespace:type 复合键中需要重置的通道并回落到 theme.defaults',
       zIndex: 'scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序',
       clip: '以 scope 局部坐标描述的裁剪区域',
       boundingShape: '给 scope id 生成的合成引用边界：rectangle 或 circle',
@@ -64,7 +65,7 @@ export const scopeSchemaLocalizations = {
       'path.arrow': '已有端点箭头的默认配置；不影响 path.marks，不创建箭头',
       'path.mark': '已有沿线标记（path.marks）的默认配置；不影响端点箭头，不创建标记',
       reset:
-        '外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 中需要重置的通道并回落到 theme.defaults',
+        '外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 及 namespace:type 复合键中需要重置的通道并回落到 theme.defaults',
     },
   },
 };

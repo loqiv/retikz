@@ -37,7 +37,7 @@ export const createTreePositionContext = (
   return createPositionEvaluateContext({
     boundaryStore,
     lookupReference: (id, kind) => namespace.lookupReference(id, kind),
-    nodeDistance: resolveDefaultPositionDistance(inheritance?.defaults, theme),
+    positionDistance: resolveDefaultPositionDistance(inheritance?.defaults, theme),
     theme,
     transformChain: scopeChain,
     resolveExplicitBoundary: (boundary, referenceContext) =>

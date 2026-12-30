@@ -152,6 +152,44 @@ describe('跨后端性能跟踪契约', () => {
 });
 
 describe('SVG 与 Canvas 跨后端语义一致性', () => {
+  it('分组、矩形和路径的语义标签不进入 SVG 属性，也不改变 Canvas 绘制', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 60, height: 20 },
+      primitives: [
+        {
+          type: 'group',
+          classes: ['retikz-zone'],
+          transforms: [{ kind: 'translate', x: 0, y: 2 }],
+          children: [
+            { type: 'rect', classes: ['retikz-box'], x: 0, y: 0, width: 20, height: 10, fill: 'red' },
+            {
+              type: 'path',
+              classes: ['retikz-line'],
+              commands: [
+                { kind: 'move', to: [20, 5] },
+                { kind: 'line', to: [60, 5] },
+              ],
+              stroke: 'blue',
+            },
+          ],
+        },
+      ],
+    };
+    for (const mode of [SvgOutputMode.Static, SvgOutputMode.Hydratable]) {
+      const markup = renderToSvgString(scene, { idPrefix: 'classes', mode });
+      expect(markup).toMatch(/<g\b/);
+      expect(markup).toContain('<rect');
+      expect(markup).toContain('<path');
+      expect(markup).not.toMatch(/\sclass(?:es)?=|retikz-(?:zone|box|line)/);
+    }
+
+    const context = createSpyCanvasContext();
+    drawScene(context as unknown as CanvasRenderingContext2D, scene);
+    expect(context.calls.map(call => call.name)).toEqual(expect.arrayContaining(['fillRect', 'lineTo', 'stroke']));
+  });
+
   it('省略 fill 的几何图元在 SVG 输出 fill="none"，与 Canvas 跳过填充一致；文本保留缺省黑色', () => {
     const strokeOnlyScene: Scene = {
       resources: { paints: [], clips: [] },

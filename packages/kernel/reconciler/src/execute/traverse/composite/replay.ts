@@ -50,8 +50,8 @@ export const commitCompositeReplay = (
   if (prepared === undefined) throw createExecutionInvariantError('internal: replay was not preflighted before commit');
 
   const { wrapperClipPath, transaction: preparedTransaction } = prepared;
-  const { inheritance } = frame.context;
-  if (!isInheritanceEqual(preparedTransaction.inheritance, inheritance))
+  const { inheritance: placementInheritance } = frame.context;
+  if (!isInheritanceEqual(preparedTransaction.inheritance, placementInheritance))
     throw createContractViolationError(
       preparedTransaction.owner.label + ' selected a child under a different scope environment',
     );

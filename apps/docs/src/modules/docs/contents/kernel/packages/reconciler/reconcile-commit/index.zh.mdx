@@ -18,8 +18,8 @@ description: 理解 SceneReconciler 如何通过两阶段原子提交同步计�
 3. **最终确认与事后派发**：只有双边 `commit()` 都未抛错，会话才会依次执行：
    - 调用 Weave 事务的 `finish()`：清空恢复指针，并正式调用 `WeaveSceneOutput` 的 `publish()` 推进补丁基线；
    - 将会话当前已发布结果与 `WeaveManager` 切换为新候选，取消上一轮残留的延迟预热队列（`DeferredPreparation`），并在本次为增量 `mount` / `replace` 时启动新一轮预热；
-   - 调用 <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={392}>`releaseCommit`</ApiSourceLink> 释放本次准备句柄（`dispose()`）；
-   - 如果本次产出了新编译快照，遍历 `candidate.compilation.diagnostics` 派发给 `options.onWarn`（未配置且在开发环境时回退到 `console.warn`）；发布完成后，外层 `replace` / `update` 还会调用 <ApiSourceLink label="reportTrace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={364}>`reportTrace`</ApiSourceLink> 把本次编译工作量上报给可选的 `trace` 回调。
+   - 调用 <ApiSourceLink label="releaseCommit" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={399}>`releaseCommit`</ApiSourceLink> 释放本次准备句柄（`dispose()`）；
+   - 如果本次产出了新编译快照，遍历 `candidate.compilation.diagnostics` 派发给 `options.onWarn`（未配置且在开发环境时回退到 `console.warn`）；发布完成后，外层 `replace` / `update` 还会调用 <ApiSourceLink label="reportTrace" path="packages/kernel/reconciler/src/reconcile/reconciler.ts" startLine={371}>`reportTrace`</ApiSourceLink> 把本次编译工作量上报给可选的 `trace` 回调。
 
 ## 目标契约、双边回滚与 Broken 边界
 

@@ -4,13 +4,19 @@ import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/founda
 import { isInheritanceEqual, isReferenceGeometryEqual } from '../../../execute';
 import type { WeaveScopeCompileContext } from '../../shared';
 
-export { isInheritanceEqual };
-
 /** 变换内可能含嵌套目标表达式；域内值比较用于消除显式默认值与省略值的差异 */
 const isTransformEqual = (previous: CanonicalScopeTransform, current: CanonicalScopeTransform): boolean =>
   isObjectPropertiesEqual(previous, current) ||
   (isJsonStructurallyEqual(previous.position, current.position) &&
     isJsonStructurallyEqual(previous.transforms, current.transforms));
+
+/** 类名列表由解析阶段去重重建，按顺序比较，其他分组属性仍浅比较 */
+const isScopeStyleEqual = (previous: CanonicalScope['style'], current: CanonicalScope['style']): boolean =>
+  previous === current ||
+  (previous.id === current.id &&
+    previous.zIndex === current.zIndex &&
+    previous.meta === current.meta &&
+    isObjectPropertiesEqual(previous.classes, current.classes));
 
 /** 裁剪绑定与声明共同决定资源 */
 export const isScopeClipEqual = (previous: CanonicalScope, current: CanonicalScope): boolean =>
@@ -26,7 +32,7 @@ export const isScopeCompilePropertiesEqual = (previous: CanonicalScope, current:
     previous.envelope.kind === current.envelope.kind &&
     previous.localNamespace === current.localNamespace &&
     isTransformEqual(previous.transform, current.transform) &&
-    isObjectPropertiesEqual(previous.style, current.style) &&
+    isScopeStyleEqual(previous.style, current.style) &&
     isObjectPropertiesEqual(previous.animations, current.animations) &&
     isScopeClipEqual(previous, current));
 
@@ -64,7 +70,7 @@ export const retainCanonicalScope = (
       ? previous.inheritance
       : current.inheritance,
     transform: isTransformEqual(previous.transform, current.transform) ? previous.transform : current.transform,
-    style: isObjectPropertiesEqual(previous.style, current.style) ? previous.style : current.style,
+    style: isScopeStyleEqual(previous.style, current.style) ? previous.style : current.style,
     animations: isObjectPropertiesEqual(previous.animations, current.animations)
       ? previous.animations
       : current.animations,

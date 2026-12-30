@@ -1,12 +1,10 @@
 import type {
   CompositeChildHandle,
-  CompositeCompileChild,
   CompositeContextKey,
   CompositeLayout,
   CompositeLayoutContext,
   InputLayoutChildEnvironment,
   LayoutChildHandle,
-  LayoutChildPlacement,
   LayoutChildProbe,
   LayoutContribution,
   LayoutMeasurementAxis,
@@ -25,62 +23,23 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type {
   ChildSlot,
   ChildVariant,
-  CompositeReplayDeclaration,
-  CompositeReplayWrapper,
   ContextEnvironment,
   LayoutDependencyRecorder,
   LayoutEvidence,
 } from '../../runtime';
-import { enterContext, LayoutInstance, isLayoutProposalEqual } from '../../runtime';
-import { doReferencesMatch, freezeOccurrence, wrapLayoutProbeError } from '../../shared';
+import { LayoutInstance, enterContext } from '../../runtime';
+import { freezeOccurrence, wrapLayoutProbeError } from '../../shared';
 import { createTreePositionContext } from '../_shared';
-import { measureLocalNode, layoutLocalNode, findNodeMeasurement } from '../leaf';
+import { findNodeMeasurement, layoutLocalNode, measureLocalNode } from '../leaf';
 import { createLayoutChildFailure } from './failure';
-import { createCompositeReplayChild } from './handle';
 import { contributionOfBounds, projectContribution } from './layout';
-import { opaqueDescendantIds } from './output-list';
+import { createChildPlacementHelpers, createVariant, findVariant, invalidEnvironment } from './measurement-variant';
+import type { PlacementSlot } from './measurement-variant';
 import type { CompositeProbeContext } from './probe';
 import { layoutCompositeChild, probeCompositeLayout } from './probe';
-import { cloneLayoutProposal, calculateLayoutSlotSize } from './proposal';
+import { calculateLayoutSlotSize, cloneLayoutProposal } from './proposal';
 
 const empty = Object.freeze({ x: 0, y: 0, width: 0, height: 0 });
-
-const invalidEnvironment = (environment: unknown) =>
-  environment !== undefined &&
-  (typeof environment !== 'object' ||
-    environment === null ||
-    Array.isArray(environment) ||
-    ('scopes' in environment && environment.scopes !== undefined && !Array.isArray(environment.scopes)) ||
-    ('transforms' in environment && environment.transforms !== undefined && !Array.isArray(environment.transforms)));
-
-const isChildEnvironmentEqual = (item: ChildVariant, environment?: InputLayoutChildEnvironment) =>
-  item.environment === environment ||
-  (item.environment !== undefined &&
-    environment !== undefined &&
-    isJsonStructurallyEqual(item.environment, environment));
-
-/** 按提案与环境查找已记录的直接子项变体 */
-const findVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: InputLayoutChildEnvironment) => {
-  for (let item = slot.first; item; item = item.next)
-    if (isLayoutProposalEqual(item.proposal, proposal) && isChildEnvironmentEqual(item, environment)) return item;
-};
-
-const createVariant = (slot: ChildSlot, proposal: LayoutProposal, environment?: InputLayoutChildEnvironment) => {
-  let inputs = slot.inputs;
-  if (environment !== undefined) {
-    let matchingInputs: ChildSlot['inputs'] | undefined;
-    for (let other = slot.first; other; other = other.next) {
-      if (isChildEnvironmentEqual(other, environment)) {
-        matchingInputs = other.inputs;
-        break;
-      }
-    }
-    inputs = matchingInputs ?? { ...inputs };
-  }
-  const item: ChildVariant = { slot, proposal, environment, inputs, next: slot.first };
-  slot.first = item;
-  return item;
-};
 
 /** 构造直接子项测量与布局查询集合所需的运行环境选项 */
 export type ChildQueriesOptions = {
@@ -108,11 +67,9 @@ export const createChildQueries = (
   } = options;
   const { owner, runtime, key, occurrence } = context;
   const session = runtime.state.composite;
-  // 求尺寸时没有放置权，单项包装也无需建立两张句柄表
-  type Slot = { placement: LayoutChildPlacement; transaction?: { used: boolean } };
   const placements = selection?.placements;
-  const single: Slot | undefined = placements?.length === 1 ? { placement: placements[0] } : undefined;
-  let slots: Map<LayoutChildHandle, Slot> | undefined;
+  const single: PlacementSlot | undefined = placements?.length === 1 ? { placement: placements[0] } : undefined;
+  let slots: Map<LayoutChildHandle, PlacementSlot> | undefined;
   if (placements && placements.length > 1) {
     slots = new Map();
     for (const placement of placements) slots.set(placement.layout, { placement });
@@ -216,7 +173,6 @@ export const createChildQueries = (
   };
   const observeWorld = <T>(item: ChildVariant, run: () => T) => {
     const namespace = runtime.state.execution.namespaceStack;
-    // localNamespace 为本层声明遮蔽同名目标，仍向外查找未命中的名称
     const previousRefCount = item.references?.length ?? 0;
     let pushed = 0;
     try {
@@ -251,8 +207,9 @@ export const createChildQueries = (
       child.type === 'node' &&
       (child.position === undefined || Array.isArray(child.position))
     ) {
-      if (axis) return contributionOfBounds(axis, measureLocalNode(runtime, child, inheritance, proposal));
-      return layoutLocalNode(runtime, child, inheritance, proposal);
+      const sourcePath = resolveProbeOccurrence(item).sourcePath;
+      if (axis) return contributionOfBounds(axis, measureLocalNode(runtime, child, inheritance, proposal, sourcePath));
+      return layoutLocalNode(runtime, child, inheritance, proposal, sourcePath);
     }
     const { childContext, target, environment } = prepare(item);
     if (instance.currentHistory && 'namespace' in child && !session.layoutInstances.has(item.inputs)) {
@@ -267,7 +224,6 @@ export const createChildQueries = (
     instance.slotsByHandle.get(handle) ??
     throwLayoutContractViolation('requires a direct child handle of this instance');
 
-  // 在已确认因果的主动重证中失败时，只把该次凭据交给紧接的当前回调
   let replayFailure: { item: ChildVariant; axis: LayoutMeasurementAxis; probe: LayoutChildProbe<never> } | undefined;
   let replayedMeasurements: Map<ChildVariant, Set<LayoutMeasurementAxis>> | undefined;
   const measure = (
@@ -287,7 +243,6 @@ export const createChildQueries = (
     }
     const known = item?.contributions?.[axis];
     if (known) {
-      // 主动重证若因后续事件失效，正式回调重读仍需保留本轮真实测量的出处
       const executed = !replay && item !== undefined && (replayedMeasurements?.get(item)?.delete(axis) ?? false);
       recorder?.recordMeasurement(position, proposal, environment, known, executed);
       return Object.freeze({ kind: 'resolved', result: known });
@@ -376,7 +331,6 @@ export const createChildQueries = (
   };
   const materialize = (handle: LayoutChildHandle, actual?: ReadonlyArray<Transform>, capture = false) => {
     const item = requireChildVariant(handle);
-    // 查询态没有产物权，若曾发布名称，只有世界链相同时才可直接采用该事务
     if (
       item.visual &&
       !capture &&
@@ -456,7 +410,6 @@ export const createChildQueries = (
         const item = findVariant(position, dependency.proposal, dependency.environment);
         const answer = item?.contributions?.[axis];
         if (answer) return answer;
-        // 只使用本轮 Node 已求得的正文尺寸，不从正式槽或其他轴推测成功。
         const child = position.child;
         if ('namespace' in child || child.type !== 'node' || child.paintOnly || !item?.layout) return;
         const measured = findNodeMeasurement(runtime, child, position.inheritance, dependency.proposal);
@@ -479,86 +432,17 @@ export const createChildQueries = (
         );
       },
     });
-  const placeChild = (handle: LayoutChildHandle): CompositeCompileChild => {
-    const item = requireChildVariant(handle);
-    const slot = slotOf(handle) ?? throwLayoutContractViolation('cannot place an unselected child');
-    const { placement } = slot;
-    if (slot.transaction) return throwLayoutContractViolation('placed the same child twice');
-    const {
-      inputs,
-      slot: { scopes, child, inheritance },
-    } = item;
-    const history = session.layoutInstances.get(inputs)?.currentHistory;
-    if (instance.currentHistory && history)
-      (instance.currentHistory.children ??= new Map()).set(item.slot.key, history);
-    const replay = {};
-    const transaction = {
-      owner,
-      used: false,
-      placement: item.slot.placement !== item.slot.handle ? right(item.slot.placement) : undefined,
-      declaration: {
-        childKey: item.slot.key,
-        child,
-        proposal: item.proposal,
-        scopes,
-        environment: placement.environment ?? item.environment,
-      },
-      nestedIds: opaqueDescendantIds(child),
-      inheritance,
-      emit: (actual: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => {
-        if (item.references) {
-          const namespace = runtime.state.execution.namespaceStack;
-          if (!doReferencesMatch(item.references, namespace))
-            throwLayoutContractViolation('placement environment shadows measured reference');
-          const composer = runtime.state.execution.scopeTransformComposer;
-          const original = composer.compose(item.world ?? []);
-          const destination = composer.compose(actual);
-          if (
-            !isJsonStructurallyEqual(original.forward, destination.forward) ||
-            original.rotation !== destination.rotation ||
-            original.scaleX !== destination.scaleX ||
-            original.scaleY !== destination.scaleY
-          )
-            throwLayoutContractViolation('placement environment differs from the measured reference frame');
-        }
-        return materialize(handle, actual, shouldCaptureArtifacts).transaction;
-      },
-    };
-    slot.transaction = transaction;
-    session.replayTransactions.set(replay, transaction);
-    const transforms = (placement.environment ?? item.environment)?.transforms;
-    return createCompositeReplayChild(session, owner, replay, { transforms, clip: placement.clip });
-  };
-  let placementsByChildKey: Map<string, LayoutChildPlacement> | undefined;
-  const restore = (previous: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => {
-    if (placementsByChildKey === undefined) {
-      placementsByChildKey = new Map();
-      for (const placement of placements ?? []) {
-        const item = requireChildVariant(placement.layout);
-        if (!placementsByChildKey.has(item.slot.key)) {
-          placementsByChildKey.set(item.slot.key, placement);
-        }
-      }
-    }
-    const placement = placementsByChildKey.get(previous.childKey);
-    if (placement === undefined) return throwLayoutContractViolation('missing retained placement');
-    const item = requireChildVariant(placement.layout);
-    if (!isLayoutProposalEqual(item.proposal, previous.proposal))
-      return throwLayoutContractViolation('retained placement requires matching proposal');
-    if (
-      !isJsonStructurallyEqual(previous.environment, placement.environment ?? item.environment) ||
-      !isJsonStructurallyEqual(wrapper?.clip, placement.clip) ||
-      !isJsonStructurallyEqual(wrapper?.transforms, (placement.environment ?? item.environment)?.transforms) ||
-      !isJsonStructurallyEqual(previous.scopes, item.slot.scopes)
-    )
-      return throwLayoutContractViolation('retained placement requires matching environment');
-    return placeChild(placement.layout);
-  };
-  const verify = () => {
-    for (const placement of placements ?? [])
-      if (!slotOf(placement.layout)?.transaction?.used)
-        throwLayoutContractViolation('must place every selected child exactly once');
-  };
+  const { placeChild, restore, verify } = createChildPlacementHelpers({
+    context,
+    instance,
+    placements,
+    slotOf,
+    requireChildVariant,
+    throwLayoutContractViolation,
+    right,
+    materialize,
+  });
+
   return {
     restore,
     getOrCreateLayoutEvidence,

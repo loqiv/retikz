@@ -355,7 +355,14 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
           }
         }
       }
-      if (hasPublishError) throw firstPublishError;
+      if (hasPublishError) {
+        if (firstPublishError instanceof RetikzError) throw firstPublishError;
+        throw new RetikzReconcilerError({
+          code: RetikzReconcilerErrorCode.Compile,
+          message: `Publish warning hook failed: ${safeErrorMessage(firstPublishError, 'unknown error') || 'unknown error'}`,
+          cause: firstPublishError,
+        });
+      }
     }
     return candidate;
   }

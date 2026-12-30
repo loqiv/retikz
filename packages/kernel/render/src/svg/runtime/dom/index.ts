@@ -1,7 +1,7 @@
 export {
-  createSvgElement,
   collectDescriptorOwnedAttributes,
   collectDescriptorOwnedStyles,
+  createSvgElement,
   findElementCandidate,
   getElementAnimations,
   isSvgElement,

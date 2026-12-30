@@ -33,23 +33,23 @@ export const STATUS_COLOR_KEYS = ['success', 'warning', 'error'] as const;
 export type ThemeStatusColorKey = (typeof STATUS_COLOR_KEYS)[number];
 
 /** 内置具名色板键 */
-export const BUILTIN_PALETTE_KEYS = ['categorical', 'sequential', 'diverging'] as const;
+const BUILTIN_PALETTE_KEYS = ['categorical', 'sequential', 'diverging'] as const;
 export type ThemeBuiltinPaletteKey = (typeof BUILTIN_PALETTE_KEYS)[number];
 
 /** 内置间距封装档位键 */
-export const SPACING_TOKEN_KEYS = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
+const SPACING_TOKEN_KEYS = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 export type ThemeSpacingTier = (typeof SPACING_TOKEN_KEYS)[number];
 
 /** 内置圆角封装档位键 */
-export const RADIUS_TOKEN_KEYS = ['none', 'sm', 'md', 'lg', 'full'] as const;
+const RADIUS_TOKEN_KEYS = ['none', 'sm', 'md', 'lg', 'full'] as const;
 export type ThemeRadiusTier = (typeof RADIUS_TOKEN_KEYS)[number];
 
 /** 内置描边线宽封装档位键 */
-export const STROKE_TOKEN_KEYS = ['thin', 'normal', 'thick'] as const;
+const STROKE_TOKEN_KEYS = ['thin', 'normal', 'thick'] as const;
 export type ThemeStrokeTier = (typeof STROKE_TOKEN_KEYS)[number];
 
 /** 内置字体族键 */
-export const FONT_FAMILY_TOKEN_KEYS = ['sans', 'serif', 'mono'] as const;
+const FONT_FAMILY_TOKEN_KEYS = ['sans', 'serif', 'mono'] as const;
 export type ThemeFontFamilyKey = (typeof FONT_FAMILY_TOKEN_KEYS)[number];
 
 /** 内置投影档位键 */

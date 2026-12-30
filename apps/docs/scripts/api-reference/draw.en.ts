@@ -750,6 +750,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '当前全局规范化主题（用于展开 `$spacing.*` Token）':
     'Current global canonical theme used to expand `$spacing.*` tokens',
   '标签所在 IR 路径（用于错误定位）': 'IR property path of the label used for diagnostic locations',
+  '路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM':
+    'Retikz class name(s) for the path. Pass an array to apply multiple classes in order; never written to the DOM',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

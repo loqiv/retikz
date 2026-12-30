@@ -1,4 +1,5 @@
 import type {
+  CanonicalScopeInheritance,
   CompileExpansionKind,
   Transform,
   CompileOccurrenceLocator,
@@ -138,6 +139,8 @@ export type CompositeOutputTarget = {
 /** 单个作者实例的一轮领域状态交换，不传递给生成的子项 */
 export type CompositeMemoSlot = {
   history?: LayoutHistory;
+  /** 展开子树实际使用的继承环境，用于核对闭合页复用 */
+  entryInheritance?: CanonicalScopeInheritance;
   /** 全部根页均已闭合 */
   closedChildren?: boolean;
   /** 影响闭合输出的占位与辅助线，独立于 artifact 和 memo */

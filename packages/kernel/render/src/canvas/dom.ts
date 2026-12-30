@@ -14,7 +14,7 @@ export type RenderOptions = DrawOptions & {
 
 /**
  * 将已编译的场景渲染到浏览器 `<canvas>` 元素
- * @description 自动按目标画布的物理像素尺寸（`canvas.width × canvas.height`）居中适配场景布局，并默认从宿主计算样式继承 `color` 与 `font-family`；若需高分屏倍率缩放，由调用方先按 `devicePixelRatio` 设置画布缓冲宽高
+ * @description 自动按目标画布的物理像素尺寸（`canvas.width × canvas.height`）居中适配场景布局，并默认从宿主计算样式继承 `color` 与 CSS 自定义属性；文本字体按场景图元配置解析（缺省回退 `sans-serif`）。若需高分屏倍率缩放，由调用方先按 `devicePixelRatio` 设置画布缓冲宽高
  * @param canvas 目标 HTML 画布元素，宽高须为正有限数
  * @param scene 已编译的场景对象
  * @param options 清空画布、动画时刻及底层绘制选项

@@ -23,6 +23,7 @@
     'defaults.style.opacity.stroke': '作用域级默认描边不透明度 0..1',
     'defaults.style.opacity': '作用域级默认整体不透明度 0..1',
     id: '可选引用 id；非纯绘制时注册到父级命名空间',
+    class: '可选语义类名或有序类名数组；样式按 reset → class → defaults 合并下传，语义标签仅归属当前 Scope',
     paintOnly: '只绘制子树；可读取已有几何，不发布名称或布局贡献',
     pointerEvents: 'none 禁用整棵子树的指针命中，不影响几何计算',
     localNamespace: '为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级',
@@ -36,7 +37,7 @@
     'defaults.path.arrow': '端点箭头（arrow.start / arrow.end）默认外观；不影响 path.marks，也不创建缺失箭头',
     'defaults.path.mark': '沿线标记（path.marks）默认样式与摆放参数；不影响端点箭头，也不创建缺失标记',
     'defaults.reset':
-      '外层 Scope 样式继承屏障：true 重置全部通道，或列出 position / node / path 中需要重置的通道并回落到 theme.defaults',
+      '外层 Scope 样式继承屏障：true 重置全部通道，或列出 position / node / path 与 namespace:type 复合键中需要重置的通道并回落到 theme.defaults',
     zIndex: 'scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序',
     clip: '以 scope 局部坐标描述的裁剪区域',
     boundingShape: '给 scope id 生成的合成引用边界：rectangle 或 circle',
@@ -79,6 +80,7 @@
   name="ScopeDefaultsSchema"
   description="后代默认值通道及其继承屏障。"
   descriptions={{
+    style: '后代共享视觉默认值，逐字段继承与覆盖',
     position: '定位默认配置（如方向定位默认中心距离，支持有限数值或 $spacing.* Token）',
     node: '节点默认样式，与其他通道独立',
     path: '路径主体、已有标签、端点箭头与沿线标记的默认配置',
@@ -87,7 +89,7 @@
     'path.arrow': '已有端点箭头的默认配置；不影响 path.marks，不创建箭头',
     'path.mark': '已有沿线标记（path.marks）的默认配置；不影响端点箭头，不创建标记',
     reset:
-      '外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 中需要重置的通道并回落到 theme.defaults',
+      '外层 Scope 继承屏障：true 重置全部通道，或列出 position、node、path 及 namespace:type 复合键中需要重置的通道并回落到 theme.defaults',
   }}
 />
 

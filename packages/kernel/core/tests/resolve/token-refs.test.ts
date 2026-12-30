@@ -76,7 +76,7 @@ const compileTestNode = (
   const clipRegistry = createClipRegistry(Math.round);
   const boundaryStore = createBoundaryStore();
   const positionContext = createPositionEvaluateContext({
-    nodeDistance: 24,
+    positionDistance: 24,
     boundaryStore,
     transformChain: [],
     lookupReference: () => undefined,
@@ -273,7 +273,7 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     const boundaryStore = createBoundaryStore();
     const resolvePositionContext = (chain: ReadonlyArray<Transform>) =>
       createPositionEvaluateContext({
-        nodeDistance: 24,
+        positionDistance: 24,
         boundaryStore,
         transformChain: chain,
         lookupReference: () => undefined,
@@ -651,7 +651,7 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     const clipRegistry = createClipRegistry(Math.round);
     const resolvePositionContext = (chain: ReadonlyArray<Transform>) =>
       createPositionEvaluateContext({
-        nodeDistance: 24,
+        positionDistance: 24,
         boundaryStore,
         transformChain: chain,
         lookupReference: () => undefined,

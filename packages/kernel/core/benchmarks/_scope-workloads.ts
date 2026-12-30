@@ -159,7 +159,7 @@ export const createScopeBenchmarkFixture = (kind: 'rectangle' | 'circle', count:
     },
   };
   const positionContext = createPositionEvaluateContext({
-    nodeDistance: 24,
+    positionDistance: 24,
     boundaryStore: createBoundaryStore(),
     lookupReference: id => (id === 'target' ? { state: 'resolved', geometry: target } : undefined),
   });

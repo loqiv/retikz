@@ -15,6 +15,7 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import { isInheritanceEqual } from '../../shared';
+import type { CompositeEntry } from './composite';
 import type {
   ChildSlot,
   ChildVariant,
@@ -38,7 +39,7 @@ import { readBinding } from './subtree-context';
 /** 单个 Composite 实例在当前编译轮次内共享的持久布局缓存与增量历史中枢（不持有单次回调的动态录制栈） */
 export class LayoutInstance {
   /** 已解析的复合组件定义与输入 */
-  resolution?: CompositeResolution;
+  entry?: CompositeEntry;
   /** `prepare` 阶段返回的结构数据及期间记录的告警，同轮仅计算一次 */
   structure?: { value: unknown; warnings?: Array<CompileWarning> };
   /** 按局部 `childKey` 索引的直接子槽位表 */

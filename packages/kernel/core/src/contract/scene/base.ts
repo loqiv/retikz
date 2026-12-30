@@ -29,12 +29,17 @@ export type CanonicalAnimationTrack = MaterializeAnimationTrack<IRAnimationTrack
 /** 已物化的单个动画关键帧值 */
 export type CanonicalKeyframeValue = CanonicalAnimationTrack['keyframes'][number]['value'];
 
-/** 解析后的投影对象（preset 已展开，offset / color 已补齐，不再携带 preset） */
+/** 解析后的投影对象（主题投影 Token 已展开，offset 与 color 均已补齐） */
 export type CanonicalDropShadow = {
+  /** 水平投影偏移量（user units） */
   offsetX: number;
+  /** 垂直投影偏移量（user units） */
   offsetY: number;
+  /** 投影高斯模糊半径（user units）；省略时为 `0` */
   blur?: number;
+  /** 解析后的投影 CSS 颜色值 */
   color: string;
+  /** 投影独立不透明度，范围 `[0, 1]` */
   opacity?: number;
 };
 
@@ -46,6 +51,8 @@ export type ScenePrimitiveBase = {
   pointerEvents?: 'none';
   /** 稳定的图元标识，编译时从 IR 元素的 `id` 复制，供渲染器输出命中标识 */
   id?: string;
+  /** 当前元素自身的语义标签，按首次出现顺序去重，不写入 DOM class */
+  classes?: ReadonlyArray<string>;
   /** 透传的业务元数据，编译时从 IR 元素的 `meta` 原样保留，供交互层或工具链读取，渲染器不写入 DOM */
   meta?: JsonObject;
   /** 声明式动画轨道列表，编译时从 IR 元素的 `animations` 解析并物化 Token 后保留；不支持播放的渲染器按最终静态态渲染并发出警告 */

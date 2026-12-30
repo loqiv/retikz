@@ -192,7 +192,7 @@ Coordinate 只有命名与定位两个公开输入；完整字段与类型见 [A
       type: 'IRPosition | IRPolarPosition | IRAtPosition | IROffsetPosition | IRBetweenPosition',
       required: true,
       description:
-        '选择一种定位形态：\n\n- **笛卡尔**：`[x, y]` 直接指定画布坐标\n- **极坐标**：`{ origin?, angle, radius }`；origin 缺省 `[0, 0]`\n- **相对**：`{ direction, of, distance? }`；direction 为八个命名方位，distance 缺省使用 nodeDistance\n- **偏移**：`{ of, offset: [dx, dy] }`；在可解析基点上叠加二维偏移\n- **比例**：`{ between: [a, b], fraction }`；在两个绝对端点间取 0..1 的比例位置\n\nCoordinate 不支持 Node / Scope 的自身锚点对齐。',
+        '选择一种定位形态：\n\n- **笛卡尔**：`[x, y]` 直接指定画布坐标\n- **极坐标**：`{ origin?, angle, radius }`；origin 缺省 `[0, 0]`\n- **相对**：`{ direction, of, distance? }`；direction 为八个命名方位，distance 缺省使用 positionDistance\n- **偏移**：`{ of, offset: [dx, dy] }`；在可解析基点上叠加二维偏移\n- **比例**：`{ between: [a, b], fraction }`；在两个绝对端点间取 0..1 的比例位置\n\nCoordinate 不支持 Node / Scope 的自身锚点对齐。',
     },
   ]}
 />

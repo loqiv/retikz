@@ -141,7 +141,6 @@ export const emitDefinedPath = (
           slot.derived && raw.length
             ? wrapPathPrimitiveOutput({
                 path: source.canonicalPath,
-                primitive: raw[0],
                 bodyPrimitives: raw,
                 transforms: slot.transforms,
               })
@@ -187,9 +186,7 @@ export const emitDefinedPath = (
         ? Array.from(produced)
         : snapshotScenePrimitives("Path '" + definition.name + "'", produced, allowedResourceIds, hostClips);
     });
-    const primitives = bodyPrimitives.length
-      ? wrapPathPrimitiveOutput({ path: canonicalPath, primitive: bodyPrimitives[0], bodyPrimitives, transforms })
-      : [];
+    const primitives = wrapPathPrimitiveOutput({ path: canonicalPath, bodyPrimitives, transforms });
     return { primitives, stroke };
   } finally {
     active = false;
