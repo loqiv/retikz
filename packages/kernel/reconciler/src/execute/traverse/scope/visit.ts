@@ -145,6 +145,7 @@ export const prepareScopeExecution = (
       )) ??
     resolveScope(ir, {
       parent: inheritedStyle,
+      compositeRegistry: runtime.env.registries.compositeRegistry,
       shapeRegistry: runtime.env.registries.shapeRegistry,
       clipRegistry: runtime.env.registries.clipRegistry,
       irPath,

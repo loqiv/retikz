@@ -45,6 +45,7 @@ export const resolveWeaveScope = (
     previous?.resolve?.value,
     resolveScope(child, {
       parent: context.inheritance,
+      compositeRegistry: runtime.env.registries.compositeRegistry,
       shapeRegistry: runtime.env.registries.shapeRegistry,
       clipRegistry: runtime.env.registries.clipRegistry,
       irPath: path,

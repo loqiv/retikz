@@ -11,6 +11,7 @@ import {
   createExecutionInvariantError,
   doReferencesMatch,
   finalizeSceneCompilation,
+  isInheritanceEqual,
   queuePathChild,
   slicePostTransforms,
   withRuntimeOccurrence,
@@ -79,8 +80,11 @@ const executeComposite = (
   const candidate = transaction.editState(entry);
   candidate.memo = compatible ? previous.memo : undefined;
   candidate.declarations = compatible ? previous.declarations : undefined;
-  // 仅从兼容实例的已提交阶段读取旧记录；本轮记录写入候选状态，回滚不影响旧记录
-  const current = compatible ? previous.stage : undefined;
+  // 作者仍可对旧声明打补丁。即使新旧类都是纯标签，已编译的子树也不能越过实例类的变化复用
+  const current =
+    compatible && isJsonStructurallyEqual(previous.origin.own.class, state.origin.own.class)
+      ? previous.stage
+      : undefined;
   const next = createWeaveCompositeStage();
   candidate.stage = next;
   execution.executor.output.compositeDispatcher = createCompositeElementDispatcher(
@@ -96,7 +100,6 @@ const executeComposite = (
     const frame = execution.frame.context;
     return [
       frame.transformChains,
-      frame.inheritance,
       frame.layout,
       frame.pathPrefix,
       frame.skipGeometries === true,
@@ -123,7 +126,8 @@ const executeComposite = (
         next.pages.size ||
         prior.diagnostics.length ||
         runtime.state.workspace.diagnosticCollector.warnings.length !== warningCount ||
-        !isJsonStructurallyEqual(rootContext(), current.closedContext) ||
+        !isInheritanceEqual(slot.entryInheritance, current.closedContext.entryInheritance) ||
+        !isJsonStructurallyEqual(rootContext(), current.closedContext.inputs) ||
         prior.bindings.some(binding => namespace.hasLocalName(binding.id))
       )
         return false;
@@ -167,8 +171,14 @@ const executeComposite = (
         }),
     ),
   );
-  if (slot.closedChildren && state.parent.type === 'root' && !shouldCaptureProvenance && !reads.length)
-    next.closedContext = rootContext();
+  if (
+    slot.closedChildren &&
+    slot.entryInheritance &&
+    state.parent.type === 'root' &&
+    !shouldCaptureProvenance &&
+    !reads.length
+  )
+    next.closedContext = { entryInheritance: slot.entryInheritance, inputs: rootContext() };
   candidate.layoutHistory = slot.history;
   candidate.memo = slot.memo;
   candidate.declarations = slot.declarations;

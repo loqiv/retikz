@@ -504,6 +504,7 @@ export const createChildQueries = (
         environment: placement.environment ?? item.environment,
       },
       nestedIds: opaqueDescendantIds(child),
+      // 重放凭证只校验声明位置，不携带子组件自行派生的入口环境
       inheritance,
       emit: (actual: ReadonlyArray<Transform>, shouldCaptureArtifacts: boolean) => {
         if (item.references) {

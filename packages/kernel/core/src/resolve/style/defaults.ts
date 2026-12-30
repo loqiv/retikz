@@ -33,26 +33,13 @@ const EMPTY_COMPOSITE_DEFAULTS: ReadonlyArray<never> = Object.freeze([]);
 
 type CompositeLayers = Record<CompositeDefaultKey, ReadonlyArray<Readonly<JsonObject>>>;
 
-const readOwnClassEntry = <TDefaults>(
-  classes: Readonly<Record<string, TDefaults>> | undefined,
-  name: string,
-): TDefaults | undefined => (classes !== undefined && Object.hasOwn(classes, name) ? classes[name] : undefined);
-
-const readOwnCompositeLayers = (
-  composites: MergedStyleDefaults['composites'],
-  key: CompositeDefaultKey | undefined,
-): ReadonlyArray<Readonly<JsonObject>> =>
-  key !== undefined && composites !== undefined && Object.hasOwn(composites, key)
-    ? composites[key]
-    : EMPTY_COMPOSITE_DEFAULTS;
-
 /** 只复制增加覆写的表和同键层列表，保留其它组件的列表引用 */
 const mergeCompositeLayers = (base?: CompositeLayers, override?: CompositeLayers): CompositeLayers | undefined => {
   if (override === undefined) return base;
   if (base === undefined) return override;
   const result = { ...base };
   for (const key of Object.keys(override) as Array<CompositeDefaultKey>) {
-    const previous = readOwnCompositeLayers(base, key);
+    const previous = Object.hasOwn(base, key) ? base[key] : EMPTY_COMPOSITE_DEFAULTS;
     const layers = override[key];
     result[key] = previous.length === 0 ? layers : [...previous, ...layers];
   }
@@ -78,7 +65,8 @@ const applyStyleDefaults = (
     const layer: unknown = patch[key];
     if (layer === undefined) continue;
     additions ??= { ...base?.composites };
-    additions[key] = [...readOwnCompositeLayers(base?.composites, key), layer as Readonly<JsonObject>];
+    const previous = base?.composites !== undefined && Object.hasOwn(base.composites, key) ? base.composites[key] : [];
+    additions[key] = [...previous, layer as Readonly<JsonObject>];
   }
   const composites = additions ?? base?.composites;
   const { style, position: positionDefaults, node: nodeDefaults, path: pathDefaults } = patch;
@@ -194,7 +182,10 @@ const DEFAULT_CORE_THEME_DEFAULTS: MergedStyleDefaults = freezeDefaults(
 );
 
 /** 只查询类表自身声明，避免误用原型方法 */
-export const readOwnClassDefaults = readOwnClassEntry;
+export const readOwnClassDefaults = <TDefaults>(
+  classes: Readonly<Record<string, TDefaults>> | undefined,
+  name: string,
+): TDefaults | undefined => (classes !== undefined && Object.hasOwn(classes, name) ? classes[name] : undefined);
 
 /**
  * 从当前有效继承态提取一个复合组件的有序覆写层
@@ -202,7 +193,13 @@ export const readOwnClassDefaults = readOwnClassEntry;
  * @param key 以冒号分隔的命名空间与组件类型；省略时直接返回冻结空数组
  * @returns 自有键对应的全部覆写层，无命中时复用冻结空数组
  */
-export const readOwnCompositeDefaults = readOwnCompositeLayers;
+export const readOwnCompositeDefaults = (
+  composites: MergedStyleDefaults['composites'],
+  key: CompositeDefaultKey | undefined,
+): ReadonlyArray<Readonly<JsonObject>> =>
+  key !== undefined && composites !== undefined && Object.hasOwn(composites, key)
+    ? composites[key]
+    : EMPTY_COMPOSITE_DEFAULTS;
 
 /** 合并两份已规范化的节点默认通道 */
 export const mergeNodeChannel = (
@@ -454,7 +451,7 @@ export const resolveCoreThemeClasses = (
   for (const layer of [external, inline]) {
     if (layer === undefined) continue;
     for (const name of Object.keys(layer)) {
-      classes[name] = applyStyleDefaults(readOwnClassEntry(classes, name), layer[name]);
+      classes[name] = applyStyleDefaults(readOwnClassDefaults(classes, name), layer[name]);
     }
   }
   for (const entry of Object.values(classes)) freezeDefaults(entry);

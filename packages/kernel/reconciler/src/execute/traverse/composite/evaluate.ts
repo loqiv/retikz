@@ -1,4 +1,5 @@
 import type {
+  CanonicalScopeInheritance,
   CompileOccurrenceLocator,
   CompileWarning,
   CompositeArtifact,
@@ -15,14 +16,17 @@ import type {
 } from '@retikz/core';
 import {
   BuiltinCompileWarningCode,
+  assertClassValue,
   bindComposite,
   createContractViolationError,
   createLayoutProbeRecoverableError,
+  dedupeClassNames,
   guardProviderOutput,
   isFatalProbeError,
   isLayoutProbeRecoverableError,
   naturalLayoutProposal,
   resolveComposite,
+  resolveScopeInheritance,
   safeErrorMessage,
   safeThrownDetail,
 } from '@retikz/core';
@@ -30,7 +34,7 @@ import type { JsonValue, PropertyPath } from '@retikz/foundation';
 import { cloneAndFreezeJson, formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
-import type { CompileRuntime, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';
+import type { CompileRuntime, CompositeEntry, CompositeReplayDeclaration, CompositeReplayWrapper } from '../../runtime';
 import { LayoutDependencyRecorder, LayoutInstance, isLayoutProposalEqual } from '../../runtime';
 import { buildCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
 import type { SubtreeCompileFrame } from '../subtree';
@@ -40,6 +44,8 @@ import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
 import { reportOutputKeyWarnings } from './output-list';
 import type { CompositeProbeContext, CompositeProbeEnvironment, CompositeProbeTarget } from './probe';
 import type { CompositeMemoSlot } from './types';
+
+const EMPTY_CLASSES: ReadonlyArray<string> = Object.freeze([]);
 
 const wrapCompositeCallbackError = (
   thrown: unknown,
@@ -152,16 +158,22 @@ const snapshotCompositeCompileResult = (
 export type CompositeCompileSnapshot = ReturnType<typeof snapshotCompositeCompileResult>;
 
 /** 查找并解析组件定义，未注册时告警跳过或终止当前隔离试算 */
-export const resolveCompositeCallable = (
+export const resolveCompositeEntry = (
   runtime: CompileRuntime,
-  target: { ir: IRComposite; irPath: PropertyPath; occurrence: CompileOccurrenceLocator },
+  target: {
+    ir: IRComposite;
+    irPath: PropertyPath;
+    occurrence: CompileOccurrenceLocator;
+    inheritance: CanonicalScopeInheritance;
+  },
   options: { compositeDepth: number; probe?: boolean },
-) => {
-  const { ir, irPath, occurrence } = target;
+): CompositeEntry | undefined => {
+  const { ir, irPath, occurrence, inheritance } = target;
   const { compositeDepth, probe } = options;
   const binding = bindComposite(ir, runtime.env.registries.compositeRegistry);
   const { key } = binding;
   if (binding.kind === 'unregistered') {
+    if (ir.class !== undefined) assertClassValue(ir.class, [...occurrence.sourcePath, 'class']);
     if (probe === true) {
       throw createLayoutProbeRecoverableError(
         `No composite registered for '${key}' at ${formatCompileOccurrence(occurrence)}`,
@@ -186,7 +198,16 @@ export const resolveCompositeCallable = (
     );
   }
 
-  return resolveComposite(binding, occurrence.sourcePath, runtime.state.composite);
+  const entryInheritance =
+    ir.class === undefined
+      ? inheritance
+      : resolveScopeInheritance({ class: ir.class }, inheritance, undefined, occurrence.sourcePath);
+  return {
+    ...resolveComposite(binding, occurrence.sourcePath, runtime.state.composite),
+    entryInheritance,
+    classes: dedupeClassNames(ir.class) ?? EMPTY_CLASSES,
+    selfKey: binding.defaultsSchema === undefined ? undefined : `${binding.namespace}:${binding.type}`,
+  };
 };
 
 type CompositeLayoutOptions = {
@@ -197,7 +218,7 @@ type CompositeLayoutOptions = {
 
 /** 同一声明只执行一次结构回调，选择只依赖对应提案的局部布局 */
 const layoutComposite = (
-  callable: CompositeResolution,
+  callable: CompositeEntry,
   frame: Pick<SubtreeCompileFrame, 'context'>,
   context: CompositeProbeContext,
   instance: LayoutInstance,
@@ -222,7 +243,7 @@ const layoutComposite = (
   const stable = !!instance.currentHistory && !memoSlot?.memo && !frame.context.compositeInput?.bindings.length;
   if (!instance.structure && stable) instance.reuseStructure(callable, frame.context.inheritance);
   if (!instance.structure) {
-    const structure = createCompositeCallbackContext(callable.source, frame, local, instance, {
+    const structure = createCompositeCallbackContext(callable, frame, local, instance, {
       irPath,
       phase: 'structure',
     });
@@ -241,7 +262,7 @@ const layoutComposite = (
   const previous = instance.layouts.find(item => isLayoutProposalEqual(item.proposal, proposal));
   if (previous && !measurementAxis) return { kind: 'layout', layout: previous.layout };
   warnings = undefined;
-  const stage = createCompositeCallbackContext(callable.source, frame, local, instance, {
+  const stage = createCompositeCallbackContext(callable, frame, local, instance, {
     irPath,
     phase: 'layout',
     recorder,
@@ -299,7 +320,7 @@ const layoutComposite = (
 
 /** 串联 `prepare`、`layout` 与 `compose` 三阶段回调，并产出已校验的输出快照 */
 export const evaluateCompositeCallback = (
-  callable: CompositeResolution,
+  callable: CompositeEntry,
   frame: Pick<SubtreeCompileFrame, 'context'>,
   irPath: PropertyPath,
   context: CompositeProbeContext,
@@ -309,7 +330,10 @@ export const evaluateCompositeCallback = (
   const inputs = frame.context.compositeInput;
   const instances = context.runtime.state.composite.layoutInstances;
   const instance = (inputs && instances.get(inputs)) ?? new LayoutInstance();
-  if (inputs) instances.set(inputs, instance);
+  if (inputs) {
+    instance.entry = callable;
+    instances.set(inputs, instance);
+  }
   try {
     const answer = layoutComposite(callable, frame, context, instance, { irPath, memoSlot });
     if (answer.kind !== 'layout') throw createContractViolationError('Formal output requires a layout');
@@ -336,7 +360,7 @@ export const evaluateCompositeCallback = (
     const publish = context.runtime.state.workspace.diagnosticCollector.collect;
     instance.structure?.warnings?.forEach(publish);
     instance.layouts.find(candidate => candidate.layout === selected)?.warnings?.forEach(publish);
-    const stage = createCompositeCallbackContext(callable.source, frame, context, instance, {
+    const stage = createCompositeCallbackContext(callable, frame, context, instance, {
       irPath,
       phase: 'output',
       selection: selected,
@@ -385,8 +409,12 @@ export const prepareCompositeMeasurement = (
   const input = inputs ?? { source: child, bindings: [] };
   const instance = instances.get(input) ?? new LayoutInstance();
   const callable =
-    instance.resolution ??
-    resolveCompositeCallable(parent.runtime, { ir: child, irPath, occurrence }, { compositeDepth, probe: true });
+    instance.entry ??
+    resolveCompositeEntry(
+      parent.runtime,
+      { ir: child, irPath, occurrence, inheritance },
+      { compositeDepth, probe: true },
+    );
   if (!callable) throw createContractViolationError('Missing composite in isolated layout.');
   const { key } = callable;
   const owner = { label: "Composite '" + key + "' at " + formatCompileOccurrence(occurrence) };
@@ -407,14 +435,14 @@ export const prepareCompositeMeasurement = (
   const frame = {
     context: {
       compositeInput: input,
-      inheritance,
+      inheritance: callable.entryInheritance,
       pathPrefix: [],
       transformChains: scopeChain,
       subtreeContext: parent.subtreeContext,
       layout: { childProposal: proposal },
     },
   };
-  instance.resolution = callable;
+  instance.entry = callable;
   instances.set(input, instance);
   try {
     return layoutComposite(callable, frame, context, instance, { irPath, measurementAxis: axis });

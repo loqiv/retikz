@@ -1,10 +1,5 @@
 import type { AnyCompositeDefinition, CanonicalScopeInheritance, CanonicalTheme, IRChild, IRScene } from '@retikz/core';
-import {
-  createRootScopeInheritance,
-  resolveScopeInheritance,
-  resolveTheme,
-  selectCompositeInputScope,
-} from '@retikz/core';
+import { createRootScopeInheritance, resolveTheme, selectCompositeInputScope } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { createIdAllocator, isPropertyPathEqual } from '@retikz/foundation';
 
@@ -59,7 +54,8 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   /** 按会话懒解析并缓存场景根级主题，保证增量更新期间引用身份稳定 */
   private getOrCreateResolvedTheme(source: IRScene): CanonicalTheme {
     if (this.resolvedTheme === undefined) {
-      this.resolvedTheme = resolveTheme(source.theme, ['theme'], this.env.registries.themeRegistry);
+      const { themeRegistry, compositeRegistry } = this.env.registries;
+      this.resolvedTheme = resolveTheme(source.theme, ['theme'], themeRegistry, compositeRegistry);
     }
     return this.resolvedTheme;
   }
@@ -333,8 +329,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
         if (!('namespace' in child) && child.id !== undefined) ids.set(child.id, entry);
         if (!('namespace' in child) && child.type === 'node') for (const id of child.aliasIds ?? []) ids.set(id, entry);
         if (entry.type === 'scope' && !('namespace' in child) && child.type === 'scope') {
-          const path = buildCompileChildPath(prefix, index);
-          visit(child.children, entry, path, resolveScopeInheritance(child, style), ids);
+          visit(child.children, entry, buildCompileChildPath(prefix, index), style, ids);
         }
       }
     };

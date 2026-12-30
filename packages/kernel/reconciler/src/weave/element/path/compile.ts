@@ -85,6 +85,7 @@ export const preparePathCompilation = (
     targetsEqual &&
     isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includePaint: false }) &&
     isJsonStructurallyEqual(old.definitionPath, current.definitionPath) &&
+    isJsonStructurallyEqual(old.labelDefaults, current.labelDefaults) &&
     isStrokeBindingsEqual(old.stroke, current.stroke)
   ) {
     prepared.layout = previous.compiled.layout;

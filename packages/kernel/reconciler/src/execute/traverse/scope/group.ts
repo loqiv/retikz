@@ -6,7 +6,6 @@ import type {
   ResolvedThemeTokens,
   ScenePrimitive,
   ScopeCompileContext,
-  Transform,
 } from '@retikz/core';
 import { compileScope, resolveAnimations } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
@@ -19,10 +18,13 @@ import type { EmitScopeGroupContext } from './types';
 /** 判断 Scope 是否需要保留可见分组，空匿名分组可被裁去 */
 export const shouldEmitScopeGroup = (
   childCount: number,
-  transforms: ReadonlyArray<Transform>,
-  id: string | undefined,
-  hasClip: boolean,
-): boolean => childCount > 0 || transforms.length > 0 || id !== undefined || hasClip;
+  group: Pick<GroupPrimitive, 'transforms' | 'id' | 'clipRef' | 'classes'>,
+): boolean =>
+  childCount > 0 ||
+  (group.transforms !== undefined && group.transforms.length > 0) ||
+  group.id !== undefined ||
+  group.clipRef !== undefined ||
+  (group.classes !== undefined && group.classes.length > 0);
 
 /** 在需要可见输出时 emit scope group，并挂载 transform、clip 和动画 */
 export const emitScopeGroup = (
@@ -37,15 +39,7 @@ export const emitScopeGroup = (
   } = frame;
   const { zIndex } = compiled;
   const attributes = compiled.emit.overall;
-  if (
-    !shouldEmitScopeGroup(
-      scopePrimitives.length,
-      attributes.transforms ?? [],
-      attributes.id,
-      attributes.clipRef !== undefined,
-    )
-  )
-    return;
+  if (!shouldEmitScopeGroup(scopePrimitives.length, attributes)) return;
   const children = scopePrimitives as Array<ScenePrimitive>;
   if (!input.ordered && output.hasZIndex && children.length > 1)
     children.sort((a, b) => (output.zIndexMap.get(a) ?? 0) - (output.zIndexMap.get(b) ?? 0));
@@ -72,12 +66,7 @@ export const bindScopeOutputAnimations = (
   tokens?: ResolvedThemeTokens,
 ): { compiled: CompiledScope; diagnostics: Array<CompileWarning> } => {
   const diagnostics: Array<CompileWarning> = [];
-  const animations = shouldEmitScopeGroup(
-    childCount,
-    compiled.layout.overall.transforms,
-    compiled.emit.overall.id,
-    compiled.emit.overall.clipRef !== undefined,
-  )
+  const animations = shouldEmitScopeGroup(childCount, compiled.emit.overall)
     ? (resolveAnimations(canon.animations, {
         target: 'element',
         irPath: context.irPath,

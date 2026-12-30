@@ -141,7 +141,7 @@ export type CompositeProbeTarget = {
 export type CompositeProbeEnvironment = {
   /** 继承的祖先变换链 */
   scopeChain: ReadonlyArray<Transform>;
-  /** 继承的完整作用域上下文（theme + scopeDefaults + defaults） */
+  /** 调用方声明子项时的放置环境，子组件自身的类只在进入该组件时叠加 */
   inheritance: CanonicalScopeInheritance;
   /** 绑定子项携带的运行时输入作用域 */
   inputs?: CompositeInputScope;
