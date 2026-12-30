@@ -9,7 +9,7 @@ import {
 import { embed, compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import type { InputLegend } from '../../src/presentation';
+import type { LegendOptions } from '../../src/presentation';
 import { legend, legendInputEmbedAdapter } from '../../src/presentation';
 
 const input = {
@@ -27,7 +27,7 @@ const input = {
       },
     ],
   },
-} satisfies InputLegend;
+} satisfies LegendOptions;
 
 describe('图例（）', () => {
   it('按每个 Legend 源槽位转交借用的实例输入，不写入 IR', () => {

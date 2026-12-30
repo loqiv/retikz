@@ -96,5 +96,5 @@ export const previewControlContract = {
       },
     },
   ],
-  relatedApis: ['Plot.coordinate', 'IntervalMark.angle', 'IntervalMark.projection', 'IntervalMark.label'],
+  relatedApis: ['Plot.coordinate', 'IntervalMark.angle', 'IntervalMark.projectionOptions', 'IntervalMark.label'],
 } satisfies PreviewControlContract;

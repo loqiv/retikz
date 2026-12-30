@@ -218,7 +218,7 @@ describe('normalizePlot', () => {
             kind: 'path-mark',
             props: {
               encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } } },
-              properties: { projection: { interpolation: 'polar' } },
+              properties: { projectionOptions: { interpolation: 'polar' } },
             },
             path: [0],
           },
@@ -226,7 +226,7 @@ describe('normalizePlot', () => {
             kind: 'interval-mark',
             props: {
               encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } } },
-              properties: { projection: { interpolation: 'chord' } },
+              properties: { projectionOptions: { interpolation: 'chord' } },
             },
             path: [1],
           },
@@ -237,7 +237,7 @@ describe('normalizePlot', () => {
                 from: { x: 'sourceAngle', y: 'sourceRadius' },
                 to: { x: 'targetAngle', y: 'targetRadius' },
               },
-              properties: { projection: { interpolation: 'chord' } },
+              properties: { projectionOptions: { interpolation: 'chord' } },
             },
             path: [3],
           },
@@ -249,9 +249,9 @@ describe('normalizePlot', () => {
 
     expect(spec.coordinate).toMatchObject({ interpolation: 'chord' });
     expect(declaration.fragment.marks).toMatchObject([
-      { type: 'path', properties: { projection: { interpolation: 'polar' } } },
-      { type: 'interval', properties: { projection: { interpolation: 'chord' } } },
-      { type: 'link', properties: { projection: { interpolation: 'chord' } } },
+      { type: 'path', properties: { projectionOptions: { interpolation: 'polar' } } },
+      { type: 'interval', properties: { projectionOptions: { interpolation: 'chord' } } },
+      { type: 'link', properties: { projectionOptions: { interpolation: 'chord' } } },
     ]);
   });
 

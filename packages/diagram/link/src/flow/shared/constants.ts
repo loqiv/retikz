@@ -63,7 +63,7 @@ export const FlowRoutingKind = {
 } as const;
 
 /** 同一元素同侧多个边端点的落点策略 */
-export const FlowEndpointOverlap = {
+export const FlowEndpointOverlapPolicy = {
   /** 允许多个端点落在同侧同一位置 */
   Allow: 'allow',
   /** 为该端点在所在侧边分配独立的均分槽位 */
@@ -86,4 +86,4 @@ export type FlowLayoutAlignment = ValueOf<typeof FlowLayoutAlignment>;
 export type FlowRoutingKind = ValueOf<typeof FlowRoutingKind>;
 
 /** Flow 边端点同侧落点策略取值 */
-export type FlowEndpointOverlap = ValueOf<typeof FlowEndpointOverlap>;
+export type FlowEndpointOverlapPolicy = ValueOf<typeof FlowEndpointOverlapPolicy>;

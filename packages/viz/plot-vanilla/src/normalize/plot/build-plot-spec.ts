@@ -5,7 +5,7 @@ import { RetikzPlotVanillaError } from '../../error';
 import type {
   PlotBuildOptions,
   PlotAuthoringContext,
-  PlotAuthoringRuntime,
+  PlotAuthoringBindings,
   PlotDeclarationCollection,
   PlotMemberFragment,
 } from './contracts';
@@ -16,7 +16,7 @@ export type {
   InputPlotCoordinate,
   MarkTransformShortcutContext,
   MarkTransformShortcutDefinition,
-  LabelResolverByField,
+  LabelResolverByMarkId,
 } from './contracts';
 
 /** 图表扩展中 Plot 所属声明的归一化结果 */
@@ -24,7 +24,7 @@ export type PlotExtensionAuthoringResolution = Readonly<{
   /** 可 JSON 序列化的绘图成员片段 */
   fragment: PlotMemberFragment;
   /** 不写入 IR 的运行时附属配置 */
-  runtime: PlotAuthoringRuntime;
+  runtime: PlotAuthoringBindings;
 }>;
 
 /**
@@ -52,7 +52,7 @@ export const normalizePlotAuthoring = (
   collection: PlotDeclarationCollection,
   dataReference: string,
   options: PlotBuildOptions = {},
-): Readonly<{ spec: IRPlot; runtime: PlotAuthoringRuntime }> => {
+): Readonly<{ spec: IRPlot; runtime: PlotAuthoringBindings }> => {
   const data = options.model ? { reference: dataReference, model: options.model } : { reference: dataReference };
   const plotRootContext = {
     data,

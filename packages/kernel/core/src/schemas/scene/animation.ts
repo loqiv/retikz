@@ -132,14 +132,14 @@ export const EasingSchema = union([
 );
 
 /** 动画视口矩形四元组 */
-const animationViewBoxSchema = tuple([number(), number(), PositiveNumberSchema, PositiveNumberSchema]);
+const AnimationViewBoxSchema = tuple([number(), number(), PositiveNumberSchema, PositiveNumberSchema]);
 
 /** 单个动画关键帧配置 */
 export const KeyframeSchema = strictObject({
   at: NormalizedFractionSchema.describe(
     'Normalized keyframe time. Keyframes in one track must be sorted by this field.',
   ),
-  value: union([number(), StrokeTokenRefSchema, CssColorSchema, animationViewBoxSchema]).describe(
+  value: union([number(), StrokeTokenRefSchema, CssColorSchema, AnimationViewBoxSchema]).describe(
     'Absolute property value at this keyframe. Value types are refined by the animation property.',
   ),
   easing: EasingSchema.optional().describe(
@@ -170,7 +170,7 @@ export const OriginSchema = union([
 );
 
 /** 动画轨道时序与触发配置 */
-const animationTimingSchema = strictObject({
+const AnimationTimingSchema = strictObject({
   duration: PositiveNumberSchema.describe('Duration of one animation iteration in milliseconds.'),
   delay: NonNegativeNumberSchema.optional().describe('Time before playback, in milliseconds.'),
   easing: EasingSchema.optional().describe(
@@ -197,7 +197,7 @@ const buildAnimationTrackSchema = <TProperty extends ZodType, TValue extends Zod
   value: TValue,
 ) =>
   strictObject({
-    ...animationTimingSchema.shape,
+    ...AnimationTimingSchema.shape,
     property: property.describe('Animation property that determines the keyframe value type and range.'),
     keyframes: array(KeyframeSchema.extend({ value }))
       .min(1)
@@ -227,7 +227,7 @@ export const ElementAnimationTrackSchema = discriminatedUnion('property', [
 /** 场景根级镜头动画轨道配置（仅允许 `viewBox`） */
 export const SceneAnimationTrackSchema = buildAnimationTrackSchema(
   literal(AnimationProperty.ViewBox),
-  animationViewBoxSchema,
+  AnimationViewBoxSchema,
 ).describe('Declarative scene-root camera animation track animating the viewBox.');
 
 /** 声明式动画轨道配置（元素级与场景根级轨道的联合） */

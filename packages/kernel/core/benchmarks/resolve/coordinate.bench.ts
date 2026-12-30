@@ -42,14 +42,14 @@ for (const kind of ['absolute', 'polar', 'direction', 'nested'] as const) {
                   fraction: 0.5,
                 },
     };
-    const context = { nodeDistance: 24 };
+    const context = { positionDistance: 24 };
     const original = structuredClone(source);
     return {
       run: () => resolveCoordinate(source, context),
       verify: result => {
         expect(result).toEqual(expected);
         expect(source).toEqual(original);
-        expect(context).toEqual({ nodeDistance: 24 });
+        expect(context).toEqual({ positionDistance: 24 });
       },
     };
   });

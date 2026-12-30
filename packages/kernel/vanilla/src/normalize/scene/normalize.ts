@@ -9,7 +9,12 @@ import type { InputScene, SceneNormalizationResult } from './types';
 /** 通过版本字段区分已类型化的作者输入与 Core IR */
 export const isInputScene = (input: InputScene | IRScene): input is InputScene => input.version === undefined;
 
-/** 将 InputScene 一次性归一为唯一 Source IR 与 contribution */
+/**
+ * 将作者声明式 `InputScene` 一次性归一化为唯一的 Core `IRScene` 与嵌套能力贡献
+ * @param scene 作者声明式场景输入
+ * @returns 归一化后的 IR、嵌套扩展贡献列表、可选的复合组件运行时输入绑定及作者注解位点
+ * @throws 嵌入适配器降低失败或输入结构不合法时抛出 `RetikzVanillaError`（保留原始 `cause`）
+ */
 export const normalizeScene = (scene: InputScene): SceneNormalizationResult => {
   const state = createSceneNormalizeState();
   if (scene.authoring !== undefined)

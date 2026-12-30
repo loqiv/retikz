@@ -63,7 +63,7 @@ x、y、z 全部必填。
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={128}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={117}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPointMarkEncodingSchema"
@@ -76,7 +76,7 @@ x、y、z 全部必填。
 }}
 />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={120}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={129}>PathMarkEncodingSchema</ApiSourceLink>
 
 多行有序顶点路径的编码结构（支持 `position`、`series`、`order`、`closure.baseline` 及共享路径外观与 `channels`）。
 
@@ -88,7 +88,7 @@ x、y、z 全部必填。
 
 <ZodSchema name="LinkMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={57}>IntervalMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={59}>IntervalMarkEncodingSchema</ApiSourceLink>
 
 组合节点外观与区间位置、分组及边界编码。
 
@@ -520,35 +520,6 @@ export type AttributeMappingOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={98}>IRPlotPaletteResolution</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员          | 类型                                                               | 默认值 | 说明                                                               |
-| ------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------------------------------ |
-| `categorical` | `Array<CssColorValue>`                                             | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
-| `diverging`   | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["diverging"]>`  | —      | 发散颜色比例尺（`diverging`）的默认配色方案名                      |
-| `sequential`  | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["sequential"]>` | —      | 连续顺序颜色比例尺（`sequential`）的默认配色方案名                 |
-| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>`      | —      | 分类 `shape` 通道的默认形状序列                                    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"ChannelValueEvaluator"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={23}>ChannelValueEvaluator</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -813,7 +784,7 @@ export type MarkChannels = {
 
 ## Mark 下沉扩展
 
-#### <ApiSourceLink label={"defineMarkLower"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={362}>defineMarkLower</ApiSourceLink>
+#### <ApiSourceLink label={"defineMarkLower"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={363}>defineMarkLower</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -864,7 +835,7 @@ export const BUILTIN_MARK_LOWERS: ReadonlyArray<AnyMarkLowerDefinition> = Object
 ]);
 ```
 
-#### <ApiSourceLink label={"buildMarkLowerRegistry"} path={"packages/viz/plot/src/pipeline/lower/mark/registry.ts"} startLine={25}>buildMarkLowerRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveMarkLowerRegistry"} path={"packages/viz/plot/src/pipeline/lower/mark/registry.ts"} startLine={25}>resolveMarkLowerRegistry</ApiSourceLink>
 
 内置四类图元与外部自定义下沉器按同一 `name` 唯一注册；重复名称或与内置保留名冲突时抛出 `ProviderDuplicate`
 
@@ -886,7 +857,7 @@ export const BUILTIN_MARK_LOWERS: ReadonlyArray<AnyMarkLowerDefinition> = Object
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const buildMarkLowerRegistry: (
+export declare const resolveMarkLowerRegistry: (
   custom?: ReadonlyArray<AnyMarkLowerDefinition>,
 ) => ReadonlyMap<string, AnyMarkLowerDefinition>;
 ```
@@ -895,7 +866,7 @@ export declare const buildMarkLowerRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={299}>MarkLowerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={300}>MarkLowerDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -922,7 +893,7 @@ export type MarkLowerDefinition<TMarkType extends PlotMark = PlotMark> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ReplaceMarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={285}>ReplaceMarkLowerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ReplaceMarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={286}>ReplaceMarkLowerDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -955,7 +926,7 @@ export type ReplaceMarkLowerDefinition<TMarkType extends PlotMark = PlotMark> = 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatchMarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={282}>PatchMarkLowerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PatchMarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={283}>PatchMarkLowerDefinition</ApiSourceLink>
 
 **公共属性**
 
@@ -1021,13 +992,13 @@ export type PatchMarkLowerDefinition = PatchMarkLowerBody<RawMarkLowerParams>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyMarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={304}>AnyMarkLowerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyMarkLowerDefinition"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={305}>AnyMarkLowerDefinition</ApiSourceLink>
 
 ```ts
 export type AnyMarkLowerDefinition = MarkLowerDefinition<PlotMark>;
 ```
 
-#### <ApiSourceLink label={"MarkLowerContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={151}>MarkLowerContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={152}>MarkLowerContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1040,7 +1011,7 @@ export type AnyMarkLowerDefinition = MarkLowerDefinition<PlotMark>;
 | `TMarkType` (泛型)              | `extends PlotMark = PlotMark`                                                                                                  | —      | —                                                                                                        |
 | `TParams` (泛型)                | `= RawMarkLowerParams`                                                                                                         | —      | —                                                                                                        |
 | `readonly compiled`             | `MarkLowerCompiledInputByType[TMarkType]`                                                                                      | —      | 当前图元完成领域编译与前置解析后的只读几何输入                                                           |
-| `readonly defaultColor?`        | `string`                                                                                                                       | —      | 当前图层未绑定颜色时的默认系列色                                                                         |
+| `readonly defaultColor?`        | `CssColorValue`                                                                                                                | —      | 当前图层未绑定颜色时的默认系列色                                                                         |
 | `readonly frame`                | `CoordinateFrame`                                                                                                              | —      | 当前面板的坐标系运行时帧                                                                                 |
 | `readonly mark`                 | `Extract<IRPlotMark, {`<br />`type: TMarkType;`<br />`}>`                                                                      | —      | 正在下沉的图元声明                                                                                       |
 | `readonly markIndex`            | `number`                                                                                                                       | —      | 图元在 Plot `marks` 中的声明索引                                                                         |
@@ -1071,7 +1042,7 @@ export type MarkLowerContext<TMarkType extends PlotMark = PlotMark, TParams = Ra
   frame: CoordinateFrame;
   compiled: MarkLowerCompiledInputByType[TMarkType];
   params: TParams;
-  defaultColor?: string;
+  defaultColor?: CssColorValue;
   scopeStyle?: IRGraphicStyle;
   readItemChannel: (itemIndex: number, name: string) => JsonValue | undefined;
   readItemLabelChannel: (itemIndex: number, labelIndex: number, name: string) => JsonValue | undefined;
@@ -1090,7 +1061,7 @@ export type MarkLowerContext<TMarkType extends PlotMark = PlotMark, TParams = Ra
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerCompiledInputByType"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={98}>MarkLowerCompiledInputByType</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerCompiledInputByType"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={99}>MarkLowerCompiledInputByType</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1165,7 +1136,7 @@ export type MarkLowerCompiledInputByType = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerOutput"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={219}>MarkLowerOutput</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerOutput"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={220}>MarkLowerOutput</ApiSourceLink>
 
 ```ts
 export type MarkLowerOutput =
@@ -1183,7 +1154,7 @@ export type MarkLowerOutput =
     }>;
 ```
 
-#### <ApiSourceLink label={"MarkLowerEmittedEntry"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={193}>MarkLowerEmittedEntry</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerEmittedEntry"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={194}>MarkLowerEmittedEntry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1221,7 +1192,7 @@ export type MarkLowerEmittedEntry = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerEmittedGroup"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={209}>MarkLowerEmittedGroup</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerEmittedGroup"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={210}>MarkLowerEmittedGroup</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1253,7 +1224,7 @@ export type MarkLowerEmittedGroup = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerEmittedLabel"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={185}>MarkLowerEmittedLabel</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerEmittedLabel"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={186}>MarkLowerEmittedLabel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1283,7 +1254,7 @@ export type MarkLowerEmittedLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerNodePatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={92}>MarkLowerNodePatchContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerNodePatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={93}>MarkLowerNodePatchContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1318,7 +1289,7 @@ export type MarkLowerNodePatchContext = MarkLowerDatumPatchContext<IRPlotPointMa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerPathPatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={95}>MarkLowerPathPatchContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerPathPatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={96}>MarkLowerPathPatchContext</ApiSourceLink>
 
 **公共属性**
 
@@ -1382,7 +1353,7 @@ export type MarkLowerPathPatchContext = MarkLowerPathSegmentPatchContext | MarkL
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerPathSegmentPatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={66}>MarkLowerPathSegmentPatchContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerPathSegmentPatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={67}>MarkLowerPathSegmentPatchContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1430,7 +1401,7 @@ export type MarkLowerPathSegmentPatchContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkLowerDatumPatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={42}>MarkLowerDatumPatchContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkLowerDatumPatchContext"} path={"packages/viz/plot/src/pipeline/lower/mark/contract.ts"} startLine={43}>MarkLowerDatumPatchContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

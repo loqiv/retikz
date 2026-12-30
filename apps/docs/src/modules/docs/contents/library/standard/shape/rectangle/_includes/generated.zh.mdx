@@ -10,12 +10,12 @@
 
 | 成员              | 类型                                       | 默认值 | 说明                                                                                         |
 | ----------------- | ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputRectangle['animations']`             | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
+| `animations?`     | `RectangleOptions['animations']`           | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                                               |
 | `cornerRadius?`   | `number`                                   | `0`    | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                               |
 | `id?`             | `string`                                   | —      | 显式路径身份                                                                                 |
-| `label?`          | `InputRectangle['label']`                  | —      | 附着于路径的标签                                                                             |
-| `marks?`          | `InputRectangle['marks']`                  | —      | 沿路径按归一化位置放置的标记                                                                 |
+| `label?`          | `RectangleOptions['label']`                | —      | 附着于路径的标签                                                                             |
+| `marks?`          | `RectangleOptions['marks']`                | —      | 沿路径按归一化位置放置的标记                                                                 |
 | `meta?`           | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                              |
 | `onClick?`        | `HydrationHandler`                         | —      | 单击该图元（DOM `click`）                                                                    |
 | `onDoubleClick?`  | `HydrationHandler`                         | —      | 双击该图元（DOM `dblclick`）                                                                 |
@@ -28,7 +28,7 @@
 | `onWheel?`        | `HydrationHandler`                         | —      | 在该图元上滚轮（DOM `wheel`）                                                                |
 | `rotate?`         | `number`                                   | —      | 绕图形包络中心旋转的角度                                                                     |
 | `scale?`          | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                                                           |
-| `style?`          | `InputRectangle['style']`                  | —      | 路径的稀疏视觉覆盖                                                                           |
+| `style?`          | `RectangleOptions['style']`                | —      | 路径的稀疏视觉覆盖                                                                           |
 | `zIndex?`         | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                                                           |
 
 </ApiTable>
@@ -98,7 +98,7 @@ export declare const Rectangle: {
   (props: RectangleProps, context?: any): React.ReactNode;
 };
 
-export type RectangleProps = InputRectangle &
+export type RectangleProps = RectangleOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -110,7 +110,7 @@ export type RectangleProps = InputRectangle &
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputRectangle"} path={"packages/library/standard-vanilla/src/shape/rectangle.ts"} startLine={14}>InputRectangle</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleOptions"} path={"packages/library/standard-vanilla/src/shape/rectangle.ts"} startLine={14}>RectangleOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -118,16 +118,16 @@ export type RectangleProps = InputRectangle &
 
 | 成员            | 类型                                       | 默认值 | 说明                                                           |
 | --------------- | ------------------------------------------ | ------ | -------------------------------------------------------------- |
-| `animations?`   | `InputRectangle["animations"]`             | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `animations?`   | `RectangleOptions["animations"]`           | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                 |
 | `cornerRadius?` | `number`                                   | `0`    | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
 | `id?`           | `string`                                   | —      | 图形的可选引用身份                                             |
-| `label?`        | `InputRectangle["label"]`                  | —      | 附着于路径的标签                                               |
-| `marks?`        | `InputRectangle["marks"]`                  | —      | 沿路径按归一化位置放置的标记                                   |
+| `label?`        | `RectangleOptions["label"]`                | —      | 附着于路径的标签                                               |
+| `marks?`        | `RectangleOptions["marks"]`                | —      | 沿路径按归一化位置放置的标记                                   |
 | `meta?`         | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
 | `rotate?`       | `number`                                   | —      | 绕图形包络中心旋转的角度                                       |
 | `scale?`        | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                             |
-| `style?`        | `InputRectangle["style"]`                  | —      | 路径的稀疏视觉覆盖                                             |
+| `style?`        | `RectangleOptions["style"]`                | —      | 路径的稀疏视觉覆盖                                             |
 | `zIndex?`       | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                             |
 
 </ApiTable>
@@ -193,7 +193,7 @@ export type RectangleProps = InputRectangle &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputRectangle = InputShape<IRRectangle>;
+export type RectangleOptions = ShapeOptions<IRRectangle>;
 ```
 
 </DocTab>
@@ -203,7 +203,7 @@ export type InputRectangle = InputShape<IRRectangle>;
 #### <ApiSourceLink label={"rectangleInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/rectangle.ts"} startLine={20}>rectangleInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const rectangleInputEmbedAdapter: InputEmbedAdapter<InputRectangle & { id?: string }>;
+export declare const rectangleInputEmbedAdapter: InputEmbedAdapter<RectangleOptions & { id?: string }>;
 ```
 
 **持久化配置**
@@ -338,10 +338,10 @@ export const rectangleProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                    | 说明 |
-| ------ | ------- | ------------------------------ | ---- |
-| 参数   | `input` | `ShapeProperties<IRRectangle>` | —    |
-| 返回值 | —       | `IRRectangle`                  | —    |
+| 类别   | 名称    | 类型 / 签名                     | 说明 |
+| ------ | ------- | ------------------------------- | ---- |
+| 参数   | `input` | `InputShapeConfig<IRRectangle>` | —    |
+| 返回值 | —       | `IRRectangle`                   | —    |
 
 </ApiTable>
 
@@ -350,7 +350,7 @@ export const rectangleProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createRectangle: (input: ShapeProperties<IRRectangle>) => IRRectangle;
+export declare const createRectangle: (input: InputShapeConfig<IRRectangle>) => IRRectangle;
 ```
 
 </DocTab>

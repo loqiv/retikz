@@ -1,7 +1,7 @@
 import type { IRNode, IRScene, IRScope, IRTarget, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
@@ -30,7 +30,7 @@ const pointSpec = (extra: Record<string, unknown> = {}): IRPlot =>
     ...extra,
   });
 
-const expandOf = (spec: IRPlot, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, { sales: SALES }, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const nodeWidth = (node: IRNode): number => {
@@ -45,7 +45,7 @@ const nodeHeight = (node: IRNode): number => {
   return size?.height ?? size?.default ?? 0;
 };
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 describe('contract L1-a · IRPlot 自描述尺寸', () => {
   it('节点宽高覆盖全局', () => {

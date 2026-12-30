@@ -68,7 +68,7 @@ export const writeStandardShapeApiReferences = async (
             title: { zh: '`@retikz/standard-vanilla`', en: '`@retikz/standard-vanilla`' },
             symbols: names.flatMap(name => [
               `${name[0].toLowerCase()}${name.slice(1)}`,
-              `Input${name}`,
+              `${name}Options`,
               `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`,
             ]),
           },

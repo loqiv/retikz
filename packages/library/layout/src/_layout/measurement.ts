@@ -15,11 +15,11 @@ import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
 import type { InputLayoutAxisSizeResolution } from './geometry';
 import { calculateLayoutAxisSize } from './geometry';
-import type { LayoutRun, SelectedItem } from './layout-session';
+import type { LayoutEvaluationContext, SelectedItem } from './layout-session';
 import { selectItem } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
 
-type ContributionAnswer = Extract<CompositeLayoutResult<never>, { kind: 'contribution' }>;
+type LayoutContributionResult = Extract<CompositeLayoutResult<never>, { kind: 'contribution' }>;
 
 /** 创建单轴固有尺寸提案 */
 export const intrinsicAxisProposal = (mode: LayoutIntrinsicMode): LayoutAxisProposal => ({
@@ -41,8 +41,11 @@ export const boundedAxisProposal = (max: number): LayoutAxisProposal => ({
 });
 
 /** 对指定来源索引的直接子项执行局部布局并返回几何，失败时提升错误 */
-export const requireSourceChildProbe = (run: LayoutRun, sourceIndex: number, proposal: LayoutProposal): SelectedItem =>
-  selectItem(run.context, run.children[sourceIndex], proposal);
+export const requireSourceChildProbe = (
+  context: LayoutEvaluationContext,
+  sourceIndex: number,
+  proposal: LayoutProposal,
+): SelectedItem => selectItem(context.context, context.children[sourceIndex], proposal);
 
 /** 计算测量子内容前即可确定的指定轴内容区有限上限（扣除内边距且不小于 `0`），无法提前确定时返回 `undefined` */
 export const finiteAxisContentLimitOf = (
@@ -170,13 +173,13 @@ export const calculateOutgoingPlacedGuide = (
 
 /** 对指定来源索引的子项请求单轴测量，失败时通过上下文提升错误 */
 export const requireAxisMeasurement = (
-  run: LayoutRun,
+  context: LayoutEvaluationContext,
   index: number,
   proposal: LayoutProposal,
   axis: LayoutAlignmentGuideDimension,
 ) => {
-  const probe = run.context.tryMeasureChild(run.children[index], proposal, axis);
-  if (probe.kind === 'failed') return run.context.raise(probe.failure);
+  const probe = context.context.tryMeasureChild(context.children[index], proposal, axis);
+  if (probe.kind === 'failed') return context.context.raise(probe.failure);
   return probe;
 };
 
@@ -193,7 +196,7 @@ export const createLayoutContributionResult = (
   evaluation: CompositeLayoutRequest,
   width: number,
   height: number,
-): ContributionAnswer => ({
+): LayoutContributionResult => ({
   kind: 'contribution',
   contribution:
     evaluation.kind === 'contribution' && evaluation.axis === 'x'
@@ -205,9 +208,9 @@ export const createLayoutContributionResult = (
 
 /** 在尺寸贡献求值阶段，若请求轴尺寸可脱离内容直接确定则提前返回贡献结果，否则返回 `undefined` */
 export const tryCalculateKnownLayoutContribution = (
-  context: Pick<LayoutRun, 'evaluation' | 'proposal'>,
+  context: Pick<LayoutEvaluationContext, 'evaluation' | 'proposal'>,
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
-): ContributionAnswer | undefined => {
+): LayoutContributionResult | undefined => {
   if (context.evaluation.kind !== 'contribution') return undefined;
   const axis = context.evaluation.axis;
   const width =
@@ -227,7 +230,7 @@ export const tryCalculateKnownLayoutContribution = (
 
 /** 读取已验证的单轴尺寸，其他轴不参与当前求解 */
 export const measureLayoutAxis = (
-  context: LayoutRun,
+  context: LayoutEvaluationContext,
   sourceIndex: number,
   proposal: LayoutProposal,
   axis: LayoutAlignmentGuideDimension,
@@ -237,7 +240,10 @@ export const measureLayoutAxis = (
 };
 
 /** 按本次请求的轴返回对应尺寸 */
-export const singleAxisContribution = (axis: LayoutAlignmentGuideDimension, size: number): ContributionAnswer => ({
+export const singleAxisContribution = (
+  axis: LayoutAlignmentGuideDimension,
+  size: number,
+): LayoutContributionResult => ({
   kind: 'contribution',
   contribution: axis === 'x' ? { axis, width: size } : { axis, height: size },
 });

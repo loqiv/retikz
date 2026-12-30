@@ -11,7 +11,7 @@ export type {
   TableCellSource,
   TableStructureContext,
   TableStructureDefinition,
-  TableStructureOutput,
+  TableStructureDescriptor,
 } from './structure';
 export { defineTableStructure } from './structure';
 export * from './theme';

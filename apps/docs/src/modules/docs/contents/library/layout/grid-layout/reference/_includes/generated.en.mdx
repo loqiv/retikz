@@ -231,7 +231,7 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={151}>GridLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={153}>GridLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -262,7 +262,7 @@ export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={142}>IRGridPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={144}>IRGridPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -300,15 +300,15 @@ export const GridAutoFlow = {
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 ```
 
-#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/schema.ts"} startLine={40}>GridOverlap</ApiSourceLink>
+#### <ApiSourceLink label={"GridOverlapPolicy"} path={"packages/library/layout/src/grid/schema.ts"} startLine={40}>GridOverlapPolicy</ApiSourceLink>
 
 ```ts
-export const GridOverlap = {
+export const GridOverlapPolicy = {
   Reject: 'reject',
   Allow: 'allow',
 } as const;
 
-export type GridOverlap = ValueOf<typeof GridOverlap>;
+export type GridOverlapPolicy = ValueOf<typeof GridOverlapPolicy>;
 ```
 
 #### <ApiSourceLink label={"calculateGridLayout"} path={"packages/library/layout/src/grid/pipeline.ts"} startLine={487}>calculateGridLayout</ApiSourceLink>
@@ -356,7 +356,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={148}>IRGridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={68}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={150}>IRGridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={68}>GridLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -413,7 +413,7 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={145}>IRGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={147}>IRGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

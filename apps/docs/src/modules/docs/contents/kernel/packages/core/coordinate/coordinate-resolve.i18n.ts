@@ -17,7 +17,7 @@ export const coordinateResolveI18n: Record<
     ctxDesc: '解析期窄上下文',
     rcDesc: '确定坐标标识并补齐位置静态默认值',
     rcBody: [
-      'direction → 补 distance ?? nodeDistance',
+      'direction → 补 distance ?? positionDistance',
       'polar → 补 origin ?? [0, 0]（递归）',
       'offset / between → 递归整理内嵌目标',
       '[x, y] → 原样保留坐标对',
@@ -30,7 +30,7 @@ export const coordinateResolveI18n: Record<
     ctxDesc: 'Narrow resolve context',
     rcDesc: 'Normalize id and static position defaults',
     rcBody: [
-      'direction → distance ?? nodeDistance',
+      'direction → distance ?? positionDistance',
       'polar → origin ?? [0, 0] (recursive)',
       'offset / between → normalize nested targets',
       '[x, y] → keep tuple untouched',

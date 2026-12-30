@@ -529,30 +529,30 @@ const translations: Partial<Record<string, string>> = {
     'Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted',
   '解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
     'Parse and validate segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
-  '当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖）':
-    'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides)',
-  'Polar2D 单元投影覆盖配置': 'Polar2D cell projection override options',
+  '当前坐标系接受并已校验的单元投影覆写选项（含静态 `properties.projectionOptions` 与伴生通道逐行覆盖）':
+    'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projectionOptions` and per-row companion channel overrides)',
+  'Polar2D 单元投影覆写选项': 'Polar2D cell projection override options',
   '沿坐标几何投影有序映射角色顶点序列，支持闭合回连与坐标系专属投影覆盖':
     'Project an ordered list of mapped role vertices along coordinate geometry, supporting closure and coordinate-specific projection overrides',
-  '坐标系对图元 `properties.projection` 声明的投影覆盖 Schema 契约':
-    'Validation schema contract declared by a coordinate system for mark `properties.projection` overrides',
-  '校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`':
-    'Validate `properties.projection` for `projectCell`-based marks (such as `interval`)',
-  '校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection`':
-    'Validate `properties.projection` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)',
+  '坐标系对图元 `properties.projectionOptions` 声明的投影覆盖 Schema 契约':
+    'Validation schema contract declared by a coordinate system for mark `properties.projectionOptions` overrides',
+  '校验 `projectCell` 类图元（如 `interval`）的 `properties.projectionOptions`':
+    'Validate `properties.projectionOptions` for `projectCell`-based marks (such as `interval`)',
+  '校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projectionOptions`':
+    'Validate `properties.projectionOptions` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)',
   坐标折线与轮廓投影选项: 'Options for coordinate polyline and contour projection',
   是否将末点回连首点闭合: 'Whether to connect the last vertex back to the first to form a closed contour',
-  当前坐标系接受并已校验的轨迹投影覆盖参数:
+  当前坐标系接受并已校验的轨迹投影覆写选项:
     'Validated polyline projection overrides accepted by the active coordinate system',
   坐标线段投影选项: 'Options for coordinate segment projection',
-  当前坐标系接受并已校验的线段投影覆盖参数:
+  当前坐标系接受并已校验的线段投影覆写选项:
     'Validated segment projection overrides accepted by the active coordinate system',
   '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 开启 cell 类 mark。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
     'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate segment and polyline projection, closed-path and curve capabilities, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
   '按需声明比例尺、分段投影、路径闭合与单元几何等能力':
     'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, and cell projection',
-  'Polar2D 线段与轨迹投影覆盖配置': 'Polar2D segment and polyline projection override options',
-  '单元投影覆盖配置：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象':
+  'Polar2D 线段与轨迹投影覆写选项': 'Polar2D segment and polyline projection override options',
+  '单元投影覆写选项：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象':
     'Cell projection overrides: built-in coordinate cell projection options or an open JSON object for custom coordinates',
   '线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
     'Segment and polyline projection overrides: built-in coordinate segment projection options or an open JSON object for custom coordinates',
@@ -648,12 +648,12 @@ const translations: Partial<Record<string, string>> = {
   '是否可通过 `projectCoordinateCell` 将 `CoordinateCell` 投影为 `CellGeometry`':
     'Whether `CoordinateCell` can be projected into `CellGeometry` via `projectCoordinateCell`',
   '将正交单元投影为 Core 节点几何描述': 'Projects an orthogonal cell into Core node geometry',
-  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）":
-    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)",
+  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`mode: 'screen'` 直连四角并透传 `cornerRadius`，`mode: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）":
+    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`mode: 'screen'` connects the four corners directly and forwards `cornerRadius`; `mode: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)",
   当前运行时坐标帧: 'Active runtime coordinate frame',
   角色输出空间中的正交单元: 'Orthogonal cell in role output space',
-  '可选的连接模式、坐标系投影覆盖与圆角参数':
-    'Optional connection mode, coordinate projection overrides, and corner radius',
+  '可选的投影空间模式、坐标系投影选项与圆角参数':
+    'Optional projection mode, coordinate projection overrides, and corner radius',
   '投影后的 Core 节点几何描述；单元退化或不可渲染时返回 `null`':
     'Projected Core node geometry, or `null` when the cell is degenerate or unrenderable',
   '当坐标帧不支持单元投影或 `cell` 缺少所需角色区间时抛出':
@@ -1034,12 +1034,57 @@ const translations: Partial<Record<string, string>> = {
     'Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to `logicalRanges`; tick positions still come from the active mapping scales',
   '传给 `CoordinateGuideDefinition.projectGridLine` 的扩展网格投影上下文（附带逻辑跨度基线）':
     'Extended grid projection context passed to `CoordinateGuideDefinition.projectGridLine` (including baseline `logicalRanges`)',
-  '须按 `context.axes` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局':
-    'Must return an array aligned one-to-one with `context.axes`, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted',
-  '坐标轴几何布局上下文（含预解析逐轴输入、逻辑跨度、字号、测量器与可选跨度覆盖）':
-    'Axis geometric layout context (containing pre-resolved axis inputs, logical spans, font size, text measurer, and optional span overrides)',
-  '与 `context.axes` 等长且一一对应的轴布局数组，空轴位置为 `null`':
-    'Axis layout array aligned one-to-one with `context.axes`, with `null` slots for empty axes',
+  '按当前布局与坐标帧投影单根轴，省略时使用通用曲轴投影，返回 null 跳过整根轴':
+    'Projects a single axis from the active layout and frame; falls back to generic curved axis projection when omitted, or returns `null` to skip the axis',
+  '坐标系提供的空间引导几何能力（仅产出单轴几何与网格路径命令，不产出 Core 场景树 IR）':
+    'Spatial guide geometry capability provided by a coordinate system (outputs single-axis geometry and grid path commands only, never Core scene-tree IR)',
+  '投影单根坐标轴，省略时使用通用曲轴投影，返回 null 跳过整根轴':
+    'Projects a single axis; falls back to generic curved axis projection when omitted, or returns `null` to skip the axis',
+  '单轴投影所需的刻度输入与逻辑、视觉跨度':
+    'Tick inputs plus logical and visual role spans required to project a single axis',
+  '当前轴的配置、候选刻度与可见刻度': 'Active axis guide configuration, candidate ticks, and visible ticks',
+  轴上采样点的屏幕位置与局部单位方向: 'Screen position and local unit frame at a sampled point along an axis',
+  轴基点: 'Axis baseline point',
+  '沿轴值递增方向的切向，用于标题锚点与切向偏移':
+    'Unit tangent along increasing axis values, used for title anchoring and tangential shifts',
+  '文字旋转使用的正立切向，省略时使用 tangent':
+    'Upright tangent used for text rotation; defaults to `tangent` when omitted',
+  '形状刻度使用的切向，省略时使用 tangent': 'Tangent used for shape tick marks; defaults to `tangent` when omitted',
+  '指向刻度、标签与标题的外法向': 'Outward unit normal pointing toward ticks, labels, and the title',
+  单个刻度标签在旋转与避让前的定位输入:
+    'Placement context for a single tick label before rotation and overlap avoidance',
+  刻度所在的局部坐标帧: 'Local axis point frame at the tick',
+  标签未旋转时的逻辑尺寸: 'Unrotated logical dimensions of the tick label',
+  刻度沿法向占用的长度: 'Tick length along the outward normal',
+  刻度与标签之间的间距: 'Gap between tick end and tick label',
+  单个刻度标签的初始位置与默认对齐: 'Initial position and default alignment for a single tick label',
+  标签中心的屏幕坐标: 'Screen coordinates of the label center',
+  未显式指定文字对齐时使用的水平对齐: 'Default horizontal text alignment when not explicitly specified',
+  '刻度标签旋转、避让与边界处理策略': 'Rotation, overlap avoidance, and boundary handling policy for tick labels',
+  决定自动旋转的候选角度: 'Mode selecting candidate angles for automatic rotation',
+  检测标签重叠的屏幕方向: 'Screen axis used for tick label overlap detection',
+  单方向边界处理使用的屏幕范围: 'Screen span used for single-axis boundary handling',
+  '旋转后沿采样帧法向的对齐方式；省略时保持中心不动':
+    'Alignment along the sampled frame normal after rotation; keeps the center unchanged when omitted',
+  初始定位时是否按固定旋转后的包围盒计算支撑距离:
+    'Whether initial label placement computes support distance from the fixed-rotation bounding box',
+  '单轴投影结果，刻度、标签与标题由共享布局按采样帧生成':
+    'Single-axis projection result from which the shared axis engine builds ticks, labels, and title',
+  '轴基线路径，null 仅省略基线': 'Axis baseline path commands; `null` omits only the baseline',
+  '按比例尺映射值采样，返回 null 跳过该刻度':
+    'Samples a local frame at a mapped scale value; returns `null` to skip the tick',
+  '按轴跨度比例（0 到 1）采样，返回 null 跳过标题':
+    'Samples a local frame at a normalized axis ratio (0 to 1); returns `null` to skip the title',
+  '开放轴的负端与正端，用于判定箭头附近的刻度':
+    'Negative and positive screen endpoints of an open axis, used to hide ticks near arrows',
+  '覆写单个标签的初始定位，省略时按外法向放置':
+    'Overrides initial placement for a single tick label; defaults to outward normal placement when omitted',
+  '标签布局策略，省略时按二维包围盒避让':
+    'Tick label layout policy; defaults to 2D bounding-box avoidance when omitted',
+  是否应用引导配置中的轴交点刻度与标签策略:
+    'Whether to apply axis-crossing tick and label policies from the guide config',
+  '标题未指定旋转或方向时使用的角度（度）':
+    'Fallback title rotation in degrees when neither rotate nor orientation is specified',
   // Position Adjustment flat contract
   'Mark 暴露给位置调整管线的稳定目标（包内基类型）': 'Stable mark target exposed to the position adjustment pipeline',
   '同一 Mark operation 内唯一且确定的目标键': 'Unique deterministic target key within a single mark operation',
@@ -1178,10 +1223,14 @@ const translations: Partial<Record<string, string>> = {
   网格线在该角色比例尺映射空间中的值: 'Mapped role-space value of the grid line along this role',
   '单条网格线的角色、角色映射值与可选跨度覆盖':
     'Role, mapped role-space value, and optional span overrides for a single grid line',
-  '坐标系对图元 `properties.projection` 与伴生单元投影通道的声明契约':
-    'Declaration contract for mark `properties.projection` validation and companion cell-projection channels',
-  '该坐标系接受的图元 `properties.projection` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）':
-    'Validation schemas for mark `properties.projection` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)',
+  '坐标系对图元 `properties.projectionOptions` 与伴生单元投影通道的声明契约':
+    'Declaration contract for mark `properties.projectionOptions` validation and companion cell-projection channels',
+  '该坐标系接受的图元 `properties.projectionOptions` 校验与伴生单元投影通道映射声明（内置与自定义共用同一契约）':
+    'Validation schemas for mark `properties.projectionOptions` and companion cell-projection channel mappings accepted by this coordinate (shared by built-in and custom definitions)',
+  '默认沿坐标几何投影；`screen` 直接连接投影后的角点':
+    'Projects along coordinate geometry by default; `screen` connects projected corners directly',
+  '线段与轨迹投影覆写选项：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
+    'Segment and polyline projection override options: built-in coordinate segment options or an open JSON object for custom coordinates',
   '`projectCell` 参数键到伴生单元投影通道定义的映射表（自动注册并限定仅本坐标系与区间类图元可用）':
     'Map from `projectCell` parameter keys to companion cell-projection channel definitions (auto-registered and scoped to this coordinate and interval-like marks)',
   '按规范角色名（`x` / `y` / `z`）读取已精确解析的 coordinate operation 的位置 scale 名称':
@@ -1198,6 +1247,17 @@ const translations: Partial<Record<string, string>> = {
     'Provisional read-only position scales by role (deferred roles where `initialRanges` returns `null` are omitted)',
   '仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；\n数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排':
     'Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`',
+  位置比例尺的几何与刻度描述符: 'Geometry and tick descriptor for a position scale',
+  '刻度标签布局描述符，省略时按二维包围盒避让':
+    'Tick label layout descriptor; omits to fall back to 2D bounding-box collision avoidance',
+  '刻度标签旋转、避让与边界处理的布局描述符':
+    'Layout descriptor controlling tick label rotation, collision avoidance, and boundary handling',
+  '单条坐标轴经 `resolve` 层预解析后的候选与可见刻度描述符':
+    'Pre-resolved descriptor of candidate and visible ticks for a single axis produced by the `resolve` layer',
+  按最终不可变比例尺刷新后的逐轴候选与可见刻度描述符:
+    'Per-axis candidate and visible tick descriptors refreshed against the final immutable scales',
+  '按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`）':
+    'Per-axis candidate and visible tick descriptors pre-resolved from provisional scales (empty array when there are no axes, without calling `ticks()`)',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

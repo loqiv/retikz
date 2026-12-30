@@ -10,15 +10,15 @@ import { resolveFlowDiagramDefinitionOptions } from '../providers';
 import type { FlowDiagramArtifact, IRFlowDiagram } from '../schemas';
 import { FlowDiagramArtifactSchema, FlowDiagramSchema } from '../schemas';
 import { composeFlowDiagram, createLayoutFlowDiagram } from './compile';
-import type { FlowOutput } from './compile';
+import type { FlowDiagramLayoutOutput } from './compile';
 
 /** 基于已解析的 Flow 注册表创建 Flow 流程图复合组件定义 */
-const createFlowDiagramDefinitionFromOptions = (
-  options: FlowDiagramDefinitionRegistries,
+const createFlowDiagramDefinitionFromRegistries = (
+  registries: FlowDiagramDefinitionRegistries,
 ): CompositeDefinition<
   IRFlowDiagram,
   IRFlowDiagram,
-  FlowOutput,
+  FlowDiagramLayoutOutput,
   typeof LINK_NAMESPACE,
   typeof LinkType.Flow,
   FlowDiagramArtifact
@@ -29,7 +29,7 @@ const createFlowDiagramDefinitionFromOptions = (
     schema: FlowDiagramSchema,
     artifactSchema: FlowDiagramArtifactSchema,
     prepare: source => source,
-    layout: createLayoutFlowDiagram(options),
+    layout: createLayoutFlowDiagram(registries),
     compose: composeFlowDiagram,
   });
 
@@ -37,11 +37,11 @@ const createFlowDiagramDefinitionFromOptions = (
 export const flowDiagramDefinition: CompositeDefinition<
   IRFlowDiagram,
   IRFlowDiagram,
-  FlowOutput,
+  FlowDiagramLayoutOutput,
   typeof LINK_NAMESPACE,
   typeof LinkType.Flow,
   FlowDiagramArtifact
-> = createFlowDiagramDefinitionFromOptions(resolveFlowDiagramDefinitionOptions([{}]));
+> = createFlowDiagramDefinitionFromRegistries(resolveFlowDiagramDefinitionOptions([{}]));
 
 /** Flow 流程图复合组件提供者的唯一标识键 */
 export const flowDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
@@ -51,7 +51,7 @@ export const flowDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
 });
 
 const makeFlowDiagramDefinition: CoreDependencyProvider<FlowDiagramDefinitionOptions>['makeDefinition'] =
-  contributions => createFlowDiagramDefinitionFromOptions(resolveFlowDiagramDefinitionOptions(contributions));
+  contributions => createFlowDiagramDefinitionFromRegistries(resolveFlowDiagramDefinitionOptions(contributions));
 
 /** 创建携带指定 Flow 与 Link 扩展配置的流程图依赖提供者（声明 GroupShell、Flex、Grid 与 Legend 依赖） */
 export const createFlowDiagramProvider = (

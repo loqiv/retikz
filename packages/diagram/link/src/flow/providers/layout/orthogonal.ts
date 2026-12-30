@@ -2,7 +2,7 @@ import type { BoundsRect, NumericRange, Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
   FlowLayoutElementOutput,
   FlowLayoutExecutionContext,
   FlowLayoutRoute,
@@ -22,7 +22,7 @@ export type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
 /** 正交候选生成复用的元素边界、祖先布局路径与同端点对索引 */
 export type FlowOrthogonalIndex = Readonly<{
   bounds: ReadonlyMap<string, BoundsRect>;
-  paths: ReadonlyMap<string, ReadonlyArray<CanonicalFlowLayoutOptions>>;
+  paths: ReadonlyMap<string, ReadonlyArray<CanonicalFlowLayoutConfig>>;
   pairIndexes: ReadonlyMap<string, ReadonlyArray<number>>;
 }>;
 
@@ -35,10 +35,10 @@ export const createFlowOrthogonalIndex = (
   elements: ReadonlyArray<FlowLayoutElementOutput>,
 ): FlowOrthogonalIndex => {
   const bounds = new Map(elements.map(element => [element.id, element.bounds] as const));
-  const paths = new Map<string, ReadonlyArray<CanonicalFlowLayoutOptions>>();
+  const paths = new Map<string, ReadonlyArray<CanonicalFlowLayoutConfig>>();
   const visit = (
     items: ReadonlyArray<InputFlowLayoutElement>,
-    ancestors: ReadonlyArray<CanonicalFlowLayoutOptions>,
+    ancestors: ReadonlyArray<CanonicalFlowLayoutConfig>,
   ): void => {
     for (const item of items) {
       paths.set(item.id, ancestors);
@@ -101,11 +101,8 @@ export const createFlowOrthogonalCandidates = (
 
   let paths = prebuilt?.paths;
   if (paths === undefined) {
-    const builtPaths = new Map<string, Array<CanonicalFlowLayoutOptions>>();
-    const visit = (
-      items: ReadonlyArray<InputFlowLayoutElement>,
-      ancestors: Array<CanonicalFlowLayoutOptions>,
-    ): void => {
+    const builtPaths = new Map<string, Array<CanonicalFlowLayoutConfig>>();
+    const visit = (items: ReadonlyArray<InputFlowLayoutElement>, ancestors: Array<CanonicalFlowLayoutConfig>): void => {
       for (const item of items) {
         builtPaths.set(item.id, ancestors);
         if (item.kind !== 'leaf') visit(item.elements, [...ancestors, item.layout]);

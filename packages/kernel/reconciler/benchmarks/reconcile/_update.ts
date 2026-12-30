@@ -1,4 +1,4 @@
-import type { CompileOptions, ReconcilerResult, ReconcilerUpdateStrategy } from '@retikz/reconciler';
+import type { CompileOptions, ReconcilerResult, ReconcilerUpdatePolicy } from '@retikz/reconciler';
 import { ReconcilerMode, SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
@@ -25,14 +25,14 @@ export type UpdateBenchmarkOptions = {
 /** 持久会话交替真实状态；构造、独立编译计数和校验都在计时外 */
 export const createUpdateBenchmark = (
   workload: UpdateBenchmarkWorkload,
-  strategy: ReconcilerUpdateStrategy,
+  strategy: ReconcilerUpdatePolicy,
   options: UpdateBenchmarkOptions = {},
 ): BenchmarkExecution<ReconcilerResult> => {
   const sourceBefore = JSON.stringify(workload.states);
   const compileOptions = { ...benchmarkCompileOptions, ...options.compileOptions, onWarn: () => {} };
   const execution = {
     mode: ReconcilerMode.Incremental,
-    updateStrategy: strategy,
+    updatePolicy: strategy,
     shouldCaptureProvenance: options.shouldCaptureProvenance,
   };
   const expected = workload.states.map(scene =>

@@ -103,7 +103,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
           'samplePathRoute',
           'pathLabelPositionRatioOf',
           'resolvePathLabelPlacement',
-          'PathLabelGeometryOptions',
+          'InputPathLabelPlacement',
           'PathPositionMode',
           'PathPositionGeometry',
           'CanonicalPathLabelPlacement',

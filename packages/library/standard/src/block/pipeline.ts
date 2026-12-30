@@ -45,12 +45,12 @@ import { StandardBlockType } from './constants';
 import { fieldReference } from './field-shape';
 import { isBlockPart } from './schema';
 import type {
-  BlockFieldOptions,
-  BlockHeaderOptions,
+  InputBlockFieldConfig,
+  InputBlockHeaderConfig,
   BlockPart,
-  BlockRegionOptions,
-  BlockSectionOptions,
-  BlockTextOptions,
+  InputBlockRegionConfig,
+  InputBlockSectionConfig,
+  InputBlockTextConfig,
   IRBlock,
 } from './schema';
 import { mapBlockChildren } from './slots';
@@ -114,7 +114,7 @@ const plainText = (
 
 const region = (
   role: keyof typeof BLOCK_STRUCTURE_DEFAULTS,
-  options: BlockRegionOptions<Lowered>,
+  options: InputBlockRegionConfig<Lowered>,
   direction: FlexOptions['direction'],
   items?: Array<FlexItem<Lowered>>,
 ): Lowered => {
@@ -136,7 +136,7 @@ const region = (
     : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
 };
 
-const blockTitle = (options: BlockTextOptions, mutedTextColor: CssColorValue, note?: string): Lowered => {
+const blockTitle = (options: InputBlockTextConfig, mutedTextColor: CssColorValue, note?: string): Lowered => {
   const title = host.node(composeBlockTitle(options));
   if (!note) return title;
 
@@ -165,7 +165,7 @@ const headerRow = ({
   children = [],
   contentGap = BLOCK_HEADER_CONTENT_GAP,
   ...options
-}: BlockHeaderOptions<Lowered> = {}): Lowered => {
+}: InputBlockHeaderConfig<Lowered> = {}): Lowered => {
   const items: Array<FlexItem<Lowered>> = [];
   if (prefix !== undefined) items.push({ kind: 'flex', shrink: 0, child: prefix });
   if (children.length) {
@@ -187,7 +187,7 @@ const affix = (child: Lowered, color: CssColorValue, slot: 'prefix' | 'suffix'):
     child,
   });
 
-const sectionPadding = (section: Pick<BlockSectionOptions<unknown>, 'padding' | 'title' | 'summary'>) =>
+const sectionPadding = (section: Pick<InputBlockSectionConfig<unknown>, 'padding' | 'title' | 'summary'>) =>
   section.padding ??
   (section.title !== undefined || section.summary !== undefined ? 8 : BLOCK_STRUCTURE_DEFAULTS.section.padding);
 
@@ -201,7 +201,7 @@ const blockSection = (
     columnRatio: _ratio,
     fieldDirection,
     ...options
-  }: BlockSectionOptions<Lowered> = {},
+  }: InputBlockSectionConfig<Lowered> = {},
   mutedTextColor: CssColorValue,
 ): Lowered => {
   void _ratio;
@@ -374,19 +374,19 @@ type BlockFieldStructure = {
   surface: Omit<CanonicalSurface, 'namespace' | 'type' | 'child'>;
   cells: Array<IRNode>;
   handles: Array<CompositeChildHandle>;
-  anchorOutset: BlockFieldOptions['anchorOutset'];
+  anchorOutset: InputBlockFieldConfig['anchorOutset'];
   twoColumnRow: boolean;
   columnRatio: readonly [number, number];
   columnGap: number;
-  resolvedGap: NonNullable<BlockFieldOptions['gap']>;
-  justifyContent: BlockFieldOptions['justifyContent'];
-  alignItems: NonNullable<BlockFieldOptions['alignItems']>;
+  resolvedGap: NonNullable<InputBlockFieldConfig['gap']>;
+  justifyContent: InputBlockFieldConfig['justifyContent'];
+  alignItems: NonNullable<InputBlockFieldConfig['alignItems']>;
 };
 
 /** Block `prepare` 阶段产出的单子项或具名字段结构 */
 export type BlockStructure = BlockSingleStructure | BlockFieldStructure;
 
-const buildField = (options: BlockFieldOptions, context: CompositeStructureContext): BlockStructure => {
+const buildField = (options: InputBlockFieldConfig, context: CompositeStructureContext): BlockStructure => {
   const { size, ...row } = options;
   if (size !== undefined) {
     const child: Lowered = {
@@ -415,7 +415,7 @@ const buildField = (options: BlockFieldOptions, context: CompositeStructureConte
   const surface = { ...appearance, ...resolveSurfaceFrame(appearance, context.theme.tokens.spacing) };
   const next = context.withScope(surface);
   const { mutedTextColor } = resolveBlockThemeColors(next.theme);
-  const createCell = (input: string | BlockTextOptions, isLabel: boolean) =>
+  const createCell = (input: string | InputBlockTextConfig, isLabel: boolean) =>
     composeText(
       typeof input === 'string' ? { text: input } : input,
       {

@@ -2,11 +2,11 @@ import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, FieldMeasurementType, resolveScaleRegistry } from '@retikz/data';
 
 import { PositionScaleContinuity } from '../../contract';
-import type { PositionScalePolicy } from '../../contract';
+import type { PositionScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
 
-/** 内置位置比例尺的几何连续性、基线与刻度消费策略 */
-export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
+/** 内置位置比例尺的几何连续性、基线与刻度描述符 */
+export const BUILTIN_POSITION_SCALE_DESCRIPTORS: Readonly<Partial<Record<string, PositionScaleDescriptor>>> = {
   [BuiltinDataScale.Linear]: { continuity: PositionScaleContinuity.Continuous },
   [BuiltinDataScale.Log]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },
   [BuiltinDataScale.Pow]: { continuity: PositionScaleContinuity.Continuous, allowsBaseline: false },

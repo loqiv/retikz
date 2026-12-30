@@ -22,17 +22,17 @@ it('跨包继承读取真实 Schema 描述和默认值，联合分支使用相�
     writeFileSync(
       entry,
       `
-import type { IRSurface, InputAxes, InputGrid, IRGridLine } from '@retikz/standard/presentation';
+import type { IRSurface, InputAxesConfig, InputGridConfig, IRGridLine } from '@retikz/standard/presentation';
 import type { IRArc, SectorSchema, PolygonSchema } from '@retikz/standard/shape';
 import type { ArcProps } from '@retikz/standard-react/shape';
-import type { InputArc } from '@retikz/standard-vanilla/shape';
+import type { ArcOptions } from '@retikz/standard-vanilla/shape';
 import type { IRArray, IRArrayCell } from '@retikz/standard/collection';
 import type { input as ZodInput } from 'zod';
 type PolygonSource = ZodInput<typeof PolygonSchema>;
 export type ArcFields = Pick<IRArc, 'closed' | 'startAngle'>;
 export type IRSector = ZodInput<typeof SectorSchema>;
 export type ReactArcFields = Pick<ArcProps, 'closed' | 'startAngle'>;
-export type VanillaArcFields = Pick<InputArc, 'closed' | 'startAngle'>;
+export type VanillaArcFields = Pick<ArcOptions, 'closed' | 'startAngle'>;
 export type CustomArc = Omit<IRArc, 'closed'> & {
   /** 自定义闭合选项 */
   closed?: boolean;
@@ -40,8 +40,8 @@ export type CustomArc = Omit<IRArc, 'closed'> & {
 export type CellFields = Pick<IRArrayCell, 'content' | 'id'>;
 export type ArrayFields = Pick<IRArray, 'index' | 'cellIdMode'>;
 export type SurfaceFields = Pick<IRSurface, 'padding' | 'background' | 'overflow'>;
-export type AxesFields = Pick<InputAxes, 'x' | 'y' | 'animations' | 'origin'>;
-export type Grid = Pick<InputGrid, 'line' | 'localNamespace' | 'bounds'>;
+export type AxesFields = Pick<InputAxesConfig, 'x' | 'y' | 'animations' | 'origin'>;
+export type Grid = Pick<InputGridConfig, 'line' | 'localNamespace' | 'bounds'>;
 export type Line = Pick<IRGridLine, 'spacing' | 'includeBoundary' | 'origin'>;
 export type IRPolygon = (Pick<Extract<PolygonSource, { radius: number }>, 'radius' | 'sides'>
   | Pick<Extract<PolygonSource, { sideLength: number }>, 'sideLength' | 'sides'>)

@@ -30,7 +30,7 @@ CanonicalCoordinate
 ├── id
 └── position (CanonicalPosition)
     ├── origin → [0, 0]
-    ├── distance → nodeDistance
+    ├── distance → positionDistance
     └── 嵌套目标递归整理
 ```
 
@@ -62,7 +62,7 @@ CompiledCoordinate
 
 ## 声明解析：五种位置表达与静态确定化
 
-Coordinate 不参与视觉绘制，仅在方向定位省略距离或使用 `$spacing.*` Token 时读取继承的 `defaults.position.distance` 与 `theme.tokens.spacing`（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={76}>`resolvePosition`</ApiSourceLink> 消费 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={47}>`PositionResolveContext`</ApiSourceLink>（可选 `nodeDistance`、`theme` 与 `fieldPath`），把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`CanonicalPosition`</ApiSourceLink>：
+Coordinate 不参与视觉绘制，仅在方向定位省略距离或使用 `$spacing.*` Token 时读取继承的 `defaults.position.distance` 与 `theme.tokens.spacing`（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={76}>`resolvePosition`</ApiSourceLink> 消费 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={47}>`PositionResolveContext`</ApiSourceLink>（可选 `positionDistance`、`theme` 与 `fieldPath`），把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`CanonicalPosition`</ApiSourceLink>：
 
 <ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
@@ -70,16 +70,16 @@ Coordinate 不参与视觉绘制，仅在方向定位省略距离或使用 `$spa
 | ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | **坐标对**   | `[20, 10]`                                                 | 保留确定元组                                                                                                                                                              | 直接作为 `localPoint`，再 `toWorld`           |
 | **极坐标**   | `angle: 90`<br />`radius: 40`                              | 省略 `origin` 时补 `[0, 0]`，递归整理嵌套极坐标                                                                                                                           | 求原点局部点，按度数与 y 向下规则偏移         |
-| **方向定位** | `of: 'A'`<br />`direction: 'right'`                        | 省略 `distance` 时从 `nodeDistance` 补齐                                                                                                                                  | 读取 `A` 中心转局部点，沿方向移 `distance`    |
+| **方向定位** | `of: 'A'`<br />`direction: 'right'`                        | 省略 `distance` 时从 `positionDistance` 补齐                                                                                                                              | 读取 `A` 中心转局部点，沿方向移 `distance`    |
 | **基点偏移** | `of: 'A'`<br />`offset: [40, 0]`                           | 保留 `offset`，递归整理嵌套极坐标基点                                                                                                                                     | 求基点局部坐标，再在**局部空间**叠加 `offset` |
 | **两点插值** | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/target.ts" startLine={52}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
 
 ```ts
 // resolve 阶段只补齐静态默认值，不查询任何引用位置或外层变换（内置 theme.defaults.position.distance 默认为 24）
-resolvePosition({ angle: 90, radius: 40 }, { nodeDistance: 24 });
+resolvePosition({ angle: 90, radius: 40 }, { positionDistance: 24 });
 // => { origin: [0, 0], angle: 90, radius: 40 }
 
-resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
+resolvePosition({ of: 'A', direction: 'right' }, { positionDistance: 24 });
 // => { of: 'A', direction: 'right', distance: 24 }
 ```
 
@@ -89,7 +89,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 - `lookupReference`：按当前命名空间可见范围查询已注册引用的几何与就绪态；
 - `toLocal` / `toWorld`：在当前 Scope 局部空间与世界空间之间双向投影；
-- `nodeDistance`：相对定位未显式指定距离时的兜底距离；
+- `positionDistance`：相对定位未显式指定距离时的兜底距离；
 - `evaluateBetweenWorld`（可选）：计算 `between` 两目标插值的世界坐标。
 
 <ComponentPreview files="coordinate-compile" mode="simple" type="code" />

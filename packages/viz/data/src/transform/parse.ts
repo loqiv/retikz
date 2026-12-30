@@ -10,7 +10,7 @@ import type {
   DataOperatorRegistries,
   DataTransformDefinitionRegistries,
   DataTransformOperator,
-  DataTransformOutputModel,
+  DataTransformOutputModelDescriptor,
   DataTransformSemanticContext,
 } from './contract';
 import { createOperatorPlanContext } from './operators';
@@ -85,7 +85,7 @@ export const parseDataTransformDeclarations = (
 /** 仅执行层使用的预检结果，保留覆盖列与类型继承关系，避免绑定后重新运行语义回调。 */
 const stageSemantics = Symbol('stage semantics');
 
-type StageSemantics = Readonly<{ inputFields: Array<string>; output: DataTransformOutputModel }>;
+type StageSemantics = Readonly<{ inputFields: Array<string>; output: DataTransformOutputModelDescriptor }>;
 
 /** 读取解析阶段固定的字段语义。 */
 export const readStageSemantics = (
@@ -125,7 +125,7 @@ export type DataTransformResolveOptions = Readonly<{
 }>;
 
 /** 收集单阶段输出模型中属于新增或重写的派生字段名（排除 `replace` 中原样透传的同名源字段） */
-export const collectDerivedOutputFields = (output: DataTransformOutputModel): Array<string> => {
+export const collectDerivedOutputFields = (output: DataTransformOutputModelDescriptor): Array<string> => {
   const fields: Array<string> = [];
 
   for (const descriptor of output.kind === 'preserve' ? output.outputs : output.fields) {
@@ -149,7 +149,10 @@ export const collectDerivedOutputFields = (output: DataTransformOutputModel): Ar
  * @returns 推进后的新字段模型数组
  * @throws {RetikzDataError} 输出字段重复或类型继承引用不存在的输入字段时抛出
  */
-export const resolveDataTransformOutputModel = (input: FieldModel, output: DataTransformOutputModel): FieldModel => {
+export const resolveDataTransformOutputModel = (
+  input: FieldModel,
+  output: DataTransformOutputModelDescriptor,
+): FieldModel => {
   const fields =
     output.kind === 'preserve'
       ? new Map(input.map(field => [field.name, field]))

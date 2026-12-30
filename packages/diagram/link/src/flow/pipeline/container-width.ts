@@ -5,6 +5,7 @@ import { createGroupBodyAllocation } from '../../_link';
 import { selectDiagramPart } from '../../_link/foundation/flex';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
+  FlowLayoutSize,
   InputFlowLayoutContainer,
   InputFlowLayoutComputation,
   InputFlowLayoutElement,
@@ -63,7 +64,7 @@ export const allocateFlowContainerWidths = (
 
   const allocatedRows = new Set<string>();
   const placement = createFlowLayoutExecutionContext(context, input);
-  const naturalSizeCache = new WeakMap<InputFlowLayoutElement, ReturnType<typeof measureFlowLayoutElement>>();
+  const naturalSizeCache = new WeakMap<InputFlowLayoutElement, FlowLayoutSize>();
   const naturalSize = (element: InputFlowLayoutElement) => {
     let measured = naturalSizeCache.get(element);
     if (measured === undefined) {

@@ -1,9 +1,9 @@
 import type { SceneIdentity } from '@retikz/reconciler';
 
+import type { HydrationTarget } from '../../../_hydration';
 import { SceneIdentityMap } from '../../../_runtime';
 import type { MutationJournal } from '../dom';
 import { SvgIdIndex } from './id-index';
-import type { SvgElementMeta } from './target-index';
 import { SvgTargetIndex } from './target-index';
 
 const EMPTY_WAAPI: GroupedSvgWaapiElements = Object.freeze({
@@ -34,7 +34,7 @@ type InputSyncUpdatedElement = {
   previousElement: Element;
   previousId: string | null;
   nextElement: Element;
-  nextMeta: SvgElementMeta;
+  nextTarget: HydrationTarget;
 };
 
 /** 统一承载单帧已提交 SVG DOM 的全部保留态索引与单趟收集到的动画元素集合，作为各子模块共享的单一事实源 */
@@ -60,24 +60,24 @@ export class SvgDomRegistry {
     this.animationOwnerIndex = options.animationOwnerIndex ?? EMPTY_ANIMATION_OWNERS;
   }
 
-  /** 增量同步单个元素的属性/标签替换与 `data-retikz-id` / 水合元数据，挂入事务日志支持回滚 */
+  /** 增量同步单个元素的属性/标签替换与 `data-retikz-id` / 水合目标，挂入事务日志支持回滚 */
   syncUpdatedElement(input: InputSyncUpdatedElement, journal: MutationJournal): void {
-    const { previousElement, previousId, nextElement, nextMeta } = input;
+    const { previousElement, previousId, nextElement, nextTarget } = input;
     this.idIndex.updateElement(
       { previousElement, previousId, nextElement, nextId: nextElement.getAttribute('data-retikz-id') },
       journal,
     );
-    this.targetIndex.updateElement({ previousElement, nextElement, nextMeta }, journal);
+    this.targetIndex.updateElement({ previousElement, nextElement, nextTarget }, journal);
   }
 
-  /** 增量登记已插入 DOM 子树的 `data-retikz-id` 与水合目标元数据（零 `querySelectorAll`），支持回滚 */
+  /** 增量登记已插入 DOM 子树的 `data-retikz-id` 与水合目标（零 `querySelectorAll`），支持回滚 */
   recordInsertedTargets(
-    insertedTargets: ReadonlyArray<readonly [Element, SvgElementMeta]>,
+    insertedTargets: ReadonlyArray<readonly [Element, HydrationTarget]>,
     journal: MutationJournal,
   ): void {
     const idEntries: Array<readonly [string, Element]> = [];
-    for (const [element, meta] of insertedTargets) {
-      if (meta.publicId !== undefined) idEntries.push([meta.publicId, element]);
+    for (const [element, target] of insertedTargets) {
+      if (target.publicId !== undefined) idEntries.push([target.publicId, element]);
     }
     this.idIndex.insertEntries(idEntries, journal);
     this.targetIndex.insertEntries(insertedTargets, journal);
@@ -88,7 +88,7 @@ export class SvgDomRegistry {
     this.idIndex.reorderSubtree(root, journal);
   }
 
-  /** 批量移除被删除 occurrence 的 `data-retikz-id` 与水合元数据（零 `querySelectorAll`），支持回滚 */
+  /** 批量移除被删除 occurrence 的 `data-retikz-id` 与水合目标（零 `querySelectorAll`），支持回滚 */
   removeTargets(elements: ReadonlyArray<Element>, journal: MutationJournal): void {
     if (elements.length === 0) return;
 

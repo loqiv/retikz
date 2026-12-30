@@ -1,4 +1,5 @@
 import type { CompiledPatternTile, IRPaint, PaintResource, ScenePrimitive } from '@retikz/core';
+import type { ParsedCssColor } from '@retikz/foundation';
 import { parseStaticCssColor } from '@retikz/foundation';
 import { clamp, DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
@@ -21,7 +22,7 @@ const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
 
 type GradientStop = { offset: number; color: string; opacity?: number };
 
-type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
+type ParsedGradientStop = GradientStop & { rgb: ParsedCssColor | null };
 /** 将渐变色标列表按 `offset` 升序排列并转换为 `<stop>` 节点数组；含 CSS 变量的颜色写入内联样式 */
 const buildStops = (stops: ReadonlyArray<GradientStop>): Array<SvgNode> =>
   [...stops]
@@ -84,7 +85,11 @@ const interpolateParsedStops = (
   };
 };
 
-const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, id: string): SvgNode => {
+const buildConicGradient = (
+  spec: Extract<IRPaint, { kind: 'conicGradient' }>,
+  id: string,
+  onWarn?: (message: string) => void,
+): SvgNode => {
   const center: Position = spec.center ?? [0.5, 0.5];
   const [cx, cy] = center;
   const radius =
@@ -93,6 +98,12 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     ...stop,
     rgb: parseStaticCssColor(stop.color),
   }));
+  const dynamicStop = stops.find(stop => stop.rgb === null);
+  if (dynamicStop !== undefined) {
+    const message = `SVG conic gradient "${id}" contains dynamic or non-static stop color "${dynamicStop.color}"; falling back to stepped segments without interpolation.`;
+    if (onWarn !== undefined) onWarn(message);
+    else if (__DEV__) console.warn(`[retikz/svg] ${message}`);
+  }
   const startAngle = spec.angle ?? 0;
   const children: Array<SvgNode> = new Array<SvgNode>(CONIC_SEGMENTS);
   let stopIndex = 0;
@@ -157,6 +168,7 @@ export const buildPaintDefinition = (
   resource: PaintResource,
   id: string,
   emitPrimitive: (primitive: ScenePrimitive) => SvgNode = primitive => buildPrimitiveNode(primitive),
+  onWarn?: (message: string) => void,
 ): SvgNode => {
   if ('tile' in resource) return buildPatternTile(resource.tile, id, emitPrimitive);
   const spec = resource.spec;
@@ -185,7 +197,7 @@ export const buildPaintDefinition = (
       };
     }
     case 'conicGradient':
-      return buildConicGradient(spec, id);
+      return buildConicGradient(spec, id, onWarn);
     case 'image':
       return {
         tag: 'pattern',

@@ -1,4 +1,4 @@
-import type { ResolvedSpacingScale } from '@retikz/core';
+import type { CanonicalSpacingScale } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, IRLayoutSelfPoint } from '../_layout';
@@ -41,7 +41,10 @@ export type CanonicalOverlayLayoutItem = Omit<IROverlayLayoutItem, 'margin' | 'p
 /** 供叠放布局求解器直接消费的完整容器配置，所有省略字段均已补齐默认值 */
 export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
   Required<
-    Omit<IROverlayLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>
+    Omit<
+      IROverlayLayout,
+      keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents' | 'class'
+    >
   > &
   CanonicalLayoutContainerBox & {
     /** 按作者顺序排列的已解析叠放子项列表 */
@@ -51,7 +54,7 @@ export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
 /** 解析叠放布局输入节点并补齐盒模型、默认对齐及各子项的定位、支点、偏移、尺寸参与与层级默认值 */
 export const resolveOverlayLayout = (
   source: IROverlayLayout,
-  spacing?: ResolvedSpacingScale,
+  spacing?: CanonicalSpacingScale,
 ): CanonicalOverlayLayout => ({
   ...source,
   ...resolveLayoutContainerBox(source, spacing),

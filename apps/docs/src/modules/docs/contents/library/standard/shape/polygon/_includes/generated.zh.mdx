@@ -10,13 +10,13 @@
 
 | 成员              | 类型                                       | 默认值 | 说明                                                                                         |
 | ----------------- | ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputPolygon['animations']`               | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
+| `animations?`     | `PolygonOptions['animations']`             | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                                               |
 | `center`          | `[number, number]`                         | —      | 形状中心，坐标形式由几何分支决定                                                             |
 | `cornerRadius?`   | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                               |
 | `id?`             | `string`                                   | —      | 显式路径身份                                                                                 |
-| `label?`          | `InputPolygon['label']`                    | —      | 附着于路径的标签                                                                             |
-| `marks?`          | `InputPolygon['marks']`                    | —      | 沿路径按归一化位置放置的标记                                                                 |
+| `label?`          | `PolygonOptions['label']`                  | —      | 附着于路径的标签                                                                             |
+| `marks?`          | `PolygonOptions['marks']`                  | —      | 沿路径按归一化位置放置的标记                                                                 |
 | `meta?`           | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                              |
 | `onClick?`        | `HydrationHandler`                         | —      | 单击该图元（DOM `click`）                                                                    |
 | `onDoubleClick?`  | `HydrationHandler`                         | —      | 双击该图元（DOM `dblclick`）                                                                 |
@@ -30,7 +30,7 @@
 | `rotate?`         | `number`                                   | `-90`  | 首个外顶点的角度，单位为度                                                                   |
 | `scale?`          | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                                                           |
 | `sides`           | `number`                                   | —      | 正多边形边数，至少为 3                                                                       |
-| `style?`          | `InputPolygon['style']`                    | —      | 路径的稀疏视觉覆盖                                                                           |
+| `style?`          | `PolygonOptions['style']`                  | —      | 路径的稀疏视觉覆盖                                                                           |
 | `zIndex?`         | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                                                           |
 
 </ApiTable>
@@ -70,7 +70,7 @@ export declare const Polygon: {
   (props: PolygonProps, context?: any): React.ReactNode;
 };
 
-export type PolygonProps = InputPolygon &
+export type PolygonProps = PolygonOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -82,7 +82,7 @@ export type PolygonProps = InputPolygon &
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputPolygon"} path={"packages/library/standard-vanilla/src/shape/polygon.ts"} startLine={14}>InputPolygon</ApiSourceLink>
+#### <ApiSourceLink label={"PolygonOptions"} path={"packages/library/standard-vanilla/src/shape/polygon.ts"} startLine={14}>PolygonOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -90,18 +90,18 @@ export type PolygonProps = InputPolygon &
 
 | 成员            | 类型                                       | 默认值 | 说明                                                           |
 | --------------- | ------------------------------------------ | ------ | -------------------------------------------------------------- |
-| `animations?`   | `InputPolygon["animations"]`               | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `animations?`   | `PolygonOptions["animations"]`             | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                 |
 | `center`        | `[number, number]`                         | —      | 形状中心，坐标形式由几何分支决定                               |
 | `cornerRadius?` | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
 | `id?`           | `string`                                   | —      | 图形的可选引用身份                                             |
-| `label?`        | `InputPolygon["label"]`                    | —      | 附着于路径的标签                                               |
-| `marks?`        | `InputPolygon["marks"]`                    | —      | 沿路径按归一化位置放置的标记                                   |
+| `label?`        | `PolygonOptions["label"]`                  | —      | 附着于路径的标签                                               |
+| `marks?`        | `PolygonOptions["marks"]`                  | —      | 沿路径按归一化位置放置的标记                                   |
 | `meta?`         | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
 | `rotate?`       | `number`                                   | `-90`  | 首个外顶点的角度，单位为度                                     |
 | `scale?`        | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                             |
 | `sides`         | `number`                                   | —      | 正多边形边数，至少为 3                                         |
-| `style?`        | `InputPolygon["style"]`                    | —      | 路径的稀疏视觉覆盖                                             |
+| `style?`        | `PolygonOptions["style"]`                  | —      | 路径的稀疏视觉覆盖                                             |
 | `zIndex?`       | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                             |
 
 </ApiTable>
@@ -137,7 +137,7 @@ export type PolygonProps = InputPolygon &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputPolygon = InputShape<IRPolygon>;
+export type PolygonOptions = ShapeOptions<IRPolygon>;
 ```
 
 </DocTab>
@@ -147,7 +147,7 @@ export type InputPolygon = InputShape<IRPolygon>;
 #### <ApiSourceLink label={"polygonInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/polygon.ts"} startLine={20}>polygonInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const polygonInputEmbedAdapter: InputEmbedAdapter<InputPolygon & { id?: string }>;
+export declare const polygonInputEmbedAdapter: InputEmbedAdapter<PolygonOptions & { id?: string }>;
 ```
 
 **持久化配置**
@@ -254,10 +254,10 @@ export const polygonProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                  | 说明 |
-| ------ | ------- | ---------------------------- | ---- |
-| 参数   | `input` | `ShapeProperties<IRPolygon>` | —    |
-| 返回值 | —       | `IRPolygon`                  | —    |
+| 类别   | 名称    | 类型 / 签名                   | 说明 |
+| ------ | ------- | ----------------------------- | ---- |
+| 参数   | `input` | `InputShapeConfig<IRPolygon>` | —    |
+| 返回值 | —       | `IRPolygon`                   | —    |
 
 </ApiTable>
 
@@ -266,7 +266,7 @@ export const polygonProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createPolygon: (input: ShapeProperties<IRPolygon>) => IRPolygon;
+export declare const createPolygon: (input: InputShapeConfig<IRPolygon>) => IRPolygon;
 ```
 
 </DocTab>

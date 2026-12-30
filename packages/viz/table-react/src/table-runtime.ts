@@ -4,13 +4,7 @@ import type { AssertEqual, ValueOf } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type {
-  IRManualTable,
-  IRTable,
-  PreparedTableData,
-  TableLayoutManifest,
-  TablesLoweringOptions,
-} from '@retikz/table';
+import type { IRManualTable, IRTable, PreparedTableData, TableLayoutManifest, TableLowerOptions } from '@retikz/table';
 import { TableStructureKind } from '@retikz/table';
 import type { InputDetailTable, InputManualTable, InputTableEmbed } from '@retikz/table-vanilla';
 import { InputTableKind } from '@retikz/table-vanilla';
@@ -21,8 +15,8 @@ import { RetikzTableReactError } from './error';
 import type { ManualTableProps } from './ManualTable';
 import type { TableCommonProps, TableLayoutHostProps, TableProps } from './Table';
 
-/** React 表格运行时的组件入口类型枚举 */
-export const ReactTableRuntimeKind = {
+/** React 表格组件入口类型枚举 */
+export const ReactTableEntryKind = {
   /** 通用 `IRTable` 入口 */
   Table: 'table',
   /** 明细表格组件入口 */
@@ -31,8 +25,8 @@ export const ReactTableRuntimeKind = {
   Manual: 'manual',
 } as const;
 
-/** React 表格运行时的组件入口类型 */
-export type ReactTableRuntimeKind = ValueOf<typeof ReactTableRuntimeKind>;
+/** React 表格组件入口类型 */
+export type ReactTableEntryKind = ValueOf<typeof ReactTableEntryKind>;
 
 /** 独立表格模式允许透传给 `<Layout>` 的宿主属性键列表 */
 const TABLE_LAYOUT_HOST_PROP_KEYS = [
@@ -77,8 +71,8 @@ const TABLE_ROOT_KEYS = ['id', 'layout', 'meta', 'rules', 'encodings', 'defaultT
   keyof (DetailTableProps | ManualTableProps)
 >;
 
-/** 三个表格 React 组件共享的标准化运行时输入 */
-export type ReactTableRuntime = Readonly<{
+/** 三个 React 表格组件共享的标准化视图输入 */
+export type InputReactTableView = Readonly<{
   /** 表格作者输入或已构造的顶层表格 IR */
   table: InputTableEmbed['table'];
   /** 供表格编译消费的外部行数据集 */
@@ -90,7 +84,7 @@ export type ReactTableRuntime = Readonly<{
   /** 明细表格原始行数组对应的外部数据集引用名 */
   datasetReference?: string;
   /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
-  lowerOptions: TablesLoweringOptions;
+  lowerOptions: TableLowerOptions;
   /** 单元格内嵌 Tier 2 内容所需的额外组合定义 */
   composites: ReadonlyArray<AnyCompositeDefinition>;
   /** 独立渲染模式下的布局清单回调 */
@@ -102,7 +96,7 @@ export type ReactTableRuntime = Readonly<{
 type AnyTableProps = TableProps | DetailTableProps | ManualTableProps;
 
 /** 从共享属性对象提取表格编译与扩展选项 */
-const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
+const lowerOptionsOf = (props: TableCommonProps): TableLowerOptions => ({
   structureDefinitions: props.structureDefinitions,
   formatterDefinitions: props.formatterDefinitions,
   presentationDefinitions: props.presentationDefinitions,
@@ -160,14 +154,14 @@ const buildManualTableInput = (props: ManualTableProps): InputManualTable => {
   };
 };
 
-/** 将三种表格 React 组件属性解析为统一的独立或嵌入运行时输入；属性重复、手工表声明 `dataExecution` 或嵌入模式传入独立宿主属性时抛出错误 */
-export const buildReactTableRuntime = (
-  kind: ReactTableRuntimeKind,
+/** 将三种 React 表格组件的属性转换为独立渲染或嵌入所需的视图输入；属性重复、手工表声明 `dataExecution` 或嵌入模式传入独立宿主属性时抛出错误 */
+export const buildReactTableViewInput = (
+  kind: ReactTableEntryKind,
   props: AnyTableProps,
   options: Readonly<{ embedded?: boolean }> = {},
-): ReactTableRuntime => {
+): InputReactTableView => {
   // 从共享属性中提取透传给 Layout 的宿主展示与编译选项
-  const hostPropsOf = (hostProps: TableCommonProps): ReactTableRuntime['display'] =>
+  const hostPropsOf = (hostProps: TableCommonProps): InputReactTableView['display'] =>
     Object.fromEntries(
       TABLE_LAYOUT_HOST_PROP_KEYS.flatMap(key => {
         const value = hostProps[key];
@@ -192,7 +186,7 @@ export const buildReactTableRuntime = (
   let datasetReference: string | undefined;
   let preparedData: PreparedTableData | undefined;
   switch (kind) {
-    case ReactTableRuntimeKind.Table: {
+    case ReactTableEntryKind.Table: {
       const tableProps = props as TableProps;
       if (tableProps.dataExecution !== undefined && tableProps.spec.dataExecution !== undefined)
         throw new RetikzTableReactError('Table dataExecution cannot be supplied in both spec and root props');
@@ -208,7 +202,7 @@ export const buildReactTableRuntime = (
       preparedData = tableProps.preparedData;
       break;
     }
-    case ReactTableRuntimeKind.Detail: {
+    case ReactTableEntryKind.Detail: {
       const detailProps = props as DetailTableProps;
       const detailTable = buildDetailTableInput(detailProps);
       table = detailTable;
@@ -251,12 +245,12 @@ export const buildReactTableRuntime = (
 };
 
 /** 将表格 React 组件属性转换为供 `tableInputEmbedAdapter` 消费的嵌入式表格输入；传入独立宿主属性或数据配置冲突时抛出错误 */
-export const createReactTableInput = (kind: ReactTableRuntimeKind, props: AnyTableProps): InputTableEmbed => {
-  const runtime = buildReactTableRuntime(kind, props, { embedded: true });
+export const createReactTableInput = (kind: ReactTableEntryKind, props: AnyTableProps): InputTableEmbed => {
+  const input = buildReactTableViewInput(kind, props, { embedded: true });
   return {
-    table: runtime.table,
-    ...(runtime.preparedData === undefined ? { datasets: runtime.datasets } : { preparedData: runtime.preparedData }),
-    lowerOptions: runtime.lowerOptions,
-    composites: runtime.composites,
+    table: input.table,
+    ...(input.preparedData === undefined ? { datasets: input.datasets } : { preparedData: input.preparedData }),
+    lowerOptions: input.lowerOptions,
+    composites: input.composites,
   };
 };

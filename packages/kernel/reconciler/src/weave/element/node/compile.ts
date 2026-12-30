@@ -1,4 +1,11 @@
-import { compileNode, evaluatePosition, evaluatePositionTargetWorld, NodeTextColor, resolveNode } from '@retikz/core';
+import {
+  compileNode,
+  evaluatePosition,
+  evaluatePositionTargetWorld,
+  NodeTextColor,
+  resolveEffectiveNodeDefaults,
+  resolveNode,
+} from '@retikz/core';
 import type { CanonicalNode, NodeCompileContext, CompiledNode, IRNode, ScenePrimitive } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
@@ -128,7 +135,13 @@ export const executeWeaveNode = (
   if (!sameResolveContext || !isJsonStructurallyEqual(priorResolve.input, child)) {
     observation = createWeaveObservation(runtime);
     const nodeResolveContext = createNodeResolveContext(observation.runtime, path, context.inheritance);
-    const defaults = resolveContext.nodeDefaults?.style;
+    const usesContrast = () => {
+      const defaults = resolveEffectiveNodeDefaults(child, nodeResolveContext).node?.style;
+      return (
+        (child.style?.textColor ?? defaults?.textColor ?? child.style?.color ?? defaults?.color) ===
+        NodeTextColor.Contrast
+      );
+    };
     // 仅填充变化且标签不依赖填充对比色时，解析本轮主体并沿用已确定化的标签
     const keepLabels =
       sameResolveContext &&
@@ -136,10 +149,9 @@ export const executeWeaveNode = (
       before.labels.length > 0 &&
       child.label === priorResolve.input.label &&
       child.style?.fill !== priorResolve.input.style?.fill &&
-      (child.style?.textColor ?? defaults?.textColor ?? child.style?.color ?? defaults?.color) !==
-        NodeTextColor.Contrast &&
       isObjectPropertiesEqual({ ...child, style: priorResolve.input.style }, priorResolve.input) &&
-      isObjectPropertiesEqual({ ...child.style, fill: undefined }, { ...priorResolve.input.style, fill: undefined });
+      isObjectPropertiesEqual({ ...child.style, fill: undefined }, { ...priorResolve.input.style, fill: undefined }) &&
+      !usesContrast();
     const resolved = resolveNode(keepLabels ? { ...child, label: undefined } : child, nodeResolveContext);
     canon = retainCanonicalNode(before, keepLabels ? { ...resolved, labels: before.labels } : resolved);
   } else {

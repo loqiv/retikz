@@ -7,7 +7,7 @@ import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from '
 import type { FlexLayoutArtifact } from './schema';
 
 /** 组装 Flex 布局编译产物所需的子项、行状态、容器边界与间距参数 */
-type FlexLayoutArtifactParams = Readonly<{
+type InputFlexLayoutArtifact = Readonly<{
   /** 按原始输入顺序排列的已定位 Flex 子项列表 */
   placedBySource: ReadonlyArray<PlacedFlexItem<SelectedItem & { visualBounds: BoundsRect }>>;
   /** 容器最终分配边界矩形 */
@@ -42,7 +42,7 @@ export const createFlexLayoutArtifact = ({
   crossContent,
   mainGap,
   crossGap,
-}: FlexLayoutArtifactParams): FlexLayoutArtifact => {
+}: InputFlexLayoutArtifact): FlexLayoutArtifact => {
   const items = placedBySource.map((placed, sourceIndex) =>
     createLayoutArtifactItem({
       key: measured[sourceIndex].authored.key,

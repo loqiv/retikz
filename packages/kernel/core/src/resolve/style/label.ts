@@ -15,15 +15,16 @@ export const mergePathLabelDefaults = (
   return out;
 };
 
-/** 合并节点标签配置，own 的非 undefined 字段优先；字体及两侧均为对象的 pin 逐字段合并 */
+/** 合并节点标签配置，own 的非 undefined 字段优先；字体及两侧均为对象的 pin 逐字段合并（replacePin 为 true 时整对象替换 pin） */
 export const mergeNodeLabelDefaults = (
   parent: IRNodeLabelDefault = {},
   own: IRNodeLabelDefault = {},
+  replacePin = false,
 ): IRNodeLabelDefault => {
   const out = mergeDefinedProperties([parent, own]);
   const font = mergeFont(parent.font, own.font);
   if (font !== undefined) out.font = font;
-  if (typeof parent.pin === 'object' && typeof own.pin === 'object') {
+  if (!replacePin && typeof parent.pin === 'object' && typeof own.pin === 'object') {
     out.pin = mergeDefinedProperties([parent.pin, own.pin]);
   }
   return out;

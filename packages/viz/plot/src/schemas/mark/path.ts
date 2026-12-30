@@ -10,7 +10,7 @@ import { boolean, discriminatedUnion, literal, number, strictObject, union, enum
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { PathEncodingSchema, PositionEncodingSchema } from '../channel';
-import { PlotSegmentProjectionSchema } from '../coordinate';
+import { PlotSegmentProjectionOptionsSchema, ProjectionMode } from '../coordinate';
 import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
 
 /** 开放轨迹跨缺值连接段的默认虚线模式 */
@@ -47,6 +47,8 @@ const SCREEN_SPLINE_CURVES: ReadonlySet<PathCurve> = new Set([
   PathCurve.Basis,
   PathCurve.Cardinal,
   PathCurve.CatmullRom,
+  PathCurve.MonotoneX,
+  PathCurve.MonotoneY,
   PathCurve.Natural,
 ]);
 
@@ -112,7 +114,14 @@ export const PathPropertiesSchema = strictObject({
     'Close the path using a cycle or a constant baseline; mutually exclusive with encodings.closure.baseline. Set fill when the closed path should render as an area',
   ),
   curve: zodEnum(PathCurve).optional().describe('Connection curve between adjacent ordered points; default linear'),
-  projection: PlotSegmentProjectionSchema.optional(),
+  projection: zodEnum(ProjectionMode)
+    .optional()
+    .describe(
+      'Geometry projection mode: coordinate-space polyline projection (default for linear/step) or screen-space vertex connection (required for splines, optional for linear/step)',
+    ),
+  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(
+    'Coordinate-specific segment/polyline projection overrides; valid only when projecting in coordinate space',
+  ),
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the path'),
 }).describe('Fixed trajectory path properties and construction rules');
 
@@ -151,12 +160,18 @@ export const PathMarkSchema = strictObject({
     if (properties?.closure?.kind === PathClosureKind.Cycle && properties.closed === false)
       issue(['properties', 'closed'], 'properties.closed=false conflicts with cycle closure');
 
-    if (
-      properties?.projection !== undefined &&
-      properties.curve !== undefined &&
-      SCREEN_SPLINE_CURVES.has(properties.curve)
-    )
-      issue(['properties', 'projection'], 'properties.projection is not supported on screen-space spline curves');
+    const isScreenSpline = properties?.curve !== undefined && SCREEN_SPLINE_CURVES.has(properties.curve);
+    if (isScreenSpline && properties.projection === ProjectionMode.Coordinate)
+      issue(['properties', 'projection'], 'Coordinate projection is not supported on screen-space spline curves');
+
+    if (isScreenSpline && properties.projectionOptions !== undefined)
+      issue(
+        ['properties', 'projectionOptions'],
+        'properties.projectionOptions is not supported on screen-space spline curves',
+      );
+
+    if (properties?.projection === ProjectionMode.Screen && properties.projectionOptions !== undefined)
+      issue(['properties', 'projectionOptions'], 'Screen path projection cannot use projectionOptions');
 
     const hasClosure = properties?.closure !== undefined || mark.encodings.closure !== undefined;
     if (

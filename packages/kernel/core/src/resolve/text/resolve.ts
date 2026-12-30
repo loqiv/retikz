@@ -121,7 +121,7 @@ const resolveBlockWithFont = (
   context: TextBlockResolveContext,
   inheritedFont: TextFont,
 ): CanonicalTextBlock => {
-  const { text, font: sourceFont, textColor, textAlign, lineHeight, maxTextWidth } = source;
+  const { text, textColor, textAlign, lineHeight, maxTextWidth } = source;
   const { scale = { x: 1, y: 1 } } = context;
   const fontScale = Math.min(scale.x, scale.y);
   const font = fontScale === 1 ? inheritedFont : { ...inheritedFont, size: inheritedFont.size * fontScale };
@@ -134,14 +134,8 @@ const resolveBlockWithFont = (
           {
             text: line,
             font: {
-              // ⚡无字号覆盖时，块级验证过的继承字号可直接用于独立片段字体
-              size:
-                sourceFont?.size === undefined
-                  ? inheritedFont.size
-                  : resolveFontSize(undefined, {
-                      rootFontSize: context.rootFontSize,
-                      inheritedFontSize: inheritedFont.size,
-                    }),
+              // ⚡块级解析已验证并解析字号，直接复用 inheritedFont.size
+              size: inheritedFont.size,
               family: inheritedFont.family,
               weight: inheritedFont.weight,
               style: inheritedFont.style,

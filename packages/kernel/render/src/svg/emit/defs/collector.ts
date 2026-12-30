@@ -29,14 +29,20 @@ export class SvgDefinitionCollector {
   private readonly clipUrlCache = new Map<string, string>();
   private readonly isStatic: boolean;
   private readonly isolateAnimatedPatterns: boolean;
+  private readonly onPaintWarn?: (message: string) => void;
 
   constructor(
     private readonly safeIdPrefix: string,
     private readonly resources: ReadonlyMap<string, SceneResource>,
-    options?: Readonly<{ isStatic?: boolean; isolateAnimatedPatterns?: boolean }>,
+    options?: Readonly<{
+      isStatic?: boolean;
+      isolateAnimatedPatterns?: boolean;
+      onPaintWarn?: (message: string) => void;
+    }>,
   ) {
     this.isStatic = options?.isStatic ?? false;
     this.isolateAnimatedPatterns = options?.isolateAnimatedPatterns ?? !this.isStatic;
+    this.onPaintWarn = options?.onPaintWarn;
   }
 
   /** 按需登记裁剪路径资源并返回 `url(#...)` 引用 */
@@ -120,7 +126,12 @@ export class SvgDefinitionCollector {
       } else {
         const capturedHostId = entry.hostId;
         definitionNodes.push(
-          buildPaintDefinition(entry.resource, id, prim => emitResourcePrimitive(prim, capturedHostId)),
+          buildPaintDefinition(
+            entry.resource,
+            id,
+            prim => emitResourcePrimitive(prim, capturedHostId),
+            this.onPaintWarn,
+          ),
         );
       }
     }

@@ -1,5 +1,5 @@
 import type { HydrationEventProps, ReactEmbeddableComponent, WithReactItemKey } from '@retikz/react';
-import type { InputCircle } from '@retikz/standard-vanilla/shape';
+import type { CircleOptions } from '@retikz/standard-vanilla/shape';
 import { circleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
@@ -8,9 +8,9 @@ import { shapeEmbedProps } from './shared';
 
 /**
  * 圆形组件 `Circle` 的属性配置
- * @description 合并 `@retikz/standard-vanilla/shape` 的 `InputCircle` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；支持圆心与半径、圆心与直径、直径两端点、对角点及边界盒五种互斥几何写法
+ * @description 合并 `@retikz/standard-vanilla/shape` 的 `CircleOptions` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；支持圆心与半径、圆心与直径、直径两端点、对角点及边界盒五种互斥几何写法
  */
-export type CircleProps = WithReactItemKey<InputCircle> &
+export type CircleProps = WithReactItemKey<CircleOptions> &
   HydrationEventProps & {
     /** 显式指定的图形路径标识，用于锚点引用、连线定位或事件关联 */
     id?: string;

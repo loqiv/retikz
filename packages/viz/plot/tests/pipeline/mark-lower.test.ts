@@ -8,11 +8,11 @@ import type {
   IRPlot,
   MarkLowerContext,
   MarkLowerPathPatchContext,
-  PlotsLoweringOptions,
+  PlotLowerOptions,
 } from '../../src';
 import {
   BUILTIN_MARK_LOWERS,
-  buildMarkLowerRegistry,
+  resolveMarkLowerRegistry,
   createPlotLocator,
   defineChannel,
   defineMarkLower,
@@ -50,7 +50,7 @@ const collectCoordinates = (child: IRChild): Array<IRCoordinate> =>
 const collectScopes = (child: IRChild): Array<IRScope> =>
   child.type === 'scope' ? [child as IRScope, ...(child as IRScope).children.flatMap(collectScopes)] : [];
 
-const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotsLoweringOptions = {}) =>
+const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotLowerOptions = {}) =>
   lowerPlotCandidate(
     spec,
     { d: rows },
@@ -240,14 +240,14 @@ describe('ADR-040 统一 MarkLowerDefinition 协议', () => {
     expect(lLoc2.datum(0)?.position).toEqual(lLoc1.datum(0)?.position);
   });
 
-  it('TC-06: buildMarkLowerRegistry 拒绝与内置保留名冲突及自定义彼此重名', () => {
+  it('TC-06: resolveMarkLowerRegistry 拒绝与内置保留名冲突及自定义彼此重名', () => {
     const collideBuiltin = defineMarkLower({
       name: 'point',
       mode: 'patch',
       marks: ['point'],
       patch: { node: () => {} },
     });
-    expect(() => buildMarkLowerRegistry([collideBuiltin])).toThrow(
+    expect(() => resolveMarkLowerRegistry([collideBuiltin])).toThrow(
       expect.objectContaining({
         code: RetikzPlotErrorCode.ProviderDuplicate,
         details: expect.objectContaining({ providerKey: 'point' }),
@@ -260,7 +260,7 @@ describe('ADR-040 统一 MarkLowerDefinition 协议', () => {
       marks: ['point'],
       patch: { node: () => {} },
     });
-    expect(() => buildMarkLowerRegistry([custom, custom])).toThrow(
+    expect(() => resolveMarkLowerRegistry([custom, custom])).toThrow(
       expect.objectContaining({
         code: RetikzPlotErrorCode.ProviderDuplicate,
         details: expect.objectContaining({ providerKey: 'dup-lower' }),

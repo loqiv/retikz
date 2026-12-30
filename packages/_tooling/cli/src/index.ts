@@ -9,7 +9,7 @@ export {
   RetikzCliErrorCode,
 } from './core/index.js';
 export type {
-  Diagnostic,
+  CliDiagnostic,
   PngOptions,
   PrepareDiagramOptions,
   PreparedDiagram,

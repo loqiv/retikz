@@ -1,6 +1,6 @@
 import type { IRScene } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
-import type { IRTable, TablesLoweringOptions, TableLayoutManifest, TableDataPreparationOptions } from '@retikz/table';
+import type { IRTable, TableLowerOptions, TableLayoutManifest, TableDataPreparationOptions } from '@retikz/table';
 import type { ProcessOptions, RenderToSvgOptions } from '@retikz/vanilla';
 
 /** `renderTable` 同步渲染模式的共享选项 */
@@ -11,7 +11,7 @@ export type TableRenderCommonOptions = RenderToSvgOptions &
     /** 供表格编译读取的外部行数据集 */
     datasets?: Datasets;
     /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
-    lowerOptions?: TablesLoweringOptions;
+    lowerOptions?: TableLowerOptions;
   };
 
 /** 仅返回 SVG 字符串时的 `renderTable` 选项 */

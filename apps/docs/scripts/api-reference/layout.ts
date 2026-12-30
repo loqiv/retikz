@@ -15,7 +15,7 @@ const layoutSchemaLocalizations = {
     descriptions: {
       version: '场景数据格式版本，当前必须为 1，与包版本号无关',
       type: '判别字段，标记该对象为 scene 根节点',
-      theme: '场景全局 Theme 配置，包含外部主题名、明暗模式、内联 Token 与全图默认样式覆盖',
+      theme: '场景全局 Theme 配置，包含外部主题名、明暗模式、内联 Token、全图默认样式与具名类表',
       children: '有顺序的顶层子节点列表，允许空数组',
       viewBox: '显式指定取景范围；省略时根据内容范围与留白自动计算',
       animations: '场景根动画轨道，可包含 viewBox 取景动画；省略时不添加根动画轨道',

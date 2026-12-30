@@ -329,7 +329,7 @@ export const writeStandardCollectionApiReferences = async (
       {
         suffix: '-vanilla',
         title: { zh: '`@retikz/standard-vanilla`', en: '`@retikz/standard-vanilla`' },
-        symbols: [slug, `Input${name}`, `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`],
+        symbols: [slug, `${name}Options`, `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`],
       },
       {
         suffix: '',
@@ -337,7 +337,7 @@ export const writeStandardCollectionApiReferences = async (
         symbols: [
           `Input${name}Config`,
           `IR${name}`,
-          ...(name === 'Array' ? ['IRArrayCell', 'IRArrayIndexOptions', 'IRArrayIndexStyle', 'getArrayCellId'] : []),
+          ...(name === 'Array' ? ['IRArrayCell', 'IRArrayIndex', 'IRArrayIndexStyle', 'getArrayCellId'] : []),
           ...(name === 'Matrix' ? ['IRMatrixAxisIndex', 'getMatrixCellId'] : []),
           `create${name}`,
           `${name[0].toLowerCase()}${name.slice(1)}Definition`,
@@ -368,7 +368,7 @@ export const writeStandardCollectionApiReferences = async (
                 owner.suffix === '-react'
                   ? [[name, `${name}Props`], ...markers.map(marker => [marker, `${marker}Props`] as [string, string])]
                   : owner.suffix === '-vanilla'
-                    ? [[slug, `Input${name}`]]
+                    ? [[slug, `${name}Options`]]
                     : undefined,
               ...(name === 'Array' && owner.suffix === ''
                 ? {

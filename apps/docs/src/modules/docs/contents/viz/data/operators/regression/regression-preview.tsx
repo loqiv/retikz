@@ -43,7 +43,7 @@ export const RegressionPreview: FC<RegressionPreviewProps> = props => {
             id: field,
             field,
             header: field,
-            formatter: { name: 'number', options: { specifier: '.3~f' } },
+            formatter: { name: 'number', params: { specifier: '.3~f' } },
           })),
           columnWidth: 76,
           caption: i18n.result,

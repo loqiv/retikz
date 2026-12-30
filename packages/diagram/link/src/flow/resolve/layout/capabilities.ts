@@ -42,8 +42,8 @@ const hasDirectedCycle = (diagramEdges: ReadonlyArray<CanonicalFlowEdge>): boole
 
   for (const edge of diagramEdges) {
     const direction = edge.direction;
-    if (direction === 'forward') addEdge(edge.source.source.id, edge.source.target.id);
-    if (direction === 'reverse') addEdge(edge.source.target.id, edge.source.source.id);
+    if (direction === 'forward') addEdge(edge.sourceEndpoint.id, edge.targetEndpoint.id);
+    if (direction === 'reverse') addEdge(edge.targetEndpoint.id, edge.sourceEndpoint.id);
   }
 
   const visiting = new Set<string>();
@@ -116,20 +116,20 @@ const deriveFlowLayoutCapabilities = (
     : undefined;
 
   for (const edge of diagram.edges) {
-    const edgeEndpointIds = [edge.source.source.id, edge.source.target.id];
+    const edgeEndpointIds = [edge.sourceEndpoint.id, edge.targetEndpoint.id];
     if (
       !caps.endpointPlacement &&
-      [edge.source.source, edge.source.target].some(
+      [edge.sourceEndpoint, edge.targetEndpoint].some(
         endpoint => endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate',
       )
     )
       pushEvidence(evidence, 'endpointPlacement', edgeEndpointIds);
 
-    const sourceScopes = index.scopes.get(edge.source.source.id) ?? [];
-    const targetScopes = index.scopes.get(edge.source.target.id) ?? [];
+    const sourceScopes = index.scopes.get(edge.sourceEndpoint.id) ?? [];
+    const targetScopes = index.scopes.get(edge.targetEndpoint.id) ?? [];
     if (!caps.groupEndpoints) {
-      const sourceElement = index.elementsById.get(edge.source.source.id);
-      const targetElement = index.elementsById.get(edge.source.target.id);
+      const sourceElement = index.elementsById.get(edge.sourceEndpoint.id);
+      const targetElement = index.elementsById.get(edge.targetEndpoint.id);
       if (sourceElement?.type === 'group' || targetElement?.type === 'group') {
         pushEvidence(evidence, 'groupEndpoints', edgeEndpointIds);
       }
@@ -143,7 +143,7 @@ const deriveFlowLayoutCapabilities = (
       }
     }
 
-    if (!caps.selfLoops && edge.source.source.id === edge.source.target.id) {
+    if (!caps.selfLoops && edge.sourceEndpoint.id === edge.targetEndpoint.id) {
       pushEvidence(evidence, 'selfLoops', edgeEndpointIds);
     }
 
@@ -171,7 +171,7 @@ const deriveFlowLayoutCapabilities = (
     }
 
     if (unorderedPairs !== undefined) {
-      const pair = JSON.stringify([edge.source.source.id, edge.source.target.id].sort());
+      const pair = JSON.stringify([edge.sourceEndpoint.id, edge.targetEndpoint.id].sort());
       const pairEdges = unorderedPairs.get(pair);
       unorderedPairs.set(pair, { count: (pairEdges?.count ?? 0) + 1, relatedIds: edgeEndpointIds });
     }
@@ -187,7 +187,7 @@ const deriveFlowLayoutCapabilities = (
       'cycles',
       diagram.edges
         .filter(edge => edge.direction === 'forward' || edge.direction === 'reverse')
-        .flatMap(edge => [edge.source.source.id, edge.source.target.id]),
+        .flatMap(edge => [edge.sourceEndpoint.id, edge.targetEndpoint.id]),
     );
   }
 

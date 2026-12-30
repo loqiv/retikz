@@ -42,8 +42,6 @@ const nodePrefix = (runtime: CompileRuntime, child: IRNode, inheritance: Canonic
     ':' +
     state.getOrCreateIdentity(inheritance.defaults.node) +
     ':' +
-    inheritance.theme.mode +
-    ':' +
     state.getOrCreateIdentity(inheritance.theme) +
     ':'
   );
@@ -85,10 +83,11 @@ const calculateLocalNodeLayout = (
   inheritance: CanonicalScopeInheritance,
   proposal: LayoutProposal,
   full: boolean,
+  sourcePath?: PropertyPath,
 ) => {
   const cached = findNodeMeasurement(runtime, child, inheritance, proposal);
   if (cached && !full) return { size: cached.size };
-  const irPath = buildCompileChildPath([], 0);
+  const irPath = sourcePath ?? buildCompileChildPath([], 0);
   const diagnostics = { warned: false };
   const warn = () => {
     diagnostics.warned = true;
@@ -169,7 +168,8 @@ export const measureLocalNode = (
   child: IRNode,
   inheritance: CanonicalScopeInheritance,
   proposal: LayoutProposal,
-) => calculateLocalNodeLayout(runtime, child, inheritance, proposal, false).size;
+  sourcePath?: PropertyPath,
+) => calculateLocalNodeLayout(runtime, child, inheritance, proposal, false, sourcePath).size;
 
 /** 仅补齐位置与对齐线，不产生标签、图元和资源 */
 export const layoutLocalNode = (
@@ -177,8 +177,9 @@ export const layoutLocalNode = (
   child: IRNode,
   inheritance: CanonicalScopeInheritance,
   proposal: LayoutProposal,
+  sourcePath?: PropertyPath,
 ) => {
-  const { bounds, local } = calculateLocalNodeLayout(runtime, child, inheritance, proposal, true);
+  const { bounds, local } = calculateLocalNodeLayout(runtime, child, inheritance, proposal, true, sourcePath);
   const alignmentGuides = local!.alignmentGuides?.map(guide => {
     if (!Number.isFinite(guide.position)) {
       throw createContractViolationError('Node produced a non-finite alignment guide position.');

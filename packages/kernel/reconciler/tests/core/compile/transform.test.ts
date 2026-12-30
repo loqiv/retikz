@@ -58,7 +58,7 @@ describe('坐标变换的数值与可逆边界', () => {
     ];
     const context = createPositionEvaluateContext({
       lookupReference: () => undefined,
-      nodeDistance: 24,
+      positionDistance: 24,
       transformChain: chain,
     });
     const world = context.toWorld([4, 5]);
@@ -72,7 +72,7 @@ describe('坐标变换的数值与可逆边界', () => {
   it('零缩放允许正向投影，仅反投影报错', () => {
     const context = createPositionEvaluateContext({
       lookupReference: () => undefined,
-      nodeDistance: 24,
+      positionDistance: 24,
       transformChain: [{ kind: 'scale', x: 0, y: 2 }],
     });
     expect(context.toWorld([5, 7])).toEqual([0, 14]);
@@ -82,7 +82,7 @@ describe('坐标变换的数值与可逆边界', () => {
   it.each([1e-14, 1e-200, 1e-320])('非零缩放 %s 不被行列式阈值拒绝', scale => {
     const context = createPositionEvaluateContext({
       lookupReference: () => undefined,
-      nodeDistance: 24,
+      positionDistance: 24,
       transformChain: [{ kind: 'scale', x: scale, y: scale }],
     });
     const local = context.toLocal([scale, scale]);
@@ -93,7 +93,7 @@ describe('坐标变换的数值与可逆边界', () => {
     for (const x of [10, -30, 10]) {
       const context = createPositionEvaluateContext({
         lookupReference: () => undefined,
-        nodeDistance: 24,
+        positionDistance: 24,
         transformChain: [{ kind: 'translate', x, y: 4 }],
       });
       expect(context.toWorld([2, 3])).toEqual([x + 2, 7]);
@@ -117,7 +117,7 @@ describe('坐标变换的数值与可逆边界', () => {
     ];
     const context = createPositionEvaluateContext({
       lookupReference: () => undefined,
-      nodeDistance: 24,
+      positionDistance: 24,
       transformChain: chain,
     });
     expect(context.toWorld([1e200, 1e200])).toEqual(applyTransformChain([1e200, 1e200], chain));

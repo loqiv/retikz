@@ -5,8 +5,8 @@ import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '@retikz/reconciler';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 
-/** 单个可查询 / 可编译领域包在 CLI 中的声明式接入描述 */
-export interface CliPackageDescriptor {
+/** 领域包在 CLI 中的接入定义，包含包元数据、Schema 加载函数和可选的输入错误判定函数 */
+export interface CliPackageDefinition {
   /** 命令行查询使用的包短名 */
   readonly name: string;
   /** 对应的 npm 包名 */
@@ -51,7 +51,7 @@ const standardInputErrorCodes = new Set<RetikzStandardErrorCode>([
 const reconcilerInputErrorCodes = new Set<RetikzReconcilerErrorCode>([RetikzReconcilerErrorCode.Compile]);
 
 /** CLI 默认接入的领域包清单（`doctor`、`schema` 目录、命名空间定位与错误分类共用单一真源） */
-export const CLI_PACKAGES: ReadonlyArray<CliPackageDescriptor> = [
+export const CLI_PACKAGES: ReadonlyArray<CliPackageDefinition> = [
   {
     name: 'core',
     packageName: '@retikz/core',

@@ -22,7 +22,7 @@ export const normalizePlotLinkMark = (input: InputPlotLinkMark): Omit<IRPlotLink
     throw new RetikzPlotVanillaError('Link requires exactly one of way, children, steps, or from/to');
   if (way !== undefined || children !== undefined || 'steps' in encodings) {
     if (properties !== undefined) {
-      for (const field of ['projection', 'connection'] as const) {
+      for (const field of ['projection', 'projectionOptions'] as const) {
         if (properties[field] !== undefined) throw new RetikzPlotVanillaError(`Explicit steps cannot use ${field}`);
       }
     }

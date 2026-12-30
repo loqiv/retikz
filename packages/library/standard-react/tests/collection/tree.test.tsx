@@ -1,6 +1,6 @@
 import { convertReactToInputScene } from '@retikz/react';
 import { tree } from '@retikz/standard-vanilla/collection';
-import type { InputTree } from '@retikz/standard-vanilla/collection';
+import type { TreeOptions } from '@retikz/standard-vanilla/collection';
 import { compileToScene, normalizeScene, renderToSvg, scene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
@@ -12,7 +12,7 @@ it('Tree字符串与对象配置的Source及SVG和Vanilla等价', () => {
     { root: 'A' },
     { root: {} },
     { root: null },
-  ] satisfies Array<InputTree>) {
+  ] satisfies Array<TreeOptions>) {
     const jsx = convertReactToInputScene(<Tree {...props} />);
     const vanilla = scene({ children: [tree(props)] });
 

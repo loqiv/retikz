@@ -14,7 +14,7 @@ import { array, discriminatedUnion, literal, number, strictObject, union, enum a
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../channel';
-import { CoordinateConnection, PlotSegmentProjectionSchema } from '../coordinate';
+import { PlotSegmentProjectionOptionsSchema, ProjectionMode } from '../coordinate';
 import {
   createMarkLabelListSchema,
   markBase,
@@ -57,13 +57,13 @@ export const StrokeLinkPropertiesSchema = strictObject({
   ...PathSharedHostPropertiesSchema.shape,
   ...PathDecorationSchema.omit({ label: true }).shape,
   ...PathGeometrySchema.pick({ cornerRadius: true }).shape,
-  connection: zodEnum(CoordinateConnection)
+  projection: zodEnum(ProjectionMode)
     .optional()
     .describe(
-      'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
+      'Coordinate projection for coordinate endpoints (default); screen-space straight line when an endpoint references a mark',
     ),
-  projection: PlotSegmentProjectionSchema.optional().describe(
-    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate connection (rejected for explicit steps, mark targets, and straight connections)',
+  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(
+    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate projection (rejected for explicit steps, mark targets, and screen projection)',
   ),
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the stroke link'),
 }).describe('Fixed stroke link properties and construction rules');
@@ -73,13 +73,13 @@ export const RibbonLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Ribbon).describe('Link geometry kind discriminator: centerline ribbon geometry'),
   ...PathSharedHostPropertiesSchema.shape,
   ribbon: PlotLinkRibbonSchema.optional(),
-  connection: zodEnum(CoordinateConnection)
+  projection: zodEnum(ProjectionMode)
     .optional()
     .describe(
-      'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
+      'Coordinate projection for coordinate endpoints (default); screen-space straight line when an endpoint references a mark',
     ),
-  projection: PlotSegmentProjectionSchema.optional().describe(
-    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate connection (rejected for explicit steps, mark targets, and straight connections)',
+  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(
+    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate projection (rejected for explicit steps, mark targets, and screen projection)',
   ),
   label: PlotRibbonLabelsSchema.optional().describe('Host labels attached to the ribbon centerline'),
 }).describe('Fixed ribbon link properties and construction rules');
@@ -183,19 +183,19 @@ export const LinkMarkSchema = strictObject({
 
     if ('steps' in mark.encodings) {
       if (properties !== undefined) {
-        if (properties.connection !== undefined)
-          issue(['properties', 'connection'], 'Explicit steps cannot use connection');
         if (properties.projection !== undefined)
           issue(['properties', 'projection'], 'Explicit steps cannot use projection');
+        if (properties.projectionOptions !== undefined)
+          issue(['properties', 'projectionOptions'], 'Explicit steps cannot use projectionOptions');
       }
     } else if (properties !== undefined) {
       const hasMarkTarget = 'mark' in mark.encodings.from || 'mark' in mark.encodings.to;
-      if (hasMarkTarget && properties.connection === CoordinateConnection.Coordinate)
-        issue(['properties', 'connection'], 'Mark references cannot use coordinate connection');
-      if (hasMarkTarget && properties.projection !== undefined)
-        issue(['properties', 'projection'], 'Mark references cannot use projection');
-      if (properties.connection === CoordinateConnection.Straight && properties.projection !== undefined)
-        issue(['properties', 'projection'], 'Straight link connection cannot use projection');
+      if (hasMarkTarget && properties.projection === ProjectionMode.Coordinate)
+        issue(['properties', 'projection'], 'Mark references cannot use coordinate projection');
+      if (hasMarkTarget && properties.projectionOptions !== undefined)
+        issue(['properties', 'projectionOptions'], 'Mark references cannot use projectionOptions');
+      if (properties.projection === ProjectionMode.Screen && properties.projectionOptions !== undefined)
+        issue(['properties', 'projectionOptions'], 'Screen link projection cannot use projectionOptions');
     }
   })
   .describe('Per-row link mark (endpoint connections, explicit step paths, and centerline ribbons)');

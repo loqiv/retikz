@@ -1,3 +1,4 @@
+import { RetikzError } from '@retikz/foundation';
 import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactElement } from 'react';
 
@@ -68,7 +69,7 @@ export type WithReactItemKey<TProps> = TProps extends unknown
   : never;
 
 /** 允许 `mapReactItemKey` 保留强类型映射的输入形状 */
-type ReactItemKeyMapInput = Readonly<Record<string, unknown>> & {
+type InputReactItemKeyMap = Readonly<Record<string, unknown>> & {
   readonly itemKey?: string;
   readonly key?: string;
 };
@@ -125,7 +126,7 @@ const asMaybeEmbeddable = (type: ReactElement['type']): MaybeEmbeddableType | nu
  * @returns 剥离 `itemKey` 并在有值时写入 `key` 的输入属性对象
  * @throws {RetikzReactError} 显式传入了非字符串且非 `undefined` 的 `itemKey` 时抛出
  */
-export function mapReactItemKey<TProps extends ReactItemKeyMapInput>(props: TProps): MappedReactItemKey<TProps>;
+export function mapReactItemKey<TProps extends InputReactItemKeyMap>(props: TProps): MappedReactItemKey<TProps>;
 /**
  * 将动态键值记录中的 `itemKey` 转换为 `key` 字段（幂等，返回只读动态记录）
  * @template TProps 动态键值属性对象类型
@@ -174,7 +175,14 @@ export const createInputEmbedProps = (
 ): unknown => {
   const mappedProps = mapReactItemKey(props);
   const candidate = asMaybeEmbeddable(type);
-  return candidate?.createInputEmbedProps === undefined
-    ? mappedProps
-    : candidate.createInputEmbedProps(mappedProps, context);
+  if (candidate?.createInputEmbedProps === undefined) return mappedProps;
+  try {
+    return candidate.createInputEmbedProps(mappedProps, context);
+  } catch (cause) {
+    if (cause instanceof RetikzError) throw cause;
+    const name = candidate.displayName || candidate.name || '匿名组件';
+    throw new RetikzReactError(RetikzReactErrorCode.Kernel, `[retikz] <${name}> 的 createInputEmbedProps 执行失败`, {
+      cause,
+    });
+  }
 };

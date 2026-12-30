@@ -237,9 +237,10 @@ const resolveNodeLabelColors = (
     const { stroke, strokeWidth, shadow, ...pinSource } = pin;
     resolvedPin = {
       ...pinSource,
-      ...(strokeWidth === undefined
-        ? {}
-        : { strokeWidth: resolveStrokeToken(strokeWidth, theme.tokens.stroke, [...fieldPath, 'pin', 'strokeWidth']) }),
+      strokeWidth:
+        strokeWidth === undefined
+          ? theme.tokens.stroke.normal
+          : resolveStrokeToken(strokeWidth, theme.tokens.stroke, [...fieldPath, 'pin', 'strokeWidth']),
       shadow: resolveDropShadow(shadow, theme.tokens, [...fieldPath, 'pin', 'shadow']),
       ...(stroke === undefined
         ? {}
@@ -259,6 +260,8 @@ const resolveNodeLabelColors = (
             ),
           }),
     };
+  } else if (pin === true) {
+    resolvedPin = { strokeWidth: theme.tokens.stroke.normal };
   } else {
     resolvedPin = pin;
   }

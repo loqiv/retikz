@@ -4,7 +4,7 @@ import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { composeCells } from '../_cell';
-import type { CellOutput } from '../_cell';
+import type { CellLayoutOutput } from '../_cell';
 import { StandardCollectionType } from '../constants';
 import { prepareChain, layoutChain } from './pipeline';
 import type { ChainStructure } from './pipeline';
@@ -22,7 +22,7 @@ export type InputChainConfig = IRChain extends infer TItem
 export const chainDefinition: CompositeDefinition<
   IRChain,
   ChainStructure,
-  CellOutput,
+  CellLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardCollectionType.Chain
 > = defineComposite({

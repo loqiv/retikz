@@ -91,7 +91,7 @@ const ScoreTable: FC<ScoreTableProps> = props => {
         id="score"
         field="score"
         header="分数"
-        formatter={{ name: 'number', options: { specifier: '+.0f' } }}
+        formatter={{ name: 'number', params: { specifier: '+.0f' } }}
         headerLayout={{ padding: 6 }}
         bodyLayout={{ padding: 6, horizontalAlign: 'end', overflow: 'clip' }}
       />

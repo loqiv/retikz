@@ -131,7 +131,7 @@ type InputBandScale = InputScaleBase & {
   align?: IRPlotBandScale['align'];
 };
 
-/** 自定义比例尺配置（运行时须通过 `options.definitions.scales` 与 `positionScalePolicies` 注册） */
+/** 自定义比例尺配置（运行时须通过 `options.definitions.scales` 与 `positionScaleDescriptors` 注册） */
 type InputCustomScale = InputScaleBase & {
   /** 自定义比例尺类型名 */
   type: string & {};

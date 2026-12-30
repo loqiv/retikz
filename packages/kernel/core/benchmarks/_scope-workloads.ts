@@ -22,7 +22,7 @@ import type {
 
 import type { CompiledBoundaryGeometry } from '../src/compile/boundary';
 import type { CompileBounds } from '../src/compile/scene';
-import type { InputScopeCompile, PreparedScopeCompilation } from '../src/compile/scope';
+import type { InputScopeCompilation, PreparedScopeCompilation } from '../src/compile/scope';
 
 /** 同输入的Core阶段产物复用；有效性和跨次资源恢复由调用方负责 */
 export type ScopeBenchmarkReuse =
@@ -48,7 +48,7 @@ export const scopeBenchmarkReuseLabels: Record<ScopeBenchmarkReuse, string> = {
 };
 
 /** 使用真实resolver准备Canonical，不把解析计入Scope编译 */
-export const resolveScopeBenchmarkSource = (source: InputScopeCompile) =>
+export const resolveScopeBenchmarkSource = (source: InputScopeCompilation) =>
   resolveScope(source, {
     parent: resolveScopeInheritance({}),
     shapeRegistry: resolveShapeRegistry(),
@@ -133,7 +133,7 @@ const createScopeBenchmarkClip = (): SceneClipPath => {
 
 /** 真实context及固定子布局，背景锚点缓存和裁剪资源在计时外预置为暖态 */
 export const createScopeBenchmarkFixture = (kind: 'rectangle' | 'circle', count: number, clipped = false) => {
-  const source: InputScopeCompile = {
+  const source: InputScopeCompilation = {
     type: 'scope',
     id: 'scope-bench',
     meta: { benchmark: 'scope' },
@@ -159,7 +159,7 @@ export const createScopeBenchmarkFixture = (kind: 'rectangle' | 'circle', count:
     },
   };
   const positionContext = createPositionEvaluateContext({
-    nodeDistance: 24,
+    positionDistance: 24,
     boundaryStore: createBoundaryStore(),
     lookupReference: id => (id === 'target' ? { state: 'resolved', geometry: target } : undefined),
   });
@@ -223,7 +223,7 @@ export const prepareScopeBenchmarkReuse = (
 /** 三种实际调用时序的有效部分复用，不评测调用方的失效管理 */
 export const createScopeBenchmarkUpdate = (kind: 'move' | 'children' | 'animation') => {
   const fixture = createScopeBenchmarkFixture('rectangle', 32, kind === 'animation');
-  const source: InputScopeCompile = kind === 'move' ? { ...fixture.source, position: [80, 100] } : fixture.source;
+  const source: InputScopeCompilation = kind === 'move' ? { ...fixture.source, position: [80, 100] } : fixture.source;
   const canon = resolveScopeBenchmarkSource(source);
   const animations: Array<CanonicalAnimationTrack> = [
     {

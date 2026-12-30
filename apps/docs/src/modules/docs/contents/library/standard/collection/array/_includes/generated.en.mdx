@@ -204,7 +204,7 @@ export type ArrayItemProps = CellMarkerProps<IRArrayCell['layout']>;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"array"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={68}>array</ApiSourceLink> / <ApiSourceLink label={"InputArray"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={22}>InputArray</ApiSourceLink>
+#### <ApiSourceLink label={"array"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={68}>array</ApiSourceLink> / <ApiSourceLink label={"ArrayOptions"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={22}>ArrayOptions</ApiSourceLink>
 
 Choose items, data, or skeleton; dataExpand applies only to data. Other fields follow IRArray, and the adapter supplies namespace and type
 
@@ -229,8 +229,8 @@ Choose items, data, or skeleton; dataExpand applies only to data. Other fields f
 | `position?`         | `IRScopePosition`                                                                                                                             | —            | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
 | `transforms?`       | `IRArray['transforms']`                                                                                                                       | —            | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
 | `zIndex?`           | `number`                                                                                                                                      | —            | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
-| `input` (Parameter) | `InputArray`                                                                                                                                  | —            | Array input using explicit cells, a JSON array, or a skeleton                                                                                   |
-| Returns             | `InputEmbed<InputArray>`                                                                                                                      | —            | An embed retaining the original input reference; content normalization and validation occur during subsequent adaptation and compilation        |
+| `input` (Parameter) | `ArrayOptions`                                                                                                                                | —            | Array input using explicit cells, a JSON array, or a skeleton                                                                                   |
+| Returns             | `InputEmbed<ArrayOptions>`                                                                                                                    | —            | An embed retaining the original input reference; content normalization and validation occur during subsequent adaptation and compilation        |
 
 </ApiTable>
 
@@ -286,9 +286,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const array: (input: InputArray) => InputEmbed<InputArray>;
+export declare const array: (options: ArrayOptions) => InputEmbed<ArrayOptions>;
 
-export type InputArray = Omit<IRArray, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
+export type ArrayOptions = Omit<IRArray, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
         items: Array<string | InputCell<IRArrayCell>>;
@@ -318,7 +318,7 @@ export type InputArray = Omit<IRArray, 'namespace' | 'type' | 'items' | 'data' |
 #### <ApiSourceLink label={"arrayInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={30}>arrayInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray>;
+export declare const arrayInputEmbedAdapter: InputEmbedAdapter<ArrayOptions>;
 ```
 
 **Persistent configuration**
@@ -466,7 +466,7 @@ export type IRArrayCell = Omit<input<typeof ArrayCellSchema>, 'content'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRArrayIndexOptions"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={165}>IRArrayIndexOptions</ApiSourceLink>
+#### <ApiSourceLink label={"IRArrayIndex"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={165}>IRArrayIndex</ApiSourceLink>
 
 **Common members**
 
@@ -512,7 +512,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRArrayIndexOptions = input<typeof CollectionIndexOptionsSchema>;
+export type IRArrayIndex = input<typeof CollectionIndexConfigSchema>;
 ```
 
 </DocTab>
@@ -560,7 +560,7 @@ export type IRArrayIndexStyle = input<typeof CollectionIndexStyleSchema>;
 export const arrayDefinition: CompositeDefinition<
   IRArray,
   CanonicalArray,
-  CellOutput,
+  CellLayoutOutput,
   typeof STANDARD_NAMESPACE,
   typeof StandardCollectionType.Array
 > = defineComposite({

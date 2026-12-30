@@ -12,7 +12,7 @@ import type { ZodType } from 'zod';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
-  CanonicalFlowLayoutOptions,
+  CanonicalFlowLayoutConfig,
   InputFlowLayoutContainer,
   InputFlowLayoutElement,
   FlowLayoutElementOutput,
@@ -94,15 +94,15 @@ const isLayoutEqual = (left: number, right: number): boolean =>
   isLayoutLessThanOrEqual(left, right) && isLayoutLessThanOrEqual(right, left);
 
 /** 查找一对元素所在的最近公共布局作用域配置 */
-const resolveCommonFlowLayoutOptions = (
+const resolveCommonFlowLayoutConfig = (
   input: InputFlowLayoutComputation,
   sourceId: string,
   targetId: string,
-): CanonicalFlowLayoutOptions => {
-  const paths = new Map<string, ReadonlyArray<CanonicalFlowLayoutOptions>>();
+): CanonicalFlowLayoutConfig => {
+  const paths = new Map<string, ReadonlyArray<CanonicalFlowLayoutConfig>>();
   const visit = (
     items: ReadonlyArray<InputFlowLayoutElement>,
-    ancestors: ReadonlyArray<CanonicalFlowLayoutOptions>,
+    ancestors: ReadonlyArray<CanonicalFlowLayoutConfig>,
   ): void => {
     for (const item of items) {
       paths.set(item.id, ancestors);
@@ -140,7 +140,7 @@ const assertOrthogonalTurnPositionInvariant = (
   const target = points.at(-1)!;
   if (isLayoutEqual(source[0], target[0]) || isLayoutEqual(source[1], target[1])) return;
 
-  const layout = resolveCommonFlowLayoutOptions(input, expected.source.id, expected.target.id);
+  const layout = resolveCommonFlowLayoutConfig(input, expected.source.id, expected.target.id);
   const horizontal = layout.direction === 'right' || layout.direction === 'left';
   const axis = horizontal ? 0 : 1;
   const sign = layout.direction === 'right' || layout.direction === 'down' ? 1 : -1;

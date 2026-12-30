@@ -1,14 +1,14 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { OPACITY_MIN } from '../../src/providers';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const cartOpts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...cartOpts, textMeasurer: measureLabel }).child as IRScope;

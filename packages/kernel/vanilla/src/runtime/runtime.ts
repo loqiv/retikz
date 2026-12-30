@@ -1,9 +1,9 @@
 import {
   createCompositeInputBindings,
   fallbackMeasurer,
-  safeThrownDetail,
   resolveCompositeInputScope,
   resolveCoreProviderDependencies,
+  safeThrownDetail,
 } from '@retikz/core';
 import type { IRScene, TextMeasurer } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
@@ -30,6 +30,30 @@ import type { RenderToSvgOptions } from './svg';
 type BrowserTextMetrics = Pick<TextMetrics, 'width'> &
   Partial<Pick<TextMetrics, 'actualBoundingBoxAscent' | 'actualBoundingBoxDescent'>>;
 
+/** 协调器执行选项；提交目标由宿主接入 */
+export type LayerReconcilerOptions =
+  | Omit<FullSceneReconcilerOptions, 'target'>
+  | Omit<IncrementalSceneReconcilerOptions, 'target'>;
+
+/** 单图的编译与协调器配置 */
+export type ProcessOptions = Readonly<{
+  /** 编译选项 */
+  compile?: CompileOptions;
+  /** 协调器执行选项；提交目标由宿主接入 */
+  reconciler?: LayerReconcilerOptions;
+}>;
+
+/** 单场景的处理配置与可选宿主接线 */
+export type SceneRuntimeOptions = ProcessOptions & {
+  /** 在首次提交时创建渲染目标，后续提交复用该目标；可通过参数向会话诊断队列上报渲染告警 */
+  readonly createTarget?: (reportDiagnostic: (diagnostic: ReconcilerDiagnostic) => void) => ReconcilerCommitTarget;
+};
+
+/** 只属于当前 IR 的嵌入定义来源及实例数据 */
+export type SceneInputBindings = Pick<SceneNormalizationResult, 'contributions' | 'runtimeInputs'>;
+
+const activeUpdates = new WeakSet<SceneRuntime>();
+
 /** 构造共享的离屏 Canvas 文字测量器，通过回调按需提供或复用 2D 上下文 */
 const createCanvasTextMeasurer =
   (resolveContext: () => CanvasRenderingContext2D | null): TextMeasurer =>
@@ -54,6 +78,16 @@ const resolveDefaultMeasureContext = (): CanvasRenderingContext2D | null => {
   }
 };
 
+const toRuntimeDiagnostic = (phase: 'normalize' | 'publish' | 'subscribe', cause: unknown): ReconcilerDiagnostic => {
+  let code = 'VANILLA_RUNTIME_FAILED';
+  try {
+    if (cause instanceof RetikzError) code = cause.code;
+  } catch {
+    // 异常对象可能拒绝读取原型或错误码
+  }
+  return { code, phase, severity: 'error', message: safeThrownDetail(cause), owner: 'kernel/vanilla', cause };
+};
+
 /** 为本次会话或批量编译提供惰性文字测量器；无法获取 Canvas 上下文时使用估算值 */
 export const createDefaultTextMeasurer = (): TextMeasurer => {
   let context: CanvasRenderingContext2D | null | undefined;
@@ -63,35 +97,12 @@ export const createDefaultTextMeasurer = (): TextMeasurer => {
   });
 };
 
-/** 协调器执行选项；提交目标由宿主接入 */
-export type LayerReconcilerOptions =
-  | Omit<FullSceneReconcilerOptions, 'target'>
-  | Omit<IncrementalSceneReconcilerOptions, 'target'>;
-
-/** 单图的编译与协调器配置 */
-export type ProcessOptions = Readonly<{
-  /** 编译选项 */
-  compile?: CompileOptions;
-  /** 协调器执行选项；提交目标由宿主接入 */
-  reconciler?: LayerReconcilerOptions;
-}>;
-
-/** 单场景的处理配置与可选宿主接线 */
-export type SceneRuntimeOptions = ProcessOptions & {
-  /** 在首次提交时创建渲染目标，后续提交复用该目标；可通过参数向会话诊断队列上报渲染告警 */
-  readonly createTarget?: (reportDiagnostic: (diagnostic: ReconcilerDiagnostic) => void) => ReconcilerCommitTarget;
-};
-
-/** 只属于当前 IR 的嵌入定义来源及实例数据 */
-export type SceneInputBindings = Pick<SceneNormalizationResult, 'contributions' | 'runtimeInputs'>;
-
 /** 将作者贡献和实例输入绑定到本次归一化的 IR，不改变会话默认配置 */
 export const bindInputCompileOptions = (
   ir: IRScene,
   bindings: SceneInputBindings | undefined,
   compileOptions: CompileOptions = {},
 ): CompileOptions => {
-  // ⚡纯 Kernel 场景无嵌入贡献与运行时输入时直接复用原编译选项，跳过依赖合并与对象克隆
   if (!bindings || (bindings.contributions.length === 0 && bindings.runtimeInputs === undefined)) return compileOptions;
   const definitions =
     bindings.contributions.length === 0
@@ -112,18 +123,6 @@ export const bindInputCompileOptions = (
   return options;
 };
 
-const toRuntimeDiagnostic = (phase: 'normalize' | 'publish' | 'subscribe', cause: unknown): ReconcilerDiagnostic => {
-  let code = 'VANILLA_RUNTIME_FAILED';
-  try {
-    if (cause instanceof RetikzError) code = cause.code;
-  } catch {
-    // 异常对象可能拒绝读取原型或错误码
-  }
-  return { code, phase, severity: 'error', message: safeThrownDetail(cause), owner: 'kernel/vanilla', cause };
-};
-
-const activeUpdates = new WeakSet<SceneRuntime>();
-
 /** 层栈须在释放任一会话前检查所有借出的会话 */
 export const assertRuntimeCanDispose = (runtime: SceneRuntime): void => {
   if (activeUpdates.has(runtime))
@@ -138,8 +137,8 @@ export class SceneRuntime {
   );
   private readonly failures: Array<ReconcilerDiagnostic> = [];
   private readonly reconciler: SceneReconciler;
-  /** 同一会话内复用离屏测量 Canvas 上下文，每次 replace 只按需刷新默认字体 */
-  private defaultMeasureContext: CanvasRenderingContext2D | null | undefined;
+  /** 同一会话内复用的惰性文字测量器（使用 Scene 字体，缺省回退 `sans-serif`） */
+  private readonly defaultTextMeasurer: TextMeasurer = createDefaultTextMeasurer();
   /** 构造时随首次成功 mount 发布，之后只在底层提交成功后替换 */
   private committedResult!: ReconcilerResult;
   private disposed = false;
@@ -255,18 +254,10 @@ export class SceneRuntime {
       compileOptions.measureText === undefined
         ? {
             ...compileOptions,
-            measureText: this.createSessionTextMeasurer(),
+            measureText: this.defaultTextMeasurer,
           }
         : compileOptions;
     this.publish(() => this.reconciler.replace(ir, options));
-  }
-
-  /** 在会话生命周期内复用离屏测量 Canvas，仅在每次编译缺省 font.family 时读取一次页面字体 */
-  private createSessionTextMeasurer(): TextMeasurer {
-    return createCanvasTextMeasurer(() => {
-      if (this.defaultMeasureContext === undefined) this.defaultMeasureContext = resolveDefaultMeasureContext();
-      return this.defaultMeasureContext;
-    });
   }
 
   /** 首次提交时接入宿主目标；实际提交与回滚由目标执行 */
@@ -281,7 +272,7 @@ export class SceneRuntime {
     };
   }
 
-  /** 只发布协调器实际提交的新结果 */
+  /** 只发布协调器实际提交的新结果；若提交后 `onPublish` 钩子抛错，仍同步已提交结果避免版本分叉 */
   private publish(commit: () => ReconcilerResult) {
     this.assertActive();
     const outermost = !activeUpdates.has(this);
@@ -290,6 +281,16 @@ export class SceneRuntime {
     try {
       committed = commit();
     } catch (cause) {
+      let latest: ReconcilerResult | undefined;
+      try {
+        latest = this.reconciler.read();
+      } catch {
+        latest = undefined;
+      }
+      if (latest !== undefined && latest !== this.committedResult) {
+        this.committedResult = latest;
+        this.listeners.publish(latest);
+      }
       this.failures.push(toRuntimeDiagnostic('publish', cause));
       throw cause;
     } finally {

@@ -55,7 +55,7 @@ const layoutForProjection = (): CompiledBoundaryGeometry & Pick<CompiledNodeLayo
 
 type LowerOptions = Omit<Parameters<typeof lowerScopeTransforms>[1], 'positionContext'> &
   Readonly<{
-    nodeDistance?: number;
+    positionDistance?: number;
     scopeChain?: ReadonlyArray<Transform>;
     resolveBetweenGlobal?: PositionEvaluateContext['evaluateBetweenWorld'];
   }>;
@@ -65,10 +65,10 @@ const lower = (
   namespaceStack: NamespaceStack = new NamespaceStack(),
   options: LowerOptions = {},
 ) => {
-  const { nodeDistance = 24, scopeChain, resolveBetweenGlobal, ...rest } = options;
+  const { positionDistance = 24, scopeChain, resolveBetweenGlobal, ...rest } = options;
   const base = createPositionEvaluateContext({
     lookupReference: id => namespaceStack.lookupReference(id),
-    nodeDistance,
+    positionDistance,
     transformChain: scopeChain,
   });
   const positionContext = { ...base, evaluateBetweenWorld: resolveBetweenGlobal };
@@ -141,9 +141,9 @@ describe('lowerScopeTransforms 5 translate 变体', () => {
     expect(out![0]).toEqual({ kind: 'translate', x: 20, y: 0 });
   });
 
-  it('at-translate 缺 distance 走 nodeDistance', () => {
+  it('at-translate 缺 distance 走 positionDistance', () => {
     const idx = makeStack([['A', [0, 0]]]);
-    const out = lower([{ kind: 'at-translate', direction: 'top', of: 'A' }], idx, { nodeDistance: 15 });
+    const out = lower([{ kind: 'at-translate', direction: 'top', of: 'A' }], idx, { positionDistance: 15 });
 
     expect(out![0]).toEqual({ kind: 'translate', x: 0, y: -15 });
   });
@@ -189,7 +189,7 @@ describe('lowerScopeTransforms 5 translate 变体', () => {
 
 describe('lowerScopeTransforms 失败情形', () => {
   it('at-translate of 未解析返回 null', () => {
-    const out = lower([{ kind: 'at-translate', direction: 'right', of: 'B' }], undefined, { nodeDistance: 10 });
+    const out = lower([{ kind: 'at-translate', direction: 'right', of: 'B' }], undefined, { positionDistance: 10 });
 
     expect(out).toBeNull();
   });
@@ -223,7 +223,7 @@ describe('lowerScopeTransforms 失败情形', () => {
         { kind: 'at-translate', direction: 'right', of: 'missing' },
       ],
       undefined,
-      { nodeDistance: 10 },
+      { positionDistance: 10 },
     );
 
     expect(out).toBeNull();

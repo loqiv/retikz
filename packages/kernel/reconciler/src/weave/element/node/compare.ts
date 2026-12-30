@@ -57,6 +57,7 @@ export const isCanonicalNodeEqual = (previous: CanonicalNode, current: Canonical
     isObjectPropertiesEqual(previous.animations, current.animations) &&
     previous.id === current.id &&
     previous.zIndex === current.zIndex &&
+    isObjectPropertiesEqual(previous.classes, current.classes) &&
     isObjectPropertiesEqual(previous.aliasIds, current.aliasIds) &&
     isObjectPropertiesEqual(previous.meta, current.meta));
 
@@ -92,6 +93,7 @@ export const retainCanonicalNode = (
       ? previous.animations
       : current.animations,
     aliasIds: isObjectPropertiesEqual(previous.aliasIds, current.aliasIds) ? previous.aliasIds : current.aliasIds,
+    classes: isObjectPropertiesEqual(previous.classes, current.classes) ? previous.classes : current.classes,
     meta: isObjectPropertiesEqual(previous.meta, current.meta) ? previous.meta : current.meta,
   };
 };

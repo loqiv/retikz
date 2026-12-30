@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -13,11 +13,7 @@ const geometry = (child: IRChild): Array<IRNode | IRPath> => {
   return [];
 };
 
-const render = (
-  mark: unknown,
-  rows: Array<Record<string, string | number>> = [],
-  options: PlotsLoweringOptions = {},
-) => {
+const render = (mark: unknown, rows: Array<Record<string, string | number>> = [], options: PlotLowerOptions = {}) => {
   const source = PlotSchema.parse({
     namespace: 'plot',
     type: 'plot',

@@ -4,7 +4,7 @@ import { boundsOf, centerOfBounds, clamp, DEFAULT_EPSILON, isFinitePoint, lerp, 
 import type { CellGeometry, CellProjectionOptions, CoordinateCell, CoordinateFrame } from '../../contract';
 import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { CoordinateConnection } from '../../schemas';
+import { ProjectionMode } from '../../schemas';
 import { DimensionRole } from '../../shared';
 
 /** 互异的两个正交位置角色元组 */
@@ -292,10 +292,10 @@ export const canProjectCell = (frame: CoordinateFrame): boolean =>
 
 /**
  * 将正交单元投影为 Core 节点几何描述
- * @description 优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
+ * @description 优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`mode: 'screen'` 直连四角并透传 `cornerRadius`，`mode: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
  * @param frame 当前运行时坐标帧
  * @param cell 角色输出空间中的正交单元
- * @param options 可选的连接模式、坐标系投影覆盖与圆角参数
+ * @param options 可选的投影空间模式、坐标系投影选项与圆角参数
  * @returns 投影后的 Core 节点几何描述；单元退化或不可渲染时返回 `null`
  * @throws {RetikzPlotError} 当坐标帧不支持单元投影、`cell` 缺少所需角色区间，或自定义投影回调抛错时抛出
  */
@@ -318,7 +318,7 @@ export const projectCoordinateCell = (
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support cell projection`);
   }
 
-  const isStraight = options?.connection === CoordinateConnection.Straight;
+  const isScreen = options?.mode === ProjectionMode.Screen;
   const cornerRadius = options?.cornerRadius;
 
   try {
@@ -331,11 +331,11 @@ export const projectCoordinateCell = (
         return frame.projectPoint(scratch);
       },
       {
-        samples: isStraight ? 0 : DEFAULT_CURVE_SAMPLES,
-        ...(isStraight || cornerRadius === undefined ? {} : { cornerRadius }),
+        samples: isScreen ? 0 : DEFAULT_CURVE_SAMPLES,
+        ...(isScreen || cornerRadius === undefined ? {} : { cornerRadius }),
       },
     );
-    return buildContourCellGeometry(points, isStraight ? cornerRadius : undefined);
+    return buildContourCellGeometry(points, isScreen ? cornerRadius : undefined);
   } catch (cause) {
     if (cause instanceof RetikzPlotError) throw cause;
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" projectPoint failed`, { cause });

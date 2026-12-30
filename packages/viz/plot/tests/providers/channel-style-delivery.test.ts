@@ -1,13 +1,13 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { defineMarkLower, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...opts, textMeasurer: measureLabel }).child as IRScope;
@@ -666,7 +666,7 @@ describe('共享图形样式传递', () => {
           properties: {
             kind: 'ribbon',
             ribbon: { width: { kind: 'fixed', value: 6 } },
-            connection: 'straight',
+            projection: 'screen',
             fill: '#60a5fa',
             stroke: '#1d4ed8',
             strokeWidth: 2,
@@ -693,6 +693,6 @@ describe('共享图形样式传递', () => {
     });
     expect(path.style).not.toHaveProperty('kind');
     expect(path.style).not.toHaveProperty('ribbon');
-    expect(path.style).not.toHaveProperty('connection');
+    expect(path.style).not.toHaveProperty('projection');
   });
 });

@@ -1,11 +1,11 @@
 import type { IRChartSource } from '@retikz/chart';
 import type { CoreProviderContribution, IRScene, ThemeDefinition } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
-import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
+import type { PreparedPlotData, PlotLowerOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
-/** adapter 内部规范化后用于依赖组装的运行时输入 */
-export type InputChartRuntime<TSource extends IRChartSource = IRChartSource> = Readonly<{
+/** adapter 规范化后用于组装依赖的 Chart 嵌入输入 */
+export type InputChartEmbed<TSource extends IRChartSource = IRChartSource> = Readonly<{
   /** 已由精确 normalizer 组装的 Chart Source IR */
   source: TSource;
   /** Chart / Plot lowering 使用的外部数据集 */
@@ -15,7 +15,7 @@ export type InputChartRuntime<TSource extends IRChartSource = IRChartSource> = R
   /** 当前具体 chartType 的 Core provider contribution */
   chartProviderContribution: CoreProviderContribution;
   /** Plot lowering 的运行时选项 */
-  lowerOptions?: PlotsLoweringOptions;
+  lowerOptions?: PlotLowerOptions;
   /** 可选的 Chart 宿主 Scope */
   panel?: InputPlotPanel;
 }>;

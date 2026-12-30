@@ -20,7 +20,7 @@ import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedR
 import type { CanonicalCell } from './resolve';
 
 /** 集合单元格单次布局运行态，携带布局上下文、请求与子节点序号计数器 */
-export type CellRun = {
+export type CellLayoutState = {
   /** 复合组件布局上下文 */
   context: CompositeLayoutContext;
   /** 当前复合布局请求 */
@@ -48,7 +48,7 @@ export const selectContent = (context: CompositeLayoutContext, child: CompositeC
 export type CellExtra = IRScope | LayoutChildPlacement;
 
 /** 集合布局阶段传给输出阶段的单元格、附加项与外框装饰输入 */
-export type CellOutput = {
+export type CellLayoutOutput = {
   /** 包裹整个集合的作用域配置 */
   scope: CompositeCompileScopeProperties;
   /** 已排布的单元格放置列表 */
@@ -60,10 +60,10 @@ export type CellOutput = {
 };
 
 /** 集合单元格管线的复合布局返回结果 */
-export type CellAnswer = CompositeLayoutResult<CellOutput>;
+export type CellLayoutResult = CompositeLayoutResult<CellLayoutOutput>;
 
 /** 集合单元格管线的 `layout` 阶段回调类型 */
-export type CellLayout<TStructure> = CompositeDefinition<never, TStructure, CellOutput>['layout'];
+export type CellLayout<TStructure> = CompositeDefinition<never, TStructure, CellLayoutOutput>['layout'];
 
 /** 单元格经过自然尺寸测量后的中间结果，记录规范化单元格、内容探测结果及含内边距的所需宽高 */
 export type MeasuredCell = {
@@ -120,11 +120,11 @@ const cellContentDefaults = (
 /** 对单个规范化单元格内容执行自然尺寸探测，并结合显式尺寸与内边距计算所需宽高 */
 export const measureCell = (
   cell: CanonicalCell,
-  run: CellRun,
+  state: CellLayoutState,
   scope: CompositeCompileScopeProperties,
 ): MeasuredCell => {
-  const position = run.ordinal++;
-  const context = run.context.withScope(scope).withScope({ defaults: cellContentDefaults(cell.style) });
+  const position = state.ordinal++;
+  const context = state.context.withScope(scope).withScope({ defaults: cellContentDefaults(cell.style) });
   const handle = () =>
     context.getOrCreateChild('cell:' + position, () =>
       cell.contentPath === undefined ? cell.content! : context.selectSourceChild(cell.contentPath),
@@ -132,7 +132,7 @@ export const measureCell = (
   const { padding, width, height } = cell.layout;
   const fixedWidth = typeof width === 'number';
   const fixedHeight = typeof height === 'number';
-  if (run.request.kind === 'contribution') {
+  if (state.request.kind === 'contribution') {
     if (cell.content === undefined || (fixedWidth && fixedHeight)) {
       return {
         cell,
@@ -225,8 +225,8 @@ const emitCell = (
   );
 };
 
-/** 编译一组已排布单元格时的容器尺寸、作用域与附加内容配置 */
-type CompileCellsOptions = {
+/** 单元格布局所需的容器尺寸、作用域与附加内容配置 */
+type InputCellsLayout = {
   /** 集合排布内容所需的自然宽度 */
   width: number;
   /** 集合排布内容所需的自然高度 */
@@ -276,9 +276,9 @@ const placeContent = ({
 /** 校验集合外框分配尺寸，按请求返回尺寸贡献或汇总单元格与附加项的布局结果 */
 export const layoutCells = (
   cells: Array<CellPlacement>,
-  options: CompileCellsOptions,
+  options: InputCellsLayout,
   request: CompositeLayoutRequest,
-): CellAnswer => {
+): CellLayoutResult => {
   const { width, height, scope, extra = [], decoration = {} } = options;
   const axisSize = (axis: 'x' | 'y', natural: number) =>
     calculateLayoutAxisSize({
@@ -315,7 +315,7 @@ export const layoutCells = (
 };
 
 /** 按已排布的单元格与附加项输出集合的最终作用域、外框装饰与引用节点 */
-export const composeCells: CompositeDefinition<never, unknown, CellOutput>['compose'] = (
+export const composeCells: CompositeDefinition<never, unknown, CellLayoutOutput>['compose'] = (
   _,
   { allocationBounds, outputInput: { scope, cells, extra, decoration } },
   context,

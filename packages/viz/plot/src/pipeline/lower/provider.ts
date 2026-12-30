@@ -9,7 +9,7 @@ import type { PlotWarningCode } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { PLOT_NAMESPACE, PlotType } from '../../schemas';
 import { createPlotCompositeDefinitions } from './composite';
-import type { PlotsLoweringOptions } from './types';
+import type { PlotLowerOptions } from './types';
 
 const LOCAL_LOWER_OPTION_KEYS = new Set([
   'layout',
@@ -24,7 +24,7 @@ export type PlotProviderParams = Readonly<{
   /** 按引用名索引的外部行数据集 */
   datasets: Datasets;
   /** Plot 编译选项 */
-  lowerOptions: PlotsLoweringOptions;
+  lowerOptions: PlotLowerOptions;
 }>;
 
 /** Plot Composite provider 的公开完整键 */
@@ -35,8 +35,8 @@ export const plotProviderKey: CompositeCoreProviderKey = Object.freeze({
 });
 
 /** 合并多个 Plot contribution 的 field map */
-const mergeDatasetFieldMaps = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweringOptions['datasetFieldMaps'] => {
-  const merged: NonNullable<PlotsLoweringOptions['datasetFieldMaps']> = {};
+const mergeDatasetFieldMaps = (optionSets: Array<PlotLowerOptions>): PlotLowerOptions['datasetFieldMaps'] => {
+  const merged: NonNullable<PlotLowerOptions['datasetFieldMaps']> = {};
 
   for (const options of optionSets) {
     for (const [reference, fieldMap] of Object.entries(options.datasetFieldMaps ?? {})) {
@@ -60,8 +60,8 @@ const mergeDatasetFieldMaps = (optionSets: Array<PlotsLoweringOptions>): PlotsLo
 };
 
 /** 合并多个 Plot contribution 的 mark label resolver */
-const mergeLabelResolvers = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweringOptions['resolveLabel'] => {
-  const merged: NonNullable<PlotsLoweringOptions['resolveLabel']> = {};
+const mergeLabelResolvers = (optionSets: Array<PlotLowerOptions>): PlotLowerOptions['resolveLabel'] => {
+  const merged: NonNullable<PlotLowerOptions['resolveLabel']> = {};
 
   for (const options of optionSets) {
     for (const [markId, labelResolver] of Object.entries(options.resolveLabel ?? {})) {
@@ -85,7 +85,7 @@ const isSameWarningList = (a: ReadonlyArray<PlotWarningCode>, b: ReadonlyArray<P
 };
 
 /** 合并同一 compile assembly 内所有 Plot 共用的 lowering 选项 */
-const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweringOptions => {
+const mergeLowerOptions = (optionSets: Array<PlotLowerOptions>): PlotLowerOptions => {
   const shared: Record<string, unknown> = {};
 
   for (const options of optionSets) {
@@ -133,7 +133,7 @@ const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweri
   const mergedLabelResolvers = mergeLabelResolvers(optionSets);
 
   return {
-    ...(shared as PlotsLoweringOptions),
+    ...(shared as PlotLowerOptions),
     ...(datasetFieldMaps === undefined ? {} : { datasetFieldMaps }),
     ...(mergedLabelResolvers === undefined ? {} : { resolveLabel: mergedLabelResolvers }),
   };
@@ -154,7 +154,7 @@ const makePlotDefinition: CoreDependencyProvider<PlotProviderParams>['makeDefini
  */
 export const createPlotProvider = (
   datasets: Datasets,
-  lowerOptions: PlotsLoweringOptions = {},
+  lowerOptions: PlotLowerOptions = {},
 ): CoreDependencyProvider<PlotProviderParams> =>
   Object.freeze({
     key: plotProviderKey,
@@ -171,7 +171,7 @@ export const createPlotProvider = (
  */
 export const createPlotProviderContribution = (
   datasets: Datasets,
-  lowerOptions: PlotsLoweringOptions = {},
+  lowerOptions: PlotLowerOptions = {},
 ): CoreProviderContribution => {
   const plotProvider = createPlotProvider(datasets, lowerOptions);
   const ribbonContribution = createRibbonProviderContribution();

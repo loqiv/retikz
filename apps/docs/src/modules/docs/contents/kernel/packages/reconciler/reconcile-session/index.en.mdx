@@ -33,13 +33,13 @@ Instantiate a session via `new SceneReconciler(compileOptions, executionOptions)
 
 <ComponentPreview files="reconciler-api" mode="simple" type="code" />
 
-Both <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={4}>`ReconcilerMode`</ApiSourceLink> and <ApiSourceLink label="ReconcilerUpdateStrategy" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={14}>`ReconcilerUpdateStrategy`</ApiSourceLink> combine under a discriminated union:
+Both <ApiSourceLink label="ReconcilerMode" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={4}>`ReconcilerMode`</ApiSourceLink> and <ApiSourceLink label="ReconcilerUpdatePolicy" path="packages/kernel/reconciler/src/reconcile/constants.ts" startLine={14}>`ReconcilerUpdatePolicy`</ApiSourceLink> combine under a discriminated union:
 
-| Mode Configuration                                         | Retains `WeaveManager`?                     | Supports `update(batch)` / `getScopeId()`?                                                | Best Fit                                                                        |
-| ---------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `mode: 'full'` (default)                                   | No; `updateStrategy` disallowed             | No (throws `Contract` error)                                                              | One-shot static exports, server-side rendering, or full IR replacement          |
-| `mode: 'incremental'` + `updateStrategy: 'auto'` (default) | Yes                                         | Yes; empty batches return the current result (`expected`) without incrementing `revision` | Interactive editors, frequent local edits, live animation hosts                 |
-| `mode: 'incremental'` + `updateStrategy: 'full'`           | Yes (keeps `WeaveRoot` addresses & indexes) | Yes; forces full recomputation through the same Weave pipeline even for empty batches     | Equivalence testing and regression checks comparing incremental vs full outputs |
+| Mode Configuration                                       | Retains `WeaveManager`?                     | Supports `update(batch)` / `getScopeId()`?                                                | Best Fit                                                                        |
+| -------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `mode: 'full'` (default)                                 | No; `updatePolicy` disallowed               | No (throws `Contract` error)                                                              | One-shot static exports, server-side rendering, or full IR replacement          |
+| `mode: 'incremental'` + `updatePolicy: 'auto'` (default) | Yes                                         | Yes; empty batches return the current result (`expected`) without incrementing `revision` | Interactive editors, frequent local edits, live animation hosts                 |
+| `mode: 'incremental'` + `updatePolicy: 'full'`           | Yes (keeps `WeaveRoot` addresses & indexes) | Yes; forces full recomputation through the same Weave pipeline even for empty batches     | Equivalence testing and regression checks comparing incremental vs full outputs |
 
 Note that `mode: 'incremental'` specifies whether the session **retains Weave caches across updates**—initial `mount` and full `replace` still compile the entire scene and instantiate a fresh `WeaveManager`.
 

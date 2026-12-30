@@ -105,7 +105,7 @@ try {
 
 - `layerFromInput({ name, scene: input, zIndex?, config? })` 在创建时归一化一次并保留嵌入绑定；换层不会改变匿名嵌入的身份路径。
 - 内置图层名定义在 `BuiltinLayerName`：`background` 默认 `zIndex` 为 `0`，`main` 为 `10`，`overlay` 为 `100`；自定义名称默认 `10`。相同 `zIndex` 保持声明顺序，同一层栈内名称必须唯一。图层彼此完全独立，元素不能跨层引用或越层绘制。
-- 配置合并按 **层栈默认 `options`**（默认全量模式 `'full'`） → **`background` 默认全量编译模式** → **单层 `layer.config`** 的顺序生效；只有增量模式会保留 `updateStrategy`。
+- 配置合并按 **层栈默认 `options`**（默认全量模式 `'full'`） → **`background` 默认全量编译模式** → **单层 `layer.config`** 的顺序生效；只有增量模式会保留 `updatePolicy`。
 
 一次性编译所有图层使用 `compileLayers(layers, options?)`（即使空列表或仅有一层，也始终返回按层序冻结的 `NamedLayerResult<CompileResult>` 列表）。需要持续管理图层时使用 `LayerStack`，提供 `get()`、`replace()`（整体原子替换全部图层）、`replaceLayer()`（新增或替换单层）、`setLayerOrder()`、`removeLayer()` 与 `subscribe()`（监听整栈结构变化及任一子层的成功提交）：
 

@@ -1,6 +1,6 @@
 import type {
   DataTransformOutputDescriptor,
-  DataTransformOutputModel,
+  DataTransformOutputModelDescriptor,
   IRDataReducerOperation,
   IRDataTransform,
 } from '@retikz/data';
@@ -11,7 +11,7 @@ import { RetikzChartError } from '../../../error';
 import type { ChartEncodingResolveContext, CanonicalChartFieldMapping } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { directFieldsOf, invalidEncoding, mappingKindOf, mappingPathOf, objectValueOf } from './shared';
-import type { ChartEncodingFieldConsumer, ChartAggregateOperation } from './types';
+import type { ChartEncodingSlotDescriptor, ChartAggregateOperation } from './types';
 
 /** 字段绑定与聚合操作的解析结果 */
 type ChartEncodingTransformResolution = Readonly<{
@@ -21,7 +21,7 @@ type ChartEncodingTransformResolution = Readonly<{
   records: ReadonlyArray<ChartAggregateOperation>;
 }>;
 
-const producedFieldsOfOutputModel = (model: DataTransformOutputModel): Array<string> =>
+const producedFieldsOfOutputModel = (model: DataTransformOutputModelDescriptor): Array<string> =>
   model.kind === 'preserve'
     ? model.outputs.map(descriptor => descriptor.field)
     : model.fields
@@ -34,8 +34,8 @@ const producedFieldsOfOutputModel = (model: DataTransformOutputModel): Array<str
         .map(descriptor => descriptor.field);
 
 const resolveAggregateMapping = (
-  reducers: ChartEncodingResolveContext['runtime']['reducers'],
-  consumer: ChartEncodingFieldConsumer,
+  reducers: ChartEncodingResolveContext['registries']['reducers'],
+  slotDescriptor: ChartEncodingSlotDescriptor,
   value: JsonObject,
 ): Readonly<{
   operation: IRDataReducerOperation;
@@ -43,9 +43,9 @@ const resolveAggregateMapping = (
   inputs: ReadonlyArray<string>;
 }> => {
   const operation = objectValueOf(value.aggregate) as IRDataReducerOperation | undefined;
-  const path = [...mappingPathOf(consumer.slot), 'aggregate'];
+  const path = [...mappingPathOf(slotDescriptor.slot), 'aggregate'];
   if (operation === undefined || typeof operation.kind !== 'string') {
-    throw invalidEncoding(`Chart encoding "${consumer.slot}" has an invalid aggregate operation`, path);
+    throw invalidEncoding(`Chart encoding "${slotDescriptor.slot}" has an invalid aggregate operation`, path);
   }
 
   const definition = reducers.get(operation.kind);
@@ -62,13 +62,13 @@ const resolveAggregateMapping = (
 
     const descriptor = descriptors[0];
     if (
-      consumer.outputType !== undefined &&
+      slotDescriptor.outputType !== undefined &&
       typeof descriptor.type === 'string' &&
-      descriptor.type !== consumer.outputType
+      descriptor.type !== slotDescriptor.outputType
     ) {
       throw invalidEncoding(
-        `Chart encoding "${consumer.slot}" requires a ${consumer.outputType} transform output`,
-        mappingPathOf(consumer.slot),
+        `Chart encoding "${slotDescriptor.slot}" requires a ${slotDescriptor.outputType} transform output`,
+        mappingPathOf(slotDescriptor.slot),
       );
     }
 
@@ -100,7 +100,7 @@ const extensionTransformOutputs = (
   context: ChartEncodingResolveContext,
   operation: IRDataTransform,
 ): ReadonlyArray<string> => {
-  const definition = context.runtime.transforms.get(operation.kind);
+  const definition = context.registries.transforms.get(operation.kind);
   if (definition === undefined) return [];
 
   const parsed = definition.schema.safeParse(operation);
@@ -109,9 +109,9 @@ const extensionTransformOutputs = (
   const model = definition.outputModel(parsed.data as never, {
     model: context.source.data.model ?? [],
     registries: {
-      reducers: context.runtime.reducers,
-      regressions: context.runtime.regressions,
-      selectors: context.runtime.selectors,
+      reducers: context.registries.reducers,
+      regressions: context.registries.regressions,
+      selectors: context.registries.selectors,
     },
   });
 
@@ -149,11 +149,11 @@ const assertExtensionTransformConflicts = (
 export const resolveChartEncodingTransforms = <
   TSource extends IRChartSource,
   TEncodingSlot extends Extract<keyof TSource['recipe']['encodings'], string>,
-  TConsumerSlot extends TEncodingSlot,
+  TDescriptorSlot extends TEncodingSlot,
 >(
   context: ChartEncodingResolveContext<TSource>,
   encodingSlots: ReadonlyArray<TEncodingSlot>,
-  consumers: ReadonlyArray<ChartEncodingFieldConsumer<TConsumerSlot>>,
+  descriptors: ReadonlyArray<ChartEncodingSlotDescriptor<TDescriptorSlot>>,
 ): ChartEncodingTransformResolution => {
   const slots = new Set(encodingSlots);
   const directEncodings: JsonObject = {};
@@ -166,10 +166,10 @@ export const resolveChartEncodingTransforms = <
     }>
   > = [];
 
-  for (const consumer of consumers) {
-    const slot = consumer.slot;
+  for (const slotDescriptor of descriptors) {
+    const slot = slotDescriptor.slot;
     if (!slots.has(slot)) {
-      throw invalidEncoding(`Chart encoding consumer "${slot}" is absent from ordered encodingSlots`, [
+      throw invalidEncoding(`Chart encoding slot descriptor "${slot}" is absent from ordered encodingSlots`, [
         'encodingSlots',
       ]);
     }
@@ -189,7 +189,7 @@ export const resolveChartEncodingTransforms = <
     }
 
     const mapping = objectValueOf(value) as JsonObject;
-    const resolved = resolveAggregateMapping(context.runtime.reducers, consumer, mapping);
+    const resolved = resolveAggregateMapping(context.registries.reducers, slotDescriptor, mapping);
     aggregateMappings.push({ slot, ...resolved });
     directEncodings[slot] = { field: resolved.descriptor.field } satisfies CanonicalChartFieldMapping;
   }

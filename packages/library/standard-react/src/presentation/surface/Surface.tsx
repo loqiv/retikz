@@ -1,7 +1,7 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
-import type { InputSurface } from '@retikz/standard-vanilla/presentation';
+import type { SurfaceOptions } from '@retikz/standard-vanilla/presentation';
 import { surfaceInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
 import type { IRSurface } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
@@ -18,7 +18,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key
     children: ReactNode;
   };
 
-/** 收集 `Surface` 的唯一子元素并组装为 `InputSurface`；转换结果不为恰好一个绘图子节点时抛出 `AuthoringInvalid` 错误 */
+/** 收集 `Surface` 的唯一子元素并组装为 `SurfaceOptions`；转换结果不为恰好一个绘图子节点时抛出 `AuthoringInvalid` 错误 */
 const createSurfaceInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { children, ...input } = mapReactItemKey(props as SurfaceProps);
   const childInput = convertReactToInputScene(children, { embedIdPrefix: `${context.id}:child` });
@@ -31,7 +31,7 @@ const createSurfaceInput = (props: Readonly<Record<string, unknown>>, context: R
     });
   }
 
-  const inputProps: InputSurface = {
+  const inputProps: SurfaceOptions = {
     ...input,
     child: childrenInput[0],
   };

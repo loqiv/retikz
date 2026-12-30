@@ -2,7 +2,7 @@ import type { CanonicalTheme, IRNode, IRPathStyle } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { IRLinkGroupShell } from '../../_link';
-import type { FlowLayoutEndpoint, FlowThemeDefinition } from '../contract';
+import type { CanonicalFlowEndpoint, FlowThemeDefinition } from '../contract';
 import type {
   IRFlowDefaults,
   IRFlowDiagram,
@@ -91,13 +91,12 @@ export type CanonicalFlowElement = CanonicalFlowNode | CanonicalFlowGroup | Cano
 
 /** 解析完成后的规范 Flow 边 */
 export type CanonicalFlowEdge = Readonly<{
-  /** 端点已归一化为 `FlowLayoutEndpoint` 的边输入 */
-  source: Omit<IRFlowEdge, 'source' | 'target'> & {
-    /** 已补全默认落点策略的边起点约束 */
-    source: FlowLayoutEndpoint;
-    /** 已补全默认落点策略的边终点约束 */
-    target: FlowLayoutEndpoint;
-  };
+  /** 原始边 IR，保留端点简写与显式约束 */
+  source: IRFlowEdge;
+  /** 已补全默认落点策略的边起点约束 */
+  sourceEndpoint: CanonicalFlowEndpoint;
+  /** 已补全默认落点策略的边终点约束 */
+  targetEndpoint: CanonicalFlowEndpoint;
   /** 合并默认值后的有效方向语义 */
   direction: FlowEdgeDirection;
   /** 合并默认值后的有效 Core Path 样式 */

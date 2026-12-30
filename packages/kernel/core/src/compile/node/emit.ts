@@ -20,14 +20,16 @@ const emitNodeOutput = (
   const { geometry, text } = overall;
   const { style, animations } = canon;
   const metadata = {
+    ...(canon.classes === undefined ? {} : { classes: canon.classes }),
     ...(canon.id === undefined ? {} : { id: canon.id }),
     ...(canon.meta === undefined ? {} : { meta: canon.meta }),
   };
   const { rect: visualRect } = geometry;
   const rotated = (visualRect.rotate ?? 0) !== 0;
   const primitiveMetadata = { ...metadata, ...(animations.length === 0 ? {} : { animations }) };
+  const needsClassHostGroup = canon.classes !== undefined && drawing.frame.length !== 1;
   let primitives: Array<ScenePrimitive>;
-  if (rotated || text !== undefined) {
+  if (rotated || text !== undefined || needsClassHostGroup) {
     const { group: groupAnimations, primitive: frameAnimations } = partitionGroupElementAnimations(animations);
     const hasFrame = drawing.frame.length > 0;
     const ownerAnimations = hasFrame ? groupAnimations : animations;

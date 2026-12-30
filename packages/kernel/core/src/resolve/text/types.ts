@@ -10,7 +10,7 @@ import type {
   IRTextSegment,
   NodeTextAlign,
 } from '../../schemas';
-import type { ResolvedThemeFontTokens } from '../../shared';
+import type { CanonicalThemeFontTokens } from '../../shared';
 
 /** 公共行内容与解析阶段确定的内部分类信息 */
 export type CanonicalTextLine = TextContentLine & {
@@ -80,7 +80,7 @@ export type FontResolveContext = {
   /** 缺省字段的继承字体 */
   inheritedFont: TextFont;
   /** 当前主题的字体族 Token 表（用于解析 `$font.*`） */
-  fontTokens?: ResolvedThemeFontTokens;
+  fontTokens?: CanonicalThemeFontTokens;
   /** 字体字段所在 IR 路径（用于诊断定位） */
   fieldPath?: PropertyPath;
 };

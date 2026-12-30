@@ -10,13 +10,13 @@
 
 | Member            | Type                                       | Default | Description                                                                                                                                                                  |
 | ----------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputStar['animations']`                  | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`     | `StarOptions['animations']`                | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `center`          | `[number, number]`                         | —       | Shape center; coordinate forms depend on the chosen geometry branch.                                                                                                         |
 | `cornerRadius?`   | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.                        |
 | `id?`             | `string`                                   | —       | Explicit path identity                                                                                                                                                       |
-| `label?`          | `InputStar['label']`                       | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`          | `InputStar['marks']`                       | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`          | `StarOptions['label']`                     | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`          | `StarOptions['marks']`                     | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`           | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `onClick?`        | `HydrationHandler`                         | —       | Click on this element (DOM `click`)                                                                                                                                          |
 | `onDoubleClick?`  | `HydrationHandler`                         | —       | Double-click on this element (DOM `dblclick`)                                                                                                                                |
@@ -31,7 +31,7 @@
 | `points`          | `number`                                   | —       | Number of outer star vertices; at least two.                                                                                                                                 |
 | `rotate?`         | `number`                                   | `-90`   | Angle of the first outer vertex in degrees.                                                                                                                                  |
 | `scale?`          | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
-| `style?`          | `InputStar['style']`                       | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`          | `StarOptions['style']`                     | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `zIndex?`         | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
 </ApiTable>
@@ -71,7 +71,7 @@ export declare const Star: {
   (props: StarProps, context?: any): React.ReactNode;
 };
 
-export type StarProps = InputStar &
+export type StarProps = StarOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -83,7 +83,7 @@ export type StarProps = InputStar &
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputStar"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={14}>InputStar</ApiSourceLink>
+#### <ApiSourceLink label={"StarOptions"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={14}>StarOptions</ApiSourceLink>
 
 **Common members**
 
@@ -91,19 +91,19 @@ export type StarProps = InputStar &
 
 | Member          | Type                                       | Default | Description                                                                                                                                                                  |
 | --------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`   | `InputStar["animations"]`                  | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`   | `StarOptions["animations"]`                | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `center`        | `[number, number]`                         | —       | Shape center; coordinate forms depend on the chosen geometry branch.                                                                                                         |
 | `cornerRadius?` | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.                        |
 | `id?`           | `string`                                   | —       | Optional stable id used as a reference target for the Scene primitive emitted by this drawable element.                                                                      |
-| `label?`        | `InputStar["label"]`                       | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`        | `InputStar["marks"]`                       | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`        | `StarOptions["label"]`                     | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`        | `StarOptions["marks"]`                     | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`         | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `outerRadius`   | `number`                                   | —       | Circumradius of outer star vertices.                                                                                                                                         |
 | `points`        | `number`                                   | —       | Number of outer star vertices; at least two.                                                                                                                                 |
 | `rotate?`       | `number`                                   | `-90`   | Angle of the first outer vertex in degrees.                                                                                                                                  |
 | `scale?`        | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
-| `style?`        | `InputStar["style"]`                       | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`        | `StarOptions["style"]`                     | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `zIndex?`       | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
 </ApiTable>
@@ -139,7 +139,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputStar = InputShape<IRStar>;
+export type StarOptions = ShapeOptions<IRStar>;
 ```
 
 </DocTab>
@@ -149,7 +149,7 @@ export type InputStar = InputShape<IRStar>;
 #### <ApiSourceLink label={"starInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/star.ts"} startLine={20}>starInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const starInputEmbedAdapter: InputEmbedAdapter<InputStar & { id?: string }>;
+export declare const starInputEmbedAdapter: InputEmbedAdapter<StarOptions & { id?: string }>;
 ```
 
 **Persistent configuration**
@@ -257,10 +257,10 @@ export const starProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature          | Description |
-| ---------- | ------- | ------------------------- | ----------- |
-| Parameters | `input` | `ShapeProperties<IRStar>` | —           |
-| Returns    | —       | `IRStar`                  | —           |
+| Category   | Name    | Type / signature           | Description |
+| ---------- | ------- | -------------------------- | ----------- |
+| Parameters | `input` | `InputShapeConfig<IRStar>` | —           |
+| Returns    | —       | `IRStar`                   | —           |
 
 </ApiTable>
 
@@ -269,7 +269,7 @@ export const starProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createStar: (input: ShapeProperties<IRStar>) => IRStar;
+export declare const createStar: (input: InputShapeConfig<IRStar>) => IRStar;
 ```
 
 </DocTab>

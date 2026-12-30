@@ -1,11 +1,21 @@
 import type { Scene } from '@retikz/core';
 
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, calculateSceneFitMatrix } from '../../_shared';
+import {
+  assertCanvasPositiveNumber,
+  assertCanvasSceneLayout,
+  calculateSceneFitMatrix,
+  getOwnerWindow,
+  isDomElement,
+} from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InternalDrawOptions } from './_shared';
 import { drawScene } from './draw-scene';
 import { hitTest } from './hit-test';
 import type { HitPoint, InternalHitTestOptions } from './hit-test';
+
+const VALIDATION_TARGET = { owner: 'renderToCanvas', code: RetikzRenderErrorCode.Canvas } as const;
+
+let fallbackHitTestContext: CanvasRenderingContext2D | null | undefined;
 
 /** 内部浏览器 `<canvas>` 渲染选项（含虚拟时钟覆盖字段） */
 export type InternalRenderCanvasOptions = InternalDrawOptions & {
@@ -16,10 +26,6 @@ export type InternalRenderCanvasOptions = InternalDrawOptions & {
   clear?: boolean;
 };
 
-const VALIDATION_TARGET = { owner: 'renderToCanvas', code: RetikzRenderErrorCode.Canvas } as const;
-
-let fallbackHitTestContext: CanvasRenderingContext2D | null | undefined;
-
 /** 创建指定尺寸的离屏 2D 上下文；无 `document` 环境返回 `null` */
 const createOffscreenContext = (width: number, height: number): CanvasRenderingContext2D | null => {
   if (typeof document === 'undefined') return null;
@@ -29,6 +35,39 @@ const createOffscreenContext = (width: number, height: number): CanvasRenderingC
   el.height = Math.max(1, Math.ceil(height));
 
   return el.getContext('2d');
+};
+
+/** 为单帧绘制创建带缓存的宿主计算样式读取器（跨同源 iframe 窗口安全，并缓存 CSS 自定义属性查询） */
+export const createHostStyleReader = (
+  host: HTMLCanvasElement,
+): Readonly<{
+  readCurrentColor: () => string | undefined;
+  resolveCssVar: (name: string) => string | undefined;
+}> => {
+  let cachedComputedStyle: CSSStyleDeclaration | null | undefined;
+  const cssVarCache = new Map<string, string | undefined>();
+  const readComputedStyle = (): CSSStyleDeclaration | undefined => {
+    if (cachedComputedStyle === undefined) {
+      const ownerWindow = getOwnerWindow(host);
+      const readStyle =
+        ownerWindow?.getComputedStyle ?? (typeof getComputedStyle === 'undefined' ? undefined : getComputedStyle);
+      cachedComputedStyle = readStyle !== undefined && isDomElement(host) ? readStyle(host) : null;
+    }
+    return cachedComputedStyle ?? undefined;
+  };
+  return {
+    readCurrentColor: () => {
+      const value = readComputedStyle()?.color.trim();
+      return value && value.length > 0 ? value : undefined;
+    },
+    resolveCssVar: (name: string) => {
+      if (cssVarCache.has(name)) return cssVarCache.get(name);
+      const value = readComputedStyle()?.getPropertyValue(name).trim();
+      const resolved = value && value.length > 0 ? value : undefined;
+      cssVarCache.set(name, resolved);
+      return resolved;
+    },
+  };
 };
 
 /** 将场景渲染到浏览器 `<canvas>` 元素（包内供公开 `renderToCanvas` 与 Canvas 运行时共用） */
@@ -52,37 +91,14 @@ export const renderCanvasElement = (
   }
 
   context2d.setTransform(...calculateSceneFitMatrix(scene.layout, canvas.width, canvas.height, 1));
-  let cachedComputedStyle: CSSStyleDeclaration | null | undefined;
-  const readComputedStyle = (): CSSStyleDeclaration | undefined => {
-    if (cachedComputedStyle === undefined) {
-      cachedComputedStyle =
-        typeof getComputedStyle !== 'undefined' && typeof Element !== 'undefined' && canvas instanceof Element
-          ? getComputedStyle(canvas)
-          : null;
-    }
-    return cachedComputedStyle ?? undefined;
-  };
-  const resolvedCurrentColor =
-    options.currentColor ??
-    (() => {
-      const value = readComputedStyle()?.color.trim();
-      return value && value.length > 0 ? value : undefined;
-    })();
-  // ⚡单帧局部缓存 getPropertyValue 结果，避免同帧内数百上千图元重复跨 DOM 读取相同 CSS 自定义属性
-  const cssVarCache = options.resolveCssVar === undefined ? new Map<string, string | undefined>() : undefined;
-  const resolvedCssVar =
-    options.resolveCssVar ??
-    ((name: string) => {
-      if (cssVarCache!.has(name)) return cssVarCache!.get(name);
-      const value = readComputedStyle()?.getPropertyValue(name).trim();
-      const resolved = value && value.length > 0 ? value : undefined;
-      cssVarCache!.set(name, resolved);
-      return resolved;
-    });
+  const styleReader =
+    options.currentColor === undefined || options.resolveCssVar === undefined
+      ? createHostStyleReader(canvas)
+      : undefined;
   drawScene(context2d, scene, {
     ...options,
-    currentColor: resolvedCurrentColor,
-    resolveCssVar: resolvedCssVar,
+    currentColor: options.currentColor ?? styleReader!.readCurrentColor(),
+    resolveCssVar: options.resolveCssVar ?? styleReader!.resolveCssVar,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
   });
 };

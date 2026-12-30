@@ -12,7 +12,6 @@ import {
   lowerPlotWithLineage,
 } from '../../src';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
-import { resolveCoordinateAxes } from '../../src/resolve';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
@@ -348,8 +347,8 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     expect(texTitleY(36)).toBeGreaterThan(texTitleY(12));
   });
 
-  it('第三方 defineCoordinate 经入口作用域绑定的 textMeasurer 测量并调用 lowerAxis 与自定义轴层', () => {
-    const observed: { entryWidth?: number; syncedWidth?: number; customLoweredWidth?: number } = {};
+  it('第三方坐标轴定位回调复用入口测量环境，标题按显式字号下沉', () => {
+    const observed: { entryWidth?: number; syncedWidth?: number; labelWidth?: number } = {};
 
     const customCoord = defineCoordinate({
       type: 'customProbeCoord',
@@ -358,9 +357,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
       layout: (_op, ctx) => {
         observed.entryWidth = ctx.textMeasurer({ text: 'ab' }).width;
         observed.syncedWidth = ctx.textMeasurer({ text: 'ab', font: { size: 30 } }).width;
-        const entryMeasured = ctx.textMeasurer({ text: 'custom' });
         const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
-        observed.customLoweredWidth = entryMeasured.width;
         return {
           plotArea: { x: 40, y: 20, width: ctx.size.width - 60, height: ctx.size.height - 60 },
           ranges: { x: [40, ctx.size.width - 20], y: [ctx.size.height - 40, 20] },
@@ -380,24 +377,17 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
         );
       },
       guides: {
-        layoutAxes: (_op, frame, layout, axisCtx) => {
-          const layouts = resolveCoordinateAxes(frame, undefined, axisCtx);
-          const first = layouts[0];
-          if (first !== null) {
-            layouts[0] = {
-              ...first,
-              tickLabels: [
-                ...first.tickLabels,
-                {
-                  text: 'custom',
-                  position: [layout.syncedMeasured.width, 0],
-                  size: layout.syncedMeasured,
-                  style: { font: { size: 30 } },
-                },
-              ],
-            };
-          }
-          return layouts;
+        projectAxis: (_op, _frame, layout, { axis }) => {
+          if (axis.guide.dimension !== 'x') return null;
+          return {
+            baseline: null,
+            sampleAt: x => ({ point: [x, 20], tangent: [1, 0], normal: [0, 1] }),
+            sampleAtRatio: () => ({ point: [layout.syncedMeasured.width, 20], tangent: [1, 0], normal: [0, 1] }),
+            placeTickLabel: ({ frame, size }) => {
+              observed.labelWidth = size.width;
+              return { position: [frame.point[0], 50] };
+            },
+          };
         },
       },
     });
@@ -412,7 +402,13 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
       coordinate: { type: 'customProbeCoord' },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
       guides: [
-        { type: 'axis', dimension: 'x' },
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [0] },
+          tickLabels: { font: { size: 30 } },
+          title: { text: 'custom', font: { size: 30 } },
+        },
         { type: 'axis', dimension: 'y' },
       ],
     });
@@ -448,7 +444,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     expect(observed.entryWidth).toBe(40);
     // 显式同步字号 30 时按 30 测量，不受嵌套 Scope 隐式影响
     expect(observed.syncedWidth).toBe(60);
-    expect(observed.customLoweredWidth).toBe('custom'.length * 20);
+    expect(observed.labelWidth).toBe(30);
     // 验证显式同步字号后的正式输出图元与显式测量宽度严格一致
     const customTextPrimitive = leaves(compiled.scene.primitives).find(
       primitive => primitive.type === 'text' && primitive.lines.some(line => line.text === 'custom'),

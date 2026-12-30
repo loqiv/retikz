@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { StandardShapeType } from '../_shared';
-import type { ShapeProperties } from '../_shared';
+import type { InputShapeConfig } from '../_shared';
 import { lowerStar } from './pipeline';
 import { StarSchema } from './schema';
 import type { IRStar } from './schema';
@@ -24,7 +24,7 @@ export const starDefinition = defineComposite({
  * @param input 省略 `namespace` 与 `type` 的星形几何与路径属性
  * @returns 可直接用于 Core 编译的 `IRStar` 对象
  */
-export const createStar = (input: ShapeProperties<IRStar>): IRStar => ({
+export const createStar = (input: InputShapeConfig<IRStar>): IRStar => ({
   ...input,
   namespace: STANDARD_NAMESPACE,
   type: StandardShapeType.Star,

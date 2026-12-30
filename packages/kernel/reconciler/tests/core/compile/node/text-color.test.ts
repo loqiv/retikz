@@ -60,13 +60,24 @@ describe('Node 自动对比静态不透明颜色解析', () => {
   });
 
   it.each([
+    ['rgb(1 2% 3)', '#ffffff'],
+    ['rgb(none 0 0)', '#ffffff'],
+    ['hsl(0 50 50%)', '#ffffff'],
+  ])('支持 CSS Color 4 现代空格静态语法 %s 并计算自动对比色 %s', (fill, expected) => {
+    const result = resolvedTextColor(fill as never);
+
+    expect(result.fill).toBe(expected);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it.each([
     '#fffff',
     'unknown-color',
     'rgb(1, 2, 3 / .5)',
-    'rgb(1 2% 3)',
-    'rgb(none 0 0)',
+    'rgb(1, 2%, 3)',
+    'rgb(none, 0, 0)',
     'rgb(NaN 0 0)',
-    'hsl(0 50 50%)',
+    'hsl(0, 50, 50%)',
     'hsl(0, 50%, 50% / .5)',
     'rgba(1 2 3 / .5)',
     'hsla(0 50% 50% / .5)',

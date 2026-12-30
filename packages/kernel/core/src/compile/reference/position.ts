@@ -1,6 +1,6 @@
 import { pointAtArcAngle } from '@retikz/math';
 
-import { resolveAtDistance } from '../../resolve/position';
+import { resolveAtDistance } from '../../resolve';
 import type { IRPosition } from '../../schemas';
 import { anchorUnitVectorByAnchor } from '../../shared';
 import { referencePositionOf } from './geometry';
@@ -20,7 +20,7 @@ const evaluateLocalPosition = (position: EvaluablePosition, context: PositionEva
     if (reference === undefined) return null;
 
     const referenceLocal = context.toLocal(referencePositionOf(reference.geometry));
-    const distance = resolveAtDistance(position.distance, context.nodeDistance, context.theme);
+    const distance = resolveAtDistance(position.distance, context.positionDistance, context.theme);
     const [dx, dy] = anchorUnitVectorByAnchor[position.direction];
     return [referenceLocal[0] + dx * distance, referenceLocal[1] + dy * distance];
   }

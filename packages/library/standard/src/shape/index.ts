@@ -1,3 +1,4 @@
+export type { InputShapeConfig } from './_shared';
 export { StandardShapeType } from './_shared';
 export * from './arc';
 export * from './circle';

@@ -1,6 +1,6 @@
 import type { ScaleResolution } from '@retikz/data';
 import { defineScale, resolveScale } from '@retikz/data';
-import type { PositionScalePolicy } from '@retikz/plot';
+import type { PositionScaleDescriptor } from '@retikz/plot';
 import { z } from 'zod';
 
 /** 分类数据使用固定品牌色板，数学映射复用 Data */
@@ -52,7 +52,7 @@ export const easePositionScale = defineScale({
   },
 });
 
-/** 声明自定义数学映射在位置坐标轴上的消费策略（跨所有位置角色生效） */
-export const easePositionScalePolicies: Readonly<Record<string, PositionScalePolicy>> = {
+/** 声明自定义数学映射在位置坐标轴上的消费描述符（跨所有位置角色生效） */
+export const easePositionScaleDescriptors: Readonly<Record<string, PositionScaleDescriptor>> = {
   'ease-position': { continuity: 'continuous' },
 };

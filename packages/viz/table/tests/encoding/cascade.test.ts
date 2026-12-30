@@ -26,8 +26,8 @@ describe('Table 视觉编码级联', () => {
     const evaluated: Array<unknown> = [];
     const custom = defineCellVisualScale({
       name: 'inspect-scale',
-      optionsSchema: strictObject({}),
-      resolve: (_options, values) => {
+      paramsSchema: strictObject({}),
+      resolve: (_params, values) => {
         resolves += 1;
 
         expect(values).toEqual([2, 2]);
@@ -86,13 +86,13 @@ describe('Table 视觉编码级联', () => {
           id: 'first',
           selector: { locations: ['body'] },
           channel: 'backgroundFill',
-          scale: { name: 'ordinal-color', options: { domain: [1], range: ['red'] } },
+          scale: { name: 'ordinal-color', params: { domain: [1], range: ['red'] } },
         },
         {
           id: 'second',
           selector: { locations: ['body'] },
           channel: 'backgroundFill',
-          scale: { name: 'ordinal-color', options: { domain: [1], range: ['blue'] } },
+          scale: { name: 'ordinal-color', params: { domain: [1], range: ['blue'] } },
         },
       ],
       rules: [

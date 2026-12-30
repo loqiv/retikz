@@ -1,5 +1,5 @@
 import { convertReactToInputScene } from '@retikz/react';
-import type { InputGrid } from '@retikz/standard/presentation';
+import type { InputGridConfig } from '@retikz/standard/presentation';
 import { createGrid, gridDefinition, gridProvider } from '@retikz/standard/presentation';
 import { normalizeScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ describe('<Grid>', () => {
     const input = {
       bounds: { position: [20, 10], width: 40, height: 20 },
       line: { spacing: 10 },
-    } satisfies InputGrid;
+    } satisfies InputGridConfig;
 
     expect(normalizeReactInput(<Grid {...input} />).ir.children[0]).toEqual(createGrid(input));
   });
@@ -56,7 +56,7 @@ describe('<Grid>', () => {
         height: 10,
       },
       line: { spacing: 10 },
-    } satisfies InputGrid;
+    } satisfies InputGridConfig;
 
     expect(normalizeReactInput(<Grid {...input} />).ir.children[0]).toEqual(createGrid(input));
   });

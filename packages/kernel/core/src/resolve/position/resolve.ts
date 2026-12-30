@@ -1,11 +1,11 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
-import { getDefaultCoreThemeTokens } from '../../providers';
+import { DEFAULT_POSITION_DISTANCE, getDefaultCoreThemeTokens } from '../../providers';
 import type { IRAbsoluteTarget, IRCoordinate, IRPolarPosition } from '../../schemas';
 import type { SpacingTokenRef } from '../../shared';
 import { ThemeMode } from '../../shared';
-import { DEFAULT_POSITION_DISTANCE, resolveDefaultPositionDistance } from '../style';
+import { resolveDefaultPositionDistance } from '../style';
 import { resolveSpacingToken } from '../theme-tokens';
 import type {
   CanonicalAbsoluteTarget,
@@ -83,7 +83,7 @@ export const resolvePosition = (
       typeof position.distance === 'string' && context.fieldPath !== undefined
         ? [...context.fieldPath, 'distance']
         : DEFAULT_POSITION_DISTANCE_PATH;
-    const distance = resolveAtDistance(position.distance, context.nodeDistance, context.theme, fieldPath);
+    const distance = resolveAtDistance(position.distance, context.positionDistance, context.theme, fieldPath);
     return { ...position, distance };
   }
   return resolveAbsoluteTarget(position) as CanonicalPosition;

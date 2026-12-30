@@ -37,7 +37,7 @@ export const TableCellVisualScaleNameSchema = createOpenStringSchema(BuiltinTabl
 /** 单元格视觉比例尺引用配置 */
 export const TableVisualScaleReferenceSchema = strictObject({
   name: TableCellVisualScaleNameSchema,
-  options: JsonObjectSchema.optional().describe('JSON-safe options parsed by the selected visual scale definition.'),
+  params: JsonObjectSchema.optional().describe('JSON-safe params parsed by the selected visual scale definition.'),
 }).describe('Reference to a registered Table Cell visual scale definition.');
 
 /** 单元格视觉编码配置 */

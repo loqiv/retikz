@@ -1,4 +1,5 @@
 import type { IRTarget } from '@retikz/core';
+import type { InputShapeConfig } from '@retikz/standard/shape';
 import type { InputPath, InputTarget } from '@retikz/vanilla';
 import { normalizePathArrow, parseTargetSugar } from '@retikz/vanilla';
 
@@ -10,7 +11,7 @@ type InputShapeProperties = Pick<InputPath, 'arrow'>;
  * @description 分布式保留原联合类型的全部几何分支，省略固定的 `type` 与 `namespace` 标识字段，替换 `arrow` 以支持路径箭头简写；对于 `center`、`corner1` 与 `corner2` 字段，仅当原分支完整接受 `IRTarget` 时开放 `InputTarget` 简写，其余分支保留原有的字面坐标约束
  * @template TSource 持久化形状的 IR 类型，决定保留的几何分支及允许使用目标简写的定位字段
  */
-export type InputShape<TSource> = TSource extends object
+export type ShapeOptions<TSource> = TSource extends object
   ? {
       [
         TKey in keyof TSource as TKey extends 'type' | 'namespace' | keyof InputShapeProperties ? never : TKey
@@ -22,13 +23,10 @@ export type InputShape<TSource> = TSource extends object
     } & InputShapeProperties
   : never;
 
-/** 移除 `namespace` 与 `type` 固定标识字段后的持久化形状属性类型 */
-type ShapeProperties<TSource> = TSource extends object ? Omit<TSource, 'namespace' | 'type'> : never;
-
 /** 将 Vanilla 形状输入中的 `arrow` 与 `center`/`corner1`/`corner2` 目标简写归一化为标准形状 IR 属性对象，并剔除 `undefined` 字段 */
 export const normalizeShapeInput = <TSource>(
-  input: InputShape<TSource> & { id?: string },
-): ShapeProperties<TSource> => {
+  input: ShapeOptions<TSource> & { id?: string },
+): InputShapeConfig<TSource> => {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
     if (value === undefined) continue;
@@ -40,5 +38,5 @@ export const normalizeShapeInput = <TSource>(
     result[key] =
       key === 'center' || key === 'corner1' || key === 'corner2' ? parseTargetSugar(value as InputTarget) : value;
   }
-  return result as ShapeProperties<TSource>;
+  return result as InputShapeConfig<TSource>;
 };

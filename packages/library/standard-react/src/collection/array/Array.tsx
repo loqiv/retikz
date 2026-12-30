@@ -1,6 +1,6 @@
 import type { ReactEmbeddableComponent, ReactInputEmbedContext } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { InputArray } from '@retikz/standard-vanilla/collection';
+import type { ArrayOptions } from '@retikz/standard-vanilla/collection';
 import { arrayInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRArrayCell } from '@retikz/standard/collection';
 import type { FC } from 'react';
@@ -14,15 +14,15 @@ import { ArrayItem } from './ArrayItem';
  * 一维连续数组容器 `Array` 的组件属性，用于配置单元格默认样式、排列方向、外置索引带及内容数据源
  * @description 内容来源在 `items`、`data`、`skeleton` 与由 `ArrayItem` 组成的 `children` 四者间互斥；四者全部省略时生成空数组，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type ArrayProps = LinearCollectionProps<InputArray, IRArrayCell['layout']>;
+export type ArrayProps = LinearCollectionProps<ArrayOptions, IRArrayCell['layout']>;
 
-/** 将 `Array` 组件属性转换为 Vanilla `InputArray`（透传 `skeleton`/`data`，或收集 `items`/`ArrayItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
+/** 将 `Array` 组件属性转换为 Vanilla `ArrayOptions`（透传 `skeleton`/`data`，或收集 `items`/`ArrayItem` 子节点）；存在非法子节点或单元格图形数不为 1 时抛出 `AuthoringInvalid` 错误 */
 const createArrayInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const authored = mapReactItemKey(props as ArrayProps);
-  if (authored.skeleton !== undefined || authored.data !== undefined) return authored satisfies InputArray;
+  if (authored.skeleton !== undefined || authored.data !== undefined) return authored satisfies ArrayOptions;
   const { items, children, ...input } = authored;
   const collected = createLinearCellsInput(items, children, ArrayItem, 'Array', context.id);
-  const result: InputArray = {
+  const result: ArrayOptions = {
     ...input,
     items: collected.cells,
   };

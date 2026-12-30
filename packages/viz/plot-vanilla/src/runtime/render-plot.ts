@@ -1,6 +1,6 @@
 import type { IRScene, ThemeDefinition } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
-import type { IRPlot, PlotsLoweringOptions, PlotLineageOptions, PlotLineageRun } from '@retikz/plot';
+import type { IRPlot, PlotLowerOptions, PlotLineageOptions, PlotLineageRun } from '@retikz/plot';
 import { preparePlotLineageData, readPreparedPlotLineage } from '@retikz/plot';
 import { scene, embed, compileToScene, renderToSvg } from '@retikz/vanilla';
 
@@ -16,14 +16,14 @@ type PlotRenderThemeOptions = {
 };
 
 /** `renderPlot` 默认渲染选项；不启用图元血缘时返回 SVG 字符串 */
-export type PlotRenderOptions = PlotsLoweringOptions &
+export type PlotRenderOptions = PlotLowerOptions &
   PlotRenderThemeOptions & {
     /** 图元血缘开关；缺省或显式为 `false` 时仅返回 SVG 字符串 */
     lineage?: false;
   };
 
 /** `renderPlot` 图元血缘模式选项 */
-export type PlotRenderLineageOptions = PlotsLoweringOptions &
+export type PlotRenderLineageOptions = PlotLowerOptions &
   PlotRenderThemeOptions & {
     /** 图元血缘采集配置；传入对象时返回 SVG 字符串与运行时血缘产物 */
     lineage: PlotLineageOptions;

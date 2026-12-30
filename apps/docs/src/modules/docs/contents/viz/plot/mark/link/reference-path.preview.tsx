@@ -9,7 +9,7 @@ import type { ReferenceCoordinate } from '../shared/reference-coordinate';
 export type ReferencePathValues = {
   coordinate: ReferenceCoordinate;
   category: string;
-  connection: 'coordinate' | 'straight';
+  projection: 'coordinate' | 'screen';
   end: number;
   showLabel: boolean;
   labelPosition: number;
@@ -29,7 +29,7 @@ export const ReferencePathPreview: FC<ReferencePathValues> = values => (
           to: { x: { value: referenceX(values.coordinate, values.end, values.category) }, y: { value: 70 } },
         }}
         properties={{
-          connection: values.connection,
+          projection: values.projection,
           stroke: 'dodgerblue',
           strokeWidth: 3,
           label: values.showLabel

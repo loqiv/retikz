@@ -4,6 +4,7 @@ import { parseStaticCssColor } from '@retikz/foundation';
 
 import { hasCssVar, SvgOutputMode } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
+import { hasVisibleShadow } from '../defs';
 import { buildPathArrowNodes } from './arrow';
 import { buildPathD } from './path';
 import type { ShapePrimitive, SvgEmitContext, SvgEmitRuntime } from './shared';
@@ -175,7 +176,9 @@ const applyShapeAppearance = (
     style,
     opacity: primitive.opacity === 1 && !liveProperties.has(AnimationProperty.Opacity) ? undefined : primitive.opacity,
     filter:
-      primitive.shadow && store?.shadowIdFor ? `url(#${store.shadowIdFor(primitive.shadow, primitive)})` : undefined,
+      hasVisibleShadow(primitive.shadow) && store?.shadowIdFor
+        ? `url(#${store.shadowIdFor(primitive.shadow, primitive)})`
+        : undefined,
   };
 };
 

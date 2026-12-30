@@ -25,6 +25,7 @@ const addCompositeChildDescriptions = (target: DescriptionMap, path: ReadonlyArr
   setDescription(target, childPath(composite, 'paintOnly'), '绘制子树但不发布名称或布局贡献');
   setDescription(target, childPath(composite, 'pointerEvents'), '禁用子树命中，独立于布局');
   setDescription(target, childPath(composite, 'id'), '场景声明地址');
+  setDescription(target, childPath(composite, 'class'), '可选语义类名或有序类名数组；命中 theme.classes 时叠加样式');
   setDescription(target, childPath(composite, 'key'), '同级子项的协调身份');
   setDescription(target, childPath(composite, 'namespace'), '内嵌 Tier 2 composite 的能力命名空间');
   setDescription(target, childPath(composite, 'type'), '内嵌 Tier 2 composite 的能力类型');
@@ -37,6 +38,7 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   setDescription(descriptions, [field('namespace')], 'Standard 绘图能力使用的 composite 命名空间');
   setDescription(descriptions, [field('type')], '已解析视觉图例使用的 composite 类型');
   setDescription(descriptions, [field('id')], '用于引用整个图例 Scope 的可选标识');
+  setDescription(descriptions, [field('class')], '可选语义类名或有序类名数组；命中 theme.classes 时叠加样式');
   setDescription(descriptions, [field('localNamespace')], '是否将子级标识保持在当前 Scope 的本地命名空间');
   setDescription(descriptions, [field('transforms')], '按编写顺序应用于所有图例子级的局部变换');
   setDescription(descriptions, [field('position')], '图例在父坐标系中的位置');

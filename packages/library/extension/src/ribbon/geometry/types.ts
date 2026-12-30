@@ -5,7 +5,8 @@ import type { IRRibbonPath } from '../path-schema';
 import type { CanonicalRibbonOptions } from '../resolve';
 
 /** 合并路径基础配置与已补全默认值的带状路径选项后的编译输入 */
-export type RibbonLike = Omit<PathDefinitionConfig<IRRibbonPath>, 'kindOptions' | 'label'> & CanonicalRibbonOptions;
+export type CanonicalRibbonSource = Omit<PathDefinitionConfig<IRRibbonPath>, 'kindOptions' | 'label'> &
+  CanonicalRibbonOptions;
 
 /** 支持按参数或弧长采样的单段中心线几何模型 */
 export type RibbonSegment = {
@@ -34,7 +35,7 @@ export type RibbonCrossSection = {
 };
 
 /** 带状几何只消费宿主的路径与标签布局能力 */
-export type RibbonLayoutOptions = Pick<
+export type RibbonLayoutContext = Pick<
   PathDefinitionLayoutContext,
   'round' | 'materializePath' | 'resolveHostLabel' | 'layoutHostLabels' | 'layoutBoundaryLabels'
 >;

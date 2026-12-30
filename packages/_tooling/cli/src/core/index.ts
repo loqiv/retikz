@@ -1,5 +1,5 @@
 export { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
-export type { Diagnostic, RetikzCliErrorDetails, RetikzCliErrorOptions } from './error.js';
+export type { CliDiagnostic, RetikzCliErrorDetails, RetikzCliErrorOptions } from './error.js';
 export { describeSchema } from './registry.js';
 export type {
   SchemaBatchDetailResult,

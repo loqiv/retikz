@@ -9,7 +9,7 @@ import type {
   IRPlotScaleOperation,
   PolarInterpolation,
   LabelResolver,
-  PlotsLoweringOptions,
+  PlotLowerOptions,
 } from '@retikz/plot';
 
 import type { InputPlotGuide, InputPlotFacet, InputPlotScaffold, PlotViewBinding } from './input';
@@ -184,13 +184,13 @@ export type PlotMemberFragment = {
   marks?: Array<IRPlotMark>;
 };
 
-/** 运行时数据标签解析器映射表 */
-export type LabelResolverByField = NonNullable<PlotsLoweringOptions['resolveLabel']>;
+/** 按 mark ID 索引的运行时数据标签解析器 */
+export type LabelResolverByMarkId = NonNullable<PlotLowerOptions['resolveLabel']>;
 
-/** 声明归一化产生的运行时附属对象 */
-export type PlotAuthoringRuntime = {
+/** 声明归一化产生的运行时绑定 */
+export type PlotAuthoringBindings = {
   /** 按图元 ID 索引的运行时标签解析器 */
-  resolveLabel?: LabelResolverByField;
+  resolveLabel?: LabelResolverByMarkId;
 };
 
 /** 绑定 view 作用域的 mark */
@@ -223,7 +223,7 @@ export type PlotDeclarationNormalizationState = {
   /** 显式声明的位置比例尺 */
   scales: Array<InputPlotScale>;
   /** 仅运行时使用的标签解析器 */
-  resolveLabels: LabelResolverByField;
+  resolveLabels: LabelResolverByMarkId;
   /** 是否存在 interval mark */
   hasBar: boolean;
   /** 是否存在二维 interval mark */

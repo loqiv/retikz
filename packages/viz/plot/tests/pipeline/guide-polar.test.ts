@@ -2,23 +2,23 @@ import type { IRChild, IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
 import { pointAtArcAngle } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import type { CoordinateFrame, PositionScale } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline';
+import type { CoordinateAxisLayoutContext, CoordinateFrame, PositionScale, TickSet } from '../../src/contract';
+import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
-import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/providers';
-import { buildPolarFixedRadiusCurve } from '../../src/providers';
-import { layoutPolarAxis } from '../../src/providers/coordinate/polar/axis';
+import type { PolarCoordinateFrame } from '../../src/providers';
+import { assembleAxisLayout, buildPolarFixedRadiusCurve } from '../../src/providers';
+import { buildPolarAxisGeometry } from '../../src/providers/coordinate/polar/axis';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
+const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotLowerOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+const opts: PlotLowerOptions = { layout: { width: 480, height: 300 } };
 
 const isPath = (child: IRChild): child is IRPath => child.type === 'path';
 
@@ -113,12 +113,22 @@ const fakePolarRoleCapability = (scale: PositionScale): Required<CoordinateFrame
 });
 
 type PolarGuideInput = {
-  guideContext: PolarGuideContext;
+  guideContext: Pick<CoordinateAxisLayoutContext, 'textMeasurer' | 'fontSize'> & {
+    angularTicks: TickSet;
+    radialTicks: TickSet;
+  };
   frame: PolarCoordinateFrame;
 };
 
 const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
-  const layout = layoutPolarAxis(guide, input.guideContext, input.frame);
+  const isAngular = guide.dimension === 'x';
+  const layout = assembleAxisLayout(
+    guide,
+    isAngular ? input.guideContext.angularTicks : input.guideContext.radialTicks,
+    isAngular ? input.frame.roles.x.scale : input.frame.roles.y.scale,
+    buildPolarAxisGeometry(guide, input.frame),
+    input.guideContext,
+  );
   const gridLayers = emitCoordinateGridLayers(
     input.frame,
     {
@@ -607,6 +617,33 @@ describe('离散角向的径向轴投影与原生 edge/offset 放置', () => {
 });
 
 describe('lowerGuide 极坐标单元测试', () => {
+  it('角轴标题按各标签自身的法向预留宽度，标签只测量一次', () => {
+    const input = createPolarGuideContext({ angularTicks: { values: [0, 90], labels: ['Wide', 'Short'] } });
+    const measured: Array<unknown> = [];
+    const { axisLayer } = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: { length: 4 },
+        tickLabels: { gap: 3, layout: false },
+        title: { text: 'Theta', placement: 0.5, padding: 2 },
+      },
+      {
+        ...input,
+        guideContext: {
+          ...input.guideContext,
+          textMeasurer: ({ text }) => {
+            measured.push(text);
+            return { width: text === 'Wide' ? 40 : 10, height: 10 };
+          },
+        },
+      },
+    );
+    expect(measured).toEqual(['Wide', 'Short', 'Theta']);
+    // 标题在 90°，0° 的宽标签决定外延，不能按标题自己的法向只计算标签高度
+    expect((nodeByText(axisLayer, 'Theta').position as [number, number])[1]).toBeCloseTo(100 + 80 + 4 + 3 + 40 + 2 + 5);
+  });
+
   it('极坐标角度轴标题放置沿角度范围采样，且 axis 朝向沿圆弧切线', () => {
     const context = createPolarGuideContext({ angularTicks: { values: [], labels: [] } });
     const atEnd = nodeByText(

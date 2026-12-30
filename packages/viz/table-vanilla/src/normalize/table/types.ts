@@ -7,7 +7,7 @@ import type {
   IRTable,
   ManualTableOptions,
   PreparedTableData,
-  TablesLoweringOptions,
+  TableLowerOptions,
 } from '@retikz/table';
 
 /** 无框架表格作者输入变体枚举 */
@@ -61,7 +61,7 @@ export type InputTableEmbed = InputTableData &
     /** 表格作者输入或已构造的顶层表格 IR；作者输入会在下沉前自动归一化 */
     table: InputTable | IRTable;
     /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
-    lowerOptions?: TablesLoweringOptions;
+    lowerOptions?: TableLowerOptions;
     /** 单元格内嵌 Tier 2 内容所需的额外组合定义 */
     composites?: ReadonlyArray<AnyCompositeDefinition>;
   }>;

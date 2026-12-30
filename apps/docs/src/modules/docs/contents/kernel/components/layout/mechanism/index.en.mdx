@@ -87,7 +87,7 @@ Read the following figure from top to bottom in override order. ThemeProvider su
 
 <ComponentPreview files="layout-theme-overlays" mode="simple" type="illustration" />
 
-In the final theme, `name: 'clean'` comes from Provider, while `mode: 'light'` comes from Layout. If the input scene supplies a theme, it overrides Provider first, before Layout applies its own overrides. Merging runs through <ApiSourceLink label="mergeThemes" path="packages/kernel/core/src/resolve/theme.ts" startLine={127}>`mergeThemes`</ApiSourceLink>, writing only supplied fields at each layer; nested ThemeProviders reuse this rule.
+In the final theme, `name: 'clean'` comes from Provider, while `mode: 'light'` comes from Layout. If the input scene supplies a theme, it overrides Provider first, before Layout applies its own overrides. Merging runs through <ApiSourceLink label="mergeThemes" path="packages/kernel/core/src/resolve/theme.ts" startLine={123}>`mergeThemes`</ApiSourceLink>, writing only supplied fields at each layer; nested ThemeProviders reuse this rule.
 
 Merging a theme and styling the host container are separate concerns. `theme` carries both global abstract tokens (`tokens` / `dark`) and scene-wide primitive defaults (`defaults`), merged recursively across `ThemeProvider`, `ir.theme`, and `<Layout theme>`, whereas host `style` targets page CSS on the outer SVG or Canvas:
 

@@ -9,13 +9,13 @@ import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard';
 import { blockInputEmbedAdapter } from '@retikz/standard-vanilla/block';
 import { createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type {
-  BlockFieldOptions,
-  BlockHeaderOptions,
-  BlockOptions,
+  InputBlockFieldConfig,
+  InputBlockHeaderConfig,
+  InputBlockConfig,
   BlockPart,
-  BlockRegionOptions,
-  BlockSectionOptions,
-  BlockTextOptions,
+  InputBlockRegionConfig,
+  InputBlockSectionConfig,
+  InputBlockTextConfig,
 } from '@retikz/standard/block';
 import { isValidElement } from 'react';
 import type { FC, ReactNode } from 'react';
@@ -28,38 +28,38 @@ type WithChildren<TOptions> = WithReactItemKey<Omit<TOptions, 'children'>> & { c
 
 /**
  * 卡片外壳组件 `Block` 的属性配置
- * @description 继承 `@retikz/standard/block` 的 `BlockOptions`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`
+ * @description 继承 `@retikz/standard/block` 的 `InputBlockConfig`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`
  */
-export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
+export type BlockProps = WithChildren<InputBlockConfig<ReactNode>>;
 
 /**
  * 卡片头部区域组件 `BlockHeader` 的属性配置
- * @description 继承 `@retikz/standard/block` 的 `BlockHeaderOptions`；除中间纵向排布的 React `children` 外，可通过 `prefix` 与 `suffix` 传入单个绘图元素作为前后缀装饰
+ * @description 继承 `@retikz/standard/block` 的 `InputBlockHeaderConfig`；除中间纵向排布的 React `children` 外，可通过 `prefix` 与 `suffix` 传入单个绘图元素作为前后缀装饰
  */
-export type BlockHeaderProps = WithChildren<BlockHeaderOptions<ReactNode>>;
+export type BlockHeaderProps = WithChildren<InputBlockHeaderConfig<ReactNode>>;
 
 /**
  * 卡片分区组件 `BlockSection` 及各预设分区组件共用的属性配置
- * @description 继承 `@retikz/standard/block` 的 `BlockSectionOptions`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`
+ * @description 继承 `@retikz/standard/block` 的 `InputBlockSectionConfig`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`
  */
-export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
+export type BlockSectionProps = WithChildren<InputBlockSectionConfig<ReactNode>>;
 
 /**
  * 键值字段行组件 `BlockField` 的属性配置
- * @description 直接对应 `@retikz/standard/block` 的 `BlockFieldOptions`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
+ * @description 直接对应 `@retikz/standard/block` 的 `InputBlockFieldConfig`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
  */
-export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
+export type BlockFieldProps = WithReactItemKey<InputBlockFieldConfig>;
 
 /**
  * 主标题组件 `BlockTitle` 与辅助说明组件 `BlockDescription` 共用的属性配置
- * @description 继承 `@retikz/standard/block` 的 `BlockTextOptions`；正文内容既可通过 `text` 属性传入（支持富文本块），也可直接作为字符串 `children` 书写，两者互斥
+ * @description 继承 `@retikz/standard/block` 的 `InputBlockTextConfig`；正文内容既可通过 `text` 属性传入（支持富文本块），也可直接作为字符串 `children` 书写，两者互斥
  */
-export type BlockTextProps = Omit<BlockTextOptions, 'text' | 'key'> &
+export type BlockTextProps = Omit<InputBlockTextConfig, 'text' | 'key'> &
   ReactItemKeyProps &
   (
     | {
         /** 标题或说明文本内容（支持富文本块），与 `children` 互斥 */
-        text: BlockTextOptions['text'];
+        text: InputBlockTextConfig['text'];
         children?: never;
       }
     | {
@@ -117,16 +117,16 @@ export const BlockHeader = (props: BlockHeaderProps) => builders.blockHeader(con
 
 /**
  * 卡片主体内容区域组件，对应 `@retikz/standard/block` 的 `blockContent` 部件
- * @description 按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置
+ * @description 按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `InputBlockRegionConfig` 中的外观与弹性布局配置
  */
-export const BlockContent = (props: WithChildren<BlockRegionOptions<ReactNode>>) =>
+export const BlockContent = (props: WithChildren<InputBlockRegionConfig<ReactNode>>) =>
   builders.blockContent(convertRegionProps(props));
 
 /**
  * 卡片底部区域组件，对应 `@retikz/standard/block` 的 `blockFooter` 部件
- * @description 默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置
+ * @description 默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `InputBlockRegionConfig` 中的外观与弹性布局配置
  */
-export const BlockFooter = (props: WithChildren<BlockRegionOptions<ReactNode>>) =>
+export const BlockFooter = (props: WithChildren<InputBlockRegionConfig<ReactNode>>) =>
   builders.blockFooter(convertRegionProps(props));
 
 /**

@@ -9,7 +9,7 @@ import type {
   CompositeOutputContext,
   CompositeLayout,
   CompositeRuntimeInputContext,
-  IRComposite,
+  CompositeContext,
   IRScopeProperties,
 } from '@retikz/core';
 import {
@@ -17,16 +17,22 @@ import {
   captureCompositeInputScope,
   createContractViolationError,
   measureTextBlock,
+  readOwnCompositeDefaults,
   resolveScopeInheritance,
   selectCompositeInputScope,
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 
-import type { ContextEnvironment, LayoutDependencyRecorder, LayoutInstance, ProvidedInputs } from '../../runtime';
+import type {
+  CompositeEntry,
+  ContextEnvironment,
+  LayoutDependencyRecorder,
+  LayoutInstance,
+  ProvidedInputs,
+} from '../../runtime';
 import { readBinding } from '../../runtime';
-import { isInheritanceEqual } from '../../shared';
-import { attachCompileWarningPublishHook } from '../../shared';
+import { attachCompileWarningPublishHook, isInheritanceEqual } from '../../shared';
 import type { SubtreeCompileFrame } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
 import { createCompositeBoundChild, createCompositeScopeChild, readCompositeChild } from './handle';
@@ -34,10 +40,8 @@ import { createChildQueries } from './measurement';
 import type { CompositeProbeContext } from './probe';
 
 /** 回调基础只读访问器的初始化参数 */
-type CallbackPropertiesInit = {
+type CallbackPropertiesInit = Pick<CompositeContext, 'theme' | 'defaults' | 'classes' | 'compositeDefaults'> & {
   check: () => void;
-  theme: CompositeStructureContext['theme'];
-  defaults: CompositeStructureContext['defaults'];
   input: CompositeRuntimeInputContext['runtimeInput'];
 };
 
@@ -52,6 +56,8 @@ class CallbackProperties {
   protected readonly checkActive: () => void;
   #theme: CompositeStructureContext['theme'];
   #defaults: CompositeStructureContext['defaults'];
+  #classes: CallbackPropertiesInit['classes'];
+  #compositeDefaults: CallbackPropertiesInit['compositeDefaults'];
   #input: CompositeRuntimeInputContext['runtimeInput'];
 
   get theme() {
@@ -64,6 +70,16 @@ class CallbackProperties {
     return this.#defaults;
   }
 
+  get classes() {
+    this.checkActive();
+    return this.#classes;
+  }
+
+  get compositeDefaults() {
+    this.checkActive();
+    return this.#compositeDefaults;
+  }
+
   get runtimeInput() {
     this.checkActive();
     return this.#input;
@@ -73,6 +89,8 @@ class CallbackProperties {
     this.checkActive = init.check;
     this.#theme = init.theme;
     this.#defaults = init.defaults;
+    this.#classes = init.classes;
+    this.#compositeDefaults = init.compositeDefaults;
     this.#input = init.input;
   }
 }
@@ -110,7 +128,7 @@ export type CompositeCallbackContextOptions = {
 
 /** 装配一次 Composite 作者回调的环境，派生作用域共享句柄与探测序号 */
 export const createCompositeCallbackContext = (
-  child: IRComposite,
+  callable: CompositeEntry,
   frame: Pick<SubtreeCompileFrame, 'context'>,
   probeContext: CompositeProbeContext,
   instance: LayoutInstance,
@@ -118,6 +136,7 @@ export const createCompositeCallbackContext = (
 ) => {
   const { irPath: compositeIrPath, phase, selection, canPatch = false, recorder } = options;
   const { runtime } = probeContext;
+  const { source: child, classes, selfKey } = callable;
   // 每次作者回调都有独立凭据，各轮只共享声明地址，不能把旧放置权带进预检
   const owner: typeof probeContext.owner =
     phase === 'output' ? probeContext.owner : { label: probeContext.owner.label };
@@ -217,18 +236,21 @@ export const createCompositeCallbackContext = (
   type View = CompositeLayoutContext | CompositeStructureContext | CompositeOutputContext;
   const createLayoutContext = (
     inheritance = frame.context.inheritance,
-    scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults'>> = [],
+    scopes: ReadonlyArray<Pick<IRScopeProperties, 'defaults' | 'class'>> = [],
   ): View => {
-    const withScope = ({ defaults }: Pick<IRScopeProperties, 'defaults'>): View => {
+    const withScope = ({ defaults, class: classValue }: Pick<IRScopeProperties, 'defaults' | 'class'>): View => {
       check();
-      if (defaults === undefined) return view;
-      const override = { defaults };
-      return createLayoutContext(resolveScopeInheritance(override, inheritance), [...scopes, override]);
+      if (defaults === undefined && classValue === undefined) return view;
+      const override = { defaults, class: classValue };
+      const next = resolveScopeInheritance(
+        override,
+        inheritance,
+        runtime.env.registries.compositeRegistry,
+        compositeIrPath,
+      );
+      return createLayoutContext(next, [...scopes, override]);
     };
-    const common: Omit<
-      CompositeStructureContext,
-      'getOrCreateChild' | 'theme' | 'defaults' | 'runtimeInput' | 'withScope'
-    > = {
+    const common: Omit<CompositeStructureContext, keyof CallbackProperties | 'getOrCreateChild' | 'withScope'> = {
       selectSourceChild: runtimeInputContext.selectSourceChild,
       transferChild: runtimeInputContext.transferChild,
       bindChild: runtimeInputContext.bindChild,
@@ -319,12 +341,18 @@ export const createCompositeCallbackContext = (
       return handle;
     };
     const input = sourceInputs.bindings.find(binding => binding.path.length === 0)?.input;
-    const properties = () =>
-      new CallbackProperties({ check, theme: inheritance.theme, defaults: inheritance.defaults, input });
+    const properties: CallbackPropertiesInit = {
+      check,
+      theme: inheritance.theme,
+      defaults: inheritance.defaults,
+      classes,
+      compositeDefaults: readOwnCompositeDefaults(inheritance.defaults.composites, selfKey),
+      input,
+    };
     type SharedKeys = keyof typeof common | keyof NonNullable<typeof queries>['read'];
     let view: View;
     if (phase === 'structure')
-      view = Object.assign(properties(), common, {
+      view = Object.assign(new CallbackProperties(properties), common, {
         getOrCreateChild,
         withScope: withScope as CompositeStructureContext['withScope'],
       });
@@ -350,10 +378,7 @@ export const createCompositeCallbackContext = (
       };
       view = Object.assign(
         new OutputProperties({
-          check,
-          theme: inheritance.theme,
-          defaults: inheritance.defaults,
-          input,
+          ...properties,
           patch: canPatch,
           capture: runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
         }),
@@ -402,7 +427,7 @@ export const createCompositeCallbackContext = (
           return raiseLayoutChildFailure(runtime.state.composite.failures, owner, failure);
         },
       };
-      view = Object.assign(properties(), common, queries!.read, layout);
+      view = Object.assign(new CallbackProperties(properties), common, queries!.read, layout);
     }
     return view;
   };

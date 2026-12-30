@@ -30,7 +30,7 @@ import { StandardBlockType } from '../constants';
 import { CodeEntitySchema } from './schema';
 import type {
   CodeEntityKind,
-  CodeEntityOptions,
+  InputCodeEntityConfig,
   FunctionBodyField,
   FunctionBodyItem,
   FunctionBodySection,
@@ -463,7 +463,7 @@ export const codeEntityProviderContribution: CoreProviderContribution = {
  * @returns 完整的 `objectBlock` IR 节点
  */
 export const createObjectBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.ObjectBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.ObjectBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.ObjectBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -476,7 +476,7 @@ export const createObjectBlock = (
  * @returns 完整的 `typeBlock` IR 节点
  */
 export const createTypeBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.TypeBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.TypeBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.TypeBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -489,7 +489,7 @@ export const createTypeBlock = (
  * @returns 完整的 `classBlock` IR 节点
  */
 export const createClassBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.ClassBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.ClassBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.ClassBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -502,7 +502,7 @@ export const createClassBlock = (
  * @returns 完整的 `instanceBlock` IR 节点
  */
 export const createInstanceBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.InstanceBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.InstanceBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.InstanceBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -515,7 +515,7 @@ export const createInstanceBlock = (
  * @returns 完整的 `functionBlock` IR 节点
  */
 export const createFunctionBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.FunctionBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.FunctionBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.FunctionBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -528,7 +528,7 @@ export const createFunctionBlock = (
  * @returns 完整的 `logicBlock` IR 节点
  */
 export const createLogicBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.LogicBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.LogicBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.LogicBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -541,7 +541,7 @@ export const createLogicBlock = (
  * @returns 完整的 `packageBlock` IR 节点
  */
 export const createPackageBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.PackageBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.PackageBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.PackageBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,
@@ -554,7 +554,7 @@ export const createPackageBlock = (
  * @returns 完整的 `moduleBlock` IR 节点
  */
 export const createModuleBlock = (
-  options: CodeEntityOptions<typeof StandardBlockType.ModuleBlock>,
+  options: InputCodeEntityConfig<typeof StandardBlockType.ModuleBlock>,
 ): Extract<IRCodeEntity, { type: typeof StandardBlockType.ModuleBlock }> => ({
   ...options,
   namespace: STANDARD_NAMESPACE,

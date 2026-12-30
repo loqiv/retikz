@@ -11,7 +11,14 @@ import type {
   ScenePrimitive,
   Transform,
 } from '@retikz/core';
-import { layoutPath, compilePath, createPathTargetResolver, resolvePathAnimations, resolvePath } from '@retikz/core';
+import {
+  compilePath,
+  createPathTargetResolver,
+  hasClassPathChannelColor,
+  layoutPath,
+  resolvePath,
+  resolvePathAnimations,
+} from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
@@ -171,6 +178,7 @@ export const measuredPath = (runtime: CompileRuntime, pending: PendingPathEmissi
   const { input } = entry;
   if (
     isJsonStructurallyEqual(input.scopeChain, pending.scopeChain) &&
+    hasClassPathChannelColor(input.scopeDefaults.path) === hasClassPathChannelColor(pending.scopeDefaults.path) &&
     isJsonStructurallyEqual(input.scopeDefaults, pending.scopeDefaults) &&
     isJsonStructurallyEqual(input.theme, pending.theme) &&
     isJsonStructurallyEqual(input.irPath, pending.irPath) &&

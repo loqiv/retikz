@@ -34,6 +34,8 @@ export type CompositeBinding =
       source: IRComposite;
       /** 组件定义声明的完整 IR schema */
       schema: ZodType;
+      /** 同一定义声明的可选视觉覆写校验器 */
+      defaultsSchema?: ZodType;
       /** 已擦除类型的结构声明回调 */
       prepare: (composite: unknown, context: CompositeStructureContext, memo?: object) => unknown;
       /** 已擦除类型的按需布局回调 */

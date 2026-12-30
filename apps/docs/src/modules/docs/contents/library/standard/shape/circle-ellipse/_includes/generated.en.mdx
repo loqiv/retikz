@@ -10,14 +10,14 @@
 
 | Member            | Type                                       | Default | Description                                                                                                                                                                  |
 | ----------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputCircle['animations']`                | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`     | `CircleOptions['animations']`              | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `closed?`         | `"chord" \| "open" \| "sector"`            | —       | Closure of a partial outline: open, chord, or sector.                                                                                                                        |
 | `cornerRadius?`   | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.                        |
 | `endAngle?`       | `number`                                   | —       | End angle in degrees.                                                                                                                                                        |
 | `id?`             | `string`                                   | —       | Explicit path identity                                                                                                                                                       |
-| `label?`          | `InputCircle['label']`                     | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`          | `InputCircle['marks']`                     | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`          | `CircleOptions['label']`                   | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`          | `CircleOptions['marks']`                   | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`           | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `onClick?`        | `HydrationHandler`                         | —       | Click on this element (DOM `click`)                                                                                                                                          |
 | `onDoubleClick?`  | `HydrationHandler`                         | —       | Double-click on this element (DOM `dblclick`)                                                                                                                                |
@@ -31,7 +31,7 @@
 | `rotate?`         | `number`                                   | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                                        |
 | `scale?`          | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
 | `startAngle?`     | `number`                                   | —       | Start angle in degrees.                                                                                                                                                      |
-| `style?`          | `InputCircle['style']`                     | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`          | `CircleOptions['style']`                   | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `sweepAngle?`     | `number`                                   | —       | Signed sweep in degrees; supply exactly two angle fields.                                                                                                                    |
 | `zIndex?`         | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
@@ -118,7 +118,7 @@ export declare const Circle: {
   (props: CircleProps, context?: any): React.ReactNode;
 };
 
-export type CircleProps = InputCircle &
+export type CircleProps = CircleOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -136,14 +136,14 @@ export type CircleProps = InputCircle &
 
 | Member            | Type                                       | Default | Description                                                                                                                                                                  |
 | ----------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputEllipse['animations']`               | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`     | `EllipseOptions['animations']`             | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `closed?`         | `"chord" \| "open" \| "sector"`            | —       | Closure of a partial outline: open, chord, or sector.                                                                                                                        |
 | `cornerRadius?`   | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.                        |
 | `endAngle?`       | `number`                                   | —       | End angle in degrees.                                                                                                                                                        |
 | `id?`             | `string`                                   | —       | Explicit path identity                                                                                                                                                       |
-| `label?`          | `InputEllipse['label']`                    | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`          | `InputEllipse['marks']`                    | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`          | `EllipseOptions['label']`                  | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`          | `EllipseOptions['marks']`                  | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`           | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `onClick?`        | `HydrationHandler`                         | —       | Click on this element (DOM `click`)                                                                                                                                          |
 | `onDoubleClick?`  | `HydrationHandler`                         | —       | Double-click on this element (DOM `dblclick`)                                                                                                                                |
@@ -157,7 +157,7 @@ export type CircleProps = InputCircle &
 | `rotate?`         | `number`                                   | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                                        |
 | `scale?`          | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
 | `startAngle?`     | `number`                                   | —       | Start angle in degrees.                                                                                                                                                      |
-| `style?`          | `InputEllipse['style']`                    | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`          | `EllipseOptions['style']`                  | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `sweepAngle?`     | `number`                                   | —       | Signed sweep in degrees; supply exactly two angle fields.                                                                                                                    |
 | `zIndex?`         | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
@@ -230,7 +230,7 @@ export declare const Ellipse: {
   (props: EllipseProps, context?: any): React.ReactNode;
 };
 
-export type EllipseProps = InputEllipse &
+export type EllipseProps = EllipseOptions &
   HydrationEventProps & {
     id?: string;
   };
@@ -242,7 +242,7 @@ export type EllipseProps = InputEllipse &
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputCircle"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={14}>InputCircle</ApiSourceLink>
+#### <ApiSourceLink label={"CircleOptions"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={14}>CircleOptions</ApiSourceLink>
 
 **Common members**
 
@@ -250,19 +250,19 @@ export type EllipseProps = InputEllipse &
 
 | Member          | Type                                       | Default | Description                                                                                                                                                                  |
 | --------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`   | `InputCircle["animations"]`                | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`   | `CircleOptions["animations"]`              | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `closed?`       | `"chord" \| "open" \| "sector"`            | —       | Closure of a partial outline: open, chord, or sector.                                                                                                                        |
 | `cornerRadius?` | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.                        |
 | `endAngle?`     | `number`                                   | —       | End angle in degrees.                                                                                                                                                        |
 | `id?`           | `string`                                   | —       | Optional stable id used as a reference target for the Scene primitive emitted by this drawable element.                                                                      |
-| `label?`        | `InputCircle["label"]`                     | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`        | `InputCircle["marks"]`                     | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`        | `CircleOptions["label"]`                   | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`        | `CircleOptions["marks"]`                   | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`         | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `rotate?`       | `number`                                   | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                                        |
 | `scale?`        | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
 | `startAngle?`   | `number`                                   | —       | Start angle in degrees.                                                                                                                                                      |
-| `style?`        | `InputCircle["style"]`                     | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`        | `CircleOptions["style"]`                   | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `sweepAngle?`   | `number`                                   | —       | Signed sweep in degrees; supply exactly two angle fields.                                                                                                                    |
 | `zIndex?`       | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
@@ -345,14 +345,14 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputCircle = InputShape<IRCircle>;
+export type CircleOptions = ShapeOptions<IRCircle>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputEllipse"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={14}>InputEllipse</ApiSourceLink>
+#### <ApiSourceLink label={"EllipseOptions"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={14}>EllipseOptions</ApiSourceLink>
 
 **Common members**
 
@@ -360,19 +360,19 @@ export type InputCircle = InputShape<IRCircle>;
 
 | Member          | Type                                       | Default | Description                                                                                                                                                                  |
 | --------------- | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`   | `InputEllipse["animations"]`               | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
+| `animations?`   | `EllipseOptions["animations"]`             | —       | Declarative timeline animation tracks carried verbatim into the emitted Scene primitive(s). They do not affect layout or bounding boxes and are not inherited across scopes. |
 | `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —       | Endpoint arrows responsible for path shortening.                                                                                                                             |
 | `closed?`       | `"chord" \| "open" \| "sector"`            | —       | Closure of a partial outline: open, chord, or sector.                                                                                                                        |
 | `cornerRadius?` | `number`                                   | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.                        |
 | `endAngle?`     | `number`                                   | —       | End angle in degrees.                                                                                                                                                        |
 | `id?`           | `string`                                   | —       | Optional stable id used as a reference target for the Scene primitive emitted by this drawable element.                                                                      |
-| `label?`        | `InputEllipse["label"]`                    | —       | Host label attached to this path-like relation.                                                                                                                              |
-| `marks?`        | `InputEllipse["marks"]`                    | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
+| `label?`        | `EllipseOptions["label"]`                  | —       | Host label attached to this path-like relation.                                                                                                                              |
+| `marks?`        | `EllipseOptions["marks"]`                  | —       | Marks placed along the path at normalized positions; direction follows the path tangent.                                                                                     |
 | `meta?`         | `Record<string, JsonValue>`                | —       | Opaque JSON metadata carried by this drawable element. Preserved into emitted Scene primitives and ignored by the compiler.                                                  |
 | `rotate?`       | `number`                                   | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                                        |
 | `scale?`        | `number \| { x: number; y: number; }`      | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                                             |
 | `startAngle?`   | `number`                                   | —       | Start angle in degrees.                                                                                                                                                      |
-| `style?`        | `InputEllipse["style"]`                    | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
+| `style?`        | `EllipseOptions["style"]`                  | —       | Path visual overrides; fields independently override inherited defaults.                                                                                                     |
 | `sweepAngle?`   | `number`                                   | —       | Signed sweep in degrees; supply exactly two angle fields.                                                                                                                    |
 | `zIndex?`       | `number`                                   | —       | Explicit stacking order among sibling IR children. Higher draws on top. Omitted = 0 = source order. Sorting is stable within the same parent group.                          |
 
@@ -441,7 +441,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputEllipse = InputShape<IREllipse>;
+export type EllipseOptions = ShapeOptions<IREllipse>;
 ```
 
 </DocTab>
@@ -451,13 +451,13 @@ export type InputEllipse = InputShape<IREllipse>;
 #### <ApiSourceLink label={"circleInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/circle.ts"} startLine={20}>circleInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const circleInputEmbedAdapter: InputEmbedAdapter<InputCircle & { id?: string }>;
+export declare const circleInputEmbedAdapter: InputEmbedAdapter<CircleOptions & { id?: string }>;
 ```
 
 #### <ApiSourceLink label={"ellipseInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/ellipse.ts"} startLine={20}>ellipseInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const ellipseInputEmbedAdapter: InputEmbedAdapter<InputEllipse & { id?: string }>;
+export declare const ellipseInputEmbedAdapter: InputEmbedAdapter<EllipseOptions & { id?: string }>;
 ```
 
 **Persistent configuration**
@@ -736,10 +736,10 @@ export const ellipseProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature            | Description |
-| ---------- | ------- | --------------------------- | ----------- |
-| Parameters | `input` | `ShapeProperties<IRCircle>` | —           |
-| Returns    | —       | `IRCircle`                  | —           |
+| Category   | Name    | Type / signature             | Description |
+| ---------- | ------- | ---------------------------- | ----------- |
+| Parameters | `input` | `InputShapeConfig<IRCircle>` | —           |
+| Returns    | —       | `IRCircle`                   | —           |
 
 </ApiTable>
 
@@ -748,7 +748,7 @@ export const ellipseProvider: CoreDependencyProvider = Object.freeze({
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircle;
+export declare const createCircle: (input: InputShapeConfig<IRCircle>) => IRCircle;
 ```
 
 </DocTab>
@@ -763,10 +763,10 @@ export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircl
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature             | Description |
-| ---------- | ------- | ---------------------------- | ----------- |
-| Parameters | `input` | `ShapeProperties<IREllipse>` | —           |
-| Returns    | —       | `IREllipse`                  | —           |
+| Category   | Name    | Type / signature              | Description |
+| ---------- | ------- | ----------------------------- | ----------- |
+| Parameters | `input` | `InputShapeConfig<IREllipse>` | —           |
+| Returns    | —       | `IREllipse`                   | —           |
 
 </ApiTable>
 
@@ -775,7 +775,7 @@ export declare const createCircle: (input: ShapeProperties<IRCircle>) => IRCircl
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createEllipse: (input: ShapeProperties<IREllipse>) => IREllipse;
+export declare const createEllipse: (input: InputShapeConfig<IREllipse>) => IREllipse;
 ```
 
 </DocTab>
