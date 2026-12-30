@@ -20,8 +20,9 @@ description: 使用 @retikz/foundation 的编译期类型工具、内置基础 Z
 | <ApiSourceLink label="WithOptionalProperties" path="packages/kernel/foundation/src/types.ts" startLine={43}>`WithOptionalProperties<T, TKey>`</ApiSourceLink> | 只把指定字段放宽为可选（对判别联合逐分支分配，保留各分支专有字段），避免整对象变成 `Partial<T>`                              |
 | <ApiSourceLink label="RequireExactlyOne" path="packages/kernel/foundation/src/types.ts" startLine={51}>`RequireExactlyOne<T>`</ApiSourceLink>                 | 候选字段中必须且只能传一个，其余自动置为 `never`（公共字段用交叉类型叠加）                                                   |
 | <ApiSourceLink label="NonEmptyReadonlyArray" path="packages/kernel/foundation/src/types.ts" startLine={59}>`NonEmptyReadonlyArray<T>`</ApiSourceLink>         | 至少含一个元素的只读元组 `readonly [T, ...Array<T>]`                                                                         |
-| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={62}>`PropertyPath`</ApiSourceLink>                              | 相对根对象的路径 `ReadonlyArray<string \| number>`（配合[属性路径工具](/kernel/packages/foundation/utilities#属性路径工具)） |
-| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={68}>`Awaitable<T>`</ApiSourceLink>                                 | 表示直接返回的值或解析为该值的 Promise：`T \| Promise<T>`                                                                    |
+| <ApiSourceLink label="DeepReadonly" path="packages/kernel/foundation/src/types.ts" startLine={65}>`DeepReadonly<T>`</ApiSourceLink>                           | 递归将对象、数组与元组收窄为只读，保留原始值与函数不变                                                                       |
+| <ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={80}>`PropertyPath`</ApiSourceLink>                              | 相对根对象的路径 `ReadonlyArray<string \| number>`（配合[属性路径工具](/kernel/packages/foundation/utilities#属性路径工具)） |
+| <ApiSourceLink label="Awaitable" path="packages/kernel/foundation/src/types.ts" startLine={86}>`Awaitable<T>`</ApiSourceLink>                                 | 表示直接返回的值或解析为该值的 Promise：`T \| Promise<T>`                                                                    |
 
 ### 常见用法示例
 

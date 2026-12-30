@@ -99,7 +99,7 @@ isJsonStructurallyEqual({ value: 0 }, { value: -0 }); // false
 
 ## 属性路径工具
 
-在编译诊断、增量变更追踪和声明定位里，常需要用结构化数组（<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={62}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`）来表示对象树里的位置——字符串段对应对象属性，数字段对应数组下标。用字符串拼接路径容易混淆 `"0"` 与 `0`，也无法稳定按祖先/后代排序。
+在编译诊断、增量变更追踪和声明定位里，常需要用结构化数组（<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={80}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`）来表示对象树里的位置——字符串段对应对象属性，数字段对应数组下标。用字符串拼接路径容易混淆 `"0"` 与 `0`，也无法稳定按祖先/后代排序。
 
 Foundation 提供 6 个配套纯函数：
 
@@ -194,8 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 在服务端、Node 基准测试或纯计算阶段，无法读取浏览器的 DOM 与计算样式。如果你需要解析颜色通道，或者把半透明前景色按权重预合成到白底/暗底上得到确定的不透明色值，可以使用这一组静态颜色原子：
 
-- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={288}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={30}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
-- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={329}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
+- **解析颜色通道**（<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={331}>`parseStaticCssColor(input)`</ApiSourceLink>）：将静态 CSS 颜色解析为归一化的 <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={30}>`ParsedCssColor`</ApiSourceLink>（`{ r, g, b, a }`，各通道均在 `0..1`）；不支持或格式错误时返回 `null`。
+- **不透明预合成**（<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={372}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>）：按闭区间 `0..1` 的权重，把静态前景色预合成到**必须完全不透明**的静态底色上，返回小写六位 `#rrggbb`。
 
 ### 支持的语法子集
 
@@ -204,7 +204,7 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 - CSS 标准命名颜色（见下方目录）与 `transparent`
 - 十六进制：`#rgb`、`#rgba`、`#rrggbb`、`#rrggbbaa`
 - 逗号分隔旧语法：`rgb`/`rgba(r, g, b[, a])`、`hsl`/`hsla(h, s%, l%[, a])`（按 CSS Color 4 互为别名；RGB 三通道须同为数值或同为百分比）
-- 空格分隔现代语法：`rgb`/`rgba(r g b [/ a])`、`hsl`/`hsla(h s% l% [/ a])`、`oklch(L C H [/ a])`（色相支持无单位、`deg`、`grad`、`rad`、`turn`，`oklch` 的色相允许 `none` 并经 sRGB 色域夹紧）
+- 空格分隔现代语法：`rgb`/`rgba(r g b [/ a])`、`hsl`/`hsla(h s l [/ a])`、`oklch(L C H [/ a])`（对齐 CSS Color 4：`rgb` 支持数值与百分比混用、`hsl` 的饱和度与亮度支持无单位数值或百分比、色相支持无单位/`deg`/`grad`/`rad`/`turn`，各通道与透明度均支持 `none`；`oklch` 经 sRGB 色域夹紧）
 
 依赖宿主环境的 `currentColor`、`var(--token)`、系统色与 `color(display-p3 ...)` 等动态或广色域写法**一律不猜测、不兜底**：`parseStaticCssColor` 返回 `null`，`compositeOpaqueColor` 抛出 `RetikzFoundationError`（错误码 `FOUNDATION_COLOR_ERROR`，`details` 标明失败的是 `foreground`、`backdrop` 还是 `weight`）。
 

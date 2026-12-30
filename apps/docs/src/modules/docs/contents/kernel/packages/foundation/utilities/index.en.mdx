@@ -99,7 +99,7 @@ isJsonStructurallyEqual({ value: 0 }, { value: -0 }); // false
 
 ## Property path utilities
 
-Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={62}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
+Diagnostics, incremental change tracking, and provenance locators address nested data using structured arrays (<ApiSourceLink label="PropertyPath" path="packages/kernel/foundation/src/types.ts" startLine={80}>`PropertyPath`</ApiSourceLink> = `ReadonlyArray<string | number>`), where strings name object properties and numbers name array indices. Unlike concatenated strings, structured paths never confuse `"0"` with `0` and sort cleanly by ancestor order.
 
 Foundation exports six pure helpers for working with `PropertyPath`:
 
@@ -194,8 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={288}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={30}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
-- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={329}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={331}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={30}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={372}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
 
 ### Supported syntax subset
 
@@ -204,7 +204,7 @@ In server builds, Node benchmarks, or pure compilation passes, there is no brows
 - Standard CSS named colors (listed in the catalog below) and `transparent`
 - Hexadecimal notation: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`
 - Legacy comma-separated functions: `rgb`/`rgba(r, g, b[, a])`, `hsl`/`hsla(h, s%, l%[, a])` (CSS Color 4 aliases; all three RGB channels must use either numbers or percentages consistently)
-- Modern space-separated functions: `rgb`/`rgba(r g b [/ a])`, `hsl`/`hsla(h s% l% [/ a])`, and `oklch(L C H [/ a])` (hue supports unitless degrees, `deg`, `grad`, `rad`, and `turn`; `oklch` also accepts `none` for hue and clamps to sRGB)
+- Modern space-separated functions: `rgb`/`rgba(r g b [/ a])`, `hsl`/`hsla(h s l [/ a])`, and `oklch(L C H [/ a])` (aligned with CSS Color 4: `rgb` allows mixing numbers and percentages, `hsl` saturation/lightness accept unitless numbers or percentages, hue supports unitless degrees/`deg`/`grad`/`rad`/`turn`, channels and alpha accept `none`; `oklch` clamps to sRGB)
 
 Host-dependent colors—`currentColor`, `var(--token)`, system colors, and wide-gamut `color(display-p3 ...)`—are **never guessed or approximated**: `parseStaticCssColor` returns `null`, and `compositeOpaqueColor` throws `RetikzFoundationError` (`FOUNDATION_COLOR_ERROR`, with `details` identifying whether `foreground`, `backdrop`, or `weight` failed).
 

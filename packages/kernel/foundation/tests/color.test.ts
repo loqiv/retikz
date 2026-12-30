@@ -71,6 +71,24 @@ describe('parseStaticCssColor', () => {
     expect(parseStaticCssColor('oklch(60%, 0, 0)')).toBeNull();
     expect(parseStaticCssColor('rgb(255, 50%, 0)')).toBeNull();
     expect(parseStaticCssColor('rgb(255, none, 0)')).toBeNull();
+    expect(parseStaticCssColor('hsl(0, 50, 50%)')).toBeNull();
+  });
+
+  it('支持 CSS Color 4 现代空格语法的混用单位、无单位 HSL 与 none 分量', () => {
+    expect(parseStaticCssColor('rgb(255 50% 0)')).toEqual({ r: 1, g: 0.5, b: 0, a: 1 });
+    expect(parseStaticCssColor('rgb(1 2% 3)')).toEqual({ r: 1 / 255, g: 0.02, b: 3 / 255, a: 1 });
+    expect(parseStaticCssColor('rgb(none 255 none / 50%)')).toEqual({ r: 0, g: 1, b: 0, a: 0.5 });
+    expect(parseStaticCssColor('rgb(255 0 0 / none)')).toEqual({ r: 1, g: 0, b: 0, a: 0 });
+
+    const hsl = parseStaticCssColor('hsl(0 50 50%)');
+    expect(hsl).not.toBeNull();
+    expect(hsl!.r).toBeCloseTo(0.75, 5);
+    expect(hsl!.g).toBeCloseTo(0.25, 5);
+    expect(hsl!.b).toBeCloseTo(0.25, 5);
+    expect(hsl!.a).toBe(1);
+
+    const hslNone = parseStaticCssColor('hsl(none none 50 / none)');
+    expect(hslNone).toEqual({ r: 0.5, g: 0.5, b: 0.5, a: 0 });
   });
 
   it.each([

@@ -87,25 +87,48 @@ const parseAlpha = (token: string, allowNone: boolean): number | null => {
   return number === null ? null : clamp(number, 0, 1);
 };
 
-/** 解析 RGB 通道，三通道必须统一使用 number 或 percentage */
-const parseRgbChannels = (tokens: ReadonlyArray<string>): [number, number, number] | null => {
+/** 解析 RGB 通道；旧逗号语法要求三通道同为数值或同为百分比，现代空格语法允许混用数值、百分比与 `none` */
+const parseRgbChannels = (tokens: ReadonlyArray<string>, allowModern: boolean): [number, number, number] | null => {
   if (tokens.length !== 3) return null;
 
-  const p0 = parsePercentage(tokens[0]);
-  const p1 = parsePercentage(tokens[1]);
-  const p2 = parsePercentage(tokens[2]);
-  if (p0 !== null && p1 !== null && p2 !== null) {
-    return [clamp(p0 / 100, 0, 1), clamp(p1 / 100, 0, 1), clamp(p2 / 100, 0, 1)];
+  if (!allowModern) {
+    const p0 = parsePercentage(tokens[0]);
+    const p1 = parsePercentage(tokens[1]);
+    const p2 = parsePercentage(tokens[2]);
+    if (p0 !== null && p1 !== null && p2 !== null) {
+      return [clamp(p0 / 100, 0, 1), clamp(p1 / 100, 0, 1), clamp(p2 / 100, 0, 1)];
+    }
+
+    const n0 = parseNumber(tokens[0]);
+    const n1 = parseNumber(tokens[1]);
+    const n2 = parseNumber(tokens[2]);
+    if (n0 !== null && n1 !== null && n2 !== null) {
+      return [clamp(n0 / 255, 0, 1), clamp(n1 / 255, 0, 1), clamp(n2 / 255, 0, 1)];
+    }
+
+    return null;
   }
 
-  const n0 = parseNumber(tokens[0]);
-  const n1 = parseNumber(tokens[1]);
-  const n2 = parseNumber(tokens[2]);
-  if (n0 !== null && n1 !== null && n2 !== null) {
-    return [clamp(n0 / 255, 0, 1), clamp(n1 / 255, 0, 1), clamp(n2 / 255, 0, 1)];
+  const parsed: Array<number> = [];
+  for (const token of tokens) {
+    if (token === 'none') {
+      parsed.push(0);
+      continue;
+    }
+    const percentage = parsePercentage(token);
+    if (percentage !== null) {
+      parsed.push(clamp(percentage / 100, 0, 1));
+      continue;
+    }
+    const number = parseNumber(token);
+    if (number !== null) {
+      parsed.push(clamp(number / 255, 0, 1));
+      continue;
+    }
+    return null;
   }
 
-  return null;
+  return [parsed[0], parsed[1], parsed[2]];
 };
 
 /** 解析 hue 并归一化到 0~360 度 */
@@ -156,16 +179,31 @@ const hslToRgb = (hue: number, saturation: number, lightness: number): [number, 
   return [clamp(channels[0] + offset, 0, 1), clamp(channels[1] + offset, 0, 1), clamp(channels[2] + offset, 0, 1)];
 };
 
+/** 解析 HSL 的饱和度或亮度通道；现代空格语法额外支持无单位数值（`0..100`）与 `none` */
+const parseHslComponent = (token: string, allowModern: boolean): number | null => {
+  if (allowModern && token === 'none') return 0;
+
+  const percentage = parsePercentage(token);
+  if (percentage !== null) return clamp(percentage / 100, 0, 1);
+
+  if (allowModern) {
+    const number = parseNumber(token);
+    if (number !== null) return clamp(number / 100, 0, 1);
+  }
+
+  return null;
+};
+
 /** 解析 HSL 三通道 */
-const parseHslChannels = (tokens: ReadonlyArray<string>): [number, number, number] | null => {
+const parseHslChannels = (tokens: ReadonlyArray<string>, allowModern: boolean): [number, number, number] | null => {
   if (tokens.length !== 3) return null;
 
-  const hue = parseHue(tokens[0], false);
-  const saturation = parsePercentage(tokens[1]);
-  const lightness = parsePercentage(tokens[2]);
+  const hue = parseHue(tokens[0], allowModern);
+  const saturation = parseHslComponent(tokens[1], allowModern);
+  const lightness = parseHslComponent(tokens[2], allowModern);
   if (hue === null || saturation === null || lightness === null) return null;
 
-  return hslToRgb(hue, clamp(saturation / 100, 0, 1), clamp(lightness / 100, 0, 1));
+  return hslToRgb(hue, saturation, lightness);
 };
 
 /** 按 CSS Color 4 将 OKLCH 转换为归一化 sRGB，超出色域的线性分量夹紧到 `[0, 1]` */
@@ -230,7 +268,8 @@ const parseLegacyFunction = (kind: Exclude<ColorFunctionKind, 'oklch'>, body: st
   const tokens = body.split(',').map(trimAsciiWhitespace);
   if ((tokens.length !== 3 && tokens.length !== 4) || tokens.some(token => token.length === 0)) return null;
 
-  const channels = kind === 'rgb' ? parseRgbChannels(tokens.slice(0, 3)) : parseHslChannels(tokens.slice(0, 3));
+  const channels =
+    kind === 'rgb' ? parseRgbChannels(tokens.slice(0, 3), false) : parseHslChannels(tokens.slice(0, 3), false);
   if (!channels) return null;
 
   const alpha = tokens.length === 4 ? parseAlpha(tokens[3], false) : 1;
@@ -246,19 +285,23 @@ const parseModernFunction = (kind: ColorFunctionKind, body: string): ParsedCssCo
   const channelText = trimAsciiWhitespace(slashParts[0]);
   const tokens = channelText.length === 0 ? [] : channelText.split(ASCII_WHITESPACE_PATTERN);
   let channels: [number, number, number] | null;
-  if (kind === 'rgb') {
-    channels = parseRgbChannels(tokens);
-  } else if (kind === 'hsl') {
-    channels = parseHslChannels(tokens);
-  } else {
-    channels = parseOklchChannels(tokens);
+  switch (kind) {
+    case 'rgb':
+      channels = parseRgbChannels(tokens, true);
+      break;
+    case 'hsl':
+      channels = parseHslChannels(tokens, true);
+      break;
+    case 'oklch':
+      channels = parseOklchChannels(tokens);
+      break;
   }
   if (!channels) return null;
 
   const alphaToken = slashParts.length === 2 ? trimAsciiWhitespace(slashParts[1]) : undefined;
   if (alphaToken !== undefined && alphaToken.length === 0) return null;
 
-  const alpha = alphaToken === undefined ? 1 : parseAlpha(alphaToken, kind === 'oklch');
+  const alpha = alphaToken === undefined ? 1 : parseAlpha(alphaToken, true);
 
   return alpha === null ? null : { r: channels[0], g: channels[1], b: channels[2], a: alpha };
 };

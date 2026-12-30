@@ -58,6 +58,24 @@ export type RequireExactlyOne<T extends object> = {
  */
 export type NonEmptyReadonlyArray<T> = readonly [T, ...Array<T>];
 
+/**
+ * 递归将对象、数组、元组、Map 与 Set 收窄为只读，保留原始值与函数不变
+ * @template T 待收窄为深层只读的类型
+ */
+export type DeepReadonly<T> = T extends (...args: ReadonlyArray<never>) => unknown
+  ? T
+  : T extends ReadonlyMap<infer TKey, infer TValue>
+    ? ReadonlyMap<DeepReadonly<TKey>, DeepReadonly<TValue>>
+    : T extends ReadonlySet<infer TItem>
+      ? ReadonlySet<DeepReadonly<TItem>>
+      : T extends ReadonlyArray<infer TItem>
+        ? number extends T['length']
+          ? ReadonlyArray<DeepReadonly<TItem>>
+          : { readonly [TKey in keyof T]: DeepReadonly<T[TKey]> }
+        : T extends object
+          ? { readonly [TKey in keyof T]: DeepReadonly<T[TKey]> }
+          : T;
+
 /** 相对根对象的属性路径；字符串表示对象属性键，数字表示数组下标 */
 export type PropertyPath = ReadonlyArray<string | number>;
 
