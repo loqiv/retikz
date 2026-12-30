@@ -13,10 +13,11 @@ import {
   applyItemFillStroke,
   buildCellGeometryNode,
   buildConstantNodeStyleOverrides,
+  buildItemFillStrokeOptions,
   buildNodeMarkLabels,
   buildNodeMarkOutput,
-  createStaticNodeApplier,
   DEFAULT_FILL,
+  makeStaticNodeApplier,
 } from './shared';
 
 type PlacedCellEntry = {
@@ -37,13 +38,8 @@ export const intervalMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof Plot
     const hasColorEncoding = mark.encodings?.color !== undefined;
     const authoredColor = mark.properties?.color;
     const defaultColor = authoredColor ?? ctx.defaultColor;
-    const paintOptions = {
-      hasFillEncoding: mark.encodings?.fill !== undefined && !hasColorEncoding,
-      authoredFill: mark.properties?.fill,
-      hasStrokeEncoding: mark.encodings?.stroke !== undefined,
-      authoredStroke: mark.properties?.stroke,
-    };
-    const staticCellApplier = createStaticNodeApplier(mark);
+    const paintOptions = buildItemFillStrokeOptions(mark, hasColorEncoding);
+    const staticCellApplier = makeStaticNodeApplier(mark);
     const activeNodeWriters = selectActiveBuiltinNodeWriters(mark);
     const placed: Array<PlacedCellEntry> = [];
     let sharedShape: string | null | undefined;

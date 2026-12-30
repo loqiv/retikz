@@ -10,7 +10,7 @@ import { appendReturnPathSteps, pathCommandsToSteps } from '../path-commands';
 import { applyBuiltinPathChannels, selectActiveBuiltinPathWriters } from './builtin-channels';
 import type { MarkLowerEmittedEntry, ReplaceMarkLowerDefinition } from './contract';
 import { defineMarkLower } from './contract';
-import { buildGeometryMarkLabels, createStaticPathApplier, DEFAULT_FILL, LINE_STROKE_WIDTH } from './shared';
+import { buildGeometryMarkLabels, DEFAULT_FILL, LINE_STROKE_WIDTH, makeStaticPathApplier } from './shared';
 
 const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [...DEFAULT_CONNECT_NULLS_DASH_PATTERN] };
 
@@ -74,9 +74,10 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
     const defaultColor = authoredColor ?? ctx.defaultColor;
     const staticStroke = mark.properties?.stroke ?? defaultColor ?? DEFAULT_FILL;
     const staticFill = mark.properties?.fill;
-    const staticPathApplier = createStaticPathApplier(mark);
+    const staticPathApplier = makeStaticPathApplier(mark);
     const activePathWriters = selectActiveBuiltinPathWriters(mark);
     const readSegmentPaint = ctx.readSegmentPaint;
+    const isSeriesMode = mode === 'series';
 
     const assertConnectNullsUnfilled = (fill: IRPaintValue | undefined): void => {
       if (hasConnectNullsStyle && fill !== undefined && fill !== 'none') {
@@ -87,7 +88,6 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
     const buildSegmentEntry = (
       segmentIndex: number,
       strokeFallback: () => IRPaintValue | undefined,
-      ensureStroke: boolean,
     ): MarkLowerEmittedEntry => {
       const segment = segments[segmentIndex];
       const fill = readSegmentPaint?.(segmentIndex, 'fill');
@@ -95,7 +95,7 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
 
       const builtLabels = buildGeometryMarkLabels(mark.properties?.label, segmentIndex, ctx);
       const evaluatedStroke = readSegmentPaint?.(segmentIndex, 'stroke', strokeFallback);
-      const stroke = ensureStroke ? (evaluatedStroke ?? DEFAULT_FILL) : evaluatedStroke;
+      const stroke = isSeriesMode ? (evaluatedStroke ?? DEFAULT_FILL) : evaluatedStroke;
       const path: IRPath = {
         type: 'path',
         ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
@@ -116,7 +116,7 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
       };
     };
 
-    if (mode === 'series') {
+    if (isSeriesMode) {
       const grouped = new Map<string | number, Array<MarkLowerEmittedEntry>>();
       for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex += 1) {
         const series = segments[segmentIndex].series;
@@ -125,7 +125,6 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
           segmentIndex,
           () =>
             (ctx.readItemChannel(segmentIndex, 'color') as IRPaintValue | undefined) ?? authoredColor ?? DEFAULT_FILL,
-          true,
         );
         const bucket = grouped.get(series);
         if (bucket) bucket.push(entry);
@@ -147,7 +146,6 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
           segmentIndex,
           () =>
             (ctx.readItemChannel(segmentIndex, 'color') as IRPaintValue | undefined) ?? defaultColor ?? DEFAULT_FILL,
-          false,
         ),
       );
     }

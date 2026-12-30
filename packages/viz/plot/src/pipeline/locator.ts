@@ -440,6 +440,18 @@ export const getPlotLocatorAvailability = (
   return { width, height, valid: hasDataset && sizeValid };
 };
 
+/** 组装开启完整数据项溯源的独立定位下沉选项（供普通定位器与血缘定位器共用） */
+export const buildProvenanceLocatorOptions = <TOptions extends PlotStandaloneOptions>(
+  options: TOptions,
+  width: number,
+  height: number,
+): TOptions => ({
+  ...options,
+  layout: { ...options.layout, width, height },
+  provenance: true,
+  datumProvenance: true,
+});
+
 /**
  * 使用与 Plot 编译相同的 `spec`、`datasets` 和 `options` 创建场景锚点定位器
  * @description 定位器直接消费一次完整编译与下沉正向产出的定位事实；未传入 `preparedData` 且数据集缺失，或画布尺寸非法时返回恒返回 `null` 的空定位器
@@ -467,17 +479,10 @@ export const createPlotLocator = (
     };
   }
 
-  const lowered = lowerStandalonePlot(
-    spec,
-    datasets,
-    {
-      ...options,
-      layout: { ...options.layout, width, height },
-      provenance: true,
-      datumProvenance: true,
-    },
-    { preparedData, collectFacts: true },
-  );
+  const lowered = lowerStandalonePlot(spec, datasets, buildProvenanceLocatorOptions(options, width, height), {
+    preparedData,
+    collectFacts: true,
+  });
 
   return createPlotLocatorFromCandidate(spec, lowered.loweredFacts);
 };

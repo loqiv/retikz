@@ -14,7 +14,7 @@ export type {
   CompiledScopedFrame,
 } from './coordinate';
 export { hasPlotArea, plotAreaGeometryOf } from './coordinate';
-export { applyMarkTransforms, getPlotDataExecution, preparePlotRegistries, prepareRows } from './data';
+export { getPlotDataExecution, preparePlotRegistries, prepareRows } from './data';
 export { assertPreparedPlotDataMatchesScopes, preparePlotDataScopes, preparePlotLineageData } from './data-scopes';
 export type {
   CompiledLegend,

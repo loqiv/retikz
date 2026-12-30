@@ -491,3 +491,9 @@ export function defineMarkLower(
     patch: fallbackPatch,
   } as PatchMarkLowerDefinition;
 }
+
+/** 通过声明校验的单个图元下沉定义与原始参数 */
+export type ValidatedMarkLower = Readonly<{
+  definition: AnyMarkLowerDefinition;
+  params: Readonly<JsonObject> | undefined;
+}>;

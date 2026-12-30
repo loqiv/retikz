@@ -36,43 +36,49 @@ const EMPTY_EVALUATED_NODE_CHANNELS: ReadonlyArray<readonly [BuiltinWriter<IRNod
 const cloneShapeValue = (shape: IRShapeValue): IRShapeValue =>
   typeof shape === 'string' ? shape : structuredClone(shape);
 
-const BUILTIN_NODE_CHANNEL_WRITERS: ReadonlyArray<readonly [string, BuiltinWriter<IRNode>]> = [
+const buildSharedGraphicChannelWriters = <TTarget extends IRNode | IRPath>(): ReadonlyArray<
+  readonly [string, BuiltinWriter<TTarget>]
+> => [
   [
     'opacity',
-    (node, value, mergeStyle) => {
-      node.style = mergeStyle(node.style, { opacity: { overall: value as number } });
+    (target, value, mergeStyle) => {
+      target.style = mergeStyle(target.style, { opacity: { overall: value as number } });
     },
   ],
   [
     'opacity.fill',
-    (node, value, mergeStyle) => {
-      node.style = mergeStyle(node.style, { opacity: { fill: value as number } });
+    (target, value, mergeStyle) => {
+      target.style = mergeStyle(target.style, { opacity: { fill: value as number } });
     },
   ],
   [
     'opacity.stroke',
-    (node, value, mergeStyle) => {
-      node.style = mergeStyle(node.style, { opacity: { stroke: value as number } });
+    (target, value, mergeStyle) => {
+      target.style = mergeStyle(target.style, { opacity: { stroke: value as number } });
     },
   ],
   [
     'strokeWidth',
-    (node, value) => {
-      node.style = { ...node.style, strokeWidth: value as number };
+    (target, value) => {
+      target.style = { ...target.style, strokeWidth: value as number };
     },
   ],
   [
     'zIndex',
-    (node, value) => {
-      node.zIndex = value as number;
+    (target, value) => {
+      target.zIndex = value as number;
     },
   ],
   [
     'dashPattern',
-    (node, value) => {
-      node.style = { ...node.style, dashPattern: value as Array<number> };
+    (target, value) => {
+      target.style = { ...target.style, dashPattern: value as Array<number> };
     },
   ],
+];
+
+const BUILTIN_NODE_CHANNEL_WRITERS: ReadonlyArray<readonly [string, BuiltinWriter<IRNode>]> = [
+  ...buildSharedGraphicChannelWriters<IRNode>(),
   [
     'rotate',
     (node, value) => {
@@ -105,44 +111,8 @@ const BUILTIN_NODE_CHANNEL_WRITERS: ReadonlyArray<readonly [string, BuiltinWrite
   ],
 ];
 
-const BUILTIN_PATH_CHANNEL_WRITERS: ReadonlyArray<readonly [string, BuiltinWriter<IRPath>]> = [
-  [
-    'opacity',
-    (path, value, mergeStyle) => {
-      path.style = mergeStyle(path.style, { opacity: { overall: value as number } });
-    },
-  ],
-  [
-    'opacity.fill',
-    (path, value, mergeStyle) => {
-      path.style = mergeStyle(path.style, { opacity: { fill: value as number } });
-    },
-  ],
-  [
-    'opacity.stroke',
-    (path, value, mergeStyle) => {
-      path.style = mergeStyle(path.style, { opacity: { stroke: value as number } });
-    },
-  ],
-  [
-    'strokeWidth',
-    (path, value) => {
-      path.style = { ...path.style, strokeWidth: value as number };
-    },
-  ],
-  [
-    'zIndex',
-    (path, value) => {
-      path.zIndex = value as number;
-    },
-  ],
-  [
-    'dashPattern',
-    (path, value) => {
-      path.style = { ...path.style, dashPattern: value as Array<number> };
-    },
-  ],
-];
+const BUILTIN_PATH_CHANNEL_WRITERS: ReadonlyArray<readonly [string, BuiltinWriter<IRPath>]> =
+  buildSharedGraphicChannelWriters<IRPath>();
 
 const writeLabelFontLeaf = <TKey extends keyof IRFont>(
   label: { font?: IRFont },

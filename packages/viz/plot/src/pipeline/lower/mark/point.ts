@@ -15,10 +15,11 @@ import type { MarkLowerEmittedEntry, ReplaceMarkLowerDefinition } from './contra
 import { defineMarkLower } from './contract';
 import {
   applyItemFillStroke,
+  buildItemFillStrokeOptions,
   buildNodeMarkLabels,
   buildNodeMarkOutput,
-  createStaticNodeApplier,
   DEFAULT_FILL,
+  makeStaticNodeApplier,
 } from './shared';
 
 type PointGlyphStyleSource = Pick<
@@ -86,16 +87,11 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
     const orientation = mark.properties?.orientation;
     const hasColorEncoding = mark.encodings.color !== undefined;
     const authoredColor = mark.properties?.color;
-    const paintOptions = {
-      hasFillEncoding: mark.encodings.fill !== undefined && !hasColorEncoding,
-      authoredFill: mark.properties?.fill,
-      hasStrokeEncoding: mark.encodings.stroke !== undefined,
-      authoredStroke: mark.properties?.stroke,
-    };
+    const paintOptions = buildItemFillStrokeOptions(mark, hasColorEncoding);
     const defaultColor = authoredColor ?? ctx.defaultColor ?? DEFAULT_FILL;
     const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
     const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
-    const staticNodeApplier = createStaticNodeApplier(mark);
+    const staticNodeApplier = makeStaticNodeApplier(mark);
     const activeNodeWriters = selectActiveBuiltinNodeWriters(mark);
     const orientationTangentAt =
       orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined
