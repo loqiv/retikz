@@ -1034,7 +1034,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Diagnostics and errors',
       },
       members: [
-        'Diagnostic',
+        'CliDiagnostic',
         'RetikzCliError',
         'RetikzCliErrorCode',
         'RetikzCliErrorDetails',

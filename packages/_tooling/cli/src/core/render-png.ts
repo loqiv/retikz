@@ -2,7 +2,7 @@ import { assertPositiveNumber, RetikzError } from '@retikz/foundation';
 import { RetikzRenderErrorCode } from '@retikz/render';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
-import type { Diagnostic } from './error.js';
+import type { CliDiagnostic } from './error.js';
 import type { PreparedDiagram } from './prepare.js';
 
 /** PNG 输出选项；不指定背景则保留透明通道 */
@@ -23,7 +23,7 @@ export interface RenderedPng {
   /** PNG 二进制内容 */
   content: Uint8Array;
   /** 渲染阶段收集的降级告警 */
-  warnings: Array<Diagnostic>;
+  warnings: Array<CliDiagnostic>;
 }
 
 /** 将已编译的 Scene 编码为 PNG；限制原生位图分配，不改变布局坐标 */
@@ -77,7 +77,7 @@ export const renderPng = async (
   }
 
   const { renderSceneToImage } = await import('@retikz/render/canvas-node');
-  const warnings: Array<Diagnostic> = [];
+  const warnings: Array<CliDiagnostic> = [];
   try {
     const content = await renderSceneToImage(scene, {
       width,

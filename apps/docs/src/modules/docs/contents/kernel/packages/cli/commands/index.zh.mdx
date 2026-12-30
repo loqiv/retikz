@@ -100,7 +100,7 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 | `receiptVersion` | 固定为 `1`                                                          |
 | `command`        | 解析到的首个子命令名（参数失败时尽量预扫识别，帮助模式为 `'help'`） |
 | `ok`             | `exitCode === 0` 时为 `true`                                        |
-| `errors`         | 失败时的结构化 `Diagnostic` 列表                                    |
+| `errors`         | 失败时的结构化 `CliDiagnostic` 列表                                 |
 | `warnings`       | 编译与 SVG 渲染阶段收集的告警列表                                   |
 | `artifacts`      | 本次成功写出的产物清单（含 `path`、`format`、`bytes`）              |
 | `data`           | 命令成功时的载荷数据                                                |
@@ -118,7 +118,7 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ### 诊断与 JSON Pointer
 
-每条 `Diagnostic` 包含 `code`、`message` 以及可选的 `path` 与 `hint`：
+每条 `CliDiagnostic` 包含 `code`、`message` 以及可选的 `path` 与 `hint`：
 
 - `path` 采用 RFC 6901 JSON Pointer（如 `/children/0/position/1`），指向原始 IR 中的位置；`~` 转义为 `~0`，`/` 转义为 `~1`。
 - 空字符串 `""` 指向根对象；缺少 `path` 字段表示无法可靠定位到单个 IR 节点，不应将其当作根路径。
