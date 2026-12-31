@@ -12,6 +12,19 @@
 
 新增或迁移可视化能力前，先按 [`plot-visualization-complete.md`](../_notes/architecture/plot-visualization-complete.md) 确认 Visualization Complete 与 Data / Drawing Complete 的交界。
 
+## 领域术语与包级命名
+
+| 术语                             | 含义与包内命名约束                                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain` / `range`               | 比例尺输入定义域（数据空间）与输出值域（坐标或视觉空间）；数据域两端缓冲用 `domainPadding`，排除域推导用 `contributeToDomain`                                                    |
+| `role` / `dimension`             | 坐标位置角色（规范前缀 `x` / `y` / `z`）；坐标与图元内部契约统一用 `role`，`PlotAxis` 公开绑定字段用 `dimension`                                                                 |
+| `mark` / `guide`                 | 数据图元（封闭四类：`point` / `interval` / `path` / `link`）与辅助解释组件（`axis` / `legend`）；参考线/背景带复用普通 Mark（配 `contributeToDomain: false`），不另造 Annotation |
+| `channel` / `lower`              | `channel` 仅做纯数据到视觉值映射（`ChannelDefinition`）；视觉值到 Core IR 发射扩展走 `mark.lower`（`MarkLowerDefinition`）                                                       |
+| `anchorId`                       | 图元实例稳定可寻址锚点规则（`field` / `template` / `generator`），供外部标注与 `LinkMark` 目标引用                                                                               |
+| `placement`（`edge` / `origin`） | 坐标轴定位模式；坐标系原生边统一用 `edge`（不用笛卡尔限定词 `side`），穿越交叉值用 `origin`，省略即自动推断                                                                      |
+| `gap` / `padding`                | 相邻元素间距与避让最小清距统一用 `gap`（不用 `separation`）；外围或标签带到标题的留白用 `padding`                                                                                |
+| `projection` / `interpolation`   | `projection` 区分坐标空间投影（`coordinate`）与屏幕直连（`screen`）；`interpolation` 控制极坐标等插值形态（`polar` 圆弧 vs `chord` 直弦）                                        |
+
 ## 分层
 
 ```text
