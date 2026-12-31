@@ -5,9 +5,8 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { PositionScale, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { sampleTicksByDensity } from '../../geometry';
-import { AxisTickDensityKind, GuideTickTimeUnit } from '../../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../../schemas';
+import { GuideTickTimeUnit } from '../../schemas';
+import type { IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../../schemas';
 import { createScalarFormatter } from '../../shared';
 
 const MAX_INTERVAL_TICKS = 10_000;
@@ -303,25 +302,4 @@ export const resolveGuideTicks = (
     values: ticks.values,
     labels: ticks.values.map((value, index) => format(value, ticks.labels[index])),
   };
-};
-
-type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
-
-/** 按 `ticks.density` Source IR 配置解析默认后调用纯数值刻度抽样 */
-export const sampleVisibleGuideTicks = (
-  ticks: TickSet,
-  source: GuideTickVisibilitySource | undefined,
-  coordinate: (value: IRDataScalarValue) => number,
-): TickSet => {
-  const density = source?.density;
-  if (density === undefined || density.kind === AxisTickDensityKind.All || ticks.values.length <= 1) return ticks;
-  return sampleTicksByDensity(
-    ticks,
-    {
-      maxCount: density.maxCount,
-      minGap: density.minGap,
-      preserveEnds: density.preserveEnds ?? true,
-    },
-    coordinate,
-  );
 };

@@ -10,12 +10,17 @@ import type {
 } from '../../contract';
 import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { assembleAxisLayout, buildDefaultAxisGeometry, detectAxisCrossings } from '../../providers';
+import {
+  assembleAxisLayout,
+  buildDefaultAxisGeometry,
+  detectAxisCrossings,
+  sampleAxisVisibleTicks,
+} from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind, hasExplicitGuideTickSource } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { isDimensionRole } from '../../shared';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from './ticks';
+import { resolveGuideTicks } from './ticks';
 
 const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 
@@ -103,7 +108,7 @@ export const resolveCoordinateAxisDescriptors = (
       !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
         ? collected
         : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-    const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.map(value));
+    const visibleTicks = sampleAxisVisibleTicks(candidateTicks, guide.ticks, value => scale.map(value));
     return { guide, candidateTicks, visibleTicks };
   });
 };

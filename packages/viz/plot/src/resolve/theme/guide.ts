@@ -87,17 +87,16 @@ const mergeAxisTicks = (
   const mark = (() => {
     if (localMark === false) return false;
     if (localMark === undefined) return themeMark;
-    if (themeMark === undefined || themeMark === false || themeMark.kind !== localMark.kind) return localMark;
-    if (localMark.kind === AxisTickMarkKind.Line) {
-      if (themeMark.kind !== AxisTickMarkKind.Line) return localMark;
+    if (themeMark === undefined || themeMark === false) return localMark;
+    if (localMark.kind === AxisTickMarkKind.Line && themeMark.kind === AxisTickMarkKind.Line) {
       const line = localMark.line !== undefined ? mergePathStyle(themeMark.line, localMark.line) : themeMark.line;
       return { ...themeMark, ...localMark, ...(line === undefined ? {} : { line }) };
     }
-
-    if (themeMark.kind !== AxisTickMarkKind.Shape) return localMark;
-
-    const opacity = mergeOpacityValue(themeMark.opacity, localMark.opacity);
-    return { ...themeMark, ...localMark, ...(opacity === undefined ? {} : { opacity }) };
+    if (localMark.kind === AxisTickMarkKind.Shape && themeMark.kind === AxisTickMarkKind.Shape) {
+      const opacity = mergeOpacityValue(themeMark.opacity, localMark.opacity);
+      return { ...themeMark, ...localMark, ...(opacity === undefined ? {} : { opacity }) };
+    }
+    return localMark;
   })();
 
   if (mark === undefined) return local;

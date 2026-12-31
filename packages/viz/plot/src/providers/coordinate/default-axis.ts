@@ -15,7 +15,7 @@ import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../geometry';
 import type { DimensionRole } from '../../shared';
 import { isDimensionRole } from '../../shared';
-import { assertNoCartesianOnlyAxisLineGeometry, axisLineStyleOf } from '../guide';
+import { assertNoAxisLineArrow, axisLineStyleOf } from '../guide';
 
 type ProjectedTick = Readonly<{
   raw: unknown;
@@ -41,7 +41,7 @@ export const buildDefaultAxisGeometry = (
   { logicalRanges, roleRanges }: Omit<CoordinateAxisProjectionContext, 'axis'>,
 ): AxisGeometry | null => {
   const { guide, visibleTicks: ticks } = axis;
-  assertNoCartesianOnlyAxisLineGeometry(guide);
+  assertNoAxisLineArrow(guide);
   if (guide.placement !== undefined) {
     throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`, {
       code: RetikzPlotErrorCode.GuideInvalid,

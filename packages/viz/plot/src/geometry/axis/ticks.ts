@@ -9,8 +9,7 @@ export type AxisTickDensitySampleOptions = Readonly<{
   preserveEnds: boolean;
 }>;
 
-/** 从 `0..count-1` 中确定性均匀选取不超过 `maxCount` 个升序下标 */
-export const sampleUniformIndices = (count: number, maxCount: number, preserveEnds: boolean): Array<number> => {
+const sampleUniformIndices = (count: number, maxCount: number, preserveEnds: boolean): Array<number> => {
   if (count <= 0) return [];
   if (count <= maxCount) return Array.from({ length: count }, (_unused, index) => index);
   if (maxCount === 1) return [0];

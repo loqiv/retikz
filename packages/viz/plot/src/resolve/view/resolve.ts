@@ -334,7 +334,7 @@ const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   }
 };
 
-/** 为同侧或同 edge 的多根 axis 累加 view axis gap */
+/** 为同位置（同 edge 或同 origin）的多根 axis 累加 view axis gap */
 export const withAxisGapOffsets = (
   guides: ReadonlyArray<IRPlotGuide>,
   axisGap: number | undefined,
@@ -346,24 +346,23 @@ export const withAxisGapOffsets = (
   return guides.map(guide => {
     if (!isAxisGuide(guide)) return guide;
 
+    const placement = guide.placement;
+    if (placement === undefined) return guide;
+
     const key = axisGapKeyOf(guide);
     if (key === null) return guide;
 
     const index = counts.get(key) ?? 0;
     counts.set(key, index + 1);
-    if (index === 0 && (guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin')) return guide;
+    if (index === 0) return guide;
 
-    if (guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin') {
-      return {
-        ...guide,
-        placement: {
-          ...guide.placement,
-          offset: (guide.placement.offset ?? 0) + index * axisGap,
-        },
-      };
-    }
-
-    return guide;
+    return {
+      ...guide,
+      placement: {
+        ...placement,
+        offset: (placement.offset ?? 0) + index * axisGap,
+      },
+    };
   });
 };
 

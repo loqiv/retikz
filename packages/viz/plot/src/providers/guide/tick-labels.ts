@@ -102,7 +102,7 @@ type WorkingTickLabel = {
 
 type OverlapCache = {
   boxes: Array<RotatedBox> | null;
-  clearAtSeparation: number;
+  clearAtGap: number;
 };
 
 type TickLabelLayoutEnv = AxisTickLabelLayoutInput &
@@ -136,14 +136,14 @@ const boxOf = (item: Pick<WorkingTickLabel, 'position' | 'size' | 'rotate'>): Ro
 
 const invalidateOverlapCache = (cache: OverlapCache): void => {
   cache.boxes = null;
-  cache.clearAtSeparation = -1;
+  cache.clearAtGap = -1;
 };
 
-const hasAnyRotatedBoxOverlap = (boxes: ReadonlyArray<RotatedBox>, separation: number): boolean => {
+const hasAnyRotatedBoxOverlap = (boxes: ReadonlyArray<RotatedBox>, gap: number): boolean => {
   for (let i = 0; i < boxes.length; i += 1) {
     const a = boxes[i];
     for (let j = i + 1; j < boxes.length; j += 1) {
-      if (doRotatedBoxesOverlap(a, boxes[j], separation)) return true;
+      if (doRotatedBoxesOverlap(a, boxes[j], gap)) return true;
     }
   }
   return false;
@@ -154,16 +154,12 @@ const cachedBoxesOf = (items: ReadonlyArray<WorkingTickLabel>, cache: OverlapCac
   return cache.boxes;
 };
 
-const hasWorkingOverlap = (
-  items: ReadonlyArray<WorkingTickLabel>,
-  separation: number,
-  cache: OverlapCache,
-): boolean => {
-  if (cache.clearAtSeparation >= separation) return false;
+const hasWorkingOverlap = (items: ReadonlyArray<WorkingTickLabel>, gap: number, cache: OverlapCache): boolean => {
+  if (cache.clearAtGap >= gap) return false;
   const boxes = cachedBoxesOf(items, cache);
-  const overlapping = hasAnyRotatedBoxOverlap(boxes, separation);
-  if (!overlapping && separation > cache.clearAtSeparation) {
-    cache.clearAtSeparation = separation;
+  const overlapping = hasAnyRotatedBoxOverlap(boxes, gap);
+  if (!overlapping && gap > cache.clearAtGap) {
+    cache.clearAtGap = gap;
   }
   return overlapping;
 };
@@ -217,7 +213,7 @@ const applyRotateStrategy = (
   }
   if (chosenBoxes !== undefined) {
     cache.boxes = chosenBoxes;
-    cache.clearAtSeparation = 0;
+    cache.clearAtGap = 0;
   } else {
     invalidateOverlapCache(cache);
   }
@@ -263,7 +259,7 @@ const applyStaggerStrategy = (
       }
       if (candidateBoxes !== null) {
         cache.boxes = candidateBoxes;
-        cache.clearAtSeparation = 0;
+        cache.clearAtGap = 0;
       } else {
         invalidateOverlapCache(cache);
       }
@@ -277,7 +273,7 @@ const calculateSpatialSlotWidth = (
   spatialOrder: ReadonlyArray<number>,
   rank: number,
   isClosed: boolean,
-  separation: number,
+  gap: number,
 ): number => {
   const count = spatialOrder.length;
   const current = items[spatialOrder[rank]];
@@ -305,7 +301,7 @@ const calculateSpatialSlotWidth = (
     const align = Math.abs((ex[0] * dx + ex[1] * dy) / distance);
     if (align <= NEAR_PERPENDICULAR_SLOT_SIN) continue;
 
-    const limit = (distance - separation) / align;
+    const limit = (distance - gap) / align;
     if (limit < slotWidth) slotWidth = limit;
   }
 
@@ -318,8 +314,8 @@ const applySlotFitStrategy = (
   env: TickLabelLayoutEnv,
   cache: OverlapCache,
 ): void => {
-  const separation = strategy.gap ?? 4;
-  if (!hasWorkingOverlap(items, separation, cache)) return;
+  const gap = strategy.gap ?? 4;
+  if (!hasWorkingOverlap(items, gap, cache)) return;
 
   const spatialOrder = items
     .map((_item, index) => index)
@@ -329,7 +325,7 @@ const applySlotFitStrategy = (
   let mutated = false;
 
   for (let rank = 0; rank < spatialOrder.length; rank += 1) {
-    const slotWidth = calculateSpatialSlotWidth(items, spatialOrder, rank, isClosed, separation);
+    const slotWidth = calculateSpatialSlotWidth(items, spatialOrder, rank, isClosed, gap);
     if (!Number.isFinite(slotWidth)) continue;
 
     const effectiveMaxTextWidth =
@@ -378,7 +374,7 @@ const greedyKeepIndices = (
   boxes: ReadonlyArray<RotatedBox>,
   isClosed: boolean,
   preserveEnds: boolean,
-  separation: number,
+  gap: number,
 ): Array<number> => {
   const count = boxes.length;
   if (count <= 1) return count === 1 ? [0] : [];
@@ -387,7 +383,7 @@ const greedyKeepIndices = (
   if (isClosed || !preserveEnds) {
     for (let index = 1; index < count; index += 1) {
       const candidate = boxes[index];
-      if (!kept.some(keptIndex => doRotatedBoxesOverlap(boxes[keptIndex], candidate, separation))) {
+      if (!kept.some(keptIndex => doRotatedBoxesOverlap(boxes[keptIndex], candidate, gap))) {
         kept.push(index);
       }
     }
@@ -395,11 +391,11 @@ const greedyKeepIndices = (
   }
 
   const lastIndex = count - 1;
-  const lockLast = !doRotatedBoxesOverlap(boxes[0], boxes[lastIndex], separation);
+  const lockLast = !doRotatedBoxesOverlap(boxes[0], boxes[lastIndex], gap);
   for (let index = 1; index < lastIndex; index += 1) {
     const candidate = boxes[index];
-    const conflictsKept = kept.some(keptIndex => doRotatedBoxesOverlap(boxes[keptIndex], candidate, separation));
-    if (!conflictsKept && (!lockLast || !doRotatedBoxesOverlap(boxes[lastIndex], candidate, separation))) {
+    const conflictsKept = kept.some(keptIndex => doRotatedBoxesOverlap(boxes[keptIndex], candidate, gap));
+    if (!conflictsKept && (!lockLast || !doRotatedBoxesOverlap(boxes[lastIndex], candidate, gap))) {
       kept.push(index);
     }
   }
@@ -413,8 +409,8 @@ const applyHideStrategy = (
   env: TickLabelLayoutEnv,
   cache: OverlapCache,
 ): Array<WorkingTickLabel> => {
-  const separation = strategy.gap ?? 0;
-  if (!hasWorkingOverlap(items, separation, cache)) return items;
+  const gap = strategy.gap ?? 0;
+  if (!hasWorkingOverlap(items, gap, cache)) return items;
 
   const boxes = cachedBoxesOf(items, cache);
   const isClosed = env.geometry.closed === true;
@@ -434,17 +430,17 @@ const applyHideStrategy = (
         picked.push(lastIndex);
       }
       const pickedBoxes = picked.map(index => boxes[index]);
-      if (!hasAnyRotatedBoxOverlap(pickedBoxes, separation)) {
+      if (!hasAnyRotatedBoxOverlap(pickedBoxes, gap)) {
         cache.boxes = pickedBoxes;
-        cache.clearAtSeparation = separation;
+        cache.clearAtGap = gap;
         return picked.map(index => items[index]);
       }
     }
   }
 
-  const kept = greedyKeepIndices(boxes, isClosed, preserveEnds, separation);
+  const kept = greedyKeepIndices(boxes, isClosed, preserveEnds, gap);
   cache.boxes = kept.map(index => boxes[index]);
-  cache.clearAtSeparation = separation;
+  cache.clearAtGap = gap;
   return kept.map(index => items[index]);
 };
 
@@ -510,11 +506,7 @@ const toAxisTickLabelItem = (item: WorkingTickLabel, hasExplicitRotate: boolean)
   ...(item.styleOverride !== undefined ? { style: item.styleOverride } : {}),
 });
 
-/** 提取坐标轴刻度标签的显式固定旋转角（度）；未显式配置 `rotate` 或 `orientation` 时返回 `undefined` */
-export const fixedAxisTickLabelRotationOf = (
-  guide: IRPlotAxisGuide,
-  tangent: Readonly<Vector2>,
-): number | undefined => {
+const fixedAxisTickLabelRotationOf = (guide: IRPlotAxisGuide, tangent: Readonly<Vector2>): number | undefined => {
   const config = axisTickLabelsConfigOf(guide);
   if (config === undefined) return undefined;
   if (config.rotate !== undefined) return config.rotate;
@@ -583,7 +575,7 @@ export const layoutTickLabels = (
     return working.map(item => toAxisTickLabelItem(item, hasExplicitRotate));
   }
 
-  const cache: OverlapCache = { boxes: null, clearAtSeparation: -1 };
+  const cache: OverlapCache = { boxes: null, clearAtGap: -1 };
   if (working.length >= 2) {
     for (const strategy of effectiveAvoidStrategiesOf(env)) {
       if (working.length < 2) break;

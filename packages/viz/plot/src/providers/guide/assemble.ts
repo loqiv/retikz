@@ -26,7 +26,6 @@ import {
   axisTickLineStyleOf,
   axisTitleOf,
   axisTitleRotationOf,
-  axisTitleTextStyleOf,
   calculateAxisTickLength,
   calculateShiftedAxisTitlePosition,
   finalizeAxisLayout,
@@ -290,8 +289,7 @@ const layoutAxisTitle = (
 
   const { tangent, uprightTangent, normal } = frame;
   const rotate = axisTitleRotationOf(title, geometry.titleFallbackRotation, uprightTangent ?? tangent);
-  const style = axisTitleTextStyleOf(title);
-  const size = textMeasurer(buildGuideTextMeasurement(title.text, style, fontSize));
+  const size = textMeasurer(buildGuideTextMeasurement(title.text, title, fontSize));
   const box = calculateRotatedBoxSize(size, rotate ?? 0);
   const padding = title.padding ?? labelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const offset =
@@ -301,7 +299,7 @@ const layoutAxisTitle = (
     position: calculateShiftedAxisTitlePosition(offsetPoint(frame, offset), tangent, normal, title.shift),
     size,
     ...(rotate !== undefined ? { rotate } : {}),
-    ...(style.textAlign !== undefined ? { textAlign: style.textAlign } : {}),
+    ...(title.textAlign !== undefined ? { textAlign: title.textAlign } : {}),
   };
 };
 

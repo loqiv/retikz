@@ -66,9 +66,6 @@ export const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): IRPlotAxisTickShape
   return mark !== undefined && mark !== false && mark.kind === AxisTickMarkKind.Shape ? mark : null;
 };
 
-/** 判断坐标轴是否启用了非线段形状刻度标记 */
-export const hasAxisTickShape = (guide: IRPlotAxisGuide): boolean => axisShapeTickMarkOf(guide) !== null;
-
 /** 计算形状刻度标记的宽高与法向偏移 */
 export const shapeTickMarkSizeOf = (
   mark: IRPlotAxisTickShapeMark,
@@ -167,11 +164,10 @@ export const axisLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | 
 export const axisLineConfigOf = (guide: IRPlotAxisGuide): IRPlotAxisLine | undefined =>
   guide.line !== undefined && guide.line !== false ? guide.line : undefined;
 
-/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的端点箭头主线配置 */
-export const assertNoCartesianOnlyAxisLineGeometry = (guide: IRPlotAxisGuide): void => {
+/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的端点箭头配置 */
+export const assertNoAxisLineArrow = (guide: IRPlotAxisGuide): void => {
   const line = axisLineConfigOf(guide);
-  if (line === undefined) return;
-  if (line.arrow !== undefined) {
+  if (line?.arrow !== undefined) {
     throw new RetikzPlotError('plot: axis line arrow is only supported for cartesian axes');
   }
 };
@@ -228,9 +224,6 @@ export const axisTitleRotationOf = (
       return fallback;
   }
 };
-
-/** 读取轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: IRPlotAxisTitle): AxisTextStyle => textStyleProps(title);
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */
 export const calculateShiftedAxisTitlePosition = (

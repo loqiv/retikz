@@ -6,7 +6,7 @@ import { RetikzPlotError } from '../../../error';
 import { calculateRightHandNormal, createStraightAxisGeometry, snapTrigZero } from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisPlacementKind } from '../../../schemas';
-import { assertNoCartesianOnlyAxisLineGeometry } from '../../guide';
+import { assertNoAxisLineArrow } from '../../guide';
 import { isClosedPolarSweep } from './chord';
 import { buildPolarFixedRadiusCurve } from './frame';
 import { layoutPolarAngularLabel } from './layout';
@@ -107,7 +107,7 @@ const buildRadialAxisGeometry = (guide: IRPlotAxisGuide, frame: PolarCoordinateF
 
 /** 校验极坐标轴配置并按角色投影 */
 export const buildPolarAxisGeometry = (guide: IRPlotAxisGuide, frame: PolarCoordinateFrame): AxisGeometry => {
-  assertNoCartesianOnlyAxisLineGeometry(guide);
+  assertNoAxisLineArrow(guide);
   if (guide.placement?.kind === AxisPlacementKind.Origin) {
     throw new RetikzPlotError('plot: origin axis placement is only supported for cartesian axes');
   }
