@@ -45,10 +45,12 @@ export const IntervalPropertiesSchema = strictObject({
 /** 单个坐标角色的区间边界或分组子带编码 */
 export const IntervalBoundEncodingSchema = union([
   strictObject({
-    from: PositionBindingSchema.describe('Interval start endpoint (field, constant value, or coordinate range edge)'),
-    to: PositionBindingSchema.describe('Interval end endpoint (field, constant value, or coordinate range edge)'),
+    from: PositionBindingSchema.describe(
+      'Interval start endpoint (field, constant value, or coordinate range fraction)',
+    ),
+    to: PositionBindingSchema.describe('Interval end endpoint (field, constant value, or coordinate range fraction)'),
   }).describe(
-    'Explicit [from, to] interval bounds (histogram bin, stacked bar, variable-width bar from stack transform, non-zero baseline, reference band, pie angle, or full-range edge start->end)',
+    'Explicit [from, to] interval bounds (histogram bin, stacked bar, variable-width bar from stack transform, non-zero baseline, reference band, pie angle, or full-range fraction start->end)',
   ),
   strictObject({
     group: NonBlankStringSchema.describe('Sub-group field used to split the category band into side-by-side sub-bands'),

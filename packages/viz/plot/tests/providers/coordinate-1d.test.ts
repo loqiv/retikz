@@ -724,7 +724,7 @@ describe('polar1D 圆周坐标系 (contract)', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: 'label',
           },

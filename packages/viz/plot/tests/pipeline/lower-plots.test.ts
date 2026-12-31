@@ -1039,7 +1039,7 @@ describe('createPlotCompositeDefinitions 标记绘制', () => {
             type: 'interval',
             encodings: {
               bounds: {
-                x: { from: { edge: 'start' }, to: { edge: 'end' } },
+                x: { from: { fraction: 'start' }, to: { fraction: 'end' } },
                 y: { from: { value: 8 }, to: { field: 'revenue' } },
               },
             },

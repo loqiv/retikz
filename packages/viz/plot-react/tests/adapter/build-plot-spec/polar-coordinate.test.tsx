@@ -116,7 +116,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       encodings: {
         bounds: {
           x: { from: { field: 'y0' }, to: { field: 'y1' } },
-          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
         },
         color: { field: 'value', scale: '__color' },
       },
@@ -136,7 +136,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
         series: 'label',
         bounds: {
           x: { from: { field: 'y0' }, to: { field: 'y1' } },
-          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
         },
         color: { field: 'label', scale: '__color' },
       },

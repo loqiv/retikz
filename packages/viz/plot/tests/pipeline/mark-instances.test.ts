@@ -70,8 +70,8 @@ describe('标记实例源与混合编码下沉', () => {
     const linkMark = {
       type: 'link',
       encodings: {
-        from: { x: { edge: 'start' }, y: { field: 'y' } },
-        to: { x: { edge: 'end' }, y: { field: 'y' } },
+        from: { x: { fraction: 'start' }, y: { field: 'y' } },
+        to: { x: { fraction: 'end' }, y: { field: 'y' } },
       },
     };
     expect(render(linkMark, rows)).toHaveLength(2);
@@ -106,14 +106,14 @@ describe('标记实例源与混合编码下沉', () => {
     const [point] = render(
       {
         type: 'point',
-        encodings: { position: { x: { field: 'x' }, y: { edge: 'end' } } },
+        encodings: { position: { x: { field: 'x' }, y: { fraction: 'end' } } },
         properties: { autoPadding: false },
       },
       [{ x: 2 }],
     );
     const [annotation] = render({
       type: 'point',
-      encodings: { position: { x: { value: 2 }, y: { edge: 'end' } } },
+      encodings: { position: { x: { value: 2 }, y: { fraction: 'end' } } },
       properties: {},
       contributeToDomain: false,
     });
@@ -124,7 +124,7 @@ describe('标记实例源与混合编码下沉', () => {
       const [path] = render(
         {
           type: 'path',
-          encodings: { position: { x: { edge: 'end' }, y: { field: 'y' } } },
+          encodings: { position: { x: { fraction: 'end' }, y: { field: 'y' } } },
           properties: { ...(closure === undefined ? {} : { closure }) },
         },
         yRows,
@@ -141,7 +141,7 @@ describe('标记实例源与混合编码下沉', () => {
       expect(path).toEqual(expectedPath);
     }
 
-    const linkOf = (x: { value: number } | { edge: 'end' }) => ({
+    const linkOf = (x: { value: number } | { fraction: 'end' }) => ({
       type: 'link',
       encodings: {
         from: { x: { value: 0 }, y: { field: 'start' } },
@@ -150,7 +150,7 @@ describe('标记实例源与混合编码下沉', () => {
       properties: {},
     });
     const linkRows = [{ start: 2, end: 8 }];
-    const actualLink = render(linkOf({ edge: 'end' }), linkRows);
+    const actualLink = render(linkOf({ fraction: 'end' }), linkRows);
     const expectedLink = render(linkOf({ value: 10 }), linkRows);
     expect(expectedLink).toHaveLength(1);
     expect(actualLink).toEqual(expectedLink);

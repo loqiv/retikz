@@ -204,7 +204,7 @@ describe('IntervalMark polar2D 饼图与环图', () => {
             color: 'label',
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
           },
         },
@@ -263,7 +263,7 @@ describe('IntervalMark polar2D 饼图与环图', () => {
             color: { field: 'label', scale: 'col' },
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
           },
         },
@@ -291,7 +291,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
 
   const pieBounds = {
     x: { from: { field: 'y0' }, to: { field: 'y1' } },
-    y: { from: { edge: 'start' as const }, to: { edge: 'end' as const } },
+    y: { from: { fraction: 'start' as const }, to: { fraction: 'end' as const } },
   };
 
   const piePullSpec = (extraMark: Record<string, unknown> = {}, innerRadius = 0): IRPlot =>

@@ -70,7 +70,7 @@ export const createMarkLabelListSchema = <TSchema extends ZodType>(entrySchema: 
 export const markBase = {
   contributeToDomain: boolean()
     .default(true)
-    .describe('Include data-space positions in inferred domains; edges never contribute'),
+    .describe('Include data-space positions in inferred domains; range fractions never contribute'),
   id: NonBlankStringSchema.optional().describe('Optional mark handle used by generated scope and anchor targets'),
   anchorId: AnchorIdSchema.optional().describe(
     'Stable anchor id rule written to generated core Node / Coordinate instances',

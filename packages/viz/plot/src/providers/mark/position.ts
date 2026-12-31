@@ -1,11 +1,24 @@
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 
 import type { MappedRoleValue, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { IRPlotIntervalBoundEncoding, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
-import { PlotMark, PositionEdge } from '../../schemas';
+import type {
+  IRPlotIntervalBoundEncoding,
+  IRPlotIntervalMark,
+  IRPlotMark,
+  IRPlotPositionBinding,
+  PositionFraction,
+} from '../../schemas';
+import { PlotMark, PositionFractionKeyword } from '../../schemas';
 import { DimensionRole } from '../../shared';
+
+const POSITION_FRACTION_RATIO: Readonly<Record<PositionFractionKeyword, number>> = {
+  [PositionFractionKeyword.Start]: 0,
+  [PositionFractionKeyword.Center]: 0.5,
+  [PositionFractionKeyword.End]: 1,
+};
 
 /** 区间图元单个坐标角色的显式 `[from, to]` 边界编码 */
 type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;
@@ -39,18 +52,28 @@ export const getIntervalGroupField = (mark: IRPlotIntervalMark, role: DimensionR
   return bound !== undefined && 'group' in bound ? bound.group : undefined;
 };
 
+/** 将范围归一化比例关键字或 `[0, 1]` 数值映射为 `scale.range` 内的目标值 */
+export const mapPositionFraction = (fraction: PositionFraction, range: NumericRange): MappedRoleValue => {
+  const [start, end] = range;
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return NaN;
+  const ratio = typeof fraction === 'number' ? fraction : POSITION_FRACTION_RATIO[fraction];
+  if (ratio === 0) return start;
+  if (ratio === 1) return end;
+  return start + (end - start) * ratio;
+};
+
 /** 读取位置输入在数据空间中的原始值；字段引用缺少 `row` 时抛出 `RetikzPlotError` */
 export const readPositionValue = (input: IRPlotPositionBinding, row?: DataRecord): unknown => {
-  if ('edge' in input) return undefined;
+  if ('fraction' in input) return undefined;
   if ('value' in input) return input.value;
   if (row === undefined) throw new RetikzPlotError('Field position requires a row instance');
   return readFieldPath(row, input.field);
 };
 
-/** 将位置输入映射为坐标角色值域空间中的数值；边界直接取 `scale.range` 端点，字段缺少 `row` 时抛出 `RetikzPlotError` */
+/** 将位置输入映射为坐标角色值域空间中的数值；范围归一化比例按 `scale.range` 线性插值，字段缺少 `row` 时抛出 `RetikzPlotError` */
 export const mapPositionInput = (
   input: IRPlotPositionBinding,
   scale: PositionScale,
   row?: DataRecord,
 ): MappedRoleValue =>
-  'edge' in input ? scale.range[input.edge === PositionEdge.Start ? 0 : 1] : scale.map(readPositionValue(input, row));
+  'fraction' in input ? mapPositionFraction(input.fraction, scale.range) : scale.map(readPositionValue(input, row));

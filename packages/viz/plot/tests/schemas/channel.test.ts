@@ -25,6 +25,8 @@ import {
   parsePlotPathLabelPosition,
   PositionBindingSchema,
   PositionEncodingSchema,
+  PositionFractionKeyword,
+  PositionFractionSchema,
 } from '../../src/schemas/channel';
 
 const parseWithCoreSchema = <T>(schema: ZodType<T>, value: unknown): T | undefined => {
@@ -48,32 +50,63 @@ describe('通道与位置编码 schema 联合边界', () => {
 
   it.each([
     { x: { field: 'theta' } },
-    { x: { value: 1 }, y: { edge: 'end' } },
-    { x: { value: 1 }, y: { field: 'height' }, z: { edge: 'end' } },
+    { x: { value: 1 }, y: { fraction: 'end' } },
+    { x: { value: 1 }, y: { field: 'height' }, z: { fraction: 0.75 } },
   ])('PositionEncodingSchema 接受一维、二维或三维的连续位置角色：%j', position => {
     expect(PositionEncodingSchema.parse(position)).toEqual(position);
   });
 
-  it.each([{}, { y: { value: 1 } }, { x: { value: 1 }, z: { edge: 'end' } }])(
+  it.each([{}, { y: { value: 1 } }, { x: { value: 1 }, z: { fraction: 'end' } }])(
     'PositionEncodingSchema 拒绝空角色或跳轴位置角色：%j',
     position => {
       expect(PositionEncodingSchema.safeParse(position).success).toBe(false);
     },
   );
 
-  it.each([{ field: 'a.b' }, { value: 12 }, { value: 'May' }, { edge: 'start' }, { edge: 'end' }])(
-    'PositionBindingSchema 接受字段、常量或边缘输入：%j',
-    input => {
-      expect(PositionBindingSchema.parse(input)).toEqual(input);
-    },
-  );
+  it.each([
+    { field: 'a.b' },
+    { value: 12 },
+    { value: 'May' },
+    { fraction: PositionFractionKeyword.Start },
+    { fraction: PositionFractionKeyword.Center },
+    { fraction: PositionFractionKeyword.End },
+    { fraction: 0 },
+    { fraction: 0.25 },
+    { fraction: 0.5 },
+    { fraction: 0.95 },
+    { fraction: 1 },
+  ])('PositionBindingSchema 接受字段、常量或范围归一化比例输入：%j', input => {
+    expect(PositionBindingSchema.parse(input)).toEqual(input);
+  });
 
   it.each([
+    { edge: 'start' },
+    { edge: 'end' },
+    { fraction: 'middle' },
+    { fraction: 'top' },
+    { fraction: -0.01 },
+    { fraction: 1.01 },
+    { fraction: Number.NaN },
+    { fraction: Number.POSITIVE_INFINITY },
     { field: 'x', value: 1 },
-    { value: 1, edge: 'start' },
+    { field: 'x', fraction: 'start' },
+    { value: 1, fraction: 0.5 },
     { field: 'x', scale: 's' },
-  ])('PositionBindingSchema 拒绝混合来源及比例尺引用：%j', input => {
+    { fraction: 0.5, scale: 's' },
+  ])('PositionBindingSchema 拒绝旧 edge 键、越界比例、混合来源及比例尺引用：%j', input => {
     expect(PositionBindingSchema.safeParse(input).success).toBe(false);
+  });
+
+  it('PositionFractionSchema 独立校验关键字与 [0, 1] 归一化实数', () => {
+    expect(PositionFractionSchema.parse('start')).toBe('start');
+    expect(PositionFractionSchema.parse('center')).toBe('center');
+    expect(PositionFractionSchema.parse('end')).toBe('end');
+    expect(PositionFractionSchema.parse(0)).toBe(0);
+    expect(PositionFractionSchema.parse(0.5)).toBe(0.5);
+    expect(PositionFractionSchema.parse(1)).toBe(1);
+    expect(PositionFractionSchema.safeParse(-0.1).success).toBe(false);
+    expect(PositionFractionSchema.safeParse(1.1).success).toBe(false);
+    expect(PositionFractionSchema.safeParse('middle').success).toBe(false);
   });
 
   it('OpacityEncodingSchema 与简写标签列表保持联合互斥', () => {

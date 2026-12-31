@@ -22,7 +22,7 @@ const appendIntervalExtentAxisTicks = (
   labels: TickSet['labels'],
 ): void => {
   const extent = getIntervalExtentBound(mark, role);
-  if (extent === undefined || 'edge' in extent.from || 'edge' in extent.to) return;
+  if (extent === undefined || 'fraction' in extent.from || 'fraction' in extent.to) return;
 
   const channel = getPositionForRole(mark, role);
   if (channel === undefined) return;
@@ -106,7 +106,7 @@ export const createRoleDataAccess = (
 
       for (const position of collectMarkPositionInputs(mark)) {
         const input = position[role];
-        if (input === undefined || 'edge' in input) continue;
+        if (input === undefined || 'fraction' in input) continue;
         if ('value' in input) {
           out.push(input.value);
           continue;

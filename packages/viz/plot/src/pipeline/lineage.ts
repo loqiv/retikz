@@ -95,7 +95,7 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
       return;
     }
     if (binding === undefined || binding === null || typeof binding !== 'object') return;
-    if (!Array.isArray(binding) && ('value' in binding || 'edge' in binding)) return;
+    if (!Array.isArray(binding) && ('value' in binding || 'fraction' in binding)) return;
     if (!Array.isArray(binding) && 'field' in binding) {
       out.push({
         channel,

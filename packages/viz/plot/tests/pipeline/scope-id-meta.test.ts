@@ -275,7 +275,7 @@ describe('范围 id/meta — 边界', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: 'k',
           },
@@ -506,7 +506,7 @@ describe('范围 id/元 — 交互', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: 'k',
           },

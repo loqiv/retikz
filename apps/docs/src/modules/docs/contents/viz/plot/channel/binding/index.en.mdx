@@ -189,9 +189,9 @@ The explicit `data.reference` must match the dataset name `rows`. All four entri
 | Shape               | `encodings.shape: 'region'`              | `properties.shape: 'circle'`                       |
 | Label content       | `encodings.label: { text: 'abbr' }`      | `properties.label: { text: 'A', position: 'top' }` |
 
-Write a field name for an ordinary binding. To select a declared scale, use `{ field: 'population', scale: 'populationSize' }`. Coordinates own position scales. Use `{ field: 'gdp' }` to bind a position field, `{ value: 80 }` for a constant, or an edge for a view boundary.
+Write a field name for an ordinary binding. To select a declared scale, use `{ field: 'population', scale: 'populationSize' }`. Coordinates own position scales. Use `{ field: 'gdp' }` to bind a position field, `{ value: 80 }` for a constant, or `{ fraction }` for a normalized position within the final view range.
 
-Fixed positions remain in data space: `encodings.position.y: { value: 80 }` means the data value 80, which passes through scale and coordinate projection. `{ edge: 'start' }` and `{ edge: 'end' }` refer to the final view range edges; see [marks](/viz/plot/mark).
+Fixed positions remain in data space: `encodings.position.y: { value: 80 }` means the data value 80, which passes through scale and coordinate projection. `{ fraction: 'start' }`, `{ fraction: 'center' }`, `{ fraction: 'end' }`, or a `[0, 1]` number refers to a normalized position within the final view range; see [marks](/viz/plot/mark).
 
 An encoding wins over a fixed property at the same target for valid rows. Static declaration and configuration errors (invalid `properties`, unregistered channels, unknown scales, out-of-contract scale ranges, or non-existent field names) still raise errors. When an existing field has row-level missing or invalid values, visual and label channels emit aggregated `PlotWarning` entries and fall back through `properties` → theme → host defaults, while position and endpoint channels treat the datum as absent and skip it. Other targets remain independent: encoding `opacity.overall` preserves fixed `opacity.fill` and `opacity.stroke` factors.
 
@@ -228,7 +228,7 @@ See the [mark reference](/viz/plot/mark) and [API Reference](/viz/plot/channel/r
       name: 'PointMark.encodings.position',
       kind: 'property',
       type: 'IRPlotPositionEncoding',
-      description: 'Maps coordinate roles to position inputs (`{ field }`, `{ value }`, or `{ edge }`).',
+      description: 'Maps coordinate roles to position inputs (`{ field }`, `{ value }`, or `{ fraction }`).',
     },
     {
       name: 'PointMark.encodings.color',

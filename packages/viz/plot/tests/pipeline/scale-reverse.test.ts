@@ -478,7 +478,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             encodings: {
               bounds: {
                 x: { from: { field: 'x0' }, to: { field: 'x1' } },
-                y: { from: { edge: 'start' }, to: { edge: 'end' } },
+                y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
               },
             },
           },

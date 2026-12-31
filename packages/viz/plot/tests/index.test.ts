@@ -528,6 +528,10 @@ describe('@retikz/plot 公开接口', () => {
       name: 'glow',
       params: { scale: 0.9 },
     });
+    expect(plot.PositionFractionKeyword).toEqual({ Start: 'start', Center: 'center', End: 'end' });
+    expect(plot.PositionFractionSchema.parse('center')).toBe('center');
+    expect(plot.PositionFractionSchema.parse(0.25)).toBe(0.25);
+    expect('PositionEdge' in plot).toBe(false);
 
     // 编译期正向与负向契约断言
     type NoFrameProject = AssertEqual<'project' extends keyof CoordinateFrame ? true : false, false>;

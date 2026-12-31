@@ -287,6 +287,7 @@ export type {
   IRPlotVisualEncoding,
   PlotPartitionScalar,
   PlotScaleType,
+  PositionFraction,
 } from './schemas';
 export {
   AdjustmentOperationSchema,
@@ -446,8 +447,9 @@ export {
   Position2DEncodingSchema,
   Position3DEncodingSchema,
   PositionBindingSchema,
-  PositionEdge,
   PositionEncodingSchema,
+  PositionFractionKeyword,
+  PositionFractionSchema,
   PowScaleSchema,
   ProjectionMode,
   QuantileColorScaleSchema,

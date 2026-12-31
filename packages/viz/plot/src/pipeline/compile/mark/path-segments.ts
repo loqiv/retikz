@@ -154,9 +154,9 @@ const extractMappedVertices = (
   const mapRoles = frame.mapRoles;
   const roles = coordinateRoleNames(frame.roles);
   const roleCount = roles.length;
-  const hasFixedEdge = roles.some(role => {
+  const hasFixedFraction = roles.some(role => {
     const binding = getPositionForRole(mark, role);
-    return binding !== undefined && 'edge' in binding;
+    return binding !== undefined && 'fraction' in binding;
   });
   let rawValues = new Array<unknown>(roleCount);
   const mappedVertices: Array<ReadonlyArray<number>> = [];
@@ -165,7 +165,7 @@ const extractMappedVertices = (
     for (let index = 0; index < roleCount; index += 1) {
       rawValues[index] = readRoleValue(mark, roles[index], row);
     }
-    const mapped = hasFixedEdge ? mapMarkRoles(mark, rawValues, frame) : mapRoles(rawValues);
+    const mapped = hasFixedFraction ? mapMarkRoles(mark, rawValues, frame) : mapRoles(rawValues);
     if (mapped !== null) {
       mappedVertices.push(mapped);
       if (mapped === (rawValues as ReadonlyArray<unknown>)) {

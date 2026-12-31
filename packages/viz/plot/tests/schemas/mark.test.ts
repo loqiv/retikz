@@ -12,7 +12,13 @@ import {
 describe('IntervalMarkSchema 契约', () => {
   it('IntervalBoundEncodingSchema 强校验 from/to 与 group 互斥', () => {
     expect(IntervalBoundEncodingSchema.safeParse({ from: { field: 'lo' }, to: { field: 'hi' } }).success).toBe(true);
-    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(true);
+    expect(
+      IntervalBoundEncodingSchema.safeParse({ from: { fraction: 'start' }, to: { fraction: 'end' } }).success,
+    ).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { fraction: 0.25 }, to: { fraction: 0.75 } }).success).toBe(
+      true,
+    );
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(false);
     expect(IntervalBoundEncodingSchema.safeParse({ group: 'series' }).success).toBe(true);
 
     for (const bad of [
@@ -253,7 +259,7 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     for (const invalidFrom of [
       { ...reference, ...coordinate },
       { mark: 'nodes', key: { field: 'source', value: 'a' } },
-      { mark: 'nodes', key: { edge: 'start' } },
+      { mark: 'nodes', key: { fraction: 'start' } },
     ]) {
       expect(LinkMarkSchema.safeParse({ type: 'link', encodings: { from: invalidFrom, to: coordinate } }).success).toBe(
         false,

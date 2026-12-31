@@ -127,8 +127,8 @@ export const ReferenceDataPathPreview: FC<ReferenceDataValues> = props => {
           )}
           defaultColorIndex={index}
           encodings={{
-            from: { x: fullX ? { edge: 'start' } : { field: 'xMin' }, y: { field: 'reference' } },
-            to: { x: fullX ? { edge: 'end' } : { field: 'xMax' }, y: { field: 'reference' } },
+            from: { x: fullX ? { fraction: 'start' } : { field: 'xMin' }, y: { field: 'reference' } },
+            to: { x: fullX ? { fraction: 'end' } : { field: 'xMax' }, y: { field: 'reference' } },
           }}
           properties={{
             stroke: grouped ? undefined : 'dodgerblue',
@@ -179,12 +179,12 @@ export const ReferenceDataIntervalPreview: FC<ReferenceDataValues> = props => {
           encodings={{
             bounds: {
               x: {
-                from: fullX ? { edge: 'start' } : { field: 'xMin' },
-                to: fullX ? { edge: 'end' } : { field: 'xMax' },
+                from: fullX ? { fraction: 'start' } : { field: 'xMin' },
+                to: fullX ? { fraction: 'end' } : { field: 'xMax' },
               },
               y: {
-                from: fullY ? { edge: 'start' } : { field: 'yMin' },
-                to: fullY ? { edge: 'end' } : { field: 'yMax' },
+                from: fullY ? { fraction: 'start' } : { field: 'yMin' },
+                to: fullY ? { fraction: 'end' } : { field: 'yMax' },
               },
             },
           }}

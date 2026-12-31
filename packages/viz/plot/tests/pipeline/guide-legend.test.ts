@@ -314,7 +314,7 @@ const sectorColorLegendSpec = (): IRPlot =>
         encodings: {
           bounds: {
             x: { from: { field: 'y0' }, to: { field: 'y1' } },
-            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
           },
           color: { field: 'label', scale: 'sliceColor' },
         },
