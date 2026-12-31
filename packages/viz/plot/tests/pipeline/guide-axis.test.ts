@@ -60,7 +60,7 @@ const fakeBandScale = (
   range: [scaleRange[0], scaleRange[1]],
 });
 
-type CartesianGuideContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'labelGap' | 'textMeasurer'> & {
+type CartesianGuideContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'textMeasurer'> & {
   plotArea: BoundsRect;
   projectX: PositionScale;
   projectY: PositionScale;

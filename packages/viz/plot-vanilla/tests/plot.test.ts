@@ -376,7 +376,7 @@ describe('情节', () => {
         {
           id: 'ops',
           sharedRoles: ['x'],
-          spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
+          gap: 24,
           policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
@@ -406,7 +406,7 @@ describe('情节', () => {
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
-          spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
+          gap: 24,
           policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', view: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
@@ -441,8 +441,8 @@ describe('情节', () => {
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
           policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
-          header: { row: true, column: true },
-          spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
+          header: { row: true, column: true, gap: 6 },
+          gap: 24,
         },
       ],
       marks: [
@@ -460,8 +460,8 @@ describe('情节', () => {
           coordinate: { type: 'cartesian2D' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
-          header: { row: true, column: true },
-          spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
+          header: { row: true, column: true, gap: 6 },
+          gap: 24,
           policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
         },
       ],

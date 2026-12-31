@@ -33,9 +33,6 @@ export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof Coord
 /** shared track arrangement 中的单个 track */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];
 
-/** view spacing 消费态 */
-export type ViewSpacing = NonNullable<PlotView['spacing']>;
-
 /** view policy 消费态 */
 export type ViewPolicy = NonNullable<PlotView['policy']>;
 
@@ -115,8 +112,8 @@ export type CoordinateScopeRegistry = {
 export type ViewResolution = {
   /** 已确定的坐标视图及默认选择 */
   coordinateScopes: CoordinateScopeRegistry;
-  /** 视图区域间距与外边距配置 */
-  spacing?: ViewSpacing;
+  /** 视图级默认子视图间距（分面面板或相邻轨道） */
+  gap?: number;
   /** 各维度的共享尺度与坐标轴策略 */
   policy?: ViewPolicy;
   /** 已收集的分面与轨道排列声明 */

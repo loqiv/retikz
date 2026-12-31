@@ -29,7 +29,7 @@ export const renderScatterFacetPreview = (options: ScatterFacetPreviewOptions) =
           x: 'fertilityRate',
           y: 'femaleLaborParticipation',
           column: { field: 'incomeGroup', order: ['HIC', 'UMC', 'LMC', 'LIC'] },
-          facet: { header: { column: header }, spacing: { panelGap } },
+          facet: { header: { column: header }, gap: panelGap },
         },
         properties: { size, opacity },
       }}

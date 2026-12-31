@@ -80,8 +80,6 @@ export type CoordinateAxisLayoutContext = Readonly<{
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   /** 引导标签与标题使用的基础字号 */
   fontSize: number;
-  /** 坐标轴标题与刻度标签之间的固定间距 */
-  labelGap?: number;
   /** Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
   /**

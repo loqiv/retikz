@@ -474,7 +474,6 @@ export {
   ViewGridPolicy,
   ViewPolicySchema,
   ViewScalePolicy,
-  ViewSpacingSchema,
   ViewTargetSelectorSchema,
   VisualEncodingSchema,
 } from './schemas';

@@ -672,7 +672,6 @@ const translations: Partial<Record<string, string>> = {
   '可选的角色引导范围覆盖；空对象表示回退布局范围，省略时沿用当前比例尺范围':
     'Optional role guide range overrides; an empty object falls back to layout ranges, and omission uses the active scale ranges',
   需要下沉的坐标轴引导配置列表: 'Axis guides to lower',
-  坐标轴标题与刻度标签之间的固定间距: 'Fixed spacing between axis titles and tick labels',
   '当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器':
     'Core logical text-block size measurer bound to the active Plot entry scope',
   '外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文':

@@ -18,7 +18,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
 
 ## 坐标组合与分面
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={186}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={185}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotViewSchema"
@@ -27,12 +27,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
     defaultView: '图元或坐标轴未指定 viewId 时使用的视图 id。',
     views: '显式注册的坐标视图，id 必须唯一。',
     arrangements: '派生额外坐标视图的 Facet 或 Tracks 组合。',
-    spacing: '组合层统一间距、标签距离和外边距。',
-    'spacing.panelGap': '生成的分面 panel 之间的间距，单位为用户坐标。',
-    'spacing.trackGap': 'track 组合中各 track 之间的间距，单位为用户坐标。',
-    'spacing.axisGap': '共享同一 side 或 edge 的坐标轴之间的向外间距。',
-    'spacing.labelGap': 'panel、track 或轴标题标签与相关图区之间的距离。',
-    'spacing.padding': '参与组合 frame 计算的可选外边距。',
+    gap: '派生视图组合中相邻 panel 或 track 之间的默认间距，单位为用户坐标。',
     policy: '各坐标角色的比例尺、坐标轴和网格策略。',
     'policy.scale': '按坐标角色声明比例尺共享策略。',
     'policy.axis': '按坐标角色声明坐标轴渲染策略。',
@@ -40,7 +35,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
   }}
 />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={174}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={173}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="CoordinateViewSchema"
@@ -51,7 +46,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
   }}
 />
 
-#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={73}>PlotFacetConfigurationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={78}>PlotFacetConfigurationSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotFacetConfigurationSchema"
@@ -61,25 +56,21 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
     row: '行分面字段或有序的多级行分面维度。',
     column: '列分面字段或有序的多级列分面维度。',
     empty: '空 panel 策略；省略时丢弃无数据的行列组合。',
-    header: '分面行、列标签的可见性和文本样式。',
+    header: '分面行、列标签的可见性、文本样式与间距。',
     'header.row': '生成的行标签是否可见或采用指定文本样式。',
     'header.column': '生成的列标签是否可见或采用指定文本样式。',
+    'header.gap': '分面行列标题带与面板网格之间的间距，单位为用户坐标；省略时取标题带尺寸。',
     policy: '分面内的比例尺、坐标轴与网格策略。',
     'policy.scale': '按坐标角色声明比例尺共享策略。',
     'policy.axis': '按坐标角色声明坐标轴渲染策略。',
     'policy.grid': '按坐标角色声明默认网格投影策略。',
-    spacing: '分面局部间距覆盖。',
-    'spacing.panelGap': '生成的分面 panel 之间的间距，单位为用户坐标。',
-    'spacing.trackGap': 'track 组合中各 track 之间的间距，单位为用户坐标。',
-    'spacing.axisGap': '共享同一 side 或 edge 的坐标轴之间的向外间距。',
-    'spacing.labelGap': 'panel、track 或轴标题标签与相关图区之间的距离。',
-    'spacing.padding': '参与组合 frame 计算的可选外边距。',
+    gap: '相邻分面 panel 之间的局部间距覆盖，单位为用户坐标。',
   }}
 />
 
 `row` 与 `column` 至少声明一个。该原子配置不包含坐标系、显式视图名或 panel id 模板；这些低层控制只属于完整 `FacetArrangementSchema`。
 
-#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={87}>FacetArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={92}>FacetArrangementSchema</ApiSourceLink>
 
 <ZodSchema
   name="FacetArrangementSchema"
@@ -92,26 +83,22 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
     row: '行分面字段或有序的多级行分面维度。',
     column: '列分面字段或有序的多级列分面维度。',
     empty: '空 panel 策略；省略时丢弃无数据的行列组合。',
-    header: '分面行、列标签的可见性和文本样式。',
+    header: '分面行、列标签的可见性、文本样式与间距。',
     'header.row': '生成的行标签是否可见或采用指定文本样式。',
     'header.column': '生成的列标签是否可见或采用指定文本样式。',
+    'header.gap': '分面行列标题带与面板网格之间的间距，单位为用户坐标；省略时取标题带尺寸。',
     policy: '分面内的比例尺、坐标轴与网格策略。',
     'policy.scale': '按坐标角色声明比例尺共享策略。',
     'policy.axis': '按坐标角色声明坐标轴渲染策略。',
     'policy.grid': '按坐标角色声明默认网格投影策略。',
-    spacing: '分面局部间距覆盖。',
-    'spacing.panelGap': '生成的分面 panel 之间的间距，单位为用户坐标。',
-    'spacing.trackGap': 'track 组合中各 track 之间的间距，单位为用户坐标。',
-    'spacing.axisGap': '共享同一 side 或 edge 的坐标轴之间的向外间距。',
-    'spacing.labelGap': 'panel、track 或轴标题标签与相关图区之间的距离。',
-    'spacing.padding': '参与组合 frame 计算的可选外边距。',
+    gap: '相邻分面 panel 之间的局部间距覆盖，单位为用户坐标。',
     viewIdTemplate: '支持 arrangement、row、column 和 panel 占位符的视图 id 模板。',
   }}
 />
 
 `row` 与 `column` 至少声明一个。
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={134}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={128}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema
   name="TrackArrangementSchema"
@@ -127,12 +114,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
     'policy.scale': '按坐标角色声明比例尺共享策略。',
     'policy.axis': '按坐标角色声明坐标轴渲染策略。',
     'policy.grid': '按坐标角色声明默认网格投影策略。',
-    spacing: 'track 局部间距覆盖。',
-    'spacing.panelGap': '生成的分面 panel 之间的间距，单位为用户坐标。',
-    'spacing.trackGap': 'track 组合中各 track 之间的间距，单位为用户坐标。',
-    'spacing.axisGap': '共享同一 side 或 edge 的坐标轴之间的向外间距。',
-    'spacing.labelGap': 'panel、track 或轴标题标签与相关图区之间的距离。',
-    'spacing.padding': '参与组合 frame 计算的可选外边距。',
+    gap: '相邻 track 之间的局部间距覆盖，单位为用户坐标。',
     viewIdTemplate: '支持 arrangement 和 track 占位符的视图 id 模板。',
   }}
 />
@@ -442,7 +424,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## 定义与注册
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={145}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={143}>CoordinateDefinition</ApiSourceLink>
 
 仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；
 数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排
@@ -547,7 +529,6 @@ export type CoordinateLayout = Readonly<{
 | `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`）        |
 | `readonly fixedRangeRoles?`  | `ReadonlyArray<DimensionRole>`                                      | —      | 声明了显式连续 `scale.range` 的固定范围角色列表；省略表示无固定范围角色，首段试算不重映射这些角色 |
 | `readonly fontSize`          | `number`                                                            | —      | guide / label 使用的基础字号                                                                      |
-| `readonly labelGap?`         | `number`                                                            | —      | 坐标轴标题与刻度标签之间的固定间距                                                                |
 | `readonly margin?`           | `Partial<BoundsInsets>`                                             | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                                  |
 | `readonly plotAreaOverride?` | `BoundsRect`                                                        | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                                 |
 | `readonly reserve`           | `BoundsInsets`                                                      | —      | 合并图例与布局装饰后的四边预留                                                                    |
@@ -569,7 +550,6 @@ export type CoordinateLayoutContext = Readonly<{
     height: number;
   }>;
   fontSize: number;
-  labelGap?: number;
   margin?: Partial<BoundsInsets>;
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
@@ -585,7 +565,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={64}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={62}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -617,7 +597,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={128}>CoordinateProjectionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateProjectionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -649,7 +629,7 @@ export type CoordinateProjectionDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={178}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同操作与布局泛型的 definition；取出后由具体 schema parse 与布局结果配对调用
 
@@ -701,7 +681,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={263}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -787,7 +767,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={101}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={99}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -815,7 +795,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={220}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={218}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -846,7 +826,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={242}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={240}>bindCoordinateScaleNames</ApiSourceLink>
 
 消费原始 Source operation，保留其它配置并写入适用角色的比例尺名称，不重复解析
 
@@ -1058,7 +1038,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={174}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={172}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
@@ -1122,7 +1102,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={281}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={279}>createCoordinateFrame</ApiSourceLink>
 
 保留注册的真实 `type`，按规范前缀 `x` / `x, y` / `x, y, z` 聚合单角色能力表，并挂载必填的 `mapRoles` / `projectPoint` 两段投影及四个统一三态几何槽位（`plotAreaGeometry`、`projectCell`、`projectSegment`、`projectPolyline`：省略启用默认兜底、传值覆写、`null` 显式禁用）
 
@@ -1157,7 +1137,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={118}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={116}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1219,7 +1199,7 @@ export type RoleRangeExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={104}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={102}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1257,7 +1237,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## 空间引导几何
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={78}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={76}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1366,7 +1346,7 @@ export type CoordinateAxisDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={95}>CoordinateAxisProjectionContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={93}>CoordinateAxisProjectionContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1397,7 +1377,7 @@ export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={102}>AxisPointFrame</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={100}>AxisPointFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1433,7 +1413,7 @@ export type AxisPointFrame = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={116}>AxisTickLabelPlacementContext</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={114}>AxisTickLabelPlacementContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1469,7 +1449,7 @@ export type AxisTickLabelPlacementContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={130}>AxisTickLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={128}>AxisTickLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1499,7 +1479,7 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={151}>AxisGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={149}>AxisGeometry</ApiSourceLink>
 
 **公共属性**
 
@@ -1600,7 +1580,6 @@ export type AxisGeometry = AxisGeometryBase &
 | ------------------------ | -------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `readonly axes`          | `ReadonlyArray<CoordinateAxisDescriptor>`                | —      | 已预解析候选与可见刻度的待布局坐标轴列表                                                                                                         |
 | `readonly fontSize`      | `number`                                                 | —      | 引导标签与标题使用的基础字号                                                                                                                     |
-| `readonly labelGap?`     | `number`                                                 | —      | 坐标轴标题与刻度标签之间的固定间距                                                                                                               |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —      | 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）                                                                  |
 | `readonly roleRanges?`   | `Partial<Record<DimensionRole, NumericRange>>`           | —      | 可选的角色视觉跨度范围覆盖<br />显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用 `logicalRanges`；刻度位置仍由当前映射比例尺决定 |
 | `readonly textMeasurer`  | `TextBlockMeasurer`                                      | —      | Core 文本块逻辑尺寸测量器                                                                                                                        |
@@ -1616,7 +1595,6 @@ export type CoordinateAxisLayoutContext = Readonly<{
   axes: ReadonlyArray<CoordinateAxisDescriptor>;
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   fontSize: number;
-  labelGap?: number;
   textMeasurer: TextBlockMeasurer;
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;

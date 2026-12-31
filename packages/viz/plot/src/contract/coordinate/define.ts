@@ -40,8 +40,6 @@ export type CoordinateLayoutContext = Readonly<{
   size: Readonly<{ width: number; height: number }>;
   /** guide / label 使用的基础字号 */
   fontSize: number;
-  /** 坐标轴标题与刻度标签之间的固定间距 */
-  labelGap?: number;
   /** 用户传入的边距覆盖；坐标系按自身留白语义独立消费 */
   margin?: Partial<BoundsInsets>;
   /** 合并图例与布局装饰后的四边预留 */

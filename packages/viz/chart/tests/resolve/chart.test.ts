@@ -96,6 +96,16 @@ describe('Chart 解析', () => {
     });
     expect(resolve(input).plot.dataExecution).toEqual(input.dataExecution);
   });
+
+  it('向 Plot 透明传递 plotExtension.padding 与 plotExtension.axisGap', () => {
+    const input = sourceSchema.parse({
+      ...source,
+      plotExtension: { padding: { x: 16, y: 12 }, axisGap: 10 },
+    });
+    const resolved = resolve(input);
+    expect(resolved.plot.padding).toEqual({ x: 16, y: 12 });
+    expect(resolved.plot.axisGap).toBe(10);
+  });
   it('仅将 Definition 和 Source 默认应用于现有的演示槽位', () => {
     const result = resolve();
 

@@ -1067,8 +1067,8 @@ describe('类型化点 Chart React 声明', () => {
       ScatterChart,
       <>
         <ChartData rows={[{ amount: 1, margin: 2, region: 'north' }]} />
-        <ScatterEncodings x="amount" y="margin" column="region" facet={{ spacing: { panelGap: 12 } }} />
-        <ChartExtension>
+        <ScatterEncodings x="amount" y="margin" column="region" facet={{ gap: 12 }} />
+        <ChartExtension padding={12} axisGap={10}>
           <PlotTransform operation={{ kind: 'sort', params: { field: 'amount', order: 'descending' } }} />
           <PlotAxis dimension="x" grid />
         </ChartExtension>
@@ -1080,9 +1080,11 @@ describe('类型化点 Chart React 声明', () => {
         x: 'amount',
         y: 'margin',
         column: 'region',
-        facet: { spacing: { panelGap: 12 } },
+        facet: { gap: 12 },
       },
       plotExtension: {
+        padding: 12,
+        axisGap: 10,
         transform: [{ operation: { kind: 'sort', params: { field: 'amount', order: 'descending' } } }],
         guides: [{ type: 'axis', dimension: 'x', grid: true }],
       },

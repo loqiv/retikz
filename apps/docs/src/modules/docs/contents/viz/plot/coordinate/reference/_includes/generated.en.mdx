@@ -18,27 +18,27 @@ Point placement additionally requires `roles.<role>.scale`; automatic containmen
 
 ## Composition and facets
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={186}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={185}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema name="PlotViewSchema" />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={174}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={173}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema name="CoordinateViewSchema" />
 
-#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={73}>PlotFacetConfigurationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={78}>PlotFacetConfigurationSchema</ApiSourceLink>
 
 <ZodSchema name="PlotFacetConfigurationSchema" />
 
 At least one of `row` and `column` must be declared. This shared authoring configuration does not include a coordinate, explicit view id, or panel-id template; those low-level controls belong to the complete `FacetArrangementSchema`.
 
-#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={87}>FacetArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={92}>FacetArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="FacetArrangementSchema" />
 
 At least one of `row` and `column` must be declared.
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={134}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={128}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="TrackArrangementSchema" />
 
@@ -285,7 +285,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={145}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={143}>CoordinateDefinition</ApiSourceLink>
 
 Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`
 
@@ -389,7 +389,6 @@ export type CoordinateLayout = Readonly<{
 | `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —       | Per-axis candidate and visible tick descriptors pre-resolved from provisional scales (empty array when there are no axes, without calling `ticks()`) |
 | `readonly fixedRangeRoles?`  | `ReadonlyArray<DimensionRole>`                                      | —       | Roles with an explicit continuous `scale.range`; omits when no roles are locked so pre-layout passes do not remap locked roles                       |
 | `readonly fontSize`          | `number`                                                            | —       | Base font size for guides and labels                                                                                                                 |
-| `readonly labelGap?`         | `number`                                                            | —       | Fixed spacing between axis titles and tick labels                                                                                                    |
 | `readonly margin?`           | `Partial<BoundsInsets>`                                             | —       | User-supplied margin overrides consumed according to the coordinate system’s own margin semantics                                                    |
 | `readonly plotAreaOverride?` | `BoundsRect`                                                        | —       | Shared target `plotArea` override for overlay or shared-track layouts                                                                                |
 | `readonly reserve`           | `BoundsInsets`                                                      | —       | Combined four-side reserve for legends and layout decorations                                                                                        |
@@ -411,7 +410,6 @@ export type CoordinateLayoutContext = Readonly<{
     height: number;
   }>;
   fontSize: number;
-  labelGap?: number;
   margin?: Partial<BoundsInsets>;
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
@@ -427,7 +425,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={64}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={62}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -459,7 +457,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={128}>CoordinateProjectionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateProjectionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -491,7 +489,7 @@ export type CoordinateProjectionDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={178}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with heterogeneous operation and layout generics; each retrieved definition parses its operation with its schema and pairs its own `layout` result
 
@@ -543,7 +541,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={263}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -627,7 +625,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={101}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={99}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -655,7 +653,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={220}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={218}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -686,7 +684,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={242}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={240}>bindCoordinateScaleNames</ApiSourceLink>
 
 Consumes the raw Source operation, preserves unrelated config, and writes applicable role scale names without re-parsing
 
@@ -898,7 +896,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={174}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={172}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
@@ -962,7 +960,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={281}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={279}>createCoordinateFrame</ApiSourceLink>
 
 Preserves the registered `type`, aggregates per-role capabilities under canonical prefix `x` / `x, y` / `x, y, z`, and attaches required `mapRoles` / `projectPoint` projections plus four uniform tri-state geometry slots (`plotAreaGeometry`, `projectCell`, `projectSegment`, `projectPolyline`: omit for default fallback, pass a value/callback to override, or set `null` to disable)
 
@@ -997,7 +995,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={118}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={116}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1059,7 +1057,7 @@ export type RoleRangeExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={104}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={102}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1097,7 +1095,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## Spatial guide geometry
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={78}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={76}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1206,7 +1204,7 @@ export type CoordinateAxisDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={95}>CoordinateAxisProjectionContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={93}>CoordinateAxisProjectionContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1237,7 +1235,7 @@ export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={102}>AxisPointFrame</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={100}>AxisPointFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1273,7 +1271,7 @@ export type AxisPointFrame = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={116}>AxisTickLabelPlacementContext</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={114}>AxisTickLabelPlacementContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1309,7 +1307,7 @@ export type AxisTickLabelPlacementContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={130}>AxisTickLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={128}>AxisTickLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1339,7 +1337,7 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={151}>AxisGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={149}>AxisGeometry</ApiSourceLink>
 
 **Common members**
 
@@ -1440,7 +1438,6 @@ export type AxisGeometry = AxisGeometryBase &
 | ------------------------ | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readonly axes`          | `ReadonlyArray<CoordinateAxisDescriptor>`                | —       | Axes to lay out with pre-resolved candidate and visible ticks                                                                                                                                                                   |
 | `readonly fontSize`      | `number`                                                 | —       | Base font size used for guide labels and titles                                                                                                                                                                                 |
-| `readonly labelGap?`     | `number`                                                 | —       | Fixed spacing between axis titles and tick labels                                                                                                                                                                               |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —       | Effective logical spans per role before applying `roleRangeOverrides` (including `reverse` orientation)                                                                                                                         |
 | `readonly roleRanges?`   | `Partial<Record<DimensionRole, NumericRange>>`           | —       | Optional visual span range overrides per role<br />Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to `logicalRanges`; tick positions still come from the active mapping scales |
 | `readonly textMeasurer`  | `TextBlockMeasurer`                                      | —       | Core logical text-block size measurer                                                                                                                                                                                           |
@@ -1456,7 +1453,6 @@ export type CoordinateAxisLayoutContext = Readonly<{
   axes: ReadonlyArray<CoordinateAxisDescriptor>;
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   fontSize: number;
-  labelGap?: number;
   textMeasurer: TextBlockMeasurer;
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;

@@ -251,7 +251,7 @@ describe('Plot 主题默认值下沉', () => {
               column: { field: 'city', order: ['A', 'B', 'C'] },
             },
           ],
-          spacing: { panelGap: 24 },
+          gap: 24,
           policy: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
         },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],

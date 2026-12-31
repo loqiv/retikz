@@ -249,13 +249,13 @@ describe('PlotViewSchema 组合结构契约', () => {
             view: 'main',
             row: [{ field: 'market' }, { field: 'segment' }],
             column: { field: 'quarter' },
-            header: { row: true, column: true },
+            header: { row: true, column: true, gap: 6 },
             policy: {
               scale: { y: 'shared' },
               axis: { x: 'outer', y: 'outer' },
               grid: { y: 'all' },
             },
-            spacing: { panelGap: 8, labelGap: 6 },
+            gap: 8,
           },
         ],
       },
@@ -306,7 +306,7 @@ describe('PlotViewSchema 组合结构契约', () => {
               { id: 'volume', view: 'volumeLane', band: { role: 'y', start: 0.5, end: 1 } },
             ],
             policy: { axis: { x: 'outer', y: 'local' }, grid: { x: 'all' } },
-            spacing: { trackGap: 6, labelGap: 4 },
+            gap: 6,
             viewIdTemplate: '{arrangement}.track.{track}',
           },
         ],
@@ -314,6 +314,60 @@ describe('PlotViewSchema 组合结构契约', () => {
     };
 
     expect(PlotSchema.parse(spec)).toEqual(spec);
+
+    // 根级 padding / axisGap 单图与多图共用，拒绝已移除的 view.spacing / arrangement.spacing
+    expect(
+      PlotSchema.safeParse({
+        ...baseSpec,
+        padding: { x: 16, y: 12 },
+        axisGap: 10,
+        view: { ...baseSpec.view, gap: 8 },
+      }).success,
+    ).toBe(true);
+    const { view: _view, ...singleBase } = baseSpec;
+    expect(
+      PlotSchema.safeParse({
+        ...singleBase,
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        guides: [{ type: 'axis', dimension: 'y', grid: true }],
+        padding: 12,
+        axisGap: 8,
+      }).success,
+    ).toBe(true);
+    expect(
+      PlotSchema.safeParse({
+        ...baseSpec,
+        view: { ...baseSpec.view, spacing: { panelGap: 8 } },
+      }).success,
+    ).toBe(false);
+    expect(
+      PlotSchema.safeParse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'salesByRegion',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'main',
+              column: { field: 'region' },
+              spacing: { panelGap: 8 },
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      TrackArrangementSchema.safeParse({
+        kind: 'track',
+        id: 'ops',
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        sharedRoles: ['x'],
+        spacing: { trackGap: 8 },
+        tracks: [{ id: 'load', band: { role: 'y', start: 0, end: 1 } }],
+      }).success,
+    ).toBe(false);
   });
 
   it('拒绝混合分面和轨道排列', () => {

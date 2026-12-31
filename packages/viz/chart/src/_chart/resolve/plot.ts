@@ -349,6 +349,8 @@ export const resolveChartPlot = (
       ? {}
       : { defaultPlot: mergePlotDefaults(themePlotDefaults, extension?.defaultPlot) }),
     ...(extension?.plotRules === undefined ? {} : { plotRules: extension.plotRules }),
+    ...(extension?.padding === undefined ? {} : { padding: extension.padding }),
+    ...(extension?.axisGap === undefined ? {} : { axisGap: extension.axisGap }),
     ...spatial,
     marks,
     ...(guides === undefined ? {} : { guides }),

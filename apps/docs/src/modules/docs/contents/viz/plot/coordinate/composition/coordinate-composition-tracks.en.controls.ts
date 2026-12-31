@@ -120,7 +120,7 @@ export const previewControlContract = {
     [COORDINATE_COMPOSITION_TRACKS_CONTROL_IDS.signalPointSize]: 7,
   },
   relatedApis: [
-    'PlotScaffold.spacing',
+    'PlotScaffold.gap',
     'PlotTrack.band',
     'PlotAxis.grid',
     'PathMark.strokeWidth',

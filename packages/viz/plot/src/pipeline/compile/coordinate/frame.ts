@@ -11,7 +11,6 @@ import type {
   MarkDataView,
   ScaffoldTrack,
   SharedScaffold,
-  ViewSpacing,
   ViewPolicy,
 } from '../../../resolve';
 import {
@@ -20,12 +19,11 @@ import {
   coordinateScopeIdOf,
   doesCoordinateScopeMatchSelector,
   isAxisGuide,
-  mergeArrangementSpacing,
   mergeArrangementPolicy,
-  mergeViewMargin,
   orientNumericRange,
   readParsedCoordinateScaleNames,
   requireCoordinateDefinition,
+  resolveArrangementGap,
   resolveAxisGridApplyTo,
   resolveCoordinateFrame,
   resolveViewAxisPolicy,
@@ -148,12 +146,12 @@ const calculateTrackBandRange = (
   range: NumericRange,
   track: ScaffoldTrack,
   scaffold: SharedScaffold,
-  viewSpacing: ViewSpacing | undefined,
+  viewGap: number | undefined,
 ): NumericRange => {
   const delta = range[1] - range[0];
   const start = range[0] + delta * track.band.start;
   const end = range[0] + delta * track.band.end;
-  const gap = mergeArrangementSpacing(viewSpacing, scaffold)?.trackGap ?? 0;
+  const gap = resolveArrangementGap(viewGap, scaffold);
   if (gap === 0) return [start, end];
 
   const ordered = scaffold.tracks
@@ -165,7 +163,7 @@ const calculateTrackBandRange = (
   const adjustedStart = start + (index > 0 ? direction * (gap / 2) : 0);
   const adjustedEnd = end - (index >= 0 && index < count - 1 ? direction * (gap / 2) : 0);
   if ((delta >= 0 && adjustedStart >= adjustedEnd) || (delta < 0 && adjustedStart <= adjustedEnd)) {
-    throw new RetikzPlotError(`plot: trackGap ${gap} leaves no range for track "${track.id}"`);
+    throw new RetikzPlotError(`plot: track gap ${gap} leaves no range for track "${track.id}"`);
   }
 
   return [adjustedStart, adjustedEnd];
@@ -260,7 +258,6 @@ const getOrCreateScaffoldFrame = (
 
   const { compileRuntime, index } = runtime;
   const { env } = compileRuntime;
-  const { spacing: viewSpacing } = env.viewResolution;
   const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, env.coordinateRegistry);
   for (const role of scaffold.sharedRoles) {
     assertSupportedRole(role, scaffoldRoles, `scaffold "${scaffold.id}" shared role`);
@@ -277,12 +274,9 @@ const getOrCreateScaffoldFrame = (
     marks: scaffoldMarkDataViews.map(view => view.mark),
     guides: [],
   };
-  const scaffoldSpacing = mergeArrangementSpacing(viewSpacing, scaffold);
   const resolved = resolveCoordinateFrame(
     scaffoldNode,
     buildCoordinateResolveContext(compileRuntime, scaffoldNode, env.rootDataView, [], {
-      margin: mergeViewMargin(scaffoldSpacing?.padding, env.options.layout?.margin, env.themeTokens),
-      labelGap: scaffoldSpacing?.labelGap,
       markDataViews: scaffoldMarkDataViews,
     }),
   );
@@ -292,7 +286,7 @@ const getOrCreateScaffoldFrame = (
 };
 
 const isOuterTrackForGuide = (
-  viewSpacing: ViewSpacing | undefined,
+  viewGap: number | undefined,
   scaffold: SharedScaffold,
   track: ScaffoldTrack,
   guide: IRPlotAxisGuide,
@@ -308,7 +302,7 @@ const isOuterTrackForGuide = (
   if (!isDimensionRole(bandRole)) return false;
   const baseBandRange = requireRoleRange(scaffoldFrame, bandRole, `scaffold "${scaffold.id}"`);
   const bandExtents = sameBandTracks.map(candidate => {
-    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, viewSpacing);
+    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, viewGap);
     return { id: candidate.id, start: s, end: e, lo: Math.min(s, e), hi: Math.max(s, e) };
   });
   const current = bandExtents.find(entry => entry.id === track.id);
@@ -355,7 +349,7 @@ const calculateTrackScopeOverrides = (
 ): TrackScopeOverrides => {
   const { compileRuntime, index } = runtime;
   const { coordinateRegistry, viewResolution } = compileRuntime.env;
-  const { spacing: viewSpacing } = viewResolution;
+  const { gap: viewGap } = viewResolution;
   const { scaleByName } = index;
 
   const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
@@ -445,7 +439,7 @@ const calculateTrackScopeOverrides = (
   const trackBandRole = track.band.role;
   assertSupportedRole(trackBandRole, scopeRoles, `coordinate view "${scope.id}" track band role`);
   const baseBandRange = requireRoleRange(scaffoldFrame, trackBandRole, `scaffold "${scaffold.id}"`);
-  assignOrientedRange(trackBandRole, calculateTrackBandRange(baseBandRange, track, scaffold, viewSpacing));
+  assignOrientedRange(trackBandRole, calculateTrackBandRange(baseBandRange, track, scaffold, viewGap));
 
   return { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRanges };
 };
@@ -461,7 +455,7 @@ const selectScopedAxisGuides = (
     scaffoldFrame: CoordinateFrameResolution;
   }>,
 ): Array<IRPlotGuide> => {
-  const { coordinateScopes, policyContext, spacing } = runtime.compileRuntime.env.viewResolution;
+  const { coordinateScopes, policyContext, gap: viewGap } = runtime.compileRuntime.env.viewResolution;
 
   return guideCandidates.filter(guide => {
     if (!isAxisGuide(guide)) return true;
@@ -474,13 +468,13 @@ const selectScopedAxisGuides = (
       const sourceScope = runtime.index.scopeById.get(sourceScopeId);
       const sourceInScaffold = sourceScope?.scaffold === scaffold.id && sourceScope.track !== undefined;
       if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension) && sourceInScaffold) {
-        if (!isOuterTrackForGuide(spacing, scaffold, track, guide, scaffoldFrame.frame)) return false;
+        if (!isOuterTrackForGuide(viewGap, scaffold, track, guide, scaffoldFrame.frame)) return false;
         if (sourceScopeId === scope.id || guide.viewId === undefined) return true;
 
         const sourceTrack = scaffold.tracks.find(candidate => candidate.id === sourceScope.track);
         if (
           sourceTrack === undefined ||
-          isOuterTrackForGuide(spacing, scaffold, sourceTrack, guide, scaffoldFrame.frame)
+          isOuterTrackForGuide(viewGap, scaffold, sourceTrack, guide, scaffoldFrame.frame)
         ) {
           return false;
         }
@@ -512,11 +506,10 @@ const getOrCreateScopedFrame = (
     node,
     rootDataView,
     options,
-    themeTokens,
     coordinateRegistry,
     viewResolution,
     allGuides,
-    allGuidesWithViewGap,
+    allGuidesWithAxisGap,
     explicitGridGuides,
     provenance,
   } = compileRuntime.env;
@@ -570,8 +563,7 @@ const getOrCreateScopedFrame = (
   }
 
   const scopedArrangement = scopeArrangementOf(runtime, scope);
-  const scopedSpacing = mergeArrangementSpacing(viewResolution.spacing, scopedArrangement);
-  const guideCandidates = scopedArrangement === undefined ? allGuidesWithViewGap : allGuides;
+  const guideCandidates = scopedArrangement === undefined ? allGuidesWithAxisGap : allGuides;
   const rawScopedGuides = selectScopedAxisGuides(
     runtime,
     scope,
@@ -581,7 +573,9 @@ const getOrCreateScopedFrame = (
       : undefined,
   );
   const scopedAxisSourceGuides =
-    scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedSpacing?.axisGap);
+    scopedArrangement === undefined || node.axisGap === undefined || node.axisGap === 0
+      ? rawScopedGuides
+      : withAxisGapOffsets(rawScopedGuides, node.axisGap);
   const rawScopedGuideSet = new Set(rawScopedGuides);
   const provenanceNeedsGridViewId = provenance !== undefined && node.id !== undefined;
   const { gridGuides: scopedGridGuides, explicitDispatchedGridGuides } = collectDispatchedGridGuides(allGuides, {
@@ -609,8 +603,6 @@ const getOrCreateScopedFrame = (
   const rawResolution = resolveCoordinateFrame(
     scopedNode,
     buildCoordinateResolveContext(compileRuntime, scopedNode, rootDataView, scopedAxisSourceGuides, {
-      margin: mergeViewMargin(scopedSpacing?.padding, options.layout?.margin, themeTokens),
-      labelGap: scopedSpacing?.labelGap,
       ...(sharedRootPlotArea !== undefined ? { plotAreaOverride: sharedRootPlotArea } : {}),
       ...(scaffoldFrame !== undefined && (scaffold?.frame ?? TrackFrameMode.Shared) === TrackFrameMode.Shared
         ? { plotAreaOverride: scaffoldFrame.plotArea }

@@ -545,6 +545,7 @@ describe('@retikz/plot 公开接口', () => {
     expect(plot.PathBaselineEncodingSchema.parse({ y: { fraction: 'start' } })).toEqual({ y: { fraction: 'start' } });
     expect('PathClosureKind' in plot).toBe(false);
     expect('PathClosureSchema' in plot).toBe(false);
+    expect('ViewSpacingSchema' in plot).toBe(false);
 
     // 编译期正向与负向契约断言
     type NoFrameProject = AssertEqual<'project' extends keyof CoordinateFrame ? true : false, false>;

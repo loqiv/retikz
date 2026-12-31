@@ -55,7 +55,7 @@ export type AxisCrossingCandidate = Readonly<{
   geometry: AxisGeometry;
 }>;
 
-type AxisAssemblyContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'labelGap' | 'textMeasurer'> &
+type AxisAssemblyContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'textMeasurer'> &
   Readonly<{
     /** 留白试算跳过未消费标题时传 `false`；默认 `true` */
     includeTitle?: boolean;
@@ -280,7 +280,7 @@ const layoutAxisTitle = (
   geometry: AxisGeometry,
   labels: ReadonlyArray<AxisTickLabelItem>,
   tickLength: number,
-  { fontSize, labelGap, textMeasurer }: AxisAssemblyContext,
+  { fontSize, textMeasurer }: AxisAssemblyContext,
 ): AxisTextLayout | undefined => {
   const title = axisTitleOf(guide);
   if (title === null) return undefined;
@@ -291,7 +291,7 @@ const layoutAxisTitle = (
   const rotate = axisTitleRotationOf(title, geometry.titleFallbackRotation, uprightTangent ?? tangent);
   const size = textMeasurer(buildGuideTextMeasurement(title.text, title, fontSize));
   const box = calculateRotatedBoxSize(size, rotate ?? 0);
-  const padding = title.padding ?? labelGap ?? DEFAULT_AXIS_LABEL_GAP;
+  const padding = title.padding ?? DEFAULT_AXIS_LABEL_GAP;
   const offset =
     Math.max(tickLength, labelBandOf(labels)) + padding + normalHalfExtentOf(normal, box.width, box.height);
   return {

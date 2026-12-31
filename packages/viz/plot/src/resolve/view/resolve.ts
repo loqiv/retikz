@@ -30,7 +30,6 @@ import type {
   PlotView,
   ViewAxisMode,
   SharedScaffold,
-  ViewSpacing,
   ViewPolicy,
   ViewPolicyContext,
   ViewResolution,
@@ -182,7 +181,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
 
   return {
     coordinateScopes,
-    ...(node.view?.spacing !== undefined ? { spacing: node.view.spacing } : {}),
+    ...(node.view?.gap !== undefined ? { gap: node.view.gap } : {}),
     ...(node.view?.policy !== undefined ? { policy: node.view.policy } : {}),
     arrangements,
     facets,
@@ -239,16 +238,11 @@ const mergeViewPolicyRecord = <T extends string>(
   return { ...base, ...override };
 };
 
-/** 合并根 view 与指定 arrangement 的间距配置 */
-export const mergeArrangementSpacing = (
-  base: ViewSpacing | undefined,
-  arrangement: CoordinateArrangement | undefined,
-): ViewSpacing | undefined => {
-  const override = arrangement?.spacing;
-  if (override === undefined) return base;
-  if (base === undefined) return { ...override };
-  return { ...base, ...override };
-};
+/** 解析排列生效的子视图间距（排列局部 `gap` 覆盖根 `view.gap`，缺省为 `0`） */
+export const resolveArrangementGap = (
+  viewGap: number | undefined,
+  arrangement: Readonly<{ gap?: number }> | undefined,
+): number => arrangement?.gap ?? viewGap ?? 0;
 
 /** 合并根 view 与指定 arrangement 的策略 */
 export const mergeArrangementPolicy = (
@@ -309,12 +303,12 @@ const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   }
 };
 
-/** 为同位置（同 edge 或同 origin）的多根 axis 累加 view axis gap */
-export const withAxisGapOffsets = (
-  guides: ReadonlyArray<IRPlotGuide>,
+/** 为同位置（同 edge 或同 origin）的多根 axis 累加 Plot 根级 axisGap 偏移 */
+export const withAxisGapOffsets = <TGuides extends ReadonlyArray<IRPlotGuide>>(
+  guides: TGuides,
   axisGap: number | undefined,
-): Array<IRPlotGuide> => {
-  if (axisGap === undefined || axisGap === 0) return [...guides];
+): TGuides | Array<IRPlotGuide> => {
+  if (axisGap === undefined || axisGap === 0 || guides.length < 2) return guides;
 
   const counts = new Map<string, number>();
 
@@ -344,35 +338,44 @@ export const withAxisGapOffsets = (
 const resolvePaddingScalar = (
   value: IRSpacingScalar | undefined,
   tokens: CanonicalThemeTokens,
-  side: string,
-): number | undefined =>
-  value === undefined ? undefined : resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding', side]);
+  key: string,
+): number | undefined => {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number') return value;
+  return resolveSpacingToken(value, tokens.spacing, ['padding', key]);
+};
 
 const resolvePartialBoxSpacing = (
-  value: NonNullable<ViewSpacing['padding']>,
+  value: NonNullable<IRPlot['padding']>,
   tokens: CanonicalThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
 ): Partial<BoundsInsets> => {
-  if (typeof value === 'number' || typeof value === 'string') {
-    const resolved = resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding']);
+  if (typeof value === 'number') {
+    return { top: value, right: value, bottom: value, left: value };
+  }
+  if (typeof value === 'string') {
+    const resolved = resolveSpacingToken(value, tokens.spacing, ['padding']);
     return { top: resolved, right: resolved, bottom: resolved, left: resolved };
   }
 
-  const top = resolvePaddingScalar(value.top ?? value.y ?? value.default, tokens, 'top');
-  const right = resolvePaddingScalar(value.right ?? value.x ?? value.default, tokens, 'right');
-  const bottom = resolvePaddingScalar(value.bottom ?? value.y ?? value.default, tokens, 'bottom');
-  const left = resolvePaddingScalar(value.left ?? value.x ?? value.default, tokens, 'left');
+  const base = resolvePaddingScalar(value.default, tokens, 'default');
+  const x = resolvePaddingScalar(value.x, tokens, 'x');
+  const y = resolvePaddingScalar(value.y, tokens, 'y');
+  const top = resolvePaddingScalar(value.top, tokens, 'top') ?? y ?? base;
+  const right = resolvePaddingScalar(value.right, tokens, 'right') ?? x ?? base;
+  const bottom = resolvePaddingScalar(value.bottom, tokens, 'bottom') ?? y ?? base;
+  const left = resolvePaddingScalar(value.left, tokens, 'left') ?? x ?? base;
 
-  return {
-    ...(top !== undefined ? { top } : {}),
-    ...(right !== undefined ? { right } : {}),
-    ...(bottom !== undefined ? { bottom } : {}),
-    ...(left !== undefined ? { left } : {}),
-  };
+  const result: Partial<BoundsInsets> = {};
+  if (top !== undefined) result.top = top;
+  if (right !== undefined) result.right = right;
+  if (bottom !== undefined) result.bottom = bottom;
+  if (left !== undefined) result.left = left;
+  return result;
 };
 
-/** 把 view padding 按 BoxSpacing 优先级展开为逐边默认 margin，并让 runtime margin 逐边覆盖 */
-export const mergeViewMargin = (
-  padding: ViewSpacing['padding'] | undefined,
+/** 把 Plot 根级 `padding` 按 BoxSpacing 优先级展开为逐边默认 margin，并让 runtime margin 逐边覆盖 */
+export const mergePlotMargin = (
+  padding: IRPlot['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
   tokens?: CanonicalThemeTokens,
 ): Partial<BoundsInsets> | undefined => {
@@ -385,12 +388,12 @@ export const mergeViewMargin = (
   const bottom = margin.bottom ?? resolvedPadding.bottom;
   const left = margin.left ?? resolvedPadding.left;
 
-  return {
-    ...(top !== undefined ? { top } : {}),
-    ...(right !== undefined ? { right } : {}),
-    ...(bottom !== undefined ? { bottom } : {}),
-    ...(left !== undefined ? { left } : {}),
-  };
+  const result: Partial<BoundsInsets> = {};
+  if (top !== undefined) result.top = top;
+  if (right !== undefined) result.right = right;
+  if (bottom !== undefined) result.bottom = bottom;
+  if (left !== undefined) result.left = left;
+  return result;
 };
 
 /** 判断显式网格选择是否命中当前 view 或 track */

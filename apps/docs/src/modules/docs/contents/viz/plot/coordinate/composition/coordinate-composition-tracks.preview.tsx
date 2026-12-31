@@ -42,7 +42,7 @@ export const CoordinateCompositionTracksPreview = (values: CoordinateComposition
 
   return (
     <Plot rows={operationsRows} width={560} height={330}>
-      <PlotScaffold id="ops" sharedRoles={['x']} spacing={{ trackGap: values.trackGap }}>
+      <PlotScaffold id="ops" sharedRoles={['x']} gap={values.trackGap}>
         <PlotAxis dimension="x" grid={xGridVisible} title="T" />
         <PlotTrack id="trend" band={{ role: 'y', ...bands.trend }}>
           {localAxesVisible ? <PlotAxis dimension="y" grid={yGridVisible} title="A" /> : null}

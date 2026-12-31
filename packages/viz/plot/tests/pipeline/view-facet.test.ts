@@ -316,16 +316,15 @@ describe('分面网格数据路由下沉', () => {
     expect(labels.map(label => label.meta?.dimension)).toEqual([expectedDimension, expectedDimension]);
   });
 
-  it('小平面标签带支持显式与默认 labelGap', () => {
-    const buildHeaderSpec = (spacing?: { labelGap: number }) => ({
+  it('小平面标签带支持显式与默认 header.gap', () => {
+    const buildHeaderSpec = (headerGap?: number) => ({
       ...baseFacetSpec,
       view: {
         ...baseFacetSpec.view,
-        ...(spacing ? { spacing } : {}),
         arrangements: [
           facetArrangement({
             id: 'region-channel',
-            header: { row: true, column: true },
+            header: { row: true, column: true, ...(headerGap !== undefined ? { gap: headerGap } : {}) },
             row: [
               { field: 'region', order: ['north', 'south'] },
               { field: 'channel', order: ['online', 'store'] },
@@ -340,9 +339,7 @@ describe('分面网格数据路由下沉', () => {
       },
     });
 
-    const explicitPanels = facetPanelsOf(
-      expandOf(parsePlotIR(buildHeaderSpec({ labelGap: 12 })), { width: 660, height: 480 }),
-    );
+    const explicitPanels = facetPanelsOf(expandOf(parsePlotIR(buildHeaderSpec(12)), { width: 660, height: 480 }));
     const firstExplicit = explicitPanels.find(panel => {
       const meta = facetPanelMetaOf(panel);
       return tupleMetaMatches(meta.row, ['north']) && tupleMetaMatches(meta.column, ['north']);
@@ -364,6 +361,17 @@ describe('分面网格数据路由下沉', () => {
 
     expect(firstDefault).toBeDefined();
     expect(translateOf(firstDefault as IRScope).x).toBe(66);
+
+    const zeroGapPanels = facetPanelsOf(expandOf(parsePlotIR(buildHeaderSpec(0)), { width: 660, height: 480 }));
+    const firstZeroGap = zeroGapPanels.find(panel => {
+      const meta = facetPanelMetaOf(panel);
+      return tupleMetaMatches(meta.row, ['north']) && tupleMetaMatches(meta.column, ['north']);
+    });
+
+    expect(firstZeroGap).toBeDefined();
+    expect(translateOf(firstZeroGap as IRScope).x).toBe(44);
+
+    expect(() => expandOf(parsePlotIR(buildHeaderSpec(700)), { width: 660, height: 480 })).toThrow(/header\.gap/);
   });
 
   it('分面标题标签样式控制行旋转', () => {
@@ -515,7 +523,7 @@ describe('分面网格数据路由下沉', () => {
       ...baseFacetSpec,
       view: {
         ...baseFacetSpec.view,
-        spacing: { panelGap: 24 },
+        gap: 24,
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -801,7 +809,7 @@ describe('分面网格数据路由下沉', () => {
       ...baseFacetSpec,
       view: {
         ...baseFacetSpec.view,
-        spacing: { panelGap: 20 },
+        gap: 20,
         arrangements: [
           facetArrangement({
             id: 'by-region',
@@ -823,7 +831,7 @@ describe('分面网格数据路由下沉', () => {
     );
     const panels = facetPanelsOf(outer);
     expect(panels).toHaveLength(2);
-    // 2 列面板（无 missing 空槽）：420 宽 - 20 panelGap = 200 每列，第二列起点为 220
+    // 2 列面板（无 missing 空槽）：420 宽 - 20 gap = 200 每列，第二列起点为 220
     expect(translateOf(panels[0])).toEqual({ x: 0, y: 0 });
     expect(translateOf(panels[1])).toEqual({ x: 220, y: 0 });
   });

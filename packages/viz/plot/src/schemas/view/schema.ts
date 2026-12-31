@@ -1,4 +1,4 @@
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, strictObject } from 'zod';
 
@@ -10,7 +10,6 @@ import {
   formatTrackViewId,
   ViewPolicySchema,
   ViewScalePolicy,
-  ViewSpacingSchema,
 } from './_shared';
 import { FacetArrangementSchema } from './facet';
 import { TrackArrangementSchema } from './track';
@@ -191,7 +190,9 @@ export const PlotViewSchema = strictObject({
   arrangements: array(CoordinateArrangementSchema)
     .optional()
     .describe('Facet and shared-track arrangements that derive additional coordinate views'),
-  spacing: ViewSpacingSchema.optional().describe('View-level spacing configuration'),
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Default gap between generated facet panels or adjacent tracks in user units; defaults to 0',
+  ),
   policy: ViewPolicySchema.optional().describe('View-level scale, axis, and grid policy'),
 })
   .superRefine((viewRegistry, ctx) => {

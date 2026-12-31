@@ -37,6 +37,7 @@ const facetSpec = {
   namespace: 'plot',
   type: 'plot',
   id: 'sales',
+  axisGap: 8,
   data: { reference: 'sales' },
   scales: [
     { type: 'linear', name: 'xMonth' },
@@ -54,7 +55,7 @@ const facetSpec = {
         policy: { scale: { y: 'shared' } },
       },
     ],
-    spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
+    gap: 24,
     policy: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
   },
   marks: [
@@ -74,6 +75,7 @@ const overlaySpec = {
   namespace: 'plot',
   type: 'plot',
   id: 'weather',
+  axisGap: 12,
   data: { reference: 'weather' },
   scales: [
     { type: 'linear', name: 'xDay' },
@@ -89,7 +91,6 @@ const overlaySpec = {
         coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
       },
     ],
-    spacing: { axisGap: 12, labelGap: 5 },
   },
   marks: [
     {
@@ -145,7 +146,7 @@ const lanesSpec = {
         ],
       },
     ],
-    spacing: { trackGap: 20 },
+    gap: 20,
     policy: { grid: { x: 'all', y: 'all' } },
   },
   marks: [
@@ -510,19 +511,19 @@ describe('组合引导布局下沉', () => {
   });
 
   it.each(['view', 'arrangement'] as const)('轨道间距（%s 级）打开相邻轨道带之间的空间', level => {
-    const buildSpec = (trackGap: number) =>
+    const buildSpec = (gap: number) =>
       level === 'view'
         ? {
             ...lanesSpec,
-            view: { ...lanesSpec.view, spacing: { trackGap } },
+            view: { ...lanesSpec.view, gap },
           }
         : {
             ...lanesSpec,
             view: {
               ...lanesSpec.view,
-              spacing: undefined,
+              gap: undefined,
               policy: undefined,
-              arrangements: [{ ...lanesSpec.view.arrangements[0], spacing: { trackGap } }],
+              arrangements: [{ ...lanesSpec.view.arrangements[0], gap }],
             },
             guides: [],
           };
@@ -535,6 +536,36 @@ describe('组合引导布局下沉', () => {
     };
 
     expect(gapDistanceOf(buildSpec(18))).toBeGreaterThan(gapDistanceOf(buildSpec(0)));
+  });
+
+  it('单图根级 padding 生效并支持轴向简写与四边等价', () => {
+    const singleSpec = (padding: IRPlot['padding']) =>
+      parsePlotIR({
+        namespace: 'plot',
+        type: 'plot',
+        id: 'single-padding',
+        padding,
+        data: { reference: 'weather' },
+        scales: [
+          { type: 'linear', name: 'xDay' },
+          { type: 'linear', name: 'yTemp' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
+        marks: [
+          {
+            type: 'point',
+            encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
+          },
+        ],
+        guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } }],
+      });
+
+    const tight = expandOf(singleSpec(0), { weather: weatherRows });
+    const paddedNumber = expandOf(singleSpec(36), { weather: weatherRows });
+    const paddedSides = expandOf(singleSpec({ top: 36, right: 36, bottom: 36, left: 36 }), { weather: weatherRows });
+
+    expect(nodeYSpanOf(markLayersOf(paddedNumber)[0])).toBeLessThan(nodeYSpanOf(markLayersOf(tight)[0]));
+    expect(paddedNumber).toEqual(paddedSides);
   });
 
   it.each([
@@ -583,44 +614,32 @@ describe('组合引导布局下沉', () => {
     expect(() => expandOf(parsePlotIR(missingSpec), { lanes: laneRows })).toThrow(/grid selector/i);
   });
 
-  it('view.spacing.padding 支持数值与轴向简写并与显式四边等价', () => {
+  it('Plot.padding 支持数值与轴向简写并与显式四边等价', () => {
     const withAxisPadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: { x: 40 } },
-        },
+        padding: { x: 40 },
       }),
       { lanes: laneRows },
     );
     const withSidePadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: { left: 40, right: 40 } },
-        },
+        padding: { left: 40, right: 40 },
       }),
       { lanes: laneRows },
     );
     const withNumberPadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: 24 },
-        },
+        padding: 24,
       }),
       { lanes: laneRows },
     );
     const withUniformSidePadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: { top: 24, right: 24, bottom: 24, left: 24 } },
-        },
+        padding: { top: 24, right: 24, bottom: 24, left: 24 },
       }),
       { lanes: laneRows },
     );

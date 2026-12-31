@@ -2,7 +2,7 @@ import type { JsonValue } from '@retikz/foundation';
 import { PlotCoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
-import { normalizePlot, normalizePlotDeclarations, renderPlot } from '../../../src';
+import { normalizePlot, normalizePlotAuthoring, normalizePlotDeclarations, renderPlot } from '../../../src';
 import { buildPositionScale } from '../../../src/normalize/plot/scale-coordinate';
 
 describe('字段模型和简写', () => {
@@ -439,7 +439,7 @@ describe('normalizePlot', () => {
           empty: 'show',
           header: { row: false },
           policy: { scale: { x: 'shared' } },
-          spacing: { panelGap: 8 },
+          gap: 8,
         },
       ],
       marks: [
@@ -463,7 +463,7 @@ describe('normalizePlot', () => {
           empty: 'show',
           header: { row: false },
           policy: { scale: { x: 'shared' } },
-          spacing: { panelGap: 8 },
+          gap: 8,
           coordinate: {
             type: 'polar2D',
             x: 'xScale',
@@ -570,7 +570,7 @@ describe('normalizePlot', () => {
       row: 'channel',
       column: { field: 'region', order: ['north', 'south'] },
       view: 'salesTemplate',
-      spacing: { panelGap: 10 },
+      gap: 10,
     };
     const encodings = { position: { x: { field: 'x' }, y: { field: 'y' } } };
     const plain = normalizePlot({
@@ -815,5 +815,40 @@ describe('normalizePlot', () => {
     ].map(match => Number(match[1]));
     expect(labelYs).toHaveLength(3);
     expect(new Set(labelYs.map(y => Math.round(y * 10))).size).toBe(2);
+  });
+
+  it('透传 Plot 根级 padding 与 axisGap（含显式 0）', () => {
+    const direct = normalizePlot({
+      data: { reference: 'rows' },
+      padding: { x: 24, top: 0 },
+      axisGap: 0,
+      scales: [
+        { type: 'linear', name: 'x' },
+        { type: 'linear', name: 'y' },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+    });
+    expect(direct.padding).toEqual({ x: 24, top: 0 });
+    expect(direct.axisGap).toBe(0);
+    expect(() => PlotSchema.parse(direct)).not.toThrow();
+
+    const authored = normalizePlotAuthoring(
+      {
+        declarations: [
+          {
+            kind: 'point-mark',
+            props: { encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+            path: [0],
+          },
+        ],
+        runtimeSources: [],
+      },
+      'rows',
+      { padding: 16, axisGap: 10 },
+    );
+    expect(authored.spec.padding).toBe(16);
+    expect(authored.spec.axisGap).toBe(10);
+    expect(() => PlotSchema.parse(authored.spec)).not.toThrow();
   });
 });

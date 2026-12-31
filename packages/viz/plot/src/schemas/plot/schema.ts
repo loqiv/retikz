@@ -1,6 +1,6 @@
-import { CompositeBaseSchema } from '@retikz/core';
+import { BoxSpacingValueSchema, CompositeBaseSchema } from '@retikz/core';
 import { DataExecutionSchema, DataReferenceSchema, DataTransformDeclarationSchema } from '@retikz/data';
-import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject, ZodUnion } from 'zod';
 import { array, literal, strictObject, union } from 'zod';
 
@@ -187,6 +187,12 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   ),
   height: PositiveNumberSchema.optional().describe(
     "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to options.layout.height, then the built-in default.",
+  ),
+  padding: BoxSpacingValueSchema.optional().describe(
+    'Outer padding in user units, theme spacing tokens, or per-side box spacing for plot coordinate frame calculation; specified sides set explicit frame margins while omitted sides keep automatic axis/legend reserve',
+  ),
+  axisGap: NonNegativeNumberSchema.optional().describe(
+    'Outward gap in user units between axes sharing the same edge or origin side; defaults to 0',
   ),
   guides: array(GuideSchema)
     .optional()

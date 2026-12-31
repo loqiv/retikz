@@ -106,6 +106,10 @@ export type PlotBuildOptions = {
   width?: number;
   /** 组合场景下当前 Plot 自描述的固有高度 */
   height?: number;
+  /** Plot 根级外围留白，展开为坐标帧默认 margin */
+  padding?: IRPlot['padding'];
+  /** 同侧多根坐标轴向外错开的间距 */
+  axisGap?: IRPlot['axisGap'];
   /**
    * 坐标系选择
    * @default 'cartesian2D'

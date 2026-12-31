@@ -10,12 +10,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
   it('轨道绑定生成共享支架组合物', () => {
     const spec = buildPlotIR(
       <>
-        <PlotScaffold
-          id="ops"
-          sharedRoles={['x']}
-          spacing={{ trackGap: 24, axisGap: 8, labelGap: 6 }}
-          policy={{ grid: { x: 'all', y: 'all' } }}
-        >
+        <PlotScaffold id="ops" sharedRoles={['x']} gap={24} policy={{ grid: { x: 'all', y: 'all' } }}>
           <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} />
           <PlotTrack id="load" band={{ role: 'y', start: 0.58, end: 1 }} />
         </PlotScaffold>
@@ -43,7 +38,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
-          spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
+          gap: 24,
           policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', view: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
@@ -145,8 +140,8 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           row={{ field: 'channel', order: ['online', 'store'] }}
           column={{ field: 'region', order: ['north', 'south', 'west'] }}
           policy={{ scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } }}
-          header={{ row: true, column: true }}
-          spacing={{ panelGap: 24, axisGap: 8, labelGap: 6 }}
+          header={{ row: true, column: true, gap: 6 }}
+          gap={24}
         />
         <PathMark
           facetId="sales"
@@ -170,8 +165,8 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
-          header: { row: true, column: true },
-          spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
+          header: { row: true, column: true, gap: 6 },
+          gap: 24,
           policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
         },
       ],

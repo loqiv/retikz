@@ -49,14 +49,20 @@ export const extractFrameRoleRanges = (frame: CoordinateFrame): Partial<Record<D
   return ranges;
 };
 
-/** 应用多视图轴间距偏移，并将源轴引导的显式网格标记延续到新对象 */
+/** 应用同位坐标轴间距偏移，并将源轴引导的显式网格标记延续到新对象 */
 export const withAxisGapPreservingExplicitGrid = (
   guides: ReadonlyArray<IRPlotGuide>,
   axisGap: number | undefined,
   isExplicit: (guide: IRPlotAxisGuide) => boolean,
   targetExplicit = new WeakSet<IRPlotAxisGuide>(),
-): Readonly<{ guides: Array<IRPlotGuide>; explicitGridGuides: WeakSet<IRPlotAxisGuide> }> => {
-  const shifted = withAxisGapOffsets([...guides], axisGap);
+): Readonly<{ guides: ReadonlyArray<IRPlotGuide>; explicitGridGuides: WeakSet<IRPlotAxisGuide> }> => {
+  const shifted = withAxisGapOffsets(guides, axisGap);
+  if (shifted === guides) {
+    for (const guide of guides) {
+      if (isAxisGuide(guide) && isExplicit(guide)) targetExplicit.add(guide);
+    }
+    return { guides, explicitGridGuides: targetExplicit };
+  }
   shifted.forEach((guide, index) => {
     const source = guides[index];
     if (isAxisGuide(guide) && isAxisGuide(source) && isExplicit(source)) {

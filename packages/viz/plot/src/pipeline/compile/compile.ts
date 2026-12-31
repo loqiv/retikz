@@ -28,6 +28,7 @@ import {
   makeColorSchemeResolver,
   markDomainPaddingOf,
   mergeAxisGuideDefaults,
+  mergePlotMargin,
   paletteColorAt,
   resolveAttributeMapping,
   resolveChannelScale,
@@ -313,7 +314,7 @@ export const compilePlotCandidate = (
   }
 
   const viewResolution = resolveView(node);
-  const { coordinateScopes, spacing: viewSpacing, facets: viewFacets } = viewResolution;
+  const { coordinateScopes, facets: viewFacets } = viewResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
     preparePlotDataScopes(node, datasets, options, {
       lineageOptions,
@@ -335,6 +336,7 @@ export const compilePlotCandidate = (
     options.definitions?.plotThemeDefinitions,
   );
   const resolvedTheme = resolvePlotGuideTheme(themeResolution);
+  const resolvedMargin = mergePlotMargin(node.padding, options.layout?.margin, effectiveTheme.tokens);
   const explicitGridGuides = new WeakSet<IRPlotAxisGuide>();
   const allGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide => {
     if (!isAxisGuide(guide)) return guide;
@@ -342,12 +344,15 @@ export const compilePlotCandidate = (
     if (guide.grid !== undefined && guide.grid !== false) explicitGridGuides.add(merged);
     return merged;
   });
-  const { guides: allGuidesWithViewGap } = withAxisGapPreservingExplicitGrid(
-    allGuides,
-    viewSpacing?.axisGap,
-    guide => explicitGridGuides.has(guide),
-    explicitGridGuides,
-  );
+  const allGuidesWithAxisGap =
+    node.axisGap === undefined || node.axisGap === 0 || allGuides.length < 2
+      ? allGuides
+      : withAxisGapPreservingExplicitGrid(
+          allGuides,
+          node.axisGap,
+          guide => explicitGridGuides.has(guide),
+          explicitGridGuides,
+        ).guides;
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
@@ -408,8 +413,9 @@ export const compilePlotCandidate = (
     channelContext,
     themeTokens: effectiveTheme.tokens,
     resolvedTheme,
+    resolvedMargin,
     allGuides,
-    allGuidesWithViewGap,
+    allGuidesWithAxisGap,
     explicitGridGuides,
     legendGuides: allGuides.filter(isLegendGuide),
     guideMasterColor: resolvedTheme.typography.textColor ?? 'currentColor',

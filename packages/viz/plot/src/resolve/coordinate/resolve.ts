@@ -620,7 +620,6 @@ export const resolveCoordinateFrame = (
     width,
     height,
     fontSize,
-    labelGap,
     margin,
     plotAreaOverride,
     roleRangeOverrides,
@@ -779,7 +778,6 @@ export const resolveCoordinateFrame = (
   const layout = coordinateDefinition.layout(parsedCoordinateOperation as never, {
     size: { width, height },
     fontSize,
-    ...(labelGap !== undefined ? { labelGap } : {}),
     ...(margin !== undefined ? { margin } : {}),
     reserve,
     ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
@@ -917,7 +915,6 @@ export const resolveCoordinateFrame = (
           axes: finalAxes,
           logicalRanges,
           fontSize,
-          ...(labelGap !== undefined ? { labelGap } : {}),
           textMeasurer,
           ...(guideRoleRanges !== undefined ? { roleRanges: guideRoleRanges } : {}),
         });

@@ -60,7 +60,7 @@ void plotStandalonePropKeysCheck;
 /** `<Plot>` 两条入口共享的展示属性与下沉选项 */
 export type PlotCommonProps = PlotStandaloneProps &
   InputPlotPanel &
-  Pick<IRPlot, 'width' | 'height'> &
+  Pick<IRPlot, 'width' | 'height' | 'padding' | 'axisGap'> &
   PlotLowerOptions & {
     /** 根级数据执行配置；`spec` 已声明时不能重复提供 */
     dataExecution?: IRPlot['dataExecution'];
@@ -176,6 +176,8 @@ const PlotComponent: FC<PlotProps> = props => {
     // Plot 共享与下沉属性
     width,
     height,
+    padding,
+    axisGap,
     dataExecution,
     defaultPlot,
     plotRules,
@@ -227,6 +229,8 @@ const PlotComponent: FC<PlotProps> = props => {
       ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
       ...(width === undefined ? {} : { width }),
       ...(height === undefined ? {} : { height }),
+      ...(padding === undefined ? {} : { padding }),
+      ...(axisGap === undefined ? {} : { axisGap }),
       ...(dataExecution === undefined ? {} : { dataExecution }),
       ...(defaultPlot === undefined ? {} : { defaultPlot }),
       ...(plotRules === undefined ? {} : { plotRules }),
@@ -262,6 +266,7 @@ const PlotComponent: FC<PlotProps> = props => {
     return resolvePlotAuthoring(contentProps);
   }, [
     anchorIdGenerators,
+    axisGap,
     children,
     colorSchemes,
     coordinate,
@@ -284,6 +289,7 @@ const PlotComponent: FC<PlotProps> = props => {
     markTransformShortcuts,
     model,
     onWarning,
+    padding,
     plotRules,
     preparedData,
     provenance,

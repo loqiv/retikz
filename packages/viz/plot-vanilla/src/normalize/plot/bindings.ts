@@ -318,7 +318,7 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 
 /** 把 scaffold authoring 输入转为 canonical track arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
-  const { coordinate: scaffoldCoordinate, spacing, policy, ...rest } = scaffold;
+  const { coordinate: scaffoldCoordinate, gap, policy, ...rest } = scaffold;
   const { tracks } = rest;
   return {
     ...rest,
@@ -331,7 +331,7 @@ const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordi
         scaffold.viewIdTemplate?.replaceAll('{arrangement}', scaffold.id).replaceAll('{track}', track.id) ??
         track.id,
     })),
-    ...(spacing !== undefined ? { spacing } : {}),
+    ...(gap !== undefined ? { gap } : {}),
     ...(policy !== undefined ? { policy } : {}),
   };
 };

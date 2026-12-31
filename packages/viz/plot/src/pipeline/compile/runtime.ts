@@ -1,7 +1,7 @@
 import type { CssColorValue, IRTextBlock, CanonicalThemeTokens } from '@retikz/core';
 import type { DataRecord, DataView } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {
   AnyChannelDefinition,
@@ -65,8 +65,9 @@ export type PlotCompileEnv = Readonly<{
   channelContext: ChannelResolveContext;
   themeTokens: CanonicalThemeTokens;
   resolvedTheme: CanonicalPlotGuideTheme;
+  resolvedMargin: Partial<BoundsInsets> | undefined;
   allGuides: ReadonlyArray<IRPlotGuide>;
-  allGuidesWithViewGap: ReadonlyArray<IRPlotGuide>;
+  allGuidesWithAxisGap: ReadonlyArray<IRPlotGuide>;
   explicitGridGuides: WeakSet<IRPlotAxisGuide>;
   legendGuides: ReadonlyArray<IRPlotLegendGuide>;
   guideMasterColor: CssColorValue;
@@ -228,7 +229,7 @@ export const buildCoordinateResolveContext = (
     width: env.width,
     height: env.height,
     fontSize: env.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-    margin: env.options.layout?.margin,
+    margin: env.resolvedMargin,
     textMeasurer: env.options.textMeasurer,
     themeTokens: env.themeTokens,
     registries: env.coordinateRegistries,

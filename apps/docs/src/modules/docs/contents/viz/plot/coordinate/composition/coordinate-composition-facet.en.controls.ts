@@ -181,7 +181,7 @@ export const previewControlContract = {
     'Facet',
     'PlotFacet.resolve',
     'PlotFacet.empty',
-    'PlotFacet.spacing',
+    'PlotFacet.gap',
     'PlotAxis.grid',
     'PathMark.strokeWidth',
     'PointMark.size',

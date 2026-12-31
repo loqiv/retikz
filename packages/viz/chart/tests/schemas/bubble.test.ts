@@ -48,7 +48,7 @@ describe('气泡 Chart 精确 Source schema', () => {
         opacity: { aggregate: { kind: 'mean', field: 'confidence', as: 'meanConfidence' } },
         shape: 'category',
         column: 'continent',
-        facet: { spacing: { panelGap: 12 } },
+        facet: { gap: 12 },
       }).success,
     ).toBe(true);
 
