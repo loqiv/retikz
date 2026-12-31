@@ -2,6 +2,8 @@
 
 先读[全仓能力设计原则](../../../../notes/architecture/capability-design.md)，再按能力 owner 读取包组的 `_notes/architecture/`：设计文档界定使命、输入输出及依赖，完备性文档给出该域的检查面。例：[Data 设计](../../../../packages/viz/_notes/architecture/data-design.md)与[Data 完备性](../../../../packages/viz/_notes/architecture/data-capability-complete.md)。跨域时只补读实际受影响的 owner；用生产者、消费者和最小端到端路径说明为何复用、组合或扩展，而不以现有文件位置定归属。
 
+设计与评估前从第一性原理出发：先查对应 ADR 并从源码推敲实际功能，与开发者确认要解决的原始需求与底层能力，再评估现有实现与新方案，不默认沿用既有抽象或配置形态。
+
 先判断当前产物是 architecture design、版本 roadmap 还是 ADR。当期 ADR 记录本中版本拟改变的决策；长期 ADR 在 settled 中按主题记录已发布且仍有效的契约；设计检查与实现细节始终写入 ignored plan，不经过“施工蓝图再压缩”的阶段。
 
 功能设计，尤其是公开 API 的命名、默认值和组合行为，优先遵循目标领域最通用的惯例，让人类用户和 AI 调用方都能凭已有知识理解用法、预判行为，减少需要额外记忆的规则。以相同场景下调用方可观察的结果一致为准，内部优先复用已有通用逻辑，不必照搬参考实现。确需偏离惯例时，说明差异和原因。
