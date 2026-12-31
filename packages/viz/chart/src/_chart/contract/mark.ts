@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type { JsonObject, NonEmptyReadonlyArray } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
 import type { ZodType } from 'zod';
@@ -15,6 +16,8 @@ export type ChartMarkResolveContext = Readonly<{
     /** 从根级 recipe properties 选取的常量配置 */
     properties: JsonObject;
   }>;
+  /** 当前有效分类调色板，用于无 series 异色图元分配默认成员颜色 */
+  palette?: NonEmptyReadonlyArray<CssColorValue>;
 }>;
 
 /** Chart mark 的确定输出 */

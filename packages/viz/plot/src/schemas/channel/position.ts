@@ -1,25 +1,35 @@
 import type { ValueOf } from '@retikz/foundation';
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { enum as zodEnum, never, number, strictObject, union } from 'zod';
 
-/** 位置输入引用的最终坐标角色范围边界 */
-export const PositionEdge = {
-  /** 最终映射范围的起点，跟随范围反转 */
+/** 位置输入引用的最终坐标角色范围归一化关键字 */
+export const PositionFractionKeyword = {
+  /** 最终映射范围的起点（等价 `0`），跟随范围反转 */
   Start: 'start',
-  /** 最终映射范围的终点，跟随范围反转 */
+  /** 最终映射范围的中点（等价 `0.5`） */
+  Center: 'center',
+  /** 最终映射范围的终点（等价 `1`），跟随范围反转 */
   End: 'end',
 } as const;
 
-/** 位置输入引用的最终坐标角色范围边界取值 */
-export type PositionEdge = ValueOf<typeof PositionEdge>;
+/** 位置输入引用的最终坐标角色范围归一化关键字取值 */
+export type PositionFractionKeyword = ValueOf<typeof PositionFractionKeyword>;
 
-/** 位置通道单维输入（字段、常量或范围端点） */
+/** 最终坐标角色范围上的归一化位置（关键字或 `[0, 1]` 实数） */
+export const PositionFractionSchema = union([zodEnum(PositionFractionKeyword), NormalizedFractionSchema]).describe(
+  'Normalized position within the final coordinate role range: start (0), center (0.5), end (1), or a [0, 1] fraction',
+);
+
+/** 最终坐标角色范围上的归一化位置取值 */
+export type PositionFraction = ZodInfer<typeof PositionFractionSchema>;
+
+/** 位置通道单维输入（字段、常量或范围归一化比例） */
 export const PositionBindingSchema = union([
   strictObject({ field: NonBlankStringSchema.describe('Field path in the final mark data view') }),
   strictObject({ value: union([number(), NonBlankStringSchema]).describe('Constant data-space value') }),
-  strictObject({ edge: zodEnum(PositionEdge).describe('Boundary of the final coordinate role range') }),
-]).describe('Exclusive field, constant value, or coordinate range edge');
+  strictObject({ fraction: PositionFractionSchema }),
+]).describe('Exclusive field, constant value, or normalized coordinate role range fraction');
 
 /** 一维位置编码（仅 x） */
 export const Position1DEncodingSchema = strictObject({
@@ -49,7 +59,7 @@ export const PositionEncodingSchema = union([
   Position3DEncodingSchema,
 ]).describe('Position inputs with consecutive roles: x, x/y, or x/y/z');
 
-/** 字段、数据空间常量或最终范围边缘的位置输入 */
+/** 字段、数据空间常量或最终范围归一化比例的位置输入 */
 export type IRPlotPositionBinding = ZodInfer<typeof PositionBindingSchema>;
 
 /** 一维位置编码，x 必填，不允许提供 y、z */

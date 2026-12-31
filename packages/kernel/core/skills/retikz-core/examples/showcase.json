@@ -1,33 +1,69 @@
 {
   "type": "scene",
   "version": 1,
+  "theme": {
+    "tokens": {
+      "color": {
+        "custom": {
+          "accentSurface": "#dfefff",
+          "accentBorder": "#3575aa"
+        }
+      },
+      "radius": 6
+    },
+    "dark": {
+      "color": {
+        "custom": {
+          "accentSurface": "#1e3a5f",
+          "accentBorder": "#60a5fa"
+        }
+      }
+    },
+    "defaults": {
+      "node": {
+        "style": {
+          "fill": "$color.background.subtle",
+          "stroke": "$color.foreground.muted"
+        }
+      },
+      "path": {
+        "style": {
+          "color": "$color.foreground.secondary"
+        },
+        "label": {
+          "positionMode": "length",
+          "position": 0.5,
+          "side": "top",
+          "distance": "$spacing.sm",
+          "font": {
+            "size": 12
+          }
+        }
+      }
+    },
+    "classes": {
+      "gateway": {
+        "node": {
+          "style": {
+            "fill": "$color.custom.accentSurface",
+            "stroke": "$color.custom.accentBorder"
+          }
+        }
+      },
+      "return": {
+        "path": {
+          "style": {
+            "dashPattern": [5, 4]
+          }
+        }
+      }
+    }
+  },
   "children": [
     {
       "type": "scope",
       "id": "exchange",
       "position": [40, 30],
-      "defaults": {
-        "node": {
-          "style": {
-            "fill": "#f2f4f5",
-            "stroke": "#71808a"
-          }
-        },
-        "path": {
-          "style": {
-            "stroke": "#486476"
-          },
-          "label": {
-            "positionMode": "length",
-            "position": 0.5,
-            "side": "top",
-            "distance": 5,
-            "font": {
-              "size": 12
-            }
-          }
-        }
-      },
       "children": [
         {
           "type": "node",
@@ -38,12 +74,9 @@
         {
           "type": "node",
           "id": "gateway",
+          "class": "gateway",
           "position": [165, 0],
-          "text": "Gateway",
-          "style": {
-            "fill": "#dfefff",
-            "stroke": "#3575aa"
-          }
+          "text": "Gateway"
         },
         {
           "type": "node",
@@ -119,10 +152,7 @@
         {
           "type": "path",
           "id": "response",
-          "style": {
-            "stroke": "#486476",
-            "dashPattern": [5, 4]
-          },
+          "class": "return",
           "arrow": {
             "end": {
               "shape": "stealth"

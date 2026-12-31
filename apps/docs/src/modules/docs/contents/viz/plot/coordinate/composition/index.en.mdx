@@ -41,7 +41,7 @@ Temperature uses the default y-axis, while rainfall uses the right-side `rainfal
 | Goal                   | Configuration                                  | Result                         |
 | ---------------------- | ---------------------------------------------- | ------------------------------ |
 | Declare another y-axis | `<PlotAxis id="rainfall" dimension="y" ... />` | Create a selectable y-axis     |
-| Place it on the right  | `placement={{ kind: 'side', side: 'right' }}`  | Render it beside the plot area |
+| Place it on the right  | `placement={{ kind: 'edge', edge: 'right' }}`  | Render it beside the plot area |
 | Use it for a layer     | `yAxisId="rainfall"`                           | Draw that layer in its range   |
 
 ### Two X-Axes
@@ -108,7 +108,7 @@ By default, combinations without rows are hidden and the same direction shares o
   defaultSourceFile="coordinate-composition-facet-multilevel.preview.tsx"
 />
 
-In JSON, a facet arrangement owns its `coordinate` directly without requiring a separate template entry in `view.views`. It exposes a logical coordinate view named by its explicit `view` (or `id` when omitted) for `defaultView`, marks, and axes; marks and axes without `coordinateView` target that facet by default.
+In JSON, a facet arrangement owns its `coordinate` directly without requiring a separate template entry in `view.views`. It exposes a logical coordinate view named by its explicit `view` (or `id` when omitted) for `defaultView`, marks, and axes; marks and axes without `viewId` target that facet by default.
 
 ## Shared Tracks
 
@@ -117,8 +117,6 @@ Shared tracks fix the scale and axis for one direction, then divide the other di
 Tracks are authored explicitly. Every `<PlotTrack>` has a stable `id`, a defined band, and local content, so different tracks can use different marks; `sharedRoles` determines which coordinate roles are reused across tracks. Repeating the same marks by field value is a facet, not a track.
 
 An explicit `PlotTrack.view` is a literal view ID. Use that exact ID in axis bindings. The `{arrangement}` and `{track}` placeholders in `viewIdTemplate` expand only when `view` is omitted.
-
-To place another coordinate view in an existing track’s band, set `placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' }` on that view. `lanes` must identify a track arrangement and `events` must identify a track within it.
 
 ### Cartesian Tracks
 
@@ -160,11 +158,11 @@ The container relationship stays the same after changing coordinates: the shared
 
 All three Props types are public exports of `@retikz/plot-react`. This table keeps only the fields most useful when assembling coordinate structures.
 
-| Type                | Key fields                                                                                    | Responsibility                                |
-| ------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `PlotFacetProps`    | `id`, `row`, `column`, `empty`, `header`, `policy`, `spacing`, `children`                     | Declare facet panels generated from data      |
-| `PlotScaffoldProps` | `id`, `coordinate`, `sharedRoles`, `frame`, `viewIdTemplate`, `policy`, `spacing`, `children` | Declare shared roles, coordinates, and tracks |
-| `PlotTrackProps`    | `id`, `band`, `view`, `order`, `coordinate`, `children`                                       | Declare one track's band and local content    |
+| Type                | Key fields                                                                                | Responsibility                                |
+| ------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `PlotFacetProps`    | `id`, `row`, `column`, `empty`, `header`, `policy`, `gap`, `children`                     | Declare facet panels generated from data      |
+| `PlotScaffoldProps` | `id`, `coordinate`, `sharedRoles`, `frame`, `viewIdTemplate`, `policy`, `gap`, `children` | Declare shared roles, coordinates, and tracks |
+| `PlotTrackProps`    | `id`, `band`, `view`, `order`, `coordinate`, `children`                                   | Declare one track's band and local content    |
 
 Facet partition Source atoms are exported from the `@retikz/plot` package root:
 

@@ -16,7 +16,7 @@ import type { WayDSL, InputPath } from '@retikz/vanilla';
 import type { PlotViewBinding } from './input';
 
 /** 工厂的视图绑定糖，不进入 Plot Source */
-type InputPlotCoordinateScope = PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
+type InputPlotCoordinateScope = PlotViewBinding<'viewId' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 
 /** 数据行标签的运行时解析回调配置 */
 export type InputPlotDatumLabel = {

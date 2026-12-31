@@ -111,8 +111,8 @@ describe('Plot 主题默认值下沉', () => {
       baseSpec({
         id: 'background-plot',
         guides: [
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, title: 'x' },
-          { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, title: 'y' },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, title: 'x' },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, title: 'y' },
         ],
         defaultPlot: { plotArea: { fill: '#f8fafc' } },
       }),
@@ -131,8 +131,8 @@ describe('Plot 主题默认值下沉', () => {
       baseSpec({
         id: 'border-plot',
         guides: [
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } },
-          { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' } },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
         ],
         defaultPlot: { plotArea: { border: { stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 } } },
       }),
@@ -251,13 +251,13 @@ describe('Plot 主题默认值下沉', () => {
               column: { field: 'city', order: ['A', 'B', 'C'] },
             },
           ],
-          spacing: { panelGap: 24 },
+          gap: 24,
           policy: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
         },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
         guides: [
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, grid: true },
-          { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, grid: true },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, grid: true },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, grid: true },
         ],
         defaultPlot: { plotArea: { fill: '#e2e8f0', border: { stroke: '#334155' } } },
       }),
@@ -344,7 +344,7 @@ describe('Plot 主题默认值下沉', () => {
     expect((ordinalLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#333333');
   });
 
-  it('defaultPlot 调色板驱动无颜色编码的标记', () => {
+  it('defaultPlot 调色板首色统一驱动无颜色编码的标记', () => {
     const root = expandOf(
       baseSpec({
         marks: [
@@ -357,7 +357,7 @@ describe('Plot 主题默认值下沉', () => {
     const [lineLayer, intervalLayer] = root.children as Array<IRScope>;
 
     expect(lineLayer.defaults?.path?.style?.stroke).toBe('#0f766e');
-    expect(intervalLayer.defaults?.node?.style?.fill).toBe('#f97316');
+    expect(intervalLayer.defaults?.node?.style?.fill).toBe('#0f766e');
   });
 
   it('轴默认值与本地引导字段合并，同时保留源字段优先级', () => {

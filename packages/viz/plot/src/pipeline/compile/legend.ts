@@ -24,8 +24,8 @@ import {
   resolveOpacityLegendColor,
 } from '../../resolve';
 import type { IRPlot, IRPlotLegendGuide, LegendSymbolKind } from '../../schemas';
-import { isValidCssColor, isValidShapeValue, LegendSymbolFit } from '../../schemas';
-import { LegendForm } from '../../shared';
+import { LegendSymbolFit } from '../../schemas';
+import { isValidCssColor, isValidShapeValue, LegendForm } from '../../shared';
 
 /** 单个图例在其所在边的预留带宽或带高（用户单位），在无文字度量时采用固定估算值 */
 const LEGEND_BAND_EXTENT = 80;

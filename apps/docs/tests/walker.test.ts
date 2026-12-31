@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { walk, walkType } from '@/modules/docs/components';
+import { parseSchemaPath, serializeSchemaPath } from '@/modules/docs/components/mdx-content/zod-schema/schema-path';
 
 describe('walker — 基元和字面量', () => {
   it('保留 prefault 字段类型及约束', () => {
@@ -90,6 +91,48 @@ describe('walker — 元组/惰性/联合/discriminatedUnion', () => {
         { kind: 'primitive', name: 'number' },
       ],
     });
+  });
+
+  it('将带 rest 参数的 z.tuple 遍历为含 rest 的元组并支持真实 Plot 策略链与路径编解码', async () => {
+    expect(walkType(z.tuple([z.number()], z.number()))).toEqual({
+      kind: 'tuple',
+      elements: [{ kind: 'primitive', name: 'number' }],
+      rest: { kind: 'primitive', name: 'number' },
+    });
+
+    const { AxisTickLabelLayoutSchema, AxisTickLabelRotateStrategySchema } = await import('@retikz/plot');
+    const rotateWalk = walk(AxisTickLabelRotateStrategySchema);
+    expect(rotateWalk.kind).toBe('object');
+    if (rotateWalk.kind === 'object') {
+      const anglesField = rotateWalk.fields.find(field => field.name === 'angles');
+      expect(anglesField?.type).toEqual({
+        kind: 'tuple',
+        elements: [{ kind: 'primitive', name: 'number' }],
+        rest: { kind: 'primitive', name: 'number' },
+      });
+    }
+
+    const layoutWalk = walk(AxisTickLabelLayoutSchema);
+    expect(layoutWalk.kind).toBe('alias');
+    if (layoutWalk.kind === 'alias' && layoutWalk.type.kind === 'union') {
+      const objMember = layoutWalk.type.members.find(member => member.kind === 'object');
+      const avoidField =
+        objMember?.kind === 'object' ? objMember.fields.find(field => field.name === 'avoid') : undefined;
+      expect(avoidField?.type).toMatchObject({
+        kind: 'union',
+        members: expect.arrayContaining([
+          {
+            kind: 'tuple',
+            elements: [expect.objectContaining({ kind: 'ref', name: 'AxisTickLabelAvoidStrategySchema' })],
+            rest: expect.objectContaining({ kind: 'ref', name: 'AxisTickLabelAvoidStrategySchema' }),
+          },
+        ]),
+      });
+    }
+
+    const serialized = serializeSchemaPath([{ kind: 'field', key: 'avoid' }, { kind: 'tuple-rest' }]);
+    expect(serialized).toBe('/field/"avoid"/tuple-rest');
+    expect(parseSchemaPath(serialized)).toEqual([{ kind: 'field', key: 'avoid' }, { kind: 'tuple-rest' }]);
   });
 
   it('通过展开内部 schema 来遍历 z.lazy', () => {

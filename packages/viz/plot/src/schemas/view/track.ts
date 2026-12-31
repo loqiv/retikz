@@ -1,16 +1,10 @@
 import type { ValueOf } from '@retikz/foundation';
-import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
 
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import {
-  CoordinateArrangementKind,
-  formatTrackViewId,
-  ViewPolicySchema,
-  ViewScalePolicy,
-  ViewSpacingSchema,
-} from './_shared';
+import { CoordinateArrangementKind, formatTrackViewId, ViewPolicySchema, ViewScalePolicy } from './_shared';
 
 /** 共享轨道排列的 frame 共享模式 */
 export const TrackFrameMode = {
@@ -143,7 +137,9 @@ export const TrackArrangementSchema = strictObject({
     .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
   tracks: array(TrackSchema).min(1).describe('Tracks mounted in this arrangement'),
   policy: ViewPolicySchema.optional().describe('Track-local scale, axis, and grid policy'),
-  spacing: ViewSpacingSchema.optional().describe('Track-local spacing override'),
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Gap between adjacent tracks along the band role in user units; overrides view.gap and defaults to 0',
+  ),
   viewIdTemplate: NonBlankStringSchema.optional().describe(
     'Track view id template supporting {arrangement} and {track} placeholders',
   ),

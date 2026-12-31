@@ -38,7 +38,7 @@ export const CoordinateCompositionTracksPolarPreview = (values: CoordinateCompos
       width={520}
       height={330}
     >
-      <PlotScaffold id="radar" sharedRoles={['x']} spacing={{ trackGap: values.trackGap }}>
+      <PlotScaffold id="radar" sharedRoles={['x']} gap={values.trackGap}>
         <PlotAxis dimension="x" grid={xGridVisible} title="area" />
         <PlotTrack id="signal" band={{ role: 'y', start: 0.1, end: 0.4 }}>
           {localAxesVisible ? <PlotAxis dimension="y" grid={yGridVisible} title="signal" /> : null}

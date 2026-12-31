@@ -10,12 +10,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
   it('轨道绑定生成共享支架组合物', () => {
     const spec = buildPlotIR(
       <>
-        <PlotScaffold
-          id="ops"
-          sharedRoles={['x']}
-          spacing={{ trackGap: 24, axisGap: 8, labelGap: 6 }}
-          policy={{ grid: { x: 'all', y: 'all' } }}
-        >
+        <PlotScaffold id="ops" sharedRoles={['x']} gap={24} policy={{ grid: { x: 'all', y: 'all' } }}>
           <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} />
           <PlotTrack id="load" band={{ role: 'y', start: 0.58, end: 1 }} />
         </PlotScaffold>
@@ -43,7 +38,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
-          spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
+          gap: 24,
           policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', view: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
@@ -53,12 +48,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'incidents' },
-      { type: 'path', coordinateView: 'load' },
+      { type: 'path', viewId: 'incidents' },
+      { type: 'path', viewId: 'load' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'incidents', grid: true },
-      { type: 'axis', dimension: 'y', coordinateView: 'load' },
+      { type: 'axis', dimension: 'x', viewId: 'incidents', grid: true },
+      { type: 'axis', dimension: 'y', viewId: 'load' },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -126,13 +121,13 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'incidents' },
-      { type: 'point', coordinateView: 'load' },
+      { type: 'path', viewId: 'incidents' },
+      { type: 'point', viewId: 'load' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'incidents', grid: true },
-      { type: 'axis', dimension: 'y', coordinateView: 'incidents' },
-      { type: 'axis', dimension: 'y', coordinateView: 'load' },
+      { type: 'axis', dimension: 'x', viewId: 'incidents', grid: true },
+      { type: 'axis', dimension: 'y', viewId: 'incidents' },
+      { type: 'axis', dimension: 'y', viewId: 'load' },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -145,8 +140,8 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           row={{ field: 'channel', order: ['online', 'store'] }}
           column={{ field: 'region', order: ['north', 'south', 'west'] }}
           policy={{ scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } }}
-          header={{ row: true, column: true }}
-          spacing={{ panelGap: 24, axisGap: 8, labelGap: 6 }}
+          header={{ row: true, column: true, gap: 6 }}
+          gap={24}
         />
         <PathMark
           facetId="sales"
@@ -170,19 +165,19 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
-          header: { row: true, column: true },
-          spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
+          header: { row: true, column: true, gap: 6 },
+          gap: 24,
           policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
         },
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'sales' },
-      { type: 'point', coordinateView: 'sales' },
+      { type: 'path', viewId: 'sales' },
+      { type: 'point', viewId: 'sales' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'sales' },
-      { type: 'axis', dimension: 'y', coordinateView: 'sales', grid: true },
+      { type: 'axis', dimension: 'x', viewId: 'sales' },
+      { type: 'axis', dimension: 'y', viewId: 'sales', grid: true },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -211,12 +206,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'sales' },
-      { type: 'point', coordinateView: 'sales' },
+      { type: 'path', viewId: 'sales' },
+      { type: 'point', viewId: 'sales' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'sales' },
-      { type: 'axis', dimension: 'y', coordinateView: 'sales', grid: true },
+      { type: 'axis', dimension: 'x', viewId: 'sales' },
+      { type: 'axis', dimension: 'y', viewId: 'sales', grid: true },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -254,7 +249,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         },
       ],
     });
-    expect(spec.marks).toMatchObject([{ type: 'path', coordinateView: 'sales' }]);
+    expect(spec.marks).toMatchObject([{ type: 'path', viewId: 'sales' }]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
 
@@ -284,13 +279,10 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     expect(() =>
       buildPlotIR(
         <PlotFacet id="sales" column="region">
-          <PathMark
-            coordinateView="salesPanel"
-            encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }}
-          />
+          <PathMark viewId="salesPanel" encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />
         </PlotFacet>,
         'sales',
       ),
-    ).toThrow(/coordinateView.*facetId/i);
+    ).toThrow(/viewId.*facetId/i);
   });
 });

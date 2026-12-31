@@ -6,7 +6,7 @@
 
 <ZodSchema name="MarkSchema" />
 
-Every mark can use `defaultColorGroup` to declare a shared fallback color. A named group consumes one `palette.categorical` slot at its first appearance and reuses it for later members; ungrouped marks each consume the next slot in declaration order. Explicit color encodings and constant paints still take precedence.
+Every mark without a color encoding or explicit constant paint uses `palette.categorical[0]` from the active plot theme. Explicit color encodings and constant paints (including `$palette.*` theme palette tokens) still take precedence.
 
 #### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={97}>MarkPlacementSchema</ApiSourceLink>
 
@@ -39,7 +39,7 @@ Every mark can use `defaultColorGroup` to declare a shared fallback color. A nam
 
 <ZodSchema name="CustomAdjustmentSchema" />
 
-#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={30}>AnchorIdSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={37}>AnchorIdSchema</ApiSourceLink>
 
 <ZodSchema name="AnchorIdSchema" />
 

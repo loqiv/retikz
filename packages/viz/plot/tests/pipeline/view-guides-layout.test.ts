@@ -37,6 +37,7 @@ const facetSpec = {
   namespace: 'plot',
   type: 'plot',
   id: 'sales',
+  axisGap: 8,
   data: { reference: 'sales' },
   scales: [
     { type: 'linear', name: 'xMonth' },
@@ -54,7 +55,7 @@ const facetSpec = {
         policy: { scale: { y: 'shared' } },
       },
     ],
-    spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
+    gap: 24,
     policy: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
   },
   marks: [
@@ -65,8 +66,8 @@ const facetSpec = {
     },
   ],
   guides: [
-    { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, grid: true, title: 'Month' },
-    { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, grid: true, title: 'Revenue' },
+    { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, grid: true, title: 'Month' },
+    { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, grid: true, title: 'Revenue' },
   ],
 };
 
@@ -74,6 +75,7 @@ const overlaySpec = {
   namespace: 'plot',
   type: 'plot',
   id: 'weather',
+  axisGap: 12,
   data: { reference: 'weather' },
   scales: [
     { type: 'linear', name: 'xDay' },
@@ -87,10 +89,8 @@ const overlaySpec = {
       {
         id: 'rain',
         coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-        placement: { kind: 'overlay', target: 'temp' },
       },
     ],
-    spacing: { axisGap: 12, labelGap: 5 },
   },
   marks: [
     {
@@ -101,7 +101,7 @@ const overlaySpec = {
     {
       contributeToDomain: true,
       type: 'interval',
-      coordinateView: 'rain',
+      viewId: 'rain',
       encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
     },
   ],
@@ -109,15 +109,15 @@ const overlaySpec = {
     {
       type: 'axis',
       dimension: 'y',
-      coordinateView: 'temp',
-      placement: { kind: 'side', side: 'left' },
+      viewId: 'temp',
+      placement: { kind: 'edge', edge: 'left' },
       title: 'Temperature',
     },
     {
       type: 'axis',
       dimension: 'y',
-      coordinateView: 'rain',
-      placement: { kind: 'side', side: 'left' },
+      viewId: 'rain',
+      placement: { kind: 'edge', edge: 'left' },
       title: 'Rainfall',
     },
   ],
@@ -146,24 +146,24 @@ const lanesSpec = {
         ],
       },
     ],
-    spacing: { trackGap: 20 },
+    gap: 20,
     policy: { grid: { x: 'all', y: 'all' } },
   },
   marks: [
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'events',
+      viewId: 'events',
       encodings: { position: { x: { field: 'eventX' }, y: { field: 'eventY' } } },
     },
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'volume',
+      viewId: 'volume',
       encodings: { position: { x: { field: 'volumeX' }, y: { field: 'volumeY' } } },
     },
   ],
-  guides: [{ type: 'axis', dimension: 'x', coordinateView: 'events', grid: true }],
+  guides: [{ type: 'axis', dimension: 'x', viewId: 'events', grid: true }],
 };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
@@ -246,8 +246,8 @@ describe('组合引导布局下沉', () => {
         policy: undefined,
       },
       guides: [
-        { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, title: 'Month' },
-        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, title: 'Revenue' },
+        { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, title: 'Month' },
+        { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, title: 'Revenue' },
       ],
     };
 
@@ -309,8 +309,8 @@ describe('组合引导布局下沉', () => {
         {
           type: 'axis',
           dimension: 'y',
-          coordinateView: 'temp',
-          placement: { kind: 'side', side: 'left' },
+          viewId: 'temp',
+          placement: { kind: 'edge', edge: 'left' },
           title: longTitle,
         },
       ],
@@ -511,19 +511,19 @@ describe('组合引导布局下沉', () => {
   });
 
   it.each(['view', 'arrangement'] as const)('轨道间距（%s 级）打开相邻轨道带之间的空间', level => {
-    const buildSpec = (trackGap: number) =>
+    const buildSpec = (gap: number) =>
       level === 'view'
         ? {
             ...lanesSpec,
-            view: { ...lanesSpec.view, spacing: { trackGap } },
+            view: { ...lanesSpec.view, gap },
           }
         : {
             ...lanesSpec,
             view: {
               ...lanesSpec.view,
-              spacing: undefined,
+              gap: undefined,
               policy: undefined,
-              arrangements: [{ ...lanesSpec.view.arrangements[0], spacing: { trackGap } }],
+              arrangements: [{ ...lanesSpec.view.arrangements[0], gap }],
             },
             guides: [],
           };
@@ -536,6 +536,36 @@ describe('组合引导布局下沉', () => {
     };
 
     expect(gapDistanceOf(buildSpec(18))).toBeGreaterThan(gapDistanceOf(buildSpec(0)));
+  });
+
+  it('单图根级 padding 生效并支持轴向简写与四边等价', () => {
+    const singleSpec = (padding: IRPlot['padding']) =>
+      parsePlotIR({
+        namespace: 'plot',
+        type: 'plot',
+        id: 'single-padding',
+        padding,
+        data: { reference: 'weather' },
+        scales: [
+          { type: 'linear', name: 'xDay' },
+          { type: 'linear', name: 'yTemp' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
+        marks: [
+          {
+            type: 'point',
+            encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
+          },
+        ],
+        guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } }],
+      });
+
+    const tight = expandOf(singleSpec(0), { weather: weatherRows });
+    const paddedNumber = expandOf(singleSpec(36), { weather: weatherRows });
+    const paddedSides = expandOf(singleSpec({ top: 36, right: 36, bottom: 36, left: 36 }), { weather: weatherRows });
+
+    expect(nodeYSpanOf(markLayersOf(paddedNumber)[0])).toBeLessThan(nodeYSpanOf(markLayersOf(tight)[0]));
+    expect(paddedNumber).toEqual(paddedSides);
   });
 
   it.each([
@@ -554,7 +584,7 @@ describe('组合引导布局下沉', () => {
         {
           type: 'axis',
           dimension: 'y',
-          coordinateView: 'volume',
+          viewId: 'volume',
           grid: {
             applyTo: AxisGridApplyTo.Selected,
             select: { track: { arrangement: 'tracks', id: ['volume'] } },
@@ -572,7 +602,7 @@ describe('组合引导布局下沉', () => {
         {
           type: 'axis',
           dimension: 'x',
-          coordinateView: 'events',
+          viewId: 'events',
           grid: {
             applyTo: AxisGridApplyTo.Selected,
             select: { track: { arrangement: 'tracks', id: ['missing'] } },
@@ -584,44 +614,32 @@ describe('组合引导布局下沉', () => {
     expect(() => expandOf(parsePlotIR(missingSpec), { lanes: laneRows })).toThrow(/grid selector/i);
   });
 
-  it('view.spacing.padding 支持数值与轴向简写并与显式四边等价', () => {
+  it('Plot.padding 支持数值与轴向简写并与显式四边等价', () => {
     const withAxisPadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: { x: 40 } },
-        },
+        padding: { x: 40 },
       }),
       { lanes: laneRows },
     );
     const withSidePadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: { left: 40, right: 40 } },
-        },
+        padding: { left: 40, right: 40 },
       }),
       { lanes: laneRows },
     );
     const withNumberPadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: 24 },
-        },
+        padding: 24,
       }),
       { lanes: laneRows },
     );
     const withUniformSidePadding = expandOf(
       parsePlotIR({
         ...lanesSpec,
-        view: {
-          ...lanesSpec.view,
-          spacing: { padding: { top: 24, right: 24, bottom: 24, left: 24 } },
-        },
+        padding: { top: 24, right: 24, bottom: 24, left: 24 },
       }),
       { lanes: laneRows },
     );

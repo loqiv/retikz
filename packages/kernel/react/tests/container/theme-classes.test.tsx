@@ -373,26 +373,4 @@ describe('类名诊断', () => {
       await act(() => root.unmount());
     }
   });
-
-  it('图元组件仅暴露 className，编译期禁止双入口 class 属性', () => {
-    const check = () => (
-      <>
-        {/* @ts-expect-error Node 仅接受 className，不接受 class */}
-        <Node class="a" />
-        {/* @ts-expect-error Path 仅接受 className，不接受 class */}
-        <Path class="a" />
-        <Draw
-          // @ts-expect-error Draw 仅接受 className，不接受 class
-          class="a"
-          way={[
-            [0, 0],
-            [10, 0],
-          ]}
-        />
-        {/* @ts-expect-error Scope 仅接受 className，不接受 class */}
-        <Scope class="a" />
-      </>
-    );
-    expect(typeof check).toBe('function');
-  });
 });

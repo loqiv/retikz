@@ -39,7 +39,7 @@ export const PlotAxisRuleSourceRecordSchema = strictObject({
 /** 主题解析后的完整 Plot 调色板，提供离散色板、连续/发散色阶方案与分类形状序列 */
 export const PlotPaletteResolutionSchema = strictObject({
   categorical: PlotColorPaletteSchema.describe(
-    'Resolved discrete color palette for ordinal color scales and unencoded marks or series',
+    'Resolved discrete color palette for ordinal color scales; unencoded marks use its first entry',
   ),
   sequential: ColorSchemeNameSchema.describe('Resolved default color scheme name for sequential scales'),
   diverging: ColorSchemeNameSchema.describe('Resolved default color scheme name for diverging scales'),

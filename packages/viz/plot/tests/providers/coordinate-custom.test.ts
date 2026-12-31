@@ -9,7 +9,12 @@ import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { RetikzPlotError } from '../../src/error';
 import type { PlotLowerOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
+import {
+  buildDefaultAxisGeometry,
+  MARK_REGISTRY,
+  resolveCoordinateRegistry,
+  resolvePlotScaleRegistry,
+} from '../../src/providers';
 import { createMarkPaddingState, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -452,12 +457,12 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
 
   it.each([
     ['closed cycle', { closed: true }, undefined],
-    ['cycle closure', { closure: { kind: 'cycle' as const } }, undefined],
-    ['baseline closure', { closure: { kind: 'baseline' as const } }, undefined],
-    ['stack closure', undefined, { baseline: 'baseline' }],
+    ['constant baseline', undefined, { y: { value: 0 } }],
+    ['fraction baseline', undefined, { y: { fraction: 'start' as const } }],
+    ['field baseline', undefined, { y: { field: 'baseline' } }],
   ])(
     '二维自定义坐标默认支持 %s 闭合路径，plotAreaGeometry: null 才拒绝 PathMark',
-    (_label, pathShape, encodingClosure) => {
+    (_label, pathShape, encodingBaseline) => {
       const spec = PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -470,7 +475,7 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
             ...(pathShape === undefined ? {} : { properties: pathShape }),
             encodings: {
               position: { x: { field: 'x' }, y: { field: 'y' } },
-              ...(encodingClosure === undefined ? {} : { closure: encodingClosure }),
+              ...(encodingBaseline === undefined ? {} : { baseline: encodingBaseline }),
             },
           },
         ],
@@ -561,7 +566,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const guide: IRPlotAxisGuide = {
       type: 'axis',
       dimension: 'x',
-      ticks: { values: [0, 1, 100], length: 4 },
+      ticks: { values: [0, 1, 100], mark: { kind: 'line', length: 4 } },
       tickLabels: { rotate: 90, gap: 3 },
       title: { text: 'Value', padding: 2, placement: 0.5 },
     };
@@ -571,9 +576,9 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(lines.tickLines?.[0]?.[1][1]).toBe(44);
     expect(lines.tickLabels.map(label => label.rotate)).toEqual([90, 90]);
     expect(lines.tickLabels.every(label => label.size.width === 20)).toBe(true);
-    // 轴高 40 + 刻度 4 + 间距 3 + 未旋转半高 5 + 旋转后半高 10 + 标题间距 2 + 标题半高 5
+    // 轴高 40 + 刻度 4 + 间距 3 + 旋转后完整高度 20（无穿轴）+ 标题间距 2 + 标题半高 5 = 74
     expect(lines.title?.position[0]).toBeCloseTo(50);
-    expect(lines.title?.position[1]).toBeCloseTo(69);
+    expect(lines.title?.position[1]).toBeCloseTo(74);
     expect(layoutOf({ ...guide, tickLabels: false })?.title?.position[1]).toBeCloseTo(51);
     const shapes = layoutOf({
       ...guide,
@@ -832,18 +837,17 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           {
             id: 'viewB',
             coordinate: { type: 'no-grid-target' },
-            placement: { kind: 'overlay', target: 'viewA' },
           },
         ],
       },
       marks: [
-        { type: 'point', coordinateView: 'viewA', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
-        { type: 'point', coordinateView: 'viewB', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 'viewA', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 'viewB', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
       ],
       guides: [
         {
           type: 'axis',
-          coordinateView: 'viewA',
+          viewId: 'viewA',
           dimension: 'x',
           grid: { applyTo: 'selected', select: { view: 'viewB' } },
         },
@@ -875,18 +879,17 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           {
             id: 'line1d',
             coordinate: { type: 'cartesian1D' },
-            placement: { kind: 'overlay', target: 'main2d' },
           },
         ],
       },
       marks: [
-        { type: 'point', coordinateView: 'main2d', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
-        { type: 'point', coordinateView: 'line1d', encodings: { position: { x: { field: 'x' } } } },
+        { type: 'point', viewId: 'main2d', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 'line1d', encodings: { position: { x: { field: 'x' } } } },
       ],
       guides: [
         {
           type: 'axis',
-          coordinateView: 'main2d',
+          viewId: 'main2d',
           dimension: 'y',
           grid: { applyTo: 'selected', select: { view: 'line1d' } },
         },
@@ -961,8 +964,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
       guides: [
-        { type: 'axis', id: 'empty-y', dimension: 'y', placement: { kind: 'side', side: 'right' } },
-        { type: 'axis', id: 'kept-y', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+        { type: 'axis', id: 'empty-y', dimension: 'y', placement: { kind: 'edge', edge: 'right' } },
+        { type: 'axis', id: 'kept-y', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
         { type: 'axis', id: 'shared-x', dimension: 'x' },
       ],
     });
@@ -1146,23 +1149,22 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
               {
                 id: 'aux',
                 coordinate: { type: 'degenerate-and-routed-grid' },
-                placement: { kind: 'overlay', target: 'main' },
               },
             ],
           },
           marks: [
             {
               type: 'point',
-              coordinateView: 'main',
+              viewId: 'main',
               encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
             },
-            { type: 'point', coordinateView: 'aux', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+            { type: 'point', viewId: 'aux', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
           ],
           guides: [
-            { type: 'axis', coordinateView: 'main', dimension: 'x', grid: { applyTo: 'local' } },
+            { type: 'axis', viewId: 'main', dimension: 'x', grid: { applyTo: 'local' } },
             {
               type: 'axis',
-              coordinateView: 'aux',
+              viewId: 'aux',
               dimension: 'x',
               grid: { applyTo: 'selected', select: { view: 'main' } },
             },
@@ -1209,7 +1211,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'top',
+          viewId: 'top',
           properties: {
             autoPadding: false,
             size: 12,
@@ -1219,7 +1221,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
         {
           type: 'point',
-          coordinateView: 'bottom',
+          viewId: 'bottom',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
@@ -1227,7 +1229,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       guides: [
         {
           type: 'axis',
-          coordinateView: 'top',
+          viewId: 'top',
           dimension: 'x',
           ticks: { values: [5] },
           grid: { includeDomain: true },
@@ -1264,7 +1266,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         !('namespace' in child) &&
         child.type === 'scope' &&
         child.meta?.layer === 'grid' &&
-        child.meta.coordinateView === 'top',
+        child.meta.viewId === 'top',
     );
     expect(topGridScope).toBeDefined();
     const gridSteps = (topGridScope!.children[0] as { children: Array<{ to?: [number, number] }> }).children;
@@ -1294,7 +1296,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         !('namespace' in child) &&
         child.type === 'scope' &&
         child.meta?.layer === 'axis' &&
-        child.meta.coordinateView === 'top',
+        child.meta.viewId === 'top',
     );
     expect(topAxisScope).toBeDefined();
     const axisPaths = topAxisScope!.children.filter(
@@ -1399,7 +1401,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'top',
+          viewId: 'top',
           properties: {
             autoPadding: false,
             size: 12,
@@ -1409,12 +1411,12 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
         {
           type: 'point',
-          coordinateView: 'bottom',
+          viewId: 'bottom',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
       ],
-      guides: [{ type: 'axis', coordinateView: 'top', dimension: 'x', ticks: { values: [0, 5, 10] }, grid: true }],
+      guides: [{ type: 'axis', viewId: 'top', dimension: 'x', ticks: { values: [0, 5, 10] }, grid: true }],
     });
 
     const lowered = lowerPlotCandidate(
@@ -1446,7 +1448,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         !('namespace' in child) &&
         child.type === 'scope' &&
         child.meta?.layer === 'axis' &&
-        child.meta.coordinateView === 'top',
+        child.meta.viewId === 'top',
     )!;
     const axisPaths = topAxis.children.filter(
       (child): child is IRPath => !('namespace' in child) && child.type === 'path',
@@ -1879,8 +1881,11 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'path',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' }, z: { field: 'z' } } },
-          properties: { closure: { kind: 'baseline', baseline: 0 }, fill: 'rgba(14, 165, 233, 0.2)' },
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' }, z: { field: 'z' } },
+            baseline: { y: { value: 0 } },
+          },
+          properties: { fill: 'rgba(14, 165, 233, 0.2)' },
         },
         {
           type: 'link',
@@ -2509,8 +2514,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
       ],
       guides: [
-        { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, ticks: { values: [0, 5, 10] } },
-        { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' }, ticks: { values: [2, 8] } },
+        { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, ticks: { values: [0, 5, 10] } },
+        { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'top' }, ticks: { values: [2, 8] } },
       ],
     });
     const root = expandOf(
@@ -2630,8 +2635,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'path',
-          properties: { closure: { kind: 'baseline' } },
-          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } }, baseline: { y: { value: 0 } } },
         },
         {
           type: 'point',
@@ -2736,13 +2740,13 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'top',
+          viewId: 'top',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
         {
           type: 'point',
-          coordinateView: 'bottom',
+          viewId: 'bottom',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
@@ -2811,5 +2815,456 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const emittedPaths = collectPaths(pathRoot);
     expect(emittedPaths).toHaveLength(1);
     expect(emittedPaths[0].id).toBeUndefined();
+  });
+
+  it('T05/T09/T11/T12: 三态拓扑（带 endpoints 曲轴、cyclic 90° 闭环、非 cyclic 折返）、纯可重复 placeTickLabel 与延迟建尺', () => {
+    // 1. 带 endpoints 的开放曲轴（straight?: false）：保留箭头避让，跳过 bounds 与默认旋转
+    const curvedWithEndpoints = defineCoordinate({
+      type: 'curved-with-endpoints',
+      schema: strictObject({ type: literal('curved-with-endpoints') }),
+      roles: ['x'],
+      layout: (_op, ctx) => ({
+        plotArea: { x: 20, y: 20, width: ctx.size.width - 40, height: ctx.size.height - 40 },
+        ranges: { x: [0, 1] },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'curved-with-endpoints',
+          { x: { scale: ctx.scales.x! } },
+          {
+            mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+            projectPoint: ([t]) => [20 + t * 100, 60 + 10 * Math.sin(4 * Math.PI * t) ** 2],
+          },
+        ),
+      guides: {
+        projectAxis: () => ({
+          baseline: [
+            { kind: 'move', to: [20, 60] },
+            { kind: 'line', to: [120, 60] },
+          ],
+          endpoints: [
+            [20, 60],
+            [120, 60],
+          ],
+          sampleAt: t => ({
+            point: [20 + t * 100, 60 + 10 * Math.sin(4 * Math.PI * t) ** 2],
+            tangent: [1, 0],
+            normal: [0, 1],
+          }),
+          sampleAtRatio: r => ({ point: [20 + r * 100, 60], tangent: [1, 0], normal: [0, 1] }),
+        }),
+      },
+    });
+    const curvedRes = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 1], domainPadding: 0 }],
+        coordinate: { type: 'curved-with-endpoints' },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 0.25, 0.5, 0.75, 1] } }],
+      }),
+      {
+        rows: [{ x: 0 }, { x: 1 }],
+        model: [{ name: 'x', type: 'continuous' }],
+        width: 140,
+        height: 120,
+        fontSize: 12,
+        textMeasurer: () => ({ width: 50, height: 12 }),
+        registries: {
+          coordinates: resolveCoordinateRegistry([curvedWithEndpoints]),
+          scales: resolvePlotScaleRegistry(),
+        },
+      },
+    );
+    // 曲轴不走默认旋转（rotate 保持 undefined），且跳过 flush（首标签中心仍在 x=20）
+    expect(curvedRes.axisLayouts[0]?.tickLabels.every(label => label.rotate === undefined)).toBe(true);
+    expect(curvedRes.axisLayouts[0]?.tickLabels[0]?.position[0]).toBeCloseTo(20, 6);
+
+    // 2. cyclic 90° 拐角折线闭环（默认几何判定 closed: true）vs 非 cyclic A → B → A 折返（判定开放）
+    const squareLoopCoord = (type: string, cyclic: boolean) =>
+      defineCoordinate({
+        type,
+        schema: strictObject({ type: literal(type) }),
+        roles: ['x'],
+        layout: () => ({ plotArea: { x: 0, y: 0, width: 100, height: 100 }, ranges: { x: [0, 4] } }),
+        createFrame: (_op, _layout, ctx) =>
+          createCoordinateFrame(
+            type,
+            { x: { scale: ctx.scales.x!, cyclic } },
+            {
+              mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+              projectPoint: ([t]) => {
+                if (!cyclic) {
+                  // A(0,0) -> B(100,0) -> A(0,0) 折返
+                  const x = t <= 2 ? t * 50 : (4 - t) * 50;
+                  return [x, 50];
+                }
+                if (t <= 1) return [t * 100, 0];
+                if (t <= 2) return [100, (t - 1) * 100];
+                if (t <= 3) return [100 - (t - 2) * 100, 100];
+                return [0, 100 - (t - 3) * 100];
+              },
+            },
+          ),
+      });
+    const runLoop = (type: string, cyclic: boolean) => {
+      const coord = squareLoopCoord(type, cyclic);
+      const res = resolveCoordinateFrame(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          scales: [{ type: 'linear', name: 'x', domain: [0, 4], domainPadding: 0 }],
+          coordinate: { type },
+          marks: [
+            { type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } },
+          ],
+          guides: [
+            {
+              type: 'axis',
+              dimension: 'x',
+              ticks: { values: [0, 1, 2, 3, 4] },
+              tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }] } },
+            },
+          ],
+        }),
+        {
+          rows: [{ x: 0 }, { x: 4 }],
+          model: [{ name: 'x', type: 'continuous' }],
+          width: 120,
+          height: 120,
+          fontSize: 10,
+          textMeasurer: () => ({ width: 60, height: 30 }),
+          registries: {
+            coordinates: resolveCoordinateRegistry([coord]),
+            scales: resolvePlotScaleRegistry(),
+          },
+        },
+      );
+      const axisGeom = buildDefaultAxisGeometry(
+        res.frame,
+        {
+          guide: { type: 'axis', dimension: 'x' },
+          candidateTicks: { values: [0, 1, 2, 3, 4], labels: ['0', '1', '2', '3', '4'] },
+          visibleTicks: { values: [0, 1, 2, 3, 4], labels: ['0', '1', '2', '3', '4'] },
+        },
+        { logicalRanges: res.logicalRanges },
+      );
+      return { res, axisGeom };
+    };
+    const cyclicLoop = runLoop('square-cyclic', true);
+    const foldOpen = runLoop('fold-open', false);
+    // cyclic 90° 拐角折线闭环判定 closed: true，拦截末项 4 与首项 0 环回冲突
+    expect(cyclicLoop.axisGeom?.closed).toBe(true);
+    expect(cyclicLoop.res.axisLayouts[0]?.tickLabels.map(i => i.text)).not.toContain('4');
+    // 非 cyclic 折返 A → B → A 判定开放（closed 非 true）；往返两侧法向相反故首尾标签 0/4 位于线两侧无冲突并共同保留
+    expect(foldOpen.axisGeom?.closed).not.toBe(true);
+    expect(foldOpen.res.axisLayouts[0]?.tickLabels.map(i => i.text)).toEqual(['0', '2', '4']);
+
+    // 3. 纯可重复 placeTickLabel 接收 rotate / size / tickLabelGap + 延迟建尺 initialRanges: { x: null }
+    const observedRotates: Array<number> = [];
+    const observedGaps: Array<number> = [];
+    const observedSizes: Array<{ width: number; height: number }> = [];
+    const delayedCoord = defineCoordinate({
+      type: 'delayed-place-probe',
+      schema: strictObject({ type: literal('delayed-place-probe') }),
+      roles: ['x'],
+      initialRanges: () => ({ x: null }),
+      layout: (_op, ctx) => {
+        expect(ctx.scales.x).toBeUndefined();
+        return { plotArea: { x: 0, y: 0, width: 100, height: 100 }, ranges: { x: [0, 100] } };
+      },
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'delayed-place-probe',
+          { x: { scale: ctx.scales.x! } },
+          {
+            mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+            projectPoint: ([x]) => [x, 50],
+          },
+        ),
+      guides: {
+        projectAxis: () => ({
+          straight: true,
+          endpoints: [
+            [0, 50],
+            [100, 50],
+          ],
+          baseline: [
+            { kind: 'move', to: [0, 50] },
+            { kind: 'line', to: [100, 50] },
+          ],
+          sampleAt: x => ({ point: [x, 50], tangent: [1, 0], normal: [0, 1] }),
+          sampleAtRatio: r => ({ point: [r * 100, 50], tangent: [1, 0], normal: [0, 1] }),
+          placeTickLabel: ctx => {
+            observedRotates.push(ctx.rotate);
+            observedGaps.push(ctx.tickLabelGap);
+            observedSizes.push(ctx.size);
+            return {
+              position: [
+                ctx.frame.point[0],
+                ctx.frame.point[1] + ctx.tickLength + ctx.tickLabelGap + ctx.size.height / 2,
+              ],
+            };
+          },
+        }),
+      },
+    });
+    const delayedRes = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 2], domainPadding: 0 }],
+        coordinate: { type: 'delayed-place-probe' },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            ticks: { values: [0, 1, 2] },
+            tickLabels: {
+              gap: 4,
+              layout: {
+                avoid: [
+                  { kind: 'rotate', angles: [0, -10], recoverWhenFailed: false },
+                  { kind: 'stagger', rows: 2, gap: 6 },
+                ],
+                bounds: false,
+              },
+            },
+          },
+        ],
+      }),
+      {
+        rows: [{ x: 0 }, { x: 2 }],
+        model: [{ name: 'x', type: 'continuous' }],
+        width: 100,
+        height: 100,
+        fontSize: 12,
+        textMeasurer: () => ({ width: 80, height: 12 }),
+        registries: {
+          coordinates: resolveCoordinateRegistry([delayedCoord]),
+          scales: resolvePlotScaleRegistry(),
+        },
+      },
+    );
+    expect(observedRotates).toContain(-10);
+    expect(observedGaps.some(gap => gap > 4)).toBe(true);
+    expect(observedSizes.every(size => size.width === 80 && size.height === 12)).toBe(true);
+    expect(delayedRes.axisLayouts[0]?.tickLabels.every(label => label.rotate === -10)).toBe(true);
+
+    // 4. R1 B4: 自定义 placeTickLabel 仅返回 { position } 时按左向法向 [-1, 0] 推导默认 textAlign: 'end'
+    const leftCustomCoord = defineCoordinate({
+      type: 'left-pos-only',
+      schema: strictObject({ type: literal('left-pos-only') }),
+      roles: ['x'],
+      initialRanges: () => ({ x: [0, 100] }),
+      layout: () => ({ plotArea: { x: 0, y: 0, width: 100, height: 100 }, ranges: { x: [0, 100] } }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'left-pos-only',
+          { x: { scale: ctx.scales.x! } },
+          {
+            mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+            projectPoint: ([y]) => [50, y],
+          },
+        ),
+      guides: {
+        projectAxis: () => ({
+          straight: true,
+          endpoints: [
+            [50, 0],
+            [50, 100],
+          ],
+          baseline: [
+            { kind: 'move', to: [50, 0] },
+            { kind: 'line', to: [50, 100] },
+          ],
+          sampleAt: y => ({ point: [50, y], tangent: [0, 1], normal: [-1, 0] }),
+          sampleAtRatio: r => ({ point: [50, r * 100], tangent: [0, 1], normal: [-1, 0] }),
+          placeTickLabel: c => ({
+            position: [c.frame.point[0] - c.tickLength - c.tickLabelGap - c.size.width / 2, c.frame.point[1]],
+          }),
+        }),
+      },
+    });
+    const leftPosOnlyRes = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 1], domainPadding: 0 }],
+        coordinate: { type: 'left-pos-only' },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0.5] }, tickLabels: { layout: false } }],
+      }),
+      {
+        rows: [{ x: 0 }, { x: 1 }],
+        model: [{ name: 'x', type: 'continuous' }],
+        width: 100,
+        height: 100,
+        fontSize: 12,
+        textMeasurer: () => ({ width: 30, height: 24 }),
+        registries: { coordinates: resolveCoordinateRegistry([leftCustomCoord]), scales: resolvePlotScaleRegistry() },
+      },
+    );
+    expect(leftPosOnlyRes.axisLayouts[0]?.tickLabels[0]?.textAlign).toBe('end');
+
+    // 5. R1 W1: cyclic 多圈 [cos(8πt), sin(8πt)]（所有四分位探点均回到起点）仍基于采样几何识别为 closed: true
+    const fourTurnCoord = defineCoordinate({
+      type: 'four-turn-cyclic',
+      schema: strictObject({ type: literal('four-turn-cyclic') }),
+      roles: ['x'],
+      initialRanges: () => ({ x: [0, 1] }),
+      layout: () => ({ plotArea: { x: 0, y: 0, width: 100, height: 100 }, ranges: { x: [0, 1] } }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'four-turn-cyclic',
+          { x: { scale: ctx.scales.x!, cyclic: true } },
+          {
+            mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+            projectPoint: ([t]) => [50 + 30 * Math.cos(8 * Math.PI * t), 50 + 30 * Math.sin(8 * Math.PI * t)],
+          },
+        ),
+    });
+    const fourTurnRes = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 1], domainPadding: 0 }],
+        coordinate: { type: 'four-turn-cyclic' },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 0.25, 0.5, 0.75, 1] } }],
+      }),
+      {
+        rows: [{ x: 0 }, { x: 1 }],
+        model: [{ name: 'x', type: 'continuous' }],
+        width: 100,
+        height: 100,
+        fontSize: 12,
+        textMeasurer: () => ({ width: 20, height: 12 }),
+        registries: { coordinates: resolveCoordinateRegistry([fourTurnCoord]), scales: resolvePlotScaleRegistry() },
+      },
+    );
+    const fourTurnGeom = buildDefaultAxisGeometry(
+      fourTurnRes.frame,
+      {
+        guide: { type: 'axis', dimension: 'x' },
+        candidateTicks: { values: [0, 0.25, 0.5, 0.75, 1], labels: ['0', '0.25', '0.5', '0.75', '1'] },
+        visibleTicks: { values: [0, 0.25, 0.5, 0.75, 1], labels: ['0', '0.25', '0.5', '0.75', '1'] },
+      },
+      { logicalRanges: fourTurnRes.logicalRanges },
+    );
+    expect(fourTurnGeom?.closed).toBe(true);
+
+    // 6. R2-B3: 16 圈隐藏基线仅含端点刻度仍因无理数探点判为 closed: true；有效 span [0, 0.5] 恒定但带 span 外刻度时判为开放
+    const sixteenTurnCoord = defineCoordinate({
+      type: 'sixteen-turn-cyclic',
+      schema: strictObject({ type: literal('sixteen-turn-cyclic') }),
+      roles: ['x'],
+      initialRanges: () => ({ x: [0, 1] }),
+      layout: () => ({ plotArea: { x: 0, y: 0, width: 100, height: 100 }, ranges: { x: [0, 1] } }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'sixteen-turn-cyclic',
+          { x: { scale: ctx.scales.x!, cyclic: true } },
+          {
+            mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+            projectPoint: ([t]) => [50 + 30 * Math.cos(32 * Math.PI * t), 50 + 30 * Math.sin(32 * Math.PI * t)],
+          },
+        ),
+    });
+    const sixteenRes = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 1], domainPadding: 0 }],
+        coordinate: { type: 'sixteen-turn-cyclic' },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', line: false, ticks: { values: [0, 1] } }],
+      }),
+      {
+        rows: [{ x: 0 }, { x: 1 }],
+        model: [{ name: 'x', type: 'continuous' }],
+        width: 100,
+        height: 100,
+        fontSize: 12,
+        textMeasurer: () => ({ width: 20, height: 12 }),
+        registries: { coordinates: resolveCoordinateRegistry([sixteenTurnCoord]), scales: resolvePlotScaleRegistry() },
+      },
+    );
+    const sixteenGeom = buildDefaultAxisGeometry(
+      sixteenRes.frame,
+      {
+        guide: { type: 'axis', dimension: 'x', line: false },
+        candidateTicks: { values: [0, 1], labels: ['0', '1'] },
+        visibleTicks: { values: [0, 1], labels: ['0', '1'] },
+      },
+      { logicalRanges: sixteenRes.logicalRanges },
+    );
+    expect(sixteenGeom?.closed).toBe(true);
+
+    const halfConstantCoord = defineCoordinate({
+      type: 'half-constant-cyclic',
+      schema: strictObject({ type: literal('half-constant-cyclic') }),
+      roles: ['x'],
+      initialRanges: () => ({ x: [0, 1] }),
+      layout: () => ({ plotArea: { x: 0, y: 0, width: 100, height: 100 }, ranges: { x: [0, 1] } }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'half-constant-cyclic',
+          { x: { scale: ctx.scales.x!, cyclic: true } },
+          {
+            mapRoles: ([v]) => [ctx.scales.x!.map(v)],
+            projectPoint: ([t]) => (t <= 0.5 ? [50, 50] : [50 + (t - 0.5) * 80, 50]),
+            projectSegment: null,
+          },
+        ),
+    });
+    const halfConstRes = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 1], domainPadding: 0 }],
+        coordinate: { type: 'half-constant-cyclic' },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 0.8, 1] } }],
+      }),
+      {
+        rows: [{ x: 0 }, { x: 1 }],
+        model: [{ name: 'x', type: 'continuous' }],
+        width: 100,
+        height: 100,
+        fontSize: 12,
+        textMeasurer: () => ({ width: 20, height: 12 }),
+        registries: { coordinates: resolveCoordinateRegistry([halfConstantCoord]), scales: resolvePlotScaleRegistry() },
+      },
+    );
+    const halfConstNoLine = buildDefaultAxisGeometry(
+      halfConstRes.frame,
+      {
+        guide: { type: 'axis', dimension: 'x', line: false },
+        candidateTicks: { values: [0, 0.8, 1], labels: ['A', 'B', 'C'] },
+        visibleTicks: { values: [0, 0.8, 1], labels: ['A', 'B', 'C'] },
+      },
+      { logicalRanges: halfConstRes.logicalRanges, roleRanges: { x: [0, 0.5] } },
+    );
+    const halfConstWithLine = buildDefaultAxisGeometry(
+      halfConstRes.frame,
+      {
+        guide: { type: 'axis', dimension: 'x' },
+        candidateTicks: { values: [0, 0.8, 1], labels: ['A', 'B', 'C'] },
+        visibleTicks: { values: [0, 0.8, 1], labels: ['A', 'B', 'C'] },
+      },
+      { logicalRanges: halfConstRes.logicalRanges, roleRanges: { x: [0, 0.5] } },
+    );
+    expect(halfConstNoLine?.closed).not.toBe(true);
+    expect(halfConstWithLine?.closed).not.toBe(true);
   });
 });

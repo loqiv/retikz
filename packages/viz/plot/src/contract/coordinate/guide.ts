@@ -2,8 +2,8 @@ import type { PathCommand } from '@retikz/core';
 import type { NumericRange } from '@retikz/math';
 
 import type { DimensionRole } from '../../shared';
+import type { AxisGeometry, CoordinateAxisProjectionContext } from '../guide';
 import type { MappedRoleValue } from '../scale';
-import type { AxisGeometry, CoordinateAxisProjectionContext } from './axis';
 
 /** 单条网格线的几何投影上下文 */
 export type CoordinateGridLineContext = Readonly<{

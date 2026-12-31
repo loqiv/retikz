@@ -68,6 +68,8 @@ export type InputPlotCoordinate =
        * @default 360
        */
       endAngle?: number;
+      /** 固定半径边界与线段投影的连接空间；省略时按角向比例尺连续性推断 */
+      interpolation?: PolarInterpolation;
     }
   | ({
       /** 匹配坐标系定义的注册类型 */
@@ -104,6 +106,10 @@ export type PlotBuildOptions = {
   width?: number;
   /** 组合场景下当前 Plot 自描述的固有高度 */
   height?: number;
+  /** Plot 根级外围留白，展开为坐标帧默认 margin */
+  padding?: IRPlot['padding'];
+  /** 同侧多根坐标轴向外错开的间距 */
+  axisGap?: IRPlot['axisGap'];
   /**
    * 坐标系选择
    * @default 'cartesian2D'
@@ -194,8 +200,7 @@ export type PlotAuthoringBindings = {
 };
 
 /** 绑定 view 作用域的 mark */
-export type AxisBoundMark = IRPlotMark &
-  PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
+export type AxisBoundMark = IRPlotMark & PlotViewBinding<'viewId' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 
 /** 绘图多视图的排列方式 */
 export type Arrangement = NonNullable<PlotView['arrangements']>[number];

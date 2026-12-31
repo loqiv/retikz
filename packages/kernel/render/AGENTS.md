@@ -10,6 +10,16 @@
 - **输入与输出**：静态入口接收已编译 Scene，运行时接收 Reconciler 的 `SceneCommit` 和宿主配置，输出 SVG descriptor / string、Canvas 绘制结果、image bytes 或 hydration / animation controller；不反向改写 IR
 - **缺口流向**：后端中立语义缺口先补 `@retikz/core`；通用纯几何下沉 `@retikz/math`；宿主生命周期与 UI 状态上移 React / Vanilla adapter；单后端优化可留本包，但不得改变 Scene 含义
 
+## 领域术语与包级命名
+
+| 术语                                     | 含义与包内命名约束                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `RenderMode` / `RendererHost`            | 后端模式枚举（`Svg` / `Canvas`）与对应宿主 DOM 元素联合（`SVGSVGElement \| HTMLCanvasElement`）                   |
+| `RenderTarget`                           | 面向 Reconciler 的单宿主事务提交目标，按后端模式装配并暴露提交协议与只读状态读取                                  |
+| `RendererExecutor` / `RendererReceipt`   | 共享执行器状态机（`live` / `disposing` / `disposed`）负责修订一致性校验，各后端提交后仅回传轻量 `RendererReceipt` |
+| `PreparedSceneFrame`                     | 候选帧事务句柄，在正式落盘至已提交运行时快照前支持变更遍历、提交与回滚                                            |
+| `HydrationController` / `AnimationClock` | 前者为跨后端事件水合控制器（按 `registration` 升序合并处理器），后者为帧驱动画布共享的虚拟动画时钟                |
+
 ## 入口与模块边界
 
 - 根入口 `.`（`@retikz/render`）统一暴露跨后端公共运行时、错误类、trace 常量、hydration 与 animation 公开契约；`src/_shared/`、`src/_animation/`、`src/_hydration/` 与 `src/_runtime/` 为跨后端包内底座，不作为包外子路径，对外公共面在 `src/index.ts` 集中裁剪；`src/target.ts` 负责按模式装配各后端运行时执行器。

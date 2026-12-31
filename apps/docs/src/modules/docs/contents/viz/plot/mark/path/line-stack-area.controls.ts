@@ -40,5 +40,5 @@ export const lineStackAreaControls = definePreviewControls({
 export const previewControlContract = {
   controls: lineStackAreaControls,
   canonicalValues: { [LINE_STACK_AREA_CURVE_ID]: PathCurve.Linear },
-  relatedApis: ['PathMark.closure', 'PathMark.series', 'PathMark.curve'],
+  relatedApis: ['PathMark.baseline', 'PathMark.series', 'PathMark.curve'],
 } satisfies PreviewControlContract;

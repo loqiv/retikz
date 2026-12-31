@@ -30,14 +30,6 @@ const selectedAxisGridShape = {
   select: ViewTargetSelectorSchema.describe('Explicit target selector; required when applyTo is selected'),
 } as const;
 
-/** 坐标轴网格投影配置 */
-export const AxisGridSchema = union([
-  strictObject({
-    applyTo: UnselectedAxisGridApplyToSchema,
-  }).describe('Default, local, all, or disabled axis grid projection'),
-  strictObject(selectedAxisGridShape).describe('Explicitly targeted axis grid projection'),
-]).describe('Axis grid projection configuration');
-
 const axisGridComponentSharedShape = {
   ...GuideLineStyleSchema.shape,
   ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),

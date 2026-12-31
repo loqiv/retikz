@@ -4,6 +4,16 @@
 
 CLI 输出默认只保留满足请求和契约所需的最少内容，不做排版格式化；仅对明确供人阅读的内容按需格式化。
 
+## 领域术语与包级命名
+
+| 术语                                        | 含义与包内命名约束                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `doctor` / `schema` / `validate` / `render` | 四个封闭 CLI 子命令，分别负责运行时探测、输入侧 JSON Schema 查询、Scene IR 试编译校验与 SVG / PNG 输出                         |
+| `receipt`（`--json`）                       | 单行机器可读 JSON 回执（`receiptVersion: 1`，含 `command` / `ok` / `errors` / `warnings` / `artifacts` / `data`），对应退出码  |
+| `PreparedDiagram`                           | Node API 与 CLI 共用的一次性试编译快照（`{ scene, warnings, theme, measurer }`），不持有活跃 Reconciler 会话                   |
+| `RenderTarget` / `artifact`                 | `render` 由 `-o` / `--output` 解析的去重输出目标（`svg` / `png`），经原子替换写出并在回执 `artifacts` 中记录路径、格式与字节数 |
+| `describeSchema` / `selectSchema`           | 基于已安装包 `manifest.json` 的渐进 Schema 查询引擎，按 `path` / `depth` 投影并共享 `$defs`（CLI 输出上限 32,000 字符）        |
+
 ## 本地联调
 
 日常开发可以直接运行源码测试；用户说「本地联调」时，验证的是从当前工作区打包、安装后实际可用的 CLI。

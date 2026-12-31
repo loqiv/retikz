@@ -30,13 +30,13 @@ export const ReferenceIntervalPreview: FC<ReferenceIntervalValues> = values => (
         encodings={{
           bounds: {
             x: values.fullWidth
-              ? { from: { edge: 'start' }, to: { edge: 'end' } }
+              ? { from: { fraction: 'start' }, to: { fraction: 'end' } }
               : {
                   from: { value: referenceX(values.coordinate, values.from, values.startCategory) },
                   to: { value: referenceX(values.coordinate, values.to, values.endCategory) },
                 },
             y: values.fullHeight
-              ? { from: { edge: 'start' }, to: { edge: 'end' } }
+              ? { from: { fraction: 'start' }, to: { fraction: 'end' } }
               : { from: { value: 25 }, to: { value: 75 } },
           },
         }}

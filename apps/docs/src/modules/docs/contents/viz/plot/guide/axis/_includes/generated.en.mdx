@@ -10,7 +10,6 @@
 
 | Member        | Type                            | Default | Description                                                                                                                                                                      |
 | ------------- | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crossing?`   | `IRPlotAxisGuide['crossing']`   | —       | How to resolve tick and label conflicts at an axis crossing                                                                                                                      |
 | `dimension`   | `string`                        | —       | Position role. Use `x` and `y` for horizontal and vertical Cartesian axes or angular and radial polar axes. Custom roles must match the coordinate definition or lowering fails. |
 | `grid?`       | `IRPlotAxisGuide['grid']`       | —       | Inherit theme and axis rules. The neutral theme shows grids on `x` and `y`. Use `false` to hide, `true` to show or an object for styling and projection targets.                 |
 | `id?`         | `string`                        | —       | Optional stable identifier for the generated axis                                                                                                                                |
@@ -26,33 +25,18 @@
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="coordinateView">
-
-<DocTab value="coordinateView" label="Members · Coordinate view">
-
-<ApiTable>
-
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `string` | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `scaffoldId?`     | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="facetId">
 
 <DocTab value="facetId" label="Members · Facet">
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `string` | —       | —           |
-| `scaffoldId?`     | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
+| Member        | Type     | Default | Description |
+| ------------- | -------- | ------- | ----------- |
+| `facetId?`    | `string` | —       | —           |
+| `scaffoldId?` | `never`  | —       | —           |
+| `trackId?`    | `never`  | —       | —           |
+| `viewId?`     | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -62,12 +46,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `scaffoldId?`     | `string` | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
+| Member        | Type     | Default | Description |
+| ------------- | -------- | ------- | ----------- |
+| `facetId?`    | `never`  | —       | —           |
+| `scaffoldId?` | `string` | —       | —           |
+| `trackId?`    | `never`  | —       | —           |
+| `viewId?`     | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -77,12 +61,27 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `scaffoldId?`     | `never`  | —       | —           |
-| `trackId?`        | `string` | —       | —           |
+| Member        | Type     | Default | Description |
+| ------------- | -------- | ------- | ----------- |
+| `facetId?`    | `never`  | —       | —           |
+| `scaffoldId?` | `never`  | —       | —           |
+| `trackId?`    | `string` | —       | —           |
+| `viewId?`     | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="viewId" label="Members · Coordinate view">
+
+<ApiTable>
+
+| Member        | Type     | Default | Description |
+| ------------- | -------- | ------- | ----------- |
+| `facetId?`    | `never`  | —       | —           |
+| `scaffoldId?` | `never`  | —       | —           |
+| `trackId?`    | `never`  | —       | —           |
+| `viewId?`     | `string` | —       | —           |
 
 </ApiTable>
 
@@ -98,7 +97,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={190}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={147}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={145}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={97}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -118,58 +117,70 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={67}>AxisPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={46}>AxisPlacementSchema</ApiSourceLink>
 
 <ZodSchema name="AxisPlacementSchema" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={89}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={64}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema name="AxisLineSchema" />
 
-#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={85}>AxisTicksSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={67}>AxisTicksSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTicksSchema" />
 
-#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={58}>AxisTickDensitySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={46}>AxisTickDensitySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickDensitySchema" />
 
-#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={74}>AxisTickMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={62}>AxisTickMarkSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickMarkSchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={144}>AxisTickLabelsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={166}>AxisTickLabelsSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelsSchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={127}>AxisTickLabelLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={159}>AxisTickLabelLayoutSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelLayoutSchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={100}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAvoidStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={127}>AxisTickLabelAvoidStrategySchema</ApiSourceLink>
 
-<ZodSchema name="AxisTickLabelAutoRotateSchema" />
+<ZodSchema name="AxisTickLabelAvoidStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={108}>AxisTickLabelAutoHideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelRotateStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={74}>AxisTickLabelRotateStrategySchema</ApiSourceLink>
 
-<ZodSchema name="AxisTickLabelAutoHideSchema" />
+<ZodSchema name="AxisTickLabelRotateStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={119}>AxisTickLabelBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelStaggerStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={87}>AxisTickLabelStaggerStrategySchema</ApiSourceLink>
+
+<ZodSchema name="AxisTickLabelStaggerStrategySchema" />
+
+#### <ApiSourceLink label={"AxisTickLabelEllipsisStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={96}>AxisTickLabelEllipsisStrategySchema</ApiSourceLink>
+
+<ZodSchema name="AxisTickLabelEllipsisStrategySchema" />
+
+#### <ApiSourceLink label={"AxisTickLabelWrapStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={107}>AxisTickLabelWrapStrategySchema</ApiSourceLink>
+
+<ZodSchema name="AxisTickLabelWrapStrategySchema" />
+
+#### <ApiSourceLink label={"AxisTickLabelHideStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={115}>AxisTickLabelHideStrategySchema</ApiSourceLink>
+
+<ZodSchema name="AxisTickLabelHideStrategySchema" />
+
+#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={136}>AxisTickLabelBoundsSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelBoundsSchema" />
 
-#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={109}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={84}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTitleSchema" />
 
-#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={33}>AxisGridSchema</ApiSourceLink>
-
-<ZodSchema name="AxisGridSchema" />
-
-#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={60}>AxisGridComponentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={53}>AxisGridComponentSchema</ApiSourceLink>
 
 <ZodSchema name="AxisGridComponentSchema" />
 
-#### <ApiSourceLink label={"ViewTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/view/\_shared.ts"} startLine={119}>ViewTargetSelectorSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ViewTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/view/\_shared.ts"} startLine={94}>ViewTargetSelectorSchema</ApiSourceLink>
 
 <ZodSchema name="ViewTargetSelectorSchema" />

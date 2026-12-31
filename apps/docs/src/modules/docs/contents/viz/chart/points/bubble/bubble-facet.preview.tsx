@@ -32,7 +32,7 @@ export const renderBubbleFacetPreview = (options: BubbleFacetPreviewOptions) => 
           size: { field: 'population', scale: { operation: { type: 'sqrt', name: 'populationSize', range: [4, 14] } } },
           color: 'continent',
           row: 'continent',
-          facet: { header: { row: header }, spacing: { panelGap } },
+          facet: { header: { row: header }, gap: panelGap },
         },
         properties: { opacity },
       }}

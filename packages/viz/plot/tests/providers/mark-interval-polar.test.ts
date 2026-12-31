@@ -204,7 +204,7 @@ describe('IntervalMark polar2D 饼图与环图', () => {
             color: 'label',
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
           },
         },
@@ -263,7 +263,7 @@ describe('IntervalMark polar2D 饼图与环图', () => {
             color: { field: 'label', scale: 'col' },
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
           },
         },
@@ -291,7 +291,7 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
 
   const pieBounds = {
     x: { from: { field: 'y0' }, to: { field: 'y1' } },
-    y: { from: { edge: 'start' as const }, to: { edge: 'end' as const } },
+    y: { from: { fraction: 'start' as const }, to: { fraction: 'end' as const } },
   };
 
   const piePullSpec = (extraMark: Record<string, unknown> = {}, innerRadius = 0): IRPlot =>
@@ -409,34 +409,34 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
   });
 
   it('笛卡尔区间拒绝 projectionOptions 与 polar.pull（含空数据），非 interval 标记拒绝 polar.pull', () => {
-    const makeCartSpec = (markExtra: Record<string, unknown>) =>
-      PlotSchema.parse({
-        namespace: 'plot',
-        type: 'plot',
-        data: { reference: 'share' },
-        scales: [
-          { type: 'band', name: 'x', domain: ['A', 'B'] },
-          { type: 'linear', name: 'y', domain: [0, 100], domainPadding: 0 },
-        ],
-        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-        marks: [
-          {
-            type: 'interval',
-            encodings: { position: { x: { field: 'label' }, y: { field: 'value' } } },
-            ...markExtra,
-          },
-        ],
-      });
+    const makeRawCartSpec = (markExtra: Record<string, unknown>): IRPlot => ({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'share' },
+      scales: [
+        { type: 'band', name: 'x', domain: ['A', 'B'] },
+        { type: 'linear', name: 'y', domain: [0, 100], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'label' }, y: { field: 'value' } } },
+          ...markExtra,
+        },
+      ],
+    });
+    const makeCartSpec = (markExtra: Record<string, unknown>) => PlotSchema.parse(makeRawCartSpec(markExtra));
 
-    expect(() => expandOf(makeCartSpec({ properties: { projectionOptions: { pull: 8 } } }), { share })).toThrow(
+    const pullSpec = makeRawCartSpec({ properties: { projectionOptions: { pull: 8 } } });
+    const padSpec = makeRawCartSpec({ properties: { projectionOptions: { padAngle: 6 } } });
+    expect(PlotSchema.safeParse(pullSpec).success).toBe(false);
+    expect(PlotSchema.safeParse(padSpec).success).toBe(false);
+    expect(() => expandOf(pullSpec, { share })).toThrow(/projection.*not supported|cartesian2D/i);
+    expect(() => expandOf(makeRawCartSpec({ properties: { projectionOptions: { pull: 4 } } }), { share: [] })).toThrow(
       /projection.*not supported|cartesian2D/i,
     );
-    expect(() => expandOf(makeCartSpec({ properties: { projectionOptions: { pull: 4 } } }), { share: [] })).toThrow(
-      /projection.*not supported|cartesian2D/i,
-    );
-    expect(() => expandOf(makeCartSpec({ properties: { projectionOptions: { padAngle: 6 } } }), { share })).toThrow(
-      /projection.*not supported|cartesian2D/i,
-    );
+    expect(() => expandOf(padSpec, { share })).toThrow(/projection.*not supported|cartesian2D/i);
     expect(() =>
       expandOf(
         makeCartSpec({

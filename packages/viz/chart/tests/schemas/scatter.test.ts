@@ -95,7 +95,7 @@ describe('分散 Chart 精确的 Source schema', () => {
           shape: { field: 'shape' },
           row: 'channel',
           column: [{ field: 'region', order: ['east', 'west'] }],
-          facet: { empty: 'show', spacing: { panelGap: 12 } },
+          facet: { empty: 'show', gap: 12 },
         },
       },
     });

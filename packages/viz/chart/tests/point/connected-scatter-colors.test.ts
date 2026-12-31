@@ -38,6 +38,7 @@ const chartOf = (properties: Record<string, unknown> = {}, series = true, extras
       properties,
       ...extras,
     },
+    plotExtension: { defaultPlot: { palette: { categorical: [...palette] } } },
   });
 
   expect(ConnectedScatterChartSchema.parse(JSON.parse(JSON.stringify(source)))).toEqual(source);
@@ -81,11 +82,7 @@ const render = (properties: Record<string, unknown> = {}, series = true, extras:
   const plot = chartOf(properties, series, extras);
   const all = descendants(
     materialize(
-      lowerPlotWithLineage(
-        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: [...palette] } } },
-        { rows },
-        { layout: { width: 480, height: 320 }, environment: {} },
-      ).children,
+      lowerPlotWithLineage(plot, { rows }, { layout: { width: 480, height: 320 }, environment: {} }).children,
     ),
   );
   const legend = all.filter(isScope).filter(child => child.id?.includes('legend') === true);
@@ -150,13 +147,23 @@ describe('连接的分散调色板分配', () => {
     );
   });
 
-  it('使用无系列的前两种颜色，并向隐藏的传奇致敬', () => {
+  it('使用无系列的前两种颜色，支持显式覆盖与编写标记，并向隐藏图例致敬', () => {
     const result = render({ colorMode: 'mark' }, false);
 
     expect(result.points.every(point => point.style?.fill === palette[0])).toBe(true);
     expect(result.paths.map(path => path.style?.stroke)).toEqual([palette[1]]);
     expect(result.symbols).toEqual([]);
     expect(render({ colorMode: 'mark' }, true, { guides: { legend: false } }).symbols).toEqual([]);
+
+    const explicitPlot = chartOf({ colorMode: 'mark', point: { fill: '#112233' }, path: { stroke: '#445566' } }, false);
+    expect(explicitPlot.marks[0]?.properties?.stroke).toBe('#445566');
+    expect(explicitPlot.marks[1]?.properties?.fill).toBe('#112233');
+
+    const authoredPlot = chartOf({ colorMode: 'mark' }, false, {
+      marks: [{ kind: 'connected-scatter', override: true, properties: { point: { fill: '#112233' } } }],
+    });
+    expect(authoredPlot.marks[0]?.properties?.stroke).toBe(palette[1]);
+    expect(authoredPlot.marks[1]?.properties?.fill).toBe('#112233');
   });
 
   it.each([true, false])('继承编写标记中的颜色模式，覆盖 = %s', override => {

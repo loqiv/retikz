@@ -2,11 +2,9 @@ import type { DataRecord } from '@retikz/data';
 
 import type {
   CoordinateArrangementKind,
-  CoordinateViewPlacementKind,
   IRPlot,
   IRPlotAxisGrid,
   IRPlotCoordinateOperation,
-  IRPlotCoordinateViewPlacement,
   PlotPartitionScalar,
 } from '../../schemas';
 
@@ -34,9 +32,6 @@ export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof Coord
 
 /** shared track arrangement 中的单个 track */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];
-
-/** view spacing 消费态 */
-export type ViewSpacing = NonNullable<PlotView['spacing']>;
 
 /** view policy 消费态 */
 export type ViewPolicy = NonNullable<PlotView['policy']>;
@@ -93,31 +88,12 @@ export type FacetPanel = {
   rows: Array<DataRecord>;
 };
 
-/** 坐标视图在多视图布局中的确定放置方式 */
-type CoordinateScopePlacement =
-  | Exclude<
-      IRPlotCoordinateViewPlacement,
-      {
-        kind: typeof CoordinateViewPlacementKind.Slot;
-      }
-    >
-  | {
-      /** 标识放置于共享骨架的轨道内 */
-      kind: 'track';
-      /** 目标共享坐标骨架的身份 */
-      scaffold: string;
-      /** 目标骨架内的轨道身份 */
-      track: string;
-    };
-
 /** 坐标视图 registry 中确定后的单个视图条目 */
 export type CoordinateScopeRegistryEntry = {
   /** 当前坐标视图的唯一身份 */
   id: string;
   /** 该视图采用的坐标操作 */
   coordinate: IRPlotCoordinateOperation;
-  /** 视图在多视图空间中的确定放置方式 */
-  placement?: CoordinateScopePlacement;
   /** 视图所属的共享坐标骨架身份 */
   scaffold?: string;
   /** 视图所属的共享轨道身份 */
@@ -136,8 +112,8 @@ export type CoordinateScopeRegistry = {
 export type ViewResolution = {
   /** 已确定的坐标视图及默认选择 */
   coordinateScopes: CoordinateScopeRegistry;
-  /** 视图区域间距与外边距配置 */
-  spacing?: ViewSpacing;
+  /** 视图级默认子视图间距（分面面板或相邻轨道） */
+  gap?: number;
   /** 各维度的共享尺度与坐标轴策略 */
   policy?: ViewPolicy;
   /** 已收集的分面与轨道排列声明 */

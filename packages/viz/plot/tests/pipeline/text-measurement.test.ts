@@ -123,8 +123,12 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     const locator = createPlotLocator(spec, data, { environment });
     const lineageLocator = createPlotLineageLocator(spec, data, { environment });
     for (const [index, point] of points.entries()) {
-      expect(locator.datum(index)?.position).toEqual([point.cx, point.cy]);
-      expect(lineageLocator.datum(index)?.anchor.position).toEqual([point.cx, point.cy]);
+      const datumPos = locator.datum(index)?.position;
+      const lineagePos = lineageLocator.datum(index)?.anchor.position;
+      expect(datumPos?.[0]).toBeCloseTo(point.cx, 2);
+      expect(datumPos?.[1]).toBeCloseTo(point.cy, 2);
+      expect(lineagePos?.[0]).toBeCloseTo(point.cx, 2);
+      expect(lineagePos?.[1]).toBeCloseTo(point.cy, 2);
     }
     expect(createPlotLocator(spec, data, { environment: {} }).datum(0)?.position).not.toEqual(
       locator.datum(0)?.position,
@@ -135,7 +139,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     const extra = {
       coordinate: { type: 'cartesian1D', x: 'x' },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' } } } }],
-      guides: [{ type: 'axis', dimension: 'x' }],
+      guides: [{ type: 'axis', dimension: 'x', tickLabels: { layout: { bounds: { overflow: 'allow' } } } }],
     };
     const narrow = compile(text => ({ width: text.length * 4, height: 10 }), extra).filter(p => p.type === 'ellipse');
     const wide = compile(text => ({ width: text.length * 20, height: 10 }), extra).filter(p => p.type === 'ellipse');

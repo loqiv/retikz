@@ -314,7 +314,7 @@ const sectorColorLegendSpec = (): IRPlot =>
         encodings: {
           bounds: {
             x: { from: { field: 'y0' }, to: { field: 'y1' } },
-            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
           },
           color: { field: 'label', scale: 'sliceColor' },
         },
@@ -357,10 +357,15 @@ describe('图例下沉核心形态（颜色、形状、尺寸）', () => {
     expect(sizedGlyphs.every(node => nodeMinimumSide(node) === 18)).toBe(true);
   });
 
-  it.each([0, 1])('形状图例字形使用标记色槽 %i 的填充颜色', defaultColorIndex => {
+  it.each([undefined, '#f97316'] as const)('形状图例字形与标记填充颜色 %s 保持一致', fill => {
     const spec = shapeLegendSpec();
     const outer = expandOf(
-      { ...spec, marks: spec.marks.map(mark => ({ ...mark, defaultColorIndex })) },
+      {
+        ...spec,
+        marks: spec.marks.map(mark =>
+          fill !== undefined && mark.type === 'point' ? { ...mark, properties: { ...mark.properties, fill } } : mark,
+        ),
+      },
       { d: ORDINAL_ROWS },
     );
     const legend = findLegendLayer(outer);

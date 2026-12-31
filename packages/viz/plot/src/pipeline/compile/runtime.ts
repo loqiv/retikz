@@ -1,7 +1,7 @@
 import type { CssColorValue, IRTextBlock, CanonicalThemeTokens } from '@retikz/core';
 import type { DataRecord, DataView } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {
   AnyChannelDefinition,
@@ -26,7 +26,6 @@ import type {
 import {
   coordinateScopeIdOf,
   isLegendGuide,
-  paletteColorAt,
   reportChannelRowFailure,
   resolveMarkChannelResolution,
   resolveMarkInstances,
@@ -66,9 +65,9 @@ export type PlotCompileEnv = Readonly<{
   channelContext: ChannelResolveContext;
   themeTokens: CanonicalThemeTokens;
   resolvedTheme: CanonicalPlotGuideTheme;
-  defaultColorPaletteIndices: ReadonlyArray<number>;
+  resolvedMargin: Partial<BoundsInsets> | undefined;
   allGuides: ReadonlyArray<IRPlotGuide>;
-  allGuidesWithViewGap: ReadonlyArray<IRPlotGuide>;
+  allGuidesWithAxisGap: ReadonlyArray<IRPlotGuide>;
   explicitGridGuides: WeakSet<IRPlotAxisGuide>;
   legendGuides: ReadonlyArray<IRPlotLegendGuide>;
   guideMasterColor: CssColorValue;
@@ -117,17 +116,12 @@ export const getOrCreateMarkChannelResolution = (
   const cached = state.markChannelCache.get(view.markIndex);
   if (cached !== undefined) return cached;
 
-  const defaultColor = paletteColorAt(
-    env.resolvedTheme.palette.categorical,
-    env.defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
-  );
   const scopeId = coordinateScopeIdOf(view.mark, env.defaultCoordinateScopeId);
   const coordinateType = env.coordinateTypeByScopeId.get(scopeId);
   const resolved = resolveMarkChannelResolution(view.mark, {
     ...env.channelContext,
     rows: view.dataView.rows,
     model: view.dataView.model,
-    defaultColor,
     ...(coordinateType === undefined ? {} : { coordinateType }),
   });
   state.markChannelCache.set(view.markIndex, resolved);
@@ -235,7 +229,7 @@ export const buildCoordinateResolveContext = (
     width: env.width,
     height: env.height,
     fontSize: env.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-    margin: env.options.layout?.margin,
+    margin: env.resolvedMargin,
     textMeasurer: env.options.textMeasurer,
     themeTokens: env.themeTokens,
     registries: env.coordinateRegistries,

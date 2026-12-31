@@ -4,7 +4,7 @@ export type TypeRepr =
   | { kind: 'literal'; value: string | number | boolean | null }
   | { kind: 'enum'; values: ReadonlyArray<string | number> }
   | { kind: 'array'; element: TypeRepr; constraints: Array<string> }
-  | { kind: 'tuple'; elements: Array<TypeRepr> }
+  | { kind: 'tuple'; elements: Array<TypeRepr>; rest?: TypeRepr }
   | { kind: 'default'; inner: TypeRepr }
   | { kind: 'nullable'; inner: TypeRepr }
   | { kind: 'record'; key: TypeRepr; value: TypeRepr }
@@ -27,6 +27,7 @@ export type SchemaPathSegment =
   | { kind: 'field'; key: string }
   | { kind: 'array' }
   | { kind: 'tuple'; index: number }
+  | { kind: 'tuple-rest' }
   | { kind: 'case'; discriminator: string; value: SchemaPathLiteral }
   | { kind: 'union'; index: number };
 

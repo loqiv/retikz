@@ -1,5 +1,5 @@
 import type { CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
-import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeTokens } from '@retikz/core';
+import { ThemeMode, defineTheme, resolveCoreProviderDependencies, getDefaultCoreThemeTokens } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
 import {
   defineDataRegression,
@@ -18,12 +18,13 @@ import {
   createPlotProviderContribution,
   defineChannel,
   defineMarkLower,
+  definePlotTheme,
   LegendForm,
 } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 import { array, boolean, literal, number, strictObject, string } from 'zod';
 
-import { ChartWarningCode } from '../../src';
+import { ChartWarningCode, defineChartTheme } from '../../src';
 import { defineChartMark, defineChartRecipe } from '../../src/_chart/contract';
 import { createChartProviderContribution } from '../../src/_chart/providers';
 import { createChartSourceSchema } from '../../src/_chart/schemas';
@@ -1315,5 +1316,133 @@ describe('注册回归编译', () => {
     expect(() => compileTestResult(sceneOf(source), missingDefs)).toThrow(
       expect.objectContaining({ cause: expect.objectContaining({ code: RetikzPlotErrorCode.ProviderUnknown }) }),
     );
+  });
+
+  it('T02/T13 (PG-5/PG-6): Chart Composite 保留宿主 irPath；低层 Plot wrap 经 Chart 主题 auto 与 plotExtension {bounds:false} 重置后产出默认旋转标签', () => {
+    // 1. Chart Core Composite 校验非法 plotExtension.guides 保留宿主 irPath 与底层 issue
+    const badChart = {
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'scatter.rows' },
+      recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
+      plotExtension: {
+        guides: [{ type: 'axis', dimension: 'x', tickLabels: { layout: { avoid: [{ kind: 'wrap', maxLines: 2 }] } } }],
+      },
+    };
+    const badDefs = compileDefinitionsOf([createScatterChartProviderContribution()]);
+    let caught: unknown;
+    try {
+      compileTestResult(sceneOf(badChart as never), badDefs);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    const details = (caught as { details?: { irPath?: ReadonlyArray<unknown> } }).details;
+    const dump = JSON.stringify(caught, (_k, value) =>
+      value instanceof Error ? { ...value, message: value.message } : value,
+    );
+    expect(details?.irPath?.[0]).toBe('children');
+    expect(dump).toContain('maxLines');
+
+    // 2. T13 (PG-5): Plot 低层主题 wrap → Chart 主题 layout:'auto' → plotExtension.defaultPlot {bounds:false}
+    // 预合并结果为 {avoid:'auto', bounds:false}；对比无 auto 重置（走低层 wrap 折成多行）vs 有 auto 重置（走默认链单行旋转）
+    const denseCategoryRows = [
+      { category: 'North Region Q1', y: 1 },
+      { category: 'South Region Q2', y: 2 },
+      { category: 'East Region Q3', y: 3 },
+      { category: 'West Region Q4', y: 4 },
+      { category: 'Central Area Q5', y: 5 },
+    ];
+    const plotWrapTheme = definePlotTheme({
+      name: 'low-wrap-combo',
+      resolve: () => ({
+        defaults: { axis: { tickLabels: { layout: { avoid: [{ kind: 'wrap', gap: 4 }] } } } },
+      }),
+    });
+    const chartAutoResetTheme = defineChartTheme({
+      name: 'low-wrap-combo',
+      resolve: () => ({
+        defaultPlot: { axis: { tickLabels: { layout: 'auto' } } },
+      }),
+    });
+    const chartNoResetTheme = defineChartTheme({
+      name: 'low-wrap-combo',
+      resolve: () => ({}),
+    });
+    const coreComboTheme = defineTheme({ name: 'low-wrap-combo', resolve: () => ({}) });
+    const chartSource = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'dense.rows' },
+      layout: { width: 220, height: 180 },
+      recipe: {
+        chartType: 'strip',
+        encodings: {
+          x: { field: 'category', scale: { operation: { type: 'point', name: 'category' } } },
+          y: { field: 'y', scale: { operation: { type: 'linear', name: 'y' } } },
+        },
+      },
+      plotExtension: {
+        defaultPlot: { axis: { tickLabels: { layout: { bounds: false } } } },
+      },
+    });
+    const compileWith = (chartTheme: ReturnType<typeof defineChartTheme>) => {
+      const defs = resolveCoreProviderDependencies({
+        contributions: [
+          createStripChartProviderContribution([chartTheme]),
+          createPlotProviderContribution(
+            { 'dense.rows': denseCategoryRows },
+            { definitions: { plotThemeDefinitions: [plotWrapTheme] } },
+          ),
+          { roots: [pathClipProvider.key], providers: [pathClipProvider] },
+        ],
+      });
+      return compileTestResult(
+        { version: 1, type: 'scene', theme: { name: 'low-wrap-combo' }, children: [chartSource] },
+        { ...defs, themeDefinitions: [coreComboTheme] },
+      );
+    };
+    const collectCategoryLabels = (
+      primitives: ReadonlyArray<
+        ScenePrimitiveLike & { transforms?: ReadonlyArray<{ kind: string; degrees?: number }> }
+      >,
+      inheritedRotated = false,
+    ): Array<{ lineCount: number; rotated: boolean }> =>
+      primitives.flatMap(primitive => {
+        const hasRot =
+          inheritedRotated ||
+          Boolean(
+            primitive.transforms?.some(
+              transform => transform.kind === 'rotate' && Math.abs(transform.degrees ?? 0) > 1e-6,
+            ),
+          );
+        if (primitive.type === 'group' && Array.isArray(primitive.children)) {
+          return collectCategoryLabels(
+            primitive.children as ReadonlyArray<
+              ScenePrimitiveLike & { transforms?: ReadonlyArray<{ kind: string; degrees?: number }> }
+            >,
+            hasRot,
+          );
+        }
+        if (
+          primitive.type === 'text' &&
+          primitive.lines?.some(line => /North|South|East|West|Central|Region|Area/.test(line.text))
+        ) {
+          return [{ lineCount: primitive.lines.length, rotated: hasRot }];
+        }
+        return [];
+      });
+
+    // 对照组（无 auto 重置）：继承低层 Plot wrap，产生多行折行且无旋转
+    const wrappedOnly = collectCategoryLabels(compileWith(chartNoResetTheme).scene.primitives);
+    expect(wrappedOnly.length).toBeGreaterThan(0);
+    expect(wrappedOnly.some(label => label.lineCount >= 2)).toBe(true);
+    expect(wrappedOnly.every(label => !label.rotated)).toBe(true);
+
+    // 实验组（Chart 主题 auto + plotExtension {bounds:false}）：重置为默认 [rotate, hide]，产生单行旋转标签
+    const resetResult = collectCategoryLabels(compileWith(chartAutoResetTheme).scene.primitives);
+    expect(resetResult.length).toBeGreaterThan(0);
+    expect(resetResult.every(label => label.lineCount === 1)).toBe(true);
+    expect(resetResult.some(label => label.rotated)).toBe(true);
   });
 });

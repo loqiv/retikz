@@ -120,6 +120,7 @@ export const normalizePlotRoot = (
       ...(cfg?.radius !== undefined ? { radius: cfg.radius } : {}),
       ...(cfg?.startAngle !== undefined ? { startAngle: cfg.startAngle } : {}),
       ...(cfg?.endAngle !== undefined ? { endAngle: cfg.endAngle } : {}),
+      ...(cfg?.interpolation !== undefined ? { interpolation: cfg.interpolation } : {}),
     };
     coordinate = shouldDeferPositionScales
       ? {

@@ -1,4 +1,4 @@
-import type { PathCommand } from '@retikz/core';
+import type { PathCommand, TextBlockMetrics } from '@retikz/core';
 import type { NumericRange, Position } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 
@@ -24,26 +24,25 @@ import {
   PolarInterpolation,
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import { DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
-import { calculateAxisTickLength } from '../_axis';
+import { assembleAxisLayout, sampleAxisVisibleTicks } from '../../guide';
 import { buildPolarAxisGeometry } from './axis';
 import { isPolarDirectionEqual } from './chord';
 import { buildPolarFixedRadiusCurve, createPolar1DCoordinate, createPolarCoordinate } from './frame';
 import { layoutPolarCoordinate } from './layout';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
-type Polar2DLayout = CoordinateLayout &
+type PolarLayoutState = CoordinateLayout &
   Readonly<{
     center: Position;
     outerRadius: number;
   }>;
 
-type Polar1DLayout = CoordinateLayout &
-  Readonly<{
-    center: Position;
-    outerRadius: number;
-    primaryAngularTicks?: TickSet;
-  }>;
+const polarInterpolationOf = (
+  explicit: PolarInterpolation | undefined,
+  angleScale: Pick<PositionScale, 'continuity'>,
+): PolarInterpolation =>
+  explicit ??
+  (angleScale.continuity === PositionScaleContinuity.Continuous ? PolarInterpolation.Polar : PolarInterpolation.Chord);
 
 const buildPolarSpokeGridLine = (
   guideFrame: Pick<PolarCoordinateFrame, 'projectPoint'>,
@@ -73,35 +72,8 @@ const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> =>
   return angles;
 };
 
-/** 将可见角向刻度投影为极坐标布局需要的角度、文本与外圈径向偏移（内环标签不占外圈空间） */
-const polarAngularLayoutLabelsOf = (
-  guide: IRPlotAxisGuide,
-  scale: PositionScale,
-  ticks: TickSet | undefined,
-): Array<{
-  angle: number;
-  text: string;
-  style: NonNullable<Exclude<IRPlotAxisGuide['tickLabels'], boolean>>;
-  radialOffset: number;
-}> => {
-  if (guide.dimension !== 'x' || guide.tickLabels === false || ticks === undefined) return [];
-  if (guide.placement?.kind === AxisPlacementKind.Edge && guide.placement.edge === 'inner') return [];
-  const edgeOffset =
-    guide.placement?.kind === AxisPlacementKind.Edge && guide.placement.edge === 'outer'
-      ? Math.max(0, guide.placement.offset ?? 0)
-      : 0;
-  const tickLength = calculateAxisTickLength(guide);
-  const tickLabelGap =
-    typeof guide.tickLabels === 'object' ? (guide.tickLabels.gap ?? DEFAULT_AXIS_LABEL_GAP) : DEFAULT_AXIS_LABEL_GAP;
-  const style = guide.tickLabels || {};
-  const radialOffset = edgeOffset + tickLength + tickLabelGap;
-  return ticks.values.map((value, index) => ({
-    angle: scale.map(value),
-    text: ticks.labels[index] ?? '',
-    style,
-    radialOffset,
-  }));
-};
+const isOuterAngularAxis = (guide: IRPlotAxisGuide): boolean =>
+  guide.dimension === 'x' && !(guide.placement?.kind === AxisPlacementKind.Edge && guide.placement.edge === 'inner');
 
 const polar2DGuideFrameOf = (
   startAngle: number,
@@ -151,7 +123,7 @@ const polar2DGuideFrameOf = (
 
 const polar1DGuideFrameOf = (
   polar1DFrame: Polar1DCoordinateFrame,
-  skeletonTicks: TickSet,
+  skeletonAngles: ReadonlyArray<number>,
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>,
   roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined,
 ): PolarCoordinateFrame => {
@@ -171,8 +143,8 @@ const polar1DGuideFrameOf = (
     outerRadius: polar1DFrame.radius,
     startAngle: guideStartAngle,
     endAngle: guideEndAngle,
-    interpolation: polar1DFrame.continuousAngle ? PolarInterpolation.Polar : PolarInterpolation.Chord,
-    angularSkeleton: angularSkeleton(angleScale, skeletonTicks),
+    interpolation: polar1DFrame.interpolation,
+    angularSkeleton: skeletonAngles,
     primary: guideAngleScale,
     secondary: guideAngleScale,
   });
@@ -194,18 +166,73 @@ const measurePolarScreenExtent = (
   return measured;
 };
 
-const layoutPolarFromContext = (ctx: Parameters<NonNullable<typeof polar2DCoordinateDefinition.layout>>[1]) => {
-  const angleScale = ctx.scales.x!;
-  const layoutAngularLabels = ctx.axes.flatMap(axis =>
-    polarAngularLayoutLabelsOf(axis.guide, angleScale, axis.visibleTicks),
-  );
+const layoutPolarFromContext = (
+  spec: Readonly<{
+    startAngle: number;
+    endAngle: number;
+    interpolation?: PolarInterpolation;
+    axisRadiusScale?: number;
+  }>,
+  ctx: Parameters<NonNullable<typeof polar2DCoordinateDefinition.layout>>[1],
+) => {
+  const angleScale = ctx.scales.x;
+  const hasFixedRadialSpan = ctx.roleRanges?.y !== undefined || ctx.fixedRangeRoles?.includes('y') === true;
+  const outerAngularAxes =
+    ctx.plotAreaOverride !== undefined || hasFixedRadialSpan || angleScale === undefined
+      ? []
+      : ctx.axes.filter(axis => isOuterAngularAxis(axis.guide));
+
+  if (angleScale === undefined || outerAngularAxes.length === 0) {
+    return layoutPolarCoordinate({
+      size: ctx.size,
+      bounds: ctx.plotAreaOverride,
+      reserve: ctx.reserve,
+      margin: ctx.margin,
+    });
+  }
+
+  const effectiveAngleRange = ctx.roleRanges?.x ?? angleScale.range;
+  const guideStartAngle = ctx.roleRanges?.x !== undefined ? ctx.roleRanges.x[0] : spec.startAngle;
+  const guideEndAngle = ctx.roleRanges?.x !== undefined ? ctx.roleRanges.x[1] : spec.endAngle;
+  const guideAngleScale: PositionScale =
+    effectiveAngleRange[0] === angleScale.range[0] && effectiveAngleRange[1] === angleScale.range[1]
+      ? angleScale
+      : { ...angleScale, range: [effectiveAngleRange[0], effectiveAngleRange[1]] };
+  const interpolation = polarInterpolationOf(spec.interpolation, angleScale);
+  const skeletonAngles = angularSkeleton(angleScale, outerAngularAxes[0].candidateTicks);
+  const sampledAxes = outerAngularAxes.map(axis => ({
+    guide: axis.guide,
+    visibleTicks: sampleAxisVisibleTicks(axis.candidateTicks, axis.guide.ticks, value => guideAngleScale.map(value)),
+    baselineMeasureCache: new Map<string, TextBlockMetrics>(),
+  }));
+
   return layoutPolarCoordinate({
     size: ctx.size,
     bounds: ctx.plotAreaOverride,
-    angularLabels: layoutAngularLabels,
-    text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
     reserve: ctx.reserve,
     margin: ctx.margin,
+    axisRadiusScale: spec.axisRadiusScale ?? 1,
+    assembleOuterAngularAxes: (center, axisRadius) => {
+      const trialFrame = createPolarCoordinate({
+        center,
+        innerRadius: 0,
+        outerRadius: axisRadius,
+        startAngle: guideStartAngle,
+        endAngle: guideEndAngle,
+        interpolation,
+        angularSkeleton: skeletonAngles,
+        primary: guideAngleScale,
+        secondary: guideAngleScale,
+      });
+      return sampledAxes.map(({ guide, visibleTicks, baselineMeasureCache }) => {
+        const geometry = buildPolarAxisGeometry(guide, trialFrame);
+        return assembleAxisLayout(guide, visibleTicks, guideAngleScale, geometry, {
+          ...ctx,
+          includeTitle: false,
+          baselineMeasureCache,
+        });
+      });
+    },
   });
 };
 
@@ -267,9 +294,9 @@ const polar2DCoordinateDefinition = defineCoordinate({
       return { lower: measure(extent + clearance.lower), upper: measure(extent + clearance.upper) };
     },
   },
-  layout: (source, ctx): Polar2DLayout => {
-    const { startAngle, endAngle, innerRadius } = source;
-    const layout = layoutPolarFromContext(ctx);
+  layout: (source, ctx): PolarLayoutState => {
+    const { startAngle, endAngle, innerRadius, interpolation } = source;
+    const layout = layoutPolarFromContext({ startAngle, endAngle, interpolation, axisRadiusScale: 1 }, ctx);
     const innerRadiusUnits = innerRadius * layout.outerRadius;
     return {
       plotArea: layout.plotArea,
@@ -289,11 +316,7 @@ const polar2DCoordinateDefinition = defineCoordinate({
       ctx.axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks ??
       ctx.collectedAxisTicksByRole.x ??
       angleScale.ticks();
-    const interpolation =
-      source.interpolation ??
-      (angleScale.continuity === PositionScaleContinuity.Continuous
-        ? PolarInterpolation.Polar
-        : PolarInterpolation.Chord);
+    const interpolation = polarInterpolationOf(source.interpolation, angleScale);
     const skeletonAngles = angularSkeleton(angleScale, primaryAngularTicks);
     const [radiusRangeStart, radiusRangeEnd] = radiusScale.range;
     return createPolarCoordinate({
@@ -353,6 +376,9 @@ const polar1DCoordinateDefinition = defineCoordinate({
   initialRanges: coordinate => ({
     x: [coordinate.startAngle, coordinate.endAngle],
   }),
+  projection: {
+    segment: Polar2DSegmentProjectionOptionsSchema,
+  },
   domainPadding: {
     roles: ['x'],
     measure: ({ frame, role, mappedValues, extent, clearance }) => {
@@ -365,36 +391,42 @@ const polar1DCoordinateDefinition = defineCoordinate({
       };
     },
   },
-  layout: (coordinate, ctx): Polar1DLayout => {
-    const { startAngle, endAngle } = coordinate;
-    const layout = layoutPolarFromContext(ctx);
-    const primaryAngularTicks = ctx.axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks;
+  layout: (coordinate, ctx): PolarLayoutState => {
+    const { startAngle, endAngle, radius, interpolation } = coordinate;
+    const layout = layoutPolarFromContext({ startAngle, endAngle, interpolation, axisRadiusScale: radius }, ctx);
     return {
       plotArea: layout.plotArea,
       center: layout.center,
       outerRadius: layout.outerRadius,
       ranges: { x: [startAngle, endAngle] },
-      ...(primaryAngularTicks !== undefined ? { primaryAngularTicks } : {}),
     };
   },
   createFrame: (coordinate, layout, ctx) => {
     const { radius: radiusFraction, startAngle, endAngle } = coordinate;
     const radius = radiusFraction * layout.outerRadius;
-    const continuousAngle = ctx.scales.x!.continuity === PositionScaleContinuity.Continuous;
+    const angleScale = ctx.scales.x!;
+    const primaryAngularTicks =
+      ctx.axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks ??
+      ctx.collectedAxisTicksByRole.x ??
+      angleScale.ticks();
+    const interpolation = polarInterpolationOf(coordinate.interpolation, angleScale);
+    const skeletonAngles = angularSkeleton(angleScale, primaryAngularTicks);
     return createPolar1DCoordinate({
       center: layout.center,
       radius,
       startAngle,
       endAngle,
-      continuousAngle,
-      primary: ctx.scales.x!,
+      interpolation,
+      angularSkeleton: skeletonAngles,
+      primary: angleScale,
     });
   },
   guides: {
     projectAxis: (_coordinate, frame, _layout, { axis, logicalRanges, roleRanges }) => {
+      const polar1DFrame = frame as Polar1DCoordinateFrame;
       const guideFrame = polar1DGuideFrameOf(
-        frame as Polar1DCoordinateFrame,
-        axis.candidateTicks,
+        polar1DFrame,
+        angularSkeleton(polar1DFrame.roles.x.scale, axis.candidateTicks),
         logicalRanges,
         roleRanges,
       );
@@ -403,13 +435,12 @@ const polar1DCoordinateDefinition = defineCoordinate({
     projectGridLine: (
       _coordinate,
       frame,
-      layout,
+      _layout,
       { role, mappedValue, logicalRanges, roleRanges }: CoordinateGridProjectionContext,
     ): ReadonlyArray<PathCommand> | null => {
       if (role !== 'x' || !isFiniteNumber(mappedValue)) return null;
       const polar1DFrame = frame as Polar1DCoordinateFrame;
-      const skeletonTicks = layout.primaryAngularTicks ?? polar1DFrame.roles.x.scale.ticks();
-      const guideFrame = polar1DGuideFrameOf(polar1DFrame, skeletonTicks, logicalRanges, roleRanges);
+      const guideFrame = polar1DGuideFrameOf(polar1DFrame, polar1DFrame.angularSkeleton, logicalRanges, roleRanges);
       return buildPolarSpokeGridLine(guideFrame, mappedValue, 0, guideFrame.outerRadius);
     },
   },

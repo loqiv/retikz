@@ -34,8 +34,8 @@ describe('Scope API 公开范围', () => {
     expect(source).toContain('IRScopePosition');
     expect(source).toContain('HydrationEventProps');
     expect(source).toContain('`authoring?`');
-    expect(input).toContain("IRScope['defaults']");
-    expect(input).toContain('Named descendant defaults and their inheritance barrier.');
+    expect(input).toContain('IRScopeDefaults');
+    expect(input).toContain('Descendant defaults and Scope-chain reset barrier (overrides this Scope class).');
     expect(input).toContain('Local transforms on all children; the last item acts first.');
     expect(input).toContain(
       'Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.',

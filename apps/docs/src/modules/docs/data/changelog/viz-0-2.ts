@@ -113,6 +113,16 @@ export const vizV02: Release = {
       },
       highlights: [
         {
+          label: {
+            zh: '待发布：BREAKING 刻度标签避让策略链与坐标轴几何解耦',
+            en: 'Unreleased: BREAKING tick-label avoidance strategies and AxisGeometry decoupling',
+          },
+          content: {
+            zh: '移除 AxisTickLabelLayoutDescriptor、AxisGeometry.tickLabelDescriptor、AxisTickLabelAutoRotateSchema 与 AxisTickLabelAutoHideSchema；AxisGeometry 改为闭合 / 开放直线（straight + endpoints）/ 开放曲线三态互斥纯几何契约。tickLabels.layout 升级为有序避让策略链 avoid（支持 rotate / stagger / ellipsis / wrap / hide、false 与严格结合律 auto 重置）与独立轴端边界策略 bounds，默认排版采用近轴端点对齐、2D OBB SAT 重叠检测与笛卡尔 / 极坐标单调留白收敛。',
+            en: 'Removes AxisTickLabelLayoutDescriptor, AxisGeometry.tickLabelDescriptor, AxisTickLabelAutoRotateSchema, and AxisTickLabelAutoHideSchema, replacing AxisGeometry with a 3-way mutually exclusive pure geometry union (closed loop, open straight with endpoints, or open curved). Upgrades tickLabels.layout to an ordered avoidance strategy chain avoid (rotate / stagger / ellipsis / wrap / hide, false, and associative auto reset) plus independent bounds, backed by near-axis endpoint alignment, 2D OBB SAT overlap tests, and monotonic Cartesian / polar reserve convergence.',
+          },
+        },
+        {
           label: { zh: '待发布：BREAKING 冗余 API 清理', en: 'Unreleased: BREAKING unused API cleanup' },
           content: {
             zh: '移除 assertUniqueAxisDimension、toPolarVertex 与 channelForRole；轴唯一性继续按 placement 校验，坐标和位置通道由现行 definition 与 resolver 消费。Plot React 同步移除未使用的 CoreNodeChannelProps / CorePathChannelProps 别名。',

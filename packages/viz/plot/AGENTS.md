@@ -12,6 +12,20 @@
 
 新增或迁移可视化能力前，先按 [`plot-visualization-complete.md`](../_notes/architecture/plot-visualization-complete.md) 确认 Visualization Complete 与 Data / Drawing Complete 的交界。
 
+## 领域术语与包级命名
+
+| 术语                             | 含义与包内命名约束                                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain` / `range`               | 比例尺输入定义域（数据空间）与输出值域（坐标或视觉空间）；数据域两端缓冲用 `domainPadding`，排除域推导用 `contributeToDomain`                                                    |
+| `role` / `dimension`             | 坐标位置角色（规范前缀 `x` / `y` / `z`）；坐标与图元内部契约统一用 `role`，`PlotAxis` 公开绑定字段用 `dimension`                                                                 |
+| `mark` / `guide`                 | 数据图元（封闭四类：`point` / `interval` / `path` / `link`）与辅助解释组件（`axis` / `legend`）；参考线/背景带复用普通 Mark（配 `contributeToDomain: false`），不另造 Annotation |
+| `channel` / `lower`              | `channel` 仅做纯数据到视觉值映射（`ChannelDefinition`）；视觉值到 Core IR 发射扩展走 `mark.lower`（`MarkLowerDefinition`）                                                       |
+| `anchorId`                       | 图元实例稳定可寻址锚点规则（`field` / `template` / `generator`），供外部标注与 `LinkMark` 目标引用                                                                               |
+| `placement`（`edge` / `origin`） | 坐标轴定位模式；坐标系原生边统一用 `edge`（不用笛卡尔限定词 `side`），穿越交叉值用 `origin`，省略即自动推断                                                                      |
+| `gap` / `padding`                | 相邻元素间距与避让最小清距统一用 `gap`（不用 `separation`）；外围或标签带到标题的留白用 `padding`                                                                                |
+| `projection` / `interpolation`   | `projection` 区分坐标空间投影（`coordinate`）与屏幕直连（`screen`）；`interpolation` 控制极坐标等插值形态（`polar` 圆弧 vs `chord` 直弦）                                        |
+| `viewId`                         | 多视图、分面或轨道组合中图元、坐标轴与定位器绑定目标坐标视图的统一标识（对应 `view.views[].id` 与 `view.defaultView`）                                                           |
+
 ## 分层
 
 ```text
@@ -28,13 +42,13 @@ pipeline/     按 compile -> lower 单向分离：compile/ 负责数据、视图
 - 依赖方向固定为 `shared -> schemas -> contract -> geometry -> providers -> resolve -> pipeline`；左侧不得反向依赖右侧。
 - `schemas` 可被所有层依赖，但 schema 不读取实现层。
 - `contract` 只定义薄作者扩展契约与公开类型；`geometry` 只包含纯领域几何与数值算法，不读取 registry、不解释 Source IR 默认值、不依赖 Core 场景树（仅允许消费 Core 纯值原语 `commandArcPointAt` / `commandArcSweep`）；`providers` 只提供薄内置 definition / implementation、`BUILTIN_*` 集合与内置/自定义 registry 合并，不拥有 pipeline dispatch、领域 apply 或 context resolve。
-- `shared/`、`contract/`、`pipeline/compile/`、`pipeline/locator.ts`、`pipeline/lineage.ts`、`pipeline/diagnostics.ts`、`pipeline/provenance.ts`、`pipeline/source-fields.ts`、`pipeline/layer.ts`、`error.ts` 禁止直接运行时导入 `@retikz/core`（仅允许 `import type`）；`providers/` 仅允许消费 Core 纯值原语 `pathLabelPositionRatioOf`；Core 样式合并等宿主原语由 `resolve/` / `pipeline/lower/` 注入或消费。
+- `shared/`（`shared/parse.ts` 仅允许消费 Core 纯值枚举与叶子 Schema 例外）、`contract/`、`pipeline/compile/`、`pipeline/locator.ts`、`pipeline/lineage.ts`、`pipeline/diagnostics.ts`、`pipeline/provenance.ts`、`pipeline/source-fields.ts`、`pipeline/layer.ts`、`error.ts` 禁止直接运行时导入 `@retikz/core`（仅允许 `import type`）；`providers/` 仅允许消费 Core 纯值原语 `pathLabelPositionRatioOf`；Core 样式合并等宿主原语由 `resolve/` / `pipeline/lower/` 注入或消费。
 - `resolve` 拥有 channel、scale、coordinate、mark、guide、theme、view 与 lineage 的 Source IR + context determination，以及 lookup、默认/级联、补全后校验和 Canonical / Effective / Resolution；全包非 `resolve/` 文件（含 `pipeline/**` 与包根 `index.ts` / `error.ts`）禁止声明、具名函数表达式命名或解构绑定 `resolve[A-Z]` 函数或变量（仅 `providers/**/registry.ts` 顶层导出的 `resolve*Registry` 例外）。
 - `pipeline` 按单向两段划分：`pipeline/compile/` 使用纯编译选项（`PlotCompileDefinitions` / `PlotCompileOptions` / `PlotCompileLayoutOptions`，不含 `markLowers`），负责数据作用域准备、坐标/分面/位置调整收敛、纯领域图元编译（`CompiledMark` / `CompiledPathCurve`）与图例编译（`CompiledLegend`），产出 `CompiledPlotPlan`；`pipeline/lower/` 接收下沉入口选项（`PlotDefinitions` / `PlotsLoweringOptions` / `PlotLayoutOptions`），消费 `CompiledPlotPlan` 经统一一等公民 `MarkLowerDefinition` 发射 Core 场景树 IR、Standard `IRLegend`、Composite 候选缓存与封存告警，并通过正向 `PlotLocationCollector` 产出 `PlotLoweredFacts`；`pipeline/compile/` 禁止直接或经 barrel 间接依赖 `pipeline/lower/`、`pipeline/locator` 或 `pipeline/lineage`，且 `pipeline/compile/` 与 `resolve/` 均零类型环（由 AST 门禁通过 Tarjan SCC 全量校验）。
 - Core 场景树 IR（`IRScene` / `IRScope` / `IRNode` / `IRPath` / `IRPathBase` / `IRStep` / `IRCoordinate` / `IRChild` / `IRNodeLabel` / `IRPathLabel` / `IRNodeDefault`）构造仅允许发生在 `pipeline/lower/`；其余层禁止导入（含 `import('@retikz/core').IR...`），仅保留一处 type-only 窄契约例外：`pipeline/lineage.ts`（`IRChild` 供公开 `PlotLineageLowerResult`）。
 - 坐标空间几何投影（0D 点 `Position`、1D 曲线 `PathCommand[]`、2D 面 `CellGeometry`）统一采用「基于 `projectPoint` 的通用参数采样（含曲线拟合）兜底 + 复用 Core 开放几何原语的坐标系按需闭式优化覆写」；禁止在 Plot 契约中为特定内置坐标系写死封闭几何枚举，所有坐标系、图元（Point / Link / Path / Interval）与空间引导（Axis / Grid）均须经统一投影契约协作并由 `pipeline` 统一下沉为 Core IR。
-- `contract/coordinate` 拥有两段薄坐标定义（`domainPadding` / `initialRanges` / `projection` / `layout → createFrame` / 静态 `guides`）、纯空间只读 `CoordinateFrame`、二维面投影与一维曲线投影契约，以及拆分为 `axis.ts` / `guide.ts` 的坐标轴与网格引导契约（`AxisPointFrame`、`AxisGeometry`、`CoordinateAxisProjectionContext`、`InputAxisLayout`、`CoordinateAxisLayout`、`CoordinateGridLineContext`、`CoordinateGuideCapability` 等）；`contract/scale` 拥有不可变只读 `PositionScale`（`map` / `MappedRoleValue`，无 `setRange`）；`geometry/` 拥有坐标系无关的投影与采样实现、纯 `PathCommand` 组合算法、直线轴纯几何工厂（`geometry/axis/straight.ts`）、轴留白/文本包围盒几何及确定性抖动采样；`providers/coordinate` 提供内置坐标系定义、笛卡尔/极坐标运行时坐标帧构造、布局/轴溢出收敛、薄单轴几何适配（`projectAxis`）与统一轴装配引擎（`providers/coordinate/_axis`）；`resolve/coordinate` 统一编排数据收集、不可变比例尺推导/重建、独立投影元数据（`CoordinateProjectionBinding`）与单轴投影/装配求解；`pipeline/lower/guide` 消费 `CoordinateAxisLayout`、统一网格投影与 `CompiledLegend` 统一发射轴、网格与图例 Core `IRScope`。
-- `providers/mark` 只拥有闭合内置图元的纯领域摆放与几何准备（字段收集、位置槽位提取与 Link 目标遍历统一归属 `resolve/mark`）；`providers/channel` 只经 `bind(ChannelBindingContext)` / `ctx.mapping.*` 声明纯数据映射视觉通道绑定（零 Core 场景树 IR 依赖，通过 `ValueChannelScaleDescriptor.legendForm` 自描述图例形态；诊断包装与叶子校验分别收口于 `resolve/channel` 与 `schemas/channel/validators`）；`providers/adjustment` 经 `bind(operation, { roles }) -> { measure?, adjust }` 声明薄位置调整定义；`pipeline/compile/mark` 与 `pipeline/compile/placement` 负责闭合内置图元纯领域编译与位置调整调度，`pipeline/lower/mark` 负责统一一等公民 `MarkLowerDefinition`（`BUILTIN_MARK_LOWERS` 与自定义 `replace`/`patch` 定义）的 Core IR 发射与声明级未消费通道告警。
+- `contract/guide` 拥有坐标系无关的纯轴几何与布局契约（`AxisPointFrame`、`AxisGeometry`、`CoordinateAxisDescriptor`、`CoordinateAxisProjectionContext`、`CoordinateAxisLayout` 等）；`contract/coordinate` 拥有两段薄坐标定义（`domainPadding` / `initialRanges` / `projection` / `layout → createFrame` / 静态 `guides`）、纯空间只读 `CoordinateFrame`、二维面投影与一维曲线投影契约，以及坐标系空间引导桥接契约（`CoordinateGridLineContext`、`CoordinateGuideCapability` 等）；`contract/scale` 拥有不可变只读 `PositionScale`（`map` / `MappedRoleValue`，无 `setRange`）；`geometry/` 拥有坐标系无关的投影与采样实现、纯 `PathCommand` 组合算法、直线轴纯几何工厂（`geometry/axis/straight.ts`）、轴留白/文本包围盒几何及确定性抖动采样；`providers/guide` 提供坐标系无关的统一轴装配引擎（`assemble` / `config` / `tick-labels`）；`providers/coordinate` 提供内置坐标系定义、笛卡尔/极坐标运行时坐标帧构造、布局/轴溢出收敛、薄单轴几何适配（`projectAxis`）与通用曲轴兜底投影（`default-axis.ts`）；`resolve/guide` 统一负责刻度解析与抽样、轴维度/放置校验与单轴投影装配求解，以及图例通道绑定解析；`resolve/coordinate` 统一编排数据收集、不可变比例尺推导/重建与独立投影元数据（`CoordinateProjectionBinding`）；`pipeline/lower/guide` 消费 `CoordinateAxisLayout`、统一网格投影与 `CompiledLegend` 统一发射轴、网格与图例 Core `IRScope`。
+- `providers/mark` 只拥有闭合内置图元的纯领域摆放与几何准备（字段收集、位置槽位提取与 Link 目标遍历统一归属 `resolve/mark`）；`providers/channel` 只经 `bind(ChannelBindingContext)` / `ctx.mapping.*` 声明纯数据映射视觉通道绑定（零 Core 场景树 IR 依赖，通过 `ValueChannelScaleDescriptor.legendForm` 自描述图例形态；诊断包装与叶子校验分别收口于 `resolve/channel` 与 `shared/parse`）；`providers/adjustment` 经 `bind(operation, { roles }) -> { measure?, adjust }` 声明薄位置调整定义；`pipeline/compile/mark` 与 `pipeline/compile/placement` 负责闭合内置图元纯领域编译与位置调整调度，`pipeline/lower/mark` 负责统一一等公民 `MarkLowerDefinition`（`BUILTIN_MARK_LOWERS` 与自定义 `replace`/`patch` 定义）的 Core IR 发射与声明级未消费通道告警。
 - `view` 的 registry、arrangement policy/layout、facet panel 与相关 context determination 属于 `resolve/view`；pipeline 只消费其结果编排 frame / layout / lowering。
 - `lineage` 的默认与有效选项属于 `resolve/lineage`；pipeline 只执行 lineage lowering / locator。
 - `theme` 的内置 catalog、preset、token definition 与 registry merge 属于 `providers/theme`；Plot theme mapping、cascade、effective token 与 resolution 属于 `resolve/theme`。`scale`、`channel`、`mark` 遵循同一规则：definition / implementation / registry merge 在 providers，lookup、默认、校验与语义 determination 在 resolve。
@@ -75,6 +89,7 @@ pipeline/     按 compile -> lower 单向分离：compile/ 负责数据、视图
 测试仅保留与 `src/` 对应的一级 owner 目录，不镜像更深嵌套目录：
 
 - 包根公开面与防内部泄漏：补 `tests/index.test.ts`。
+- 共享纯工具与 Core 叶子值原生校验等价性：补 `tests/shared/*.test.ts`。
 - schema 自定义校验、互斥 union 与 JSON Schema 导出：补 `tests/schemas/*.test.ts`。
 - 通道、坐标系、图元、位置调整与内置色板 provider 行为：补 `tests/providers/*.test.ts`。
 - 主题、视图、比例尺、坐标系、刻度与目标解析：补 `tests/resolve/*.test.ts`。

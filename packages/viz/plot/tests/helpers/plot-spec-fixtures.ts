@@ -51,7 +51,7 @@ export const createPolarPieSpec = (
       encodings: {
         bounds: {
           x: { from: { field: 'y0' }, to: { field: 'y1' } },
-          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
         },
         color: { field: 'label', scale: scales.color },
       },
@@ -69,7 +69,7 @@ export const createPolarPulledSpec = (): IRPlot => ({
       encodings: {
         bounds: {
           x: { from: { field: 'y0' }, to: { field: 'y1' } },
-          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
         },
         channels: { 'polar.pull': 'offset' },
         color: { field: 'label', scale: 'color' },
@@ -201,9 +201,9 @@ export const createDensityAreaSpec = (reference = 'samples', options: DensityOpt
           series: 'species',
           order: 'densityX',
           position: { x: { field: 'densityX' }, y: { field: 'density' } },
+          baseline: { y: { value: 0 } },
         },
         properties: {
-          closure: { kind: 'baseline', baseline: 0 },
           fill: '#60a5fa',
           ...(options.fillOpacity == null ? {} : { opacity: { fill: options.fillOpacity } }),
         },

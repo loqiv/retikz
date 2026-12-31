@@ -107,6 +107,7 @@ export type IRPathDefault = {
 /** 通用图元默认样式契约（供 IRTheme.defaults 与 IRScope.defaults 复用） */
 export type IRStyleDefaults = {
   style?: IRGraphicStyle;
+  position?: IRPositionDefault;
   node?: IRNodeDefault;
   path?: IRPathDefault;
 };
@@ -164,7 +165,7 @@ export type MergedStyleDefaults = {
 export type CanonicalTheme = Readonly<{
   name?: string;
   mode: ThemeMode;
-  tokens: ResolvedThemeTokens;
+  tokens: CanonicalThemeTokens;
   defaults: MergedStyleDefaults;
 }>;
 
@@ -184,14 +185,14 @@ export type CanonicalScopeInheritance = Readonly<{
 
 ### 3. 移除与变更清单（跨包）
 
-| 归属包               | 变更项                                                                               | 前后差异                                                                                             |
-| :------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `@retikz/core`       | `StyleDefaultsSchema` / `IRStyleDefaults` / `MergedStyleDefaults` / `ThemeOverrides` | 新增抽象默认契约；移除旧名 `ThemeTokenOverrides` 与 `MergedScopeDefaults`                            |
-| `@retikz/core`       | `IRPathDefault.mark` / `IRPathMarkDefault`                                           | 新增沿线标记独立默认通道；`path.arrow` 不再作用于 `marks`                                            |
-| `@retikz/core`       | `NodeLabel.distance` / `PathLabel.distance` / `PathLabel.gap`                        | 由 `number` 升级为 `IRSpacingScalar`（支持 `$spacing.*`）                                            |
-| `@retikz/core`       | `CanonicalTheme.defaults` / `CanonicalScopeInheritance.scopeDefaults`                | `resolveTheme` 统一产出 `defaults`，`resolveScopeInheritance` 隔离 `reset`                           |
-| `@retikz/core`       | `Composite*Context.defaults`                                                         | 类型更新为 `MergedStyleDefaults`，始终反映 `theme.defaults + Scope.defaults` 有效结果                |
-| `@retikz/reconciler` | `CompileOptions.labelDistance`                                                       | **删除**；统一由 `theme.defaults.node.label.distance`（内置 `'$spacing.lg'`）驱动                    |
+| 归属包               | 变更项                                                                               | 前后差异                                                                                                                            |
+| :------------------- | :----------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| `@retikz/core`       | `StyleDefaultsSchema` / `IRStyleDefaults` / `MergedStyleDefaults` / `ThemeOverrides` | 新增抽象默认契约；移除旧名 `ThemeTokenOverrides` 与 `MergedScopeDefaults`                                                           |
+| `@retikz/core`       | `IRPathDefault.mark` / `IRPathMarkDefault`                                           | 新增沿线标记独立默认通道；`path.arrow` 不再作用于 `marks`                                                                           |
+| `@retikz/core`       | `NodeLabel.distance` / `PathLabel.distance` / `PathLabel.gap`                        | 由 `number` 升级为 `IRSpacingScalar`（支持 `$spacing.*`）                                                                           |
+| `@retikz/core`       | `CanonicalTheme.defaults` / `CanonicalScopeInheritance.scopeDefaults`                | `resolveTheme` 统一产出 `defaults`，`resolveScopeInheritance` 隔离 `reset`                                                          |
+| `@retikz/core`       | `Composite*Context.defaults`                                                         | 类型更新为 `MergedStyleDefaults`，始终反映 `theme.defaults + Scope.defaults` 有效结果                                               |
+| `@retikz/reconciler` | `CompileOptions.labelDistance`                                                       | **删除**；统一由 `theme.defaults.node.label.distance`（内置 `'$spacing.lg'`）驱动                                                   |
 | `@retikz/react`      | `LayoutProps.rootScope`                                                              | **删除**；同时移除隐式 `<Scope>` 包装与冗余 `mergeThemeOverlays` 封装，直接使用 `@retikz/core` 的 `mergeThemes` 递归合并 `defaults` |
 
 ## 行为、失败语义与兼容性
@@ -206,9 +207,9 @@ export type CanonicalScopeInheritance = Readonly<{
   - `defaults` 中若引用非法 `$token`（如未定义 `$color.custom.*` 或越界 `$palette.*`），在图元消费该默认字段时抛出既有自愈诊断错误；若 `defaults` 中某字段为静态非法值（如负 `strokeWidth`、非法 `$spacing.xxl`），在入口 Schema 校验阶段直接拦截。
 - **兼容性 / breaking**：
   - **破坏性变更（v0.6 breaking）**：
-    - 裸 `Node` 与 `Path` 默认外观由“透明底 + `currentColor` + 1px 直角框”切换为 Token 驱动的新内置风格（`surface` 底 + `muted` 边 + `1.5px` 线宽 + `6px` 圆角 + `12×8` 内边距 + `$font.sans`）；
+    - 裸 `Node` 与 `Path` 默认外观切换为 Token 驱动的新内置风格（`Node` 保持透明底 + `$color.foreground.primary` 描边 + `1px` 线宽 + `$radius.md` 圆角 + `12×8` 内边距 + `$font.sans`，`Path` 使用 `$color.foreground.primary` 主色 + `1px` 线宽）；
     - `Node.style.color` 不再隐式覆写已由低层 `defaults` 设定的 `fill` / `stroke` / `textColor`；
     - `Path` 沿线 `marks` 不再继承 `defaults.path.arrow`，改为继承 `defaults.path.mark`；
-    - 移除 `CompileOptions.labelDistance`、`LayoutProps.rootScope`、`ThemeTokenOverrides` 与 `MergedScopeDefaults`，不保留兼容层或别名。
+    - 移除 `CompileOptions.{fontSize,labelDistance,nodeDistance}`、`LayoutProps.rootScope`、`ThemeTokenOverrides` 与 `MergedScopeDefaults`，不保留兼容层或别名。
 - **React / Vanilla 等价性**：
   - `@retikz/react`（`<Layout theme={{ defaults }} />` 与嵌套 `<ThemeProvider theme={{ defaults }} />`）与 `@retikz/vanilla`（`scene({ theme: { defaults } })`）共享同一 `IRTheme.defaults` 契约，不生成隐式 `<Scope>` 包装节点；相同输入在 React、Vanilla 与裸 JSON IR 下产出完全等价的 `IRScene` 与编译结果。

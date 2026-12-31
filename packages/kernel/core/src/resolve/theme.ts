@@ -15,14 +15,16 @@ import { StyleDefaultsSchema, ThemeClassesSchema, ThemeTokensSchema } from '../s
 import { ThemeMode } from '../shared';
 import type { CompositeRegistry } from './composite';
 import { registerFatalProbeError, unwrapZodIssue } from './diagnostics';
-import { assertClassValue, inspectInlineDefaultsKeys, resolveCompositeDefaultsMap } from './style/class';
 import {
+  assertClassValue,
   getDefaultCoreThemeDefaults,
+  inspectInlineDefaultsKeys,
   mergeRawStyleDefaults,
   readOwnClassDefaults,
+  resolveCompositeDefaultsMap,
   resolveCoreThemeClasses,
   resolveCoreThemeDefaults,
-} from './style/defaults';
+} from './style';
 
 const ThemeOverridesRuntimeSchema = strictObject({
   tokens: ThemeTokensSchema.optional(),

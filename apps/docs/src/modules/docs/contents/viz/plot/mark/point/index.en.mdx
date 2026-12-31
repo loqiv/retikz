@@ -172,11 +172,11 @@ Visual properties below are grouped by source: `encodings` binds data fields (`s
 
 `encodings.position` specifies an input for each coordinate role. Cartesian coordinates use x and y for horizontal and vertical position; polar coordinates use x for angle and y for radius. Supply x in one dimension, x/y in two dimensions, and x/y/z in three dimensions.
 
-| Input      | Syntax                                  | Meaning                                                                       |
-| ---------- | --------------------------------------- | ----------------------------------------------------------------------------- |
-| Field      | `{ field: 'x' }`                        | Read a field from the current row, then map it through the scale              |
-| Constant   | `{ value: 50 }`                         | A fixed data-space value or category string, still mapped through the scale   |
-| Range edge | `{ edge: 'start' }` / `{ edge: 'end' }` | The start or end of the final coordinate role range, following range reversal |
+| Input          | Syntax                                                             | Meaning                                                                                          |
+| -------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Field          | `{ field: 'x' }`                                                   | Read a field from the current row, then map it through the scale                                 |
+| Constant       | `{ value: 50 }`                                                    | A fixed data-space value or category string, still mapped through the scale                      |
+| Range fraction | `{ fraction: 'start' \| 'center' \| 'end' }` / `{ fraction: 0.9 }` | A normalized position (`0`–`1`) within the final coordinate role range, following range reversal |
 
 #### Field positions
 

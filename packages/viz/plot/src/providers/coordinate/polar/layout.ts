@@ -1,14 +1,20 @@
-import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
-import { DEG_TO_RAD } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, Position, Vector2 } from '@retikz/math';
 
-import type { AxisTickLabelPlacement, AxisTickLabelPlacementContext } from '../../../contract';
+import type { AxisTextLayout, AxisTickLabelPlacement, AxisTickLabelPlacementContext } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { assertNonNegativeMargins, normalHalfExtentOf } from '../../../geometry';
-import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
+import {
+  assertNonNegativeMargins,
+  buildRotatedBox,
+  calculateRotatedBoxCorners,
+  calculateRotatedNormalSpan,
+} from '../../../geometry';
 import type { PolarLayout, PolarLayoutContext } from './types';
 
 /** 极坐标方向分量视为轴向的误差阈值 */
 const POLAR_AXIS_EPSILON = 1e-9;
+
+/** 极坐标外侧角轴外半径收缩的最大收敛轮数 */
+const MAX_POLAR_LAYOUT_PASSES = 3;
 
 /** 将方向分量归为负向、轴向或正向 */
 const polarDirectionSign = (component: number): -1 | 0 | 1 => {
@@ -16,17 +22,17 @@ const polarDirectionSign = (component: number): -1 | 0 | 1 => {
   return component < 0 ? -1 : 1;
 };
 
-/** 使用已测量尺寸按象限定位角轴标签，内侧标签最多移至圆心 */
+/** 使用已测量尺寸与旋转角按象限定位角轴标签，内侧标签最多移至圆心 */
 export const layoutPolarAngularLabel = (
   center: Position,
   radius: number,
   direction: 1 | -1,
-  { frame: { normal }, size, tickLength, tickLabelGap }: AxisTickLabelPlacementContext,
+  { frame: { normal }, size, rotate, tickLength, tickLabelGap }: AxisTickLabelPlacementContext,
 ): AxisTickLabelPlacement => {
   const horizontalSign = polarDirectionSign(normal[0]);
   const horizontal = horizontalSign === 0 ? 0 : normal[0];
   const vertical = polarDirectionSign(normal[1]) === 0 ? 0 : normal[1];
-  const support = normalHalfExtentOf([horizontal, vertical], size.width, size.height);
+  const support = calculateRotatedNormalSpan(size, rotate, [horizontal, vertical]) / 2;
   const labelRadius = Math.max(0, radius + direction * (tickLength + tickLabelGap + support));
   return {
     position: [center[0] + direction * horizontal * labelRadius, center[1] + direction * vertical * labelRadius],
@@ -34,11 +40,55 @@ export const layoutPolarAngularLabel = (
   };
 };
 
-/** 根据整图尺寸、边距预留与可见角向标签包围盒计算极坐标圆心与最大可用外半径；留白非法或外半径非正时抛出错误 */
+const unitRadialOf = (center: Position, point: Position): Vector2 | null => {
+  const dx = point[0] - center[0];
+  const dy = point[1] - center[1];
+  const dist = Math.hypot(dx, dy);
+  if (dist <= POLAR_AXIS_EPSILON) return null;
+  const ux = dx / dist;
+  const uy = dy / dist;
+  return [Math.abs(ux) <= POLAR_AXIS_EPSILON ? 0 : ux, Math.abs(uy) <= POLAR_AXIS_EPSILON ? 0 : uy];
+};
+
+const pointRadialShrinkNeeded = (point: Position, radial: Readonly<Vector2>, bounds: BoundsRect): number => {
+  const minX = bounds.x;
+  const maxX = bounds.x + bounds.width;
+  const minY = bounds.y;
+  const maxY = bounds.y + bounds.height;
+  const [px, py] = point;
+  const [ux, uy] = radial;
+  let shrink = 0;
+
+  if (px > maxX + 1e-9) {
+    shrink = Math.max(shrink, ux > POLAR_AXIS_EPSILON ? (px - maxX) / ux : Number.POSITIVE_INFINITY);
+  }
+  if (px < minX - 1e-9) {
+    shrink = Math.max(shrink, ux < -POLAR_AXIS_EPSILON ? (minX - px) / -ux : Number.POSITIVE_INFINITY);
+  }
+  if (py > maxY + 1e-9) {
+    shrink = Math.max(shrink, uy > POLAR_AXIS_EPSILON ? (py - maxY) / uy : Number.POSITIVE_INFINITY);
+  }
+  if (py < minY - 1e-9) {
+    shrink = Math.max(shrink, uy < -POLAR_AXIS_EPSILON ? (minY - py) / -uy : Number.POSITIVE_INFINITY);
+  }
+
+  return shrink;
+};
+
+const textRadialShrinkNeeded = (item: AxisTextLayout, center: Position, bounds: BoundsRect): number => {
+  const radial = unitRadialOf(center, item.position);
+  const corners = calculateRotatedBoxCorners(buildRotatedBox(item.position, item.size, item.rotate ?? 0));
+  let shrink = 0;
+  for (const corner of corners) {
+    const needed = pointRadialShrinkNeeded(corner, radial ?? [0, 0], bounds);
+    if (needed > shrink) shrink = needed;
+  }
+  return shrink;
+};
+
+/** 根据整图尺寸、边距预留与外侧角轴实际避让后 4 角点 OBB 单调收敛圆心与外半径；留白非法或外半径非正时抛出错误 */
 export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout => {
   const { width, height } = context.size;
-  const fontSize = context.text.fontSize;
-  const measure = context.text.measure;
   let plotArea: BoundsRect;
   if (context.bounds !== undefined) {
     plotArea = context.bounds;
@@ -60,57 +110,48 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     };
   }
 
-  const availableWidth = plotArea.width;
-  const availableHeight = plotArea.height;
-  const center: Position = [plotArea.x + availableWidth / 2, plotArea.y + availableHeight / 2];
-  const minX = plotArea.x;
-  const maxX = plotArea.x + availableWidth;
-  const minY = plotArea.y;
-  const maxY = plotArea.y + availableHeight;
-  const radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP;
-  let outerRadius = Math.min(availableWidth, availableHeight) / 2;
-
-  for (const label of context.angularLabels) {
-    if (!Number.isFinite(label.angle)) continue;
-
-    const labelRadialOffset = label.radialOffset ?? radialOffset;
-    const radians = label.angle * DEG_TO_RAD;
-    const horizontal = Math.cos(radians);
-    const vertical = Math.sin(radians);
-    const horizontalSign = polarDirectionSign(horizontal);
-    const verticalSign = polarDirectionSign(vertical);
-    const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
-    const projectedVertical = verticalSign === 0 ? 0 : vertical;
-    const { width: labelWidth, height: labelHeight } = measure(
-      buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize),
-    );
-    const support = normalHalfExtentOf([projectedHorizontal, projectedVertical], labelWidth, labelHeight);
-
-    if (horizontalSign === 0) {
-      if (center[0] - labelWidth / 2 < minX || center[0] + labelWidth / 2 > maxX) outerRadius = 0;
-    } else {
-      const horizontalLimit =
-        horizontalSign > 0
-          ? (maxX - center[0] - labelWidth / 2) / horizontal - labelRadialOffset - support
-          : (center[0] - minX - labelWidth / 2) / -horizontal - labelRadialOffset - support;
-      outerRadius = Math.min(outerRadius, horizontalLimit);
-    }
-
-    if (verticalSign === 0) {
-      if (center[1] - labelHeight / 2 < minY || center[1] + labelHeight / 2 > maxY) outerRadius = 0;
-    } else {
-      const verticalLimit =
-        verticalSign > 0
-          ? (maxY - center[1] - labelHeight / 2) / vertical - labelRadialOffset - support
-          : (center[1] - minY - labelHeight / 2) / -vertical - labelRadialOffset - support;
-      outerRadius = Math.min(outerRadius, verticalLimit);
-    }
-  }
-
+  const center: Position = [plotArea.x + plotArea.width / 2, plotArea.y + plotArea.height / 2];
+  let outerRadius = Math.min(plotArea.width, plotArea.height) / 2;
   if (outerRadius <= 0) {
     throw new RetikzPlotError(
       `plot: polar label reserve / margins exceed the ${width}×${height} canvas, leaving no radius`,
     );
+  }
+
+  const axisRadiusScale = context.axisRadiusScale ?? 1;
+  if (context.bounds !== undefined || context.assembleOuterAngularAxes === undefined || axisRadiusScale <= 0) {
+    return { center, outerRadius, plotArea };
+  }
+
+  for (let pass = 0; pass < MAX_POLAR_LAYOUT_PASSES; pass += 1) {
+    const layouts = context.assembleOuterAngularAxes(center, outerRadius * axisRadiusScale);
+    let requiredAxisShrink = 0;
+
+    for (const layout of layouts) {
+      if (layout === null) continue;
+      if (layout.tickLines !== undefined) {
+        for (const [from, to] of layout.tickLines) {
+          const radial = unitRadialOf(center, to) ?? unitRadialOf(center, from) ?? [0, 0];
+          const needed = pointRadialShrinkNeeded(to, radial, plotArea);
+          if (needed > requiredAxisShrink) requiredAxisShrink = needed;
+        }
+      }
+      for (const label of layout.tickLabels) {
+        const needed = textRadialShrinkNeeded(label, center, plotArea);
+        if (needed > requiredAxisShrink) requiredAxisShrink = needed;
+      }
+    }
+
+    if (requiredAxisShrink <= 1e-6) break;
+
+    const nextOuterRadius = outerRadius - requiredAxisShrink / axisRadiusScale;
+    if (!Number.isFinite(nextOuterRadius) || nextOuterRadius <= 0) {
+      throw new RetikzPlotError(
+        `plot: polar label reserve / margins exceed the ${width}×${height} canvas, leaving no radius`,
+      );
+    }
+
+    outerRadius = nextOuterRadius;
   }
 
   return { center, outerRadius, plotArea };

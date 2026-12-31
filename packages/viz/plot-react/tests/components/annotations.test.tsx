@@ -6,18 +6,18 @@ import { describe, expect, it } from 'vitest';
 import { buildPlotIR, PointMark, LinkMark, IntervalMark } from '../../src';
 
 describe('标记编写奇偶性', () => {
-  it.each([false, true])('与 Vanilla 共享字段、常数和边缘位置（常数 = %s）', constant => {
+  it.each([false, true])('与 Vanilla 共享字段、常数和范围比例位置（常数 = %s）', constant => {
     const point: InputPlotPointMark = {
       contributeToDomain: false,
-      encodings: { position: { x: constant ? { value: 5 } : { field: 'x' }, y: { value: 2 } } },
+      encodings: { position: { x: constant ? { value: 5 } : { field: 'x' }, y: { fraction: 0.75 } } },
       properties: { text: 'target', fill: 'red' },
       transforms: [],
     };
     const link: InputPlotLinkMark = {
       contributeToDomain: false,
       encodings: {
-        from: { x: { edge: 'start' }, y: constant ? { value: 5 } : { field: 'y' } },
-        to: { x: { value: 10 }, y: { value: 5 } },
+        from: { x: { fraction: 'start' }, y: constant ? { value: 5 } : { field: 'y' } },
+        to: { x: { fraction: 'center' }, y: { value: 5 } },
       },
       properties: { stroke: 'blue', projection: 'screen' },
     };

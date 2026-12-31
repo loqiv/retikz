@@ -10,6 +10,16 @@
 
 - 全量与增量首轮共用执行器；Weave 保存 Core 实际阶段产物及复用依据，不维护简化的平行编译模型。非增量模式不保留 Weave，后续批次仅作用于增量模式的作者基础元素
 
+## 领域术语与包级命名
+
+| 术语                               | 含义与包内命名约束                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Weave`                            | 增量编译状态图，按作者元素双缓冲维护 `current` / `pending` 条目并经 `WeaveBatch` 接收局部更新                                |
+| `SceneIdentity`                    | 独立于数组下标和公开 `id` 的跨版本图元稳定路径身份，文档根固定为 `SCENE_ROOT_IDENTITY`                                       |
+| `SceneBinding` / `SceneOccurrence` | `SceneBinding` 绑定图元身份与语义归属，`SceneOccurrence` 补充父级与前序路径以一一对应图元树                                  |
+| `CompileSceneProvenance`           | 单次编译的来源 sidecar（含 `ownerMap` 与前序 `occurrences`），用同次品牌键关联实体与命名空间                                 |
+| `SceneCommit` / `SceneOutputPatch` | 单目标两阶段提交消息（`snapshot` 建基线、`patch` 增量更新），补丁区分图元 `insert` / `remove` / `move` / `update` 与根级属性 |
+
 ## Weave 三层解析与复用
 
 以下为后续演进约束，不表示现有实现已完成三层拆分；Core 拥有 resolve / compile 语义与产物契约，Reconciler 拥有阶段调度、比较、缓存与拓扑传播。

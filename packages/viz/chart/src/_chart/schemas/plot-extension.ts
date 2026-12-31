@@ -11,6 +11,8 @@ export const ChartPlotExtensionSchema: ZodObject<{
   scales: ZodOptional<typeof plotCoordinateShape.scales>;
   defaultPlot: typeof plotCoordinateShape.defaultPlot;
   plotRules: typeof plotCoordinateShape.plotRules;
+  padding: typeof plotCoordinateShape.padding;
+  axisGap: typeof plotCoordinateShape.axisGap;
   view: ZodOptional<typeof plotViewShape.view>;
   marks: ZodOptional<typeof plotCoordinateShape.marks>;
   guides: typeof plotCoordinateShape.guides;
@@ -19,6 +21,8 @@ export const ChartPlotExtensionSchema: ZodObject<{
   scales: plotCoordinateShape.scales.optional(),
   defaultPlot: plotCoordinateShape.defaultPlot,
   plotRules: plotCoordinateShape.plotRules,
+  padding: plotCoordinateShape.padding,
+  axisGap: plotCoordinateShape.axisGap,
   view: plotViewShape.view.optional(),
   marks: plotCoordinateShape.marks.optional(),
   guides: plotCoordinateShape.guides,

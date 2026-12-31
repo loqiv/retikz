@@ -1,4 +1,5 @@
-import type { JsonObject } from '@retikz/foundation';
+import type { CssColorValue } from '@retikz/core';
+import type { JsonObject, NonEmptyReadonlyArray } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
@@ -47,6 +48,7 @@ export const resolveChartMarks = (
   sourceRecipe: IRChartSource['recipe'],
   recipe: Pick<ChartRecipeDefinition, 'chartType' | 'marks'>,
   resolvedEncodings: JsonObject,
+  palette?: NonEmptyReadonlyArray<CssColorValue>,
 ): ChartMarksResolution => {
   const authoredMarks = sourceRecipe.marks ?? [];
   const marks: Array<AuthoredChartMarkResolution> = [];
@@ -93,6 +95,7 @@ export const resolveChartMarks = (
           encodings: pickSlots(resolvedEncodings, binding.inherit.encodings),
           properties: pickSlots(sourceRecipe.properties ?? {}, binding.inherit.properties),
         },
+        ...(palette === undefined ? {} : { palette }),
       }).marks,
     });
   }
@@ -103,13 +106,13 @@ export const resolveChartMarks = (
   };
 };
 
-/** 按 `kind` 合并内建语义图元组与作者侧图元并为每组分配隔离默认颜色组；内建语义图元 `kind` 为空或重复时抛错 */
+/** 按 `kind` 合并内建语义图元组与作者侧图元；内建语义图元 `kind` 为空或重复时抛错 */
 export const resolveChartSemanticMarks = (
   semanticMarks: ChartRecipeResolution['semanticMarks'],
   authoredMarks: ReadonlyArray<AuthoredChartMarkResolution>,
 ): ChartSemanticMarksResolution => {
   const semanticIndices = new Map<string, number>();
-  const groups = semanticMarks.map((group, index) => {
+  const groups: Array<ReadonlyArray<IRPlotMark>> = semanticMarks.map((group, index) => {
     if (group.kind.length === 0) {
       throw invalidMark('Chart semantic mark kind must be non-empty', ['recipe', 'semanticMarks', index, 'kind']);
     }
@@ -124,7 +127,7 @@ export const resolveChartSemanticMarks = (
 
     semanticIndices.set(group.kind, index);
 
-    return { kind: group.kind, plotMarks: [...group.plotMarks] };
+    return group.plotMarks;
   });
   const additions: Array<ReadonlyArray<IRPlotMark>> = [];
   const warnings: Array<ChartResolveWarning> = [];
@@ -146,21 +149,11 @@ export const resolveChartSemanticMarks = (
       continue;
     }
 
-    groups[semanticIndex] = { kind: mark.kind, plotMarks: [...mark.plotMarks] };
+    groups[semanticIndex] = mark.plotMarks;
   }
 
   return {
-    marks: [...groups.map(group => group.plotMarks), ...additions].flatMap((marks, groupIndex) =>
-      marks.map(mark => {
-        const localColorGroup = mark.defaultColorGroup;
-        const defaultColorGroup =
-          localColorGroup === undefined
-            ? `__chart.default-color.${groupIndex}`
-            : `__chart.default-color.${groupIndex}.${localColorGroup}`;
-
-        return { ...mark, defaultColorGroup };
-      }),
-    ),
+    marks: [...groups, ...additions].flat(),
     warnings,
   };
 };

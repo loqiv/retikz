@@ -56,7 +56,7 @@ type IRConnectedScatterMark = {
 
 具体 schema 独立闭合并由 schema 推导公开类型。Point properties 复用 Point 的常量表现原子但排除 `zIndex`；Path properties 开放常量线条表现、`curve` 与 `connectNulls`，排除 `zIndex`、`closed`、位置、数据、view、transform、order 与 series。authored mark 可以直接覆盖 x、y、order，却不能引入或改写 series。
 
-默认 `colorMode: series` 下，`series` 存在时，Path 按该字段分组，Point 与 Path 绑定同一个 ordinal color scale，并默认生成分类图例；没有 series 时，Chart 为两者写入同一个 Plot `defaultColorGroup`，使省略 member paint 的 Path 与 Point 复用 `palette.series` 中的同一槽位。合法的 member properties 仍可显式覆盖各自颜色。
+默认 `colorMode: series` 下，`series` 存在时，Path 按该字段分组，Point 与 Path 绑定同一个 ordinal color scale，并默认生成分类图例；没有 series 时，省略 member paint 的 Path 与 Point 均复用 Plot 默认首色（有效 `palette.categorical[0]`，见 [ADR-043](../../plot/v0.2/043-uniform-mark-default-color.md)）。合法的 member properties 仍可显式覆盖各自颜色。
 
 公开入口按名称导入对应能力：
 
@@ -95,7 +95,7 @@ React 最小 authoring 为：
 
 Recipe properties 的 `colorMode` 取 `series`（默认）、`mark` 或 `muted`。默认保持每个序列的点线同色；`mark` 使第 i 个序列的点、线分别使用有效色板的第 2i、2i+1 项，超出长度继续循环。无 series 时视为第一个序列，点取第一色、线取第二色。
 
-显式 point.color、point.fill 与 path.stroke 优先；图例必须同时呈现每个序列的点色、线色。策略属于 Chart，色板索引与组合图例能力属于 Plot，Chart 不解析主题色板或自行渲染图例。所有 authoring 入口共享同一 Source 契约。
+显式 point.color、point.fill 与 path.stroke 优先；图例必须同时呈现每个序列的点色、线色。策略属于 Chart，有 series 时的色板索引与组合图例能力属于 Plot；无 series 且 `colorMode: mark` 时，Point 复用 Plot 默认首色，Chart 基于当前有效分类色板为省略 `path.stroke` 的 Path 写入第二色（见 [ADR-043](../../plot/v0.2/043-uniform-mark-default-color.md)），不自行渲染图例。所有 authoring 入口共享同一 Source 契约。
 
 `colorMode: muted` 沿用 series 的配色与图例，Point 外观不变，仅将 Path 的缺省 strokeOpacity 设为 0.6。显式 recipe 或 authored mark 的 path.strokeOpacity 优先（包括 0）；path.opacity 仍按既有整体透明度语义独立生效。
 

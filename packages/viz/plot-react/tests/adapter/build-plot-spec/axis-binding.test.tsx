@@ -10,8 +10,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
     const spec = buildPlotIR(
       <>
         <PlotAxis dimension="x" title="day" />
-        <PlotAxis id="temperature" dimension="y" placement={{ kind: 'side', side: 'left' }} title="Temperature" />
-        <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'side', side: 'right' }} title="Rainfall" grid />
+        <PlotAxis id="temperature" dimension="y" placement={{ kind: 'edge', edge: 'left' }} title="Temperature" />
+        <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'edge', edge: 'right' }} title="Rainfall" grid />
         <PathMark
           yAxisId="temperature"
           encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }}
@@ -29,12 +29,10 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
         {
           id: 'temperature',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.temperature' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'rainfall',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.rainfall' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -45,13 +43,13 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       { type: 'linear', name: '__y.rainfall' },
     ]);
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'temperature' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'temperature' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
     expect(spec.guides).toMatchObject([
       { type: 'axis', dimension: 'x' },
-      { type: 'axis', id: 'temperature', dimension: 'y', coordinateView: 'temperature' },
-      { type: 'axis', id: 'rainfall', dimension: 'y', coordinateView: 'rainfall', grid: true },
+      { type: 'axis', id: 'temperature', dimension: 'y', viewId: 'temperature' },
+      { type: 'axis', id: 'rainfall', dimension: 'y', viewId: 'rainfall', grid: true },
     ]);
     expect(JSON.stringify(spec)).not.toContain('yAxisId');
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -85,8 +83,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
   it('React x 轴绑定生成叠加组合', () => {
     const spec = buildPlotIR(
       <>
-        <PlotAxis id="elapsed" dimension="x" placement={{ kind: 'side', side: 'bottom' }} title="elapsed day" />
-        <PlotAxis id="date" dimension="x" placement={{ kind: 'side', side: 'top' }} title="date" />
+        <PlotAxis id="elapsed" dimension="x" placement={{ kind: 'edge', edge: 'bottom' }} title="elapsed day" />
+        <PlotAxis id="date" dimension="x" placement={{ kind: 'edge', edge: 'top' }} title="date" />
         <PlotAxis dimension="y" title="revenue" />
         <PathMark xAxisId="elapsed" encodings={{ position: { x: { field: 'elapsedDay' }, y: { field: 'revenue' } } }} />
         <PointMark xAxisId="date" encodings={{ position: { x: { field: 'dateIndex' }, y: { field: 'revenue' } } }} />
@@ -102,12 +100,10 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
         {
           id: 'elapsed',
           coordinate: { type: 'cartesian2D', x: '__x.elapsed', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'date',
           coordinate: { type: 'cartesian2D', x: '__x.date', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -118,12 +114,12 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       { type: 'linear', name: '__y' },
     ]);
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'elapsed' },
-      { type: 'point', coordinateView: 'date' },
+      { type: 'path', viewId: 'elapsed' },
+      { type: 'point', viewId: 'date' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', id: 'elapsed', dimension: 'x', coordinateView: 'elapsed' },
-      { type: 'axis', id: 'date', dimension: 'x', coordinateView: 'date' },
+      { type: 'axis', id: 'elapsed', dimension: 'x', viewId: 'elapsed' },
+      { type: 'axis', id: 'date', dimension: 'x', viewId: 'date' },
       { type: 'axis', dimension: 'y' },
     ]);
     expect(JSON.stringify(spec)).not.toContain('xAxisId');
@@ -160,8 +156,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
     );
 
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'temperature' },
-      { type: 'point', coordinateView: 'default' },
+      { type: 'path', viewId: 'temperature' },
+      { type: 'point', viewId: 'default' },
     ]);
   });
 
@@ -179,12 +175,12 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { y: '__y.default' } },
-        { id: 'rainfall', coordinate: { y: '__y.rainfall' }, placement: { kind: 'overlay', target: 'default' } },
+        { id: 'rainfall', coordinate: { y: '__y.rainfall' } },
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'default' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'default' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
   });
 
@@ -208,9 +204,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
             {
               id: 'temperature',
               coordinate: { type: 'cartesian2D' },
-              placement: { kind: 'overlay', target: 'default' },
             },
-            { id: 'rainfall', coordinate: { type: 'cartesian2D' }, placement: { kind: 'overlay', target: 'default' } },
+            { id: 'rainfall', coordinate: { type: 'cartesian2D' } },
           ],
         },
       },
@@ -218,12 +213,12 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
 
     expect(spec.view?.defaultView).toBe('default');
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'temperature' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'temperature' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', id: 'temperature', coordinateView: 'temperature' },
-      { type: 'axis', id: 'rainfall', coordinateView: 'rainfall' },
+      { type: 'axis', id: 'temperature', viewId: 'temperature' },
+      { type: 'axis', id: 'rainfall', viewId: 'rainfall' },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });

@@ -42,7 +42,7 @@ export const CoordinateCompositionTracksPreview = (values: CoordinateComposition
 
   return (
     <Plot rows={operationsRows} width={560} height={330}>
-      <PlotScaffold id="ops" sharedRoles={['x']} spacing={{ trackGap: values.trackGap }}>
+      <PlotScaffold id="ops" sharedRoles={['x']} gap={values.trackGap}>
         <PlotAxis dimension="x" grid={xGridVisible} title="T" />
         <PlotTrack id="trend" band={{ role: 'y', ...bands.trend }}>
           {localAxesVisible ? <PlotAxis dimension="y" grid={yGridVisible} title="A" /> : null}
@@ -55,9 +55,12 @@ export const CoordinateCompositionTracksPreview = (values: CoordinateComposition
           {localAxesVisible ? <PlotAxis dimension="y" grid={yGridVisible} title="B" /> : null}
           {values.drawdownAreaVisible ? (
             <PathMark
-              encodings={{ order: 'day', position: { x: { field: 'day' }, y: { field: 'drawdown' } } }}
+              encodings={{
+                order: 'day',
+                position: { x: { field: 'day' }, y: { field: 'drawdown' } },
+                baseline: { y: { value: 0 } },
+              }}
               properties={{
-                closure: { kind: 'baseline', baseline: 0 },
                 fill: 'rgba(148, 163, 184, 0.32)',
                 stroke: 'none',
               }}
