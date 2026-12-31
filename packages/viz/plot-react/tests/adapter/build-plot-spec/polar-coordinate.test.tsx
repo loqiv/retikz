@@ -239,10 +239,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
   it('area_mark_equivalence：<PathMark> → area mark IR（baseline / closed 落位）', () => {
     const spec = buildPlotIR(
-      <PathMark
-        encodings={{ position: { x: { field: 't' }, y: { field: 'v' } } }}
-        properties={{ closure: { kind: 'baseline', baseline: 2 } }}
-      />,
+      <PathMark encodings={{ position: { x: { field: 't' }, y: { field: 'v' } }, baseline: { y: { value: 2 } } }} />,
       '__plot',
       {
         coordinate: 'polar2D',
@@ -251,8 +248,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
     expect(spec.marks[0]).toEqual({
       type: 'path',
-      encodings: { position: { x: { field: 't' }, y: { field: 'v' } } },
-      properties: { closure: { kind: 'baseline', baseline: 2 } },
+      encodings: { position: { x: { field: 't' }, y: { field: 'v' } }, baseline: { y: { value: 2 } } },
     });
   });
 
@@ -337,10 +333,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     expect(() =>
       PlotSchema.parse(
         buildPlotIR(
-          <PathMark
-            encodings={{ position: { x: { field: 't' }, y: { field: 'v' } } }}
-            properties={{ closure: { kind: 'cycle' } }}
-          />,
+          <PathMark encodings={{ position: { x: { field: 't' }, y: { field: 'v' } } }} properties={{ closed: true }} />,
           '__plot',
           {
             coordinate: { type: 'polar2D', innerRadius: 0.3 },

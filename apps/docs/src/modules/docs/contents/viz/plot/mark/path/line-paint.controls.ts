@@ -96,5 +96,5 @@ export const previewControlContract = {
       },
     },
   ],
-  relatedApis: ['PathMark.stroke', 'PathMark.strokeWidth', 'PathMark.opacity', 'PathMark.closure', 'PathMark.fill'],
+  relatedApis: ['PathMark.stroke', 'PathMark.strokeWidth', 'PathMark.opacity', 'PathMark.baseline', 'PathMark.fill'],
 } satisfies PreviewControlContract;

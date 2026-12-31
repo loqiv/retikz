@@ -201,9 +201,9 @@ export const createDensityAreaSpec = (reference = 'samples', options: DensityOpt
           series: 'species',
           order: 'densityX',
           position: { x: { field: 'densityX' }, y: { field: 'density' } },
+          baseline: { y: { value: 0 } },
         },
         properties: {
-          closure: { kind: 'baseline', baseline: 0 },
           fill: '#60a5fa',
           ...(options.fillOpacity == null ? {} : { opacity: { fill: options.fillOpacity } }),
         },

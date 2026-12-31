@@ -68,7 +68,7 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 1. 宿主把内置与自定义 coordinate definitions 合并为 registry，并校验 role 名和重复 type。
 2. lowering 按 `coordinate.type` lookup；未命中时直接报错，命中后用 definition schema 校验 JSON operation。
 3. 需要跨 coordinate 保留命名比例尺时，宿主按规范位置角色字段（`x` / `y` / `z`）经 `readCoordinateScaleNames` / `bindCoordinateScaleNames` 读写比例尺名，并再次校验 operation。
-4. 解析层根据 `roles` 一次性收集数据域（次角色 `roles[1]` 自动纳入 `Path` 闭合基线）、推导位置比例尺（按 `domainPadding.screenAxes` 判定四向留白与屏幕方向），并按 `initialRanges` 预建未延迟角色的只读 `PositionScale` 与预解析轴描述符（`CoordinateAxisDescriptor`）。
+4. 解析层根据 `roles` 一次性收集数据域（`Path` 的 `encodings.baseline` 按绑定角色 `y` / `x` 自动纳入数据空间值域，`{ fraction }` 不参与域推导）、推导位置比例尺（按 `domainPadding.screenAxes` 判定四向留白与屏幕方向），并按 `initialRanges` 预建未延迟角色的只读 `PositionScale` 与预解析轴描述符（`CoordinateAxisDescriptor`）。
 5. 引擎调用 `layout(operation, context)` 计算 `plotArea`、各角色逻辑 `ranges` 及自定义泛型状态 `TLayout`；随后基于 `layout.ranges` 不可变重建逻辑比例尺并记录 `logicalRanges`，再叠加 `roleRangeOverrides` 生成最终只读比例尺，调用 `createFrame(operation, layout, context)` 构造纯空间 `frame`。
 6. 解析层将静态 `guides` 与 `(operation, frame, layout, logicalRanges)` 绑定为 `CoordinateGuideCapability`，经 `guides.projectAxis`（缺省回退通用曲轴投影）获取单轴纯几何 `AxisGeometry`，再由共享轴装配引擎统一计算 `CoordinateAxisLayout`（刻度、标签旋转/避让与标题留白），随后由管线统一发射轴与网格（经 `guides.projectGridLine`）Core IR。
 7. mark 统一通过 `frame.mapRoles` → `frame.projectPoint` 两段投影或 `projectCoordinateCell` 投影；位置调整（placement）直接在同一中间数值空间内执行。

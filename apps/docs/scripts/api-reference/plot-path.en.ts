@@ -19,8 +19,6 @@ const translations: Partial<Record<string, string>> = {
     'Extension bindings forwarded to `encoding.channels`; strings denote field names',
   '末点回连首点闭合成多边形（polar 下即雷达轮廓）；cartesian 缺省 false，polar2D 缺省 true':
     'Connect the last point to the first to form a polygon or polar radar outline; defaults to false in Cartesian coordinates and true in polar2D',
-  '构建闭合路径：cycle 首尾闭合，baseline 回到基线，stack 回到逐行基线字段；是否填充由 fill 控制':
-    'Construct a closed path: cycle joins the endpoints, baseline returns to a constant baseline, and stack returns along a per-row baseline field; fill controls whether the region is filled',
   '颜色字段（categorical，自动 ordinal 色 scale）：无显式 series 时按此字段隐式拆多条线；缺省取 series。连续 / 时间字段报错':
     'Categorical color field with an automatic ordinal scale; implicitly splits paths when series is absent and defaults to series. Continuous and temporal fields are rejected',
   '开放轨迹跨缺值段默认虚线；对象覆盖该段描边，省略或 false 断开':

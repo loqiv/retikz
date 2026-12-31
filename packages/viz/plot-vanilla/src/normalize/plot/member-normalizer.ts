@@ -66,8 +66,7 @@ export const applyDeclaration = (
     recordResolveLabel(into, source.id, resolveLabel);
     if (
       path?.properties?.closed === true ||
-      path?.properties?.closure !== undefined ||
-      path?.encodings.closure !== undefined
+      (path?.encodings.baseline !== undefined && path.properties?.closed !== false)
     ) {
       into.hasClosedLine = true;
     }

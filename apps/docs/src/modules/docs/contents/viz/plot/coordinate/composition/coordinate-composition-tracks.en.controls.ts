@@ -124,7 +124,7 @@ export const previewControlContract = {
     'PlotTrack.band',
     'PlotAxis.grid',
     'PathMark.strokeWidth',
-    'PathMark.closure',
+    'PathMark.baseline',
     'PointMark.size',
   ],
 } satisfies PreviewControlContract;

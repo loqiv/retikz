@@ -90,8 +90,8 @@ describe('color × series 分组与着色', () => {
         order: 't',
         color: { field: 'city', scale: 'col' },
         position: { x: { field: 't' }, y: { field: 'v' } },
+        baseline: { y: { value: 0 } },
       },
-      properties: { closure: { kind: 'baseline' } },
     });
 
     expect(collectPaths(firstLayer(spec, { d: SERIES_DATA }))).toHaveLength(2);

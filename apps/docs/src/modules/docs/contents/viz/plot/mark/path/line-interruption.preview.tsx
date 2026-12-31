@@ -30,9 +30,9 @@ export const LineInterruptionPreview = (values: LineInterruptionPreviewValues) =
             color: 'name',
             fill: 'name',
             position: { x: { field: 'year' }, y: { field: 'amount' } },
+            baseline: { y: { fraction: 'start' } },
           }}
           properties={{
-            closure: { kind: 'baseline' },
             closed: false,
             connectNulls: values.connectNulls,
             stroke: 'none',

@@ -55,9 +55,12 @@ export const CoordinateCompositionTracksPreview = (values: CoordinateComposition
           {localAxesVisible ? <PlotAxis dimension="y" grid={yGridVisible} title="B" /> : null}
           {values.drawdownAreaVisible ? (
             <PathMark
-              encodings={{ order: 'day', position: { x: { field: 'day' }, y: { field: 'drawdown' } } }}
+              encodings={{
+                order: 'day',
+                position: { x: { field: 'day' }, y: { field: 'drawdown' } },
+                baseline: { y: { value: 0 } },
+              }}
               properties={{
-                closure: { kind: 'baseline', baseline: 0 },
                 fill: 'rgba(148, 163, 184, 0.32)',
                 stroke: 'none',
               }}

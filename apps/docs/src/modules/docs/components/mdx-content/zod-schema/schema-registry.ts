@@ -2456,10 +2456,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'IntervalBoundEncoding',
     url: '/viz/plot/mark/interval#intervalboundencodingschema',
   },
-  PathClosureSchema: {
-    schema: IRPlot.PathClosureSchema,
-    label: 'PathClosure',
-    url: '/viz/plot/mark/path#pathclosureschema',
+  PathBaselineEncodingSchema: {
+    schema: IRPlot.PathBaselineEncodingSchema,
+    label: 'PathBaselineEncoding',
+    url: '/viz/plot/mark/path#pathbaselineencodingschema',
   },
   ScaleSchema: {
     schema: IRPlot.ScaleSchema,

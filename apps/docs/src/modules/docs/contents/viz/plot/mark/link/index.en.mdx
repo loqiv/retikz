@@ -117,7 +117,7 @@ Sankey layout is separate from rendering. Without an explicit scale, width field
 
 - When a field in a complete `from` / `to` endpoint is missing or maps to a non-finite value, that row produces no link; independent Point marks can still display valid endpoints. Both ends are resolved, so missing data does not hide invalid constants, undeclared fields, or invalid target references. Invalid coordinate projections still raise errors.
 - `properties.projectionOptions` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`; see [Polar2DSegmentProjectionOptionsSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojectionoptions--polar2dsegmentprojectionoptionsschema)); unsupported coordinate systems, `projection: 'screen'`, and `steps` mode reject it.
-- `LinkMark` does not accept multi-row trajectory properties (`position`, `series`, `order`, `curve`, `closed`, `closure`, `connectNulls`), which belong to [PathMark](/viz/plot/mark/path).
+- `LinkMark` does not accept multi-row trajectory properties (`position`, `series`, `order`, `baseline`, `curve`, `closed`, `connectNulls`), which belong to [PathMark](/viz/plot/mark/path).
 - Ribbons reject `cornerRadius`, `arrow`, and `marks`. Host labels use `properties.label` / `encodings.label`; `placement="inside"` places them inside the band.
 - The runtime callback `resolveLabel` requires a mark `id` and is not stored in Source IR.
 

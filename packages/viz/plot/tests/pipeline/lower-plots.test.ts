@@ -1049,8 +1049,12 @@ describe('createPlotCompositeDefinitions 标记绘制', () => {
         marks: [
           {
             type: 'path',
-            encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-            properties: { closure: { kind: 'baseline' }, fill: paintGradient, stroke: paintGradient },
+            encodings: {
+              order: 'month',
+              position: { x: { field: 'month' }, y: { field: 'revenue' } },
+              baseline: { y: { value: 0 } },
+            },
+            properties: { fill: paintGradient, stroke: paintGradient },
           },
         ],
       }),

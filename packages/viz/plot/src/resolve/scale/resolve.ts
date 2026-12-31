@@ -7,8 +7,9 @@ import type { ColorScale, PositionScale, PositionScaleContinuity, PositionScaleD
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { BUILTIN_POSITION_SCALE_DESCRIPTORS } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
-import { resolvePathClosure } from '../mark';
+import { PlotDomainPaddingKind, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { resolvePathBaseline } from '../mark';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createDomainPaddingScale,
@@ -399,9 +400,11 @@ export const assertScaleFieldCompatible = (
   }
 };
 
-/** 校验值轴比例尺是否允许 interval、baseline 或 stack closure 等依赖 0 基线的图元，不兼容时抛出错误 */
+/** 校验坐标角色比例尺是否允许 interval 或依赖数据空间基线的 path 图元，不兼容时抛出错误 */
 export const assertBaselineScaleCompatible = (
   valueScaleType: string,
+  role: DimensionRole,
+  isSecondaryRole: boolean,
   marks: ReadonlyArray<IRPlotMark>,
   context: ScaleResolveContext,
 ): void => {
@@ -409,17 +412,17 @@ export const assertBaselineScaleCompatible = (
   if (def === undefined || resolvePositionScaleDescriptor(valueScaleType, context)?.allowsBaseline !== false) return;
 
   const hasBaselineMark = marks.some(mark => {
-    if (mark.type === PlotMark.Interval) return true;
+    if (mark.type === PlotMark.Interval) return isSecondaryRole;
     if (mark.type !== PlotMark.Path) return false;
-    const closure = resolvePathClosure(mark);
-    return closure?.kind === 'stack' || closure?.kind === PathClosureKind.Baseline;
+    const baseline = resolvePathBaseline(mark);
+    return baseline !== undefined && baseline.role === role && !('fraction' in baseline.binding);
   });
   if (hasBaselineMark) {
     throw new RetikzPlotError(
-      `nonlinear continuous scale (${valueScaleType}) cannot be used with interval/area/path closure because their baseline participates in the value axis; use a linear value scale or an open point/line mark`,
+      `nonlinear continuous scale (${valueScaleType}) cannot be used with interval/area/path baseline on role "${role}" because its data-space baseline participates in the value axis; use a linear value scale, encodings.baseline.${role} with { fraction: "start" }, or an open point/line mark`,
       {
         code: RetikzPlotErrorCode.ScaleInvalid,
-        details: { providerKey: valueScaleType, expected: 'baseline-compatible scale' },
+        details: { role, providerKey: valueScaleType, expected: 'baseline-compatible scale' },
       },
     );
   }

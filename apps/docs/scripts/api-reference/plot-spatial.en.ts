@@ -523,8 +523,8 @@ const translations: Partial<Record<string, string>> = {
     'Project an ordered list of mapped role vertices along coordinate geometry (optional), supporting closure and coordinate-specific projection overrides',
   '是否支持沿屏幕坐标轴单调的 `monotoneX` / `monotoneY` 曲线插值；为 `false` 时回落为 `linear`':
     'Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`',
-  '是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）':
-    'Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported',
+  '是否支持闭合或基线闭合的 `PathMark`（`closed: true` 或 `encodings.baseline`）':
+    'Whether closed or baseline-closed `PathMark` paths (`closed: true` or `encodings.baseline`) are supported',
   '解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错':
     'Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted',
   '解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':

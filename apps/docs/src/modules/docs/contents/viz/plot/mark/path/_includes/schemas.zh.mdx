@@ -10,7 +10,7 @@
     zIndex: '调整整个图元图层的绘制顺序。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '顶点位置、排序、系列、逐行闭合基线与视觉外观绑定。',
+    encodings: '顶点位置、排序、系列、下边界基线与视觉外观绑定。',
     properties:
       '轨迹路径的静态配置，含曲线、闭合、缺值连接、投影模式（projection）、坐标系投影选项（projectionOptions）、箭头、路径标记与标签。',
   }}
@@ -23,11 +23,11 @@
   description="有序轨迹与闭合区域路径的静态属性，不含端点连接或丝带字段；properties.projectionOptions 由当前坐标系定义校验（polar2D 见 Polar2DSegmentProjectionOptionsSchema）。"
 />
 
-## PathClosureSchema
+## PathBaselineEncodingSchema
 
 <ZodSchema
-  name="PathClosureSchema"
-  description="静态闭合联合：直接回到起点（cycle）或回到常量基线（baseline）；逐行堆叠基线由 encodings.closure.baseline 声明并与静态 closure 互斥。"
+  name="PathBaselineEncodingSchema"
+  description="路径下边界编码（严格互斥单坐标角色 y 或 x）：支持逐行字段（field）、常量值（value）或归一化范围比例（fraction）。"
 />
 
 ## MarkPathLabelSchema

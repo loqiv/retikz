@@ -291,7 +291,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['PathMarkProps', 'IRPlotPathMark'],
-      schemas: ['PathMarkSchema', 'PathPropertiesSchema', 'PathClosureSchema', 'MarkPathLabelSchema'],
+      schemas: ['PathMarkSchema', 'PathPropertiesSchema', 'PathBaselineEncodingSchema', 'MarkPathLabelSchema'],
     },
   ],
   'viz/plot/mark/link': [

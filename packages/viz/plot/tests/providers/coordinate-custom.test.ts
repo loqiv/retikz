@@ -457,12 +457,12 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
 
   it.each([
     ['closed cycle', { closed: true }, undefined],
-    ['cycle closure', { closure: { kind: 'cycle' as const } }, undefined],
-    ['baseline closure', { closure: { kind: 'baseline' as const } }, undefined],
-    ['stack closure', undefined, { baseline: 'baseline' }],
+    ['constant baseline', undefined, { y: { value: 0 } }],
+    ['fraction baseline', undefined, { y: { fraction: 'start' as const } }],
+    ['field baseline', undefined, { y: { field: 'baseline' } }],
   ])(
     '二维自定义坐标默认支持 %s 闭合路径，plotAreaGeometry: null 才拒绝 PathMark',
-    (_label, pathShape, encodingClosure) => {
+    (_label, pathShape, encodingBaseline) => {
       const spec = PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -475,7 +475,7 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
             ...(pathShape === undefined ? {} : { properties: pathShape }),
             encodings: {
               position: { x: { field: 'x' }, y: { field: 'y' } },
-              ...(encodingClosure === undefined ? {} : { closure: encodingClosure }),
+              ...(encodingBaseline === undefined ? {} : { baseline: encodingBaseline }),
             },
           },
         ],
@@ -1884,8 +1884,11 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'path',
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' }, z: { field: 'z' } } },
-          properties: { closure: { kind: 'baseline', baseline: 0 }, fill: 'rgba(14, 165, 233, 0.2)' },
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' }, z: { field: 'z' } },
+            baseline: { y: { value: 0 } },
+          },
+          properties: { fill: 'rgba(14, 165, 233, 0.2)' },
         },
         {
           type: 'link',
@@ -2635,8 +2638,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'path',
-          properties: { closure: { kind: 'baseline' } },
-          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } }, baseline: { y: { value: 0 } } },
         },
         {
           type: 'point',

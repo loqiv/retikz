@@ -162,8 +162,12 @@ describe('PathMark 笛卡尔面积路径', () => {
         {
           type: 'path',
           ...extra,
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, ...extra.encodings },
-          properties: { closure: { kind: 'baseline' }, ...extra.properties },
+          encodings: {
+            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            baseline: { y: { value: 0 } },
+            ...extra.encodings,
+          },
+          ...(extra.properties === undefined ? {} : { properties: extra.properties }),
         },
       ],
     });
@@ -207,8 +211,11 @@ describe('PathMark 笛卡尔面积路径', () => {
     const zeroBasePath = collectPaths(
       firstLayer(
         areaSpec({
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' },
-          properties: { closure: { kind: 'baseline', baseline: 0 } },
+          encodings: {
+            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            order: 'month',
+            baseline: { y: { value: 0 } },
+          },
         }),
         { sales: SALES },
         cartOpts,
@@ -231,8 +238,11 @@ describe('PathMark 笛卡尔面积路径', () => {
       marks: [
         {
           type: 'path',
-          encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          properties: { closure: { kind: 'baseline' } },
+          encodings: {
+            order: 'month',
+            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            baseline: { y: { fraction: 'start' } },
+          },
         },
       ],
     });
@@ -298,7 +308,11 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
         {
           type: 'path',
           ...extra,
-          encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          encodings: {
+            order: 'month',
+            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            ...extra.encodings,
+          },
         },
       ],
     });
@@ -379,23 +393,31 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
     ).toBeUndefined();
   });
 
-  it.each([{ closed: true }, { closure: { kind: 'baseline' as const, baseline: 0 } }, { fill: '#ff0000' as const }])(
-    '闭合或填充路径保留布尔行为并拒绝桥样式：%j',
-    extra => {
-      const rows = [
-        { month: 0, revenue: 10 },
-        { month: 1, revenue: null },
-        { month: 2, revenue: 12 },
-      ];
+  it.each([
+    { properties: { closed: true } },
+    { encodings: { baseline: { y: { value: 0 } } } },
+    { properties: { fill: '#ff0000' as const } },
+  ])('闭合或填充路径保留布尔行为并拒绝桥样式：%j', extra => {
+    const rows = [
+      { month: 0, revenue: 10 },
+      { month: 1, revenue: null },
+      { month: 2, revenue: 12 },
+    ];
+    const markExtra = (connectNulls: true | Record<string, never>): Partial<IRPlotPathMark> => ({
+      ...(extra.encodings === undefined
+        ? {}
+        : {
+            encodings: {
+              position: { x: { field: 'month' }, y: { field: 'revenue' } },
+              ...extra.encodings,
+            },
+          }),
+      properties: { ...extra.properties, connectNulls },
+    });
 
-      expect(
-        collectPaths(firstLayer(lineSpec({ properties: { ...extra, connectNulls: true } }), { sales: rows }, cartOpts)),
-      ).toHaveLength(1);
-      expect(() =>
-        firstLayer(lineSpec({ properties: { ...extra, connectNulls: {} } }), { sales: rows }, cartOpts),
-      ).toThrow('open unfilled path');
-    },
-  );
+    expect(collectPaths(firstLayer(lineSpec(markExtra(true)), { sales: rows }, cartOpts))).toHaveLength(1);
+    expect(() => firstLayer(lineSpec(markExtra({})), { sales: rows }, cartOpts)).toThrow('open unfilled path');
+  });
 
   const SERIES = [
     { x: 0, y: 10, y0: 0, y1: 3 },
@@ -423,7 +445,10 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
 
   it('baseline 路径闭合可禁用描边、保留上轮廓曲线并在缺失点处分割填充', () => {
     const noStrokeLayer = firstLayer(
-      pathSpec({ properties: { closure: { kind: 'baseline', baseline: 8 }, stroke: 'none' } }),
+      pathSpec({
+        encodings: { baseline: { y: { value: 8 } }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+        properties: { stroke: 'none' },
+      }),
       { series: SERIES },
       cartOpts,
     );
@@ -433,7 +458,10 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
 
     const curvedPath = collectPaths(
       firstLayer(
-        pathSpec({ properties: { curve: 'monotoneX', closure: { kind: 'baseline', baseline: 8 } } }),
+        pathSpec({
+          encodings: { baseline: { y: { value: 8 } }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { curve: 'monotoneX' },
+        }),
         { series: SERIES },
         cartOpts,
       ),
@@ -443,7 +471,8 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
 
     const splitLayer = firstLayer(
       pathSpec({
-        properties: { closure: { kind: 'baseline', baseline: 8 }, fill: 'rgba(14, 165, 233, 0.22)', stroke: 'none' },
+        encodings: { baseline: { y: { value: 8 } }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+        properties: { fill: 'rgba(14, 165, 233, 0.22)', stroke: 'none' },
       }),
       {
         series: [
@@ -466,11 +495,11 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
     ).toBe(true);
   });
 
-  it('路径闭合堆叠使用每行基线字段并将曲线应用于返回边缘', () => {
+  it('路径闭合堆叠使用每行基线字段并将曲线应用于返回边缘，同时支持水平 x 基线', () => {
     const linearStackPath = collectPaths(
       firstLayer(
         pathSpec({
-          encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
+          encodings: { baseline: { y: { field: 'y0' } }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
         }),
         { series: SERIES },
         cartOpts,
@@ -484,7 +513,7 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
     const curvedStackPath = collectPaths(
       firstLayer(
         pathSpec({
-          encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
+          encodings: { baseline: { y: { field: 'y0' } }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
           properties: { curve: 'cardinal' },
         }),
         { series: SERIES },
@@ -492,6 +521,137 @@ describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
       ),
     )[0];
     expect(curvedStackPath.children.filter(step => step.kind === 'cubic')).toHaveLength(4);
+
+    // 水平面积图：沿 x 轴闭合到常量 0 与范围起点 fraction
+    const horizontalSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'h' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 2], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            order: 'y',
+            position: { x: { field: 'val' }, y: { field: 'y' } },
+            baseline: { x: { value: 0 } },
+          },
+          properties: { fill: '#38bdf8' },
+        },
+      ],
+    });
+    const horizontalPath = collectPaths(
+      firstLayer(
+        horizontalSpec,
+        {
+          h: [
+            { y: 0, val: 4 },
+            { y: 1, val: 8 },
+            { y: 2, val: 6 },
+          ],
+        },
+        cartOpts,
+      ),
+    )[0];
+    expect(isClosedSteps(horizontalPath.children)).toBe(true);
+    const horizontalXs = horizontalPath.children
+      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => stepPoint(s)[0]);
+    expect(Math.min(...horizontalXs)).toBeCloseTo(0, 6);
+    expect(Math.max(...horizontalXs)).toBeCloseTo(384, 6);
+
+    // 不可映射的静态 baseline 必须 fail-loud，不静默丢弃整条路径
+    const badStaticBaselineSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'cat' },
+      scales: [
+        { type: 'band', name: 'x', domain: ['a', 'b'] },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'cat' }, y: { field: 'y' } },
+            baseline: { x: { value: 'missing' } },
+          },
+        },
+      ],
+    });
+    expect(() =>
+      firstLayer(
+        badStaticBaselineSpec,
+        {
+          cat: [
+            { cat: 'a', y: 4 },
+            { cat: 'b', y: 8 },
+          ],
+        },
+        cartOpts,
+      ),
+    ).toThrow(/encodings\.baseline\.x.*cannot be mapped/);
+
+    // 屏幕投影分支下 stepAfter 堆叠基线保持正向转折后再反转（不发生 stepBefore/stepAfter 错位）
+    const screenStepStackPath = collectPaths(
+      firstLayer(
+        pathSpec({
+          encodings: { baseline: { y: { field: 'y0' } }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
+          properties: { curve: 'stepAfter', projection: 'screen' },
+        }),
+        { series: SERIES },
+        cartOpts,
+      ),
+    )[0];
+    const coordStepStackPath = collectPaths(
+      firstLayer(
+        pathSpec({
+          encodings: { baseline: { y: { field: 'y0' } }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
+          properties: { curve: 'stepAfter', projection: 'coordinate' },
+        }),
+        { series: SERIES },
+        cartOpts,
+      ),
+    )[0];
+    expect(screenStepStackPath.children).toEqual(coordStepStackPath.children);
+
+    // 屏幕样条（catmullRom）+ 极坐标非整圈坍缩圆心：经单条 line 回连圆心，不生成退化 smooth 返程
+    const polarSmoothOpenSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 180 },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 180], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } }, baseline: { y: { value: 0 } } },
+          properties: { closed: false, curve: 'catmullRom' },
+        },
+      ],
+    });
+    const polarSmoothOpenPath = collectPaths(
+      firstLayer(
+        polarSmoothOpenSpec,
+        {
+          d: [
+            { a: 0, r: 6 },
+            { a: 90, r: 8 },
+            { a: 180, r: 6 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0];
+    expect(polarSmoothOpenPath.children.map(step => step.kind)).toEqual(['move', 'smooth', 'line', 'cycle']);
   });
 });
 
@@ -845,8 +1005,12 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
           {
             type: 'path',
             ...extra,
-            encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
-            properties: { closure: { kind: 'baseline', baseline: 0 }, ...extra.properties },
+            encodings: {
+              position: { x: { field: 'dim' }, y: { field: 'value' } },
+              baseline: { y: { value: 0 } },
+              ...extra.encodings,
+            },
+            ...(extra.properties === undefined ? {} : { properties: extra.properties }),
           },
         ],
       });
@@ -864,13 +1028,14 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
           {
             type: 'path',
             ...extra,
-            encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'dim' }, y: { field: 'y1' } } },
+            encodings: { baseline: { y: { field: 'y0' } }, position: { x: { field: 'dim' }, y: { field: 'y1' } } },
             ...(extra.properties === undefined ? {} : { properties: extra.properties }),
           },
         ],
       });
 
     const center = [200, 200];
+    // 实心极坐标整圈（closed: true, innerRadius = 0）：直接闭环覆盖整圆内容，不多画指向圆心的半径接缝
     const filledLayer = firstLayer(
       polarAreaSpec({ properties: { fill: 'rgba(16, 185, 129, 0.22)' } }),
       { m: METRICS },
@@ -883,13 +1048,23 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     const radii = filledPath.children
       .filter(s => s.kind === 'move' || s.kind === 'line')
       .map(s => Math.hypot(stepPoint(s)[0] - center[0], stepPoint(s)[1] - center[1]));
-    expect(Math.min(...radii)).toBeCloseTo(0, 6);
+    expect(Math.min(...radii)).toBeGreaterThan(10);
 
-    const offsetBaseSpec = PlotSchema.parse({
+    // 实心极坐标非整圈（closed: false, innerRadius = 0）：底边坍缩到圆心时经圆心闭合
+    const openSolidPath = collectPaths(
+      firstLayer(polarAreaSpec({ properties: { closed: false } }), { m: METRICS }, polarOpts),
+    )[0];
+    const openSolidRadii = openSolidPath.children
+      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => Math.hypot(stepPoint(s)[0] - center[0], stepPoint(s)[1] - center[1]));
+    expect(Math.min(...openSolidRadii)).toBeCloseTo(0, 6);
+
+    // 空心极坐标（innerRadius = 0.4）+ fraction: 'start'：沿内圆周回程，不包含空心圆
+    const hollowBaseSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'm' },
-      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', innerRadius: 0.4 },
       scales: [
         { type: 'point', name: 'a' },
         { type: 'linear', name: 'r', domain: [30, 70], domainPadding: 0 },
@@ -897,14 +1072,17 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       marks: [
         {
           type: 'path',
-          encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
-          properties: { closure: { kind: 'baseline' } },
+          encodings: {
+            position: { x: { field: 'dim' }, y: { field: 'value' } },
+            baseline: { y: { fraction: 'start' } },
+          },
+          properties: { fill: 'rgba(16, 185, 129, 0.22)' },
         },
       ],
     });
-    const offsetRadii = collectPaths(
+    const hollowRadii = collectPaths(
       firstLayer(
-        offsetBaseSpec,
+        hollowBaseSpec,
         {
           m: [
             { dim: 'a', value: 40 },
@@ -917,24 +1095,41 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     )[0]
       .children.filter(s => s.kind === 'move' || s.kind === 'line')
       .map(s => Math.hypot(stepPoint(s)[0] - center[0], stepPoint(s)[1] - center[1]));
-    expect(Math.min(...offsetRadii)).toBeCloseTo(0, 6);
+    expect(Math.min(...hollowRadii)).toBeCloseTo(200 * 0.4, 5);
 
-    const stackClosed = collectPaths(firstLayer(polarStackSpec(), { m: STACK }, polarOpts))[0];
+    const STACK_UPPER = [
+      { dim: 'a', y0: 2, y1: 4 },
+      { dim: 'b', y0: 3, y1: 8 },
+      { dim: 'c', y0: 1, y1: 6 },
+    ];
+    // 底层堆叠（y0 全部为 0 坍缩至圆心）：整圈直接闭环无多余圆心接缝，非整圈经圆心闭合
+    const stackZeroClosed = collectPaths(firstLayer(polarStackSpec(), { m: STACK }, polarOpts))[0];
+    expect(isClosedSteps(stackZeroClosed.children)).toBe(true);
+    expect(stackZeroClosed.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(STACK.length + 1);
+
+    const stackZeroOpen = collectPaths(
+      firstLayer(polarStackSpec({ properties: { closed: false } }), { m: STACK }, polarOpts),
+    )[0];
+    expect(isClosedSteps(stackZeroOpen.children)).toBe(true);
+    expect(stackZeroOpen.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(STACK.length + 1);
+
+    // 上层堆叠（y0 > 0）：沿外轮廓正向与内堆叠边界反向完整回连
+    const stackClosed = collectPaths(firstLayer(polarStackSpec(), { m: STACK_UPPER }, polarOpts))[0];
     expect(isClosedSteps(stackClosed.children)).toBe(true);
     expect(stackClosed.children.filter(s => s.kind === 'move' || s.kind === 'line').length).toBeGreaterThan(
-      STACK.length * 2,
+      STACK_UPPER.length * 2,
     );
 
     const stackMonotone = collectPaths(
-      firstLayer(polarStackSpec({ properties: { curve: 'monotoneY' } }), { m: STACK }, polarOpts),
+      firstLayer(polarStackSpec({ properties: { curve: 'monotoneY' } }), { m: STACK_UPPER }, polarOpts),
     )[0];
     expect(stackMonotone.children.some(step => step.kind === 'cubic')).toBe(true);
 
     const stackOpen = collectPaths(
-      firstLayer(polarStackSpec({ properties: { closed: false } }), { m: STACK }, polarOpts),
+      firstLayer(polarStackSpec({ properties: { closed: false } }), { m: STACK_UPPER }, polarOpts),
     )[0];
     expect(isClosedSteps(stackOpen.children)).toBe(true);
-    expect(stackOpen.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(STACK.length * 2);
+    expect(stackOpen.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(STACK_UPPER.length * 2);
   });
 
   it('polar2D chord 帧叠加 polar 覆写在非骨架角走曲线投影，支持反向局部扫角基线闭合、2D step 与屏幕样条独立语义', () => {
@@ -983,8 +1178,8 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       marks: [
         {
           type: 'path',
-          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
-          properties: { closed: false, curve: 'stepAfter', closure: { kind: 'baseline', baseline: 2 } },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } }, baseline: { y: { value: 2 } } },
+          properties: { closed: false, curve: 'stepAfter' },
         },
       ],
     });
@@ -1065,12 +1260,11 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
             type: 'path',
             encodings: {
               position: { x: { field: 'a' }, y: { field: 'r' } },
-              ...(withStack ? { closure: { baseline: 'b' } } : {}),
+              baseline: { y: withStack ? { field: 'b' } : { value: 0 } },
             },
             properties: {
               closed: false,
               fill: 'rgba(14, 165, 233, 0.25)',
-              ...(withStack ? {} : { closure: { kind: 'baseline', baseline: 0 } }),
             },
           },
         ],

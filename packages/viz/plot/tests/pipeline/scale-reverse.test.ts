@@ -513,8 +513,11 @@ describe('Plot 比例尺方向反转行为契约', () => {
           {
             type: 'path',
             id: 'area',
-            encodings: { order: 'x', position: { x: { field: 'x' }, y: { field: 'y' } } },
-            properties: { closure: { kind: 'baseline' } },
+            encodings: {
+              order: 'x',
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              baseline: { y: { value: 0 } },
+            },
           },
         ],
       },
@@ -548,7 +551,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             type: 'path',
             id: 'loop',
             encodings: { order: 'a', position: { x: { field: 'a' }, y: { field: 'r' } } },
-            properties: { closure: { kind: 'cycle' } },
+            properties: { closed: true },
           },
         ],
       },

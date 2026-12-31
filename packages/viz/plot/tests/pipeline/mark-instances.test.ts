@@ -119,21 +119,27 @@ describe('标记实例源与混合编码下沉', () => {
     });
     expect(point).toMatchObject({ position: annotation.type === 'node' ? annotation.position : undefined });
 
-    for (const closure of [undefined, { kind: 'baseline', baseline: 0 }] as const) {
+    for (const baseline of [undefined, { y: { value: 0 } }] as const) {
       const yRows = [{ y: 2 }, { y: 8 }];
       const [path] = render(
         {
           type: 'path',
-          encodings: { position: { x: { fraction: 'end' }, y: { field: 'y' } } },
-          properties: { ...(closure === undefined ? {} : { closure }) },
+          encodings: {
+            position: { x: { fraction: 'end' }, y: { field: 'y' } },
+            ...(baseline === undefined ? {} : { baseline }),
+          },
+          properties: {},
         },
         yRows,
       );
       const [expectedPath] = render(
         {
           type: 'path',
-          encodings: { position: { x: { value: 10 }, y: { field: 'y' } } },
-          properties: { ...(closure === undefined ? {} : { closure }) },
+          encodings: {
+            position: { x: { value: 10 }, y: { field: 'y' } },
+            ...(baseline === undefined ? {} : { baseline }),
+          },
+          properties: {},
         },
         yRows,
       );
