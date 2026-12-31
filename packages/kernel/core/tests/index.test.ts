@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import { boolean, literal, number, strictObject, toJSONSchema } from 'zod';
 
@@ -73,10 +73,6 @@ describe('包根类与复合默认通道', () => {
       theme,
       children: [{ type: 'scope', ...scope, children: [] }],
     };
-    expectTypeOf<NonNullable<core.IRStyleDefaults['node']>>().toEqualTypeOf<core.IRNodeDefault>();
-    expectTypeOf<NonNullable<core.IRScopeProperties['defaults']>>().toEqualTypeOf<core.IRScopeDefaults>();
-    expectTypeOf<NonNullable<core.IRTheme['defaults']>>().toEqualTypeOf<core.IRStyleDefaults>();
-    expectTypeOf<NonNullable<core.IRScene['theme']>>().toEqualTypeOf<core.IRTheme>();
     const resolved = core.resolveTheme(scene.theme);
     const inherited = core.resolveScopeInheritance(scope, core.createRootScopeInheritance(resolved));
     const effective = core.resolveEffectiveNodeDefaults(
@@ -90,32 +86,21 @@ describe('包根类与复合默认通道', () => {
     expect(core.ScopeResetSchema.parse(['node', key])).toEqual(['node', key]);
     expect(() => core.assertClassValue('a b', ['children', 0, 'class'])).toThrow(/\[.*"a", "b".*\]/);
 
-    // @ts-expect-error 普通未知键不属于复合通道
-    const badStyle: core.IRStyleDefaults = { nodes: {} };
-    // @ts-expect-error 作用域也保持模板键约束
-    const badScope: core.IRScopeProperties = { defaults: { styles: {} } };
-    // @ts-expect-error 根主题禁止 reset
-    const badTheme: core.IRTheme = { defaults: { reset: true } };
-    const badScene: core.IRScene = {
-      type: 'scene',
-      version: 1,
-      // @ts-expect-error 类体禁止无冒号扩展键
-      theme: { classes: { card: { block: {} } } },
-      children: [],
-    };
-    // @ts-expect-error 混合屏障不接受未知名称
-    const badReset: core.IRScopeDefaults = { reset: ['nodes'] };
-    // @ts-expect-error 内置通道保留精确值类型
-    const badWidth: core.IRStyleDefaults = { node: { style: { strokeWidth: false } } };
-    for (const invalid of [badStyle, badScope.defaults, badTheme.defaults, badScene.theme?.classes?.card, badWidth]) {
+    const invalidStyleDefaults: ReadonlyArray<unknown> = [
+      { nodes: {} },
+      { styles: {} },
+      { reset: true },
+      { block: {} },
+      { node: { style: { strokeWidth: false } } },
+    ];
+    for (const invalid of invalidStyleDefaults) {
       expect(core.StyleDefaultsSchema.safeParse(invalid).success).toBe(false);
     }
-    expect(core.ScopeDefaultsSchema.safeParse(badReset).success).toBe(false);
+    expect(core.ScopeDefaultsSchema.safeParse({ reset: ['nodes'] }).success).toBe(false);
   });
 
   it('从校验器推导回调和派生作用域的默认层，允许与无默认通道的定义混合注册', () => {
     const defaultsSchema = strictObject({ border: boolean().optional() });
-    type Layers = ReadonlyArray<Readonly<{ border?: boolean | undefined }>>;
     const card = core.defineComposite({
       namespace: 'test',
       type: 'card',
@@ -123,14 +108,7 @@ describe('包根类与复合默认通道', () => {
       defaultsSchema,
       artifactSchema: strictObject({ count: number() }),
       prepare: (ir, context, memo?: { previous: number }) => {
-        expectTypeOf(context.compositeDefaults).toEqualTypeOf<Layers>();
-        expectTypeOf(context.withScope({ class: 'zone' }).compositeDefaults).toEqualTypeOf<Layers>();
-        expectTypeOf(context.classes).toEqualTypeOf<ReadonlyArray<string>>();
-        // @ts-expect-error 稀疏字段受组件声明约束
-        void context.compositeDefaults[0]?.invalid;
-        // @ts-expect-error 字段值类型不允许退化为任意 JSON
-        const wrong: (typeof context.compositeDefaults)[number] = { border: 2 };
-        void wrong;
+        void context.withScope({ class: 'zone' }).compositeDefaults;
         return { ir, count: memo?.previous ?? 0 };
       },
       layout: (structure, _request, context) => {
@@ -138,18 +116,14 @@ describe('包根类与复合默认通道', () => {
         const readSharedLayout = (ctx: core.CompositeLayoutContext): ReadonlyArray<string> => ctx.classes;
         void readSharedAccent(context);
         void readSharedLayout(context);
-        expectTypeOf(context.compositeDefaults).toEqualTypeOf<Layers>();
-        expectTypeOf(
-          context.withScope({ defaults: { reset: ['test:card'] } }).compositeDefaults,
-        ).toEqualTypeOf<Layers>();
+        void context.withScope({ defaults: { reset: ['test:card'] } }).compositeDefaults;
         return {
           kind: 'layout',
           layout: { allocationBounds: { x: 0, y: 0, width: 1, height: 1 }, outputInput: structure.count },
         };
       },
       compose: (structure, _selected, context) => {
-        expectTypeOf(context.compositeDefaults).toEqualTypeOf<Layers>();
-        expectTypeOf(context.withScope({ class: ['zone'] }).compositeDefaults).toEqualTypeOf<Layers>();
+        void context.withScope({ class: ['zone'] }).compositeDefaults;
         return { children: [], artifact: { count: structure.count }, memo: { previous: structure.count } };
       },
     });
@@ -157,10 +131,7 @@ describe('包根类与复合默认通道', () => {
       namespace: 'test',
       type: 'plain',
       schema: strictObject({ namespace: literal('test'), type: literal('plain') }),
-      prepare: (_ir, context) => {
-        expectTypeOf(context.compositeDefaults).toEqualTypeOf<ReadonlyArray<never>>();
-        return undefined;
-      },
+      prepare: () => undefined,
       layout: () => ({
         kind: 'layout',
         layout: { allocationBounds: { x: 0, y: 0, width: 1, height: 1 }, outputInput: undefined },

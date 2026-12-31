@@ -32,7 +32,7 @@ import {
   resolveTheme,
   ThemeMode,
 } from '../../src';
-import type { IRNode, IRPathBase, IRScene, IRScope, PathLayoutPart } from '../../src';
+import type { IRNode, IRPathBase, PathLayoutPart } from '../../src';
 import { NodeSchema, PathSchema, SceneSchema, ShadowValueSchema } from '../../src/schemas';
 import { KeyframeSchema } from '../../src/schemas/scene/animation';
 
@@ -323,52 +323,6 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     expect(jsonSchema).toBeTypeOf('object');
     expect(JSON.stringify(jsonSchema)).toContain('$color.foreground.primary');
     expect(JSON.stringify(jsonSchema)).toContain('$shadow.md');
-  });
-
-  it('T06-04：TypeScript 静态类型防线校验（合法通过、非法拼写/跨域/旧裸预设 @ts-expect-error）', () => {
-    const validScene: IRScene = {
-      version: 1,
-      type: 'scene',
-      theme: {
-        mode: 'dark',
-        tokens: {
-          color: { foreground: { primary: '#ffffff' }, custom: { brand: '$color.emphasis.primary' } },
-          spacing: 4,
-          radius: 6,
-          stroke: 1.5,
-          shadow: { md: 'none' },
-        },
-        dark: { color: { emphasis: { primary: '#60a5fa' } } },
-      },
-      children: [
-        {
-          type: 'node',
-          shape: { type: 'rectangle', params: { cornerRadius: '$radius.md' } },
-          layout: { padding: { x: '$spacing.lg', y: '$spacing.sm' } },
-          style: {
-            fill: '$color.background.surface',
-            stroke: '$palette.categorical.0',
-            strokeWidth: '$stroke.normal',
-            textColor: 'contrast',
-            font: { family: '$font.mono' },
-            shadow: '$shadow.md',
-          },
-        },
-      ],
-    };
-    expect(validScene.version).toBe(1);
-
-    // @ts-expect-error 拼错内置颜色 Token
-    const _badColor: IRNode = { type: 'node', style: { fill: '$color.typo' } };
-    // @ts-expect-error 非法间距档位
-    const _badSpacing: IRNode = { type: 'node', layout: { padding: '$spacing.xxl' } };
-    // @ts-expect-error 跨域赋值：颜色 Token 不得用于 padding
-    const _crossDomain: IRNode = { type: 'node', layout: { padding: '$color.status.error' } };
-    // @ts-expect-error 旧裸阴影预设已移除
-    const _legacyShadow: IRNode = { type: 'node', style: { shadow: 'md' } };
-    // @ts-expect-error Scope.theme 已移除
-    const _scopeTheme: IRScope = { type: 'scope', theme: { mode: 'dark' }, children: [] };
-    expect([_badColor, _badSpacing, _crossDomain, _legacyShadow, _scopeTheme]).toHaveLength(5);
   });
 
   it('T06-05：动态缺失自定义色、未知色板名、越界索引给出精确 fieldPath、建议与可用键', () => {

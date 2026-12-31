@@ -3,9 +3,10 @@ import type { PropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
+import { getDefaultCoreThemeTokens } from '../../providers';
 import type { IRContextualColor, IRPaintValue } from '../../schemas';
+import { ThemeMode } from '../../shared';
 import type { PlainCssColorValue } from '../../shared';
-import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveColorToken } from '../theme-tokens';
 
 /** 解析颜色 Token 与数值颜色所需的主色、主题上下文和错误定位信息 */
@@ -33,8 +34,8 @@ export const resolveContextualColor = (
   context: ContextualColorResolveContext,
 ): PlainCssColorValue => {
   const { fieldPath, masterColor } = context;
-  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
-  const { mode, tokens } = theme;
+  const mode = context.theme?.mode ?? ThemeMode.Light;
+  const tokens = context.theme?.tokens ?? getDefaultCoreThemeTokens(ThemeMode.Light);
 
   if (typeof value === 'string') {
     return resolveColorToken(value, tokens, fieldPath);

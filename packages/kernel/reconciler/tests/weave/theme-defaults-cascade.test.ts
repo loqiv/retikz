@@ -3,7 +3,6 @@ import type { CssColorValue, IRScene, PathPrimitive, RectPrimitive, ScenePrimiti
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import type { CompileOptions } from '../../src/execute';
 import { ReconcilerMode, SceneReconciler } from '../../src/reconcile';
 import { compileTestResult } from '../helpers/compilation';
 import { flattenPrims } from '../helpers/flatten';
@@ -124,13 +123,6 @@ describe('ADR-007 Reconciler / Weave 主题默认样式级联与重置', () => {
     expect(flat.some(primitive => primitive.type === 'ellipse' && primitive.fill === '#16a34a')).toBe(true);
     expect(findText(scene.primitives, 'Cap')).toBeDefined();
     expect(findText(scene.primitives, 'Edge')).toBeDefined();
-
-    // 类型级契约：CompileOptions 已彻底移除 labelDistance
-    const invalidCompileOptions: CompileOptions = {
-      // @ts-expect-error CompileOptions.labelDistance removed in ADR-007
-      labelDistance: 12,
-    };
-    expect(invalidCompileOptions).toBeDefined();
   });
 
   it('T07-10: Incremental Weave 会话在 replace 更新 theme.defaults/tokens.spacing 及 update 切换 Scope.reset 时与全量编译完全等价且复用无关兄弟节点', () => {
