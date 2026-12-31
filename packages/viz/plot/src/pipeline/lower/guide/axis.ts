@@ -1,6 +1,5 @@
 import type { IRNode, IRNodeLayout, IRNodeStyle, IRPath, IRScope, IRStep } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
-import { vector2 } from '@retikz/math';
 
 import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout } from '../../../contract';
 import type { Segment } from '../../../providers';
@@ -9,12 +8,12 @@ import {
   axisShapeTickMarkOf,
   axisTickLabelStyleOf,
   axisTickLineStyleOf,
+  axisTickShapeRotationOf,
   axisTitleOf,
   guideLineStyleProps,
   shapeTickMarkSizeOf,
 } from '../../../providers';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../../schemas';
-import { AxisTickShapeOrientation } from '../../../schemas';
 import { PlotLayerZIndex } from '../../layer';
 import type { ProvenanceContext } from '../../provenance';
 import { buildGuideLayerMeta, formatGuideLayerId } from '../../provenance';
@@ -29,31 +28,15 @@ export type CoordinateAxisEmitOptions = Readonly<{
   provenance?: ProvenanceContext;
 }>;
 
-const axisTickShapeBaseRotationOf = (
-  orientation: AxisTickShapeOrientation | undefined,
-  placement: AxisTickShapePlacement,
-): number => {
-  switch (orientation) {
-    case AxisTickShapeOrientation.Outward:
-      return vector2.toAngleDegrees(placement.normal);
-    case AxisTickShapeOrientation.Inward:
-      return vector2.toAngleDegrees(placement.normal) + 180;
-    case AxisTickShapeOrientation.Axis:
-      return vector2.toAngleDegrees(placement.tangent);
-    default:
-      return 0;
-  }
-};
-
 const guideTextStyleWithoutAlign = (
-  style: Omit<IRPlotGuideTextStyle, 'textAlign'>,
+  style: NonNullable<AxisTextLayout['style']>,
 ): Omit<IRPlotGuideTextStyle, 'textAlign'> => ({
   ...(style.font !== undefined ? { font: style.font } : {}),
   ...(style.textColor !== undefined ? { textColor: style.textColor } : {}),
   ...(style.opacity !== undefined ? { opacity: style.opacity } : {}),
   ...(style.lineHeight !== undefined ? { lineHeight: style.lineHeight } : {}),
   ...(style.textWrap !== undefined ? { textWrap: style.textWrap } : {}),
-  ...(style.textOverflow !== undefined ? { textOverflow: style.textOverflow } : {}),
+  ...(style.textOverflow !== undefined && style.textOverflow !== null ? { textOverflow: style.textOverflow } : {}),
   ...(style.maxTextWidth !== undefined ? { maxTextWidth: style.maxTextWidth } : {}),
 });
 
@@ -92,7 +75,7 @@ const buildAxisTickShapeNodes = (
   };
 
   return placements.map((placement): IRNode => {
-    const rotate = axisTickShapeBaseRotationOf(mark.orientation, placement) + (mark.rotate ?? 0);
+    const rotate = axisTickShapeRotationOf(mark, placement);
     return {
       type: 'node',
       position: [placement.point[0] + placement.normal[0] * offset, placement.point[1] + placement.normal[1] * offset],
@@ -109,13 +92,15 @@ const emitAxisTextNode = (
   baseStyle: Omit<IRPlotGuideTextStyle, 'textAlign'>,
   fontSize: number,
 ): IRNode => {
+  const clearTextOverflow = item.style?.textOverflow === null;
   const itemStyle = item.style !== undefined ? guideTextStyleWithoutAlign(item.style) : undefined;
+  const effectiveBaseStyle = clearTextOverflow ? (({ textOverflow: _cleared, ...rest }) => rest)(baseStyle) : baseStyle;
   const mergedFont =
-    baseStyle.font !== undefined || itemStyle?.font !== undefined
-      ? { ...baseStyle.font, ...itemStyle?.font }
+    effectiveBaseStyle.font !== undefined || itemStyle?.font !== undefined
+      ? { ...effectiveBaseStyle.font, ...itemStyle?.font }
       : undefined;
   const mergedStyle: IRPlotGuideTextStyle = {
-    ...baseStyle,
+    ...effectiveBaseStyle,
     ...(itemStyle ?? {}),
     ...(mergedFont !== undefined ? { font: mergedFont } : {}),
     ...(item.textAlign !== undefined ? { textAlign: item.textAlign } : {}),
@@ -204,7 +189,7 @@ export const buildGuideScopeProps = (
     guideId: guide.id,
     layer,
     dimension: guide.dimension,
-    coordinateView: guide.coordinateView,
+    viewId: guide.viewId,
   });
 
   return { ...(id !== undefined ? { id } : {}), meta: buildGuideLayerMeta(layer, guide.dimension), zIndex };

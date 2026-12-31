@@ -31,7 +31,7 @@ export type PlotLocatorOptions = {
   /** 从零开始的图元序号。省略时默认查首个图元，指定坐标视图、分面或轨道时跨图元匹配 */
   markIndex?: number;
   /** 坐标视图的标识 */
-  coordinateView?: string;
+  viewId?: string;
   /** facet 过滤条件 */
   facet?: PlotFacetLocatorOptions;
   /** 轨道的标识 */

@@ -157,7 +157,7 @@ describe('Chart React InputEmbed 路由', () => {
           scale: { operation: { type: 'ordinal', name: 'regionColor' } },
         },
         column: 'region',
-        facet: { spacing: { panelGap: 12 } },
+        facet: { gap: 12 },
       },
       properties: { opacity: 0.5, domainPadding: 0.04 },
     };

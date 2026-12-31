@@ -1,8 +1,10 @@
 import { createDataView, FieldMeasurementType } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import { getChannelField, getChannelScale } from '../../src/contract';
-import { readPositionValue } from '../../src/providers';
+import type { PositionScale } from '../../src/contract';
+import { createCoordinateFrame, getChannelField, getChannelScale, PositionScaleContinuity } from '../../src/contract';
+import { mapMarkRoles, mapPositionInput, readPositionValue } from '../../src/providers';
 import { makeChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
 import {
   collectMarkFields,
@@ -76,11 +78,72 @@ describe('字段编码的消费', () => {
     expect([...fields].sort()).toEqual(['alpha', 'group']);
   });
 
-  it('不将数据单元格中的对象视为注释位置指令', () => {
+  it('不将数据单元格中的对象视为位置绑定指令', () => {
     expect(readPositionValue({ field: 'value' }, { value: 5 })).toBe(5);
-    expect(readPositionValue({ edge: 'end' })).toBeUndefined();
-    expect(readPositionValue({ field: 'value' }, { value: { edge: 'end' } })).toEqual({ edge: 'end' });
+    expect(readPositionValue({ fraction: 'end' })).toBeUndefined();
+    expect(readPositionValue({ fraction: 0.5 })).toBeUndefined();
+    expect(readPositionValue({ field: 'value' }, { value: { fraction: 'end' } })).toEqual({ fraction: 'end' });
     expect(readPositionValue({ field: 'value' }, {})).toBeUndefined();
+  });
+
+  it('按范围线性插值映射 fraction 关键字与 [0, 1] 数值，并保证端点精确且跟随反转', () => {
+    const makeScale = (range: NumericRange): PositionScale => ({
+      continuity: PositionScaleContinuity.Continuous,
+      map: value => Number(value),
+      domain: [0, 100],
+      range,
+      ticks: () => ({ values: [0, 100], labels: ['0', '100'] }),
+      bandwidth: 0,
+      step: 0,
+    });
+    const forward = makeScale([10, 110]);
+    const reversed = makeScale([110, 10]);
+    const decimal = makeScale([0.1, 0.3]);
+
+    expect(mapPositionInput({ fraction: 'start' }, forward)).toBe(10);
+    expect(mapPositionInput({ fraction: 0 }, forward)).toBe(10);
+    expect(mapPositionInput({ fraction: 'center' }, forward)).toBe(60);
+    expect(mapPositionInput({ fraction: 0.5 }, forward)).toBe(60);
+    expect(mapPositionInput({ fraction: 'end' }, forward)).toBe(110);
+    expect(mapPositionInput({ fraction: 1 }, forward)).toBe(110);
+    expect(mapPositionInput({ fraction: 0.25 }, forward)).toBe(35);
+
+    expect(mapPositionInput({ fraction: 'start' }, reversed)).toBe(110);
+    expect(mapPositionInput({ fraction: 'center' }, reversed)).toBe(60);
+    expect(mapPositionInput({ fraction: 'end' }, reversed)).toBe(10);
+    expect(mapPositionInput({ fraction: 0.25 }, reversed)).toBe(85);
+
+    // 端点短路保证无浮点误差漂移
+    expect(mapPositionInput({ fraction: 'start' }, decimal)).toBe(0.1);
+    expect(mapPositionInput({ fraction: 'end' }, decimal)).toBe(0.3);
+
+    // 非有限 range 返回 NaN / null
+    const nonFinite = makeScale([0, Number.NaN]);
+    expect(Number.isNaN(mapPositionInput({ fraction: 'center' }, nonFinite))).toBe(true);
+
+    const mark = PointMarkSchema.parse({
+      type: 'point',
+      encodings: { position: { x: { field: 'x' }, y: { fraction: 0.25 } } },
+    });
+    const frame = createCoordinateFrame(
+      'cartesian2D',
+      { x: { scale: forward }, y: { scale: reversed } },
+      {
+        mapRoles: values => values.map(Number),
+        projectPoint: values => [values[0], values[1]],
+      },
+    );
+    expect(mapMarkRoles(mark, [42, undefined], frame)).toEqual([42, 85]);
+
+    const brokenFrame = createCoordinateFrame(
+      'cartesian2D',
+      { x: { scale: forward }, y: { scale: nonFinite } },
+      {
+        mapRoles: values => values.map(Number),
+        projectPoint: values => [values[0], values[1]],
+      },
+    );
+    expect(mapMarkRoles(mark, [42, undefined], brokenFrame)).toBeNull();
   });
 
   it('仅抑制有效字段编码所寻址的固定属性', () => {

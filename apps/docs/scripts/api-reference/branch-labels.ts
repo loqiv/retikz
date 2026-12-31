@@ -7,8 +7,8 @@ const nodeContentBranches = [
 /** 区间与点标记共享同一组可选、互斥的视图绑定 */
 const markViewBranches = [
   {
-    value: 'coordinateView',
-    field: 'coordinateView',
+    value: 'viewId',
+    field: 'viewId',
     type: 'string',
     label: { zh: '坐标视图', en: 'Coordinate view' },
   },
@@ -56,8 +56,8 @@ export const apiReferenceBranchLabels: Readonly<
   '@retikz/plot-react#PointMarkProps': markViewBranches,
   '@retikz/plot-react#PlotAxisProps': [
     {
-      value: 'coordinateView',
-      field: 'coordinateView',
+      value: 'viewId',
+      field: 'viewId',
       type: 'string',
       label: { zh: '坐标视图', en: 'Coordinate view' },
     },
@@ -123,6 +123,17 @@ export const apiReferenceBranchLabels: Readonly<
       field: 'z',
       type: 'CoordinateRoleCapability',
       label: { zh: '三维（x, y, z）', en: '3D (x, y, z)' },
+    },
+  ],
+  '@retikz/plot#AxisGeometry': [
+    { value: 'closed', field: 'closed', type: 'true', label: { zh: '闭合轴', en: 'Closed axis' } },
+    { value: 'straight', field: 'straight', type: 'true', label: { zh: '开放直线轴', en: 'Open straight axis' } },
+    {
+      value: 'curved',
+      field: 'closed',
+      required: false,
+      and: [{ field: 'straight', required: false }],
+      label: { zh: '开放曲线轴', en: 'Open curved axis' },
     },
   ],
   '@retikz/plot#CellGeometry': [
@@ -1160,5 +1171,9 @@ export const apiReferenceBranchLabels: Readonly<
   '@retikz/core#PolygonShapeParams': [
     { value: 'regular', field: 'sides', type: 'number', label: { zh: '正多边形', en: 'Regular polygon' } },
     { value: 'diamond', field: 'aspectRatio', required: true, label: { zh: '扁菱形', en: 'Aspect-ratio diamond' } },
+  ],
+  '@retikz/math#InterpolatedCurveStep': [
+    { value: 'line', field: 'kind', type: "'line'", label: { zh: '直线段', en: 'Line segment' } },
+    { value: 'cubic', field: 'kind', type: "'cubic'", label: { zh: '三次贝塞尔段', en: 'Cubic Bezier segment' } },
   ],
 };

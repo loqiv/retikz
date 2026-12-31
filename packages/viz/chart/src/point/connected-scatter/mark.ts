@@ -1,4 +1,6 @@
-import type { JsonObject } from '@retikz/foundation';
+import type { CssColorValue } from '@retikz/core';
+import { categoricalColorAt } from '@retikz/core';
+import type { JsonObject, NonEmptyReadonlyArray } from '@retikz/foundation';
 import type { IRPlotMark, IRPlotPathMark } from '@retikz/plot';
 import { PlotMark } from '@retikz/plot';
 
@@ -76,6 +78,7 @@ const pathPropertiesOf = (properties: IRConnectedScatterChartProperties): JsonOb
 export const resolveConnectedScatterMarkGroup = (
   encodings: JsonObject,
   properties: IRConnectedScatterChartProperties,
+  palette?: NonEmptyReadonlyArray<CssColorValue>,
 ): readonly [IRPlotMark, IRPlotMark] => {
   const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
   const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
@@ -100,8 +103,9 @@ export const resolveConnectedScatterMarkGroup = (
     properties: pathProperties,
   };
   if (series === undefined) {
-    if (separateColors) path.defaultColorIndex = 1;
     if (properties.path?.stroke !== undefined) pathProperties.stroke = properties.path.stroke;
+    else if (separateColors && palette !== undefined && palette.length > 0)
+      pathProperties.stroke = categoricalColorAt(palette, 1);
   } else {
     if (separateColors) {
       pointEncodings.color = { field: series.field, scale: series.pointScale };
@@ -118,7 +122,7 @@ export const resolveConnectedScatterMarkGroup = (
 
   const point = resolvePointMark(pointEncodings, pointProperties);
 
-  return [path, separateColors && series === undefined ? { ...point, defaultColorIndex: 0 } : point];
+  return [path, point];
 };
 
 const mergedPropertiesOf = (
@@ -145,6 +149,7 @@ export const connectedScatterMarkDefinition: ChartMarkDefinition = defineChartMa
       marks: resolveConnectedScatterMarkGroup(
         { ...context.inherited.encodings, ...(source.encodings ?? {}) },
         mergedPropertiesOf(context.inherited.properties, source.properties),
+        context.palette,
       ),
     };
   },

@@ -769,6 +769,64 @@ const translations: Readonly<Record<string, string>> = {
   外接范围的中心坐标: 'Center coordinates of the bounding bounds',
   外扩后的新外接范围: 'New expanded bounding bounds',
   半宽与半高对象: 'Half-width and half-height object',
+  有序二维点列的曲线插值模式常量: 'Curve interpolation mode constants for ordered 2D point sequences',
+  折线直连: 'Straight polyline segments',
+  中点阶梯线: 'Midpoint step polyline',
+  前置阶梯线: 'Step-before polyline',
+  后置阶梯线: 'Step-after polyline',
+  'B 样条平滑曲线': 'Cubic uniform B-spline curve',
+  基数样条曲线: 'Cardinal spline curve',
+  '向心 Catmull-Rom 穿点平滑曲线': 'Centripetal Catmull-Rom interpolating spline curve',
+  '沿 X 轴单调的三次插值曲线': 'Cubic spline monotone along the X axis',
+  '沿 Y 轴单调的三次插值曲线': 'Cubic spline monotone along the Y axis',
+  自然三次样条曲线: 'Natural cubic spline curve',
+  有序二维点列的曲线插值模式: 'Curve interpolation mode for ordered 2D point sequences',
+  正交阶梯折线的转折模式: 'Orthogonal step transition mode',
+  '连续插值曲线链中的单步段（不含起点，起点由首点或上一段终点提供）':
+    'Single step in a continuous interpolated curve chain (excluding the start point, which comes from the first point or previous endpoint)',
+  直线段类型标识: 'Line segment kind discriminator',
+  直线终点: 'Line segment endpoint',
+  三次贝塞尔段类型标识: 'Cubic Bézier segment kind discriminator',
+  有序二维点列曲线插值选项: 'Curve interpolation options for ordered 2D point sequences',
+  是否将末点回连至首点形成闭合曲线: 'Whether to connect the last point back to the first to form a closed curve',
+  '张力系数；`catmullRom` 默认 `1`（切线倍率，`0` 退化为折线），`cardinal` 默认 `0`（`k = (1 - tension) / 6`，`1` 退化为折线）；其余模式忽略':
+    'Tension factor; defaults to `1` for `catmullRom` (tangent multiplier, `0` yields straight lines) and `0` for `cardinal` (`k = (1 - tension) / 6`, `1` yields straight lines); ignored by other modes',
+  '用基数样条（Cardinal spline）穿过给定控制点序列，转换为连续三次贝塞尔段链':
+    'Interpolates the knots with a cardinal spline and converts it into a continuous chain of cubic Bézier segments',
+  '输入少于 2 个点时返回空数组；`tension` 默认 `0`（`k = (1 - tension) / 6`，`1` 退化为折线）':
+    'Returns an empty array for fewer than 2 points; `tension` defaults to `0` (`k = (1 - tension) / 6`, `1` yields straight lines)',
+  '张力系数，默认 `0`': 'Tension factor, defaulting to `0`',
+  '用三次均匀 B 样条拟合给定控制点序列，转换为连续直线与三次贝塞尔步列':
+    'Approximates the control points with a cubic uniform B-spline as continuous line and cubic Bézier steps',
+  '输入少于 2 个点时返回空数组；首尾经过两端点，中间逼近控制多边形':
+    'Returns an empty array for fewer than 2 points; passes through both endpoints and approximates the interior control polygon',
+  控制点序列: 'Control point sequence',
+  '连续曲线步列（隐式以首点为起点）': 'Continuous curve steps starting implicitly from the first point',
+  '用 Fritsch-Carlson 单调三次插值沿指定主轴拟合给定点列，转换为连续三次贝塞尔段链':
+    'Fits the points with Fritsch-Carlson monotone cubic interpolation along the specified primary axis as cubic Bézier segments',
+  '输入少于 2 个点时返回空数组；保持相邻采样点间的局部单调性':
+    'Returns an empty array for fewer than 2 points; preserves local monotonicity between adjacent samples',
+  "保持单调性的主轴方向（`'x'` 或 `'y'`）": "Primary axis along which monotonicity is preserved (`'x'` or `'y'`)",
+  '用自然三次样条（两端二阶导数为零）穿过给定控制点序列，转换为连续三次贝塞尔段链':
+    'Interpolates the knots with a natural cubic spline (zero second derivatives at both ends) as cubic Bézier segments',
+  '输入少于 2 个点时返回空数组；按均匀索引参数求解三对角线性系统':
+    'Returns an empty array for fewer than 2 points; solves a tridiagonal linear system over uniform index parameters',
+  在二维点列中按指定阶梯模式展开正交转折顶点: 'Expands orthogonal step transition vertices along a 2D point sequence',
+  '输入少于 2 个点时返回点列拷贝；`closed` 为 `true` 时追加末点回连首点的中间转折点而不重复首点':
+    'Returns a copied point list for fewer than 2 points; when `closed` is `true`, appends closing step corners back toward the first point without duplicating it',
+  原始有序二维点列: 'Original ordered 2D point sequence',
+  '阶梯转折模式（`step`、`stepBefore` 或 `stepAfter`）': 'Step transition mode (`step`, `stepBefore`, or `stepAfter`)',
+  '是否展开末点回连首点的闭合阶梯段，默认 `false`':
+    'Whether to expand closing step transitions back to the first point, defaulting to `false`',
+  展开后的有序顶点数组: 'Expanded ordered vertex array',
+  按指定插值模式将有序二维点列转换为连续曲线步列:
+    'Converts an ordered 2D point sequence into continuous curve steps using the specified interpolation mode',
+  '输入少于 2 个点时返回空数组；隐式以首点为起点，`closed` 为 `true` 时末步回到首点':
+    'Returns an empty array for fewer than 2 points; starts implicitly at the first point and returns to it when `closed` is `true`',
+  有序二维点列: 'Ordered 2D point sequence',
+  '插值模式，默认 `CurveInterpolation.Linear`': 'Interpolation mode, defaulting to `CurveInterpolation.Linear`',
+  闭合与张力选项: 'Closure and tension options',
+  连续直线与三次贝塞尔步列: 'Continuous line and cubic Bézier steps',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */

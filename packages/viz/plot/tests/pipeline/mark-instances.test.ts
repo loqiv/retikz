@@ -70,8 +70,8 @@ describe('标记实例源与混合编码下沉', () => {
     const linkMark = {
       type: 'link',
       encodings: {
-        from: { x: { edge: 'start' }, y: { field: 'y' } },
-        to: { x: { edge: 'end' }, y: { field: 'y' } },
+        from: { x: { fraction: 'start' }, y: { field: 'y' } },
+        to: { x: { fraction: 'end' }, y: { field: 'y' } },
       },
     };
     expect(render(linkMark, rows)).toHaveLength(2);
@@ -106,34 +106,40 @@ describe('标记实例源与混合编码下沉', () => {
     const [point] = render(
       {
         type: 'point',
-        encodings: { position: { x: { field: 'x' }, y: { edge: 'end' } } },
+        encodings: { position: { x: { field: 'x' }, y: { fraction: 'end' } } },
         properties: { autoPadding: false },
       },
       [{ x: 2 }],
     );
     const [annotation] = render({
       type: 'point',
-      encodings: { position: { x: { value: 2 }, y: { edge: 'end' } } },
+      encodings: { position: { x: { value: 2 }, y: { fraction: 'end' } } },
       properties: {},
       contributeToDomain: false,
     });
     expect(point).toMatchObject({ position: annotation.type === 'node' ? annotation.position : undefined });
 
-    for (const closure of [undefined, { kind: 'baseline', baseline: 0 }] as const) {
+    for (const baseline of [undefined, { y: { value: 0 } }] as const) {
       const yRows = [{ y: 2 }, { y: 8 }];
       const [path] = render(
         {
           type: 'path',
-          encodings: { position: { x: { edge: 'end' }, y: { field: 'y' } } },
-          properties: { ...(closure === undefined ? {} : { closure }) },
+          encodings: {
+            position: { x: { fraction: 'end' }, y: { field: 'y' } },
+            ...(baseline === undefined ? {} : { baseline }),
+          },
+          properties: {},
         },
         yRows,
       );
       const [expectedPath] = render(
         {
           type: 'path',
-          encodings: { position: { x: { value: 10 }, y: { field: 'y' } } },
-          properties: { ...(closure === undefined ? {} : { closure }) },
+          encodings: {
+            position: { x: { value: 10 }, y: { field: 'y' } },
+            ...(baseline === undefined ? {} : { baseline }),
+          },
+          properties: {},
         },
         yRows,
       );
@@ -141,7 +147,7 @@ describe('标记实例源与混合编码下沉', () => {
       expect(path).toEqual(expectedPath);
     }
 
-    const linkOf = (x: { value: number } | { edge: 'end' }) => ({
+    const linkOf = (x: { value: number } | { fraction: 'end' }) => ({
       type: 'link',
       encodings: {
         from: { x: { value: 0 }, y: { field: 'start' } },
@@ -150,7 +156,7 @@ describe('标记实例源与混合编码下沉', () => {
       properties: {},
     });
     const linkRows = [{ start: 2, end: 8 }];
-    const actualLink = render(linkOf({ edge: 'end' }), linkRows);
+    const actualLink = render(linkOf({ fraction: 'end' }), linkRows);
     const expectedLink = render(linkOf({ value: 10 }), linkRows);
     expect(expectedLink).toHaveLength(1);
     expect(actualLink).toEqual(expectedLink);

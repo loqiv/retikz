@@ -2,25 +2,25 @@ import {
   AxisLineTargetSchema,
   createPathStepSchema,
   NodeTargetSchema,
-  PathDecorationSchema,
-  PathGeometrySchema,
   PositionSchema,
   TargetSchema,
 } from '@retikz/core';
 import { CenterlineRibbonPathOptionsSchema, RibbonLabelSchema } from '@retikz/extension';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
+import { array, discriminatedUnion, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../channel';
-import { PlotSegmentProjectionOptionsSchema, ProjectionMode } from '../coordinate';
+import { ProjectionMode } from '../coordinate';
 import {
   createMarkLabelListSchema,
+  createSegmentProjectionProperties,
   markBase,
   MarkPathLabelListSchema,
   PathSharedHostPropertiesSchema,
   PlotMark,
+  StrokePathSharedHostPropertiesSchema,
 } from './_shared';
 
 /** LinkMark 支持的几何渲染形态 */
@@ -51,20 +51,16 @@ export const PlotLinkRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mod
   .partial()
   .describe('Centerline ribbon options for LinkMark; width may also be supplied by encodings.ribbon');
 
+const linkProjectionProperties = createSegmentProjectionProperties(
+  'Coordinate projection for coordinate endpoints (default); screen-space straight line when an endpoint references a mark',
+  'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate projection (rejected for explicit steps, mark targets, and screen projection)',
+);
+
 /** 描边连线静态属性配置 */
 export const StrokeLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Stroke).optional().describe('Link geometry kind discriminator; omitted means stroke'),
-  ...PathSharedHostPropertiesSchema.shape,
-  ...PathDecorationSchema.omit({ label: true }).shape,
-  ...PathGeometrySchema.pick({ cornerRadius: true }).shape,
-  projection: zodEnum(ProjectionMode)
-    .optional()
-    .describe(
-      'Coordinate projection for coordinate endpoints (default); screen-space straight line when an endpoint references a mark',
-    ),
-  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(
-    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate projection (rejected for explicit steps, mark targets, and screen projection)',
-  ),
+  ...StrokePathSharedHostPropertiesSchema.shape,
+  ...linkProjectionProperties,
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the stroke link'),
 }).describe('Fixed stroke link properties and construction rules');
 
@@ -73,14 +69,7 @@ export const RibbonLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Ribbon).describe('Link geometry kind discriminator: centerline ribbon geometry'),
   ...PathSharedHostPropertiesSchema.shape,
   ribbon: PlotLinkRibbonSchema.optional(),
-  projection: zodEnum(ProjectionMode)
-    .optional()
-    .describe(
-      'Coordinate projection for coordinate endpoints (default); screen-space straight line when an endpoint references a mark',
-    ),
-  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(
-    'Coordinate-specific segment projection overrides; valid only for coordinate-endpoint links with coordinate projection (rejected for explicit steps, mark targets, and screen projection)',
-  ),
+  ...linkProjectionProperties,
   label: PlotRibbonLabelsSchema.optional().describe('Host labels attached to the ribbon centerline'),
 }).describe('Fixed ribbon link properties and construction rules');
 

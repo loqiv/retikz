@@ -34,7 +34,7 @@ description: 选择 Plot 内置的位置、颜色、大小、形状和文本通�
   caption="同一批记录的位置随所选字段变化。"
 />
 
-位置输入统一写入 `encodings.position`：字段使用 `{ field: '字段名' }`，常量使用 `{ value: 50 }`，视图边界使用 `{ edge: 'start' }` 或 `{ edge: 'end' }`。
+位置输入统一写入 `encodings.position`：字段使用 `{ field: '字段名' }`，常量使用 `{ value: 50 }`，最终视图范围归一化位置使用 `{ fraction: 'start' | 'center' | 'end' }` 或 `[0, 1]` 数值（如 `{ fraction: 0.9 }`）。
 
 ## 视觉编码
 
@@ -239,13 +239,13 @@ label 在图元旁附加说明文字，保留节点主体的形状。它适合�
       name: 'PointMark.encodings.position.x',
       kind: 'property',
       type: 'IRPlotPositionBinding',
-      description: '位置输入（`{ field }`、`{ value }` 或 `{ edge }`）；二维直角坐标下决定横坐标。',
+      description: '位置输入（`{ field }`、`{ value }` 或 `{ fraction }`）；二维直角坐标下决定横坐标。',
     },
     {
       name: 'PointMark.encodings.position.y',
       kind: 'property',
       type: 'IRPlotPositionBinding',
-      description: '位置输入（`{ field }`、`{ value }` 或 `{ edge }`）；二维直角坐标下决定纵坐标。',
+      description: '位置输入（`{ field }`、`{ value }` 或 `{ fraction }`）；二维直角坐标下决定纵坐标。',
     },
     {
       name: 'PointMark.encodings.color',

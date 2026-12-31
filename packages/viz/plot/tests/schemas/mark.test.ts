@@ -12,7 +12,13 @@ import {
 describe('IntervalMarkSchema 契约', () => {
   it('IntervalBoundEncodingSchema 强校验 from/to 与 group 互斥', () => {
     expect(IntervalBoundEncodingSchema.safeParse({ from: { field: 'lo' }, to: { field: 'hi' } }).success).toBe(true);
-    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(true);
+    expect(
+      IntervalBoundEncodingSchema.safeParse({ from: { fraction: 'start' }, to: { fraction: 'end' } }).success,
+    ).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { fraction: 0.25 }, to: { fraction: 0.75 } }).success).toBe(
+      true,
+    );
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(false);
     expect(IntervalBoundEncodingSchema.safeParse({ group: 'series' }).success).toBe(true);
 
     for (const bad of [
@@ -62,32 +68,62 @@ describe('PathMarkSchema 契约', () => {
     ).toBe(true);
   });
 
-  it('encodings.closure.baseline 有效且拒绝与 properties.closure 双声明冲突', () => {
-    const valid = {
-      type: 'path',
-      encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-      properties: {},
-    };
-    expect(MarkSchema.parse(valid)).toEqual({ ...valid, contributeToDomain: true });
+  it('encodings.baseline 支持 y/x 单角色位置绑定（field/value/fraction），并拒绝双角色、空对象、旧 closure 与对象 connectNulls', () => {
+    const pos = { x: { field: 'month' }, y: { field: 'y1' } };
+    for (const baseline of [
+      { y: { field: 'y0' } },
+      { y: { value: 0 } },
+      { y: { fraction: 'start' as const } },
+      { x: { field: 'x0' } },
+      { x: { value: 0 } },
+      { x: { fraction: 0.25 } },
+    ]) {
+      const valid = {
+        type: 'path' as const,
+        encodings: { baseline, position: pos },
+        properties: {},
+      };
+      expect(MarkSchema.parse(valid)).toEqual({ ...valid, contributeToDomain: true });
+    }
 
+    expect(MarkSchema.safeParse({ type: 'path', encodings: { baseline: {}, position: pos } }).success).toBe(false);
     expect(
       MarkSchema.safeParse({
         type: 'path',
-        encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+        encodings: { baseline: { x: { value: 0 }, y: { value: 0 } }, position: pos },
+      }).success,
+    ).toBe(false);
+    expect(
+      MarkSchema.safeParse({
+        type: 'path',
+        encodings: { closure: { baseline: 'y0' }, position: pos },
+      }).success,
+    ).toBe(false);
+    expect(
+      MarkSchema.safeParse({
+        type: 'path',
+        encodings: { position: pos },
         properties: { closure: { kind: 'baseline' } },
       }).success,
     ).toBe(false);
-  });
-
-  it('拒绝 closed: false + closure: cycle 以及屏幕样条与坐标投影 / projectionOptions 冲突', () => {
-    const pos = { x: { field: 'x' }, y: { field: 'y' } };
     expect(
       PathMarkSchema.safeParse({
         type: 'path',
-        encodings: { position: pos },
-        properties: { closed: false, closure: { kind: 'cycle' } },
+        encodings: { baseline: { y: { value: 0 } }, position: pos },
+        properties: { connectNulls: { stroke: '#999' } },
       }).success,
     ).toBe(false);
+    expect(
+      PathMarkSchema.safeParse({
+        type: 'path',
+        encodings: { baseline: { y: { value: 0 } }, position: pos },
+        properties: { connectNulls: true },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('拒绝屏幕样条与坐标投影 / projectionOptions 冲突', () => {
+    const pos = { x: { field: 'x' }, y: { field: 'y' } };
     for (const curve of ['basis', 'cardinal', 'catmullRom', 'monotoneX', 'monotoneY', 'natural'] as const) {
       expect(
         PathMarkSchema.safeParse({
@@ -253,7 +289,7 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     for (const invalidFrom of [
       { ...reference, ...coordinate },
       { mark: 'nodes', key: { field: 'source', value: 'a' } },
-      { mark: 'nodes', key: { edge: 'start' } },
+      { mark: 'nodes', key: { fraction: 'start' } },
     ]) {
       expect(LinkMarkSchema.safeParse({ type: 'link', encodings: { from: invalidFrom, to: coordinate } }).success).toBe(
         false,

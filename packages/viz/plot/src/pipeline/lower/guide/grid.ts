@@ -11,8 +11,8 @@ import {
   projectCoordinateGridLine,
   projectDefaultCoordinateGridLine,
 } from '../../../geometry';
-import { guideLineStyleProps } from '../../../providers';
-import { assertCoordinateGuideBatch, resolveGuideTicks, sampleVisibleGuideTicks } from '../../../resolve';
+import { guideLineStyleProps, sampleAxisVisibleTicks } from '../../../providers';
+import { assertCoordinateGuideBatch, resolveGuideTicks } from '../../../resolve';
 import type { IRPlotAxisGrid, IRPlotAxisGuide, IRPlotAxisMinorGrid, IRPlotGuideLineStyle } from '../../../schemas';
 import { hasExplicitGuideTickSource } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
@@ -111,7 +111,7 @@ const calculateAxisGridCoordinates = (
   const visibleTicks =
     options?.density === undefined
       ? candidateTicks
-      : sampleVisibleGuideTicks(candidateTicks, { density: options.density }, coordinate);
+      : sampleAxisVisibleTicks(candidateTicks, { density: options.density }, coordinate);
   const coordinates = visibleTicks.values.map(coordinate);
 
   return options?.includeDomain === true ? appendMissingScaleRangeBoundaries(scale, coordinates) : coordinates;
@@ -193,7 +193,7 @@ export const emitCoordinateGridLayers = (
           !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
             ? collectedTicks
             : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-        cachedVisibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.map(value));
+        cachedVisibleTicks = sampleAxisVisibleTicks(candidateTicks, guide.ticks, value => scale.map(value));
       }
       return cachedVisibleTicks;
     };

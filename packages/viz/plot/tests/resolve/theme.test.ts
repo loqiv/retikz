@@ -2,7 +2,7 @@ import type { CanonicalTheme } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME, getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { definePlotTheme, resolvePlotTheme } from '../../src';
+import { definePlotTheme, mergePlotDefaults, resolvePlotTheme } from '../../src';
 import type { PlotThemeDefinition } from '../../src/contract';
 import {
   mergeAxisGuideDefaults,
@@ -652,5 +652,109 @@ describe('Plot 引导默认值合并与排版级联', () => {
       shape: { type: 'polygon', params: { sides: 5 } },
       size: 4,
     });
+  });
+});
+
+describe('ADR-041 Spec-First 行为契约（tickLabels.layout 严格结合律）', () => {
+  it('A={avoid:[wrap]}, B=auto, C={bounds:false} 两侧分组均产出 {avoid:auto, bounds:false}', () => {
+    const a = { axis: { tickLabels: { layout: { avoid: [{ kind: 'wrap' as const }] as [{ kind: 'wrap' }] } } } };
+    const b = { axis: { tickLabels: { layout: 'auto' as const } } };
+    const c = { axis: { tickLabels: { layout: { bounds: false as const } } } };
+
+    const leftGrouped = mergePlotDefaults(mergePlotDefaults(a, b), c);
+    const rightGrouped = mergePlotDefaults(a, mergePlotDefaults(b, c));
+    expect(leftGrouped.axis?.tickLabels).toEqual({ layout: { avoid: 'auto', bounds: false } });
+    expect(rightGrouped.axis?.tickLabels).toEqual({ layout: { avoid: 'auto', bounds: false } });
+  });
+
+  it('T13: bounds 重置物化默认 tolerance:1 / overflow:flush、外层 tickLabels:false 重启用物化 layout、空对象无操作与跨来源优先级', () => {
+    // 1. bounds 重置分别物化默认 tolerance: 1 与 overflow: 'flush'
+    const bBase = { axis: { tickLabels: { layout: { bounds: { overflow: 'hide' as const, tolerance: 4 } } } } };
+    const bReset = { axis: { tickLabels: { layout: 'auto' as const } } };
+    const cOverflowOnly = { axis: { tickLabels: { layout: { bounds: { overflow: 'hide' as const } } } } };
+    const cToleranceOnly = { axis: { tickLabels: { layout: { bounds: { tolerance: 2 } } } } };
+
+    expect(mergePlotDefaults(mergePlotDefaults(bBase, bReset), cOverflowOnly).axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: { overflow: 'hide', tolerance: 1 } },
+    });
+    expect(mergePlotDefaults(bBase, mergePlotDefaults(bReset, cOverflowOnly)).axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: { overflow: 'hide', tolerance: 1 } },
+    });
+    expect(mergePlotDefaults(mergePlotDefaults(bBase, bReset), cToleranceOnly).axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: { overflow: 'flush', tolerance: 2 } },
+    });
+    expect(mergePlotDefaults(bBase, mergePlotDefaults(bReset, cToleranceOnly)).axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: { overflow: 'flush', tolerance: 2 } },
+    });
+
+    // 2. 外层 tickLabels: false 遇对象覆盖时物化 layout 重置，阻断低层 wrap 跨预合并泄漏
+    const lowWrap = {
+      axis: { tickLabels: { layout: { avoid: [{ kind: 'wrap' as const }] as [{ kind: 'wrap' }] } } },
+    };
+    const disableLabels = { axis: { tickLabels: false as const } };
+    const enableGap = { axis: { tickLabels: { gap: 8 } } };
+    const enableBoundsFalse = { axis: { tickLabels: { layout: { bounds: false as const } } } };
+
+    expect(mergePlotDefaults(mergePlotDefaults(lowWrap, disableLabels), enableGap).axis?.tickLabels).toEqual({
+      gap: 8,
+      layout: 'auto',
+    });
+    expect(mergePlotDefaults(lowWrap, mergePlotDefaults(disableLabels, enableGap)).axis?.tickLabels).toEqual({
+      gap: 8,
+      layout: 'auto',
+    });
+    expect(mergePlotDefaults(mergePlotDefaults(lowWrap, disableLabels), enableBoundsFalse).axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: false },
+    });
+    expect(mergePlotDefaults(lowWrap, mergePlotDefaults(disableLabels, enableBoundsFalse)).axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: false },
+    });
+
+    // 3. 空对象 {} 纯无操作；含合法空对象 bounds: {} 时左右分组严格结合律等价（R1 B5）
+    expect(mergePlotDefaults(lowWrap, { axis: { tickLabels: { layout: {} } } }).axis?.tickLabels).toEqual(
+      lowWrap.axis.tickLabels,
+    );
+    const emptyA = {};
+    const emptyB = { axis: { tickLabels: {} } };
+    const emptyC = { axis: { tickLabels: { layout: { avoid: false as const, bounds: {} } } } };
+    expect(mergePlotDefaults(mergePlotDefaults(emptyA, emptyB), emptyC)).toEqual(
+      mergePlotDefaults(emptyA, mergePlotDefaults(emptyB, emptyC)),
+    );
+    expect(mergePlotDefaults(mergePlotDefaults(emptyA, emptyB), emptyC)).toEqual({
+      axis: { tickLabels: { layout: { avoid: false } } },
+    });
+
+    // 4. 跨来源重放优先级：低来源 axisRules(wrap) < 高来源 defaults(stagger) < 局部 guide(hide)
+    const lowStyle = definePlotTheme({
+      name: 'low-wrap-rule',
+      resolve: () => ({
+        rules: [
+          {
+            select: { dimension: 'x' },
+            axis: { tickLabels: { layout: { avoid: [{ kind: 'wrap' }] } } },
+          },
+        ],
+      }),
+    });
+    const res = resolvePlotTheme(
+      themeOf(lowStyle.name, ThemeMode.Light),
+      {
+        defaultPlot: { axis: { tickLabels: { layout: { avoid: [{ kind: 'stagger', rows: 2 }] } } } },
+        plotRules: [{ select: { dimension: 'y' }, axis: { tickLabels: { layout: 'auto' } } }],
+      },
+      [lowStyle],
+    );
+    const xTheme = resolvePlotAxisGuideTheme(res, 'x');
+    expect(xTheme.axis.tickLabels).toMatchObject({ layout: { avoid: [{ kind: 'stagger', rows: 2 }] } });
+
+    const yTheme = resolvePlotAxisGuideTheme(res, 'y');
+    expect(yTheme.axis.tickLabels).toMatchObject({ layout: 'auto' });
+
+    const localMerged = mergeAxisGuideDefaults(xTheme, {
+      type: 'axis',
+      dimension: 'x',
+      tickLabels: { layout: { avoid: [{ kind: 'hide', strategy: 'parity' }] } },
+    });
+    expect(localMerged.tickLabels).toMatchObject({ layout: { avoid: [{ kind: 'hide', strategy: 'parity' }] } });
   });
 });

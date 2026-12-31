@@ -174,7 +174,7 @@ export const calculateArcSweep = ({ startAngleDeg, endAngleDeg, counterClockwise
   alignAngleSweep(startAngleDeg, endAngleDeg, counterClockwise ?? endAngleDeg < startAngleDeg);
 
 /** 将控制点序列转为向心 Catmull-Rom（α=0.5）三次贝塞尔段链，少于 2 点返回空数组且每段终点命中下一节点 */
-export const catmullRomToCubic = (knots: Array<Position>, tension: number): Array<CubicSegment> => {
+export const catmullRomToCubic = (knots: ReadonlyArray<Position>, tension: number): Array<CubicSegment> => {
   const n = knots.length;
   if (n < 2) return [];
 

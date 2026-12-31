@@ -12,7 +12,7 @@ import {
   parsePlotNodeLabelPosition,
   parsePlotNodeLabelRotate,
   parsePlotPathLabelPosition,
-} from '../../schemas';
+} from '../../shared';
 import type { MarkCoreHost } from '../mark';
 
 const parsePositiveFontSize = (value: unknown): number | undefined =>

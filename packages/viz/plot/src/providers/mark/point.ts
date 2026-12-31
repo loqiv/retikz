@@ -41,7 +41,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
     return expandMarkInstances(instances).flatMap(instance => {
       const row = instance.kind === 'row' ? instance.row : undefined;
       if (roles.some(role => typeof getFixedRoleValue(mark, role) === 'object'))
-        throw new RetikzPlotError('Edge positions do not provide data-domain padding');
+        throw new RetikzPlotError('Fraction positions do not provide data-domain padding');
       const radius =
         (sizeOf === undefined || row === undefined ? undefined : sizeOf(row)) ??
         mark.properties?.size ??

@@ -136,7 +136,7 @@ describe('Point 自动留白', () => {
   });
 
   it('独立坐标视图的不同尺度不借用半径', () => {
-    const frames = framesOf([point(4), point(20, 'max-radius', { coordinateView: 'overlay' })], {
+    const frames = framesOf([point(4), point(20, 'max-radius', { viewId: 'overlay' })], {
       scales: [
         { type: 'linear', name: 'x' },
         { type: 'linear', name: 'y' },
@@ -150,7 +150,6 @@ describe('Point 自动留白', () => {
           {
             id: 'overlay',
             coordinate: { type: 'cartesian2D', x: 'otherX', y: 'otherY' },
-            placement: { kind: 'overlay', target: 'root' },
           },
         ],
       },

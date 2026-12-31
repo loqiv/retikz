@@ -23,13 +23,16 @@ describe('常量标记渲染', () => {
         {
           type: 'link',
           contributeToDomain: false,
-          encodings: { from: { x: { edge: 'start' }, y: { value: 5 } }, to: { x: { edge: 'end' }, y: { value: 5 } } },
+          encodings: {
+            from: { x: { fraction: 'start' }, y: { value: 5 } },
+            to: { x: { fraction: 'end' }, y: { value: 5 } },
+          },
           properties: { stroke: 'red' },
         },
         {
           type: 'point',
           contributeToDomain: false,
-          encodings: { position: { x: { value: 6 }, y: { value: 6 } } },
+          encodings: { position: { x: { fraction: 'center' }, y: { fraction: 0.75 } } },
           properties: { text: 'target' },
         },
       ],

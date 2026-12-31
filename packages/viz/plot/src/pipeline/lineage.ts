@@ -95,7 +95,7 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
       return;
     }
     if (binding === undefined || binding === null || typeof binding !== 'object') return;
-    if (!Array.isArray(binding) && ('value' in binding || 'edge' in binding)) return;
+    if (!Array.isArray(binding) && ('value' in binding || 'fraction' in binding)) return;
     if (!Array.isArray(binding) && 'field' in binding) {
       out.push({
         channel,
@@ -204,7 +204,7 @@ const buildScaleLineage = (
   spec.marks.forEach((mark, markIndex) => {
     const operation =
       facet !== undefined
-        ? mark.coordinateView === undefined || mark.coordinateView === facetViewId
+        ? mark.viewId === undefined || mark.viewId === facetViewId
           ? facet.coordinate
           : undefined
         : coordinateByScopeId?.get(coordinateScopeIdOf(mark, coordinateScopes.defaultScope));
@@ -503,7 +503,7 @@ export const createPlotLineageLocator = (
     const resolved = locator.resolve(address);
     return resolved !== null &&
       resolved.meta.markIndex === anchor.meta.markIndex &&
-      resolved.meta.coordinateView === anchor.meta.coordinateView &&
+      resolved.meta.viewId === anchor.meta.viewId &&
       isJsonStructurallyEqual(resolved.meta.facet, anchor.meta.facet) &&
       resolved.meta.track === anchor.meta.track
       ? address
@@ -527,8 +527,8 @@ export const createPlotLineageLocator = (
     datum: (transformedIndex, opts) => {
       const anchor = locator.datum(transformedIndex, opts);
       const qualifier =
-        opts?.coordinateView !== undefined
-          ? `view.${opts.coordinateView}.`
+        opts?.viewId !== undefined
+          ? `view.${opts.viewId}.`
           : opts?.track !== undefined
             ? `track.${opts.track}.`
             : formatFacetAddressSegment(opts?.facet);

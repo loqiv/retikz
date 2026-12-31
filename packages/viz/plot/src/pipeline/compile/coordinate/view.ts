@@ -49,14 +49,20 @@ export const extractFrameRoleRanges = (frame: CoordinateFrame): Partial<Record<D
   return ranges;
 };
 
-/** 应用多视图轴间距偏移，并将源轴引导的显式网格标记延续到新对象 */
+/** 应用同位坐标轴间距偏移，并将源轴引导的显式网格标记延续到新对象 */
 export const withAxisGapPreservingExplicitGrid = (
   guides: ReadonlyArray<IRPlotGuide>,
   axisGap: number | undefined,
   isExplicit: (guide: IRPlotAxisGuide) => boolean,
   targetExplicit = new WeakSet<IRPlotAxisGuide>(),
-): Readonly<{ guides: Array<IRPlotGuide>; explicitGridGuides: WeakSet<IRPlotAxisGuide> }> => {
-  const shifted = withAxisGapOffsets([...guides], axisGap);
+): Readonly<{ guides: ReadonlyArray<IRPlotGuide>; explicitGridGuides: WeakSet<IRPlotAxisGuide> }> => {
+  const shifted = withAxisGapOffsets(guides, axisGap);
+  if (shifted === guides) {
+    for (const guide of guides) {
+      if (isAxisGuide(guide) && isExplicit(guide)) targetExplicit.add(guide);
+    }
+    return { guides, explicitGridGuides: targetExplicit };
+  }
   shifted.forEach((guide, index) => {
     const source = guides[index];
     if (isAxisGuide(guide) && isAxisGuide(source) && isExplicit(source)) {
@@ -96,11 +102,11 @@ export const collectDispatchedGridGuides = (
   guides: ReadonlyArray<IRPlotGuide>,
   {
     targets,
-    coordinateViewFor,
+    viewIdFor,
     isExplicit,
   }: Readonly<{
     targets: (guide: IRPlotAxisGuide) => boolean;
-    coordinateViewFor?: (guide: IRPlotAxisGuide) => string | undefined;
+    viewIdFor?: (guide: IRPlotAxisGuide) => string | undefined;
     isExplicit?: (guide: IRPlotAxisGuide) => boolean;
   }>,
 ): Readonly<{
@@ -111,10 +117,10 @@ export const collectDispatchedGridGuides = (
   const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
   for (const guide of guides) {
     if (!isAxisGuide(guide) || !targets(guide)) continue;
-    const coordinateView = coordinateViewFor?.(guide);
+    const viewId = viewIdFor?.(guide);
     const dispatched: IRPlotAxisGuide = {
       ...guide,
-      ...(coordinateView !== undefined ? { coordinateView } : {}),
+      ...(viewId !== undefined ? { viewId } : {}),
       grid: guide.grid === undefined || guide.grid === false ? true : guide.grid,
     };
     gridGuides.push(dispatched);

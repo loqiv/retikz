@@ -4,7 +4,7 @@ import type { PlotViewBinding } from './input';
 import type { InputPlotPositionScaleType } from './input-scales';
 
 /** 坐标轴配置输入。轴级 `grid` 可覆盖主题的网格设置 */
-export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'> & {
+export type InputPlotAxis = PlotViewBinding<'viewId' | 'facetId' | 'scaffoldId' | 'trackId'> & {
   /**
    * 绑定的定位维度：笛卡尔坐标下为 `x`（水平）或 `y`（垂直），极坐标下为 `x`（角向）或 `y`（径向），自定义坐标系使用对应 `CoordinateDefinition` 声明的角色名；不匹配合法维度集时在下沉阶段报错
    */
@@ -15,8 +15,6 @@ export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaf
   line?: IRPlotAxisGuide['line'];
   /** 刻度来源与刻度线样式。主网格省略 `grid.ticks` 时复用可见轴刻度 */
   ticks?: IRPlotAxisGuide['ticks'];
-  /** 轴线交叉处的刻度与标签冲突处理策略 */
-  crossing?: IRPlotAxisGuide['crossing'];
   /**
    * 省略时继承主题的刻度标签设置。传 `false` 隐藏，传对象设置格式与文本样式
    */

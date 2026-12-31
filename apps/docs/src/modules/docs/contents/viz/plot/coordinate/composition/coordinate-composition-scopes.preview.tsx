@@ -24,7 +24,7 @@ export const CoordinateCompositionScopesPreview = (values: CoordinateComposition
     <Plot rows={weatherRows} width={520} height={250}>
       <PlotAxis dimension="x" grid={xGridVisible} />
       <PlotAxis dimension="y" grid={yGridVisible} title="°C" />
-      <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'side', side: values.secondaryAxisSide }} title="mm" />
+      <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'edge', edge: values.secondaryAxisSide }} title="mm" />
       <PathMark
         encodings={{ order: 'day', position: { x: { field: 'day' }, y: { field: 'temperature' } } }}
         properties={{ stroke: 'darkorange', strokeWidth: values.temperatureLineWidth }}

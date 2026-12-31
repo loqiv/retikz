@@ -275,7 +275,7 @@ describe('范围 id/meta — 边界', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: 'k',
           },
@@ -506,7 +506,7 @@ describe('范围 id/元 — 交互', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: 'k',
           },
@@ -783,7 +783,6 @@ describe('多视图来源追溯与坐标视图元数据', () => {
         {
           id: 'rain',
           coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-          placement: { kind: 'overlay', target: 'temp' },
         },
       ],
     },
@@ -791,13 +790,13 @@ describe('多视图来源追溯与坐标视图元数据', () => {
       { type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } },
       {
         type: 'point',
-        coordinateView: 'rain',
+        viewId: 'rain',
         encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
       },
     ],
     guides: [
-      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
+      { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
+      { type: 'axis', dimension: 'y', viewId: 'rain', placement: { kind: 'edge', edge: 'right' } },
     ],
   };
 
@@ -852,16 +851,16 @@ describe('多视图来源追溯与坐标视图元数据', () => {
     marks: [
       {
         type: 'point',
-        coordinateView: 'temp',
+        viewId: 'temp',
         encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
       },
       {
         type: 'point',
-        coordinateView: 'rain',
+        viewId: 'rain',
         encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
       },
     ],
-    guides: [{ type: 'axis', dimension: 'x', coordinateView: 'rain', grid: true }],
+    guides: [{ type: 'axis', dimension: 'x', viewId: 'rain', grid: true }],
   };
 
   const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
@@ -880,19 +879,19 @@ describe('多视图来源追溯与坐标视图元数据', () => {
   const expandMultiView = (spec: unknown): IRScope =>
     expandOf(PlotSchema.parse(spec), { weather: weatherRows }, { ...opts, provenance: true, datumProvenance: true });
 
-  it('叠加视图的标记层元数据包含 coordinateView', () => {
+  it('叠加视图的标记层元数据包含 viewId', () => {
     const outer = expandMultiView(overlaySpec);
     const markLayers = allScopes(outer).filter(child => child.meta?.source === 'plot' && child.meta.layer === 'mark');
 
-    expect(markLayers.map(layer => layer.meta?.coordinateView)).toEqual(['temp', 'rain']);
+    expect(markLayers.map(layer => layer.meta?.viewId)).toEqual(['temp', 'rain']);
   });
 
-  it('分面数据元数据携带 coordinateView 与 facet 上下文', () => {
+  it('分面数据元数据携带 viewId 与 facet 上下文', () => {
     const outer = expandMultiView(facetSpec);
     const datum = allNodes(outer).find(node => node.meta?.transformedIndex === 0);
 
     expect(datum?.meta).toMatchObject({
-      coordinateView: 'region.panel._.north',
+      viewId: 'region.panel._.north',
       facet: { id: 'region', column: 'north' },
     });
   });
@@ -901,11 +900,11 @@ describe('多视图来源追溯与坐标视图元数据', () => {
     const outer = expandMultiView(trackSpec);
     const datum = allNodes(outer).find(node => node.meta?.markIndex === 1 && node.meta.transformedIndex === 0);
     const rainGridLayer = allScopes(outer).find(
-      layer => layer.meta?.source === 'plot' && layer.meta.layer === 'grid' && layer.meta.coordinateView === 'rain',
+      layer => layer.meta?.source === 'plot' && layer.meta.layer === 'grid' && layer.meta.viewId === 'rain',
     );
 
-    expect(datum?.meta).toMatchObject({ coordinateView: 'rain', arrangement: 'lanes', track: 'rain' });
-    expect(rainGridLayer?.meta).toMatchObject({ coordinateView: 'rain', arrangement: 'lanes', track: 'rain' });
+    expect(datum?.meta).toMatchObject({ viewId: 'rain', arrangement: 'lanes', track: 'rain' });
+    expect(rainGridLayer?.meta).toMatchObject({ viewId: 'rain', arrangement: 'lanes', track: 'rain' });
   });
 
   it('显式与匿名网格层按所属坐标视图或辅助线 ID 生成稳定 ID', () => {

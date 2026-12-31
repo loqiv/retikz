@@ -12,8 +12,6 @@
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
 | `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —       | —                                                                                    |
 | `contributeToDomain?` | `false \| true`                                                                                                                     | —       | —                                                                                    |
-| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                    |
-| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                    |
 | `encodings`           | `InputPlotPointMark['encodings']`                                                                                                   | —       | —                                                                                    |
 | `id?`                 | `string`                                                                                                                            | —       | —                                                                                    |
 | `lower?`              | `string \| { name: string; params?: Record<string, JsonValue> \| undefined; }`                                                      | —       | —                                                                                    |
@@ -26,35 +24,19 @@
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="coordinateView">
-
-<DocTab value="coordinateView" label="Members · Coordinate view">
-
-<ApiTable>
-
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `string` | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="facetId">
 
 <DocTab value="facetId" label="Members · Facet">
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `string` | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `string` | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -64,13 +46,29 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `string` | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `string` | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="viewId" label="Members · Coordinate view">
+
+<ApiTable>
+
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `string` | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -80,13 +78,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `string` | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `string` | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -96,13 +94,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `string` | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `string` | —       | —           |
 
 </ApiTable>
 
@@ -118,7 +116,7 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={145}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={128}>PointMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={132}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={115}>PointMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -138,6 +136,6 @@ export type IRPlotPointMark = ZodInput<typeof PointMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={99}>MarkNodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={118}>MarkNodeLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkNodeLabelSchema" />

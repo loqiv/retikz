@@ -72,7 +72,10 @@ export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart>
       [
         {
           kind: PointChartType.Regression,
-          plotMarks: resolveRegressionMarkGroup(slots.encodings, slots.properties, true),
+          plotMarks: resolveRegressionMarkGroup(slots.encodings, slots.properties, {
+            showPoints: true,
+            ...(context.palette === undefined ? {} : { palette: context.palette }),
+          }),
         },
       ],
       {

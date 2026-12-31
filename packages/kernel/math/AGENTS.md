@@ -10,6 +10,16 @@
 - **输入与输出**：接收 number、tuple 与 plain geometry data，输出 number、tuple、plain object、`null` 或空集合；不接收框架实例、IR 节点或 renderer context
 - **缺口流向**：能脱离绘图语义成立的纯几何下沉本包；涉及 Core IR、anchor、shape 或 layout 契约时进入 `@retikz/core`；涉及视觉映射进入领域包；涉及后端 API 进入 `@retikz/render`
 
+## 领域术语与包级命名
+
+| 术语                                                 | 含义与包内命名约束                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Position` / `Vector2`                               | 同为二维元组 `[x, y]`，位置点标注 `Position`、方向或位移标注 `Vector2`，分别归入 `point` 与 `vector2` 命名空间                             |
+| `AxisAlignedBounds` / `BoundsRect`                   | `AxisAlignedBounds` 为极值 `{ minX, minY, maxX, maxY }`，`BoundsRect` 为 `{ x, y, width, height }`，互转用 `boundsToRect` / `rectToBounds` |
+| `CenteredShape` / `CenteredBox`                      | 以中心 `[x, y]` 与旋转弧度 `rotate` 描述的局部几何体（含 `Ellipse`），不与左上角 `BoundsRect` 混用                                         |
+| `AffineMatrix`                                       | 与 SVG / Canvas 同序的 6 元二维仿射矩阵 `[a, b, c, d, e, f]`，`multiplyAffine(outer, inner)` 表示先 `inner` 后 `outer`                     |
+| `ContourCommand` / `ContourSegment` / `CurveSegment` | 依次为轮廓路径命令、解析轮廓段与参数化曲线段联合，度数参数按屏幕坐标系 `0° = +x`、`90° = +y` 且带 `Deg` 后缀                               |
+
 ## 硬约束
 
 - 运行时零依赖，不引入 `zod`、框架、DOM 或渲染后端。

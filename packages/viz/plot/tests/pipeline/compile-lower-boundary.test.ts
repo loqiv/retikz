@@ -220,8 +220,13 @@ describe('Plot compile / lower 分离边界与正向定位契约', () => {
     ]);
 
     // 基线闭合面积 catmullRom（top smooth + line + bottom smooth + cycle）
+    const areaSpec = buildSpec({ fill: '#336699' });
+    const areaPathMark = areaSpec.marks[0];
+    if (areaPathMark.type === 'path') {
+      areaPathMark.encodings.baseline = { y: { value: 0 } };
+    }
     const areaLowered = lowerPlotCandidate(
-      buildSpec({ closure: { kind: 'baseline', baseline: 0 }, fill: '#336699' }),
+      areaSpec,
       { d: rows },
       { layout: { width: 200, height: 100 }, textMeasurer: measureLabel },
     );

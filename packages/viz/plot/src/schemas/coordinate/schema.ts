@@ -2,20 +2,18 @@ import { JsonObjectSchema, JsonValueSchema, NonBlankStringSchema } from '@retikz
 import { discriminatedUnion, object, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { Cartesian1DSchema, Cartesian2DSchema } from './cartesian';
 import { BuiltinPlotCoordinate } from './constants';
-import { Cartesian1DSchema, Polar1DSchema } from './coordinate-1d';
 import {
-  Cartesian2DSchema,
+  Polar1DSchema,
   Polar2DCellProjectionOptionsSchema,
   Polar2DSchema,
   Polar2DSegmentProjectionOptionsSchema,
-} from './coordinate-2d';
-
-const BUILTIN_COORDINATE_TYPE_SET: ReadonlySet<string> = new Set(Object.values(BuiltinPlotCoordinate));
+} from './polar';
 
 /** 自定义坐标系开放配置 */
 export const CustomCoordinateSchema = object({
-  type: NonBlankStringSchema.refine(type => !BUILTIN_COORDINATE_TYPE_SET.has(type), {
+  type: NonBlankStringSchema.refine(type => Object.values(BuiltinPlotCoordinate).every(builtin => builtin !== type), {
     message: 'custom coordinate type must not collide with a built-in coordinate type',
   }).describe(
     'Discriminator: custom coordinate operation type; must be a non-blank, non-built-in identifier registered through options.definitions.coordinates',

@@ -25,7 +25,7 @@ export const ReferencePreview: FC<ReferencePreviewProps> = props => {
           encodings={{
             bounds: {
               x: { from: { value: referenceX(coordinate, 20, 'B') }, to: { value: referenceX(coordinate, 40, 'C') } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
           }}
           properties={{ fill: '#dbeafe' }}
@@ -33,8 +33,8 @@ export const ReferencePreview: FC<ReferencePreviewProps> = props => {
         <LinkMark
           contributeToDomain={false}
           encodings={{
-            from: { x: { edge: 'start' }, y: { value: threshold } },
-            to: { x: { edge: 'end' }, y: { value: threshold } },
+            from: { x: { fraction: 'start' }, y: { value: threshold } },
+            to: { x: { fraction: 'end' }, y: { value: threshold } },
           }}
           properties={{ stroke: '#dc2626', dashPattern: [4, 3] }}
         />

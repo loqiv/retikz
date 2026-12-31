@@ -433,14 +433,18 @@ export type InputPolar1DCoordinate = {
   startAngle: number;
   /** 角向终止角（度） */
   endAngle: number;
-  /** 角向 scale 是否连续 */
-  continuousAngle: boolean;
+  /** 固定半径边界与线段投影共用的已解析连接空间 */
+  interpolation: PolarInterpolation;
+  /** 固定半径 chord 边界使用的有序角向结构骨架，单位为度 */
+  angularSkeleton: ReadonlyArray<number>;
   /** angle 位置 scale */
   primary: PositionScale;
 };
 
-/** 创建一维极坐标运行时坐标帧；将单一 `x` 角色映射为角向并投影到固定半径圆周，不提供 `projectCell` */
+/** 创建一维极坐标运行时坐标帧；将单一 `x` 角色映射为角向并投影到固定半径圆周或直弦多边形，不提供 `projectCell` */
 export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DCoordinateFrame => {
+  const preparedSkeleton = preparePolarSkeleton(input);
+
   const projectPolar = (thetaDeg: number, radius: number): Position | null =>
     polarPoint(input.center, thetaDeg, radius);
 
@@ -449,9 +453,15 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
     return Number.isFinite(theta) ? [theta] : null;
   };
 
+  const projectForInterpolation = (thetaDeg: number, interpolation: PolarInterpolation): Position | null =>
+    interpolation === PolarInterpolation.Chord && input.primary.step > 0
+      ? (projectPolarChord(input, thetaDeg, input.radius, preparedSkeleton) ?? projectPolar(thetaDeg, input.radius))
+      : projectPolar(thetaDeg, input.radius);
+
   const projectPoint = (mappedValues: ReadonlyArray<number>): Position | null =>
-    projectPolar(mappedValues[0], input.radius);
+    projectForInterpolation(mappedValues[0], input.interpolation);
   const cyclicAngle = isClosedPolarSweep(input.startAngle, input.endAngle);
+  const isDiscreteChord = input.interpolation === PolarInterpolation.Chord && input.primary.step > 0;
 
   return {
     type: BuiltinPlotCoordinate.Polar1D,
@@ -460,44 +470,73 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
       x: {
         scale: input.primary,
         cyclic: cyclicAngle,
-        tangentAt: mappedValues => {
-          if (!Number.isFinite(mappedValues[0]) || Math.abs(input.radius) <= DEFAULT_EPSILON) return null;
-          const radians = mappedValues[0] * DEG_TO_RAD;
-          return [-input.radius * Math.sin(radians), input.radius * Math.cos(radians)];
-        },
+        tangentAt: mappedValues => polarTangentAt(input, 'x', [mappedValues[0], input.radius], preparedSkeleton),
         boundaryNormalAt: mappedValues => {
-          if (!Number.isFinite(mappedValues[0])) return null;
-          const radians = mappedValues[0] * DEG_TO_RAD;
+          const theta = mappedValues[0];
+          if (!Number.isFinite(theta)) return null;
+          if (isDiscreteChord) {
+            const segment = polarChordSegmentOf(input.startAngle, theta, preparedSkeleton);
+            if (segment !== null) return polarChordTangent(input.center, segment);
+          }
+          const radians = theta * DEG_TO_RAD;
           return [-Math.sin(radians), Math.cos(radians)];
         },
-        screenExtentToRoleUnits: (_mappedValues, screenExtent) =>
-          input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI,
+        screenExtentToRoleUnits: (mappedValues, screenExtent) => {
+          if (isDiscreteChord) {
+            const chordExtent = polarChordGlyphExtentInRoleUnits(
+              input,
+              'x',
+              [mappedValues[0], input.radius],
+              screenExtent,
+              preparedSkeleton,
+            );
+            if (chordExtent !== null) return chordExtent;
+          }
+          return input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI;
+        },
       },
     },
     center: input.center,
     radius: input.radius,
     startAngle: input.startAngle,
     endAngle: input.endAngle,
-    continuousAngle: input.continuousAngle,
+    interpolation: input.interpolation,
+    angularSkeleton: input.angularSkeleton,
     projectPolar,
     mapRoles,
     projectPoint,
-    projectSegment: ({ from, to }) => {
+    projectSegment: ({ from, to }, options) => {
       const [theta0] = from;
       const [theta1] = to;
       if (!isFiniteNumber(theta0) || !isFiniteNumber(theta1)) return null;
-      if (input.continuousAngle && input.radius > DEFAULT_EPSILON && Math.abs(theta1 - theta0) > DEFAULT_EPSILON) {
+      const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
+      if (
+        interpolation === PolarInterpolation.Polar &&
+        input.radius > DEFAULT_EPSILON &&
+        Math.abs(theta1 - theta0) > DEFAULT_EPSILON
+      ) {
         return emitPolarArcSegmentCommands(input.center, input.radius, theta0, theta1);
       }
 
-      const angles = polarSegmentAngles(
-        input.primary.domain.map(value => input.primary.map(value)),
-        theta0,
-        theta1,
-      );
+      if (Math.abs(theta1 - theta0) <= DEFAULT_EPSILON) {
+        const start = projectForInterpolation(theta0, interpolation);
+        const end = projectForInterpolation(theta1, interpolation);
+        return start && end
+          ? [
+              { kind: 'move', to: start },
+              { kind: 'line', to: end },
+            ]
+          : null;
+      }
+
+      const skeleton =
+        input.angularSkeleton.length > 0
+          ? input.angularSkeleton
+          : input.primary.domain.map(value => input.primary.map(value));
+      const angles = polarSegmentAngles(skeleton, theta0, theta1);
       const points: Array<Position> = [];
       for (const angle of angles) {
-        const projected = projectPoint([angle]);
+        const projected = projectForInterpolation(angle, PolarInterpolation.Chord);
         if (projected === null) return null;
         points.push(projected);
       }

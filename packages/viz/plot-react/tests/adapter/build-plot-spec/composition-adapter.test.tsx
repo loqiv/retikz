@@ -15,23 +15,16 @@ describe('buildPlotIR 组成适配器表面', () => {
       {
         id: 'rain',
         coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-        placement: { kind: 'overlay', target: 'temp' },
       },
     ],
   };
 
-  it('通过 schema 传递组合 coordinateView 和轴放置', () => {
+  it('通过 schema 传递组合 viewId 和轴放置', () => {
     const spec = buildPlotIR(
       <>
-        <PointMark
-          coordinateView="temp"
-          encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }}
-        />
-        <IntervalMark
-          coordinateView="rain"
-          encodings={{ position: { x: { field: 'day' }, y: { field: 'rainfall' } } }}
-        />
-        <PlotAxis coordinateView="rain" dimension="y" placement={{ kind: 'side', side: 'right' }} title="Rainfall" />
+        <PointMark viewId="temp" encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }} />
+        <IntervalMark viewId="rain" encodings={{ position: { x: { field: 'day' }, y: { field: 'rainfall' } } }} />
+        <PlotAxis viewId="rain" dimension="y" placement={{ kind: 'edge', edge: 'right' }} title="Rainfall" />
       </>,
       'weather',
       { view },
@@ -39,12 +32,12 @@ describe('buildPlotIR 组成适配器表面', () => {
 
     expect(spec.coordinate).toBeUndefined();
     expect(spec.view).toEqual(view);
-    expect(spec.marks[0]).toMatchObject({ type: 'point', coordinateView: 'temp' });
-    expect(spec.marks[1]).toMatchObject({ type: 'interval', coordinateView: 'rain' });
+    expect(spec.marks[0]).toMatchObject({ type: 'point', viewId: 'temp' });
+    expect(spec.marks[1]).toMatchObject({ type: 'interval', viewId: 'rain' });
     expect(spec.guides?.[0]).toMatchObject({
       type: 'axis',
-      coordinateView: 'rain',
-      placement: { kind: 'side', side: 'right' },
+      viewId: 'rain',
+      placement: { kind: 'edge', edge: 'right' },
       title: 'Rainfall',
     });
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -53,12 +46,9 @@ describe('buildPlotIR 组成适配器表面', () => {
   it('通过 schema 传递轴网格目标选择器', () => {
     const spec = buildPlotIR(
       <>
-        <PointMark
-          coordinateView="temp"
-          encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }}
-        />
+        <PointMark viewId="temp" encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }} />
         <PlotAxis
-          coordinateView="temp"
+          viewId="temp"
           dimension="y"
           grid={{
             applyTo: AxisGridApplyTo.Selected,
@@ -97,7 +87,6 @@ describe('buildPlotIR 组成适配器表面', () => {
             {
               id: 'rain',
               coordinate: { type: 'cartesian2D' },
-              placement: { kind: 'overlay', target: 'temp' },
             },
           ],
         },
@@ -116,7 +105,7 @@ describe('buildPlotIR 组成适配器表面', () => {
       <>
         <PlotScale dimension="x" type="linear" />
         <PlotScale dimension="y" type="linear" />
-        <PointMark coordinateView="events" encodings={{ position: { x: { field: 'week' }, y: { field: 'count' } } }} />
+        <PointMark viewId="events" encodings={{ position: { x: { field: 'week' }, y: { field: 'count' } } }} />
       </>,
       'ops',
       {

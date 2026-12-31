@@ -101,16 +101,20 @@ const lowerPlotOptionsOf = (
 /** 将 React spec 入口的显式展示覆盖装配到 Plot Source IR */
 const applyPlotPropsToSpec = (
   spec: IRPlot,
-  props: Pick<IRPlot, 'width' | 'height' | 'defaultPlot' | 'plotRules' | 'dataExecution'>,
+  props: Pick<IRPlot, 'width' | 'height' | 'padding' | 'axisGap' | 'defaultPlot' | 'plotRules' | 'dataExecution'>,
 ): IRPlot => {
   if (spec.dataExecution !== undefined && props.dataExecution !== undefined)
     throw new RetikzPlotReactError('Plot dataExecution is declared in both spec and root props');
 
   const width = spec.width === undefined && props.width !== undefined ? props.width : undefined;
   const height = spec.height === undefined && props.height !== undefined ? props.height : undefined;
+  const padding = spec.padding === undefined && props.padding !== undefined ? props.padding : undefined;
+  const axisGap = spec.axisGap === undefined && props.axisGap !== undefined ? props.axisGap : undefined;
   if (
     width === undefined &&
     height === undefined &&
+    padding === undefined &&
+    axisGap === undefined &&
     props.defaultPlot === undefined &&
     props.plotRules === undefined &&
     props.dataExecution === undefined
@@ -122,6 +126,8 @@ const applyPlotPropsToSpec = (
     ...spec,
     ...(width === undefined ? {} : { width }),
     ...(height === undefined ? {} : { height }),
+    ...(padding === undefined ? {} : { padding }),
+    ...(axisGap === undefined ? {} : { axisGap }),
     ...(props.defaultPlot === undefined ? {} : { defaultPlot: props.defaultPlot }),
     ...(props.plotRules === undefined ? {} : { plotRules: props.plotRules }),
     ...(props.dataExecution === undefined ? {} : { dataExecution: props.dataExecution }),
@@ -164,6 +170,8 @@ export const resolvePlotAuthoring = (
       id: props.id,
       width: props.width,
       height: props.height,
+      padding: props.padding,
+      axisGap: props.axisGap,
       coordinate: props.coordinate,
       view: props.view,
       model: props.model,

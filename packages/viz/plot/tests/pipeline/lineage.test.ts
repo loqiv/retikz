@@ -400,11 +400,11 @@ describe('绘制血缘运行时间', () => {
     const spec = PlotSchema.parse({
       ...base,
       view: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate })) },
-      marks: [base.marks[0], { ...base.marks[0], id: 'other', coordinateView: 'b' }],
+      marks: [base.marks[0], { ...base.marks[0], id: 'other', viewId: 'b' }],
     });
     const locator = createPlotLineageLocator(spec, datasets, { environment: {}, lineage: { locatorAnchors: true } });
-    const hit = locator.datum(0, { coordinateView: 'b' });
-    expect(hit?.anchor.meta.coordinateView).toBe('b');
+    const hit = locator.datum(0, { viewId: 'b' });
+    expect(hit?.anchor.meta.viewId).toBe('b');
     expect(locator.resolve(hit?.lineage.locatorAnchor?.address ?? '')?.anchor).toEqual(hit?.anchor);
   });
 

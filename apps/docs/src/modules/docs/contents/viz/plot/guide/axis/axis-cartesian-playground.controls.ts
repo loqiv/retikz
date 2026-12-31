@@ -85,25 +85,17 @@ const createControls = (lang: Lang) => {
         controls: [
           {
             kind: 'select',
-            id: 'rotation',
-            label: text.rotation,
+            id: 'avoidMode',
+            label: text.avoidStrategy,
             defaultValue: 'auto',
             options: [
-              { value: 'auto', label: text.automatic },
-              { value: '0', label: text.value0 },
-              { value: '-45', label: text.value45 },
-              { value: '-90', label: text.value90 },
-            ],
-          },
-          {
-            kind: 'select',
-            id: 'hideStrategy',
-            label: text.overlapHandling,
-            defaultValue: 'none',
-            options: [
-              { value: 'none', label: text.keepAll },
-              { value: 'greedy', label: text.greedyHiding },
-              { value: 'parity', label: text.parityHiding },
+              { value: 'auto', label: text.avoidAuto },
+              { value: 'stagger', label: text.avoidStagger },
+              { value: 'ellipsis', label: text.avoidEllipsis },
+              { value: 'wrap', label: text.avoidWrap },
+              { value: 'hide-greedy', label: text.greedyHiding },
+              { value: 'hide-parity', label: text.parityHiding },
+              { value: 'none', label: text.avoidNone },
             ],
           },
           {
@@ -122,43 +114,7 @@ const createControls = (lang: Lang) => {
       {
         label: text.originAndEndpoints,
         visibleWhen: { controlId: 'scene', oneOf: ['continuous-origin'] },
-        controls: [
-          {
-            kind: 'select',
-            id: 'crossingLabel',
-            label: text.originLabel,
-            defaultValue: 'corner',
-            options: [
-              { value: 'show', label: text.showBesideAxis },
-              { value: 'hide', label: text.hide2 },
-              { value: 'corner', label: text.moveToCorner },
-            ],
-          },
-          {
-            kind: 'select',
-            id: 'corner',
-            label: text.corner,
-            defaultValue: 'bottom-left',
-            visibleWhen: { controlId: 'crossingLabel', oneOf: ['corner'] },
-            options: [
-              { value: 'top-left', label: text.topLeft },
-              { value: 'top-right', label: text.topRight },
-              { value: 'bottom-left', label: text.bottomLeft },
-              { value: 'bottom-right', label: text.bottomRight },
-            ],
-          },
-          { kind: 'switch', id: 'showArrow', label: text.showPositiveArrow, defaultValue: true },
-          {
-            kind: 'range',
-            id: 'endpointDistance',
-            label: text.tickAvoidanceDistance,
-            defaultValue: 12,
-            min: 0,
-            max: 36,
-            step: 2,
-            visibleWhen: { controlId: 'showArrow', oneOf: [true] },
-          },
-        ],
+        controls: [{ kind: 'switch', id: 'showArrow', label: text.showPositiveArrow, defaultValue: true }],
       },
     ],
   });
@@ -175,19 +131,15 @@ export const createPreviewControlContract = (lang: Lang) =>
       gridStep: '10',
       includeDomain: false,
       showMinor: true,
-      rotation: 'auto',
-      hideStrategy: 'none',
+      avoidMode: 'auto',
       overflow: 'flush',
-      crossingLabel: 'corner',
-      corner: 'bottom-left',
       showArrow: true,
-      endpointDistance: 12,
     },
     presets: [
       {
         id: 'categoricalHorizontal',
         label: controlLabels[lang].categoricalHorizontal,
-        values: { scene: 'categorical', rotation: '0', hideStrategy: 'none', overflow: 'flush' },
+        values: { scene: 'categorical', avoidMode: 'none', overflow: 'flush' },
       },
     ],
     relatedApis: [
@@ -198,8 +150,6 @@ export const createPreviewControlContract = (lang: Lang) =>
       'PlotAxis.grid.minor',
       'PlotAxis.tickLabels.layout',
       'PlotAxis.placement',
-      'PlotAxis.crossing',
       'PlotAxis.line.arrow',
-      'PlotAxis.ticks.endpoint',
     ],
   }) satisfies PreviewControlContract;

@@ -12,6 +12,16 @@
 
 新增或改变图形能力前，先按 [`core-drawing-complete.md`](../_notes/architecture/core-drawing-complete.md) 确认 Drawing Complete 的能力面、主责 / 协作包和端到端闭环。
 
+## 领域术语与包级命名
+
+| 术语                                           | 含义与包内命名约束                                                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Scene` / `ScenePrimitive` / `SceneResources`  | 后端中立输出契约，图元仅限 `Rect` / `Ellipse` / `Text` / `Path` / `Group`，资源按 `paints` 与 `clips` 分表                   |
+| `Composite`                                    | 以 `namespace + type` 唯一标识的跨领域复合组件，按 `prepare` / `layout` / `compose` 三阶段编译并可产出领域 artifact          |
+| `Anchor` / `Side` / `Boundary`                 | `Anchor` 为标准方位锚点，`Side` 为四向边，`Boundary` 为节点对外连线表面（区别于绘制外观 `Shape`）                            |
+| `CoreProviderKey` / `CoreProviderContribution` | Core 提供者依赖图的唯一键（按能力名或 `namespace + type`）及 `roots` + `providers` 贡献载荷                                  |
+| `CompileOccurrenceLocator` / `TexLowerer`      | 前者以 `sourcePath + expansionPath` 定位单次编译展开实例，后者为注入 Core 的同步公式降解契约（产出 plain data `LoweredTex`） |
+
 ## 硬约束
 
 - 不准 import `react` / `react-dom`；React 内容属于 `@retikz/react`。

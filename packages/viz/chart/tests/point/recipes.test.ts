@@ -3,11 +3,11 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { defineScale } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark, IRPlotScaleOperation } from '@retikz/plot';
-import { PathMarkSchema, PositionScaleContinuity, lowerPlotWithLineage } from '@retikz/plot';
+import { PathMarkSchema, PositionScaleContinuity, definePlotTheme, lowerPlotWithLineage } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import { prepareChartData } from '../../src';
+import { defineChartTheme, prepareChartData } from '../../src';
 import type {
   ChartEncodingRegistries,
   ChartRecipeDefinition,
@@ -1031,11 +1031,10 @@ describe('点 Chart 配方定义', () => {
       registries: rangedDotRegistries,
     });
 
-    expect(result.plot.marks).toEqual([
-      expect.objectContaining({ type: 'link', defaultColorGroup: '__chart.default-color.0' }),
-      expect.objectContaining({ type: 'point', defaultColorGroup: '__chart.default-color.0' }),
-      expect.objectContaining({ type: 'point', defaultColorGroup: '__chart.default-color.0' }),
-    ]);
+    expect(result.plot.marks.map(mark => mark.type)).toEqual(['link', 'point', 'point']);
+    expect(
+      result.plot.marks.every(mark => mark.properties?.stroke === undefined && mark.properties?.fill === undefined),
+    ).toBe(true);
     expect(JSON.stringify(result.plot.marks)).not.toContain('currentColor');
   });
 
@@ -1278,7 +1277,7 @@ describe('点 Chart 配方定义', () => {
     expect(result.scaffold.transform).toBeUndefined();
   });
 
-  it('回归将不同的默认调色板组分配给未分组的观察值和趋势', () => {
+  it('回归在未分组时由 Plot 为观察点提供默认首色并为趋势线写入有效调色板第二色', () => {
     const source = RegressionChartSchema.parse({
       namespace: 'chart',
       type: 'point',
@@ -1291,13 +1290,98 @@ describe('点 Chart 配方定义', () => {
       chartThemeDefinitions: [],
       registries: regressionRegistries,
     });
+    const [point, path] = result.plot.marks;
 
     expect(result.plot.marks).toHaveLength(2);
-    expect(result.plot.marks.map(mark => mark.defaultColorGroup)).toEqual([
-      '__chart.default-color.0.observation',
-      '__chart.default-color.0.trend',
-    ]);
+    expect(point.properties?.fill).toBeUndefined();
+    expect(point.properties?.color).toBeUndefined();
+    expect(path.properties?.stroke).toBe(DEFAULT_CANONICAL_THEME.tokens.palette.categorical[1]);
     expect(JSON.stringify(result.plot.marks)).not.toContain('currentColor');
+
+    const chartTheme = defineChartTheme({
+      name: 'custom-regression',
+      resolve: () => ({ defaultPlot: { palette: { categorical: ['#333333', '#444444'] } } }),
+    });
+    const plotTheme = definePlotTheme({
+      name: 'custom-regression',
+      resolve: () => ({ defaults: { palette: { categorical: ['#555555', '#666666'] } } }),
+    });
+    const themedRegistries = resolveChartProviderRegistry([
+      {
+        family: 'point',
+        recipe: regressionChartDefinition,
+        chartThemeDefinitions: [chartTheme],
+        runtimeDefinitions: { plotThemeDefinitions: [plotTheme] },
+      },
+    ]).registries;
+
+    // PlotThemeDefinition 覆盖 Core 默认色板
+    const fromPlotTheme = resolveChartContent(source, {
+      theme: { ...DEFAULT_CANONICAL_THEME, name: 'custom-regression' },
+      recipe: regressionChartDefinition,
+      chartThemeDefinitions: [],
+      registries: themedRegistries,
+    });
+    expect(fromPlotTheme.plot.marks[1]?.properties?.stroke).toBe('#666666');
+
+    // ChartTheme defaultPlot 覆盖 PlotThemeDefinition 与 Core 色板
+    const fromChartTheme = resolveChartContent(source, {
+      theme: { ...DEFAULT_CANONICAL_THEME, name: 'custom-regression' },
+      recipe: regressionChartDefinition,
+      chartThemeDefinitions: [chartTheme],
+      registries: themedRegistries,
+    });
+    expect(fromChartTheme.plot.marks[1]?.properties?.stroke).toBe('#444444');
+
+    // plotExtension.defaultPlot 覆盖 ChartTheme defaultPlot
+    const overridden = resolveChartContent(
+      RegressionChartSchema.parse({
+        namespace: 'chart',
+        type: 'point',
+        data: { reference: 'rows' },
+        recipe: { chartType: 'regression', encodings: { x: 'x', y: 'y' } },
+        plotExtension: { defaultPlot: { palette: { categorical: ['#111111', '#222222'] } } },
+      }),
+      {
+        theme: { ...DEFAULT_CANONICAL_THEME, name: 'custom-regression' },
+        recipe: regressionChartDefinition,
+        chartThemeDefinitions: [chartTheme],
+        registries: themedRegistries,
+      },
+    );
+    expect(overridden.plot.marks[1]?.properties?.stroke).toBe('#222222');
+
+    // 无 series 下 extraMethods 继承默认第二色，显式 trend.stroke 覆盖默认第二色
+    const multiTrend = resolveChartContent(
+      RegressionChartSchema.parse({
+        namespace: 'chart',
+        type: 'point',
+        data: { reference: 'rows' },
+        recipe: {
+          chartType: 'regression',
+          encodings: { x: 'x', y: 'y' },
+          properties: {
+            extraMethods: [
+              { method: { kind: 'quadratic' } },
+              { method: { kind: 'polynomial', order: 3 }, trend: { stroke: '#ef4444' } },
+            ],
+          },
+        },
+        plotExtension: { defaultPlot: { palette: { categorical: ['#111111', '#222222'] } } },
+      }),
+      {
+        theme: DEFAULT_CANONICAL_THEME,
+        recipe: regressionChartDefinition,
+        chartThemeDefinitions: [],
+        registries: regressionRegistries,
+      },
+    );
+    expect(multiTrend.plot.marks.map(mark => mark.properties?.stroke)).toEqual([
+      undefined,
+      '#222222',
+      '#222222',
+      '#ef4444',
+    ]);
   });
 
   it('回归系列保留观察和趋势的一个共享的字段颜色标识', () => {
@@ -1315,19 +1399,16 @@ describe('点 Chart 配方定义', () => {
     });
     const [point, path] = result.plot.marks;
 
-    expect(result.plot.marks.map(mark => mark.defaultColorGroup)).toEqual([
-      '__chart.default-color.0',
-      '__chart.default-color.0',
-    ]);
     expect(point).toMatchObject({
       encodings: { color: { field: 'species', scale: '__chart.regression.scale.series' } },
     });
     expect(path).toMatchObject({
       encodings: { stroke: { field: 'species', scale: '__chart.regression.scale.series' } },
     });
+    expect(path.properties?.stroke).toBeUndefined();
   });
 
-  it('连接散点图分配一个默认颜色组，没有恒定的颜色回退', () => {
+  it('连接散点图默认不写入常量颜色回退，共享 Plot 默认首色', () => {
     const source = ConnectedScatterChartSchema.parse({
       namespace: 'chart',
       type: 'point',
@@ -1344,11 +1425,10 @@ describe('点 Chart 配方定义', () => {
       registries: connectedScatterRegistries,
     });
 
-    expect(result.plot.marks).toHaveLength(2);
-    expect(result.plot.marks.map(mark => mark.defaultColorGroup)).toEqual([
-      '__chart.default-color.0',
-      '__chart.default-color.0',
-    ]);
+    expect(result.plot.marks.map(mark => mark.type)).toEqual(['path', 'point']);
+    expect(
+      result.plot.marks.every(mark => mark.properties?.stroke === undefined && mark.properties?.fill === undefined),
+    ).toBe(true);
     expect(JSON.stringify(result.plot.marks)).not.toContain('currentColor');
   });
 

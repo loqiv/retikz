@@ -14,8 +14,6 @@
 | `angle?`              | `string`                                                                                                                            | —       | Pie or ring share field expanded into cumulative intervals                           |
 | `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                                                                                           | —       | Arrangement of multiple series                                                       |
 | `contributeToDomain?` | `false \| true`                                                                                                                     | —       | —                                                                                    |
-| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                    |
-| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                    |
 | `direction?`          | `'vertical' \| 'horizontal'`                                                                                                        | —       | Bar direction                                                                        |
 | `encodings?`          | `InputPlotIntervalMark['encodings']`                                                                                                | —       | —                                                                                    |
 | `group?`              | `string`                                                                                                                            | —       | Grouping field used by the arrangement                                               |
@@ -36,35 +34,19 @@
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="coordinateView">
-
-<DocTab value="coordinateView" label="Members · Coordinate view">
-
-<ApiTable>
-
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `string` | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="facetId">
 
 <DocTab value="facetId" label="Members · Facet">
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `string` | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `string` | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -74,13 +56,29 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `string` | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `string` | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="viewId" label="Members · Coordinate view">
+
+<ApiTable>
+
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `string` | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -90,13 +88,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `string` | —       | —           |
-| `yAxisId?`        | `never`  | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `string` | —       | —           |
+| `yAxisId?` | `never`  | —       | —           |
 
 </ApiTable>
 
@@ -106,13 +104,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member            | Type     | Default | Description |
-| ----------------- | -------- | ------- | ----------- |
-| `coordinateView?` | `never`  | —       | —           |
-| `facetId?`        | `never`  | —       | —           |
-| `trackId?`        | `never`  | —       | —           |
-| `xAxisId?`        | `never`  | —       | —           |
-| `yAxisId?`        | `string` | —       | —           |
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `facetId?` | `never`  | —       | —           |
+| `trackId?` | `never`  | —       | —           |
+| `viewId?`  | `never`  | —       | —           |
+| `xAxisId?` | `never`  | —       | —           |
+| `yAxisId?` | `string` | —       | —           |
 
 </ApiTable>
 
@@ -128,7 +126,7 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={85}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={74}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={77}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={66}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -148,7 +146,7 @@ export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={46}>IntervalBoundEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={36}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="IntervalBoundEncodingSchema" />
 

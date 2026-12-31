@@ -44,7 +44,7 @@ type InputGuideLayerId = Readonly<{
   guideId?: string;
   layer: 'axis' | 'grid';
   dimension: string;
-  coordinateView?: string;
+  viewId?: string;
 }>;
 
 /** 将 series 或 datum 值转为可序列化为 JSON 的标量 */
@@ -119,8 +119,8 @@ export const formatGuideLayerId = (plotId: string | undefined, input: InputGuide
   if (input.guideId !== undefined) {
     return input.layer === 'axis' ? `${plotId}.${input.guideId}` : `${plotId}.${input.guideId}.grid`;
   }
-  if (input.coordinateView !== undefined) {
-    return `${plotId}.view.${formatIdentifierSlug(input.coordinateView)}.${input.layer}.${input.dimension}`;
+  if (input.viewId !== undefined) {
+    return `${plotId}.view.${formatIdentifierSlug(input.viewId)}.${input.layer}.${input.dimension}`;
   }
 
   return `${plotId}.${input.layer}.${input.dimension}`;

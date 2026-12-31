@@ -52,8 +52,6 @@ export type CoordinateResolveContext = {
   height: number;
   /** guide / label 使用的基础字号 */
   fontSize: number;
-  /** guide title / composition label 固定间距 */
-  labelGap?: number;
   /** 用户传入的边距覆盖 */
   margin?: Partial<BoundsInsets>;
   /** legend 预留区域，由 pipeline 在 layout 协调阶段计算 */

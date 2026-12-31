@@ -171,7 +171,7 @@ export const previewControlContract = {
   },
   relatedApis: [
     'Plot.coordinate',
-    'PlotScaffold.spacing',
+    'PlotScaffold.gap',
     'PlotAxis.grid',
     'PathMark.strokeWidth',
     'PointMark.size',

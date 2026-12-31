@@ -394,7 +394,7 @@ describe('Plot 全范围数据准备', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'v1',
+          viewId: 'v1',
           transforms: [{ operation: { kind: 'tag-exec', params: { field: 'x' } } }],
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },

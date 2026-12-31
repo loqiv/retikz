@@ -17,12 +17,8 @@ export type LineClosurePreviewValues = {
 export const LineClosurePreview = (values: LineClosurePreviewValues) => {
   const coordinate = values.coordinate;
   const mode = values.mode;
-  const closure =
-    mode === 'baseline'
-      ? { kind: 'baseline' as const, baseline: values.baseline }
-      : mode === 'cycle'
-        ? { kind: 'cycle' as const }
-        : undefined;
+  const baseline = mode === 'baseline' ? { y: { value: values.baseline } } : undefined;
+  const isCycle = mode === 'cycle';
 
   return (
     <Plot rows={closureTrend} width={400} height={280} coordinate={coordinate === 'polar2D' ? 'polar2D' : undefined}>
@@ -37,12 +33,15 @@ export const LineClosurePreview = (values: LineClosurePreviewValues) => {
         }}
       />
       <PathMark
-        encodings={{ order: 'order', position: { x: { field: 'month' }, y: { field: 'value' } } }}
+        encodings={{
+          order: 'order',
+          position: { x: { field: 'month' }, y: { field: 'value' } },
+          baseline,
+        }}
         properties={{
           lineJoin: 'round',
-          closure,
-          closed: coordinate === 'polar2D' && closure?.kind !== 'cycle' ? values.closed : undefined,
-          fill: closure === undefined ? 'none' : `rgba(56, 189, 248, ${values.fillOpacity})`,
+          closed: isCycle ? true : coordinate === 'polar2D' ? values.closed : undefined,
+          fill: mode === 'open' ? 'none' : `rgba(56, 189, 248, ${values.fillOpacity})`,
           stroke: '#0284c7',
           strokeWidth: 3,
         }}

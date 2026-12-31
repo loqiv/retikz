@@ -143,7 +143,7 @@ export declare const normalizeDegrees: (degrees: number) => number;
 
 ## 轮廓与圆角
 
-#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={23}>ArcSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={16}>ArcSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -181,7 +181,7 @@ export type ArcSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={42}>ContourCommand</ApiSourceLink>
+#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={35}>ContourCommand</ApiSourceLink>
 
 <DocTabs defaultValue="move">
 
@@ -269,7 +269,7 @@ export type ContourCommand =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={32}>ContourSegment</ApiSourceLink>
 
 <DocTabs defaultValue="arc">
 
@@ -314,7 +314,7 @@ export type ContourSegment = LineCurveSegment | ArcSegment;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={75}>FilletSolution</ApiSourceLink>
+#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={68}>FilletSolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -356,7 +356,7 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={583}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={172}>buildContourCommands</ApiSourceLink>
 
 `fillets` 为空时直接输出原轮廓；非空时须与同一 `segments` 和 `closed` 配对（由 `solveContourFillets` 生成），逐段裁剪并在未夹零的接缝处插入圆角弧
 
@@ -391,7 +391,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={642}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={227}>intersectContourRay</ApiSourceLink>
 
 射线方向为 `toward - rayOrigin`；`fillets` 为空时直接与原轮廓求交，非空时与圆角裁剪后的有效段及圆角弧求交，返回沿射线最近的正向交点
 
@@ -428,7 +428,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={546}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={136}>solveContourFillets</ApiSourceLink>
 
 返回数组与接缝一一对应：下标 `i` 对应第 `i` 段终点与下一段起点之间的接缝。相邻段空间不足时会自动夹紧半径（极端情况标记 `isClampedToZero: true` 保留尖角）。当 `closed` 为 `false` 时，末位补充 `isClampedToZero: true` 占位，使返回长度恒等于 `segments.length`，便于直接传给 `buildContourCommands` 与 `intersectContourRay`
 
@@ -509,7 +509,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={527}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={117}>verticesToSegments</ApiSourceLink>
 
 空数组返回空数组；单顶点产生自连接线段，双顶点产生方向相反的两段。保留输入绕向与重复顶点，线段端点直接复用输入坐标引用
 
@@ -1874,7 +1874,7 @@ export const intersect = { lineLine, lineCircle, circleCircle, segmentSegment };
 
 ## 曲线与采样
 
-#### <ApiSourceLink label={"CircularArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={56}>CircularArcCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CircularArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={74}>CircularArcCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1912,7 +1912,7 @@ export type CircularArcCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CubicBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={32}>CubicBezierCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CubicBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={50}>CubicBezierCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1948,7 +1948,7 @@ export type CubicBezierCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CubicSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={46}>CubicSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CubicSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={64}>CubicSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1980,7 +1980,7 @@ export type CubicSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={111}>CurveApproximationOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={129}>CurveApproximationOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2002,6 +2002,55 @@ export type CubicSegment = {
 export type CurveApproximationOptions = {
   sampleCount?: number;
 };
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CurveInterpolation"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={6}>CurveInterpolation</ApiSourceLink>
+
+```ts
+export const CurveInterpolation = {
+  Linear: 'linear',
+  Step: 'step',
+  StepBefore: 'stepBefore',
+  StepAfter: 'stepAfter',
+  Basis: 'basis',
+  Cardinal: 'cardinal',
+  CatmullRom: 'catmullRom',
+  MonotoneX: 'monotoneX',
+  MonotoneY: 'monotoneY',
+  Natural: 'natural',
+} as const;
+
+export type CurveInterpolation = (typeof CurveInterpolation)[keyof typeof CurveInterpolation];
+```
+
+#### <ApiSourceLink label={"CurveInterpolationOptions"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={52}>CurveInterpolationOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                | 类型      | 默认值  | 说明                                                                                                                                      |
+| ------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly closed?`  | `boolean` | `false` | 是否将末点回连至首点形成闭合曲线                                                                                                          |
+| `readonly tension?` | `number`  | —       | 张力系数；`catmullRom` 默认 `1`（切线倍率，`0` 退化为折线），`cardinal` 默认 `0`（`k = (1 - tension) / 6`，`1` 退化为折线）；其余模式忽略 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type CurveInterpolationOptions = Readonly<{
+  closed?: boolean;
+  tension?: number;
+}>;
 ```
 
 </DocTab>
@@ -2094,7 +2143,7 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={120}>CurveParameterAtDistanceOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={138}>CurveParameterAtDistanceOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2125,7 +2174,7 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={95}>CurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={113}>CurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="arc">
 
@@ -2225,7 +2274,7 @@ export type CurveSegment =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveSegmentSample"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={103}>CurveSegmentSample</ApiSourceLink>
+#### <ApiSourceLink label={"CurveSegmentSample"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={121}>CurveSegmentSample</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2255,7 +2304,7 @@ export type CurveSegmentSample = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"EllipseArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={72}>EllipseArcCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"EllipseArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={90}>EllipseArcCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2297,7 +2346,56 @@ export type EllipseArcCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LineCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={10}>LineCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"InterpolatedCurveStep"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={39}>InterpolatedCurveStep</ApiSourceLink>
+
+<DocTabs defaultValue="line">
+
+<DocTab value="line" label="属性 · 直线段">
+
+<ApiTable>
+
+| 成员   | 类型       | 默认值 | 说明           |
+| ------ | ---------- | ------ | -------------- |
+| `kind` | `'line'`   | —      | 直线段类型标识 |
+| `to`   | `Position` | —      | 直线终点       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="cubic" label="属性 · 三次贝塞尔段">
+
+<ApiTable>
+
+| 成员       | 类型       | 默认值 | 说明                 |
+| ---------- | ---------- | ------ | -------------------- |
+| `control1` | `Position` | —      | 第一个控制点         |
+| `control2` | `Position` | —      | 第二个控制点         |
+| `kind`     | `'cubic'`  | —      | 三次贝塞尔段类型标识 |
+| `to`       | `Position` | —      | 终点                 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type InterpolatedCurveStep =
+  | {
+      kind: 'line';
+      to: Position;
+    }
+  | ({
+      kind: 'cubic';
+    } & CubicSegment);
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LineCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={28}>LineCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2329,7 +2427,7 @@ export type LineCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QuadraticBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={20}>QuadraticBezierCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"QuadraticBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={38}>QuadraticBezierCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2363,7 +2461,30 @@ export type QuadraticBezierCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={627}>curve</ApiSourceLink>
+#### <ApiSourceLink label={"StepCurveInterpolation"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={33}>StepCurveInterpolation</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="展开类型">
+
+```ts
+export type StepCurveInterpolation = 'step' | 'stepAfter' | 'stepBefore';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type StepCurveInterpolation =
+  typeof CurveInterpolation.Step | typeof CurveInterpolation.StepBefore | typeof CurveInterpolation.StepAfter;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={160}>curve</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2371,14 +2492,20 @@ export type QuadraticBezierCurveSegment = {
 
 <ApiTable variant="methods">
 
-| 成员                  | 签名                                                                                             | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { min: number; max: number; }`                        | 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）<br />返回值: 曲线上所有点与 `axis` 点积的最小值和最大值                                                                                                                                                                                                                                                                                                                                                      |
-| `catmullRomToCubic`   | `(knots: Array<Position>, tension: number) => Array<CubicSegment>`                               | 用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链<br />输入少于 2 个点时返回空数组；每段终点严格经过下一个输入点<br />返回值: 长度为 `knots.length - 1` 的三次贝塞尔段数组                                                                                                                                                                                                                                                               |
-| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | 在指定归一化参数位置采样曲线坐标与前进方向切线<br />参数会自动夹紧到 `[0, 1]`；零导数时切线回退为 `[1, 0]`<br />返回值: 采样点与单位切线向量                                                                                                                                                                                                                                                                                                                            |
-| `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                         | 估算曲线段的弧长<br />直线与圆弧直接返回解析长度；贝塞尔曲线与椭圆弧按 `sampleCount` 等参数折线近似；需要高精度或多次复用查询时请使用 `curveMetrics`<br />`segment`: 待测量的曲线段<br />`options?`: 采样配置；默认 `{}`（`sampleCount` 默认 `32`）<br />返回值: 曲线估算长度                                                                                                                                                                                           |
-| `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number` | 将沿曲线的距离反解为归一化参数 `t`<br />与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回<br />`segment`: 用于距离反解的曲线段<br />`distance`: 沿曲线的距离，超出范围时自动夹紧到 `[0, totalLength]`<br />`options?`: 反解配置；默认 `{}`，采用各字段默认值<br />返回值: `[0, 1]` 范围内的曲线参数；完整长度非有限或不大于 `DEFAULT_EPSILON` 时返回 `0` |
-| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | 截取曲线在参数区间 `[fromParameter, toParameter]` 内的保形子段<br />两个参数会先夹紧到 `[0, 1]` 并按升序排列；贝塞尔曲线使用 De Casteljau 精确分割，圆弧与椭圆弧保留原扫描方向<br />返回值: 截取后的同类型新曲线段                                                                                                                                                                                                                                                      |
+| 成员                  | 签名                                                                                                                                | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { min: number; max: number; }`                                                           | 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）<br />返回值: 曲线上所有点与 `axis` 点积的最小值和最大值                                                                                                                                                                                                                                                                                                                                                      |
+| `catmullRomToCubic`   | `(knots: ReadonlyArray<Position>, tension: number) => Array<CubicSegment>`                                                          | 用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链<br />输入少于 2 个点时返回空数组；每段终点严格经过下一个输入点<br />返回值: 长度为 `knots.length - 1` 的三次贝塞尔段数组                                                                                                                                                                                                                                                               |
+| `cardinalToCubic`     | `(knots: ReadonlyArray<Position>, tension?: number) => Array<CubicSegment>`                                                         | 用基数样条（Cardinal spline）穿过给定控制点序列，转换为连续三次贝塞尔段链<br />输入少于 2 个点时返回空数组；`tension` 默认 `0`（`k = (1 - tension) / 6`，`1` 退化为折线）<br />返回值: 长度为 `knots.length - 1` 的三次贝塞尔段数组                                                                                                                                                                                                                                     |
+| `basisToSteps`        | `(knots: ReadonlyArray<Position>) => Array<InterpolatedCurveStep>`                                                                  | 用三次均匀 B 样条拟合给定控制点序列，转换为连续直线与三次贝塞尔步列<br />输入少于 2 个点时返回空数组；首尾经过两端点，中间逼近控制多边形<br />返回值: 连续曲线步列（隐式以首点为起点）                                                                                                                                                                                                                                                                                  |
+| `monotoneToCubic`     | `(knots: ReadonlyArray<Position>, axis: 'x' \| 'y') => Array<CubicSegment>`                                                         | 用 Fritsch-Carlson 单调三次插值沿指定主轴拟合给定点列，转换为连续三次贝塞尔段链<br />输入少于 2 个点时返回空数组；保持相邻采样点间的局部单调性<br />返回值: 长度为 `knots.length - 1` 的三次贝塞尔段数组                                                                                                                                                                                                                                                                |
+| `naturalToCubic`      | `(knots: ReadonlyArray<Position>) => Array<CubicSegment>`                                                                           | 用自然三次样条（两端二阶导数为零）穿过给定控制点序列，转换为连续三次贝塞尔段链<br />输入少于 2 个点时返回空数组；按均匀索引参数求解三对角线性系统<br />返回值: 长度为 `knots.length - 1` 的三次贝塞尔段数组                                                                                                                                                                                                                                                             |
+| `expandStepPoints`    | `(points: ReadonlyArray<Position>, mode: StepCurveInterpolation, closed?: boolean) => Array<Position>`                              | 在二维点列中按指定阶梯模式展开正交转折顶点<br />输入少于 2 个点时返回点列拷贝；`closed` 为 `true` 时追加末点回连首点的中间转折点而不重复首点<br />返回值: 展开后的有序顶点数组                                                                                                                                                                                                                                                                                          |
+| `interpolate`         | `(points: ReadonlyArray<Position>, mode?: CurveInterpolation, options?: CurveInterpolationOptions) => Array<InterpolatedCurveStep>` | 按指定插值模式将有序二维点列转换为连续曲线步列<br />输入少于 2 个点时返回空数组；隐式以首点为起点，`closed` 为 `true` 时末步回到首点<br />返回值: 连续直线与三次贝塞尔步列                                                                                                                                                                                                                                                                                              |
+| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                                                                  | 在指定归一化参数位置采样曲线坐标与前进方向切线<br />参数会自动夹紧到 `[0, 1]`；零导数时切线回退为 `[1, 0]`<br />返回值: 采样点与单位切线向量                                                                                                                                                                                                                                                                                                                            |
+| `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                                                            | 估算曲线段的弧长<br />直线与圆弧直接返回解析长度；贝塞尔曲线与椭圆弧按 `sampleCount` 等参数折线近似；需要高精度或多次复用查询时请使用 `curveMetrics`<br />`segment`: 待测量的曲线段<br />`options?`: 采样配置；默认 `{}`（`sampleCount` 默认 `32`）<br />返回值: 曲线估算长度                                                                                                                                                                                           |
+| `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number`                                    | 将沿曲线的距离反解为归一化参数 `t`<br />与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回<br />`segment`: 用于距离反解的曲线段<br />`distance`: 沿曲线的距离，超出范围时自动夹紧到 `[0, totalLength]`<br />`options?`: 反解配置；默认 `{}`，采用各字段默认值<br />返回值: `[0, 1]` 范围内的曲线参数；完整长度非有限或不大于 `DEFAULT_EPSILON` 时返回 `0` |
+| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`                                               | 截取曲线在参数区间 `[fromParameter, toParameter]` 内的保形子段<br />两个参数会先夹紧到 `[0, 1]` 并按升序排列；贝塞尔曲线使用 De Casteljau 精确分割，圆弧与椭圆弧保留原扫描方向<br />返回值: 截取后的同类型新曲线段                                                                                                                                                                                                                                                      |
 
 </ApiTable>
 
@@ -2389,7 +2516,21 @@ export type QuadraticBezierCurveSegment = {
 ```ts
 export declare const curve: {
   projectedRange: (segment: CurveSegment, axis: Vector2) => { min: number; max: number };
-  catmullRomToCubic: (knots: Array<Position>, tension: number) => Array<CubicSegment>;
+  catmullRomToCubic: (knots: ReadonlyArray<Position>, tension: number) => Array<CubicSegment>;
+  cardinalToCubic: (knots: ReadonlyArray<Position>, tension?: number) => Array<CubicSegment>;
+  basisToSteps: (knots: ReadonlyArray<Position>) => Array<InterpolatedCurveStep>;
+  monotoneToCubic: (knots: ReadonlyArray<Position>, axis: 'x' | 'y') => Array<CubicSegment>;
+  naturalToCubic: (knots: ReadonlyArray<Position>) => Array<CubicSegment>;
+  expandStepPoints: (
+    points: ReadonlyArray<Position>,
+    mode: StepCurveInterpolation,
+    closed?: boolean,
+  ) => Array<Position>;
+  interpolate: (
+    points: ReadonlyArray<Position>,
+    mode?: CurveInterpolation,
+    options?: CurveInterpolationOptions,
+  ) => Array<InterpolatedCurveStep>;
   sampleAt: (segment: CurveSegment, parameter: number) => CurveSegmentSample;
   approximateLength: (segment: CurveSegment, options?: CurveApproximationOptions) => number;
   parameterAtDistance: (segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number;

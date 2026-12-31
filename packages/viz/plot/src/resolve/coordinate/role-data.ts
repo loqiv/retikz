@@ -5,10 +5,10 @@ import type { TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../providers';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../schemas';
-import { PathClosureKind, PlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import { collectMarkPositionInputs, isSingleMark, resolvePathClosure } from '../mark';
+import { collectMarkPositionInputs, isSingleMark } from '../mark';
 
 /** 判断图元是否参与位置通道的值域推断 */
 const doesMarkContributeToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;
@@ -22,7 +22,7 @@ const appendIntervalExtentAxisTicks = (
   labels: TickSet['labels'],
 ): void => {
   const extent = getIntervalExtentBound(mark, role);
-  if (extent === undefined || 'edge' in extent.from || 'edge' in extent.to) return;
+  if (extent === undefined || 'fraction' in extent.from || 'fraction' in extent.to) return;
 
   const channel = getPositionForRole(mark, role);
   if (channel === undefined) return;
@@ -45,8 +45,6 @@ const appendIntervalExtentAxisTicks = (
 
 /** 从当前角色的数据视图读取域、刻度与字段顺序；不依赖几何布局轮次 */
 export const createRoleDataAccess = (
-  marks: ReadonlyArray<IRPlotMark>,
-  rows: Array<DataRecord>,
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
   isExplicitDiscreteScale: (role: DimensionRole) => boolean | undefined,
 ) => {
@@ -95,7 +93,7 @@ export const createRoleDataAccess = (
 
   // 收集指定角色下所有图元的通道原始值（不预过滤）：
   // 连续比例尺内部过滤为有限数求极值，分类比例尺按数据出现顺序去重推断定义域
-  const collectValues = (role: DimensionRole, includeBaseline: boolean): Array<unknown> => {
+  const collectValues = (role: DimensionRole): Array<unknown> => {
     const out: Array<unknown> = [];
     const sourceViews = markDataViewsForRole(role);
 
@@ -106,7 +104,7 @@ export const createRoleDataAccess = (
 
       for (const position of collectMarkPositionInputs(mark)) {
         const input = position[role];
-        if (input === undefined || 'edge' in input) continue;
+        if (input === undefined || 'fraction' in input) continue;
         if ('value' in input) {
           out.push(input.value);
           continue;
@@ -128,20 +126,6 @@ export const createRoleDataAccess = (
       )
     ) {
       out.push(0);
-    }
-
-    if (includeBaseline) {
-      for (const mark of marks) {
-        if (doesMarkContributeToDomain(mark) && mark.type === PlotMark.Path) {
-          const closure = resolvePathClosure(mark);
-          if (closure?.kind === 'stack') {
-            const markRows = sourceViews.find(view => view.mark === mark)?.dataView.rows ?? rows;
-            for (const row of markRows) out.push(readFieldPath(row, closure.baselineField));
-          } else if (closure?.kind === PathClosureKind.Baseline) {
-            out.push(closure.baseline ?? 0);
-          }
-        }
-      }
     }
 
     return out;

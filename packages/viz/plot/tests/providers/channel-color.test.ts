@@ -90,8 +90,8 @@ describe('color × series 分组与着色', () => {
         order: 't',
         color: { field: 'city', scale: 'col' },
         position: { x: { field: 't' }, y: { field: 'v' } },
+        baseline: { y: { value: 0 } },
       },
-      properties: { closure: { kind: 'baseline' } },
     });
 
     expect(collectPaths(firstLayer(spec, { d: SERIES_DATA }))).toHaveLength(2);
@@ -117,7 +117,7 @@ describe('color × series 分组与着色', () => {
 });
 
 describe('绘图主题默认调色板与颜色通道兼容性', () => {
-  it('没有颜色的标记默认使用共享分类调色板', () => {
+  it('没有颜色的标记默认统一使用共享分类调色板首色', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -141,10 +141,10 @@ describe('绘图主题默认调色板与颜色通道兼容性', () => {
     const [lineLayer, barLayerNode] = root.children as Array<IRScope>;
 
     expect(lineLayer.defaults?.path?.style?.stroke).toBe(sharedCategorical[0]);
-    expect(barLayerNode.defaults?.node?.style?.fill).toBe(sharedCategorical[1]);
+    expect(barLayerNode.defaults?.node?.style?.fill).toBe(sharedCategorical[0]);
   });
 
-  it('无颜色标记按图层索引使用绘图调色板', () => {
+  it('无颜色标记统一使用自定义绘图调色板首色', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -159,6 +159,13 @@ describe('绘图主题默认调色板与颜色通道兼容性', () => {
         { type: 'path', encodings: { order: 'x', position: { x: { field: 'x' }, y: { field: 'y' } } } },
         { type: 'interval', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
         { type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { field: 'x' }, y: { value: 0 } },
+            to: { x: { field: 'x' }, y: { field: 'y' } },
+          },
+        },
       ],
     });
     const root = expandOf(spec, {
@@ -167,11 +174,13 @@ describe('绘图主题默认调色板与颜色通道兼容性', () => {
         { x: 'B', y: 2 },
       ],
     });
-    const [lineLayer, barLayerNode, pointLayer] = root.children as Array<IRScope>;
+    const [lineLayer, barLayerNode, pointLayer, linkLayer] = root.children as Array<IRScope>;
 
     expect(lineLayer.defaults?.path?.style?.stroke).toBe('#2563eb');
-    expect(barLayerNode.defaults?.node?.style?.fill).toBe('#f97316');
-    expect(pointLayer.defaults?.node?.style?.fill).toBe('currentColor');
+    expect(barLayerNode.defaults?.node?.style?.fill).toBe('#2563eb');
+    expect(pointLayer.defaults?.node?.style?.fill).toBe('#2563eb');
+    expect(linkLayer.children.length).toBe(2);
+    expect(linkLayer.children.every(child => (child as IRPath).style?.stroke === '#2563eb')).toBe(true);
   });
 
   it('分类颜色使用绘图调色板作为序数范围并同步下沉节点 color 与 fill', () => {

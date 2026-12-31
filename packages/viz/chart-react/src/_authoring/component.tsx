@@ -185,6 +185,8 @@ export const createTypedChartInput = <
     const passive = {
       ...(extension?.defaultPlot === undefined ? {} : { defaultPlot: extension.defaultPlot }),
       ...(extension?.plotRules === undefined ? {} : { plotRules: extension.plotRules }),
+      ...(extension?.padding === undefined ? {} : { padding: extension.padding }),
+      ...(extension?.axisGap === undefined ? {} : { axisGap: extension.axisGap }),
     };
     const combined = { ...passive, ...fragment };
 

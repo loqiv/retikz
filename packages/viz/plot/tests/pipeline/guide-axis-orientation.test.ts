@@ -382,7 +382,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
         {
           type: 'axis',
           dimension: 'x',
-          tickLabels: { layout: { rotate: { angles: [0, -90] }, hide: false, bounds: false } },
+          tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -90] }], bounds: false } },
         },
       ],
     });

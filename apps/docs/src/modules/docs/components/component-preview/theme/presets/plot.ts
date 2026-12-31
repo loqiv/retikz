@@ -120,7 +120,7 @@ const defaultsOf = (style: ReferenceStyle, theme: CanonicalTheme): IRPlotDefault
   const preset = styles[style];
   const tickMark =
     preset.axis.tick === false
-      ? { kind: 'line' as const, length: 0, line: false as const }
+      ? false
       : { kind: 'line' as const, length: preset.axis.tick, line: { stroke: 'currentColor' } };
 
   return PlotDefaultsSchema.parse({
