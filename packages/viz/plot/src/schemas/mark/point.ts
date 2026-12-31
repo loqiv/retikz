@@ -7,9 +7,12 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { MarkPlacementSchema } from '../adjustment';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../channel';
 import { ProjectionMode } from '../coordinate';
-import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
+import { markBase, MarkNodeLabelListSchema, NodeSharedHostPropertiesSchema, PlotMark } from './_shared';
 
-/** 点图元自动留白策略常量 */
+/**
+ * 点图元自动留白策略常量
+ * @todo 统一图元自动留白协议: 将 Point 专属的 `PointAutoPaddingKind` / `autoPadding` 泛化为跨 Mark（含 `interval` / `path` / `link` 及自定义 `mark.lower`）统一的自动留白契约，评估基于非对称局部 extent 或 Core 节点/路径/Scope 包络测量支持文本、标签、描边与复合图元的自动留白，保持与 `compile -> lower` 分层及 `Scale.domainPadding` 的边界一致，并同步更新 Chart 与文档
+ */
 export const PointAutoPaddingKind = {
   /** 按最大点半径预留统一留白 */
   MaxRadius: 'max-radius',
@@ -31,31 +34,15 @@ export const MarkOrientationAlign = {
 /** 点图元坐标朝向对齐基准取值 */
 export type MarkOrientationAlign = ValueOf<typeof MarkOrientationAlign>;
 
-const {
-  shape: nodeShape,
-  boundary,
-  animations,
-  rotate,
-  text,
-  scale,
-  zIndex,
-  paintOnly,
-  pointerEvents,
-} = NodeSchema.shape;
+const { shape: nodeShape, text } = NodeSchema.shape;
 
 /** 点图元透传的 Core 节点外观与实例属性 */
 const PointHostPropertiesSchema = strictObject({
-  ...NodeStyleSchema.shape,
-  ...NodeLayoutSchema.shape,
+  ...NodeSharedHostPropertiesSchema.shape,
+  ...NodeStyleSchema.pick({ textColor: true, font: true }).shape,
+  ...NodeLayoutSchema.omit({ padding: true, margin: true }).shape,
   shape: nodeShape.describe("Constant core Node shape name for glyph points. Defaults to 'circle'."),
-  boundary,
-  animations,
-  rotate,
   text,
-  scale,
-  zIndex,
-  paintOnly,
-  pointerEvents,
 });
 
 const AutoPaddingKindSchema = zodEnum(PointAutoPaddingKind);

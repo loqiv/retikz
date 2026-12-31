@@ -1,17 +1,18 @@
-import {
-  GraphicElementOpacitySchema,
-  GraphicStrokeSchema,
-  PathDecorationSchema,
-  PathGeometrySchema,
-} from '@retikz/core';
+import { GraphicElementOpacitySchema, GraphicStrokeSchema } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { boolean, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { PathEncodingSchema, PositionEncodingSchema } from '../channel';
-import { PlotSegmentProjectionOptionsSchema, ProjectionMode } from '../coordinate';
-import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
+import { ProjectionMode } from '../coordinate';
+import {
+  createSegmentProjectionProperties,
+  markBase,
+  MarkPathLabelListSchema,
+  PlotMark,
+  StrokePathSharedHostPropertiesSchema,
+} from './_shared';
 
 /** 开放轨迹跨缺值连接段的默认虚线模式 */
 export const DEFAULT_CONNECT_NULLS_DASH_PATTERN: readonly [number, number] = [6, 4];
@@ -97,9 +98,7 @@ export const PathClosureSchema = discriminatedUnion('kind', [
 
 /** 路径图元静态属性配置 */
 export const PathPropertiesSchema = strictObject({
-  ...PathSharedHostPropertiesSchema.shape,
-  ...PathDecorationSchema.omit({ label: true }).shape,
-  ...PathGeometrySchema.pick({ cornerRadius: true }).shape,
+  ...StrokePathSharedHostPropertiesSchema.shape,
   closed: boolean()
     .optional()
     .describe(
@@ -114,12 +113,8 @@ export const PathPropertiesSchema = strictObject({
     'Close the path using a cycle or a constant baseline; mutually exclusive with encodings.closure.baseline. Set fill when the closed path should render as an area',
   ),
   curve: zodEnum(PathCurve).optional().describe('Connection curve between adjacent ordered points; default linear'),
-  projection: zodEnum(ProjectionMode)
-    .optional()
-    .describe(
-      'Geometry projection mode: coordinate-space polyline projection (default for linear/step) or screen-space vertex connection (required for splines, optional for linear/step)',
-    ),
-  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(
+  ...createSegmentProjectionProperties(
+    'Geometry projection mode: coordinate-space polyline projection (default for linear/step) or screen-space vertex connection (required for splines, optional for linear/step)',
     'Coordinate-specific segment/polyline projection overrides; valid only when projecting in coordinate space',
   ),
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the path'),

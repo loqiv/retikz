@@ -1,6 +1,11 @@
 import {
   DrawableInstanceSchema,
   NodeLabelSchema,
+  NodeLayoutSchema,
+  NodeSchema,
+  NodeStyleSchema,
+  PathDecorationSchema,
+  PathGeometrySchema,
   PathLabelSchema,
   PathStyleSchema,
   PathTransformSchema,
@@ -9,7 +14,9 @@ import { DataTransformDeclarationSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import { JsonObjectSchema, NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, ZodType } from 'zod';
-import { array, boolean, strictObject, string, union } from 'zod';
+import { array, boolean, strictObject, string, union, enum as zodEnum } from 'zod';
+
+import { PlotSegmentProjectionOptionsSchema, ProjectionMode } from '../coordinate';
 
 /** 图元类型常量 */
 export const PlotMark = {
@@ -95,6 +102,24 @@ export const markBase = {
     .describe('Optional mark-local transform pipeline applied after the plot root transform'),
 };
 
+/** 几何投影模式（坐标系投影或屏幕直连） */
+export const ProjectionModeSchema = zodEnum(ProjectionMode);
+
+const { boundary, animations, rotate, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
+
+/** 节点类图元共享的基础外观、内外边距与实例属性 */
+export const NodeSharedHostPropertiesSchema = strictObject({
+  ...NodeStyleSchema.omit({ textColor: true, font: true }).shape,
+  ...NodeLayoutSchema.pick({ padding: true, margin: true }).shape,
+  boundary,
+  animations,
+  rotate,
+  scale,
+  zIndex,
+  paintOnly,
+  pointerEvents,
+});
+
 /** 节点类图元单个标签配置 */
 export const MarkNodeLabelSchema = strictObject({
   ...NodeLabelSchema.shape,
@@ -122,6 +147,13 @@ export const PathSharedHostPropertiesSchema = strictObject({
     paintOnly: true,
     pointerEvents: true,
   }).shape,
+});
+
+/** 描边路径类图元共享的宿主外观、装饰与圆角属性 */
+export const StrokePathSharedHostPropertiesSchema = strictObject({
+  ...PathSharedHostPropertiesSchema.shape,
+  ...PathDecorationSchema.omit({ label: true }).shape,
+  ...PathGeometrySchema.pick({ cornerRadius: true }).shape,
 });
 
 /** 路径类图元单个标签配置 */
@@ -158,3 +190,9 @@ export type IRPlotMarkPathLabel = ZodInfer<typeof MarkPathLabelSchema>;
 
 /** 单个或数组形式的路径标签声明 */
 export type IRPlotMarkPathLabelList = ZodInfer<typeof MarkPathLabelListSchema>;
+
+/** 构造一维轨迹或连线图元的投影模式与坐标投影选项字段片 */
+export const createSegmentProjectionProperties = (projectionDescription: string, optionsDescription: string) => ({
+  projection: ProjectionModeSchema.optional().describe(projectionDescription),
+  projectionOptions: PlotSegmentProjectionOptionsSchema.optional().describe(optionsDescription),
+});
