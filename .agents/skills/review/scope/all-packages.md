@@ -4,6 +4,7 @@
 
 给出组与包的覆盖清单。代表性调用链能证实某项差异，但不能证明其余文件没有问题。全域检查默认在计划中纳入以下基线与专项，执行前先确认范围与粒度：
 
+- **第一性原理与需求能力溯源**：评估模块、契约或配置合理性前，先查对应 ADR 并从源码推敲实际功能，与开发者确认原始需求与底层能力，再审视现有实现是否冗余、错层或偏离本质。
 - **工程门禁与包元信息基线**：核对 `check:full`（`lint`、`typecheck:full`、`check:release-groups`、`check:deprecations`、`check:test-boundaries`、`check:core-boundaries`）、跨子域/跨包循环依赖与 barrel 越界，以及各包 `package.json` 的 `catalog:`、`peerDependencies`、`exports` / `publishConfig` / `files` 一致性。
 - **跨包契约与多宿主对等**：按能力族横向核对 IR / Vanilla / React / CLI 对等性，并追踪上游公共契约收紧在全部下游消费包的闭环。
 - **属性值收敛与同功能属性合并**：按[代码质量](../focus/code-quality.md)核查公开契约、配置对象与 Schema 中的可收敛属性，集中排查 1:1 开关与配置值拆分（合并为单一三态字段以消除矛盾态）、同功能重叠属性、可收敛为数值/联合的受限布尔开关，以及无真实缺省语义的可选字段。

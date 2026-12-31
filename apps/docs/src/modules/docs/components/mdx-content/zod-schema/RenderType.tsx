@@ -6,12 +6,6 @@ import { ApiValues, API_VALUE_REGISTRY } from '../api-values';
 import { MAX_SCHEMA_TYPE_CHARACTERS, schemaTypeText } from './type-text';
 import type { TypeRepr } from './types';
 
-const code = 'rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]';
-
-/** 展平等价的嵌套联合，仅用于类型声明排版 */
-const unionMembers = (repr: TypeRepr): Array<TypeRepr> =>
-  repr.kind === 'union' ? repr.members.flatMap(unionMembers) : [repr];
-
 export type RenderTypeProps = {
   repr: TypeRepr;
   className?: string;
@@ -21,13 +15,16 @@ export type RenderTypeProps = {
   plain?: boolean;
 };
 
-/** TypeRepr → 类型声明；具名类型保留原名，公开枚举提供值提示 */
-export const RenderType: FC<RenderTypeProps> = props => {
-  const { repr, name, className } = props;
-  const text = schemaTypeText(repr);
-  if (text.length <= MAX_SCHEMA_TYPE_CHARACTERS) return <RenderTypeContent {...props} />;
+const code = 'rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]';
 
-  return <span className={cn(code, 'inline-block max-w-full break-words align-top', className)}>{name}</span>;
+/** 展平等价的嵌套联合，仅用于类型声明排版 */
+const unionMembers = (repr: TypeRepr): Array<TypeRepr> =>
+  repr.kind === 'union' ? repr.members.flatMap(unionMembers) : [repr];
+
+const needsArrayElementParens = (repr: TypeRepr): boolean => {
+  let inner = repr;
+  while (inner.kind === 'default') inner = inner.inner;
+  return inner.kind === 'union' || inner.kind === 'enum' || inner.kind === 'intersection' || inner.kind === 'nullable';
 };
 
 /** 渲染当前层；子类型仍独立遵守默认展开上限 */
@@ -66,20 +63,23 @@ const RenderTypeContent: FC<RenderTypeProps> = props => {
       );
     }
 
-    case 'array':
+    case 'array': {
+      const wrapElement = needsArrayElementParens(repr.element);
       return (
         <span className={cn(codeClassName, 'inline-block max-w-full', className)}>
-          {(repr.element.kind === 'union' || repr.element.kind === 'enum') && '('}
+          {wrapElement && '('}
           <RenderType repr={repr.element} name={`${name}[]`} plain />
-          {(repr.element.kind === 'union' || repr.element.kind === 'enum') && ')'}
+          {wrapElement && ')'}
           []
           {repr.constraints.length > 0 && (
             <span className="text-xs text-muted-foreground">({repr.constraints.join(', ')})</span>
           )}
         </span>
       );
+    }
 
-    case 'tuple':
+    case 'tuple': {
+      const wrapRest = repr.rest !== undefined && needsArrayElementParens(repr.rest);
       return (
         <span className={cn(codeClassName, className)}>
           [
@@ -89,9 +89,20 @@ const RenderTypeContent: FC<RenderTypeProps> = props => {
               <RenderType repr={e} name={`${name}[${i}]`} plain />
             </span>
           ))}
+          {repr.rest !== undefined && (
+            <span>
+              {repr.elements.length > 0 && ', '}
+              ...
+              {wrapRest && '('}
+              <RenderType repr={repr.rest} name={`${name}[...]`} plain />
+              {wrapRest && ')'}
+              []
+            </span>
+          )}
           ]
         </span>
       );
+    }
 
     case 'default':
       return <RenderType repr={repr.inner} name={name} className={className} plain={plain} />;
@@ -180,4 +191,13 @@ const RenderTypeContent: FC<RenderTypeProps> = props => {
         </span>
       );
   }
+};
+
+/** TypeRepr → 类型声明；具名类型保留原名，公开枚举提供值提示 */
+export const RenderType: FC<RenderTypeProps> = props => {
+  const { repr, name, className } = props;
+  const text = schemaTypeText(repr);
+  if (text.length <= MAX_SCHEMA_TYPE_CHARACTERS) return <RenderTypeContent {...props} />;
+
+  return <span className={cn(code, 'inline-block max-w-full break-words align-top', className)}>{name}</span>;
 };

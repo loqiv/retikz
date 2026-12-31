@@ -19,7 +19,7 @@ export const renderCoordinateBasics = (values: AxisCoordinateBasicsValues) => {
   const isPolar = values.coordinate === 'polar2D';
 
   return (
-    <Layout viewBox={{ x: 0, y: 0, width: 340, height: 260 }}>
+    <Layout viewBox={{ x: -12, y: -12, width: 364, height: 284 }}>
       <Plot rows={axisCoordinateBasicsRows} width={340} height={260} coordinate={isPolar ? 'polar2D' : undefined}>
         <PathMark
           encodings={{ order: 'order', position: { x: { field: 'dimension' }, y: { field: 'value' } } }}

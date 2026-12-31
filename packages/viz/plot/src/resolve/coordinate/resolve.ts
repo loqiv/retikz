@@ -28,7 +28,12 @@ import type {
 } from '../../schemas';
 import { PlotDomainPaddingKind, PlotGuide, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import { assertUniqueAxisPlacement } from '../guide';
+import {
+  assertUniqueAxisPlacement,
+  assertValidGuideDimensions,
+  resolveCoordinateAxes,
+  resolveCoordinateAxisDescriptors,
+} from '../guide';
 import type { MarkDataView } from '../mark';
 import { collectMarkPositionInputs } from '../mark';
 import type { DomainPaddingScale, PointPaddingResolution } from '../scale';
@@ -48,7 +53,6 @@ import {
   resolvePositionScaleContinuity,
   resolvePositionScaleDescriptor,
 } from '../scale';
-import { assertValidGuideDimensions, resolveCoordinateAxes, resolveCoordinateAxisDescriptors } from './axis';
 import { buildCoordinateProjectionBinding } from './projection';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
@@ -78,10 +82,15 @@ const assertKnownPositionEncodingRoles = (
   const roleSet = new Set<string>(roles);
 
   for (const mark of marks) {
-    const encoding = Object.assign({}, ...collectMarkPositionInputs(mark));
+    const positionRoles: Array<string> = [];
+    for (const input of collectMarkPositionInputs(mark)) {
+      for (const key of Object.keys(input) as Array<DimensionRole>) {
+        if (input[key] !== undefined) positionRoles.push(key);
+      }
+    }
     const boundRoles = mark.type === PlotMark.Interval ? Object.keys(mark.encodings?.bounds ?? {}) : [];
 
-    for (const key of new Set([...Object.keys(encoding ?? {}), ...boundRoles])) {
+    for (const key of new Set([...positionRoles, ...boundRoles])) {
       if (!roleSet.has(key)) {
         throw new RetikzPlotError(
           `plot: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,
@@ -114,6 +123,18 @@ const assertRequiredPositionChannels = (
               details: { role: channel, available: [...roles], providerKey: coordinateType },
             },
           );
+        }
+      }
+      continue;
+    }
+
+    if (mark.type === PlotMark.Path) {
+      for (const channel of roles) {
+        if (mark.encodings.position[channel] === undefined) {
+          throw new RetikzPlotError('Coordinate ' + coordinateType + ' requires position role ' + channel, {
+            code: RetikzPlotErrorCode.MissingRequiredRole,
+            details: { role: channel, available: [...roles], providerKey: coordinateType },
+          });
         }
       }
       continue;
@@ -599,7 +620,6 @@ export const resolveCoordinateFrame = (
     width,
     height,
     fontSize,
-    labelGap,
     margin,
     plotAreaOverride,
     roleRangeOverrides,
@@ -653,8 +673,6 @@ export const resolveCoordinateFrame = (
   };
 
   const roleAccess = createRoleDataAccess(
-    source.marks,
-    rows,
     role => context.roleMarkDataViews?.[role] ?? markDataViews,
     isExplicitDiscreteScale,
   );
@@ -673,26 +691,23 @@ export const resolveCoordinateFrame = (
     paddingFrameRef: {},
   };
 
-  // 按角色拓扑一次性准备数据值、比例尺操作与连续性，并对次角色校验路径基线与比例尺兼容性
+  // 按角色拓扑一次性准备数据值、比例尺操作与连续性，并校验各角色基线（Path 按声明角色、Interval 按次角色）与比例尺兼容性
   const valuesByRole: Partial<Record<DimensionRole, Array<unknown>>> = {};
   const scaleOpsByRole: Partial<Record<DimensionRole, IRPlotScaleOperation>> = {};
   const continuitiesByRole: Partial<Record<DimensionRole, PositionScaleContinuity>> = {};
   const paddedRoles = new Set<DimensionRole>();
 
   for (const role of roles) {
-    const includeBaseline = role === roles[1];
-    const values = runtime.roleAccess.collectValues(role, includeBaseline);
+    const values = runtime.roleAccess.collectValues(role);
     const scaleOp = resolveScaleWithPadding(runtime, role, coordinateScaleNames[role], values);
     const continuity = resolvePositionScaleContinuity(scaleOp, {
       registry: scaleRegistry,
       positionScaleDescriptors: context.positionScaleDescriptors,
     });
-    if (includeBaseline) {
-      assertBaselineScaleCompatible(scaleOp.type, source.marks, {
-        registry: scaleRegistry,
-        positionScaleDescriptors: context.positionScaleDescriptors,
-      });
-    }
+    assertBaselineScaleCompatible(scaleOp.type, role, role === roles[1], source.marks, {
+      registry: scaleRegistry,
+      positionScaleDescriptors: context.positionScaleDescriptors,
+    });
     valuesByRole[role] = values;
     scaleOpsByRole[role] = scaleOp;
     continuitiesByRole[role] = continuity;
@@ -750,13 +765,24 @@ export const resolveCoordinateFrame = (
       ? []
       : resolveCoordinateAxisDescriptors(provisionalDisplayScales, axisGuides, axisTicksByRole);
 
+  const fixedRangeRoles: Array<DimensionRole> = [];
+  for (const role of roles) {
+    if (
+      continuitiesByRole[role] === PositionScaleContinuity.Continuous &&
+      hasExplicitNumericRange(scaleOpsByRole[role]!)
+    ) {
+      fixedRangeRoles.push(role);
+    }
+  }
+
   const layout = coordinateDefinition.layout(parsedCoordinateOperation as never, {
     size: { width, height },
     fontSize,
-    ...(labelGap !== undefined ? { labelGap } : {}),
     ...(margin !== undefined ? { margin } : {}),
     reserve,
     ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
+    ...(guideRoleRanges !== undefined ? { roleRanges: guideRoleRanges } : {}),
+    ...(fixedRangeRoles.length > 0 ? { fixedRangeRoles } : {}),
     scales: provisionalDisplayScales,
     axes: provisionalAxes,
     textMeasurer,
@@ -889,7 +915,6 @@ export const resolveCoordinateFrame = (
           axes: finalAxes,
           logicalRanges,
           fontSize,
-          ...(labelGap !== undefined ? { labelGap } : {}),
           textMeasurer,
           ...(guideRoleRanges !== undefined ? { roleRanges: guideRoleRanges } : {}),
         });

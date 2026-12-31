@@ -2,23 +2,18 @@ import type { ValueOf } from '@retikz/foundation';
 
 /** 坐标轴放置方式常量 */
 export const AxisPlacementKind = {
-  /** 由坐标系和绑定维度自动推断 */
-  Auto: 'auto',
-  /** 放置在绘图区的四个方位边之一 */
-  Side: 'side',
-  /** 放置在坐标系原生边上，适用于自定义坐标系 */
+  /** 放置在坐标系原生边上 */
   Edge: 'edge',
-  /** 穿过另一维度的指定数据值，仅笛卡尔坐标轴支持 */
+  // TODO: 扩展至极坐标与自定义多维坐标系原点及曲线交点避让
+  /** 穿过另一维度的指定数据值（当前仅笛卡尔 2D 支持） */
   Origin: 'origin',
 } as const;
 
 /** 坐标轴放置方式取值 */
 export type AxisPlacementKind = ValueOf<typeof AxisPlacementKind>;
 
-/**
- * 坐标轴网格投放模式
- * @todo 网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`ViewTargetSelectorSchema`）与 `view.policy.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约
- */
+// TODO: 审查多视图/分面/轨道网格投放范围与目标选择器契约
+/** 坐标轴网格投放模式 */
 export const AxisGridApplyTo = {
   /** 只投放到坐标轴绑定的坐标视图 */
   Local: 'local',
@@ -33,6 +28,7 @@ export const AxisGridApplyTo = {
 /** 坐标轴网格投放模式取值 */
 export type AxisGridApplyTo = ValueOf<typeof AxisGridApplyTo>;
 
+// TODO: 详细设计刻度密度与抽样策略契约
 /** 刻度可见密度策略常量 */
 export const AxisTickDensityKind = {
   /** 保留全部候选刻度 */
@@ -55,17 +51,6 @@ export const AxisTickMarkKind = {
 /** 刻度标记形态取值 */
 export type AxisTickMarkKind = ValueOf<typeof AxisTickMarkKind>;
 
-/** 刻度端点避让影响范围常量 */
-export const AxisTickEndpointAffect = {
-  /** 只隐藏刻度标记，保留刻度标签与网格 */
-  Mark: 'mark',
-  /** 同时隐藏刻度标记与刻度标签，网格仍使用原刻度来源 */
-  MarkAndLabel: 'mark-and-label',
-} as const;
-
-/** 刻度端点避让影响范围取值 */
-export type AxisTickEndpointAffect = ValueOf<typeof AxisTickEndpointAffect>;
-
 /** 形状刻度标记方向策略常量 */
 export const AxisTickShapeOrientation = {
   /** 沿刻度外法线方向 */
@@ -80,6 +65,23 @@ export const AxisTickShapeOrientation = {
 
 /** 形状刻度标记方向策略取值 */
 export type AxisTickShapeOrientation = ValueOf<typeof AxisTickShapeOrientation>;
+
+/** 刻度标签避让策略类型常量 */
+export const AxisTickLabelAvoidKind = {
+  /** 按候选旋转角自动旋转避让 */
+  Rotate: 'rotate',
+  /** 沿轴外法向错行排布 */
+  Stagger: 'stagger',
+  /** 按可用槽宽截断并显示省略号 */
+  Ellipsis: 'ellipsis',
+  /** 按可用槽宽自动折行 */
+  Wrap: 'wrap',
+  /** 按重叠判据确定性隐藏部分标签 */
+  Hide: 'hide',
+} as const;
+
+/** 刻度标签避让策略类型取值 */
+export type AxisTickLabelAvoidKind = ValueOf<typeof AxisTickLabelAvoidKind>;
 
 /** 刻度标签重叠隐藏策略常量 */
 export const AxisTickLabelHideStrategy = {
@@ -104,21 +106,6 @@ export const AxisTickLabelOverflow = {
 
 /** 刻度标签越界处理策略取值 */
 export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
-
-/** 坐标轴标题沿轴向的对齐锚点常量 */
-export const AxisTitleAnchor = {
-  /** 由坐标轴和标题位置自动推导 */
-  Auto: 'auto',
-  /** 沿轴线负方向一侧对齐 */
-  Start: 'start',
-  /** 居中对齐 */
-  Center: 'center',
-  /** 沿轴线正方向一侧对齐 */
-  End: 'end',
-} as const;
-
-/** 坐标轴标题对齐锚点取值 */
-export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;
 
 /** 坐标轴刻度标签旋转策略常量 */
 export const AxisTickLabelOrientation = {
@@ -147,42 +134,3 @@ export const AxisTitleOrientation = {
 
 /** 坐标轴标题旋转策略取值 */
 export type AxisTitleOrientation = ValueOf<typeof AxisTitleOrientation>;
-
-/** 坐标轴交叉值处刻度标记显示策略常量 */
-export const AxisCrossingTickPolicy = {
-  /** 显示交叉值处的刻度标记 */
-  Show: 'show',
-  /** 隐藏交叉值处的刻度标记 */
-  Hide: 'hide',
-} as const;
-
-/** 坐标轴交叉值处刻度标记策略取值 */
-export type AxisCrossingTickPolicy = ValueOf<typeof AxisCrossingTickPolicy>;
-
-/** 坐标轴交叉值处刻度标签显示策略常量 */
-export const AxisCrossingLabelPolicy = {
-  /** 显示交叉值处的刻度标签 */
-  Show: 'show',
-  /** 隐藏交叉值处的刻度标签 */
-  Hide: 'hide',
-  /** 将交叉值处的刻度标签放置在交叉点角落 */
-  Corner: 'corner',
-} as const;
-
-/** 坐标轴交叉值处刻度标签策略取值 */
-export type AxisCrossingLabelPolicy = ValueOf<typeof AxisCrossingLabelPolicy>;
-
-/** 坐标轴交叉值标签的角落位置常量 */
-export const AxisCrossingCorner = {
-  /** 左上角 */
-  TopLeft: 'top-left',
-  /** 右上角 */
-  TopRight: 'top-right',
-  /** 左下角 */
-  BottomLeft: 'bottom-left',
-  /** 右下角 */
-  BottomRight: 'bottom-right',
-} as const;
-
-/** 坐标轴交叉值标签角落位置取值 */
-export type AxisCrossingCorner = ValueOf<typeof AxisCrossingCorner>;

@@ -479,4 +479,64 @@ describe('自定义回归 SSR', () => {
     expect(firstChartWarnings).toEqual([]);
     expect(secondChartWarnings).toEqual(['invalid-channel-value']);
   });
+
+  it('T14: scatterChart 通过 plotExtension.guides 透传轴刻度标签避让策略并渲染两层错行坐标', () => {
+    const denseRows = [
+      { x: 100000, y: 1 },
+      { x: 200000, y: 2 },
+      { x: 300000, y: 3 },
+      { x: 400000, y: 4 },
+      { x: 500000, y: 5 },
+      { x: 600000, y: 6 },
+    ];
+    const chart = scatterChart({
+      rows: denseRows,
+      encodings: { x: 'x', y: 'y' },
+      layout: { width: 200, height: 160 },
+      plotExtension: {
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            ticks: { values: [100000, 200000, 300000, 400000, 500000, 600000] },
+            tickLabels: {
+              layout: {
+                avoid: [{ kind: 'stagger', rows: 2 }],
+                bounds: { overflow: 'flush' },
+              },
+            },
+          },
+          { type: 'axis', dimension: 'y' },
+        ],
+      },
+    });
+    const rendered = renderChart(chart);
+    const collectTexts = (
+      primitives: ReadonlyArray<{
+        type: string;
+        y?: number;
+        lines?: ReadonlyArray<{ text: string }>;
+        children?: ReadonlyArray<unknown>;
+      }>,
+    ): Array<{ text: string; y: number }> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'group' && Array.isArray(primitive.children)
+          ? collectTexts(
+              primitive.children as ReadonlyArray<{
+                type: string;
+                y?: number;
+                lines?: ReadonlyArray<{ text: string }>;
+                children?: ReadonlyArray<unknown>;
+              }>,
+            )
+          : primitive.type === 'text' && typeof primitive.y === 'number' && primitive.lines?.[0]
+            ? [{ text: primitive.lines[0].text, y: primitive.y }]
+            : [],
+      );
+    const xTicks = collectTexts(rendered.compileResult.scene.primitives as never).filter(item =>
+      ['100000', '200000', '300000', '400000', '500000', '600000'].includes(item.text),
+    );
+    expect(xTicks).toHaveLength(6);
+    expect(new Set(xTicks.map(item => Math.round(item.y))).size).toBe(2);
+  });
 });

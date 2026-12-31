@@ -47,7 +47,7 @@ description: 位置比例尺把数值、时间和分类字段映射成坐标、�
 
 ### 径向
 
-`radial` 把值映射成半径，并让扇形或圆环的**面积**正比于值。它从零基线起算，专门服务极坐标径向值轴，因此可以配 interval 或 path closure；同为开方型映射的 `sqrt` 不允许这样使用。
+`radial` 把值映射成半径，并让扇形或圆环的**面积**正比于值。它从零基线起算，专门服务极坐标径向值轴，因此可以配 interval 或带数据基线的 path；同为开方型映射的 `sqrt` 不允许这样使用。
 
 <ComponentPreview
   mode="showcase"
@@ -59,7 +59,7 @@ description: 位置比例尺把数值、时间和分类字段映射成坐标、�
 
 ### 非线性 scale 与基线
 
-`log`、`pow`、`sqrt`、`symlog` 不允许作为柱状、面积或 path closure 的值轴，因为这些图元的基线也参与映射；改用开放的 point / line，或保留线性值轴。`radial` 是明确的例外，它拥有从零起算的面积感知基线。
+`log`、`pow`、`sqrt`、`symlog` 不允许作为柱状、面积或数据空间 `baseline` 路径的值轴，因为这些图元的基线也参与映射；改用开放的 point / line、范围比例下界（`fraction`），或保留线性值轴。`radial` 是明确的例外，它拥有从零起算的面积感知基线。
 
 <ComponentAlert
   type="warn"

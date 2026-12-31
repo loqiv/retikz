@@ -66,8 +66,7 @@ export const applyDeclaration = (
     recordResolveLabel(into, source.id, resolveLabel);
     if (
       path?.properties?.closed === true ||
-      path?.properties?.closure !== undefined ||
-      path?.encodings.closure !== undefined
+      (path?.encodings.baseline !== undefined && path.properties?.closed !== false)
     ) {
       into.hasClosedLine = true;
     }
@@ -79,10 +78,9 @@ export const applyDeclaration = (
       scale,
       line,
       ticks,
-      crossing,
       tickLabels,
       grid,
-      coordinateView,
+      viewId,
       facetId,
       scaffoldId,
       trackId,
@@ -104,12 +102,12 @@ export const applyDeclaration = (
     const effectiveFacetId = facetId ?? context.facetId;
     const effectiveScaffoldId = scaffoldId ?? context.scaffoldId;
     const effectiveTrackId = trackId ?? context.trackId;
-    const scopes = [coordinateView, effectiveFacetId, effectiveScaffoldId, effectiveTrackId];
+    const scopes = [viewId, effectiveFacetId, effectiveScaffoldId, effectiveTrackId];
     if (scopes.filter(scope => scope !== undefined).length > 1)
       throw new RetikzPlotVanillaError('plot authoring: axis scope conflicts with inherited binding');
     const binding =
-      coordinateView !== undefined
-        ? { coordinateView }
+      viewId !== undefined
+        ? { viewId }
         : effectiveFacetId !== undefined
           ? { facetId: effectiveFacetId }
           : effectiveScaffoldId !== undefined
@@ -126,7 +124,6 @@ export const applyDeclaration = (
       ...(placement !== undefined ? { placement } : {}),
       ...(line !== undefined ? { line } : {}),
       ...(ticks !== undefined ? { ticks } : {}),
-      ...(crossing !== undefined ? { crossing } : {}),
       ...(title !== undefined ? { title } : {}),
       ...(tickLabels !== undefined ? { tickLabels } : {}),
       ...(grid !== undefined ? { grid } : {}),

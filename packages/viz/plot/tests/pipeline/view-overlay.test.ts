@@ -29,12 +29,10 @@ const dualAxisSpec = {
       {
         id: 'temp',
         coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
-        placement: { kind: 'root' },
       },
       {
         id: 'rain',
         coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-        placement: { kind: 'overlay', target: 'temp', zIndex: 10 },
       },
     ],
   },
@@ -47,14 +45,14 @@ const dualAxisSpec = {
     {
       contributeToDomain: true,
       type: 'interval',
-      coordinateView: 'rain',
+      viewId: 'rain',
       encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
     },
   ],
   guides: [
-    { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-    { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
-    { type: 'axis', dimension: 'x', coordinateView: 'temp', placement: { kind: 'side', side: 'bottom' } },
+    { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
+    { type: 'axis', dimension: 'y', viewId: 'rain', placement: { kind: 'edge', edge: 'right' } },
+    { type: 'axis', dimension: 'x', viewId: 'temp', placement: { kind: 'edge', edge: 'bottom' } },
   ],
 };
 
@@ -78,7 +76,6 @@ const sharedYOverlaySpec = {
       {
         id: 'calendar',
         coordinate: { type: 'cartesian2D', x: 'xCalendar', y: 'yShared' },
-        placement: { kind: 'overlay', target: 'elapsed' },
       },
     ],
   },
@@ -91,7 +88,7 @@ const sharedYOverlaySpec = {
     {
       contributeToDomain: true,
       type: 'path',
-      coordinateView: 'calendar',
+      viewId: 'calendar',
       encodings: { order: 'rainfall', position: { x: { field: 'rainfall' }, y: { field: 'rainfall' } } },
     },
   ],
@@ -167,8 +164,8 @@ describe('同面板多轴叠加下沉', () => {
     const spec = {
       ...dualAxisSpec,
       guides: [
-        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
+        { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
+        { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
       ],
     };
 
@@ -180,7 +177,7 @@ describe('同面板多轴叠加下沉', () => {
       expandOf(
         parsePlotIR({
           ...dualAxisSpec,
-          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'right' } }],
+          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'right' } }],
         }),
       ),
     ).toThrow(/cartesian x axis.*top or bottom/i);
@@ -233,28 +230,22 @@ describe('同面板多轴叠加下沉', () => {
     expect(first.roles.x.scale!.domain).not.toEqual(second.roles.x.scale!.domain);
   });
 
-  it('覆盖 zIndex 改变标记层排序顺序', () => {
-    const reorderedSpec = {
+  it('多视图根作用域按图元声明顺序下沉，并通过 mark.zIndex 透传图层层序', () => {
+    const spec = PlotSchema.parse({
       ...dualAxisSpec,
-      view: {
-        ...dualAxisSpec.view,
-        views: [
-          dualAxisSpec.view.views[0],
-          {
-            ...dualAxisSpec.view.views[1],
-            placement: { kind: 'overlay', target: 'temp', zIndex: -1 },
-          },
-        ],
-      },
-    };
-    const defaultOrder = markLayersOf(expandOf(parsePlotIR(dualAxisSpec))).map(mark => mark.meta?.mark);
-    const reordered = markLayersOf(expandOf(parsePlotIR(reorderedSpec))).map(mark => mark.meta?.mark);
+      marks: [
+        { ...dualAxisSpec.marks[0], zIndex: 99 },
+        { ...dualAxisSpec.marks[1], zIndex: 1 },
+      ],
+    });
+    const marks = markLayersOf(expandOf(spec));
 
-    expect(defaultOrder).toEqual(['path', 'interval']);
-    expect(reordered).toEqual(['interval', 'path']);
+    expect(marks.map(mark => mark.meta?.mark)).toEqual(['path', 'interval']);
+    expect(marks.map(mark => mark.meta?.viewId)).toEqual(['temp', 'rain']);
+    expect(marks.map(mark => mark.zIndex)).toEqual([99, 1]);
   });
 
-  it('仅在目标范围上声明的 x 轴不会复制到覆盖', () => {
+  it('仅在目标范围上声明的 x 轴不会复制到其他视图', () => {
     const outer = expandOf(parsePlotIR(dualAxisSpec));
     const xAxes = axisLayersOf(outer).filter(axis => axis.meta?.dimension === 'x');
 
@@ -274,11 +265,10 @@ describe('同面板多轴叠加下沉', () => {
       view: {
         defaultView: 'line',
         views: [
-          { id: 'line', coordinate: { type: 'cartesian1D', x: 'xDay' }, placement: { kind: 'root' } },
+          { id: 'line', coordinate: { type: 'cartesian1D', x: 'xDay' } },
           {
             id: 'plane',
             coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
-            placement: { kind: 'overlay', target: 'line' },
           },
         ],
       },
@@ -287,13 +277,13 @@ describe('同面板多轴叠加下沉', () => {
         {
           contributeToDomain: true,
           type: 'point',
-          coordinateView: 'plane',
+          viewId: 'plane',
           encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
         },
       ],
       guides: [
         { type: 'axis', dimension: 'x' },
-        { type: 'axis', dimension: 'y', coordinateView: 'plane' },
+        { type: 'axis', dimension: 'y', viewId: 'plane' },
       ],
     });
 
@@ -301,34 +291,10 @@ describe('同面板多轴叠加下沉', () => {
     const marks = markLayersOf(outer);
     const axes = axisLayersOf(outer);
 
-    expect(marks.map(mark => mark.meta?.coordinateView)).toEqual(['line', 'plane']);
-    expect(axes.map(axis => [axis.meta?.coordinateView, axis.meta?.dimension])).toEqual([
+    expect(marks.map(mark => mark.meta?.viewId)).toEqual(['line', 'plane']);
+    expect(axes.map(axis => [axis.meta?.viewId, axis.meta?.dimension])).toEqual([
       ['line', 'x'],
       ['plane', 'y'],
     ]);
-  });
-
-  it('T16: 根作用域图层按 overlay placement.zIndex 而非 mark.zIndex 排序，同时将 mark.zIndex 透传至 IRChild.zIndex', () => {
-    const spec = PlotSchema.parse({
-      ...dualAxisSpec,
-      view: {
-        ...dualAxisSpec.view,
-        views: [
-          dualAxisSpec.view.views[0],
-          {
-            ...dualAxisSpec.view.views[1],
-            placement: { kind: 'overlay', target: 'temp', zIndex: -5 },
-          },
-        ],
-      },
-      marks: [
-        { ...dualAxisSpec.marks[0], zIndex: 99 },
-        { ...dualAxisSpec.marks[1], zIndex: 1 },
-      ],
-    });
-
-    const marks = markLayersOf(expandOf(spec));
-    expect(marks.map(mark => mark.meta?.coordinateView)).toEqual(['rain', 'temp']);
-    expect(marks.map(mark => mark.zIndex)).toEqual([1, 99]);
   });
 });

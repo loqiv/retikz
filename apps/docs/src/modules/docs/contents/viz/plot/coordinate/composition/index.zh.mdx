@@ -41,7 +41,7 @@ description: 坐标组合在一张 Plot 中组织双轴、数据分面与共享�
 | 要做什么     | 写法                                           | 结果                   |
 | ------------ | ---------------------------------------------- | ---------------------- |
 | 声明额外纵轴 | `<PlotAxis id="rainfall" dimension="y" ... />` | 创建可引用的纵轴       |
-| 放到右侧     | `placement={{ kind: 'side', side: 'right' }}`  | 轴显示在绘图区右侧     |
+| 放到右侧     | `placement={{ kind: 'edge', edge: 'right' }}`  | 轴显示在绘图区右侧     |
 | 让图层使用它 | `yAxisId="rainfall"`                           | 该图层按降雨量范围绘制 |
 
 ### 两个横轴
@@ -108,7 +108,7 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
   defaultSourceFile="coordinate-composition-facet-multilevel.preview.tsx"
 />
 
-在 JSON 中，分面直接通过自身的 `coordinate` 声明面板坐标系，不需要在 `view.views` 中预先注册模板视图。分面默认以自身 `id`（或显式 `view`）暴露逻辑坐标视图供 `defaultView`、图元和坐标轴绑定；未指定 `coordinateView` 的图元和轴默认作用于该分面。
+在 JSON 中，分面直接通过自身的 `coordinate` 声明面板坐标系，不需要在 `view.views` 中预先注册模板视图。分面默认以自身 `id`（或显式 `view`）暴露逻辑坐标视图供 `defaultView`、图元和坐标轴绑定；未指定 `viewId` 的图元和轴默认作用于该分面。
 
 ## 共享轨道
 
@@ -117,8 +117,6 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 轨道由作者逐条声明。每个 `<PlotTrack>` 都有稳定 `id`、明确 band 与局部内容，因此不同轨道可以使用不同 mark；`sharedRoles` 决定哪些坐标角色在轨道间复用。按字段值重复同一组 mark 属于 facet，而不是轨道。
 
 显式指定的 `PlotTrack.view` 是字面量视图 ID，轴绑定应原样引用它。只有省略 `view` 时才会展开 `viewIdTemplate` 中的 `{arrangement}` 和 `{track}`。
-
-要让另一个坐标视图使用已有轨道的区间，可在该视图中写 `placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' }`。`lanes` 必须是轨道排列的 ID，`events` 必须是其中一条轨道的 ID。
 
 ### 直角坐标轨道
 
@@ -160,11 +158,11 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 
 下面三个 Props 类型都从 `@retikz/plot-react` 公开导出。表格只列组织坐标结构时最常查的字段。
 
-| 类型                | 关键字段                                                                                      | 职责                               |
-| ------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`policy`、`spacing`、`children`                     | 声明按数据字段生成的分面面板       |
-| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`viewIdTemplate`、`policy`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
-| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`children`                                       | 声明单条轨道的占位区间与局部内容   |
+| 类型                | 关键字段                                                                                  | 职责                               |
+| ------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------- |
+| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`policy`、`gap`、`children`                     | 声明按数据字段生成的分面面板       |
+| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`viewIdTemplate`、`policy`、`gap`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
+| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`children`                                   | 声明单条轨道的占位区间与局部内容   |
 
 Facet 的 partition Source 原子从 `@retikz/plot` 包根导出：
 

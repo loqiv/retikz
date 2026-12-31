@@ -18,16 +18,14 @@ const cartesianAxisSideFromEdge = (edge: string): Side => {
 
 const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
   const placement = guide.placement;
-  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
+  if (placement === undefined) {
     return isX ? 'bottom' : 'left';
   }
 
   const side =
     placement.kind === AxisPlacementKind.Edge
       ? cartesianAxisSideFromEdge(placement.edge)
-      : placement.kind === AxisPlacementKind.Origin
-        ? (placement.tickSide ?? (isX ? 'bottom' : 'left'))
-        : placement.side;
+      : (placement.tickSide ?? (isX ? 'bottom' : 'left'));
   const isValid = isX ? side === 'top' || side === 'bottom' : side === 'left' || side === 'right';
   if (!isValid) {
     const axisName = isX ? 'x' : 'y';
@@ -36,7 +34,7 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
     throw new RetikzPlotError(
       placement.kind === AxisPlacementKind.Origin
         ? `plot: cartesian ${axisName} ${qualifier} must be ${expected} (got "${side}")`
-        : `plot: cartesian ${axisName} ${qualifier} ${expected} side placement (got "${side}")`,
+        : `plot: cartesian ${axisName} ${qualifier} ${expected} edge placement (got "${side}")`,
     );
   }
 
@@ -45,7 +43,7 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
 
 const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
   const placement = guide.placement;
-  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
+  if (placement === undefined) {
     return { sideSign: 1, offset: 0 };
   }
 
@@ -59,7 +57,7 @@ const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; off
   }
 
   throw new RetikzPlotError(
-    `plot: cartesian1D axis only supports "auto" or edge placement ("positive" | "negative") (got "${placement.kind}")`,
+    `plot: cartesian1D axis only supports omitted or edge placement ("positive" | "negative") (got "${placement.kind}")`,
   );
 };
 
@@ -74,7 +72,7 @@ export const buildCartesianAxisGeometry = (
   const side = cartesianAxisSideOf(guide, isX);
   const sign = side === 'top' || side === 'left' ? -1 : 1;
   const { placement } = guide;
-  const offset = placement && placement.kind !== AxisPlacementKind.Auto ? (placement.offset ?? 0) : 0;
+  const offset = placement?.offset ?? 0;
   const edge = isX
     ? plotArea.y + (side === 'top' ? 0 : plotArea.height)
     : plotArea.x + (side === 'left' ? 0 : plotArea.width);
@@ -95,14 +93,7 @@ export const buildCartesianAxisGeometry = (
     tangent,
     uprightTangent,
     normal,
-    allowCrossing: true,
     titleFallbackRotation: isX ? undefined : side === 'right' ? -90 : 90,
-    tickLabelDescriptor: {
-      mode: isX ? 'cartesian-x' : 'cartesian-y',
-      axis: isX ? 'x' : 'y',
-      axisRange: [lo, hi],
-      rotationAlign: 'endpoint',
-    },
   });
 };
 
@@ -113,10 +104,6 @@ export const buildCartesian1DAxisGeometry = (
   angle: number,
   axisRange: NumericRange,
 ): AxisGeometry => {
-  if (guide.crossing !== undefined && guide.crossing !== false) {
-    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
-  }
-
   const { sideSign, offset } = cartesian1DPlacementOf(guide);
   const uprightTangent = calculateUnitDirection(angle);
   const normal = calculateRightHandNormal(uprightTangent, sideSign);
@@ -128,11 +115,5 @@ export const buildCartesian1DAxisGeometry = (
     uprightTangent,
     tickShapeTangent: uprightTangent,
     normal,
-    tickLabelDescriptor: {
-      mode: 'generic',
-      axis: 'both',
-      rotationAlign: 'auto-support',
-      preRotateLabelSupport: true,
-    },
   });
 };

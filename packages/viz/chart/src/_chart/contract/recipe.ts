@@ -1,3 +1,4 @@
+import type { CssColorValue } from '@retikz/core';
 import type {
   AnyDataRegressionDefinition,
   AnyDataSelectorDefinition,
@@ -17,6 +18,7 @@ import type {
   IRPlotMark,
   IRPlotPartitionDimension,
   IRPlotScaleOperation,
+  PlotThemeDefinition,
   PositionScaleDescriptor,
 } from '@retikz/plot';
 import type { ZodType } from 'zod';
@@ -41,6 +43,8 @@ export type ChartEncodingRegistries = Readonly<{
   scales: ReadonlyMap<string, ScaleDefinition>;
   /** 与 Plot lowering 共享的坐标系定义注册表 */
   coordinates: ReadonlyMap<string, AnyCoordinateDefinition>;
+  /** 与 Plot lowering 共享的命名主题定义列表 */
+  plotThemeDefinitions?: ReadonlyArray<PlotThemeDefinition>;
 }>;
 
 /** 字段映射解析后的直接字段绑定 */
@@ -205,6 +209,8 @@ export type ChartRecipeResolveContext = Readonly<{
   encodings: JsonObject;
   /** 当前 recipe 经过精确 schema 校验的常量配置 */
   properties: JsonObject;
+  /** 当前有效分类调色板，用于无 series 异色配方分配默认成员颜色 */
+  palette?: NonEmptyReadonlyArray<CssColorValue>;
 }>;
 
 /** Chart resolver 消费的根级 encoding / property slots */

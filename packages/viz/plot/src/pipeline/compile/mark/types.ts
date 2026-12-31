@@ -35,9 +35,9 @@ export type CompiledPathCurve =
   | CommandPathCurve
   | SmoothPathCurve
   | Readonly<{
-      kind: 'smoothClosure';
+      kind: 'smoothBaseline';
       top: SmoothPathCurve;
-      bottom: SmoothPathCurve;
+      bottom: SmoothPathCurve | Position;
     }>;
 
 /** 单个图元编译阶段共享的纯领域上下文 */

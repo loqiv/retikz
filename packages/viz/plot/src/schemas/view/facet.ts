@@ -1,11 +1,11 @@
 import { LabelVisualStyleSchema, TextBlockSchema } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import { CoordinateArrangementKind, PlotPartitionScalarSchema, ViewPolicySchema, ViewSpacingSchema } from './_shared';
+import { CoordinateArrangementKind, PlotPartitionScalarSchema, ViewPolicySchema } from './_shared';
 
 const facetDimensionError = { path: ['row'], error: 'facet grid requires at least one of row or column' };
 
@@ -40,7 +40,10 @@ const FacetHeaderLabelValueSchema = union([boolean(), FacetHeaderLabelSchema]).d
 const FacetHeaderSchema = strictObject({
   row: FacetHeaderLabelValueSchema.optional().describe('Whether generated row labels are visible or styled'),
   column: FacetHeaderLabelValueSchema.optional().describe('Whether generated column labels are visible or styled'),
-}).describe('Facet header visibility and text style');
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Gap between facet header label bands and the facet panel grid in user units; omit to use the header band size',
+  ),
+}).describe('Facet header visibility, text style, and gap to the panel grid');
 
 /** 按字段划分数据的分区维度及其顺序、标签 */
 export const PlotPartitionDimensionSchema = strictObject({
@@ -59,14 +62,16 @@ export const PlotPartitionDimensionsSchema = union([
   array(PlotPartitionDimensionSchema).min(1),
 ]).describe('One or more Plot partition dimensions');
 
-/** 分面空值、标题、策略与间距选项，不包含排列身份或分区维度 */
+/** 分面空值、标题、策略与面板间距选项，不包含排列身份或分区维度 */
 export const PlotFacetOptionsSchema = strictObject({
   empty: zodEnum(FacetEmptyPolicy)
     .optional()
     .describe('Empty-panel policy; omit to drop row/column combinations that have no rows'),
-  header: FacetHeaderSchema.optional().describe('Facet row and column label visibility'),
+  header: FacetHeaderSchema.optional().describe('Facet row and column label visibility, text style, and header gap'),
   policy: ViewPolicySchema.optional().describe('Facet-local scale, axis, and grid policy'),
-  spacing: ViewSpacingSchema.optional().describe('Facet-local spacing override'),
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Gap between generated facet panels in user units; defaults to view.gap in PlotView or 0',
+  ),
 }).describe('Facet options without arrangement identity or partition dimensions');
 
 /** Plot 与上层分面编写入口共用的可序列化事实 */

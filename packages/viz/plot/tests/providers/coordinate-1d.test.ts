@@ -63,10 +63,9 @@ const assertAllAxisTextWithinCanvas = (scope: IRScope, width: number, height: nu
     const measured = measureNodeText(node, fontSize);
     expect(measured).toBeDefined();
     const { width: textWidth, height: textHeight } = measured!;
-    const localMinX =
-      node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -textWidth : -textWidth / 2;
-    const localMaxX =
-      node.layout?.textAlign === 'start' ? textWidth : node.layout?.textAlign === 'end' ? 0 : textWidth / 2;
+    // Core 节点 position 始终为居中文本块中心，textAlign 仅控制块内行对齐
+    const localMinX = -textWidth / 2;
+    const localMaxX = textWidth / 2;
     const angle = (node.rotate ?? 0) * DEG_TO_RAD;
     const cosine = Math.cos(angle);
     const sine = Math.sin(angle);
@@ -348,9 +347,6 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
         guides: [{ type: 'axis', dimension: 'x', placement }],
       });
 
-    expect(() => expandOf(makeSpec({ kind: 'side', side: 'bottom' }), { d: [{ v: 5 }] }, opts)).toThrow(
-      /cartesian1D.*auto.*positive.*negative/i,
-    );
     expect(() => expandOf(makeSpec({ kind: 'origin', origin: 0 }), { d: [{ v: 5 }] }, opts)).toThrow(
       /cartesian1D.*origin|auto.*positive.*negative/i,
     );
@@ -724,7 +720,7 @@ describe('polar1D 圆周坐标系 (contract)', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: 'label',
           },
@@ -834,5 +830,192 @@ describe('polar1D 圆周坐标系 (contract)', () => {
       { layout: { width: 200, height: 200 } },
     );
     expect((fullCircleScope.children[0] as IRScope).children).toHaveLength(2);
+  });
+
+  it('polar1D 支持显式 interpolation（轴基线、link 线段投影、局部覆写与离散中间点投影）', () => {
+    const hasCurvedStep = (path: IRPath): boolean =>
+      path.children.some(step => step.kind === 'arc' || step.kind === 'circlePath');
+    const provOpts: PlotLowerOptions = { ...opts, provenance: true };
+    const markPathsOf = (root: IRScope): Array<IRPath> =>
+      root.children.flatMap(child => (isScope(child) && child.meta?.layer !== 'axis' ? pathsOf(child) : []));
+
+    const discreteSpec = (
+      interpolation?: 'polar' | 'chord',
+      linkProjectionOptions?: { interpolation: 'polar' | 'chord' },
+    ): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'point', name: 'day', domain: ['Mon', 'Tue', 'Wed', 'Thu'] }],
+        coordinate: {
+          type: 'polar1D',
+          x: 'day',
+          ...(interpolation === undefined ? {} : { interpolation }),
+        },
+        marks: [
+          {
+            type: 'link',
+            encodings: { from: { x: { field: 'src' } }, to: { x: { field: 'dst' } } },
+            ...(linkProjectionOptions === undefined
+              ? {}
+              : { properties: { projectionOptions: linkProjectionOptions } }),
+          },
+        ],
+        guides: [{ type: 'axis', dimension: 'x' }],
+      });
+    const discreteRows = { d: [{ src: 'Mon', dst: 'Wed' }] };
+
+    // 1. 离散比例尺省略 interpolation 默认走 chord：轴基线与 link 均为直弦折线
+    const defaultDiscrete = expandOf(discreteSpec(), discreteRows, provOpts);
+    expect(pathsOf(axisLayersOf(defaultDiscrete)[0]).some(hasCurvedStep)).toBe(false);
+    expect(markPathsOf(defaultDiscrete).length).toBeGreaterThan(0);
+    expect(markPathsOf(defaultDiscrete).some(hasCurvedStep)).toBe(false);
+
+    // 2. 离散比例尺显式 interpolation: 'polar'：轴基线（整圆 circlePath）与 link（圆弧 arc）均切回曲线
+    const explicitPolar = expandOf(discreteSpec('polar'), discreteRows, provOpts);
+    expect(pathsOf(axisLayersOf(explicitPolar)[0]).some(hasCurvedStep)).toBe(true);
+    expect(markPathsOf(explicitPolar).some(hasCurvedStep)).toBe(true);
+
+    // 3. link 局部 projectionOptions.interpolation 仅覆写自身线段，不改变轴基线
+    const overriddenLink = expandOf(discreteSpec('chord', { interpolation: 'polar' }), discreteRows, provOpts);
+    expect(pathsOf(axisLayersOf(overriddenLink)[0]).some(hasCurvedStep)).toBe(false);
+    expect(markPathsOf(overriddenLink).some(hasCurvedStep)).toBe(true);
+
+    // 4. 连续比例尺显式 interpolation: 'chord'：轴基线与 link 走多边形弦折线
+    const continuousChord = expandOf(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'deg', domain: [0, 360] }],
+        coordinate: { type: 'polar1D', x: 'deg', interpolation: 'chord' },
+        marks: [{ type: 'link', encodings: { from: { x: { field: 'a' } }, to: { x: { field: 'b' } } } }],
+        guides: [{ type: 'axis', dimension: 'x' }],
+      }),
+      { d: [{ a: 0, b: 180 }] },
+      provOpts,
+    );
+    expect(pathsOf(axisLayersOf(continuousChord)[0]).some(hasCurvedStep)).toBe(false);
+    expect(markPathsOf(continuousChord).length).toBeGreaterThan(0);
+    expect(markPathsOf(continuousChord).some(hasCurvedStep)).toBe(false);
+
+    // 5. 离散角轴带 jitter 落在类别之间时：chord 落到弦边（到圆心距离 < 半径），polar 留在圆周（到圆心距离 == 半径）
+    const makeJitterSpec = (interpolation: 'polar' | 'chord'): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'point', name: 'q', domain: ['A', 'B', 'C', 'D'] }],
+        coordinate: { type: 'polar1D', x: 'q', radius: 1, interpolation },
+        marks: [
+          {
+            type: 'point',
+            properties: {
+              autoPadding: false,
+              placement: {
+                adjustments: [{ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 42 }],
+              },
+            },
+            encodings: { position: { x: { field: 'q' } } },
+          },
+        ],
+      });
+    const jitterData = {
+      d: [{ q: 'A' }, { q: 'A' }, { q: 'B' }, { q: 'C' }, { q: 'D' }],
+    };
+    const squareOpts: PlotLowerOptions = { layout: { width: 200, height: 200 } };
+    const center: [number, number] = [100, 100];
+    const polarPts = positionsOf(firstLayer(makeJitterSpec('polar'), jitterData, squareOpts));
+    const chordPts = positionsOf(firstLayer(makeJitterSpec('chord'), jitterData, squareOpts));
+    expect(polarPts.every(p => Math.abs(dist(p, center) - 100) < 1e-3)).toBe(true);
+    expect(chordPts.some(p => dist(p, center) < 99)).toBe(true);
+  });
+
+  it('T05/T10/T12: 斜角 30° 1D 轴支持 bounds: flush 切向内推、水平 1D 自动获得默认旋转，且首段消费 roleRanges.x', () => {
+    // 1. 水平 1D 轴（|u.x| > |u.y|）省略 avoid 时默认走 [rotate, hide]
+    const horizAutoSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 160,
+      height: 160,
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'xs' }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 0 },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'cat' } } } }],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+    const horizNodes = textNodesOf(
+      axisLayersOf(
+        expandOf(
+          horizAutoSpec,
+          { d: [{ cat: 'CategoryOne' }, { cat: 'CategoryTwo' }, { cat: 'CategoryThree' }, { cat: 'CategoryFour' }] },
+          { layout: { width: 160, height: 160 }, provenance: true },
+        ),
+      )[0],
+    );
+    expect(horizNodes.some(node => (node.rotate ?? 0) !== 0)).toBe(true);
+
+    // 2. 30° 斜轴：bounds: flush 相对 bounds: allow 将首端超界标签沿弦方向推入轴跨度内
+    const makeSlant = (overflow: 'flush' | 'allow') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        width: 240,
+        height: 200,
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'xs', domain: [0, 10], domainPadding: 0 }],
+        coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            ticks: { values: [0, 10] },
+            tickLabels: { layout: { avoid: false, bounds: { overflow } } },
+          },
+        ],
+      });
+    const flushRes = resolveCoordinateFrame(makeSlant('flush'), {
+      rows: [{ v: 0 }, { v: 10 }],
+      model: [{ name: 'v', type: 'continuous' }],
+      width: 240,
+      height: 200,
+      fontSize: 12,
+      plotAreaOverride: { x: 40, y: 40, width: 160, height: 120 },
+      textMeasurer: () => ({ width: 50, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    const allowRes = resolveCoordinateFrame(makeSlant('allow'), {
+      rows: [{ v: 0 }, { v: 10 }],
+      model: [{ name: 'v', type: 'continuous' }],
+      width: 240,
+      height: 200,
+      fontSize: 12,
+      plotAreaOverride: { x: 40, y: 40, width: 160, height: 120 },
+      textMeasurer: () => ({ width: 50, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    // 沿 30° 弦向量正方向，flush 将首标签（v=0）推向内部（x 更大），末标签（v=10）推回内部（x 更小）
+    expect(flushRes.axisLayouts[0]!.tickLabels[0].position[0]).toBeGreaterThan(
+      allowRes.axisLayouts[0]!.tickLabels[0].position[0],
+    );
+    expect(flushRes.axisLayouts[0]!.tickLabels[1].position[0]).toBeLessThan(
+      allowRes.axisLayouts[0]!.tickLabels[1].position[0],
+    );
+
+    // 3. T12: 无 plotAreaOverride 时首段消费 guideRoleRanges.x 对齐 1D 轴跨度（不按全宽误判右溢）
+    const cropped1D = resolveCoordinateFrame(makeSlant('allow'), {
+      rows: [{ v: 0 }, { v: 10 }],
+      model: [{ name: 'v', type: 'continuous' }],
+      width: 240,
+      height: 200,
+      fontSize: 12,
+      guideRoleRanges: { x: [20, 80] },
+      textMeasurer: () => ({ width: 30, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    expect(cropped1D.plotArea.width).toBeGreaterThan(0);
+    expect(cropped1D.plotArea.height).toBeGreaterThan(0);
   });
 });

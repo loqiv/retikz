@@ -12,6 +12,17 @@
 
 新增或迁移数据能力前，先按 [`data-capability-complete.md`](../_notes/architecture/data-capability-complete.md) 确认 Data Complete 的宿主无关边界、扩展闭环和消费方责任。
 
+## 领域术语与包级命名
+
+| 术语                                           | 含义与包内命名约束                                                                                                                            |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `row`（`DataRecord`）/ `Datasets`              | 单条数据记录用 `DataRecord`，按引用名索引的外部表集合用 `Datasets`，实际行数据留在运行时                                                      |
+| `FieldModel` / `DataView`                      | `FieldModel` 为不含行数据的逻辑字段声明列表（`name` / `type` / `order`），`DataView` 为单阶段 `{ rows, model }` 视图                          |
+| `FieldMeasurementType` / `CanonicalFieldValue` | 字段测量类型固定为 `categorical` / `continuous` / `temporal`，归一后的运行时标量值为 `CanonicalFieldValue`（`string \| number \| undefined`） |
+| `transform` / `operator`                       | `transform` 为行集级声明（`{ kind, params }`），被变换复用的统计子算子统称 `operator`（分 `reducer` / `selector` / `regression`）             |
+| `provenance` / `lineage`                       | `provenance` 指挂载在输出行上的源行下标（`sourceIndex` / `sourceIndices`），`lineage` 指结构化执行事件流                                      |
+| `ScaleResolution`                              | 宿主无关的纯数学标量映射结果（`map` / `domain` / `range` / `ticks` / `invert` / `rebuild`），不承载视觉通道、主题或布局语义                   |
+
 ## 目录与分层
 
 ```text

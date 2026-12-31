@@ -1,43 +1,25 @@
-import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, CoordinateRoleCapability } from '../../../contract';
-import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../schemas';
+import type { CoordinateAxisLayout, CoordinateFrame, CoordinateRoleCapability } from '../../../contract';
+import type { BuiltinPlotCoordinate, PolarInterpolation } from '../../../schemas';
 
 type RequiredPolarRoleCapability = Required<CoordinateRoleCapability>;
 
-/** 极坐标角向标签的布局输入 */
-export type PolarAngularLabel = {
-  /** 标签所在角度，单位为度 */
-  angle: number;
-  /** 标签文本 */
-  text: string;
-  /** 标签字体与换行配置 */
-  style?: IRPlotGuideTextStyle;
-  /** 从基准半径到标签内边界的径向偏移（含轴外移、刻度长与标签间距）；省略时采用默认刻度长加间距 */
-  radialOffset?: number;
-};
-
-/** layoutPolarCoordinate 输入：角向刻度的实际角度与标签文本 */
-export type PolarLayoutContext = {
+/** layoutPolarCoordinate 输入：硬基础边界与外侧角轴收敛回调 */
+export type PolarLayoutContext = Readonly<{
   /** 本次分配的局部尺寸 */
-  size: { width: number; height: number };
-  /** 与实绘一致的文字测量环境 */
-  text: {
-    /** Core 提供的文本块逻辑尺寸测量能力 */
-    measure: TextBlockMeasurer;
-    /** 标签缺省字号 */
-    fontSize: number;
-  };
+  size: Readonly<{ width: number; height: number }>;
   /** 布局与装饰的四边预留 */
   reserve?: Partial<BoundsInsets>;
-  /** 外部指定的可用矩形边界，提供时覆盖画布尺寸与边距扣减 */
+  /** 外部指定的可用矩形边界，提供时覆盖画布尺寸与边距扣减且不因外侧角轴收缩外半径 */
   bounds?: BoundsRect;
   /** 用户逐边覆盖留白 */
   margin?: Partial<BoundsInsets>;
-  /** 可见角向刻度标签 */
-  angularLabels: ReadonlyArray<PolarAngularLabel>;
-};
+  /** 外侧角轴实际半径相对 `outerRadius` 的比例（`polar2D` 为 `1`，`polar1D` 为 `coordinate.radius`） */
+  axisRadiusScale?: number;
+  /** 按当前圆心与外侧角轴实际半径装配全部外侧角轴，用于单调收敛外半径 */
+  assembleOuterAngularAxes?: (center: Position, axisRadius: number) => ReadonlyArray<CoordinateAxisLayout | null>;
+}>;
 
 /** layoutPolarCoordinate 结果：圆心（屏幕坐标）+ 外半径（user units）+ 可用绘图区 */
 export type PolarLayout = {
@@ -81,7 +63,8 @@ export type Polar1DCoordinateFrame = CoordinateFrame & {
   radius: number;
   startAngle: number;
   endAngle: number;
-  continuousAngle: boolean;
+  interpolation: PolarInterpolation;
+  angularSkeleton: ReadonlyArray<number>;
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };

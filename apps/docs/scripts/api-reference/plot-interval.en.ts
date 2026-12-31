@@ -85,10 +85,10 @@ const translations: Partial<Record<string, string>> = {
   '共享轨道 id；构建 IRPlot 时展开为对应坐标视图':
     'Shared track ID, expanded into a coordinate view when building IRPlot',
   '只作用于当前 mark 数据视图的变换链': "Transform pipeline applied only to this mark's data view",
-  '适配器专用糖：把图元绑定到命名 x 轴；输出 IRPlot 前会展开为 `coordinateView`':
-    'Adapter shorthand binding the mark to a named x axis; expanded to `coordinateView` before producing IRPlot',
-  '适配器专用糖：把图元绑定到命名 y 轴；输出 IRPlot 前会展开为 `coordinateView`':
-    'Adapter shorthand binding the mark to a named y axis; expanded to `coordinateView` before producing IRPlot',
+  '适配器专用糖：把图元绑定到命名 x 轴；输出 IRPlot 前会展开为 `viewId`':
+    'Adapter shorthand binding the mark to a named x axis; expanded to `viewId` before producing IRPlot',
+  '适配器专用糖：把图元绑定到命名 y 轴；输出 IRPlot 前会展开为 `viewId`':
+    'Adapter shorthand binding the mark to a named y axis; expanded to `viewId` before producing IRPlot',
 };
 const missing = new Set<string>();
 

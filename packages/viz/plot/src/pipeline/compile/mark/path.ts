@@ -10,7 +10,7 @@ import {
   assertFixedRolesMapped,
   parseCoordinateProjection,
   projectRoleAnchor,
-  resolvePathClosure,
+  resolvePathBaseline,
   resolvePathSeriesField,
 } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
@@ -18,7 +18,7 @@ import { PathCurve, ProjectionMode } from '../../../schemas';
 import { formatIdentifierSlug } from '../../provenance';
 import type { IndexedPathRow } from './path-segments';
 import {
-  buildClosureCurveSegments,
+  buildBaselineCurveSegments,
   buildLineCurveSegments,
   buildPathCurve,
   buildPathRowSegments,
@@ -70,7 +70,7 @@ export const compilePathMark = (
   }
 
   const rows = input.rows;
-  const closure = resolvePathClosure(mark);
+  const baseline = resolvePathBaseline(mark);
   const closed = mark.properties?.closed ?? frame.roles.x.cyclic === true;
   if (frame.plotAreaGeometry === null) {
     throw new RetikzPlotError(formatUnsupportedMarkMessage(mark.type, frame.type));
@@ -124,8 +124,10 @@ export const compilePathMark = (
   const staticFill = mark.properties?.fill;
   const hasStaticFill = staticFill !== undefined && staticFill !== 'none';
   const hasConnectNullsStyle = typeof mark.properties?.connectNulls === 'object';
-  if (hasConnectNullsStyle && (closed || closure !== undefined || hasStaticFill)) {
-    throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
+  if (hasConnectNullsStyle && (closed || baseline !== undefined || hasStaticFill)) {
+    throw new RetikzPlotError(
+      'plot: connectNulls stroke configuration requires an open unfilled path (not closed, encodings.baseline, or filled); use boolean connectNulls instead',
+    );
   }
 
   const isOpenSegmentFilled = (segmentEntries: Array<IndexedPathRow>): boolean => {
@@ -144,7 +146,7 @@ export const compilePathMark = (
   };
 
   const buildLineSegments = (segmentEntries: Array<IndexedPathRow>): Array<CompiledPathSegment> =>
-    !closed && !closure && isOpenSegmentFilled(segmentEntries)
+    !closed && !baseline && isOpenSegmentFilled(segmentEntries)
       ? buildPathRowSegments(mark, segmentEntries, frame, undefined, onSkippedRow).flatMap(run => {
           const runRows = run.map(entry => entry.row);
           const curve = buildPathCurve(mark, runRows, frame, false, projectionOptions);
@@ -185,8 +187,8 @@ export const compilePathMark = (
 
     for (const series of seriesValues) {
       const seriesEntries = entriesBySeries.get(series) ?? [];
-      const segments = closure
-        ? buildClosureCurveSegments(mark, seriesEntries, frame, { closure, closed, projectionOptions, onSkippedRow })
+      const segments = baseline
+        ? buildBaselineCurveSegments(mark, seriesEntries, frame, { baseline, closed, projectionOptions, onSkippedRow })
         : buildLineSegments(seriesEntries);
 
       if (segments.length === 0) continue;
@@ -217,8 +219,8 @@ export const compilePathMark = (
     };
   }
 
-  const segments = closure
-    ? buildClosureCurveSegments(mark, indexedRows, frame, { closure, closed, projectionOptions, onSkippedRow })
+  const segments = baseline
+    ? buildBaselineCurveSegments(mark, indexedRows, frame, { baseline, closed, projectionOptions, onSkippedRow })
     : buildLineSegments(indexedRows);
   if (segments.length === 0) return null;
 

@@ -20,25 +20,25 @@
   description="自定义扩展通道的显式命名空间（encodings.channels / label.channels），键为非空注册通道名。"
 />
 
-#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={46}>PositionEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={56}>PositionEncodingSchema</ApiSourceLink>
 
 由以下三个严格对象 Schema 组成联合，拒绝跳过位置角色或加入未知角色。
 
 <ZodSchema name="PositionEncodingSchema" />
 
-#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={25}>Position1DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={35}>Position1DEncodingSchema</ApiSourceLink>
 
 仅 x 必填，不允许 y、z。
 
 <ZodSchema name="Position1DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={32}>Position2DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={42}>Position2DEncodingSchema</ApiSourceLink>
 
 x、y 必填，不允许 z。
 
 <ZodSchema name="Position2DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={39}>Position3DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={49}>Position3DEncodingSchema</ApiSourceLink>
 
 x、y、z 全部必填。
 
@@ -63,32 +63,32 @@ x、y、z 全部必填。
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={117}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={104}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPointMarkEncodingSchema"
   description="PointMark 的位置、文本和扩展通道编码。"
   descriptions={{
-    position: '坐标角色到位置输入（{ field }、{ value } 或 { edge }）的映射。',
+    position: '坐标角色到位置输入（{ field }、{ value } 或 { fraction }）的映射。',
     text: '存在时把点 lowering 为承载文本的无边框 Node，而非 glyph。',
     color: '图元 fill / stroke 颜色通道。',
 
 }}
 />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={129}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={80}>PathMarkEncodingSchema</ApiSourceLink>
 
-多行有序顶点路径的编码结构（支持 `position`、`series`、`order`、`closure.baseline` 及共享路径外观与 `channels`）。
+多行有序顶点路径的编码结构（支持 `position`、`series`、`order`、`baseline` 及共享路径外观与 `channels`）。
 
 <ZodSchema name="PathMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={147}>LinkMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={136}>LinkMarkEncodingSchema</ApiSourceLink>
 
 逐行链接图元的编码结构：成对端点（`from` / `to`）与显式步骤（`steps`）互斥，并支持 `ribbon` 宽度与共享路径外观及 `channels`。
 
 <ZodSchema name="LinkMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={59}>IntervalMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={51}>IntervalMarkEncodingSchema</ApiSourceLink>
 
 组合节点外观与区间位置、分组及边界编码。
 
@@ -1448,7 +1448,7 @@ export type MarkLowerDatumPatchContext<TMark extends IRPlotMark = IRPlotMark> = 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotMarkLowerReference"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={148}>IRPlotMarkLowerReference</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotMarkLowerReference"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={174}>IRPlotMarkLowerReference</ApiSourceLink>
 
 ```ts
 export type IRPlotMarkLowerReference = ZodInfer<typeof MarkLowerReferenceSchema>;

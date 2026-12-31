@@ -101,6 +101,8 @@ export const normalizePlotAuthoring = (
     ...(options.plotRules === undefined ? {} : { plotRules: options.plotRules }),
     ...(options.width === undefined ? {} : { width: options.width }),
     ...(options.height === undefined ? {} : { height: options.height }),
+    ...(options.padding === undefined ? {} : { padding: options.padding }),
+    ...(options.axisGap === undefined ? {} : { axisGap: options.axisGap }),
   } satisfies IRPlot;
   return { spec, runtime };
 };

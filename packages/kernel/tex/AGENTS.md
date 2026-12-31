@@ -10,6 +10,15 @@
 - **输入与输出**：接收 TeX source、文本 style 与可注入 engine，复用 math 的纯仿射原子，输出符合 core `LowerTex` 的同步 lowerer 及 `LoweredTex | null`；通过 compile options 注入，不让 core 反依赖本包
 - **缺口流向**：通用文本契约补 `@retikz/core`；TeX 引擎与字形转换留本包；路径执行交给 `@retikz/render`；React 初始化只留薄 hook；编辑体验和业务错误展示留应用层
 
+## 领域术语与包级命名
+
+| 术语                                    | 含义与包内命名约束                                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `MathJaxProfile` / `MathJaxExtension`   | 内置配置档（`Base` / `Math`）与可追加 TeX 扩展枚举，统一按规范顺序去重解析                               |
+| `MathJaxSvgEngine`                      | 最小同步 TeX → SVG 引擎契约（`convert(tex, { display }) => string`），支持外部自定义引擎注入             |
+| `lowerMathJaxSvg` / `SvgLoweringResult` | MathJax SVG 字形解析与路径展开入口，产出 Core `LoweredTex` 或携带 `isCacheable` 的失败判别结果           |
+| `TexLoweringDiagnostic`                 | 非致命转换失败的结构化诊断载荷（`engine-error` / `mathjax-error` / `unsupported-svg` / `malformed-svg`） |
+
 ## 硬约束
 
 - `mathjax-full` 与 React 保持 optional peers；根入口不静态依赖 React，React 能力只从 `./react` 暴露。

@@ -292,7 +292,7 @@ describe('分散 Chart 编码解析结果', () => {
         y: 'margin',
         row: 'channel',
         column: [{ field: 'region', order: ['east', 'west'] }],
-        facet: { empty: 'show', spacing: { panelGap: 12 } },
+        facet: { empty: 'show', gap: 12 },
       },
     });
 

@@ -508,3 +508,44 @@ it('保持与 Vanilla 等效的标签简写和嵌套样式', async () => {
   });
   expect(react.spec.marks).toEqual(vanilla.marks);
 });
+
+it('<Plot> 在 DSL 与 spec 入口正确透传根级 padding 与 axisGap 且不破坏渲染', () => {
+  const rows = [
+    { x: 1, y: 2 },
+    { x: 2, y: 4 },
+  ];
+  const dsl = resolvePlotAuthoring({
+    rows,
+    padding: { x: 20, y: 0 },
+    axisGap: 0,
+    children: <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} />,
+  });
+  expect(dsl.spec.padding).toEqual({ x: 20, y: 0 });
+  expect(dsl.spec.axisGap).toBe(0);
+
+  const specFilled = resolvePlotAuthoring({
+    spec,
+    datasets: data,
+    padding: 12,
+    axisGap: 8,
+  });
+  expect(specFilled.spec.padding).toBe(12);
+  expect(specFilled.spec.axisGap).toBe(8);
+
+  const specWins = resolvePlotAuthoring({
+    spec: { ...spec, padding: 24, axisGap: 16 },
+    datasets: data,
+    padding: 12,
+    axisGap: 8,
+  });
+  expect(specWins.spec.padding).toBe(24);
+  expect(specWins.spec.axisGap).toBe(16);
+
+  const svg = renderMountedSvg(
+    <Plot rows={rows} width={300} height={220} padding={16} axisGap={12}>
+      <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+    </Plot>,
+  );
+  expect(svg).toContain('<svg');
+  expect(svg).toContain('<ellipse');
+});

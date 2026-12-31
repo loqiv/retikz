@@ -10,6 +10,16 @@
 - **输入与输出**：接收 Standard 的 JSON-safe 输入和公开 Core options，输出公开 Core definition 或 Core IR contribution；不直接输出 DOM、SVG 或 Canvas
 - **缺口流向**：通用机制缺口进入 Core / Math；React / Vanilla 接线进入对应 adapter；领域模型、领域输入解析、provenance 与交互进入其主责包；两个以上领域包复用的呈现 composite 进入 Standard；renderer 行为进入 Render
 
+## 领域术语与包级命名
+
+| 术语                              | 含义与包内命名约束                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Family`（四家族）                | `STANDARD_NAMESPACE = 'standard'` 下按 `/shape`、`/presentation`、`/collection`、`/block` 四子路径分族（`/shape` 为几何复合图元，区别于 `@retikz/extension` 节点 `Shape`）。 |
+| `Surface` / `SurfaceFrame`        | `Surface` 为任意单子项提供背景、内边距、边框、圆角与裁剪包装；`SurfaceFrame` 为跨包复用的无图元外框计算原语。                                                                |
+| `Axes` / `Grid`                   | `Axes` 为含 `origin`、`extent` 与 `ticks`（`spacing` / `values`）的静态坐标轴；`Grid` 为含主线周期（`major`）与边框层序（`behind` / `front`）的规则参考网格。                |
+| `Legend` / `Sample` / `Ramp`      | `Legend` 互斥区分离散条目 `items`（`sample` + `label`）与连续色带 `ramp`（单 `sample` + 归一化 `offset ∈ [0, 1]` 刻度）。                                                    |
+| `Cell` / `Skeleton` / `BlockPart` | `/collection` 互斥支持显式 `Cell`、`dataExpand` 递归展开与纯示意 `skeleton`；`/block` 提供基础部件与代码实体卡片（`BlockField` 设 `id` 时在首行左右生成 `in`/`out` 锚点）。  |
+
 ## 源码组织
 
 - Standard 按能力家族组织：呈现复合能力以 `presentation/<capability>/` 为 owner

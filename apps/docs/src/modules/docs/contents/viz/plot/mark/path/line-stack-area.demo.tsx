@@ -29,7 +29,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
             series: 'segment',
             color: 'segment',
             fill: 'segment',
-            closure: { baseline: 'y0' },
+            baseline: { y: { field: 'y0' } },
             position: { x: { field: 'month' }, y: { field: 'y1' } },
           }}
           properties={{ curve, stroke: 'none' }}
@@ -63,7 +63,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
             series: 'segment',
             color: 'segment',
             fill: 'segment',
-            closure: { baseline: 'y0' },
+            baseline: { y: { field: 'y0' } },
             position: { x: { field: 'month' }, y: { field: 'y1' } },
           }}
           properties={{ curve, stroke: 'none' }}

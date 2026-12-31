@@ -6,7 +6,6 @@ const translations: Partial<Record<string, string>> = {
     'Use `false` to hide the axis line while retaining ticks, labels and grid lines',
   '刻度来源与刻度线样式。主网格省略 `grid.ticks` 时复用可见轴刻度':
     'Tick source and style. Major grid lines use visible axis ticks when `grid.ticks` is omitted.',
-  轴线交叉处的刻度与标签冲突处理策略: 'How to resolve tick and label conflicts at an axis crossing',
   '省略时继承主题的刻度标签设置。传 `false` 隐藏，传对象设置格式与文本样式':
     'Inherit label settings from the theme. Use `false` to hide labels or an object to format and style them.',
   '省略时继承主题和轴规则，中性主题在 `x`、`y` 轴显示网格。传 `false` 隐藏，传 `true` 启用，传对象配置样式与投放目标':
@@ -36,8 +35,8 @@ const translations: Partial<Record<string, string>> = {
   'PlotLegend 组件的 React 作者属性': 'React props for PlotLegend',
   '坐标轴引导组件 IR，包含轴线、刻度、标签与可选网格':
     'Axis guide IR with a line, ticks, labels and optional grid lines',
-  '图例引导组件 IR，具体展现形式由颜色比例尺或通道定义决定':
-    'Legend guide IR whose form comes from the color scale or channel definition',
+  '图例引导组件 IR，具体展现形式由颜色比例尺或通道比例尺描述符的 `legendForm` 决定':
+    'Legend guide IR whose form comes from the color scale or channel scale descriptor `legendForm`',
 };
 const missing = new Set<string>();
 /** 翻译公开声明 */

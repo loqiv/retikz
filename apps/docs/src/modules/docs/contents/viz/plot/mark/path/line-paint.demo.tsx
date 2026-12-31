@@ -35,9 +35,12 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
     <Plot rows={revenue} width={560} height={240}>
       {mode === 'area' ? (
         <PathMark
-          encodings={{ order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } }}
+          encodings={{
+            order: 'month',
+            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            baseline: { y: { fraction: 'start' } },
+          }}
           properties={{
-            closure: { kind: 'baseline' },
             fill: fillGradient,
             stroke: 'none',
             opacity: { overall: values[LINE_PAINT_CONTROL_IDS.opacity] },

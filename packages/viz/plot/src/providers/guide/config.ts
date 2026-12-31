@@ -1,10 +1,13 @@
+import type { IRDataScalarValue } from '@retikz/data';
 import { pickDefined } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 import { vector2 } from '@retikz/math';
 
-import type { CoordinateAxisLayout } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import { AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../../schemas';
+import type { AxisTickShapePlacement, CoordinateAxisLayout, TickSet } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import type { RotatedBox } from '../../geometry';
+import { buildRotatedBox, calculateRotatedNormalSpan, sampleTicksByDensity } from '../../geometry';
+import { AxisTickDensityKind, AxisTickMarkKind, AxisTickShapeOrientation, AxisTitleOrientation } from '../../schemas';
 import type {
   IRPlotAxisGuide,
   IRPlotAxisLine,
@@ -13,8 +16,8 @@ import type {
   IRPlotAxisTitleShift,
   IRPlotGuideLineStyle,
   IRPlotGuideTextStyle,
-} from '../../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
+} from '../../schemas';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = readonly [Position, Position];
@@ -59,12 +62,9 @@ export const finalizeAxisLayout = (layout: CoordinateAxisLayout): CoordinateAxis
 
 /** 提取启用状态下的形状刻度标记配置；未启用时返回 `null` */
 export const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): IRPlotAxisTickShapeMark | null => {
-  const mark = guide.ticks !== undefined && 'mark' in guide.ticks ? guide.ticks.mark : undefined;
+  const mark = guide.ticks?.mark;
   return mark !== undefined && mark !== false && mark.kind === AxisTickMarkKind.Shape ? mark : null;
 };
-
-/** 判断坐标轴是否启用了非线段形状刻度标记 */
-export const hasAxisTickShape = (guide: IRPlotAxisGuide): boolean => axisShapeTickMarkOf(guide) !== null;
 
 /** 计算形状刻度标记的宽高与法向偏移 */
 export const shapeTickMarkSizeOf = (
@@ -77,33 +77,82 @@ export const shapeTickMarkSizeOf = (
   return { width, height, offset: mark.offset ?? Math.max(width, height) / 2 };
 };
 
+/** 计算形状刻度标记的实际旋转角度（度），供溢出留白收敛与 Core 下沉共用 */
+export const axisTickShapeRotationOf = (mark: IRPlotAxisTickShapeMark, placement: AxisTickShapePlacement): number => {
+  let base: number;
+  switch (mark.orientation) {
+    case AxisTickShapeOrientation.Outward:
+      base = vector2.toAngleDegrees(placement.normal);
+      break;
+    case AxisTickShapeOrientation.Inward:
+      base = vector2.toAngleDegrees(placement.normal) + 180;
+      break;
+    case AxisTickShapeOrientation.Axis:
+      base = vector2.toAngleDegrees(placement.tangent);
+      break;
+    default:
+      base = 0;
+  }
+  return base + (mark.rotate ?? 0);
+};
+
+/** 构造单个形状刻度标记的精确二维旋转包围盒，供笛卡尔 2D/1D 视觉溢出计算共用 */
+export const shapeTickMarkBoxOf = (mark: IRPlotAxisTickShapeMark, placement: AxisTickShapePlacement): RotatedBox => {
+  const { width, height, offset } = shapeTickMarkSizeOf(mark);
+  const position: Position = [
+    placement.point[0] + placement.normal[0] * offset,
+    placement.point[1] + placement.normal[1] * offset,
+  ];
+  return buildRotatedBox(position, { width, height }, axisTickShapeRotationOf(mark, placement));
+};
+
+/** 计算单个形状刻度标记沿刻度外法向的实际占用长度（与精确旋转包围盒一致） */
+export const shapeTickMarkNormalExtentOf = (
+  mark: IRPlotAxisTickShapeMark,
+  placement: AxisTickShapePlacement,
+): number => {
+  const { width, height, offset } = shapeTickMarkSizeOf(mark);
+  const rotate = axisTickShapeRotationOf(mark, placement);
+  return Math.max(0, offset + calculateRotatedNormalSpan({ width, height }, rotate, placement.normal) / 2);
+};
+
+/** 按坐标轴 `ticks.density` 配置抽样可见刻度集（解析 Source IR 默认后委托纯数值抽样） */
+export const sampleAxisVisibleTicks = (
+  ticks: TickSet,
+  source: Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'> | undefined,
+  coordinate: (value: IRDataScalarValue) => number,
+): TickSet => {
+  const density = source?.density;
+  if (density === undefined || density.kind === AxisTickDensityKind.All || ticks.values.length <= 1) return ticks;
+  return sampleTicksByDensity(
+    ticks,
+    {
+      maxCount: density.maxCount,
+      minGap: density.minGap,
+      preserveEnds: density.preserveEnds ?? true,
+    },
+    coordinate,
+  );
+};
+
 /** 提取引导线段样式字段为 Core Path 样式值原子 */
 export const guideLineStyleProps = (style: IRPlotGuideLineStyle | undefined): IRPlotGuideLineStyle =>
   style === undefined ? {} : pickDefined(style, GUIDE_LINE_STYLE_KEYS);
 
-const axisTickLineMarkOf = (
-  guide: IRPlotAxisGuide,
-): { length: number; line: IRPlotGuideLineStyle | false } | false | null => {
-  if (guide.ticks === undefined) {
+const axisTickLineMarkOf = (guide: IRPlotAxisGuide): { length: number; line: IRPlotGuideLineStyle } | false | null => {
+  const mark = guide.ticks?.mark;
+  if (mark === undefined) {
     return {
       length: DEFAULT_AXIS_TICK_LENGTH,
       line: {},
     };
   }
-  if (!('mark' in guide.ticks)) {
-    return {
-      length: guide.ticks.length ?? DEFAULT_AXIS_TICK_LENGTH,
-      line: guide.ticks.line === false ? false : guideLineStyleProps(guide.ticks.line),
-    };
-  }
-  const { mark } = guide.ticks;
   if (mark === false) return false;
-
   if (mark.kind !== AxisTickMarkKind.Line) return null;
 
   return {
     length: mark.length ?? DEFAULT_AXIS_TICK_LENGTH,
-    line: mark.line === false ? false : guideLineStyleProps(mark.line),
+    line: guideLineStyleProps(mark.line),
   };
 };
 
@@ -115,11 +164,10 @@ export const axisLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | 
 export const axisLineConfigOf = (guide: IRPlotAxisGuide): IRPlotAxisLine | undefined =>
   guide.line !== undefined && guide.line !== false ? guide.line : undefined;
 
-/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的端点箭头主线配置 */
-export const assertNoCartesianOnlyAxisLineGeometry = (guide: IRPlotAxisGuide): void => {
+/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的端点箭头配置 */
+export const assertNoAxisLineArrow = (guide: IRPlotAxisGuide): void => {
   const line = axisLineConfigOf(guide);
-  if (line === undefined) return;
-  if (line.arrow !== undefined) {
+  if (line?.arrow !== undefined) {
     throw new RetikzPlotError('plot: axis line arrow is only supported for cartesian axes');
   }
 };
@@ -140,7 +188,7 @@ export const calculateAxisTickLength = (guide: IRPlotAxisGuide): number => {
 /** 读取线段刻度样式，非线段或关闭时返回 `false` */
 export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | false => {
   const line = axisTickLineMarkOf(guide);
-  return line === null || line === false || line.line === false ? false : line.line;
+  return line === null || line === false ? false : line.line;
 };
 
 /** 提取轴标题配置对象，未配置标题时返回 `null` */
@@ -153,7 +201,6 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): IRPlotAxisTitle | null => {
     padding: guide.title.padding,
     placement: guide.title.placement,
     orientation: guide.title.orientation,
-    anchor: guide.title.anchor,
     shift: guide.title.shift,
     ...textStyleProps(guide.title),
   };
@@ -176,18 +223,6 @@ export const axisTitleRotationOf = (
     default:
       return fallback;
   }
-};
-
-/** 结合锚点方向与切向计算轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: IRPlotAxisTitle, tangent: Readonly<Vector2>): AxisTextStyle => {
-  const base = textStyleProps(title);
-  const anchor = title.anchor;
-  if (anchor === undefined || anchor === AxisTitleAnchor.Auto) return base;
-  if (anchor === AxisTitleAnchor.Center || Math.abs(tangent[0]) < Math.abs(tangent[1])) {
-    return { ...base, textAlign: 'middle' };
-  }
-  const textAlign = (anchor === AxisTitleAnchor.Start) === tangent[0] >= 0 ? 'start' : 'end';
-  return { ...base, textAlign };
 };
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */

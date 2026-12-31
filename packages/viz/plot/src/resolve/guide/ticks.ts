@@ -1,78 +1,15 @@
-import type { CssColorValue } from '@retikz/core';
 import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
-import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
-import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit, isValidCssColor } from '../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
-import { createScalarFormatter } from '../shared';
-
-/** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
-const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
-  const role = guide.dimension;
-  const placement = guide.placement;
-  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
-  switch (placement.kind) {
-    case AxisPlacementKind.Side:
-      return `${role}:side:${placement.side}`;
-    case AxisPlacementKind.Origin:
-      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
-    default:
-      return `${role}:edge:${placement.edge}`;
-  }
-};
-
-/** 校验同一坐标角色与放置位置上至多只声明一根坐标轴（按 `formatAxisPlacementKey` 判重），重复时抛出 `RetikzPlotError` */
-export const assertUniqueAxisPlacement = (guides: ReadonlyArray<IRPlotAxisGuide>): void => {
-  const seen = new Set<string>();
-
-  for (const guide of guides) {
-    const key = formatAxisPlacementKey(guide);
-    if (seen.has(key)) {
-      throw new RetikzPlotError(
-        `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
-        {
-          code: RetikzPlotErrorCode.GuideInvalid,
-          details: { received: key },
-        },
-      );
-    }
-
-    seen.add(key);
-  }
-};
-
-/** 确定 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
-export const resolveOpacityLegendColor = (
-  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
-  mark: IRPlotMark,
-  defaultColor: CssColorValue,
-): CssColorValue => {
-  const colors = new Set<CssColorValue>();
-  for (const channel of ['color', 'fill', 'stroke'] as const) {
-    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
-    if (paintDescriptor !== undefined) {
-      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
-      for (const paint of range) {
-        if (paint === 'none') continue;
-        colors.add(isValidCssColor(paint) ? paint : 'currentColor');
-      }
-    } else {
-      const staticPaint = mark.properties?.[channel];
-      if (staticPaint !== undefined && staticPaint !== 'none') {
-        colors.add(isValidCssColor(staticPaint) ? staticPaint : 'currentColor');
-      }
-    }
-  }
-  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
-};
+import type { PositionScale, TickSet } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import { GuideTickTimeUnit } from '../../schemas';
+import type { IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../../schemas';
+import { createScalarFormatter } from '../../shared';
 
 const MAX_INTERVAL_TICKS = 10_000;
-
-type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
 
 const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
   if (scale.tickKind === FieldMeasurementType.Categorical) return value;
@@ -364,64 +301,5 @@ export const resolveGuideTicks = (
   return {
     values: ticks.values,
     labels: ticks.values.map((value, index) => format(value, ticks.labels[index])),
-  };
-};
-
-const pickSampleIndices = (indices: ReadonlyArray<number>, maxCount: number, preserveEnds: boolean): Array<number> => {
-  if (indices.length <= maxCount) return [...indices];
-  if (maxCount === 1) return [indices[0]];
-  if (!preserveEnds) {
-    const step = Math.ceil(indices.length / maxCount);
-    return indices.filter((_, index) => index % step === 0).slice(0, maxCount);
-  }
-
-  const picked = new Set<number>([indices[0], indices[indices.length - 1]]);
-  const slots = maxCount - 1;
-
-  for (let slot = 1; slot < slots; slot += 1) {
-    picked.add(indices[Math.round((slot * (indices.length - 1)) / slots)]);
-  }
-
-  return [...picked].sort((a, b) => a - b).slice(0, maxCount);
-};
-
-/** 按 density 把候选 tick set 抽样成 visible tick set */
-export const sampleVisibleGuideTicks = (
-  ticks: TickSet,
-  source: GuideTickVisibilitySource | undefined,
-  coordinate: (value: IRDataScalarValue) => number,
-): TickSet => {
-  const density = source?.density;
-  if (density === undefined || density.kind === AxisTickDensityKind.All || ticks.values.length <= 1) return ticks;
-
-  const preserveEnds = density.preserveEnds ?? true;
-  let indices = ticks.values.map((_, index) => index);
-  if (density.minGap !== undefined) {
-    const kept: Array<number> = [];
-
-    for (const index of indices) {
-      if (kept.length === 0) {
-        kept.push(index);
-        continue;
-      }
-
-      const previous = coordinate(ticks.values[kept[kept.length - 1]]);
-      const current = coordinate(ticks.values[index]);
-      if (!Number.isFinite(previous) || !Number.isFinite(current) || Math.abs(current - previous) >= density.minGap) {
-        kept.push(index);
-      }
-    }
-
-    if (preserveEnds && kept[kept.length - 1] !== indices[indices.length - 1]) kept.push(indices[indices.length - 1]);
-    indices = kept;
-  }
-
-  if (density.maxCount !== undefined) {
-    indices = pickSampleIndices(indices, density.maxCount, preserveEnds);
-  }
-
-  return {
-    values: indices.map(index => ticks.values[index]),
-    labels: indices.map(index => ticks.labels[index]),
   };
 };

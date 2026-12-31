@@ -80,8 +80,9 @@ describe('密度与平滑统计变换组合下沉', () => {
             order: 'densityX',
             color: { field: 'group', scale: 'color' },
             position: { x: { field: 'densityX' }, y: { field: 'density' } },
+            baseline: { y: { value: 0 } },
           },
-          properties: { closure: { kind: 'baseline', baseline: 0 }, fill: '#60a5fa', opacity: { fill: 0.28 } },
+          properties: { fill: '#60a5fa', opacity: { fill: 0.28 } },
         },
       ],
     });
@@ -458,8 +459,11 @@ describe('密度与平滑统计变换组合下沉', () => {
               },
             },
           ],
-          encodings: { order: 'densityX', position: { x: { field: 'densityX' }, y: { field: 'density' } } },
-          properties: { closure: { kind: 'baseline', baseline: 0 } },
+          encodings: {
+            order: 'densityX',
+            position: { x: { field: 'densityX' }, y: { field: 'density' } },
+            baseline: { y: { value: 0 } },
+          },
         },
       ],
     });

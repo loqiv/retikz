@@ -10,6 +10,16 @@
 - **输入与输出**：接收 JSON-safe Layout IR 与 Core layout-aware context，输出普通 Core Scene contribution 和 typed artifact
 - **缺口流向**：通用执行协议进入 Core；数学底座进入 Math；authoring 进入对应 adapter；领域模型进入消费包；算法布局进入独立算法能力
 
+## 领域术语与包级命名
+
+| 术语                       | 含义与包内命名约束                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LayoutType`               | 四类容器：`flex`（一维弹性）、`grid`（二维网格）、`overlay`（共享区域叠放）、`track`（多槽条目流），统一归属 `LAYOUT_NAMESPACE = 'layout'`。                                                      |
+| `Track` vs `Slot`          | `Track` 为 Grid 行列与 `TrackLayout` 共用的轨道尺寸规格（`fixed` / `content` / `fraction` / `minmax`）；`Slot` 为 `TrackLayout` 条目内的单槽位，配合 `trackScope`（`uniform` / `per-line`）对齐。 |
+| `Bounds`（四类边界）       | 严格区分 `slotBounds`（父分配净槽位）、`marginBounds`（外扩 `margin`）、`allocationBounds`（平移后占位）与 `visualBounds`（保守视觉外框）。                                                       |
+| `SizeParticipation`        | `OverlayLayout` 子项专有字段（`include` / `exclude`），控制子项是否计入容器固有尺寸。                                                                                                             |
+| `Numeric Group` / `Guides` | `calculateFlexLayout` / `calculateGridLayout` 为跨包纯数值分组求解入口（不直接产出图元）；`LayoutGuides`（`scope`: `self` / `subtree`）仅在编译期叠加调试辅助线。                                 |
+
 ## 约束
 
 - canonical namespace 仅为 `layout`

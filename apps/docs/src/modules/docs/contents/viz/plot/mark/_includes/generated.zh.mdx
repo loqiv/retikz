@@ -4,9 +4,9 @@
 
 #### <ApiSourceLink label={"MarkSchema"} path={"packages/viz/plot/src/schemas/mark/schema.ts"} startLine={22}>MarkSchema</ApiSourceLink>
 
-<ZodSchema name="MarkSchema" description="Point、Path 与 Interval 内置图元的判别联合。" />
+<ZodSchema name="MarkSchema" description="Point、Path、Link 与 Interval 内置图元的判别联合。" />
 
-所有图元都可用 `defaultColorGroup` 声明默认颜色共享关系。同名组只按首次出现位置消费一个 `palette.categorical` 槽位；未分组图元各自按声明顺序消费。显式颜色编码或常量 paint 仍然优先。
+所有未声明颜色编码且未显式指定常量 paint 的图元统一使用当前有效主题的 `palette.categorical[0]`。显式颜色编码或常量 paint（含 `$palette.*` 主题色板 token）仍然优先。
 
 #### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={97}>MarkPlacementSchema</ApiSourceLink>
 
@@ -65,7 +65,7 @@
   descriptions={{ kind: '已注册的自定义 adjustment key，不得与内置 jitter 冲突。' }}
 />
 
-#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={30}>AnchorIdSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={37}>AnchorIdSchema</ApiSourceLink>
 
 <ZodSchema
   name="AnchorIdSchema"

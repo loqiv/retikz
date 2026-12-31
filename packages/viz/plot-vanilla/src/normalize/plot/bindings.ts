@@ -69,16 +69,16 @@ const stripGuideBindings = (guide: InputPlotGuide): IRPlotGuide => {
 };
 
 /** 把 mark 绑定到解析后的 coordinate view */
-const withMarkScope = (mark: InputPlotMark, coordinateView: string | undefined): IRPlotMark => {
+const withMarkScope = (mark: InputPlotMark, viewId: string | undefined): IRPlotMark => {
   const stripped = stripMarkBindings(mark);
-  return coordinateView === undefined ? stripped : { ...stripped, coordinateView };
+  return viewId === undefined ? stripped : { ...stripped, viewId };
 };
 
 /** 把 axis guide 绑定到解析后的 coordinate view */
-const withGuideScope = (guide: InputPlotGuide, coordinateView: string | undefined): IRPlotGuide => {
+const withGuideScope = (guide: InputPlotGuide, viewId: string | undefined): IRPlotGuide => {
   const stripped = stripGuideBindings(guide);
   if (!isAxisGuide(stripped)) return stripped;
-  return coordinateView === undefined ? stripped : { ...stripped, coordinateView };
+  return viewId === undefined ? stripped : { ...stripped, viewId };
 };
 
 /** 校验单个 mark 的 binding 种类与原有 coordinate view 是否兼容 */
@@ -94,8 +94,8 @@ const assertMarkBindingCompatibility = (mark: InputPlotMark): void => {
   }
 
   const binding = bindings.at(0);
-  if (mark.coordinateView !== undefined && binding !== undefined) {
-    throw new RetikzPlotVanillaError(`${ERROR_PREFIX} mark cannot set both coordinateView and ${binding}`);
+  if (mark.viewId !== undefined && binding !== undefined) {
+    throw new RetikzPlotVanillaError(`${ERROR_PREFIX} mark cannot set both viewId and ${binding}`);
   }
 };
 
@@ -115,8 +115,8 @@ const assertGuideBindingCompatibility = (guide: InputPlotGuide): void => {
     throw new RetikzPlotVanillaError(`${ERROR_PREFIX} ${binding} binding is only supported on axis guides`);
   }
 
-  if (isAxisGuide(guide) && guide.coordinateView !== undefined && binding !== undefined) {
-    throw new RetikzPlotVanillaError(`${ERROR_PREFIX} guide cannot set both coordinateView and ${binding}`);
+  if (isAxisGuide(guide) && guide.viewId !== undefined && binding !== undefined) {
+    throw new RetikzPlotVanillaError(`${ERROR_PREFIX} guide cannot set both viewId and ${binding}`);
   }
 };
 
@@ -318,7 +318,7 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 
 /** 把 scaffold authoring 输入转为 canonical track arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
-  const { coordinate: scaffoldCoordinate, spacing, policy, ...rest } = scaffold;
+  const { coordinate: scaffoldCoordinate, gap, policy, ...rest } = scaffold;
   const { tracks } = rest;
   return {
     ...rest,
@@ -331,7 +331,7 @@ const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordi
         scaffold.viewIdTemplate?.replaceAll('{arrangement}', scaffold.id).replaceAll('{track}', track.id) ??
         track.id,
     })),
-    ...(spacing !== undefined ? { spacing } : {}),
+    ...(gap !== undefined ? { gap } : {}),
     ...(policy !== undefined ? { policy } : {}),
   };
 };
@@ -607,7 +607,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     if (mark.xAxisId !== undefined) return withMarkScope(mark, mark.xAxisId);
     if (mark.yAxisId !== undefined) return withMarkScope(mark, mark.yAxisId);
 
-    return mark.coordinateView === undefined ? withMarkScope(mark, DEFAULT_AXIS_SCOPE) : stripMarkBindings(mark);
+    return mark.viewId === undefined ? withMarkScope(mark, DEFAULT_AXIS_SCOPE) : stripMarkBindings(mark);
   });
   const normalizedGuides = guides.map(guide => {
     if (!isAxisGuide(guide)) return stripGuideBindings(guide);
@@ -615,14 +615,14 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     if (guide.dimension === 'x' && !hasXAxisBinding) return stripGuideBindings(guide);
     if (guide.dimension === 'y' && !hasYAxisBinding) return stripGuideBindings(guide);
 
-    const coordinateView = guide.id ?? DEFAULT_AXIS_SCOPE;
-    if (guide.coordinateView !== undefined && guide.coordinateView !== coordinateView) {
+    const viewId = guide.id ?? DEFAULT_AXIS_SCOPE;
+    if (guide.viewId !== undefined && guide.viewId !== viewId) {
       throw new RetikzPlotVanillaError(
-        `${ERROR_PREFIX} ${guide.dimension} axis "${guide.id ?? '<anonymous>'}" cannot set coordinateView different from its bound coordinate view`,
+        `${ERROR_PREFIX} ${guide.dimension} axis "${guide.id ?? '<anonymous>'}" cannot set viewId different from its bound coordinate view`,
       );
     }
 
-    return withGuideScope(guide, coordinateView);
+    return withGuideScope(guide, viewId);
   });
 
   if (explicitView !== undefined) {
@@ -649,7 +649,6 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
         x: axisScaleNameOf(baseXScaleName, axisId),
         y: defaultYScaleName,
       },
-      placement: { kind: 'overlay', target: DEFAULT_AXIS_SCOPE },
     }));
   const yAxisScopes: Array<CoordinateView> = yAxisIds
     .filter(axisId => axisId !== DEFAULT_AXIS_SCOPE)
@@ -660,7 +659,6 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
         x: defaultXScaleName,
         y: axisScaleNameOf(baseYScaleName, axisId),
       },
-      placement: { kind: 'overlay', target: DEFAULT_AXIS_SCOPE },
     }));
 
   return {

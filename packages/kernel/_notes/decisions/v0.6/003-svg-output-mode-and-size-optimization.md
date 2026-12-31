@@ -183,15 +183,9 @@ export type RenderToSvgOptions = {
   - `@retikz/vanilla` 的 `renderToSvg` 通过 `output.mode` 对等暴露 `SvgOutputMode`，在 `static` 模式下默认动画策略同样脱离宿主 `prefers-reduced-motion` 偏好，与 `@retikz/render/svg` 语义完全一致；
   - `@retikz/react` 客户端 `<Layout renderer="svg">` 与 `@retikz/vanilla` DOM 挂载始终运行在保留式渲染与水合会话中，固定采用 `hydratable` 拓扑，不开放 `mode: 'static'`；服务端离线静态导出通过 `@retikz/vanilla` `renderToSvg` 或 `@retikz/render/svg` `renderToSvgString` 执行。
 
-## 实现摘要与遗留风险
-
-- **实现摘要**：已按本决策在 `@retikz/render/svg`、`@retikz/vanilla`、`@retikz/cli` 及文档站与待发布 changelog 完成闭环落地：`@retikz/render/svg` 唯一导出 `SvgOutputMode` 并在 `hydratable` / `static` 两层分别落实零拓扑精简与离线静态优化，`@retikz/vanilla` 透传 `output.mode` 并使静态缺省动画脱离宿主媒体偏好，`@retikz/cli` 默认切换至 `SvgOutputMode.Static` 并移除手工 `xmlns` 补丁。
-- **遗留风险与后续事项**：
-  - 本次验证聚焦功能等价、宿主隔离与契约一致性，未执行运行时性能基准与真实 LLM 三组 AB 复测；
-  - 静态导出不主动联网内联外部 `http(s)` 图片 `href`，需离线完全自包含的调用方须自行传入已内联资源；
-  - 已沉淀架构文档中对旧 `reusePaths` 选项的历史引用留待 Kernel v0.6 发布准备阶段统一归档更新。
-
 ## 实施摘要与遗留风险
 
-- **实施摘要**：已完成 `@retikz/render/svg` 唯一公开枚举 `SvgOutputMode` 与 `SvgStructuralAttrs.xmlns` 落地并移除 `RenderToStringOptions.reusePaths`；全模式零拓扑精简与静态模式独立文件优化（`xmlns` 写入、安全继承默认值与无视觉描边裁剪、水合与交互挂点剥离、正文及图案分组不动点优化、安全主字体提升与描述树层路径 `<use>` 复用）均已按契约交付；`@retikz/vanilla` 透传 `output.mode` 并在静态缺省动画下保持跨环境确定性，`@retikz/cli` 默认切换至 `static` 模式并同步完成双语文档与 Kernel v0.6 待发布变更记录。
-- **遗留风险**：① 本次实施未运行性能基准与端到端 LLM 实测对照，相关收益与开销仅由静态性能审查与离线样例字节观测支撑；② 既有历史归档文档中对旧开关的引用留待 v0.6 发布准备阶段统一清理；③ `static` 模式不发起网络拉取，远端 `http(s)` 图片资源的离线自包含性仍由调用方负责。
+- **实施摘要**：已完成 `@retikz/render/svg` 唯一公开枚举 `SvgOutputMode` 与 `SvgStructuralAttrs.xmlns` 落地并移除 `RenderToStringOptions.reusePaths`；全模式零拓扑精简与静态模式独立文件优化（`xmlns` 写入、安全继承默认值与无视觉描边裁剪、水合与交互挂点剥离、正文及图案分组不动点优化、安全主字体提升与描述树层路径 `<use>` 复用）均已按契约交付（后续 `defaultFontFamily` 选项已随主题默认字体收敛移除，保留静态主字体自动提升）；`@retikz/vanilla` 透传 `output.mode` 并在静态缺省动画下保持跨环境确定性，`@retikz/cli` 默认切换至 `static` 模式并同步完成双语文档与 Kernel v0.6 变更记录。
+- **遗留风险**：
+  - 本次验证聚焦功能等价、宿主隔离与契约一致性，未执行端到端 LLM 实测对照；
+  - `static` 模式不发起网络拉取，远端 `http(s)` 图片资源的离线自包含性仍由调用方负责。

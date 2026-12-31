@@ -985,7 +985,7 @@ describe('标记放置管线', () => {
       marks: [
         {
           type: 'point',
-          encodings: { position: { x: { field: 'cat' }, y: { edge: 'start' } } },
+          encodings: { position: { x: { field: 'cat' }, y: { fraction: 'start' } } },
           properties: {
             size: 6,
             autoPadding: false,

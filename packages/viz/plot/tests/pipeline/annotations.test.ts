@@ -32,7 +32,10 @@ const dataPoint = {
 
 const meanLink = {
   type: 'link',
-  encodings: { from: { x: { edge: 'start' }, y: { field: 'mean' } }, to: { x: { edge: 'end' }, y: { field: 'mean' } } },
+  encodings: {
+    from: { x: { fraction: 'start' }, y: { field: 'mean' } },
+    to: { x: { fraction: 'end' }, y: { field: 'mean' } },
+  },
   properties: {},
   contributeToDomain: false,
 };
@@ -220,7 +223,7 @@ describe('独立注释', () => {
     const frame: CoordinateFrame = { ...base, roles: { x: { scale }, y: { scale } } };
     const mark = PointMarkSchema.parse({
       type: 'point',
-      encodings: { position: { x: { edge: 'end' }, y: { value: 2 } } },
+      encodings: { position: { x: { fraction: 'end' }, y: { value: 2 } } },
       properties: {},
       contributeToDomain: false,
     });
@@ -348,7 +351,10 @@ describe('独立注释', () => {
     const cartesian = plot([
       {
         type: 'link',
-        encodings: { from: { x: { edge: 'start' }, y: { value: 5 } }, to: { x: { edge: 'end' }, y: { value: 5 } } },
+        encodings: {
+          from: { x: { fraction: 'start' }, y: { value: 5 } },
+          to: { x: { fraction: 'end' }, y: { value: 5 } },
+        },
         properties: { stroke: 'red' },
         contributeToDomain: false,
       },
@@ -518,7 +524,10 @@ describe('数据绑定注释与局部聚合', () => {
       dataPlot([
         {
           ...meanLink,
-          encodings: { from: { x: { edge: 'start' }, y: { value: 5 } }, to: { x: { edge: 'end' }, y: { value: 5 } } },
+          encodings: {
+            from: { x: { fraction: 'start' }, y: { value: 5 } },
+            to: { x: { fraction: 'end' }, y: { value: 5 } },
+          },
         },
       ]),
       { rows: [] },
@@ -675,5 +684,142 @@ describe('数据绑定注释与局部聚合', () => {
       })),
     });
     expect(leaves(lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child)).toHaveLength(1);
+  });
+
+  it('支持 fraction 居中关键字与 [0, 1] 数值，覆盖反转轴、1D、极坐标及 domainPadding 拒收', () => {
+    // 笛卡尔 2D：center、0.25/0.75 与反转轴
+    const baseCartesian = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'rows' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'center' }, y: { fraction: 'center' } } },
+          properties: { text: 'mid' },
+        },
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 0.25 }, y: { fraction: 0.75 } } },
+          properties: { text: 'q1' },
+        },
+      ],
+    });
+    const normalNodes = leaves(lowerPlotCandidate(baseCartesian, { rows: [] }, lowerOpts).child).filter(
+      child => child.type === 'node',
+    );
+    expect(normalNodes).toHaveLength(2);
+    const [midNode, q1Node] = normalNodes;
+    expect(midNode.position).toEqual([240, 150]);
+    expect(q1Node.position).toEqual([120, 75]);
+
+    const reversedCartesian = PlotSchema.parse({
+      ...baseCartesian,
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0, reverse: true },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0, reverse: true },
+      ],
+    });
+    const reversedNodes = leaves(lowerPlotCandidate(reversedCartesian, { rows: [] }, lowerOpts).child).filter(
+      child => child.type === 'node',
+    );
+    expect(reversedNodes[0].position).toEqual([240, 150]);
+    expect(reversedNodes[1].position).toEqual([360, 225]);
+
+    // 笛卡尔 1D：沿单轴比例定位
+    const cartesian1D = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'rows' },
+      coordinate: { type: 'cartesian1D', x: 'x' },
+      scales: [{ type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 }],
+      marks: [
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'start' } } },
+        },
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'center' } } },
+        },
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'end' } } },
+        },
+      ],
+    });
+    const nodes1D = leaves(lowerPlotCandidate(cartesian1D, { rows: [] }, lowerOpts).child).filter(
+      child => child.type === 'node',
+    );
+    expect(nodes1D).toHaveLength(3);
+    const [startPos, centerPos, endPos] = nodes1D.map(node => node.position as [number, number]);
+    expect(centerPos[0]).toBeCloseTo((startPos[0] + endPos[0]) / 2, 6);
+    expect(centerPos[1]).toBeCloseTo((startPos[1] + endPos[1]) / 2, 6);
+
+    // 极坐标 2D：角向与径向按 [startAngle, endAngle] 与 [innerRadius, outerRadius] 线性插值
+    const polar = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'rows' },
+      coordinate: { type: 'polar2D', x: 'theta', y: 'r', startAngle: 0, endAngle: 180, innerRadius: 0.2 },
+      scales: [
+        { type: 'linear', name: 'theta', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'center' }, y: { fraction: 'start' } } },
+        },
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'center' }, y: { fraction: 'center' } } },
+        },
+        {
+          type: 'point',
+          contributeToDomain: false,
+          encodings: { position: { x: { fraction: 'center' }, y: { fraction: 'end' } } },
+        },
+      ],
+    });
+    const polarNodes = leaves(lowerPlotCandidate(polar, { rows: [] }, lowerOpts).child).filter(
+      child => child.type === 'node',
+    );
+    expect(polarNodes).toHaveLength(3);
+    const [innerPos, midRadialPos, outerPos] = polarNodes.map(node => node.position as [number, number]);
+    expect(midRadialPos[0]).toBeCloseTo((innerPos[0] + outerPos[0]) / 2, 6);
+    expect(midRadialPos[1]).toBeCloseTo((innerPos[1] + outerPos[1]) / 2, 6);
+
+    // 点图元启用 domainPadding 时，fraction 位置必须 fail-loud
+    const paddedFraction = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'rows' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: { kind: 'mark', marks: ['padded-point'] } },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          id: 'padded-point',
+          type: 'point',
+          encodings: { position: { x: { fraction: 'center' }, y: { value: 5 } } },
+        },
+      ],
+    });
+    expect(() => lowerPlotCandidate(paddedFraction, { rows: [] }, lowerOpts).child).toThrow(/fraction/i);
   });
 });

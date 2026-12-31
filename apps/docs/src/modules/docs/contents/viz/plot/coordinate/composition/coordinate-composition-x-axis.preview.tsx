@@ -27,7 +27,7 @@ export const CoordinateCompositionXAxisPreview = (values: CoordinateCompositionX
         id="calendar"
         dimension="x"
         grid={xGridVisible}
-        placement={{ kind: 'side', side: values.secondaryAxisSide }}
+        placement={{ kind: 'edge', edge: values.secondaryAxisSide }}
         title="D"
       />
       <PlotAxis dimension="y" grid={yGridVisible} title="%" />

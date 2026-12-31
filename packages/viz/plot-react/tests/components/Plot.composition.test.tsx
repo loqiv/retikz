@@ -342,7 +342,7 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       <Plot rows={metrics} coordinate="polar2D" width={360} height={360}>
         <PathMark
           encodings={{ position: { x: { field: 'dim' }, y: { field: 'value' } } }}
-          properties={{ closure: { kind: 'cycle' } }}
+          properties={{ closed: true }}
         />
       </Plot>,
     );
@@ -380,7 +380,7 @@ describe('<Plot data>{marks} 组合 DSL', () => {
           encodings: {
             bounds: {
               x: { from: { field: 'y0' }, to: { field: 'y1' } },
-              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
             },
             color: { field: 'label', scale: '__color' },
           },

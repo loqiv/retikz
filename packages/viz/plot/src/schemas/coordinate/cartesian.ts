@@ -36,34 +36,21 @@ export const Cartesian1DSchema = strictObject({
   '1D cartesian coordinate system: a single position dimension on a centered straight line (rug / timeline / 1D strip / slanted scale)',
 );
 
-/** 一维极坐标圆周坐标系 */
-export const Polar1DSchema = strictObject({
-  type: literal(BuiltinPlotCoordinate.Polar1D).describe(
-    'Discriminator: 1D polar circle; one angular position dimension on a fixed-radius circle (cyclic / periodic data)',
+/** 二维笛卡尔坐标系 */
+export const Cartesian2DSchema = strictObject({
+  type: literal(BuiltinPlotCoordinate.Cartesian2D).describe(
+    'Discriminator: 2D cartesian space, x horizontal / y vertical',
   ),
   x: NonBlankStringSchema.optional().describe(
-    'Scale name for the x (angular) dimension; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering',
+    'Scale name for the x (horizontal) channel; omit to derive a default scale from the bound field type',
   ),
-  radius: number()
-    .gt(0)
-    .max(1)
-    .default(1)
-    .describe('Circle radius as a fraction of the available radius, 0 < r ≤ 1; defaults to 1 (outer circle)'),
-  startAngle: number()
-    .default(0)
-    .describe(
-      "Angular range start in degrees; defaults to 0. 0 = +x (3 o'clock), sweeping toward +y under screen y-down, matching core polar",
-    ),
-  endAngle: number().default(360).describe('Angular range end in degrees; defaults to 360 (full circle)'),
-}).describe(
-  '1D polar coordinate system: a single angular dimension mapped onto a fixed-radius circle (clock face / weekday wheel / periodic rug); reuses the polar angular projection',
-);
+  y: NonBlankStringSchema.optional().describe(
+    'Scale name for the y (vertical) channel; omit to derive a default scale from the bound field type',
+  ),
+}).describe('2D cartesian coordinate system; owns the positional scale bindings for x and y');
 
 /** 一维笛卡尔坐标系方向取值：横纵关键字或屏幕坐标系顺时针度数 */
 export type Cartesian1DDirection = Cartesian1DDirectionKeyword | number;
 
 /** 一维笛卡尔直线坐标系配置（cartesian1D） */
 export type IRPlotCartesian1DCoordinate = ZodInput<typeof Cartesian1DSchema>;
-
-/** 一维极坐标圆周坐标系配置（polar1D） */
-export type IRPlotPolar1DCoordinate = ZodInput<typeof Polar1DSchema>;

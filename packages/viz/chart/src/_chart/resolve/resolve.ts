@@ -1,4 +1,7 @@
+import type { CssColorValue } from '@retikz/core';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 import type { IRPlot } from '@retikz/plot';
+import { mergePlotDefaults, resolvePlotTheme } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import type { ChartSlotConsumption, ChartThemeResolution } from '../contract';
@@ -8,6 +11,8 @@ import { resolveChartPlot } from './plot';
 import { resolveChartPresentation } from './presentation';
 import { resolveChartTheme } from './theme';
 import type { ChartResolution, SelectedChartResolveContext } from './types';
+
+const isNonEmptyArray = <T>(items: ReadonlyArray<T>): items is NonEmptyReadonlyArray<T> => items.length > 0;
 
 const assertConsumedSlots = (
   sourceRecipe: IRChartSource['recipe'],
@@ -34,8 +39,13 @@ const assertConsumedSlots = (
 export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   source: TSource,
   context: Pick<SelectedChartResolveContext<TSource>, 'recipe' | 'registries'>,
-  defaultPlot?: ChartThemeResolution['defaultPlot'],
+  options?: Readonly<{
+    defaultPlot?: ChartThemeResolution['defaultPlot'];
+    palette?: NonEmptyReadonlyArray<CssColorValue>;
+  }>,
 ): { plot: IRPlot; warnings: ChartResolution['warnings'] } => {
+  const defaultPlot = options?.defaultPlot;
+  const palette = options?.palette;
   const recipe = context.recipe;
   const runRecipe = <T>(stage: string, execute: () => T): T => {
     try {
@@ -63,9 +73,10 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
       data: source.data,
       encodings: encodingResolution.encodings,
       properties: source.recipe.properties ?? {},
+      ...(palette === undefined ? {} : { palette }),
     }),
   );
-  const markResolution = resolveChartMarks(source.recipe, recipe, encodingResolution.encodings);
+  const markResolution = resolveChartMarks(source.recipe, recipe, encodingResolution.encodings, palette);
   assertConsumedSlots(source.recipe, recipe.consumes, markResolution.consumption);
   const semanticMarkResolution = resolveChartSemanticMarks(
     recipeResolution.semanticMarks,
@@ -89,7 +100,23 @@ export const resolveChartContent = <TSource extends IRChartSource>(
   context: SelectedChartResolveContext<TSource>,
 ) => {
   const theme = resolveChartTheme(source.defaultChart, context);
-  const { plot, warnings } = resolveSelectedChartPlot(source, context, theme.defaultPlot);
+  const mergedDefaultPlot = mergePlotDefaults(theme.defaultPlot, source.plotExtension?.defaultPlot);
+  const plotThemes = context.registries.plotThemeDefinitions;
+  const hasMatchingPlotTheme =
+    context.theme.name !== undefined &&
+    plotThemes !== undefined &&
+    plotThemes.some(definition => definition.name === context.theme.name);
+  const plotTheme = resolvePlotTheme(
+    hasMatchingPlotTheme ? context.theme : { ...context.theme, name: undefined },
+    { defaultPlot: mergedDefaultPlot },
+    hasMatchingPlotTheme ? plotThemes : undefined,
+  );
+  const categorical = plotTheme.defaults.palette.categorical;
+  const palette = isNonEmptyArray(categorical) ? categorical : undefined;
+  const { plot, warnings } = resolveSelectedChartPlot(source, context, {
+    ...(theme.defaultPlot === undefined ? {} : { defaultPlot: theme.defaultPlot }),
+    ...(palette === undefined ? {} : { palette }),
+  });
   return { theme, plot, warnings };
 };
 

@@ -183,6 +183,9 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
       ...(input.lowerOptions?.definitions?.scales === undefined
         ? {}
         : { scales: input.lowerOptions.definitions.scales }),
+      ...(input.lowerOptions?.definitions?.plotThemeDefinitions === undefined
+        ? {}
+        : { plotThemeDefinitions: input.lowerOptions.definitions.plotThemeDefinitions }),
     }),
   });
 

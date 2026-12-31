@@ -34,7 +34,7 @@ export const renderRegressionFacetPreview = (
           y: 'petalLengthCm',
           series: 'species',
           row: 'species',
-          facet: { header: { row: values.header }, spacing: { panelGap: values.panelGap } },
+          facet: { header: { row: values.header }, gap: values.panelGap },
         },
         properties: { point: { size: values.size, opacity: 0.5 }, trend: { strokeWidth: values.strokeWidth } },
       }}
