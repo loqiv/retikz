@@ -10,25 +10,25 @@
 
 <ZodSchema name="CustomChannelBindingsSchema" />
 
-#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={46}>PositionEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={56}>PositionEncodingSchema</ApiSourceLink>
 
 A union of the following three strict object schemas rejects skipped or unknown position roles.
 
 <ZodSchema name="PositionEncodingSchema" />
 
-#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={25}>Position1DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={35}>Position1DEncodingSchema</ApiSourceLink>
 
 Requires x; y and z are not allowed.
 
 <ZodSchema name="Position1DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={32}>Position2DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={42}>Position2DEncodingSchema</ApiSourceLink>
 
 Requires x and y; z is not allowed.
 
 <ZodSchema name="Position2DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={39}>Position3DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={49}>Position3DEncodingSchema</ApiSourceLink>
 
 Requires x, y, and z.
 
@@ -46,23 +46,23 @@ Requires x, y, and z.
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={117}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={104}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PlotPointMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={129}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={104}>PathMarkEncodingSchema</ApiSourceLink>
 
 Ordered multi-row trajectory encodings (`position`, `series`, `order`, `closure.baseline`, shared path appearance, and `channels`).
 
 <ZodSchema name="PathMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={147}>LinkMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={136}>LinkMarkEncodingSchema</ApiSourceLink>
 
 Per-row link encodings: complete endpoints (`from` / `to`) and explicit steps (`steps`) are mutually exclusive, with optional `ribbon` width, shared path appearance, and `channels`.
 
 <ZodSchema name="LinkMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={59}>IntervalMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={51}>IntervalMarkEncodingSchema</ApiSourceLink>
 
 Combines node appearance with interval positions, grouping and bound encodings.
 
@@ -1406,7 +1406,7 @@ export type MarkLowerDatumPatchContext<TMark extends IRPlotMark = IRPlotMark> = 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotMarkLowerReference"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={148}>IRPlotMarkLowerReference</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotMarkLowerReference"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={174}>IRPlotMarkLowerReference</ApiSourceLink>
 
 ```ts
 export type IRPlotMarkLowerReference = ZodInfer<typeof MarkLowerReferenceSchema>;

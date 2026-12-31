@@ -1172,4 +1172,8 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'regular', field: 'sides', type: 'number', label: { zh: '正多边形', en: 'Regular polygon' } },
     { value: 'diamond', field: 'aspectRatio', required: true, label: { zh: '扁菱形', en: 'Aspect-ratio diamond' } },
   ],
+  '@retikz/math#InterpolatedCurveStep': [
+    { value: 'line', field: 'kind', type: "'line'", label: { zh: '直线段', en: 'Line segment' } },
+    { value: 'cubic', field: 'kind', type: "'cubic'", label: { zh: '三次贝塞尔段', en: 'Cubic Bezier segment' } },
+  ],
 };

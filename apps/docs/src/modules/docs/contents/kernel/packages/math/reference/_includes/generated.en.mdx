@@ -143,7 +143,7 @@ export declare const normalizeDegrees: (degrees: number) => number;
 
 ## Contours and fillets
 
-#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={23}>ArcSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={16}>ArcSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -181,7 +181,7 @@ export type ArcSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={42}>ContourCommand</ApiSourceLink>
+#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={35}>ContourCommand</ApiSourceLink>
 
 <DocTabs defaultValue="move">
 
@@ -269,7 +269,7 @@ export type ContourCommand =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={32}>ContourSegment</ApiSourceLink>
 
 <DocTabs defaultValue="arc">
 
@@ -314,7 +314,7 @@ export type ContourSegment = LineCurveSegment | ArcSegment;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={75}>FilletSolution</ApiSourceLink>
+#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={68}>FilletSolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -356,7 +356,7 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={583}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={172}>buildContourCommands</ApiSourceLink>
 
 Emits the original contour when `fillets` is empty; otherwise `fillets` must match the same `segments` and `closed` flag (from `solveContourFillets`), trimming segments and inserting arcs at unclamped seams
 
@@ -391,7 +391,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={642}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={227}>intersectContourRay</ApiSourceLink>
 
 The ray direction is `toward - rayOrigin`; intersects the original contour when `fillets` is empty, or the trimmed segments and fillet arcs otherwise, returning the nearest forward hit
 
@@ -428,7 +428,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={546}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={136}>solveContourFillets</ApiSourceLink>
 
 Returns one entry per seam where index `i` connects the end of segment `i` to the start of the next segment. Automatically clamps radii when adjacent segments are too short (setting `isClampedToZero: true` to preserve sharp corners). When `closed` is `false`, appends an `isClampedToZero: true` placeholder so the length always equals `segments.length` for direct use with `buildContourCommands` and `intersectContourRay`
 
@@ -509,7 +509,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={527}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={117}>verticesToSegments</ApiSourceLink>
 
 Returns an empty array for empty input, a self-loop for one vertex, and two opposite segments for two vertices. Preserves input winding and duplicate vertices while reusing input point references directly
 
@@ -1874,7 +1874,7 @@ export const intersect = { lineLine, lineCircle, circleCircle, segmentSegment };
 
 ## Curves and sampling
 
-#### <ApiSourceLink label={"CircularArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={56}>CircularArcCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CircularArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={74}>CircularArcCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1912,7 +1912,7 @@ export type CircularArcCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CubicBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={32}>CubicBezierCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CubicBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={50}>CubicBezierCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1948,7 +1948,7 @@ export type CubicBezierCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CubicSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={46}>CubicSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CubicSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={64}>CubicSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1980,7 +1980,7 @@ export type CubicSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={111}>CurveApproximationOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveApproximationOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={129}>CurveApproximationOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2002,6 +2002,55 @@ export type CubicSegment = {
 export type CurveApproximationOptions = {
   sampleCount?: number;
 };
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CurveInterpolation"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={6}>CurveInterpolation</ApiSourceLink>
+
+```ts
+export const CurveInterpolation = {
+  Linear: 'linear',
+  Step: 'step',
+  StepBefore: 'stepBefore',
+  StepAfter: 'stepAfter',
+  Basis: 'basis',
+  Cardinal: 'cardinal',
+  CatmullRom: 'catmullRom',
+  MonotoneX: 'monotoneX',
+  MonotoneY: 'monotoneY',
+  Natural: 'natural',
+} as const;
+
+export type CurveInterpolation = (typeof CurveInterpolation)[keyof typeof CurveInterpolation];
+```
+
+#### <ApiSourceLink label={"CurveInterpolationOptions"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={52}>CurveInterpolationOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member              | Type      | Default | Description                                                                                                                                                                                          |
+| ------------------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly closed?`  | `boolean` | `false` | Whether to connect the last point back to the first to form a closed curve                                                                                                                           |
+| `readonly tension?` | `number`  | —       | Tension factor; defaults to `1` for `catmullRom` (tangent multiplier, `0` yields straight lines) and `0` for `cardinal` (`k = (1 - tension) / 6`, `1` yields straight lines); ignored by other modes |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CurveInterpolationOptions = Readonly<{
+  closed?: boolean;
+  tension?: number;
+}>;
 ```
 
 </DocTab>
@@ -2094,7 +2143,7 @@ export const curveMetrics = { prepare, distanceAt, parameterAt };
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={120}>CurveParameterAtDistanceOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CurveParameterAtDistanceOptions"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={138}>CurveParameterAtDistanceOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2125,7 +2174,7 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={95}>CurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={113}>CurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="arc">
 
@@ -2225,7 +2274,7 @@ export type CurveSegment =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveSegmentSample"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={103}>CurveSegmentSample</ApiSourceLink>
+#### <ApiSourceLink label={"CurveSegmentSample"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={121}>CurveSegmentSample</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2255,7 +2304,7 @@ export type CurveSegmentSample = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"EllipseArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={72}>EllipseArcCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"EllipseArcCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={90}>EllipseArcCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2297,7 +2346,56 @@ export type EllipseArcCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LineCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={10}>LineCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"InterpolatedCurveStep"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={39}>InterpolatedCurveStep</ApiSourceLink>
+
+<DocTabs defaultValue="line">
+
+<DocTab value="line" label="Members · Line segment">
+
+<ApiTable>
+
+| Member | Type       | Default | Description                     |
+| ------ | ---------- | ------- | ------------------------------- |
+| `kind` | `'line'`   | —       | Line segment kind discriminator |
+| `to`   | `Position` | —       | Line segment endpoint           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="cubic" label="Members · Cubic Bezier segment">
+
+<ApiTable>
+
+| Member     | Type       | Default | Description                             |
+| ---------- | ---------- | ------- | --------------------------------------- |
+| `control1` | `Position` | —       | First control point                     |
+| `control2` | `Position` | —       | Second control point                    |
+| `kind`     | `'cubic'`  | —       | Cubic Bézier segment kind discriminator |
+| `to`       | `Position` | —       | End point                               |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type InterpolatedCurveStep =
+  | {
+      kind: 'line';
+      to: Position;
+    }
+  | ({
+      kind: 'cubic';
+    } & CubicSegment);
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LineCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={28}>LineCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2329,7 +2427,7 @@ export type LineCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"QuadraticBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={20}>QuadraticBezierCurveSegment</ApiSourceLink>
+#### <ApiSourceLink label={"QuadraticBezierCurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={38}>QuadraticBezierCurveSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2363,7 +2461,30 @@ export type QuadraticBezierCurveSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={627}>curve</ApiSourceLink>
+#### <ApiSourceLink label={"StepCurveInterpolation"} path={"packages/kernel/math/src/algorithms/curve-interpolation.ts"} startLine={33}>StepCurveInterpolation</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="Expanded type">
+
+```ts
+export type StepCurveInterpolation = 'step' | 'stepAfter' | 'stepBefore';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type StepCurveInterpolation =
+  typeof CurveInterpolation.Step | typeof CurveInterpolation.StepBefore | typeof CurveInterpolation.StepAfter;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"curve"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={160}>curve</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2371,14 +2492,20 @@ export type QuadraticBezierCurveSegment = {
 
 <ApiTable variant="methods">
 
-| Member                | Signature                                                                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { min: number; max: number; }`                        | Computes the exact scalar projection range (`min` and `max`) of the curve along the given vector<br />Returns: Minimum and maximum dot products of points on the curve with `axis`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `catmullRomToCubic`   | `(knots: Array<Position>, tension: number) => Array<CubicSegment>`                               | Interpolates the knots with a centripetal Catmull-Rom spline (`α = 0.5`) and converts it into a continuous chain of cubic Bézier segments<br />Returns an empty array for fewer than 2 points; each segment ends exactly at the next input point<br />Returns: An array of `knots.length - 1` cubic Bézier segments                                                                                                                                                                                                                                                                                                                                       |
-| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | Samples the curve point and forward unit tangent at a normalized parameter<br />Clamps the parameter to `[0, 1]`; falls back to `[1, 0]` when the derivative is zero<br />Returns: Sampled point and unit tangent vector                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                         | Estimates the arc length of a curve segment<br />Returns analytic lengths for lines and circular arcs, and uniform-parameter polyline approximations with `sampleCount` for Bézier curves and elliptical arcs; use `curveMetrics` for high precision or repeated queries<br />`segment`: Curve segment to measure<br />`options?`: Sampling options; defaults to `{}` (`sampleCount` defaults to `32`)<br />Returns: Estimated curve length                                                                                                                                                                                                               |
-| `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number` | Inverts a distance along a curve to a normalized parameter `t`<br />Uses the same discrete length model as `approximateLength`; a supplied `totalLength` must match the same `sampleCount`. Returns early when the midpoint length is within `DEFAULT_EPSILON` of the target distance<br />`segment`: Curve segment used to invert the distance<br />`distance`: Distance along the curve, clamped to `[0, totalLength]` when out of range<br />`options?`: Inversion options; defaults to `{}`, using each field default<br />Returns: Curve parameter in `[0, 1]`; returns `0` when the total length is non-finite or no greater than `DEFAULT_EPSILON` |
-| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | Extracts a shape-preserving subsegment over the parameter interval `[fromParameter, toParameter]`<br />Clamps both parameters to `[0, 1]` and orders them ascending; uses exact De Casteljau subdivision for Bézier curves and preserves sweep direction for arcs<br />Returns: Sliced curve segment of the same kind                                                                                                                                                                                                                                                                                                                                     |
+| Member                | Signature                                                                                                                           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { min: number; max: number; }`                                                           | Computes the exact scalar projection range (`min` and `max`) of the curve along the given vector<br />Returns: Minimum and maximum dot products of points on the curve with `axis`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `catmullRomToCubic`   | `(knots: ReadonlyArray<Position>, tension: number) => Array<CubicSegment>`                                                          | Interpolates the knots with a centripetal Catmull-Rom spline (`α = 0.5`) and converts it into a continuous chain of cubic Bézier segments<br />Returns an empty array for fewer than 2 points; each segment ends exactly at the next input point<br />Returns: An array of `knots.length - 1` cubic Bézier segments                                                                                                                                                                                                                                                                                                                                       |
+| `cardinalToCubic`     | `(knots: ReadonlyArray<Position>, tension?: number) => Array<CubicSegment>`                                                         | Interpolates the knots with a cardinal spline and converts it into a continuous chain of cubic Bézier segments<br />Returns an empty array for fewer than 2 points; `tension` defaults to `0` (`k = (1 - tension) / 6`, `1` yields straight lines)<br />Returns: An array of `knots.length - 1` cubic Bézier segments                                                                                                                                                                                                                                                                                                                                     |
+| `basisToSteps`        | `(knots: ReadonlyArray<Position>) => Array<InterpolatedCurveStep>`                                                                  | Approximates the control points with a cubic uniform B-spline as continuous line and cubic Bézier steps<br />Returns an empty array for fewer than 2 points; passes through both endpoints and approximates the interior control polygon<br />Returns: Continuous curve steps starting implicitly from the first point                                                                                                                                                                                                                                                                                                                                    |
+| `monotoneToCubic`     | `(knots: ReadonlyArray<Position>, axis: 'x' \| 'y') => Array<CubicSegment>`                                                         | Fits the points with Fritsch-Carlson monotone cubic interpolation along the specified primary axis as cubic Bézier segments<br />Returns an empty array for fewer than 2 points; preserves local monotonicity between adjacent samples<br />Returns: An array of `knots.length - 1` cubic Bézier segments                                                                                                                                                                                                                                                                                                                                                 |
+| `naturalToCubic`      | `(knots: ReadonlyArray<Position>) => Array<CubicSegment>`                                                                           | Interpolates the knots with a natural cubic spline (zero second derivatives at both ends) as cubic Bézier segments<br />Returns an empty array for fewer than 2 points; solves a tridiagonal linear system over uniform index parameters<br />Returns: An array of `knots.length - 1` cubic Bézier segments                                                                                                                                                                                                                                                                                                                                               |
+| `expandStepPoints`    | `(points: ReadonlyArray<Position>, mode: StepCurveInterpolation, closed?: boolean) => Array<Position>`                              | Expands orthogonal step transition vertices along a 2D point sequence<br />Returns a copied point list for fewer than 2 points; when `closed` is `true`, appends closing step corners back toward the first point without duplicating it<br />Returns: Expanded ordered vertex array                                                                                                                                                                                                                                                                                                                                                                      |
+| `interpolate`         | `(points: ReadonlyArray<Position>, mode?: CurveInterpolation, options?: CurveInterpolationOptions) => Array<InterpolatedCurveStep>` | Converts an ordered 2D point sequence into continuous curve steps using the specified interpolation mode<br />Returns an empty array for fewer than 2 points; starts implicitly at the first point and returns to it when `closed` is `true`<br />Returns: Continuous line and cubic Bézier steps                                                                                                                                                                                                                                                                                                                                                         |
+| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                                                                  | Samples the curve point and forward unit tangent at a normalized parameter<br />Clamps the parameter to `[0, 1]`; falls back to `[1, 0]` when the derivative is zero<br />Returns: Sampled point and unit tangent vector                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                                                            | Estimates the arc length of a curve segment<br />Returns analytic lengths for lines and circular arcs, and uniform-parameter polyline approximations with `sampleCount` for Bézier curves and elliptical arcs; use `curveMetrics` for high precision or repeated queries<br />`segment`: Curve segment to measure<br />`options?`: Sampling options; defaults to `{}` (`sampleCount` defaults to `32`)<br />Returns: Estimated curve length                                                                                                                                                                                                               |
+| `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number`                                    | Inverts a distance along a curve to a normalized parameter `t`<br />Uses the same discrete length model as `approximateLength`; a supplied `totalLength` must match the same `sampleCount`. Returns early when the midpoint length is within `DEFAULT_EPSILON` of the target distance<br />`segment`: Curve segment used to invert the distance<br />`distance`: Distance along the curve, clamped to `[0, totalLength]` when out of range<br />`options?`: Inversion options; defaults to `{}`, using each field default<br />Returns: Curve parameter in `[0, 1]`; returns `0` when the total length is non-finite or no greater than `DEFAULT_EPSILON` |
+| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`                                               | Extracts a shape-preserving subsegment over the parameter interval `[fromParameter, toParameter]`<br />Clamps both parameters to `[0, 1]` and orders them ascending; uses exact De Casteljau subdivision for Bézier curves and preserves sweep direction for arcs<br />Returns: Sliced curve segment of the same kind                                                                                                                                                                                                                                                                                                                                     |
 
 </ApiTable>
 
@@ -2389,7 +2516,21 @@ export type QuadraticBezierCurveSegment = {
 ```ts
 export declare const curve: {
   projectedRange: (segment: CurveSegment, axis: Vector2) => { min: number; max: number };
-  catmullRomToCubic: (knots: Array<Position>, tension: number) => Array<CubicSegment>;
+  catmullRomToCubic: (knots: ReadonlyArray<Position>, tension: number) => Array<CubicSegment>;
+  cardinalToCubic: (knots: ReadonlyArray<Position>, tension?: number) => Array<CubicSegment>;
+  basisToSteps: (knots: ReadonlyArray<Position>) => Array<InterpolatedCurveStep>;
+  monotoneToCubic: (knots: ReadonlyArray<Position>, axis: 'x' | 'y') => Array<CubicSegment>;
+  naturalToCubic: (knots: ReadonlyArray<Position>) => Array<CubicSegment>;
+  expandStepPoints: (
+    points: ReadonlyArray<Position>,
+    mode: StepCurveInterpolation,
+    closed?: boolean,
+  ) => Array<Position>;
+  interpolate: (
+    points: ReadonlyArray<Position>,
+    mode?: CurveInterpolation,
+    options?: CurveInterpolationOptions,
+  ) => Array<InterpolatedCurveStep>;
   sampleAt: (segment: CurveSegment, parameter: number) => CurveSegmentSample;
   approximateLength: (segment: CurveSegment, options?: CurveApproximationOptions) => number;
   parameterAtDistance: (segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number;

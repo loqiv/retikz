@@ -1,6 +1,7 @@
 import { GraphicElementOpacitySchema, GraphicStrokeSchema } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
+import { CurveInterpolation } from '@retikz/math';
 import { boolean, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
@@ -18,31 +19,10 @@ import {
 export const DEFAULT_CONNECT_NULLS_DASH_PATTERN: readonly [number, number] = [6, 4];
 
 /** 路径相邻点之间的连接方式 */
-export const PathCurve = {
-  /** 折线直连 */
-  Linear: 'linear',
-  /** 中点阶梯线 */
-  Step: 'step',
-  /** 前置阶梯线 */
-  StepBefore: 'stepBefore',
-  /** 后置阶梯线 */
-  StepAfter: 'stepAfter',
-  /** B 样条平滑曲线 */
-  Basis: 'basis',
-  /** 基数样条曲线 */
-  Cardinal: 'cardinal',
-  /** Catmull-Rom 穿点平滑曲线 */
-  CatmullRom: 'catmullRom',
-  /** 沿 X 轴单调的三次插值曲线 */
-  MonotoneX: 'monotoneX',
-  /** 沿 Y 轴单调的三次插值曲线 */
-  MonotoneY: 'monotoneY',
-  /** 自然三次样条曲线 */
-  Natural: 'natural',
-} as const;
+export const PathCurve = CurveInterpolation;
 
 /** 路径曲线插值策略取值 */
-export type PathCurve = ValueOf<typeof PathCurve>;
+export type PathCurve = CurveInterpolation;
 
 const SCREEN_SPLINE_CURVES: ReadonlySet<PathCurve> = new Set([
   PathCurve.Basis,

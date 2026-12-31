@@ -1,7 +1,7 @@
 import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, readFieldPath } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { Position } from '@retikz/math';
+import type { Position, StepCurveInterpolation } from '@retikz/math';
 import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
 import type { CoordinateFrame } from '../../../contract';
@@ -54,7 +54,7 @@ export type PathClosureSegmentationOptions = Readonly<{
   onSkippedRow?: (entry: IndexedPathRow) => void;
 }>;
 
-const isStepCurve = (curve: PathCurve): boolean =>
+const isStepCurve = (curve: PathCurve): curve is StepCurveInterpolation =>
   curve === PathCurve.Step || curve === PathCurve.StepBefore || curve === PathCurve.StepAfter;
 
 const canProjectTopPoint = (mark: IRPlotPathMark, row: DataRecord, frame: CoordinateFrame): boolean =>
