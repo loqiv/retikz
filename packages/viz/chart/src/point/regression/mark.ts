@@ -1,6 +1,8 @@
+import type { CssColorValue } from '@retikz/core';
+import { categoricalColorAt } from '@retikz/core';
 import type { IRDataTransform } from '@retikz/data';
 import { BuiltinDataTransform } from '@retikz/data';
-import type { JsonObject } from '@retikz/foundation';
+import type { JsonObject, NonEmptyReadonlyArray } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
 import { PlotMark } from '@retikz/plot';
 
@@ -80,8 +82,13 @@ const constantPathPropertiesOf = (trend: NonNullable<IRRegressionChartProperties
 export const resolveRegressionMarkGroup = (
   encodings: JsonObject,
   properties: IRRegressionChartProperties,
-  showPoints: boolean | undefined,
+  options?: Readonly<{
+    showPoints?: boolean;
+    palette?: NonEmptyReadonlyArray<CssColorValue>;
+  }>,
 ): readonly [IRPlotMark, ...Array<IRPlotMark>] => {
+  const showPoints = options?.showPoints;
+  const palette = options?.palette;
   const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
   const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
   const series = seriesMappingOf(encodings);
@@ -113,6 +120,12 @@ export const resolveRegressionMarkGroup = (
       },
     };
     const trend = settings.trend ?? {};
+    const trendStroke =
+      trend.stroke !== undefined
+        ? trend.stroke
+        : series === undefined && palette !== undefined && palette.length > 0
+          ? categoricalColorAt(palette, 1)
+          : undefined;
     const path: IRPlotMark = {
       type: PlotMark.Path,
       transforms: [{ operation: smooth }],
@@ -126,11 +139,11 @@ export const resolveRegressionMarkGroup = (
         closed: false,
         curve: trend.curve ?? DEFAULT_TREND_CURVE,
         ...constantPathPropertiesOf(trend),
-        ...(trend.stroke === undefined ? {} : { stroke: trend.stroke }),
+        ...(trendStroke === undefined ? {} : { stroke: trendStroke }),
       },
     };
 
-    return series === undefined ? { ...path, defaultColorGroup: 'trend' } : path;
+    return path;
   };
 
   const point = showPoints ? resolvePointMark(pointEncodings, pointProperties) : undefined;
@@ -148,9 +161,7 @@ export const resolveRegressionMarkGroup = (
     ),
   ];
 
-  return point === undefined
-    ? trends
-    : [series === undefined ? { ...point, defaultColorGroup: 'observation' } : point, ...trends];
+  return point === undefined ? trends : [point, ...trends];
 };
 
 /** 回归标记的作者定义 */
@@ -164,7 +175,10 @@ export const regressionMarkDefinition: ChartMarkDefinition = defineChartMark({
       marks: resolveRegressionMarkGroup(
         encodings,
         regressionPropertiesOf(context.inherited.properties, source.properties),
-        source.showPoints ?? DEFAULT_SHOW_POINTS,
+        {
+          showPoints: source.showPoints ?? DEFAULT_SHOW_POINTS,
+          ...(context.palette === undefined ? {} : { palette: context.palette }),
+        },
       ),
     };
   },

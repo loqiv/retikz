@@ -12,8 +12,6 @@
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
 | `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —       | —                                                                                    |
 | `contributeToDomain?` | `false \| true`                                                                                                                     | —       | —                                                                                    |
-| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                    |
-| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                    |
 | `encodings`           | `InputPlotPointMark['encodings']`                                                                                                   | —       | —                                                                                    |
 | `id?`                 | `string`                                                                                                                            | —       | —                                                                                    |
 | `lower?`              | `string \| { name: string; params?: Record<string, JsonValue> \| undefined; }`                                                      | —       | —                                                                                    |
@@ -118,7 +116,7 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={145}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={128}>PointMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={132}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={115}>PointMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -138,6 +136,6 @@ export type IRPlotPointMark = ZodInput<typeof PointMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={99}>MarkNodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={118}>MarkNodeLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkNodeLabelSchema" />

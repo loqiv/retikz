@@ -344,7 +344,7 @@ describe('Plot 主题默认值下沉', () => {
     expect((ordinalLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#333333');
   });
 
-  it('defaultPlot 调色板驱动无颜色编码的标记', () => {
+  it('defaultPlot 调色板首色统一驱动无颜色编码的标记', () => {
     const root = expandOf(
       baseSpec({
         marks: [
@@ -357,7 +357,7 @@ describe('Plot 主题默认值下沉', () => {
     const [lineLayer, intervalLayer] = root.children as Array<IRScope>;
 
     expect(lineLayer.defaults?.path?.style?.stroke).toBe('#0f766e');
-    expect(intervalLayer.defaults?.node?.style?.fill).toBe('#f97316');
+    expect(intervalLayer.defaults?.node?.style?.fill).toBe('#0f766e');
   });
 
   it('轴默认值与本地引导字段合并，同时保留源字段优先级', () => {

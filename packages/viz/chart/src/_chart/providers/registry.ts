@@ -186,6 +186,7 @@ const runtimeDefinitionKeys = [
   'dataSelectors',
   'scales',
   'positionScaleDescriptors',
+  'plotThemeDefinitions',
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
 
 /** 校验同一 Chart provider 中的配方共享同一组 Plot lowering 运行期定义 */
@@ -221,7 +222,8 @@ const resolveEncodingRegistries = (definitions: ChartRuntimeDefinitionOptions): 
     definitions.dataSelectors === undefined &&
     definitions.scales === undefined &&
     definitions.positionScaleDescriptors === undefined &&
-    definitions.coordinates === undefined;
+    definitions.coordinates === undefined &&
+    definitions.plotThemeDefinitions === undefined;
   if (isDefault && defaultEncodingRegistries !== undefined) return defaultEncodingRegistries;
 
   try {
@@ -233,6 +235,9 @@ const resolveEncodingRegistries = (definitions: ChartRuntimeDefinitionOptions): 
       scales: createReadonlyMap(resolvePlotScaleRegistry(definitions.scales)),
       positionScaleDescriptors: definitions.positionScaleDescriptors,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),
+      ...(definitions.plotThemeDefinitions === undefined
+        ? {}
+        : { plotThemeDefinitions: definitions.plotThemeDefinitions }),
     });
     if (isDefault) defaultEncodingRegistries = registries;
     return registries;

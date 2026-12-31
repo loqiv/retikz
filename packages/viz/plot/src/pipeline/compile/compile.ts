@@ -113,26 +113,6 @@ export type CompiledPlotPlan = Readonly<{
   mode: Readonly<{ kind: 'root'; root: CompiledRootPlan }> | Readonly<{ kind: 'facet'; facet: CompiledFacetPlan }>;
 }>;
 
-/** 按首次出现顺序为默认颜色组与未分组 mark 分配连续色板槽位 */
-const assignDefaultColorPaletteIndices = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
-  const indices = new Map<string, number>();
-  let nextIndex = 0;
-
-  return marks.map(mark => {
-    if (mark.defaultColorIndex !== undefined) return mark.defaultColorIndex;
-
-    const group = mark.defaultColorGroup;
-    if (group === undefined) return nextIndex++;
-
-    const existing = indices.get(group);
-    if (existing !== undefined) return existing;
-
-    const index = nextIndex++;
-    indices.set(group, index);
-    return index;
-  });
-};
-
 const calculateScopedPlacementRanges = (
   runtime: PlotCompileRuntime,
   markDataViews: ReadonlyArray<MarkDataView>,
@@ -430,7 +410,6 @@ export const compilePlotCandidate = (
     channelContext,
     themeTokens: effectiveTheme.tokens,
     resolvedTheme,
-    defaultColorPaletteIndices: assignDefaultColorPaletteIndices(node.marks),
     allGuides,
     allGuidesWithViewGap,
     explicitGridGuides,

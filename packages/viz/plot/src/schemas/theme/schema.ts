@@ -59,7 +59,7 @@ export const PlotAxisDefaultsSchema = strictObject({
 /** Plot 调色板默认配置 */
 export const PlotPaletteDefaultsSchema = strictObject({
   categorical: PlotColorPaletteSchema.optional().describe(
-    'Default categorical and unencoded mark-series color palette',
+    'Default discrete color palette for categorical color scales; unencoded marks use its first entry',
   ),
   sequential: ColorSchemeNameSchema.optional().describe('Default sequential color scheme name'),
   diverging: ColorSchemeNameSchema.optional().describe('Default diverging color scheme name'),

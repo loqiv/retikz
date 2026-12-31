@@ -26,7 +26,6 @@ import type {
 import {
   coordinateScopeIdOf,
   isLegendGuide,
-  paletteColorAt,
   reportChannelRowFailure,
   resolveMarkChannelResolution,
   resolveMarkInstances,
@@ -66,7 +65,6 @@ export type PlotCompileEnv = Readonly<{
   channelContext: ChannelResolveContext;
   themeTokens: CanonicalThemeTokens;
   resolvedTheme: CanonicalPlotGuideTheme;
-  defaultColorPaletteIndices: ReadonlyArray<number>;
   allGuides: ReadonlyArray<IRPlotGuide>;
   allGuidesWithViewGap: ReadonlyArray<IRPlotGuide>;
   explicitGridGuides: WeakSet<IRPlotAxisGuide>;
@@ -117,17 +115,12 @@ export const getOrCreateMarkChannelResolution = (
   const cached = state.markChannelCache.get(view.markIndex);
   if (cached !== undefined) return cached;
 
-  const defaultColor = paletteColorAt(
-    env.resolvedTheme.palette.categorical,
-    env.defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
-  );
   const scopeId = coordinateScopeIdOf(view.mark, env.defaultCoordinateScopeId);
   const coordinateType = env.coordinateTypeByScopeId.get(scopeId);
   const resolved = resolveMarkChannelResolution(view.mark, {
     ...env.channelContext,
     rows: view.dataView.rows,
     model: view.dataView.model,
-    defaultColor,
     ...(coordinateType === undefined ? {} : { coordinateType }),
   });
   state.markChannelCache.set(view.markIndex, resolved);

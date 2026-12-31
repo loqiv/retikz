@@ -12,8 +12,6 @@
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
 | `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —      | —                                                                 |
 | `contributeToDomain?` | `false \| true`                                                                                                                     | —      | —                                                                 |
-| `defaultColorGroup?`  | `string`                                                                                                                            | —      | —                                                                 |
-| `defaultColorIndex?`  | `number`                                                                                                                            | —      | —                                                                 |
 | `encodings`           | `InputPlotPathMark['encodings']`                                                                                                    | —      | —                                                                 |
 | `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
 | `lower?`              | `string \| { name: string; params?: Record<string, JsonValue> \| undefined; }`                                                      | —      | —                                                                 |
@@ -118,7 +116,7 @@ export type PathMarkProps = InputPlotPathMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={189}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={146}>PathMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={164}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={121}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -140,8 +138,6 @@ export type IRPlotPathMark = ZodInput<typeof PathMarkSchema>;
     id: '供图层和锚点引用的图元标识。',
     viewId: '用于投影的坐标视图，省略时采用组合的默认视图。',
     zIndex: '调整整个图元图层的绘制顺序。',
-    defaultColorGroup: '同组图元共享默认颜色。',
-    defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
     encodings: '顶点位置、排序、系列、逐行闭合基线与视觉外观绑定。',
@@ -154,21 +150,21 @@ export type IRPlotPathMark = ZodInput<typeof PathMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={99}>PathPropertiesSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={80}>PathPropertiesSchema</ApiSourceLink>
 
 <ZodSchema
   name="PathPropertiesSchema"
   description="有序轨迹与闭合区域路径的静态属性，不含端点连接或丝带字段；properties.projectionOptions 由当前坐标系定义校验（polar2D 见 Polar2DSegmentProjectionOptionsSchema）。"
 />
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={91}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={72}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema
   name="PathClosureSchema"
   description="静态闭合联合：直接回到起点（cycle）或回到常量基线（baseline）；逐行堆叠基线由 encodings.closure.baseline 声明并与静态 closure 互斥。"
 />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={128}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={154}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPathLabelSchema"

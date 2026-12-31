@@ -12,7 +12,7 @@ import {
 } from '@retikz/core';
 import { DataTransformDeclarationSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
-import { JsonObjectSchema, NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
+import { JsonObjectSchema, NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, ZodType } from 'zod';
 import { array, boolean, strictObject, string, union, enum as zodEnum } from 'zod';
 
@@ -81,12 +81,6 @@ export const markBase = {
   id: NonBlankStringSchema.optional().describe('Optional mark handle used by generated scope and anchor targets'),
   anchorId: AnchorIdSchema.optional().describe(
     'Stable anchor id rule written to generated core Node / Coordinate instances',
-  ),
-  defaultColorGroup: NonBlankStringSchema.optional().describe(
-    'Optional semantic group whose marks share one sequential palette.categorical slot when no explicit color is authored',
-  ),
-  defaultColorIndex: NonNegativeIntegerSchema.optional().describe(
-    'Explicit fallback index in palette.categorical; authored paints and field encodings take precedence',
   ),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe(
     'Core zIndex override applied to the outer mark scope; mark datum zIndex remains a separate style channel',

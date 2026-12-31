@@ -1,6 +1,7 @@
 import type { IRNode, IRPaint, IRPath, IRScope } from '@retikz/core';
 import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 
 import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
@@ -189,7 +190,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
     expect((layer.children[0] as IRNode).position).toEqual([0, 240]);
   });
 
-  it('同一默认颜色组中的标记共享一个连续的调色板槽', () => {
+  it('多个未着色图元统一使用调色板首色，显式颜色优先并拒收已移除的默认色槽位字段', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -200,22 +201,13 @@ describe('createPlotCompositeDefinitions（契约）', () => {
       ],
       coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
       marks: [
-        {
-          type: 'point',
-          defaultColorGroup: 'observations',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
-        {
-          type: 'point',
-          defaultColorGroup: 'observations',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
-        {
-          type: 'point',
-          defaultColorGroup: 'forecast',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
         { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+        { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          properties: { fill: '#f97316' },
+        },
       ],
     });
     const layers = expandOf(spec, { sales: SALES }, opts).children.filter(isScope);
@@ -223,9 +215,50 @@ describe('createPlotCompositeDefinitions（契约）', () => {
     expect(layers.map(layer => layer.defaults?.node?.style?.fill)).toEqual([
       sharedCategorical[0],
       sharedCategorical[0],
-      sharedCategorical[1],
-      sharedCategorical[2],
+      '#f97316',
     ]);
+
+    const candidateMarks = [
+      { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+      { type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+      { type: 'path', encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+      {
+        type: 'link',
+        encodings: {
+          from: { x: { field: 'month' }, y: { field: 'revenue' } },
+          to: { x: { field: 'month' }, y: { value: 0 } },
+        },
+      },
+    ] as const;
+
+    for (const mark of candidateMarks) {
+      for (const [key, value] of [
+        ['defaultColorGroup', 'observations'],
+        ['defaultColorIndex', 1],
+      ] as const) {
+        let caught: unknown;
+        try {
+          PlotSchema.parse({
+            namespace: 'plot',
+            type: 'plot',
+            data: { reference: 'sales' },
+            scales: [
+              { type: 'linear', name: 'xMonth', domainPadding: 0 },
+              { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+            ],
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+            marks: [{ ...mark, [key]: value }],
+          });
+        } catch (error) {
+          caught = error;
+        }
+
+        expect(caught).toBeInstanceOf(ZodError);
+        expect((caught as ZodError).issues).toEqual(
+          expect.arrayContaining([expect.objectContaining({ code: 'unrecognized_keys', keys: [key] })]),
+        );
+      }
+    }
   });
 
   it('下点采用常节点样式', () => {

@@ -66,7 +66,7 @@ const ReferenceDataPlot: FC<{
 /** 将每个聚合结果的两轴统计量绑定为参考点 */
 export const ReferenceDataPointPreview: FC<ReferenceDataValues> = props => {
   const { coordinate, grouped, statistic } = props;
-  const colors = grouped ? (['dodgerblue', 'darkorange'] as const) : (['dodgerblue'] as const);
+  const groups = grouped ? [0, 1] : [0];
   const transform: Array<IRDataTransformDeclaration> = [
     {
       operation: {
@@ -83,14 +83,13 @@ export const ReferenceDataPointPreview: FC<ReferenceDataValues> = props => {
   ];
   return (
     <ReferenceDataPlot coordinate={coordinate} grouped={grouped}>
-      {colors.map((color, index) => (
+      {groups.map(index => (
         <PointMark
           contributeToDomain={false}
-          key={color}
+          key={index}
           transforms={selectReferenceGroup(transform, grouped, index)}
-          defaultColorIndex={index}
           encodings={{ position: { x: { field: 'centerX' }, y: { field: 'centerY' } } }}
-          properties={{ size: 9, fill: grouped ? undefined : color, stroke: 'none' }}
+          properties={{ size: 9, fill: grouped ? `$palette.categorical.${index}` : 'dodgerblue', stroke: 'none' }}
         />
       ))}
     </ReferenceDataPlot>
@@ -125,13 +124,12 @@ export const ReferenceDataPathPreview: FC<ReferenceDataValues> = props => {
             grouped,
             index,
           )}
-          defaultColorIndex={index}
           encodings={{
             from: { x: fullX ? { fraction: 'start' } : { field: 'xMin' }, y: { field: 'reference' } },
             to: { x: fullX ? { fraction: 'end' } : { field: 'xMax' }, y: { field: 'reference' } },
           }}
           properties={{
-            stroke: grouped ? undefined : 'dodgerblue',
+            stroke: grouped ? `$palette.categorical.${index}` : 'dodgerblue',
             strokeWidth: 3,
           }}
         />
@@ -175,7 +173,6 @@ export const ReferenceDataIntervalPreview: FC<ReferenceDataValues> = props => {
                   index,
                 )
           }
-          defaultColorIndex={index}
           encodings={{
             bounds: {
               x: {
@@ -189,7 +186,7 @@ export const ReferenceDataIntervalPreview: FC<ReferenceDataValues> = props => {
             },
           }}
           properties={{
-            fill: grouped ? undefined : 'dodgerblue',
+            fill: grouped ? `$palette.categorical.${index}` : 'dodgerblue',
             opacity: { overall: 0.2 },
             stroke: 'none',
           }}
