@@ -177,11 +177,17 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ### 刻度、标签与原点轴
 
-掌握轴的基本职责后，再在笛卡尔坐标系中集中调整完整配置。连续轴场景覆盖 `ticks.interval`、`ticks.density` 以及独立的主 / 次网格来源；分类轴场景用于观察 `tickLabels.layout` 的旋转、隐藏和边界处理。
+掌握轴的基本职责后，再在笛卡尔坐标系中集中调整完整配置。连续轴场景覆盖 `ticks.interval`、`ticks.density` 以及独立的主 / 次网格来源；分类轴场景用于观察 `tickLabels.layout` 的避让策略链（`avoid`）和轴端越界处理（`bounds`）。
 
-标签留白与避让使用 Core 的文字布局结果，字体、字重、换行和行高会参与测量。通过 `CompileOptions.measureText` 注入的宿主测量器同时服务 Plot 布局和最终文字绘制；未注入时沿用 Core 的默认测量。极坐标角向标签的半径预留、图例条目的文字间距也复用这条测量路径。
+标签留白与避让使用 Core 的文字布局结果，字体、字重、换行和行高会参与测量。通过 `CompileOptions.measureText` 注入的宿主测量器同时服务 Plot 布局和最终文字绘制；未注入时沿用 Core 的默认测量。默认排版采用**近轴端点对齐**：标签靠近轴线的一侧边缘位于刻度末端沿外法线偏移 `gap` 处（避免旋转或换行后侵入轴线），旋转、错行或折行后的重叠检测基于标签旋转后的精确二维外接矩形（OBB，经分离轴定理 SAT 判定），使斜转标签排布更紧凑。极坐标角向标签的半径预留、图例条目的文字间距也复用这条测量路径。
 
-刻度标签与轴标题支持通过 `orientation` 显式声明文本方向：`tickLabels.orientation` 接受 `'horizontal'`（`0°`）、`'vertical'`（`-90°`）与 `'axis'`（沿当前位置轴切向）；`title.orientation` 在既有 `'auto'` / `'horizontal'` / `'axis'` 之外同样支持 `'vertical'`（`-90°`）。未指定 `orientation` 时，刻度标签默认保持屏幕水平并在适用场景触发 `layout.rotate` 自动避让；显式声明 `orientation` 会固定文本方向并抑制自动旋转，显式 `rotate` 优先级始终最高。
+`tickLabels.layout` 将重叠避让（`avoid`）与轴端越界处理（`bounds`）分离为两个独立配置：
+
+- `avoid` 接受由 `{ kind: '...' }` 策略对象组成的有序非空数组，按声明顺序逐一执行并在重叠消除后停止：支持 `{ kind: 'rotate' }`（按候选角顺序试探首个无重叠角，可选 `sampleSize` 均匀抽样选角，以及 `recoverWhenFailed`（默认 `true` 在全部仍重叠时保留原角度，设为 `false` 则提交末角））、`{ kind: 'stagger' }`（沿轴外法向错行排列）、`{ kind: 'ellipsis' }`（按相邻刻度间可分得的槽宽截断并显示省略号，支持 `maxLines`）、`{ kind: 'wrap' }`（按相邻刻度间槽宽自动折行）与 `{ kind: 'hide' }`（`strategy: 'greedy'` 顺序贪心隐藏或 `'parity'` 均匀隔项隐藏）。设为 `false` 关闭避让；设为 `'auto'` 重置为坐标轴几何默认（开放且近水平的直线轴默认为 `[{ kind: 'rotate' }, { kind: 'hide' }]`，其余轴默认为 `[{ kind: 'hide' }]`）。
+- `bounds` 接受 `{ overflow, tolerance? }` 对象，控制开放直线轴上标签超出轴跨度时的行为：`overflow: 'flush'` 将越界首尾标签推回轴跨度内，`'hide'` 在超过 `tolerance` 时隐藏，`'allow'` 允许越界；设为 `false` 关闭边界处理（与 `{ overflow: 'allow' }` 等效），设为 `'auto'` 重置为默认 `{ overflow: 'flush' }`。
+- 将整个 `layout` 设为 `false` 可同时关闭 `avoid` 与 `bounds`；设为 `'auto'` 可在主题层叠中将两项一起重置为几何默认。
+
+刻度标签与轴标题支持通过 `orientation` 显式声明文本方向：`tickLabels.orientation` 接受 `'horizontal'`（`0°`）、`'vertical'`（`-90°`）与 `'axis'`（沿当前位置轴切向）；`title.orientation` 接受 `'auto'`（随坐标系与轴方位自动推导）、`'horizontal'`（`0°`）、`'vertical'`（`-90°`）与 `'axis'`（沿轴切向）。省略 `tickLabels.orientation` 时，刻度标签默认保持屏幕水平并允许 `layout.avoid` 中的 `rotate` 策略自动避让；显式声明 `tickLabels.orientation` 会固定文本方向并跳过 `layout.avoid` 中的 `rotate` 避让策略；显式旋转角 `tickLabels.rotate` / `title.rotate` 的优先级始终高于 `orientation`（同样不再触发自动旋转避让）。
 
 轴与图例标签显式使用 `em` 时，继承外层字号。例如外层字号为 `16`，`1.5em` 按 `24` 测量与绘制；Plot 不另设相对字号基准。
 

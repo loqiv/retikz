@@ -50,10 +50,12 @@ export type AxisTextLayout = Readonly<{
   size: TextBlockMetrics;
   /** 顺时针旋转角度（度）；省略表示 `0°` */
   rotate?: number;
-  /** 文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'center'` 处理 */
+  /** 文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'middle'` 处理 */
   textAlign?: NodeTextAlign;
-  /** 可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承 */
-  style?: Omit<IRPlotGuideTextStyle, 'textAlign'>;
+  /** 可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达；`textOverflow: null` 用于清除 Plot 层默认溢出策略）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承 */
+  style?: Omit<IRPlotGuideTextStyle, 'textAlign' | 'textOverflow'> & {
+    textOverflow?: IRPlotGuideTextStyle['textOverflow'] | null;
+  };
 }>;
 
 /** 单条坐标轴的纯领域几何布局结果（不含 Core Scope/Node/Path 与溯源字段） */
@@ -110,19 +112,21 @@ export type AxisPointFrame = Readonly<{
   normal: Readonly<Vector2>;
 }>;
 
-/** 单个刻度标签在旋转与避让前的定位输入 */
+/** 单个刻度标签在初始定位、候选旋转、重测与错行阶段的纯定位输入 */
 export type AxisTickLabelPlacementContext = Readonly<{
   /** 刻度所在的局部坐标帧 */
   frame: AxisPointFrame;
-  /** 标签未旋转时的逻辑尺寸 */
+  /** 本次放置/试算使用的未旋转文本块逻辑尺寸（`ellipsis` / `wrap` 重测后更新） */
   size: TextBlockMetrics;
+  /** 本次放置/试算使用的顺时针旋转角（度），未旋转时为 `0` */
+  rotate: number;
   /** 刻度沿法向占用的长度 */
   tickLength: number;
-  /** 刻度与标签之间的间距 */
+  /** 刻度末端到标签的法向间距（错行阶段包含当前层的额外法向偏移） */
   tickLabelGap: number;
 }>;
 
-/** 单个刻度标签的初始位置与默认对齐 */
+/** 单个刻度标签的位置与默认对齐 */
 export type AxisTickLabelPlacement = Readonly<{
   /** 标签中心的屏幕坐标 */
   position: Position;
@@ -130,36 +134,40 @@ export type AxisTickLabelPlacement = Readonly<{
   textAlign?: NodeTextAlign;
 }>;
 
-/** 刻度标签旋转、避让与边界处理的布局描述符 */
-export type AxisTickLabelLayoutDescriptor = Readonly<{
-  /** 决定自动旋转的候选角度 */
-  mode: 'cartesian-x' | 'cartesian-y' | 'generic';
-  /** 检测标签重叠的屏幕方向 */
-  axis: 'x' | 'y' | 'both';
-  /** 单方向边界处理使用的屏幕范围 */
-  axisRange?: readonly [number, number];
-  /** 旋转后沿采样帧法向的对齐方式；省略时保持中心不动 */
-  rotationAlign?: 'endpoint' | 'auto-support';
-  /** 初始定位时是否按固定旋转后的包围盒计算支撑距离 */
-  preRotateLabelSupport?: boolean;
-}>;
-
-/** 单轴投影结果，刻度、标签与标题由共享布局按采样帧生成 */
-export type AxisGeometry = Readonly<{
-  /** 轴基线路径，null 仅省略基线 */
+type AxisGeometryBase = Readonly<{
+  /** 轴基线路径，`null` 仅省略基线 */
   baseline: ReadonlyArray<PathCommand> | null;
-  /** 按比例尺映射值采样，返回 null 跳过该刻度 */
+  /** 按比例尺映射值采样，返回 `null` 跳过该刻度 */
   sampleAt: (mappedValue: MappedRoleValue) => AxisPointFrame | null;
-  /** 按轴跨度比例（0 到 1）采样，返回 null 跳过标题 */
+  /** 按轴跨度比例（`0` 到 `1`）采样，返回 `null` 跳过标题 */
   sampleAtRatio: (ratio: number) => AxisPointFrame | null;
-  /** 开放轴的负端与正端，用于判定箭头附近的刻度 */
-  endpoints?: readonly [negative: Position, positive: Position];
-  /** 覆写单个标签的初始定位，省略时按外法向放置 */
+  /** 无副作用幂等放置回调；在初始定位、候选角试算、重测与错行时均可重复调用，省略时按近轴端点公式放置 */
   placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  /** 刻度标签布局描述符，省略时按二维包围盒避让 */
-  tickLabelDescriptor?: AxisTickLabelLayoutDescriptor;
   /** 是否应用引导配置中的轴交点刻度与标签策略 */
   allowCrossing?: boolean;
   /** 标题未指定旋转或方向时使用的角度（度） */
   titleFallbackRotation?: number;
 }>;
+
+/** 单轴投影结果（三态拓扑互斥联合），刻度、标签与标题由共享布局按采样帧生成 */
+export type AxisGeometry = AxisGeometryBase &
+  (
+    | Readonly<{
+        /** 闭合轴（如完整极坐标角轴与周期性闭环自定义轴）；不可带端点，不执行直线 `bounds` */
+        closed: true;
+        straight?: never;
+        endpoints?: never;
+      }>
+    | Readonly<{
+        /** 开放直线轴；必须提供负端与正端，支持切向 `bounds` 与水平轴默认旋转 */
+        closed?: false;
+        straight: true;
+        endpoints: readonly [negative: Position, positive: Position];
+      }>
+    | Readonly<{
+        /** 开放曲线轴；可选端点仅用于箭头附近刻度避让，不触发直线 `bounds` 与默认旋转 */
+        closed?: false;
+        straight?: false;
+        endpoints?: readonly [negative: Position, positive: Position];
+      }>
+  );

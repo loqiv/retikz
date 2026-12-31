@@ -1,3 +1,4 @@
+import type { IRPlotAxisTickLabelLayout } from '@retikz/plot';
 import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
 
 import { axisCartesianPlaygroundRows } from './axis-cartesian-playground.data';
@@ -14,8 +15,7 @@ export type AxisCartesianPlaygroundValues = {
   includeDomain: boolean;
   showMinor: boolean;
   minorStep: '1' | '2.5';
-  rotation: '0' | 'auto' | '-45' | '-90';
-  hideStrategy: 'none' | 'greedy' | 'parity';
+  avoidMode: 'auto' | 'stagger' | 'ellipsis' | 'wrap' | 'hide-greedy' | 'hide-parity' | 'none';
   overflow: 'flush' | 'allow' | 'hide';
   crossingLabel: 'hide' | 'corner' | 'show';
   corner: 'bottom-left' | 'top-left' | 'top-right' | 'bottom-right';
@@ -66,15 +66,30 @@ const buildGrid = (values: AxisCartesianPlaygroundValues) => {
 
 /** 渲染分类轴标签布局场景 */
 const renderCategoricalScene = (values: AxisCartesianPlaygroundValues) => {
-  const hide =
-    values.hideStrategy === 'none'
-      ? false
-      : {
-          strategy: values.hideStrategy,
-          preserveEnds: true,
-        };
-  const rotate = values.rotation === 'auto' ? { angles: [0, -45, -90] } : false;
-  const fixedRotate = values.rotation === 'auto' ? undefined : Number(values.rotation);
+  let avoid: IRPlotAxisTickLabelLayout['avoid'];
+  switch (values.avoidMode) {
+    case 'auto':
+      avoid = 'auto';
+      break;
+    case 'none':
+      avoid = false;
+      break;
+    case 'stagger':
+      avoid = [{ kind: 'stagger', rows: 2 }];
+      break;
+    case 'ellipsis':
+      avoid = [{ kind: 'ellipsis', maxLines: 1 }];
+      break;
+    case 'wrap':
+      avoid = [{ kind: 'wrap' }];
+      break;
+    case 'hide-greedy':
+      avoid = [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }];
+      break;
+    case 'hide-parity':
+      avoid = [{ kind: 'hide', strategy: 'parity', preserveEnds: true }];
+      break;
+  }
 
   return (
     <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
@@ -85,10 +100,8 @@ const renderCategoricalScene = (values: AxisCartesianPlaygroundValues) => {
       <PlotAxis
         dimension="x"
         tickLabels={{
-          rotate: fixedRotate,
           layout: {
-            rotate,
-            hide,
+            avoid,
             bounds: { overflow: values.overflow },
           },
         }}

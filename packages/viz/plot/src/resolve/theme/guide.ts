@@ -10,8 +10,10 @@ import type {
 } from '../../schemas';
 import { AxisTickMarkKind, LegendSymbolFit } from '../../schemas';
 import {
+  mergeAxisTickLabelConfig,
   mergeGuideTextStyle,
   mergeOpacityValue,
+  mergeTickLabelLayoutValue,
   resolvePlotAxisDefaults,
   stripConflictingAxisTextRotation,
 } from './mapping';
@@ -148,11 +150,14 @@ const mergeAxisTickLabels = (
   if (theme === false && local === undefined) return false;
   if (theme === undefined) return local;
   if (theme === false) {
-    return { ...typography, ...local, ...mergeGuideTextStyle(typography, local) };
+    const resetLocal: Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false> = {
+      ...local,
+      layout: mergeTickLabelLayoutValue('auto', local?.layout),
+    };
+    return mergeAxisTickLabelConfig(typography, resetLocal);
   }
 
-  const themeTickLabels = stripConflictingAxisTextRotation(theme, local);
-  return { ...themeTickLabels, ...(local ?? {}), ...mergeGuideTextStyle(themeTickLabels, local) };
+  return mergeAxisTickLabelConfig(theme, local);
 };
 
 const mergeAxisTitle = (

@@ -63,10 +63,9 @@ const assertAllAxisTextWithinCanvas = (scope: IRScope, width: number, height: nu
     const measured = measureNodeText(node, fontSize);
     expect(measured).toBeDefined();
     const { width: textWidth, height: textHeight } = measured!;
-    const localMinX =
-      node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -textWidth : -textWidth / 2;
-    const localMaxX =
-      node.layout?.textAlign === 'start' ? textWidth : node.layout?.textAlign === 'end' ? 0 : textWidth / 2;
+    // Core 节点 position 始终为居中文本块中心，textAlign 仅控制块内行对齐
+    const localMinX = -textWidth / 2;
+    const localMaxX = textWidth / 2;
     const angle = (node.rotate ?? 0) * DEG_TO_RAD;
     const cosine = Math.cos(angle);
     const sine = Math.sin(angle);
@@ -834,5 +833,92 @@ describe('polar1D 圆周坐标系 (contract)', () => {
       { layout: { width: 200, height: 200 } },
     );
     expect((fullCircleScope.children[0] as IRScope).children).toHaveLength(2);
+  });
+
+  it('T05/T10/T12: 斜角 30° 1D 轴支持 bounds: flush 切向内推、水平 1D 自动获得默认旋转，且首段消费 roleRanges.x', () => {
+    // 1. 水平 1D 轴（|u.x| > |u.y|）省略 avoid 时默认走 [rotate, hide]
+    const horizAutoSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 160,
+      height: 160,
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'xs' }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 0 },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'cat' } } } }],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+    const horizNodes = textNodesOf(
+      axisLayersOf(
+        expandOf(
+          horizAutoSpec,
+          { d: [{ cat: 'CategoryOne' }, { cat: 'CategoryTwo' }, { cat: 'CategoryThree' }, { cat: 'CategoryFour' }] },
+          { layout: { width: 160, height: 160 }, provenance: true },
+        ),
+      )[0],
+    );
+    expect(horizNodes.some(node => (node.rotate ?? 0) !== 0)).toBe(true);
+
+    // 2. 30° 斜轴：bounds: flush 相对 bounds: allow 将首端超界标签沿弦方向推入轴跨度内
+    const makeSlant = (overflow: 'flush' | 'allow') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        width: 240,
+        height: 200,
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'xs', domain: [0, 10], domainPadding: 0 }],
+        coordinate: { type: 'cartesian1D', x: 'xs', direction: 30 },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'v' } } } }],
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            ticks: { values: [0, 10] },
+            tickLabels: { layout: { avoid: false, bounds: { overflow } } },
+          },
+        ],
+      });
+    const flushRes = resolveCoordinateFrame(makeSlant('flush'), {
+      rows: [{ v: 0 }, { v: 10 }],
+      model: [{ name: 'v', type: 'continuous' }],
+      width: 240,
+      height: 200,
+      fontSize: 12,
+      plotAreaOverride: { x: 40, y: 40, width: 160, height: 120 },
+      textMeasurer: () => ({ width: 50, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    const allowRes = resolveCoordinateFrame(makeSlant('allow'), {
+      rows: [{ v: 0 }, { v: 10 }],
+      model: [{ name: 'v', type: 'continuous' }],
+      width: 240,
+      height: 200,
+      fontSize: 12,
+      plotAreaOverride: { x: 40, y: 40, width: 160, height: 120 },
+      textMeasurer: () => ({ width: 50, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    // 沿 30° 弦向量正方向，flush 将首标签（v=0）推向内部（x 更大），末标签（v=10）推回内部（x 更小）
+    expect(flushRes.axisLayouts[0]!.tickLabels[0].position[0]).toBeGreaterThan(
+      allowRes.axisLayouts[0]!.tickLabels[0].position[0],
+    );
+    expect(flushRes.axisLayouts[0]!.tickLabels[1].position[0]).toBeLessThan(
+      allowRes.axisLayouts[0]!.tickLabels[1].position[0],
+    );
+
+    // 3. T12: 无 plotAreaOverride 时首段消费 guideRoleRanges.x 对齐 1D 轴跨度（不按全宽误判右溢）
+    const cropped1D = resolveCoordinateFrame(makeSlant('allow'), {
+      rows: [{ v: 0 }, { v: 10 }],
+      model: [{ name: 'v', type: 'continuous' }],
+      width: 240,
+      height: 200,
+      fontSize: 12,
+      guideRoleRanges: { x: [20, 80] },
+      textMeasurer: () => ({ width: 30, height: 12 }),
+      registries: { coordinates: resolveCoordinateRegistry(), scales: resolvePlotScaleRegistry() },
+    });
+    expect(cropped1D.plotArea.width).toBeGreaterThan(0);
+    expect(cropped1D.plotArea.height).toBeGreaterThan(0);
   });
 });

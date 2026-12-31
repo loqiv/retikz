@@ -1363,4 +1363,48 @@ describe('类型化点 Chart React 声明', () => {
     expect((mounted.match(/<ellipse\b[^>]*fill-opacity="0\.7"/g) ?? []).length).toBe(2);
     expect(silenced).toEqual([]);
   });
+
+  it('T14: ScatterChart 通过 ChartExtension 透传轴刻度标签避让策略并渲染两层错行文本', () => {
+    const denseRows = [
+      { x: 100000, y: 1 },
+      { x: 200000, y: 2 },
+      { x: 300000, y: 3 },
+      { x: 400000, y: 4 },
+      { x: 500000, y: 5 },
+      { x: 600000, y: 6 },
+    ];
+    const layout = {
+      avoid: [{ kind: 'stagger' as const, rows: 2 }] as [{ kind: 'stagger'; rows: 2 }],
+      bounds: { overflow: 'flush' as const },
+    };
+    const element = (
+      <ScatterChart>
+        <ChartData rows={denseRows} />
+        <ChartLayout layout={{ width: 200, height: 160 }} />
+        <ScatterEncodings x="x" y="y" />
+        <ChartExtension>
+          <PlotAxis
+            dimension="x"
+            ticks={{ values: [100000, 200000, 300000, 400000, 500000, 600000] }}
+            tickLabels={{ layout }}
+          />
+          <PlotAxis dimension="y" />
+        </ChartExtension>
+      </ScatterChart>
+    );
+    const { source } = inputOf(ScatterChart, element.props.children);
+    expect(source.plotExtension?.guides?.[0]).toMatchObject({
+      type: 'axis',
+      dimension: 'x',
+      tickLabels: { layout },
+    });
+
+    const mounted = renderMountedChart(element);
+    expect(mounted).toContain('<svg');
+    const yValues = [...mounted.matchAll(/<text\b[^>]*\by="([^"]+)"[^>]*>(?:<tspan[^>]*>)?([1-6]00000)/g)].map(match =>
+      Math.round(Number(match[1])),
+    );
+    expect(yValues).toHaveLength(6);
+    expect(new Set(yValues).size).toBe(2);
+  });
 });

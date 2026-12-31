@@ -1,4 +1,4 @@
-import type { TextBlockMeasurer } from '@retikz/core';
+import type { TextBlockMetrics } from '@retikz/core';
 import type { AxisAlignedBounds, BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/math';
 import { mergeBounds } from '@retikz/math';
 
@@ -14,22 +14,17 @@ import {
   addMarginReserve,
   assertNonNegativeMargins,
   calculateAxisTextBounds,
-  calculateRotatedBoxSize,
+  calculateRotatedBoxBounds,
   calculateUnitDirection,
 } from '../../../geometry';
-import type { Cartesian1DDirection, IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../schemas';
-import { AxisPlacementKind, Cartesian1DDirectionKeyword, Cartesian1DSchema } from '../../../schemas';
+import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../schemas';
+import { Cartesian1DDirectionKeyword, Cartesian1DSchema } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
-import { assembleAxisLayout, calculateAxisTickLength, fixedAxisTickLabelRotationOf } from '../../guide';
+import { assembleAxisLayout, axisShapeTickMarkOf, sampleAxisVisibleTicks, shapeTickMarkBoxOf } from '../../guide';
 import { buildCartesian1DAxisGeometry, buildCartesianAxisGeometry } from './axis';
-import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 
-/** tick label 视觉外延反馈到 plotArea 的最大收敛轮数 */
+/** 笛卡尔（2D / 1D）轴溢出反馈到 plotArea 的最大收敛轮数 */
 const MAX_GUIDE_LAYOUT_PASSES = 3;
-
-/** 一维居中内接坐标轴文本外延反馈的最大收敛轮数 */
-const MAX_1D_GUIDE_LAYOUT_PASSES = 6;
 
 const DEFAULT_CARTESIAN_1D_DIRECTION = Cartesian1DSchema.shape.direction.parse(undefined);
 
@@ -58,97 +53,10 @@ export const rectFromInsets = (width: number, height: number, margins: BoundsIns
   return rect;
 };
 
-/** 单遍汇总一组刻度标签的最大宽、最大高与末标签宽，避免重复测量与中间数组分配 */
-const measureLabelBand = (
-  labels: ReadonlyArray<string>,
-  fontSize: number,
-  measure: TextBlockMeasurer,
-  style: IRPlotGuideTextStyle,
-): { maxWidth: number; maxHeight: number; lastWidth: number } => {
-  let maxWidth = 0;
-  let maxHeight = 0;
-  let lastWidth = 0;
-
-  for (const text of labels) {
-    const { width, height } = measure(buildGuideTextMeasurement(text, style, fontSize));
-    if (width > maxWidth) maxWidth = width;
-    if (height > maxHeight) maxHeight = height;
-    lastWidth = width;
-  }
-
-  return { maxWidth, maxHeight, lastWidth };
-};
-
-const axisSideOf = (guide: IRPlotAxisGuide): 'top' | 'right' | 'bottom' | 'left' | 'origin' => {
-  if (guide.placement?.kind === AxisPlacementKind.Origin) return 'origin';
-  if (guide.placement?.kind === AxisPlacementKind.Side) return guide.placement.side;
-  if (guide.placement?.kind === AxisPlacementKind.Edge) {
-    const edge = guide.placement.edge;
-    if (edge === 'top' || edge === 'right' || edge === 'bottom' || edge === 'left') return edge;
-  }
-  return guide.dimension === 'x' ? 'bottom' : 'left';
-};
-
-/** 根据整图尺寸、坐标轴刻度占位、额外预留与用户边距覆盖计算绘图区矩形和最终四边留白；任一边留白非法或超出画布尺寸时抛出错误 */
-export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
-  const { width, height } = context.size;
-  const fontSize = context.text.fontSize;
-  const measure = context.text.measure;
-  let top = 0;
-  let right = 0;
-  let bottom = 0;
-  let left = 0;
-
-  for (const axis of context.axes) {
-    const side = axisSideOf(axis.guide);
-    if (side === 'origin') continue;
-
-    const tickLength = calculateAxisTickLength(axis.guide);
-    const showLabels = axis.guide.tickLabels !== false;
-    const band = showLabels
-      ? measureLabelBand(axis.visibleTicks.labels, fontSize, measure, axis.guide.tickLabels || {})
-      : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
-    const horizontalGap = showLabels ? DEFAULT_AXIS_LABEL_GAP : 0;
-
-    switch (side) {
-      case 'bottom':
-        bottom = Math.max(bottom, tickLength + horizontalGap + band.maxHeight);
-        right = Math.max(right, band.lastWidth * 0.5);
-        break;
-      case 'top':
-        top = Math.max(top, tickLength + horizontalGap + band.maxHeight);
-        right = Math.max(right, band.lastWidth * 0.5);
-        break;
-      case 'left':
-        left = Math.max(left, tickLength + horizontalGap + band.maxWidth);
-        top = Math.max(top, band.maxHeight * 0.5);
-        break;
-      case 'right':
-        right = Math.max(right, tickLength + horizontalGap + band.maxWidth);
-        top = Math.max(top, band.maxHeight * 0.5);
-        break;
-    }
-  }
-
-  const reserve = context.reserve ?? {};
-
-  // 额外预留叠加在基础轴留白之外，显式 margin 仍逐边覆盖最终结果
-  const auto: BoundsInsets = {
-    top: top + (reserve.top ?? 0),
-    right: right + (reserve.right ?? 0),
-    bottom: bottom + (reserve.bottom ?? 0),
-    left: left + (reserve.left ?? 0),
-  };
-  const margins: BoundsInsets = { ...auto, ...context.margin };
-  const plotArea = rectFromInsets(width, height, margins);
-
-  return { margins, plotArea };
-};
-
 /** 根据逻辑跨度与可选角色覆盖推导二维笛卡尔坐标轴与网格的参考矩形 */
 export const cartesianGuideFrameOf = (
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>,
-  roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined,
+  roleRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>> | undefined,
   fallbackPlotArea: BoundsRect,
 ): BoundsRect => {
   const xRange = roleRanges?.x ?? logicalRanges.x ?? [fallbackPlotArea.x, fallbackPlotArea.x + fallbackPlotArea.width];
@@ -165,20 +73,16 @@ export const cartesianGuideFrameOf = (
 
 const remapProvisionalScale = (
   scale: PositionScale,
-  defaultInitialRange: NumericRange,
   targetRange: NumericRange,
+  isFixedRange: boolean,
 ): PositionScale => {
-  const [p0, p1] = scale.range;
-  const [d0, d1] = defaultInitialRange;
-  const matchesInitial =
-    (Math.abs(p0 - d0) <= 1e-6 && Math.abs(p1 - d1) <= 1e-6) ||
-    (Math.abs(p0 - d1) <= 1e-6 && Math.abs(p1 - d0) <= 1e-6);
-  if (!matchesInitial) return scale;
+  if (isFixedRange) return scale;
 
+  const [p0, p1] = scale.range;
   const pSpan = p1 - p0;
   if (Math.abs(pSpan) <= 1e-12) return scale;
 
-  const reversed = pSpan * (d1 - d0) < 0;
+  const reversed = pSpan * (targetRange[1] - targetRange[0]) < 0;
   const [t0, t1]: NumericRange = reversed ? [targetRange[1], targetRange[0]] : [targetRange[0], targetRange[1]];
   const ratio = (t1 - t0) / pSpan;
   const absRatio = Math.abs(ratio);
@@ -191,20 +95,46 @@ const remapProvisionalScale = (
   };
 };
 
-/** 计算非原点二维笛卡尔坐标轴可见刻度标签相对画布四边的视觉溢出；结构化忽略轴标题与原点轴 */
+const pointBounds = ([x, y]: Position): AxisAlignedBounds => ({ minX: x, maxX: x, minY: y, maxY: y });
+
+const collectAxisMarkBounds = (
+  guide: IRPlotAxisGuide,
+  layout: CoordinateAxisLayout,
+  current: AxisAlignedBounds | undefined,
+): AxisAlignedBounds | undefined => {
+  let bounds = current;
+  if (layout.tickLines !== undefined) {
+    for (const [from, to] of layout.tickLines) {
+      bounds = mergeBounds(bounds, pointBounds(from));
+      bounds = mergeBounds(bounds, pointBounds(to));
+    }
+  }
+  if (layout.tickShapes !== undefined && layout.tickShapes.length > 0) {
+    const mark = axisShapeTickMarkOf(guide);
+    if (mark !== null) {
+      for (const placement of layout.tickShapes) {
+        bounds = mergeBounds(bounds, calculateRotatedBoxBounds(shapeTickMarkBoxOf(mark, placement)));
+      }
+    }
+  }
+  return bounds;
+};
+
+/** 计算全部二维笛卡尔坐标轴（含原点轴）可见刻度标记与刻度标签相对画布四边的视觉溢出；结构化忽略轴标题避免长标题压扁 2D 绘图区 */
 const calculateGuideOverflow = (
   guides: ReadonlyArray<IRPlotAxisGuide>,
   axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>,
   { width, height }: Readonly<{ width: number; height: number }>,
 ): BoundsInsets => {
   let bounds: AxisAlignedBounds | undefined;
-  axisLayouts.forEach((layout, index) => {
-    if (layout === null) return;
-    if (guides[index]?.placement?.kind === AxisPlacementKind.Origin) return;
+  for (let index = 0; index < axisLayouts.length; index += 1) {
+    const layout = axisLayouts[index];
+    if (layout === null) continue;
+    bounds = collectAxisMarkBounds(guides[index], layout, bounds);
     for (const label of layout.tickLabels) {
       bounds = mergeBounds(bounds, calculateAxisTextBounds(label));
     }
-  });
+  }
 
   if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -217,10 +147,11 @@ const calculateGuideOverflow = (
 };
 
 /**
- * 按一维居中内接轴的几何灵敏度，将各溢出文本项（含刻度标签与轴标题）直接换算为四边留白增量
+ * 按一维居中内接轴的几何灵敏度，将各溢出项（含刻度标记、刻度标签与轴标题）直接换算为四边留白增量
  * @description 非限制边轴心仅随单边留白移动一半（灵敏度 `0.5`）；限制边按节点在 `plotArea` 中的相对位置夹紧到 `[0.5, 1]`
  */
 const calculateCartesian1DAxisReserveDelta = (
+  guides: ReadonlyArray<IRPlotAxisGuide>,
   axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>,
   {
     plotArea,
@@ -242,10 +173,7 @@ const calculateCartesian1DAxisReserveDelta = (
     return Math.max(0.5, Math.min(1, offsetFromOppositeEdge / span));
   };
 
-  const applyItem = (item: AxisTextLayout): void => {
-    const bounds = calculateAxisTextBounds(item);
-    const [nodeX, nodeY] = item.position;
-
+  const applyBounds = (bounds: AxisAlignedBounds, [nodeX, nodeY]: Position): void => {
     const topOverflow = -bounds.minY;
     if (topOverflow > 0) {
       const needed = topOverflow / sensitivityOf(plotArea.y + plotArea.height - nodeY, plotArea.height, isYLimiting);
@@ -271,8 +199,26 @@ const calculateCartesian1DAxisReserveDelta = (
     }
   };
 
-  for (const layout of axisLayouts) {
+  const applyItem = (item: AxisTextLayout): void => {
+    applyBounds(calculateAxisTextBounds(item), item.position);
+  };
+
+  for (let index = 0; index < axisLayouts.length; index += 1) {
+    const layout = axisLayouts[index];
     if (layout === null) continue;
+    if (layout.tickLines !== undefined) {
+      for (const [from, to] of layout.tickLines) {
+        applyBounds(pointBounds(to), from);
+      }
+    }
+    if (layout.tickShapes !== undefined && layout.tickShapes.length > 0) {
+      const mark = axisShapeTickMarkOf(guides[index]);
+      if (mark !== null) {
+        for (const placement of layout.tickShapes) {
+          applyBounds(calculateRotatedBoxBounds(shapeTickMarkBoxOf(mark, placement)), placement.point);
+        }
+      }
+    }
     for (const label of layout.tickLabels) applyItem(label);
     if (layout.title !== undefined) applyItem(layout.title);
   }
@@ -287,7 +233,18 @@ const cartesian1DDirectionOf = (direction: Cartesian1DDirection | undefined): nu
   return effective;
 };
 
-/** 二维笛卡尔坐标系第一段几何布局（含多轮刻度标签溢出收敛） */
+const cartesian2DMarginsOf = (
+  reserve: BoundsInsets,
+  extraReserve: BoundsInsets,
+  margin: Partial<BoundsInsets> | undefined,
+): BoundsInsets => ({
+  top: margin?.top ?? reserve.top + extraReserve.top,
+  right: margin?.right ?? reserve.right + extraReserve.right,
+  bottom: margin?.bottom ?? reserve.bottom + extraReserve.bottom,
+  left: margin?.left ?? reserve.left + extraReserve.left,
+});
+
+/** 二维笛卡尔坐标系第一段几何布局（从硬基础约束起步，按实际避让后 4 角点 OBB 单调累进收敛） */
 export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): CoordinateLayout => {
   if (ctx.plotAreaOverride !== undefined) {
     const plotArea = ctx.plotAreaOverride;
@@ -302,70 +259,109 @@ export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): Coord
 
   const xProvisional = ctx.scales.x;
   const yProvisional = ctx.scales.y;
-  const baseReserve = ctx.reserve;
+  const xFixed = ctx.fixedRangeRoles?.includes('x') ?? false;
+  const yFixed = ctx.fixedRangeRoles?.includes('y') ?? false;
+  const xSpanLocked = xFixed || ctx.roleRanges?.x !== undefined;
+  const ySpanLocked = yFixed || ctx.roleRanges?.y !== undefined;
+  const guides = ctx.axes.map(axis => axis.guide);
   let extraReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let plotArea = rectFromInsets(
+    ctx.size.width,
+    ctx.size.height,
+    cartesian2DMarginsOf(ctx.reserve, extraReserve, ctx.margin),
+  );
 
-  for (let pass = 0; ; pass += 1) {
-    const plotArea = layoutPlotArea({
-      size: ctx.size,
-      axes: ctx.axes,
-      text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-      reserve: addMarginReserve(baseReserve, extraReserve),
-      margin: ctx.margin,
-    }).plotArea;
-    const xRange: NumericRange = [plotArea.x, plotArea.x + plotArea.width];
-    const yRange: NumericRange = [plotArea.y + plotArea.height, plotArea.y];
+  const allSidesLocked =
+    (ctx.margin?.top !== undefined || ySpanLocked) &&
+    (ctx.margin?.bottom !== undefined || ySpanLocked) &&
+    (ctx.margin?.left !== undefined || xSpanLocked) &&
+    (ctx.margin?.right !== undefined || xSpanLocked);
 
-    if (
-      ctx.axes.length === 0 ||
-      xProvisional === undefined ||
-      yProvisional === undefined ||
-      pass + 1 >= MAX_GUIDE_LAYOUT_PASSES
-    ) {
-      return { plotArea, ranges: { x: xRange, y: yRange } };
+  if (!allSidesLocked && ctx.axes.length > 0 && xProvisional !== undefined && yProvisional !== undefined) {
+    const baselineCaches = ctx.axes.map(() => new Map<string, TextBlockMetrics>());
+    for (let pass = 0; pass < MAX_GUIDE_LAYOUT_PASSES; pass += 1) {
+      const xRange: NumericRange = [plotArea.x, plotArea.x + plotArea.width];
+      const yRange: NumericRange = [plotArea.y + plotArea.height, plotArea.y];
+      const projectX = remapProvisionalScale(xProvisional, xRange, xFixed);
+      const projectY = remapProvisionalScale(yProvisional, yRange, yFixed);
+      const guideFrame = cartesianGuideFrameOf({ x: projectX.range, y: projectY.range }, ctx.roleRanges, plotArea);
+      const layouts = ctx.axes.map(({ guide, candidateTicks }, axisIndex) => {
+        if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
+        const axisScale = guide.dimension === 'x' ? projectX : projectY;
+        const visibleTicks = sampleAxisVisibleTicks(candidateTicks, guide.ticks, value => axisScale.map(value));
+        const geometry = buildCartesianAxisGeometry(guide, guideFrame, projectX, projectY);
+        return assembleAxisLayout(guide, visibleTicks, axisScale, geometry, {
+          ...ctx,
+          includeTitle: false,
+          baselineMeasureCache: baselineCaches[axisIndex],
+        });
+      });
+
+      const rawOverflow = calculateGuideOverflow(guides, layouts, ctx.size);
+      const unlockedOverflow: BoundsInsets = {
+        top: ctx.margin?.top !== undefined || ySpanLocked ? 0 : rawOverflow.top,
+        right: ctx.margin?.right !== undefined || xSpanLocked ? 0 : rawOverflow.right,
+        bottom: ctx.margin?.bottom !== undefined || ySpanLocked ? 0 : rawOverflow.bottom,
+        left: ctx.margin?.left !== undefined || xSpanLocked ? 0 : rawOverflow.left,
+      };
+      if (
+        unlockedOverflow.top <= 1e-6 &&
+        unlockedOverflow.right <= 1e-6 &&
+        unlockedOverflow.bottom <= 1e-6 &&
+        unlockedOverflow.left <= 1e-6
+      ) {
+        break;
+      }
+
+      extraReserve = addMarginReserve(extraReserve, unlockedOverflow);
+      plotArea = rectFromInsets(
+        ctx.size.width,
+        ctx.size.height,
+        cartesian2DMarginsOf(ctx.reserve, extraReserve, ctx.margin),
+      );
     }
-
-    const projectX = remapProvisionalScale(xProvisional, [0, ctx.size.width], xRange);
-    const projectY = remapProvisionalScale(yProvisional, [ctx.size.height, 0], yRange);
-    const guideFrame = cartesianGuideFrameOf({ x: projectX.range, y: projectY.range }, undefined, plotArea);
-    const layouts = ctx.axes.map(({ guide, visibleTicks }) => {
-      if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
-      const geometry = buildCartesianAxisGeometry(guide, guideFrame, projectX, projectY);
-      return assembleAxisLayout(guide, visibleTicks, guide.dimension === 'x' ? projectX : projectY, geometry, ctx);
-    });
-
-    const overflow = calculateGuideOverflow(
-      ctx.axes.map(axis => axis.guide),
-      layouts,
-      ctx.size,
-    );
-    if (Object.values(overflow).every(value => value <= 1e-6)) {
-      return { plotArea, ranges: { x: xRange, y: yRange } };
-    }
-
-    extraReserve = addMarginReserve(extraReserve, overflow);
   }
+
+  return {
+    plotArea,
+    ranges: {
+      x: [plotArea.x, plotArea.x + plotArea.width],
+      y: [plotArea.y + plotArea.height, plotArea.y],
+    },
+  };
 };
 
-/** 一维笛卡尔坐标系第一段几何布局（含居中内接斜轴端标签初始预留与灵敏度溢出收敛） */
+const cartesian1DSpanOf = (
+  plotArea: BoundsRect,
+  directionX: number,
+  directionY: number,
+): Readonly<{ origin: Position; halfLength: number; isXLimiting: boolean; isYLimiting: boolean }> => {
+  const absX = Math.abs(directionX);
+  const absY = Math.abs(directionY);
+  const centerX = plotArea.x + plotArea.width / 2;
+  const centerY = plotArea.y + plotArea.height / 2;
+  const halfAlongX = absX > 1e-12 ? plotArea.width / (2 * absX) : Number.POSITIVE_INFINITY;
+  const halfAlongY = absY > 1e-12 ? plotArea.height / (2 * absY) : Number.POSITIVE_INFINITY;
+  const halfLength = Math.min(halfAlongX, halfAlongY);
+  return {
+    origin: [centerX - directionX * halfLength, centerY - directionY * halfLength],
+    halfLength,
+    isXLimiting: halfAlongX <= halfAlongY + 1e-9,
+    isYLimiting: halfAlongY <= halfAlongX + 1e-9,
+  };
+};
+
+/** 一维笛卡尔坐标系第一段几何布局（从硬基础约束起步，按实际避让后 4 角点 OBB 灵敏度单调累进收敛） */
 export const layoutCartesian1DCoordinate = (
   direction: Cartesian1DDirection | undefined,
   ctx: CoordinateLayoutContext,
 ): Cartesian1DLayout => {
   const angle = cartesian1DDirectionOf(direction);
-  const directionVector = calculateUnitDirection(angle);
-  const [directionX, directionY] = directionVector;
-  const absX = Math.abs(directionX);
-  const absY = Math.abs(directionY);
+  const [directionX, directionY] = calculateUnitDirection(angle);
 
   if (ctx.plotAreaOverride !== undefined) {
     const plotArea = ctx.plotAreaOverride;
-    const centerX = plotArea.x + plotArea.width / 2;
-    const centerY = plotArea.y + plotArea.height / 2;
-    const halfAlongX = absX > 1e-12 ? plotArea.width / (2 * absX) : Number.POSITIVE_INFINITY;
-    const halfAlongY = absY > 1e-12 ? plotArea.height / (2 * absY) : Number.POSITIVE_INFINITY;
-    const halfLength = Math.min(halfAlongX, halfAlongY);
-    const origin: Position = [centerX - directionX * halfLength, centerY - directionY * halfLength];
+    const { origin, halfLength } = cartesian1DSpanOf(plotArea, directionX, directionY);
     return {
       plotArea,
       origin,
@@ -374,98 +370,58 @@ export const layoutCartesian1DCoordinate = (
     };
   }
 
-  const xProvisional = ctx.scales.x!;
-  const defaultInitialRange: NumericRange = [0, Math.max(ctx.size.width, ctx.size.height)];
+  const xProvisional = ctx.scales.x;
+  const xFixed = ctx.fixedRangeRoles?.includes('x') ?? false;
+  const xSpanLocked = xFixed || ctx.roleRanges?.x !== undefined;
   const baseInsets = addMarginReserve(ctx.margin, ctx.reserve);
-
-  // 初始端标签沿轴预留：按标签最终固定旋转角后的包围盒及比例尺实际首尾方向计算，在收敛前即响应宿主文本测量宽度且避免旋转标签误触发溢出
-  const [provisionalStart, provisionalEnd] = xProvisional.range;
-  const rangeSign = provisionalEnd >= provisionalStart ? 1 : -1;
-  const effectiveDirectionX = directionX * rangeSign;
-  const effectiveDirectionY = directionY * rangeSign;
-  let initialLeft = 0;
-  let initialRight = 0;
-  let initialTop = 0;
-  let initialBottom = 0;
-
-  for (const { guide, candidateTicks } of ctx.axes) {
-    if (guide.tickLabels === false) continue;
-    const labels = candidateTicks.labels;
-    if (labels.length === 0) continue;
-
-    const style = guide.tickLabels || {};
-    const labelRotate = fixedAxisTickLabelRotationOf(guide, directionVector) ?? 0;
-    const first = calculateRotatedBoxSize(
-      ctx.textMeasurer(buildGuideTextMeasurement(labels[0], style, ctx.fontSize)),
-      labelRotate,
-    );
-    const last =
-      labels.length === 1
-        ? first
-        : calculateRotatedBoxSize(
-            ctx.textMeasurer(buildGuideTextMeasurement(labels[labels.length - 1], style, ctx.fontSize)),
-            labelRotate,
-          );
-    if (absX > 1e-6) {
-      const leftHalf = (effectiveDirectionX >= 0 ? first.width : last.width) / 2;
-      const rightHalf = (effectiveDirectionX >= 0 ? last.width : first.width) / 2;
-      if (leftHalf > initialLeft) initialLeft = leftHalf;
-      if (rightHalf > initialRight) initialRight = rightHalf;
-    }
-    if (absY > 1e-6) {
-      const topHalf = (effectiveDirectionY >= 0 ? first.height : last.height) / 2;
-      const bottomHalf = (effectiveDirectionY >= 0 ? last.height : first.height) / 2;
-      if (topHalf > initialTop) initialTop = topHalf;
-      if (bottomHalf > initialBottom) initialBottom = bottomHalf;
-    }
-  }
-
-  const initialReserve: BoundsInsets = {
-    top: initialTop,
-    right: initialRight,
-    bottom: initialBottom,
-    left: initialLeft,
-  };
+  const guides = ctx.axes.map(axis => axis.guide);
   let extraReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let plotArea = rectFromInsets(ctx.size.width, ctx.size.height, baseInsets);
 
-  for (let pass = 0; ; pass += 1) {
-    const plotArea = rectFromInsets(
-      ctx.size.width,
-      ctx.size.height,
-      addMarginReserve(addMarginReserve(baseInsets, extraReserve), initialReserve),
-    );
-    const centerX = plotArea.x + plotArea.width / 2;
-    const centerY = plotArea.y + plotArea.height / 2;
-    const halfAlongX = absX > 1e-12 ? plotArea.width / (2 * absX) : Number.POSITIVE_INFINITY;
-    const halfAlongY = absY > 1e-12 ? plotArea.height / (2 * absY) : Number.POSITIVE_INFINITY;
-    const halfLength = Math.min(halfAlongX, halfAlongY);
-    const origin: Position = [centerX - directionX * halfLength, centerY - directionY * halfLength];
-    const xRange: NumericRange = [0, 2 * halfLength];
+  if (ctx.axes.length > 0 && xProvisional !== undefined) {
+    const baselineCaches = ctx.axes.map(() => new Map<string, TextBlockMetrics>());
+    for (let pass = 0; pass < MAX_GUIDE_LAYOUT_PASSES; pass += 1) {
+      const { origin, halfLength, isXLimiting, isYLimiting } = cartesian1DSpanOf(plotArea, directionX, directionY);
+      const xRange: NumericRange = [0, 2 * halfLength];
+      const guideScale = remapProvisionalScale(xProvisional, xRange, xFixed);
+      const axisSpan = ctx.roleRanges?.x ?? guideScale.range;
+      const layouts = ctx.axes.map(({ guide, candidateTicks }, axisIndex) => {
+        if (guide.dimension !== 'x') return null;
+        const visibleTicks = sampleAxisVisibleTicks(candidateTicks, guide.ticks, value => guideScale.map(value));
+        const geometry = buildCartesian1DAxisGeometry(guide, origin, angle, axisSpan);
+        return assembleAxisLayout(guide, visibleTicks, guideScale, geometry, {
+          ...ctx,
+          baselineMeasureCache: baselineCaches[axisIndex],
+        });
+      });
 
-    if (ctx.axes.length === 0 || pass + 1 >= MAX_1D_GUIDE_LAYOUT_PASSES) {
-      return { plotArea, origin, angle, ranges: { x: xRange } };
+      const rawDelta = calculateCartesian1DAxisReserveDelta(guides, layouts, {
+        plotArea,
+        width: ctx.size.width,
+        height: ctx.size.height,
+        isXLimiting,
+        isYLimiting,
+      });
+      const delta: BoundsInsets = {
+        top: xSpanLocked && isYLimiting && directionY < -1e-12 ? 0 : rawDelta.top,
+        right: xSpanLocked && isXLimiting && directionX > 1e-12 ? 0 : rawDelta.right,
+        bottom: xSpanLocked && isYLimiting && directionY > 1e-12 ? 0 : rawDelta.bottom,
+        left: xSpanLocked && isXLimiting && directionX < -1e-12 ? 0 : rawDelta.left,
+      };
+      if (delta.top <= 1e-6 && delta.right <= 1e-6 && delta.bottom <= 1e-6 && delta.left <= 1e-6) {
+        break;
+      }
+
+      extraReserve = addMarginReserve(extraReserve, delta);
+      plotArea = rectFromInsets(ctx.size.width, ctx.size.height, addMarginReserve(baseInsets, extraReserve));
     }
-
-    const guideScale = remapProvisionalScale(xProvisional, defaultInitialRange, xRange);
-    const layouts = ctx.axes.map(({ guide, visibleTicks }) => {
-      if (guide.dimension !== 'x') return null;
-      const geometry = buildCartesian1DAxisGeometry(guide, origin, angle, guideScale.range);
-      return assembleAxisLayout(guide, visibleTicks, guideScale, geometry, ctx);
-    });
-
-    const isXLimiting = halfAlongX <= halfAlongY + 1e-9;
-    const isYLimiting = halfAlongY <= halfAlongX + 1e-9;
-    const delta = calculateCartesian1DAxisReserveDelta(layouts, {
-      plotArea,
-      width: ctx.size.width,
-      height: ctx.size.height,
-      isXLimiting,
-      isYLimiting,
-    });
-    if (Object.values(delta).every(value => value <= 1e-6)) {
-      return { plotArea, origin, angle, ranges: { x: xRange } };
-    }
-
-    extraReserve = addMarginReserve(extraReserve, delta);
   }
+
+  const { origin, halfLength } = cartesian1DSpanOf(plotArea, directionX, directionY);
+  return {
+    plotArea,
+    origin,
+    angle,
+    ranges: { x: [0, 2 * halfLength] },
+  };
 };

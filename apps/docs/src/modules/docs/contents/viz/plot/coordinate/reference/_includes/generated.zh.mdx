@@ -442,7 +442,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## 定义与注册
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={141}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={145}>CoordinateDefinition</ApiSourceLink>
 
 仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；
 数据收集、比例尺推导、不可变范围重建与刻度解析统一由 `resolve/coordinate` 编排
@@ -542,17 +542,19 @@ export type CoordinateLayout = Readonly<{
 
 <ApiTable>
 
-| 成员                         | 类型                                                                | 默认值 | 说明                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`） |
-| `readonly fontSize`          | `number`                                                            | —      | guide / label 使用的基础字号                                                               |
-| `readonly labelGap?`         | `number`                                                            | —      | 坐标轴标题与刻度标签之间的固定间距                                                         |
-| `readonly margin?`           | `Partial<BoundsInsets>`                                             | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                           |
-| `readonly plotAreaOverride?` | `BoundsRect`                                                        | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                          |
-| `readonly reserve`           | `BoundsInsets`                                                      | —      | 合并图例与布局装饰后的四边预留                                                             |
-| `readonly scales`            | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —      | 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略）             |
-| `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —      | 画布逻辑尺寸                                                                               |
-| `readonly textMeasurer`      | `TextBlockMeasurer`                                                 | —      | Core 无槽位文本块逻辑尺寸测量器                                                            |
+| 成员                         | 类型                                                                | 默认值 | 说明                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —      | 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`）        |
+| `readonly fixedRangeRoles?`  | `ReadonlyArray<DimensionRole>`                                      | —      | 声明了显式连续 `scale.range` 的固定范围角色列表；省略表示无固定范围角色，首段试算不重映射这些角色 |
+| `readonly fontSize`          | `number`                                                            | —      | guide / label 使用的基础字号                                                                      |
+| `readonly labelGap?`         | `number`                                                            | —      | 坐标轴标题与刻度标签之间的固定间距                                                                |
+| `readonly margin?`           | `Partial<BoundsInsets>`                                             | —      | 用户传入的边距覆盖；坐标系按自身留白语义独立消费                                                  |
+| `readonly plotAreaOverride?` | `BoundsRect`                                                        | —      | overlay / shared track 共享的目标 `plotArea` 覆盖                                                 |
+| `readonly reserve`           | `BoundsInsets`                                                      | —      | 合并图例与布局装饰后的四边预留                                                                    |
+| `readonly roleRanges?`       | `Readonly<Partial<Record<DimensionRole, NumericRange>>>`            | —      | 当前有效 Guide 跨度范围覆盖；省略表示无覆盖，供首段试算对齐轴线投影跨度与闭合拓扑                 |
+| `readonly scales`            | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —      | 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略）                    |
+| `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —      | 画布逻辑尺寸                                                                                      |
+| `readonly textMeasurer`      | `TextBlockMeasurer`                                                 | —      | Core 无槽位文本块逻辑尺寸测量器                                                                   |
 
 </ApiTable>
 
@@ -571,6 +573,8 @@ export type CoordinateLayoutContext = Readonly<{
   margin?: Partial<BoundsInsets>;
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
+  roleRanges?: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
+  fixedRangeRoles?: ReadonlyArray<DimensionRole>;
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   axes: ReadonlyArray<CoordinateAxisDescriptor>;
   textMeasurer: TextBlockMeasurer;
@@ -581,7 +585,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={60}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={64}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -613,7 +617,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={124}>CoordinateProjectionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={128}>CoordinateProjectionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -645,7 +649,7 @@ export type CoordinateProjectionDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={176}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={180}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同操作与布局泛型的 definition；取出后由具体 schema parse 与布局结果配对调用
 
@@ -697,7 +701,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={261}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -783,7 +787,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={97}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={101}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -811,7 +815,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={216}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={220}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -842,7 +846,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={238}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={242}>bindCoordinateScaleNames</ApiSourceLink>
 
 消费原始 Source operation，保留其它配置并写入适用角色的比例尺名称，不重复解析
 
@@ -1054,7 +1058,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={170}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={174}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
@@ -1118,7 +1122,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={277}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={281}>createCoordinateFrame</ApiSourceLink>
 
 保留注册的真实 `type`，按规范前缀 `x` / `x, y` / `x, y, z` 聚合单角色能力表，并挂载必填的 `mapRoles` / `projectPoint` 两段投影及四个统一三态几何槽位（`plotAreaGeometry`、`projectCell`、`projectSegment`、`projectPolyline`：省略启用默认兜底、传值覆写、`null` 显式禁用）
 
@@ -1153,7 +1157,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={114}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={118}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1215,7 +1219,7 @@ export type RoleRangeExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={100}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={104}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1253,7 +1257,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## 空间引导几何
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={74}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={78}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1362,7 +1366,7 @@ export type CoordinateAxisDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={93}>CoordinateAxisProjectionContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={95}>CoordinateAxisProjectionContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1393,7 +1397,7 @@ export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={100}>AxisPointFrame</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={102}>AxisPointFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1429,7 +1433,7 @@ export type AxisPointFrame = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={114}>AxisTickLabelPlacementContext</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={116}>AxisTickLabelPlacementContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1437,12 +1441,13 @@ export type AxisPointFrame = Readonly<{
 
 <ApiTable>
 
-| 成员                    | 类型               | 默认值 | 说明                   |
-| ----------------------- | ------------------ | ------ | ---------------------- |
-| `readonly frame`        | `AxisPointFrame`   | —      | 刻度所在的局部坐标帧   |
-| `readonly size`         | `TextBlockMetrics` | —      | 标签未旋转时的逻辑尺寸 |
-| `readonly tickLabelGap` | `number`           | —      | 刻度与标签之间的间距   |
-| `readonly tickLength`   | `number`           | —      | 刻度沿法向占用的长度   |
+| 成员                    | 类型               | 默认值 | 说明                                                                      |
+| ----------------------- | ------------------ | ------ | ------------------------------------------------------------------------- |
+| `readonly frame`        | `AxisPointFrame`   | —      | 刻度所在的局部坐标帧                                                      |
+| `readonly rotate`       | `number`           | —      | 本次放置/试算使用的顺时针旋转角（度），未旋转时为 `0`                     |
+| `readonly size`         | `TextBlockMetrics` | —      | 本次放置/试算使用的未旋转文本块逻辑尺寸（`ellipsis` / `wrap` 重测后更新） |
+| `readonly tickLabelGap` | `number`           | —      | 刻度末端到标签的法向间距（错行阶段包含当前层的额外法向偏移）              |
+| `readonly tickLength`   | `number`           | —      | 刻度沿法向占用的长度                                                      |
 
 </ApiTable>
 
@@ -1454,6 +1459,7 @@ export type AxisPointFrame = Readonly<{
 export type AxisTickLabelPlacementContext = Readonly<{
   frame: AxisPointFrame;
   size: TextBlockMetrics;
+  rotate: number;
   tickLength: number;
   tickLabelGap: number;
 }>;
@@ -1463,7 +1469,7 @@ export type AxisTickLabelPlacementContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={126}>AxisTickLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={130}>AxisTickLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1493,21 +1499,64 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutDescriptor"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={134}>AxisTickLabelLayoutDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={153}>AxisGeometry</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员                              | 类型                                               | 默认值 | 说明                                             |
-| --------------------------------- | -------------------------------------------------- | ------ | ------------------------------------------------ |
-| `readonly axis`                   | `'x' \| 'y' \| 'both'`                             | —      | 检测标签重叠的屏幕方向                           |
-| `readonly axisRange?`             | `readonly [`<br />`number,`<br />`number`<br />`]` | —      | 单方向边界处理使用的屏幕范围                     |
-| `readonly mode`                   | `'cartesian-x' \| 'cartesian-y' \| 'generic'`      | —      | 决定自动旋转的候选角度                           |
-| `readonly preRotateLabelSupport?` | `boolean`                                          | —      | 初始定位时是否按固定旋转后的包围盒计算支撑距离   |
-| `readonly rotationAlign?`         | `'endpoint' \| 'auto-support'`                     | —      | 旋转后沿采样帧法向的对齐方式；省略时保持中心不动 |
+| 成员                              | 类型                                                                 | 默认值 | 说明                                                                                             |
+| --------------------------------- | -------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `readonly allowCrossing?`         | `boolean`                                                            | —      | 是否应用引导配置中的轴交点刻度与标签策略                                                         |
+| `readonly baseline`               | `ReadonlyArray<PathCommand> \| null`                                 | —      | 轴基线路径，`null` 仅省略基线                                                                    |
+| `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement` | —      | 无副作用幂等放置回调；在初始定位、候选角试算、重测与错行时均可重复调用，省略时按近轴端点公式放置 |
+| `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`           | —      | 按比例尺映射值采样，返回 `null` 跳过该刻度                                                       |
+| `readonly sampleAtRatio`          | `(ratio: number) => AxisPointFrame \| null`                          | —      | 按轴跨度比例（`0` 到 `1`）采样，返回 `null` 跳过标题                                             |
+| `readonly titleFallbackRotation?` | `number`                                                             | —      | 标题未指定旋转或方向时使用的角度（度）                                                           |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="closed">
+
+<DocTab value="closed" label="属性 · 闭合轴">
+
+<ApiTable>
+
+| 成员                  | 类型    | 默认值 | 说明                                                                            |
+| --------------------- | ------- | ------ | ------------------------------------------------------------------------------- |
+| `readonly closed`     | `true`  | —      | 闭合轴（如完整极坐标角轴与周期性闭环自定义轴）；不可带端点，不执行直线 `bounds` |
+| `readonly endpoints?` | `never` | —      | —                                                                               |
+| `readonly straight?`  | `never` | —      | —                                                                               |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="straight" label="属性 · 开放直线轴">
+
+<ApiTable>
+
+| 成员                 | 类型                                                                       | 默认值 | 说明                                                               |
+| -------------------- | -------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
+| `readonly closed?`   | `false`                                                                    | —      | 开放直线轴；必须提供负端与正端，支持切向 `bounds` 与水平轴默认旋转 |
+| `readonly endpoints` | `readonly [`<br />`negative: Position,`<br />`positive: Position`<br />`]` | —      | —                                                                  |
+| `readonly straight`  | `true`                                                                     | —      | —                                                                  |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="curved" label="属性 · 开放曲线轴">
+
+<ApiTable>
+
+| 成员                  | 类型                                                                       | 默认值 | 说明                                                                       |
+| --------------------- | -------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `readonly closed?`    | `false`                                                                    | —      | 开放曲线轴；可选端点仅用于箭头附近刻度避让，不触发直线 `bounds` 与默认旋转 |
+| `readonly endpoints?` | `readonly [`<br />`negative: Position,`<br />`positive: Position`<br />`]` | —      | —                                                                          |
+| `readonly straight?`  | `false`                                                                    | —      | —                                                                          |
 
 </ApiTable>
 
@@ -1516,62 +1565,31 @@ export type AxisTickLabelPlacement = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AxisTickLabelLayoutDescriptor = Readonly<{
-  mode: 'cartesian-x' | 'cartesian-y' | 'generic';
-  axis: 'x' | 'y' | 'both';
-  axisRange?: readonly [number, number];
-  rotationAlign?: 'endpoint' | 'auto-support';
-  preRotateLabelSupport?: boolean;
-}>;
+export type AxisGeometry = AxisGeometryBase &
+  (
+    | Readonly<{
+        closed: true;
+        straight?: never;
+        endpoints?: never;
+      }>
+    | Readonly<{
+        closed?: false;
+        straight: true;
+        endpoints: readonly [negative: Position, positive: Position];
+      }>
+    | Readonly<{
+        closed?: false;
+        straight?: false;
+        endpoints?: readonly [negative: Position, positive: Position];
+      }>
+  );
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={148}>AxisGeometry</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员                              | 类型                                                                       | 默认值 | 说明                                           |
-| --------------------------------- | -------------------------------------------------------------------------- | ------ | ---------------------------------------------- |
-| `readonly allowCrossing?`         | `boolean`                                                                  | —      | 是否应用引导配置中的轴交点刻度与标签策略       |
-| `readonly baseline`               | `ReadonlyArray<PathCommand> \| null`                                       | —      | 轴基线路径，null 仅省略基线                    |
-| `readonly endpoints?`             | `readonly [`<br />`negative: Position,`<br />`positive: Position`<br />`]` | —      | 开放轴的负端与正端，用于判定箭头附近的刻度     |
-| `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement`       | —      | 覆写单个标签的初始定位，省略时按外法向放置     |
-| `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`                 | —      | 按比例尺映射值采样，返回 null 跳过该刻度       |
-| `readonly sampleAtRatio`          | `(ratio: number) => AxisPointFrame \| null`                                | —      | 按轴跨度比例（0 到 1）采样，返回 null 跳过标题 |
-| `readonly tickLabelDescriptor?`   | `AxisTickLabelLayoutDescriptor`                                            | —      | 刻度标签布局描述符，省略时按二维包围盒避让     |
-| `readonly titleFallbackRotation?` | `number`                                                                   | —      | 标题未指定旋转或方向时使用的角度（度）         |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type AxisGeometry = Readonly<{
-  baseline: ReadonlyArray<PathCommand> | null;
-  sampleAt: (mappedValue: MappedRoleValue) => AxisPointFrame | null;
-  sampleAtRatio: (ratio: number) => AxisPointFrame | null;
-  endpoints?: readonly [negative: Position, positive: Position];
-  placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  tickLabelDescriptor?: AxisTickLabelLayoutDescriptor;
-  allowCrossing?: boolean;
-  titleFallbackRotation?: number;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={74}>CoordinateAxisLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={76}>CoordinateAxisLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1609,7 +1627,7 @@ export type CoordinateAxisLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={60}>CoordinateAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={62}>CoordinateAxisLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1715,14 +1733,14 @@ export type AxisTickShapePlacement = Readonly<{
 
 <ApiTable>
 
-| 成员                  | 类型                                      | 默认值 | 说明                                                                                                                 |
-| --------------------- | ----------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------- |
-| `readonly position`   | `Position`                                | —      | 文本块中心屏幕坐标（与 Core 节点默认居中定位一致）                                                                   |
-| `readonly rotate?`    | `number`                                  | —      | 顺时针旋转角度（度）；省略表示 `0°`                                                                                  |
-| `readonly size`       | `TextBlockMetrics`                        | —      | 未旋转文本块逻辑尺寸（复用 Core `TextBlockMetrics`；由布局阶段测定，供溢出收敛直接复用）                             |
-| `readonly style?`     | `Omit<IRPlotGuideTextStyle, 'textAlign'>` | —      | 可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承 |
-| `readonly text`       | `IRTextBlock`                             | —      | 文本内容（复用 Core `IRTextBlock` 值原子）                                                                           |
-| `readonly textAlign?` | `NodeTextAlign`                           | —      | 文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'center'` 处理                                     |
+| 成员                  | 类型                                                                                                                                         | 默认值 | 说明                                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly position`   | `Position`                                                                                                                                   | —      | 文本块中心屏幕坐标（与 Core 节点默认居中定位一致）                                                                                                                      |
+| `readonly rotate?`    | `number`                                                                                                                                     | —      | 顺时针旋转角度（度）；省略表示 `0°`                                                                                                                                     |
+| `readonly size`       | `TextBlockMetrics`                                                                                                                           | —      | 未旋转文本块逻辑尺寸（复用 Core `TextBlockMetrics`；由布局阶段测定，供溢出收敛直接复用）                                                                                |
+| `readonly style?`     | `Omit<IRPlotGuideTextStyle, 'textAlign' \| 'textOverflow'> & {`<br />`textOverflow?: IRPlotGuideTextStyle['textOverflow'] \| null;`<br />`}` | —      | 可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达；`textOverflow: null` 用于清除 Plot 层默认溢出策略）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承 |
+| `readonly text`       | `IRTextBlock`                                                                                                                                | —      | 文本内容（复用 Core `IRTextBlock` 值原子）                                                                                                                              |
+| `readonly textAlign?` | `NodeTextAlign`                                                                                                                              | —      | 文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'middle'` 处理                                                                                        |
 
 </ApiTable>
 
@@ -1737,7 +1755,9 @@ export type AxisTextLayout = Readonly<{
   size: TextBlockMetrics;
   rotate?: number;
   textAlign?: NodeTextAlign;
-  style?: Omit<IRPlotGuideTextStyle, 'textAlign'>;
+  style?: Omit<IRPlotGuideTextStyle, 'textAlign' | 'textOverflow'> & {
+    textOverflow?: IRPlotGuideTextStyle['textOverflow'] | null;
+  };
 }>;
 ```
 

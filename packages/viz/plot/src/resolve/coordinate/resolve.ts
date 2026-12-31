@@ -754,6 +754,16 @@ export const resolveCoordinateFrame = (
       ? []
       : resolveCoordinateAxisDescriptors(provisionalDisplayScales, axisGuides, axisTicksByRole);
 
+  const fixedRangeRoles: Array<DimensionRole> = [];
+  for (const role of roles) {
+    if (
+      continuitiesByRole[role] === PositionScaleContinuity.Continuous &&
+      hasExplicitNumericRange(scaleOpsByRole[role]!)
+    ) {
+      fixedRangeRoles.push(role);
+    }
+  }
+
   const layout = coordinateDefinition.layout(parsedCoordinateOperation as never, {
     size: { width, height },
     fontSize,
@@ -761,6 +771,8 @@ export const resolveCoordinateFrame = (
     ...(margin !== undefined ? { margin } : {}),
     reserve,
     ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
+    ...(guideRoleRanges !== undefined ? { roleRanges: guideRoleRanges } : {}),
+    ...(fixedRangeRoles.length > 0 ? { fixedRangeRoles } : {}),
     scales: provisionalDisplayScales,
     axes: provisionalAxes,
     textMeasurer,

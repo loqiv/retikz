@@ -125,6 +125,17 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '三维（x, y, z）', en: '3D (x, y, z)' },
     },
   ],
+  '@retikz/plot#AxisGeometry': [
+    { value: 'closed', field: 'closed', type: 'true', label: { zh: '闭合轴', en: 'Closed axis' } },
+    { value: 'straight', field: 'straight', type: 'true', label: { zh: '开放直线轴', en: 'Open straight axis' } },
+    {
+      value: 'curved',
+      field: 'closed',
+      required: false,
+      and: [{ field: 'straight', required: false }],
+      label: { zh: '开放曲线轴', en: 'Open curved axis' },
+    },
+  ],
   '@retikz/plot#CellGeometry': [
     { value: 'rect', field: 'kind', type: "'rect'", label: { zh: '矩形', en: 'Rectangle' } },
     { value: 'sector', field: 'kind', type: "'sector'", label: { zh: '环形扇区', en: 'Annular sector' } },

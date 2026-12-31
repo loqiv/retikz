@@ -48,6 +48,10 @@ export type CoordinateLayoutContext = Readonly<{
   reserve: BoundsInsets;
   /** overlay / shared track 共享的目标 `plotArea` 覆盖 */
   plotAreaOverride?: BoundsRect;
+  /** 当前有效 Guide 跨度范围覆盖；省略表示无覆盖，供首段试算对齐轴线投影跨度与闭合拓扑 */
+  roleRanges?: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
+  /** 声明了显式连续 `scale.range` 的固定范围角色列表；省略表示无固定范围角色，首段试算不重映射这些角色 */
+  fixedRangeRoles?: ReadonlyArray<DimensionRole>;
   /** 预建好的各角色只读位置比例尺（`initialRanges` 返回 `null` 的延迟角色此时省略） */
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   /** 按当前预建比例尺预解析好的逐轴候选与可见刻度描述符（无轴时为空数组，不额外触发 `ticks()`） */

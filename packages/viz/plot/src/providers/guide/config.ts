@@ -1,10 +1,19 @@
+import type { IRDataScalarValue } from '@retikz/data';
 import { pickDefined } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 import { vector2 } from '@retikz/math';
 
-import type { CoordinateAxisLayout } from '../../contract';
+import type { AxisTickShapePlacement, CoordinateAxisLayout, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../schemas';
+import type { RotatedBox } from '../../geometry';
+import { buildRotatedBox, calculateRotatedNormalSpan, sampleTicksByDensity } from '../../geometry';
+import {
+  AxisTickDensityKind,
+  AxisTickMarkKind,
+  AxisTickShapeOrientation,
+  AxisTitleAnchor,
+  AxisTitleOrientation,
+} from '../../schemas';
 import type {
   IRPlotAxisGuide,
   IRPlotAxisLine,
@@ -75,6 +84,64 @@ export const shapeTickMarkSizeOf = (
   const height = mark.height ?? size;
 
   return { width, height, offset: mark.offset ?? Math.max(width, height) / 2 };
+};
+
+/** 计算形状刻度标记的实际旋转角度（度），供溢出留白收敛与 Core 下沉共用 */
+export const axisTickShapeRotationOf = (mark: IRPlotAxisTickShapeMark, placement: AxisTickShapePlacement): number => {
+  let base: number;
+  switch (mark.orientation) {
+    case AxisTickShapeOrientation.Outward:
+      base = vector2.toAngleDegrees(placement.normal);
+      break;
+    case AxisTickShapeOrientation.Inward:
+      base = vector2.toAngleDegrees(placement.normal) + 180;
+      break;
+    case AxisTickShapeOrientation.Axis:
+      base = vector2.toAngleDegrees(placement.tangent);
+      break;
+    default:
+      base = 0;
+  }
+  return base + (mark.rotate ?? 0);
+};
+
+/** 构造单个形状刻度标记的精确二维旋转包围盒，供笛卡尔 2D/1D 视觉溢出计算共用 */
+export const shapeTickMarkBoxOf = (mark: IRPlotAxisTickShapeMark, placement: AxisTickShapePlacement): RotatedBox => {
+  const { width, height, offset } = shapeTickMarkSizeOf(mark);
+  const position: Position = [
+    placement.point[0] + placement.normal[0] * offset,
+    placement.point[1] + placement.normal[1] * offset,
+  ];
+  return buildRotatedBox(position, { width, height }, axisTickShapeRotationOf(mark, placement));
+};
+
+/** 计算单个形状刻度标记沿刻度外法向的实际占用长度（与精确旋转包围盒一致） */
+export const shapeTickMarkNormalExtentOf = (
+  mark: IRPlotAxisTickShapeMark,
+  placement: AxisTickShapePlacement,
+): number => {
+  const { width, height, offset } = shapeTickMarkSizeOf(mark);
+  const rotate = axisTickShapeRotationOf(mark, placement);
+  return Math.max(0, offset + calculateRotatedNormalSpan({ width, height }, rotate, placement.normal) / 2);
+};
+
+/** 按坐标轴 `ticks.density` 配置抽样可见刻度集（解析 Source IR 默认后委托纯数值抽样） */
+export const sampleAxisVisibleTicks = (
+  ticks: TickSet,
+  source: Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'> | undefined,
+  coordinate: (value: IRDataScalarValue) => number,
+): TickSet => {
+  const density = source?.density;
+  if (density === undefined || density.kind === AxisTickDensityKind.All || ticks.values.length <= 1) return ticks;
+  return sampleTicksByDensity(
+    ticks,
+    {
+      maxCount: density.maxCount,
+      minGap: density.minGap,
+      preserveEnds: density.preserveEnds ?? true,
+    },
+    coordinate,
+  );
 };
 
 /** 提取引导线段样式字段为 Core Path 样式值原子 */

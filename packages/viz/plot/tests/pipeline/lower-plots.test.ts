@@ -135,7 +135,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
           type: 'axis',
           dimension: 'x',
           ticks: { values: tickValues },
-          tickLabels: { layout: { rotate: { angles: [0, -90] }, hide: false } },
+          tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -90] }] } },
         },
       ],
     });
@@ -562,14 +562,15 @@ describe('createPlotCompositeDefinitions（契约）', () => {
   });
 
   it('将项目标记为绘图区域', () => {
-    // 有 x+y 轴 → mark 投影到缩进的 plot area：首点 x>0（左移过 left margin）、末点 x<480（右留白）
+    // 有 x+y 轴 → mark 投影到缩进的 plot area：左留白使首点 x>0，底留白使首点 y<300；默认 bounds: flush 保持末标签在右边界内
     const path = (firstLayer(guidedLineSpec, { sales: SALES }, opts).children[0] as IRPath).children;
-    const firstX = (path[0] as { to: [number, number] }).to[0];
-    const lastX = (path[path.length - 1] as { to: [number, number] }).to[0];
+    const first = (path[0] as { to: [number, number] }).to;
+    const last = (path[path.length - 1] as { to: [number, number] }).to;
 
-    expect(firstX).toBeGreaterThan(0);
-    expect(lastX).toBeLessThan(480);
-    expect(firstX).toBeLessThan(lastX);
+    expect(first[0]).toBeGreaterThan(0);
+    expect(first[1]).toBeLessThan(300);
+    expect(last[0]).toBeLessThanOrEqual(480);
+    expect(first[0]).toBeLessThan(last[0]);
   });
 
   it('绘图区不覆盖显式值域', () => {

@@ -3,7 +3,7 @@ description: 将 PositionBindingSchema 的范围边界绑定从 edge 升级为�
 keywords: PositionBindingSchema、IRPlotPositionBinding、PositionFractionKeyword、PositionFractionSchema、PositionFraction、fraction、NormalizedFractionSchema、位置编码、Plot
 ---
 
-# ADR-041：统一范围归一化位置绑定 `fraction`
+# ADR-042：统一范围归一化位置绑定 `fraction`
 
 - 状态：Accepted
 - 决策日期：2026-12-31

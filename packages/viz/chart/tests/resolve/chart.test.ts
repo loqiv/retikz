@@ -3,9 +3,9 @@ import { resolveCoordinateRegistry } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string, number } from 'zod';
 
-import { createChartSourceSchema, defineChartTheme } from '../../src';
+import { createChartSourceSchema, defineChartTheme, prepareChartData, RetikzChartErrorCode } from '../../src';
 import { defineChartMark, defineChartRecipe } from '../../src/_chart/contract';
-import { resolveChartProviderRegistry } from '../../src/_chart/providers';
+import { createChartProviderContribution, resolveChartProviderRegistry } from '../../src/_chart/providers';
 import { resolveChartContent, resolveChartPresentation } from '../../src/_chart/resolve';
 
 const sourceSchema = createChartSourceSchema(
@@ -198,5 +198,110 @@ describe('Chart 解析', () => {
     expect(() =>
       sourceSchema.parse({ ...source, recipe: { ...source.recipe, encodings: { x: 'x', y: 'y', extra: 'z' } } }),
     ).toThrow();
+  });
+
+  it('T02/T13/T14: 合法 Source 经 resolveChartPlot 复校验映射 plotExtension.guides、prepareChartData 诊断、不可替换轴拒绝与三层结合律预合并', async () => {
+    // 1. 合法 Source 带新策略链轴并引用未注册 coordinateView -> 抵达 resolveChartPlot 复校验并映射路径与原始 ZodError
+    const validSourceBadView = sourceSchema.parse({
+      ...source,
+      plotExtension: {
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            coordinateView: 'missing-view',
+            tickLabels: { layout: { avoid: [{ kind: 'stagger', rows: 2 }], bounds: { overflow: 'flush' } } },
+          },
+        ],
+      },
+    });
+    let resolveErr: unknown;
+    try {
+      resolve(validSourceBadView);
+    } catch (error) {
+      resolveErr = error;
+    }
+    expect(resolveErr).toMatchObject({
+      code: RetikzChartErrorCode.ResolvePlotInvalid,
+      details: expect.objectContaining({ path: ['plotExtension', 'guides', 0, 'coordinateView'] }),
+    });
+    const resolveCause = (resolveErr as { cause?: { name?: string; issues?: ReadonlyArray<{ path?: unknown }> } })
+      .cause;
+    expect(resolveCause?.name).toBe('ZodError');
+    expect(resolveCause?.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: ['guides', 0, 'coordinateView'] })]),
+    );
+
+    // 2. prepareChartData 校验非法旧键时抛出 ResolveInputInvalid 并带精确有序首条原始 issue 路径
+    const demoContribution = createChartProviderContribution({ family: 'point', recipe, chartThemeDefinitions: [] });
+    await expect(
+      prepareChartData(
+        {
+          ...source,
+          plotExtension: { guides: [{ type: 'axis', dimension: 'x', tickLabels: { layout: { rotate: false } } }] },
+        } as never,
+        { dataBindings: { rows: { kind: 'rows', rows: [{ x: 1, y: 2 }] } } },
+        demoContribution,
+      ),
+    ).rejects.toMatchObject({
+      code: RetikzChartErrorCode.ResolveInputInvalid,
+      details: expect.objectContaining({
+        path: ['plotExtension', 'guides', 0, 'tickLabels', 'layout'],
+      }),
+    });
+
+    // 3. 配方声明 guides.replaceable: false 时仍拒收 plotExtension.guides
+    const lockedGuidesRecipe = {
+      ...recipe,
+      resolve: (...args: Parameters<typeof recipe.resolve>) => {
+        const out = recipe.resolve(...args);
+        return { ...out, scaffold: { ...out.scaffold, guides: { value: [], replaceable: false } } };
+      },
+    };
+    const lockedRegistry = resolveChartProviderRegistry([
+      { family: 'point', recipe: lockedGuidesRecipe, chartThemeDefinitions: [] },
+    ]);
+    expect(() =>
+      resolveChartContent(
+        sourceSchema.parse({
+          ...source,
+          plotExtension: {
+            guides: [{ type: 'axis', dimension: 'x', tickLabels: { layout: { avoid: [{ kind: 'stagger' }] } } }],
+          },
+        }),
+        {
+          theme: DEFAULT_CANONICAL_THEME,
+          recipe: lockedGuidesRecipe,
+          chartThemeDefinitions: [],
+          registries: lockedRegistry.registries,
+        },
+      ),
+    ).toThrow(expect.objectContaining({ code: RetikzChartErrorCode.ResolvePlotInvalid }));
+
+    // 4. T13 (PG-5): Chart 主题 layout: 'auto' 与 plotExtension.defaultPlot { bounds: false } 预合并为 { avoid: 'auto', bounds: false }
+    const resetTheme = defineChartTheme({
+      name: 'reset-axis-layout',
+      resolve: () => ({
+        defaultPlot: { axis: { tickLabels: { layout: 'auto' } } },
+      }),
+    });
+    const premergeRegistry = resolveChartProviderRegistry([
+      { family: 'point', recipe, chartThemeDefinitions: [resetTheme] },
+    ]);
+    const premerged = resolveChartContent(
+      sourceSchema.parse({
+        ...source,
+        plotExtension: { defaultPlot: { axis: { tickLabels: { layout: { bounds: false } } } } },
+      }),
+      {
+        theme: { ...DEFAULT_CANONICAL_THEME, name: 'reset-axis-layout' },
+        recipe,
+        chartThemeDefinitions: [resetTheme],
+        registries: premergeRegistry.registries,
+      },
+    );
+    expect(premerged.plot.defaultPlot?.axis?.tickLabels).toEqual({
+      layout: { avoid: 'auto', bounds: false },
+    });
   });
 });

@@ -81,6 +81,23 @@ export const AxisTickShapeOrientation = {
 /** 形状刻度标记方向策略取值 */
 export type AxisTickShapeOrientation = ValueOf<typeof AxisTickShapeOrientation>;
 
+/** 刻度标签避让策略类型常量 */
+export const AxisTickLabelAvoidKind = {
+  /** 按候选旋转角自动旋转避让 */
+  Rotate: 'rotate',
+  /** 沿轴外法向错行排布 */
+  Stagger: 'stagger',
+  /** 按可用槽宽截断并显示省略号 */
+  Ellipsis: 'ellipsis',
+  /** 按可用槽宽自动折行 */
+  Wrap: 'wrap',
+  /** 按重叠判据确定性隐藏部分标签 */
+  Hide: 'hide',
+} as const;
+
+/** 刻度标签避让策略类型取值 */
+export type AxisTickLabelAvoidKind = ValueOf<typeof AxisTickLabelAvoidKind>;
+
 /** 刻度标签重叠隐藏策略常量 */
 export const AxisTickLabelHideStrategy = {
   /** 顺序扫描，保留不与上一个可见标签重叠的标签 */
