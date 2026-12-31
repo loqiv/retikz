@@ -193,8 +193,8 @@ export const PACKAGE_SKILLS = {
       format: 'json',
       title: 'showcase.json',
       description: {
-        zh: '组合 scope、node、coordinate 航点与虚线曲线返程路径，展示 Client → Gateway → Service 请求响应流程。',
-        en: 'Client → Gateway → Service request/response scene combining scope, nodes, a named waypoint coordinate, and a dashed curved return path.',
+        zh: '用根级 theme（tokens、dark、defaults、classes）与 scope、node、coordinate 航点展示支持明暗切换的 Client → Gateway → Service 请求响应流程。',
+        en: 'Client → Gateway → Service request/response scene using root theme (tokens, dark, defaults, classes), scope, nodes, a named waypoint coordinate, and a dashed curved return path.',
       },
       content: coreShowcaseExample,
     },
@@ -205,8 +205,8 @@ export const PACKAGE_SKILLS = {
       format: 'javascript',
       title: 'generate-scene.js',
       description: {
-        zh: '根据目标列表计算画幅和节点位置，批量生成曲线连线，复用分组样式并写出紧凑的 scene.json。',
-        en: 'Compute the frame and node positions from a destination list, generate curved routes with shared styles, and write compact JSON IR to scene.json.',
+        zh: '根据目标列表计算画幅和节点位置，用根级 theme（tokens、defaults、classes）统一样式，批量生成曲线连线并写出紧凑的 scene.json。',
+        en: 'Compute the frame and node positions from a destination list, share styling via root theme (tokens, defaults, classes), generate curved routes, and write compact JSON IR to scene.json.',
       },
       content: coreGenerator,
     },

@@ -41,7 +41,7 @@ Kernel v0.5 的主题契约仅在 `IRScene.theme` 与 `IRScope.theme` 上持久�
    - **`palette` 承载领域无关的有序色板**：内置多包共用的 `categorical`、`sequential`、`diverging`（均为非空颜色数组），并允许域内扩展自定义具名色板。
    - **标量采用「单基准 Seed 定义 → 闭合封装档位消费」**：
      - 输入侧 `spacing`、`radius`、`stroke`（与 `font.size` 一致）均为单个高杠杆基准标量，修改 1 个值即可全局等比缩放；
-     - 解析态 `ResolvedThemeTokens` 确定性展开为闭合封装档位表（`spacing`: `xs / sm / md / lg / xl`，`radius`: `none / sm / md / lg / full`，`stroke`: `thin / normal / thick`），供下游 `$token` 与 `CompositeContext` 直接消费，不引入通用算术表达式解析器，确保 TypeScript 模板类型与 JSON Schema `enum` 的静态可校验性。
+     - 解析态 `CanonicalThemeTokens` 确定性展开为闭合封装档位表（`spacing`: `xs / sm / md / lg / xl`，`radius`: `none / sm / md / lg / full`，`stroke`: `thin / normal / thick`），供下游 `$token` 与 `CompositeContext` 直接消费，不引入通用算术表达式解析器，确保 TypeScript 模板类型与 JSON Schema `enum` 的静态可校验性。
      - 不拆分 Tailwind CSS utility 生成器带来的细碎命名空间（`text` / `fontWeight` / `leading` / `opacity`）；尚无消费者的动效域留待动画重构 ADR 评估。
 
 3. **CSS 同构的明暗与来源层叠顺序**：
@@ -146,13 +146,13 @@ export type IRThemeFontTokens = Readonly<{
   lineHeight?: number;
 }>;
 
-/** 投影档位域（仅允许显式双轴偏移投影或 `'none'`，禁止定义侧使用 `preset` 自环；`color` 允许引用颜色 Token） */
+/** 投影档位域（仅允许显式双轴偏移投影或 `'none'`；`color` 允许引用颜色 Token） */
 export type IRThemeShadowTokens = Readonly<{
-  sm?: IRCustomDropShadow | 'none';
-  md?: IRCustomDropShadow | 'none';
-  lg?: IRCustomDropShadow | 'none';
-  xl?: IRCustomDropShadow | 'none';
-  '2xl'?: IRCustomDropShadow | 'none';
+  sm?: IRDropShadow | 'none';
+  md?: IRDropShadow | 'none';
+  lg?: IRDropShadow | 'none';
+  xl?: IRDropShadow | 'none';
+  '2xl'?: IRDropShadow | 'none';
 }>;
 
 /** 闭合的 7 大抽象视觉 Token 域（tokens 与 dark 共用此稀疏契约） */
@@ -208,7 +208,7 @@ export type ThemeDefinition = Readonly<{
 export const defineTheme = (definition: ThemeDefinition): ThemeDefinition => definition;
 
 /** 由单基准 Seed 推导出的只读封装档位表 */
-export type ResolvedSpacingScale = Readonly<{
+export type CanonicalSpacingScale = Readonly<{
   base: number;
   xs: number; // 0.5x
   sm: number; // 1x
@@ -217,7 +217,7 @@ export type ResolvedSpacingScale = Readonly<{
   xl: number; // 4x
 }>;
 
-export type ResolvedRadiusScale = Readonly<{
+export type CanonicalRadiusScale = Readonly<{
   base: number;
   none: 0;
   sm: number; // 0.5x
@@ -226,7 +226,7 @@ export type ResolvedRadiusScale = Readonly<{
   full: number;
 }>;
 
-export type ResolvedStrokeScale = Readonly<{
+export type CanonicalStrokeScale = Readonly<{
   base: number;
   thin: number; // 0.5x
   normal: number; // 1x
@@ -238,11 +238,11 @@ export type CanonicalTheme = Readonly<{
   name?: ThemeName;
   mode: ThemeMode;
   /** 已按内置 < 外部 < 内联与 mode 层叠完备、并将标量 Seed 展开为档位后的只读 Token 集 */
-  tokens: ResolvedThemeTokens;
+  tokens: CanonicalThemeTokens;
 }>;
 ```
 
-- `ResolvedThemeTokens` 保证 `color` 的 4 个内置子组全部键、`palette`（`categorical`、`sequential`、`diverging` 及自定义色板）、`font` 全部键、`spacing`（`ResolvedSpacingScale`）、`radius`（`ResolvedRadiusScale`）、`stroke`（`ResolvedStrokeScale`）与 `shadow` 全部档位均具备确定值；`color.custom` 为只读记录（缺省为空对象）。
+- `CanonicalThemeTokens` 保证 `color` 的 4 个内置子组全部键、`palette`（`categorical`、`sequential`、`diverging` 及自定义色板）、`font` 全部键、`spacing`（`CanonicalSpacingScale`）、`radius`（`CanonicalRadiusScale`）、`stroke`（`CanonicalStrokeScale`）与 `shadow` 全部档位均具备确定值；`color.custom` 为只读记录（缺省为空对象）。
 - 移除旧 `CoreSemanticColors`、`CanonicalThemeColors` 与 `ThemeColorOverrides` 窄契约，由 `CanonicalTheme.tokens` 统一承载。
 
 ### 4. 最小 IR 示例
@@ -297,7 +297,7 @@ export type CanonicalTheme = Readonly<{
 ## 行为、失败语义与兼容性
 
 - **默认行为**：
-  - `IRScene.theme` 省略时等价于 `{ mode: 'light' }`，使用 Core 内置中性明暗基线填充完整 `ResolvedThemeTokens`。
+  - `IRScene.theme` 省略时等价于 `{ mode: 'light' }`，使用 Core 内置中性明暗基线填充完整 `CanonicalThemeTokens`。
   - `tokens` 或 `dark` 中省略的域、子组与键沿用低优先级层的值；空对象 `{}` 视为无覆写。
   - `mode === 'light'` 时，内联与外部的 `dark` 字段仍须通过 Schema 校验（确保同一份主题在切到 `dark` 前即暴露格式错误），但不参与最终值计算。
   - 标量 Seed（`spacing` / `radius` / `stroke`）在完成全部来源层叠后，统一按固定倍率派生为只读封装档位；`radius === 0` 时 `sm / md / lg` 均派生为 `0`（`none` 恒为 `0`）。
@@ -310,7 +310,7 @@ export type CanonicalTheme = Readonly<{
 - **兼容性 / breaking**：
   - **破坏性变更（v0.6 breaking）**：
     - 移除 `IRScope.theme` 及嵌套 Scope 主题继承；
-    - 变更 `ThemeDefinition.resolve` 返回结构（由 `{ semantic?, categorical? }` 变为 `{ tokens?, dark? }`）与 `CanonicalTheme` 结构（由 `colors: { semantic, categorical }` 变为 `tokens: ResolvedThemeTokens`）；
+    - 变更 `ThemeDefinition.resolve` 返回结构（由 `{ semantic?, categorical? }` 变为 `{ tokens?, dark? }`，后续 ADR-007/008 进一步扩展为 `ThemeOverrides`）与 `CanonicalTheme` 结构（由 `colors: { semantic, categorical }` 变为 `tokens: CanonicalThemeTokens`）；
     - 移除 `CoreSemanticColors`、`CanonicalThemeColors`、`ThemeColorOverrides` 旧类型，不保留别名或双轨兼容。
   - 上层领域包（Standard / Plot / Chart / Table / Link / Lane）在适配 v0.6 Core 时切换读取 `context.theme.tokens`。
 - **React / Vanilla 等价性**：

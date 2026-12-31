@@ -31,7 +31,7 @@ import {
   resolveTheme,
   resolveThemeRegistry,
 } from '../../src';
-import type { CompositeContext, IRScene, IRTheme, PlainCssColorValue, ThemeDefinition } from '../../src';
+import type { IRScene, IRTheme, PlainCssColorValue, ThemeDefinition } from '../../src';
 import { createPathLabelCallbacks } from '../../src/compile/path/label/callbacks';
 import { parseProviderPayload } from '../../src/resolve/provider';
 import { AtPositionSchema } from '../../src/schemas/position/position';
@@ -360,16 +360,7 @@ describe('theme audit regressions', () => {
     expect(viaInnerDefaults.canonicalPath.arrow?.end?.color).toBeUndefined();
   });
 
-  it('CompositeContext.compositeDefaults 为 DeepReadonly，且 sequential/diverging 要求至少 2 色', () => {
-    type NestedDefaults = { style?: { fill?: string; items?: Array<{ color: string }> } };
-    type Layer = CompositeContext<NestedDefaults>['compositeDefaults'][number];
-    const sample: Layer = { style: { fill: '#000', items: [{ color: '#fff' }] } };
-    // @ts-expect-error DeepReadonly 禁止嵌套属性原地写回
-    sample.style!.fill = '#111';
-    // @ts-expect-error DeepReadonly 禁止嵌套数组元素原地写回
-    sample.style!.items![0].color = '#222';
-    expect(sample.style?.fill).toBe('#111');
-
+  it('sequential 与 diverging 色板要求至少 2 色', () => {
     expect(ThemeSchema.safeParse({ tokens: { palette: { sequential: ['#fff'] } } }).success).toBe(false);
     expect(ThemeSchema.safeParse({ tokens: { palette: { sequential: ['#fff', '#000'] } } }).success).toBe(true);
     expect(ThemeSchema.safeParse({ tokens: { palette: { diverging: ['#f00', '#fff', '#00f'] } } }).success).toBe(true);

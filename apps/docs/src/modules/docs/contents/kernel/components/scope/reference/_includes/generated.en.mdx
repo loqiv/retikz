@@ -181,14 +181,14 @@ export type IRScope = IRScopeProperties & {
 
 <ApiTable>
 
-| Member          | Type                                                                                   | Default | Description |
-| --------------- | -------------------------------------------------------------------------------------- | ------- | ----------- |
-| `node?`         | `IRStyleDefaults['node']`                                                              | —       | —           |
-| `path?`         | `IRStyleDefaults['path']`                                                              | —       | —           |
-| `position?`     | `{ distance?: IRPositionDistance \| undefined; }`                                      | —       | —           |
-| `reset?`        | `ZodInfer<typeof ScopeResetSchema>`                                                    | —       | —           |
-| `style?`        | `IRStyleDefaults['style']`                                                             | —       | —           |
-| Index signature | `[key: `${string}:${string}`]: Record<string, import("@retikz/foundation").JsonValue>` | —       | —           |
+| Member          | Type                                                                                     | Default | Description |
+| --------------- | ---------------------------------------------------------------------------------------- | ------- | ----------- |
+| `node?`         | `IRStyleDefaults['node']`                                                                | —       | —           |
+| `path?`         | `IRStyleDefaults['path']`                                                                | —       | —           |
+| `position?`     | `{ distance?: IRPositionDistance \| undefined; }`                                        | —       | —           |
+| `reset?`        | `ZodInfer<typeof ScopeResetSchema>`                                                      | —       | —           |
+| `style?`        | `IRStyleDefaults['style']`                                                               | —       | —           |
+| Index signature | ``[key: `${string}:${string}`]: Record<string, import("@retikz/foundation").JsonValue>`` | —       | —           |
 
 </ApiTable>
 

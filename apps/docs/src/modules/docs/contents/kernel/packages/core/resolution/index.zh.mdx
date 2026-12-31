@@ -73,7 +73,7 @@ description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注�
 
 ### 全局 Theme 解析
 
-主题配置只在场景根级 `IRScene.theme` 生效（`IRScope` 不承载 `theme`）。<ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={190}>`resolveTheme`</ApiSourceLink> 以默认基线 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={47}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> 为起点，依次层叠抽象 Token（`builtin[mode]` → 外部 `tokens`/`dark` → 内联 `tokens`/`dark`）、全图默认样式（`BUILTIN_DEFAULTS` → 外部 `defaults` → 内联 `defaults`）与具名类表（外部 `classes` → 内联 `classes`），展开颜色别名并冻结全局 `CanonicalTheme`。若默认样式或类表中声明了 `"namespace:type"` 复合通道，还会结合传入的 `composites` 注册表逐来源校验其 `defaultsSchema`。随后各 Scope 在 `theme.defaults` 之上按 `reset → Scope.class → Scope.defaults` 叠加，图元自身 `class` 再按数组从左到右叠加于实例显式样式之前。
+主题配置只在场景根级 `IRScene.theme` 生效（`IRScope` 不承载 `theme`）。<ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={192}>`resolveTheme`</ApiSourceLink> 以默认基线 <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={49}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink> 为起点，依次层叠抽象 Token（`builtin[mode]` → 外部 `tokens`/`dark` → 内联 `tokens`/`dark`）、全图默认样式（`BUILTIN_DEFAULTS` → 外部 `defaults` → 内联 `defaults`）与具名类表（外部 `classes` → 内联 `classes`），展开颜色别名并冻结全局 `CanonicalTheme`。若默认样式或类表中声明了 `"namespace:type"` 复合通道，还会结合传入的 `composites` 注册表逐来源校验其 `defaultsSchema`。随后各 Scope 在 `theme.defaults` 之上按 `reset → Scope.class → Scope.defaults` 叠加，图元自身 `class` 再按数组从左到右叠加于实例显式样式之前。
 
 ```ts
 // 省略主题配置：复用冻结默认浅色主题（含内置 Token 驱动 defaults 与空 classes）
@@ -90,7 +90,7 @@ resolveTheme({
 
 ### 数值混色
 
-`fill` 或 `stroke` 写成 `[0, 1]` 之间的数值时，<ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={31}>`resolveContextualColor`</ApiSourceLink> 将其视为主色 `masterColor` 的不透明度倍率，按当前主题的 `tokens.color.background.base`（浅色默认 `#ffffff`、深色默认 `#09090b`）静态预合成不透明 CSS 颜色；缺少主色或主色非法时直接抛出 `RetikzCoreErrorCode.Color`。
+`fill` 或 `stroke` 写成 `[0, 1]` 之间的数值时，<ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={32}>`resolveContextualColor`</ApiSourceLink> 将其视为主色 `masterColor` 的不透明度倍率，按当前主题的 `tokens.color.background.base`（浅色默认 `#ffffff`、深色默认 `#09090b`）静态预合成不透明 CSS 颜色；缺少主色或主色非法时直接抛出 `RetikzCoreErrorCode.Color`。
 
 ```ts
 // masterColor = '#2563eb'，fill = 0.12

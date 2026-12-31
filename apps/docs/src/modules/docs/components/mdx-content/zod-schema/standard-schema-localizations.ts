@@ -732,6 +732,7 @@ const shapeDescriptions: Record<string, string> = {
   namespace: 'Standard 复合组件命名空间',
   type: '形状类型判别字段',
   id: '图形的可选引用身份',
+  class: '可选语义类名或有序类名数组；命中 theme.classes 时叠加样式，未定义类名保留为语义标签',
   key: '同级子项的协调身份',
   meta: '透传至 Scene 的 JSON 元数据，编译器不解释其内容',
   paintOnly: '为 true 时仅参与绘制，不计入布局包围盒与空间索引',
@@ -794,25 +795,25 @@ for (const name of ['AxesSchema', 'SurfaceSchema']) {
   };
 }
 standardSchemaLocalizations.ArcSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle closed',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle closed',
 );
 standardSchemaLocalizations.CircleSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameter from to inset outset fit corner1 corner2 box',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameter from to inset outset fit corner1 corner2 box',
 );
 standardSchemaLocalizations.EllipseSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameterX diameterY inset outset corner1 corner2 box',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameterX diameterY inset outset corner1 corner2 box',
 );
 standardSchemaLocalizations.PolygonSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center sides radius sideLength',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center sides radius sideLength',
 );
 standardSchemaLocalizations.RectangleSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type corner1 corner2 center width height side',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type corner1 corner2 center width height side',
 );
 standardSchemaLocalizations.SectorSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle center radius innerRadius',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle center radius innerRadius',
 );
 standardSchemaLocalizations.StarSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center points outerRadius innerRadius innerRatio',
+  'id class key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center points outerRadius innerRadius innerRatio',
 );
 
 standardSchemaLocalizations.SurfaceSchema = {
